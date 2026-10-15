@@ -16,30 +16,36 @@ not = []
 
 # The code overlays: BIN/n.DAT, each a 0x40 byte "MWo3" header (its number, load address, code size, data size, bss size)
 # then its code and data, loaded whole at the address the executable's table at 0x217740 gives for its slot. The code runs
-# from the header's end for the code size the header gives.
+# from the header's end for the code size the header gives. Its code begins with 0x40 bytes of zeros, then the overlay's entry
+# at its base + 0x80, which the game calls through a pointer (the demo's from the task list run at 0x1B761C), so it's
+# named here
 [[overlays]]
 name = "submain"
 file = "BIN/0.DAT"
 base = "0x343000"
 text = ["0x343040", "0x353200"]
+extra = ["0x343080"]
 
 [[overlays]]
 name = "demo"
 file = "BIN/1.DAT"
 base = "0x543000"
 text = ["0x543040", "0x564480"]
+extra = ["0x543080"]
 
 [[overlays]]
 name = "game"
 file = "BIN/2.DAT"
 base = "0x543000"
 text = ["0x543040", "0x715b80"]
+extra = ["0x543080"]
 
 [[overlays]]
 name = "netwk"
 file = "BIN/3.DAT"
 base = "0x543000"
 text = ["0x543040", "0x5d4080"]
+extra = ["0x543080"]
 
 # DNAS (Sony's network authentication): its code decrypts parts of itself as it runs, so it can't be recompiled as it is
 # on the disc; its encrypted words stop the game if they're ever reached
@@ -55,6 +61,7 @@ name = "nethttp"
 file = "BIN/5.DAT"
 base = "0x6af000"
 text = ["0x6af040", "0x703d00"]
+extra = ["0x6af080"]
 
 [[overlays]]
 name = "insdnas"
@@ -68,9 +75,11 @@ name = "single"
 file = "BIN/8.DAT"
 base = "0x7d2000"
 text = ["0x7d2040", "0x7ee200"]
+extra = ["0x7d2080"]
 
 [[overlays]]
 name = "netaq"
 file = "BIN/9.DAT"
 base = "0x7d2000"
 text = ["0x7d2040", "0x7d6f00"]
+extra = ["0x7d2080"]
