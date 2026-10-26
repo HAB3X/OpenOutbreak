@@ -260,5 +260,96 @@ class Rooms(unittest.TestCase):
         self.assertTrue(room("file1", "r0010200.rdt").initially_hidden())
 
 
+class GuestCharacter(unittest.TestCase):
+    """tools/guest/outbreak_character.py, on Kevin's costume (File 1's P00_00.nbd)"""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / "tools" / "guest"))
+        import outbreak_character
+        cls.oc = outbreak_character
+        cls.kevin = archive.Archive("file1").open("/NETBIO00.DAT/romdata.afs/P00_00.nbd").read()
+        chunks = {c[0]: c for c in bh_nbd.chunks(cls.kevin)}
+        _, at, size, _ = chunks["AMO"]
+        model = cls.oc._nodes(cls.kevin, at, at + size)[0]
+        meshes = next(n for n in cls.oc._nodes(cls.kevin, model[2] + 12, model[3]) if n[0] == 2)
+        cls.body = cls.oc._nodes(cls.kevin, meshes[2] + 12, meshes[3])[0]
+
+    def arrays(self, data, start, end):
+        """{type: (count, payload)} of a mesh node's arrays, the strips' under ("strips", type)"""
+        out = {}
+        for flags, count, at, stop in self.oc._nodes(data, start + 12, end):
+            if (flags >> 16) & 0xFF == 0:
+                for f, c, a, e in self.oc._nodes(data, at + 12, stop):
+                    out[("strips", (f >> 16) & 0xFF)] = (c, data[a + 12:e])
+            else:
+                out[(flags >> 16) & 0xFF] = (count, data[at + 12:stop])
+        return out
+
+    def body_data(self):
+        a = self.arrays(self.kevin, self.body[2], self.body[3])
+        n = a[7][0]
+        floats = lambda kind, width: [struct.unpack_from(f"<{width}f", a[kind][1], 4 * width * i) for i in range(n)]
+        strips = []
+        for kind in (3, 4):
+            count, payload = a[("strips", kind)]
+            at = 0
+            for _ in range(count):
+                k = struct.unpack_from("<I", payload, at)[0]
+                strips.append(list(struct.unpack_from(f"<{k}I", payload, at + 4)))
+                at += 4 + 4 * k
+        materials = struct.unpack_from(f"<{a[5][0]}I", a[5][1])
+        strip_materials = [materials[m] for m in struct.unpack_from(f"<{a[6][0]}I", a[6][1])]
+        palette = struct.unpack_from(f"<{a[16][0]}I", a[16][1])
+        weights, at = [], 0
+        for _ in range(n):
+            k = struct.unpack_from("<I", a[12][1], at)[0]
+            weights.append([(palette[b], w) for b, w in (struct.unpack_from("<If", a[12][1], at + 4 + 8 * j) for j in range(k))])
+            at += 4 + 8 * k
+        return floats(7, 3), floats(8, 3), floats(10, 2), list(zip(strip_materials, strips)), weights
+
+    def test_the_writer_makes_kevins_body_as_his_file_has_it(self):
+        positions, normals, uvs, strips, weights = self.body_data()
+
+        class His:      # hands out his own weights, a vertex at a time
+            def __init__(self):
+                self.left = iter(weights)
+
+            def weights(self, _):
+                return next(self.left)
+        mine = self.oc._mesh(positions, normals, uvs, strips, His())
+        self.assertEqual(mine, self.kevin[self.body[2]:self.body[3]])
+
+    def test_a_built_costume_keeps_the_templates_meshes_and_types_its_strips_by_bones(self):
+        from PIL import Image
+        positions, normals, uvs, strips, _ = self.body_data()
+        parts = [(positions, normals, uvs, [s for m, s in strips if m == material], Image.new("RGBA", (256, 256)))
+                 for material in (0, 1)]
+        built = self.oc.build(self.kevin, parts)
+        self.assertLessEqual(len(built), len(self.kevin))
+        chunks = {c[0]: c for c in bh_nbd.chunks(built)}
+        _, at, size, _ = chunks["AMO"]
+        model = self.oc._nodes(built, at, at + size)[0]
+        meshes = next(n for n in self.oc._nodes(built, model[2] + 12, model[3]) if n[0] == 2)
+        nodes = self.oc._nodes(built, meshes[2] + 12, meshes[3])
+        self.assertEqual(len(nodes), 4)                  # Kevin's four places, the guest in the first
+        a = self.arrays(built, nodes[0][2], nodes[0][3])
+        self.assertEqual(a[7][0], 2 * len(positions))
+        self.assertEqual(struct.unpack_from(f"<{a[5][0]}I", a[5][1]), (0, 1))
+        bones, at = [], 0                                # each vertex's bones
+        for _ in range(a[12][0]):
+            k = struct.unpack_from("<I", a[12][1], at)[0]
+            bones.append(tuple(struct.unpack_from("<I", a[12][1], at + 4 + 8 * j)[0] for j in range(k)))
+            at += 4 + 8 * k
+        count, payload = a[("strips", 3)]
+        at = 0
+        for _ in range(count):
+            k = struct.unpack_from("<I", payload, at)[0]
+            vertices = struct.unpack_from(f"<{k}I", payload, at + 4)
+            self.assertEqual(len({bones[v] for v in vertices}), 1)      # type 3: one and the same bone
+            self.assertEqual(len(bones[vertices[0]]), 1)
+            at += 4 + 4 * k
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

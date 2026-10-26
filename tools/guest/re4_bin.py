@@ -4,7 +4,12 @@ import struct
 from ps2_vif import vif_codes, dma_chain
 
 def read(b):
-    """the same, strips restarted where the flag is set on a vertex (it and the next start a new strip)"""
+    """(bones, parts): the skeleton's bones (number, parent, rest offset) and each part's vertices, triangles and strips.
+
+    A vertex's flag (the normal's 4th number) is the GS's ADC bit: no triangle ends on it. They come in pairs, the first two
+    vertices of a new strip (em10.dat's models: every flagged run is two long, and with a strip's triangles turned by their
+    place in it, 1359 of 1361 face the way their vertices' normals do; read as a strip restarted at each flagged vertex, a
+    triangle was lost at every join and two in three faced away)"""
     njoint_end = struct.unpack_from('<I', b, 0x0C)[0]
     bones = []
     for i in range((njoint_end - 0x50) // 16):
@@ -16,7 +21,7 @@ def read(b):
     parts = []
     for i, start in enumerate(offs):
         end = offs[i + 1] if i + 1 < len(offs) else len(b)
-        verts, tris, scale = [], [], 1.0
+        verts, tris, strips, scale = [], [], [], 1.0
         # the part's header (bytes whose meaning is open: bone numbers among them) runs to the DMA chain, found by its first
         # tag: a count, then the VIF words STCYCL 4/4 and an UNPACK (every part of em10.dat's models starts so)
         header = next((h for h in range(16, 128, 16) if start + h + 16 <= end and
@@ -32,15 +37,21 @@ def read(b):
                 if cmd == 0x6c and (imm & 0x3ff) == 0x20:
                     scale = struct.unpack_from('<f', b, off + 12)[0]
                 elif cmd == 0x6d and (imm & 0x3ff) == 0x21:
-                    run = 0
+                    run, flagged = 0, False
                     for j in range(0, n - 2, 3):
                         px, py, pz, pw = struct.unpack_from('<4h', b, off + 8 * j)
                         nx, ny, nz, flag = struct.unpack_from('<4h', b, off + 8 * (j + 1))
                         u, v, q, _ = struct.unpack_from('<4h', b, off + 8 * (j + 2))
                         verts.append(((px * scale, py * scale, pz * scale), (nx / 127, ny / 127, nz / 127), (u, v, q), pw))
-                        run = 1 if flag else run + 1
+                        run = 1 if flag and not flagged else run + 1
+                        flagged = bool(flag)
+                        if run == 1 or not strips:
+                            strips.append([])
+                        strips[-1].append(len(verts) - 1)
                         if run >= 3:
                             a, bb, cc = len(verts) - 3, len(verts) - 2, len(verts) - 1
                             tris.append((a, bb, cc) if run % 2 else (bb, a, cc))
-        parts.append({'offset': start, 'verts': verts, 'tris': tris, 'scale': scale, 'palette': palette})
+        # strips: each run of vertices in order (a flagged pair starts one), the strips as the game draws them
+        parts.append({'offset': start, 'verts': verts, 'tris': tris, 'strips': [s for s in strips if len(s) >= 3],
+                      'scale': scale, 'palette': palette})
     return bones, parts
