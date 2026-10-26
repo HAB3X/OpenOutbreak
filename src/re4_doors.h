@@ -3,7 +3,8 @@
 //
 // The Studio's build gives each such door a trigger area (tools/bh_studio.py, re4_door_areas): a script zone (tag 12) whose
 // field 12 is a mark, field 13 the door's object number and the fields after it RE4's door-open motion as turns about the
-// door's hinge. Outbreak has no part that swings a new object, so this does: once a frame it looks through the room's trigger
+// door's hinge, and field 41 where the door's wall triangles are (counted from the end of the room's walls file: closed, open
+// one way, open the other; the open ones stand parked below the room). Outbreak has no part that swings a new object, so this does: once a frame it looks through the room's trigger
 // areas for those marks and, for a door being opened or open, writes the object's matrix every frame (the game draws each room
 // object with its matrix from a table, and writes it again only now and then: docs/research/interactions.md has the evidence).
 // Single play only.
@@ -18,8 +19,13 @@ struct Layout
     uint32_t playMode;        // u8: 0 single play
     uint32_t areaList;        // u32: the room's first trigger area (a list)
     uint32_t objectMatrices;  // the room objects' matrices, 64 bytes each, by object number
+    uint32_t walls;           // u32: the room's walls file as loaded (w0NNMM00.bin: tools/bh_collision.py)
     uint32_t player;          // the player's character record
     uint32_t playerX, playerZ;   // floats in that record
+    uint32_t characters, characterSize, characterCount;   // the characters' records (the player's the first)
+    uint32_t enemies, enemySize, enemyCount;              // the enemies' records
+    uint32_t active, room;    // in either record: u8 in use, s16 the room it is in
+    uint32_t currentRoom;     // s16: the room being played
     uint32_t pressed;         // u32 in that record: this frame's new presses
     uint32_t actionButton;    // the action key's bit in them
 };

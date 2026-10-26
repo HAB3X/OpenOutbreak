@@ -15,13 +15,25 @@ namespace Re4Doors
 // first area of File 1's bar in every RAM dump taken; the runtime areas as File 2's are, script-ops.md), the object matrices
 // (game_005d3f50 draws an object's matrix from 0x470090 + 2848 + 64 * its number; the bar's objects' and an added RE4 crate's
 // matrices are there, and a matrix written there turned the object on screen), the player's record and its new presses
-// (src/guest_weapons.cpp, src/partner_ai_pad.h: bit 5 the action)
+// (src/guest_weapons.cpp, src/partner_ai_pad.h: bit 5 the action), the characters' and enemies' records and the room being
+// played (src/partner_ai.cpp, src/partner_ai_world.cpp), the walls file (0x23BD50 held the address of the bar's
+// w0010100.bin as loaded, 9400 bytes from its 'HITS', in every RAM dump taken)
 const Layout File1 = {.playMode = 0x3065C2,
                       .areaList = 0x23BD90,
                       .objectMatrices = 0x470BB0,
+                      .walls = 0x23BD50,
                       .player = 0x476DD0,
                       .playerX = 0x38,
                       .playerZ = 0x40,
+                      .characters = 0x476DD0,
+                      .characterSize = 0x10E0,
+                      .characterCount = 4,
+                      .enemies = 0x3FFCA0,
+                      .enemySize = 0xD90,
+                      .enemyCount = 50,
+                      .active = 0x0,
+                      .room = 0x1E2,
+                      .currentRoom = 0x3065AC,
                       .pressed = 0xF78,
                       .actionButton = 0x20};
 
@@ -34,18 +46,38 @@ constexpr uint8_t ScriptZone = 12;
 // tools/bh_studio.py's DOOR_MARK and the fields after it
 constexpr uint32_t Mark = 0x52453444;
 constexpr int MaxSamples = 50;
+// the walls file (tools/bh_collision.py): its size at +4, where the triangles' -1, -1 begin at +36; 56 byte triangles, each a flag
+// word and three corners (x, y, z floats) from +4
+constexpr uint32_t WallsMagic = 0x53544948, Triangle = 56;
+constexpr float Parked = -10000.0f;    // tools/bh_studio.py's DOOR_PARKED: where a wall that isn't there yet stands
 constexpr int MaxObjects = 256;
 
 const Layout* g_layout = nullptr;
 
+// A door's states, as RE4's (emdoor.cpp): closed (Set), opening by hand (Open2), open (Set with the open flag), swinging shut (Close)
+enum class State
+{
+    Closed,
+    Opening,
+    Open,
+    Closing
+};
+
 struct Door
 {
-    bool opening = false;
-    bool open = false;
+    State state = State::Closed;
     int frame = 0;
     float sign = 1.0f;
+    float turn = 0.0f;        // the turn it stands at
     float closed[16] = {};    // the matrix as the game had it before the door moved
 };
+
+// RE4's auto-close (emdoor.cpp emDoorDoorAutoCloseCk, NEAR_CK; emDoor_R1_Close): an open door swings shut when no character
+// and no enemy stands within its half width + 150 mm across and 1500 mm in front or behind of its middle (the closed leaf's);
+// it closes by 0.3 of what is left of the turn a frame for 20 frames, then stands closed
+constexpr float NearAcross = 15.0f, NearFront = 150.0f;    // 150 and 1500 mm, in Outbreak's centimetres
+constexpr float CloseRate = 0.3f;
+constexpr int CloseFrames = 20;
 std::array<Door, MaxObjects> g_doors;
 uint32_t g_room = 0;          // the area list's head the doors are of (a new room: all closed again)
 
@@ -112,6 +144,68 @@ float Turn(uint32_t area, int frame)
     return sample(i) + (sample(i + 1) - sample(i)) * t;
 }
 
+// The door's wall triangles, `first` counted from the end of the walls file (field 41), set `set` (0 closed, 1 and 2 open) of 4,
+// moved up or down by `by` (to stand at the door's foot or to park below the room)
+void MoveWalls(int32_t first, int set, float by)
+{
+    uint32_t walls = rd32(g_layout->walls);
+    if (walls == 0 || rd32(walls) != WallsMagic)
+    {
+        return;
+    }
+    uint32_t size = rd32(walls + 4), data = rd32(walls + 36);
+    int32_t count = static_cast<int32_t>((size - data - 8) / Triangle);
+    int32_t at = count - first + 4 * set;
+    if (first < 12 || at < 0 || at + 4 > count)
+    {
+        return;
+    }
+    for (int t = 0; t < 4; t++)
+    {
+        uint32_t tri = walls + data + 8 + Triangle * static_cast<uint32_t>(at + t);
+        for (int v = 0; v < 3; v++)
+        {
+            WriteFloat(tri + 4 + 12 * v + 4, ReadFloat(tri + 4 + 12 * v + 4) + by);
+        }
+    }
+}
+
+// Whether a character or an enemy in this room stands near the open door's swing (RE4's NEAR_CK, across and in front or behind the
+// closed leaf's middle; the height isn't checked: Outbreak's record y isn't read here)
+bool AnyoneNear(uint32_t area, const Door& door)
+{
+    // the leaf's width: the area's second corner is the free end's front, its third the hinge's front (tools/bh_studio.py)
+    float ax = static_cast<float>(static_cast<int32_t>(rd32(area + 8))), az = static_cast<float>(static_cast<int32_t>(rd32(area + 12)));
+    float bx = static_cast<float>(static_cast<int32_t>(rd32(area + 16))), bz = static_cast<float>(static_cast<int32_t>(rd32(area + 20)));
+    float width = std::sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+    const float* m = door.closed;
+    float middleX = m[12] - 0.5f * width * m[0], middleZ = m[14] - 0.5f * width * m[2];
+    auto near = [&](uint32_t record) {
+        if (rd8(record + g_layout->active) == 0 || static_cast<int16_t>(rd16(record + g_layout->room)) != static_cast<int16_t>(rd16(g_layout->currentRoom)))
+        {
+            return false;
+        }
+        float dx = ReadFloat(record + g_layout->playerX) - middleX, dz = ReadFloat(record + g_layout->playerZ) - middleZ;
+        float across = dx * m[0] + dz * m[2], front = dx * m[8] + dz * m[10];
+        return std::fabs(across) <= 0.5f * width + NearAcross && std::fabs(front) <= NearFront;
+    };
+    for (uint32_t n = 0; n < g_layout->characterCount; n++)
+    {
+        if (near(g_layout->characters + g_layout->characterSize * n))
+        {
+            return true;
+        }
+    }
+    for (uint32_t n = 0; n < g_layout->enemyCount; n++)
+    {
+        if (near(g_layout->enemies + g_layout->enemySize * n))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 // The object's matrix: the closed one turned by `turn` about its own y (its hinge: the door model's origin)
 void Pose(uint32_t object, const Door& door, float turn)
 {
@@ -162,7 +256,8 @@ void Frame()
             continue;
         }
         Door& door = g_doors[static_cast<size_t>(object)];
-        if (!door.opening && !door.open && action && Inside(area, x, z))
+        int32_t walls = Field(area, 41);
+        if (door.state == State::Closed && action && Inside(area, x, z))
         {
             uint32_t at = g_layout->objectMatrices + 64 * static_cast<uint32_t>(object);
             for (int k = 0; k < 16; k++)
@@ -173,28 +268,61 @@ void Frame()
             // other (RE4 mirrors the same motion by the side the door is opened from: emdoor.cpp's setOpen2)
             float side = (x - door.closed[12]) * door.closed[8] + (z - door.closed[14]) * door.closed[10];
             door.sign = side >= 0 ? 1.0f : -1.0f;
-            door.opening = true;
+            door.state = State::Opening;
             door.frame = 0;
+            // the closed leaf's wall parked, the open leaf's (on the side it swings to) stood at the door's foot
+            float foot = door.closed[13];
+            MoveWalls(walls, 0, Parked - foot);
+            MoveWalls(walls, door.sign > 0 ? 1 : 2, foot - Parked);
             if (Logging())
             {
                 fprintf(stderr, "re4 doors: object %d opening, the player on its %s side\n", object, side >= 0 ? "+z" : "-z");
             }
         }
-        if (door.opening)
+        switch (door.state)
         {
-            Pose(static_cast<uint32_t>(object), door, door.sign * Turn(area, door.frame));
+        case State::Closed:
+            break;
+        case State::Opening:
+            door.turn = door.sign * Turn(area, door.frame);
             if (door.frame >= Field(area, 14))
             {
-                door.opening = false;
-                door.open = true;
+                door.state = State::Open;
             }
             door.frame++;
+            break;
+        case State::Open:
+            if (!AnyoneNear(area, door))
+            {
+                door.state = State::Closing;
+                door.frame = 0;
+                float foot = door.closed[13];
+                MoveWalls(walls, door.sign > 0 ? 1 : 2, Parked - foot);
+                MoveWalls(walls, 0, foot - Parked);
+                if (Logging())
+                {
+                    fprintf(stderr, "re4 doors: object %d closing\n", object);
+                }
+            }
+            break;
+        case State::Closing:
+            door.turn += (0.0f - door.turn) * CloseRate;
+            if (++door.frame >= CloseFrames)
+            {
+                door.turn = 0.0f;
+                door.state = State::Closed;
+            }
+            break;
         }
-        else if (door.open)
+        // the game writes the object's matrix again now and then (measured: an opened door stood closed again a second later), so
+        // a door that isn't closed has its pose written every frame, and a door that has just closed its closed matrix once more
+        if (door.state != State::Closed || door.frame == CloseFrames)
         {
-            // held open: the game writes the object's matrix again now and then (measured: an opened door stood closed again
-            // a second later), so the open pose is written every frame
-            Pose(static_cast<uint32_t>(object), door, door.sign * Turn(area, Field(area, 14)));
+            Pose(static_cast<uint32_t>(object), door, door.turn);
+            if (door.state == State::Closed)
+            {
+                door.frame = 0;
+            }
         }
     }
 }

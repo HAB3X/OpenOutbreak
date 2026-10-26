@@ -250,13 +250,18 @@ def build(game, edits, replacements=None):
             import bh_collision
 
             scenario = pack[1:4]
-            if "wall_segments" in spec["collision"]:
+            if "wall_segments" in spec["collision"] or "walls_after" in spec["collision"]:
                 name = f"w{member[1:].rsplit('.', 1)[0]}.bin"
                 original = bh_collision.Collision(dict(rdt_pack_members(game, pack))[name].read())
-                _, others = bh_collision.segments(original)
-                triangles = list(others)
-                for seg in spec["collision"]["wall_segments"]:
-                    triangles += bh_collision.wall_triangles({"a": tuple(seg["a"]), "b": tuple(seg["b"]), "y": seg["y"], "flags": seg.get("flags", 0x2F0000), "n": tuple(seg["n"])})
+                if "wall_segments" in spec["collision"]:
+                    _, others = bh_collision.segments(original)
+                    triangles = list(others)
+                    for seg in spec["collision"]["wall_segments"]:
+                        triangles += bh_collision.wall_triangles({"a": tuple(seg["a"]), "b": tuple(seg["b"]), "y": seg["y"], "flags": seg.get("flags", 0x2F0000), "n": tuple(seg["n"])})
+                else:
+                    triangles = list(original.triangles)
+                # triangles that must be the file's last, in this order (a runtime part finds them by their place from the end: src/re4_doors.cpp)
+                triangles += [bh_collision.Triangle(tr.get("flags", 0x2F0000), tr["p"]) for tr in spec["collision"].get("walls_after", [])]
                 original.triangles = triangles
                 bounds = original.bounds()
                 if bounds:
@@ -265,7 +270,7 @@ def build(game, edits, replacements=None):
                     original.origin = (min(ox, int(bounds[0] // cw * cw)), min(oz, int(bounds[1] // cd * cd)))
                     original.size = (max(original.size[0], int((bounds[2] - original.origin[0]) // cw) + 1), max(original.size[1], int((bounds[3] - original.origin[1]) // cd) + 1))
                 replacements[(pack, name)] = original.tobytes()
-                report.append(f"{pack}/{name}: {len(spec['collision']['wall_segments'])} wall segments")
+                report.append(f"{pack}/{name}: {len(spec['collision'].get('wall_segments', []))} wall segments, {len(spec['collision'].get('walls_after', []))} triangles after them")
             if "ground_boxes" in spec["collision"] or spec["collision"].get("clear_ground"):
                 name = f"g{member[1:].rsplit('.', 1)[0]}.bin"
                 original = bh_collision.Collision(dict(rdt_pack_members(game, pack))[name].read())

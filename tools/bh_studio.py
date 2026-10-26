@@ -388,8 +388,12 @@ _re4 = {}
 # A Resident Evil 4 door put in a room gets a trigger area the runtime's src/re4_doors.cpp looks for: a script zone (tag 12, which
 # the game itself only switches on for the script ops 0x157 and 0x167, and only with field 12 at 0 or 1: rdt-format.md) with
 # field 12 this mark, 13 the door's object number, 14 its motion's last frame, 15 the frames between samples, 16 their count,
-# and from 17 the samples of its turn (1/65536ths of a turn, two to a field, the low half first): RE4's hand-opened door
+# and from 17 the samples of its turn (1/65536ths of a turn, two to a field, the low half first): RE4's hand-opened door; field 41 how
+# far from the end of the room's walls file the door's 12 wall triangles start (closed, open one way, open the other: two standing
+# triangles for each face of each; the open ones stand parked below the room until the door opens: DOOR_PARKED)
 DOOR_MARK = 0x52453444          # "RE4D"
+DOOR_HEIGHT = 230               # the wall a door makes, from its foot (RE4's doors are 2299 mm tall)
+DOOR_PARKED = -10000            # where a wall that isn't there yet stands (its y), out of everyone's way
 DOOR_REACH = 100                # how far in front of and behind the door the action key opens it (room units, centimetres)
 DOOR_SAMPLE_STEP = 2
 
@@ -414,6 +418,7 @@ def re4_door_areas(game, scenario, edits):
         if 17 + len(packed) > 42:
             raise ValueError(f"the door's motion takes {len(packed)} fields, more than an area holds")
         new_areas = list(spec.get("new_areas", []))
+        walls = []
         for k, made in doors:
             number = base + k
             change = spec.get("scenery", {}).get(str(number))
@@ -428,10 +433,35 @@ def re4_door_areas(game, scenario, edits):
             quad = [[round(ox + x * math.cos(turn) + z * math.sin(turn)), round(oz - x * math.sin(turn) + z * math.cos(turn))] for x, z in corners]
             fields = {"12": DOOR_MARK, "13": number, "14": last, "15": DOOR_SAMPLE_STEP, "16": len(turns)}
             fields.update({str(17 + i): v - (1 << 32) if v >= 1 << 31 else v for i, v in enumerate(packed)})
-            fields.update({str(17 + len(packed) + i): 0 for i in range(42 - 17 - len(packed))})
+            fields.update({str(17 + len(packed) + i): 0 for i in range(41 - 17 - len(packed))})
+            fields["41"] = 12 * (len(doors) - len(walls) // 12)
             new_areas.append({"like": template, "quad": quad, "height": [round(oy), round(oy) + 220], "fields": fields})
-        rooms[file] = {**spec, "new_areas": new_areas}
+            walls += _door_walls((ox, oy, oz), turn, width, swing[-1])
+        collision = {**spec.get("collision", {}), "walls_after": spec.get("collision", {}).get("walls_after", []) + walls}
+        rooms[file] = {**spec, "new_areas": new_areas, "collision": collision}
     return {**edits, "rooms": {**edits.get("rooms", {}), **rooms}}
+
+
+def _door_walls(hinge, turn, width, last_turn):
+    """The 12 wall triangles of a door ({"flags", "p"}): the leaf closed, swung open toward its -z side, swung toward its +z side;
+    each a wall facing both ways (a wall stops people on the side its normal points to: rdt-format.md). The leaf runs from the hinge
+    along the door's -x; the open leaf is turned as src/re4_doors.cpp turns it (the motion's last turn, mirrored for the +z side)"""
+    import math
+
+    import bh_collision
+
+    hx, hy, hz = hinge
+    row0 = (math.cos(turn), -math.sin(turn))      # the door's x and z axes in the room (bh_nbd turns a bone so about y)
+    row2 = (math.sin(turn), math.cos(turn))
+    out = []
+    for a, parked in ((0.0, False), (last_turn, True), (-last_turn, True)):
+        x_axis = (math.cos(a) * row0[0] - math.sin(a) * row2[0], math.cos(a) * row0[1] - math.sin(a) * row2[1])
+        end = (hx - width * x_axis[0], hz - width * x_axis[1])
+        y = [DOOR_PARKED, DOOR_PARKED + DOOR_HEIGHT] if parked else [hy, hy + DOOR_HEIGHT]
+        normal = (-x_axis[1], x_axis[0])
+        for n in (normal, (-normal[0], -normal[1])):
+            out += [{"flags": t.flags, "p": t.p} for t in bh_collision.wall_triangles({"a": (hx, hz), "b": end, "y": y, "flags": 0x2F0000, "n": n})]
+    return out
 
 
 def _area_template(game, scenario, tag):

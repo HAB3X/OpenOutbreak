@@ -97,9 +97,46 @@ RE4's door models (et0300, et0d00 and the others) have their origin at the hinge
 - **Measured, J's Bar.** An RE4 iron door (et0d00) placed from the Studio's RE4 tab at (8995, 0, 13190) was built and booted.
   Kevin stood on its −z side and pressed the action key. The log said "object 96 opening, the player on its −z side", and the
   door swung from closed through edge-on to open over the shots. The room behind it showed through, and the door stayed open.
+- **Collision (measured, J's Bar).** Each door gets 12 wall triangles at the end of the room's walls file
+  (`bh_room_patch` `collision.walls_after`):
+  - the closed leaf, and the leaf open to either side;
+  - each as a wall facing both ways (a wall stops people on the side its normal points to);
+  - the open ones parked at y −10000 until the door opens.
+
+  The loaded walls file is at the address 0x23BD50 holds (the bar's `w0010100.bin`, 9400 bytes, in every RAM dump). When the
+  door opens, `src/re4_doors.cpp` moves the closed leaf's triangles down to the park and the open leaf's (the side it swings to)
+  up to the door's foot. Closing does the reverse. Measured with 1.5 to 2 seconds' walks:
+  - walking into the closed door stopped Kevin at z 13252, against 13344 with no door;
+  - after opening, the same walk through the doorway reached 13406 to 13409;
+  - with the door turned 90 degrees in the Studio, walking across the open leaf stopped him at z 13250, where with the door shut
+    he reached 13341.
+- **Closing again, as RE4 does (emdoor.cpp).** RE4's auto-close check (`emDoorDoorAutoCloseCk`, `NEAR_CK`): an open door
+  closes when no character and no live enemy stands within its half width + 150 mm across and 1500 mm in front or behind of
+  the closed leaf's middle. Its Close state (`emDoor_R1_Close`) then turns the door 0.3 of the way back each frame for 20
+  frames and stands it closed. The runtime does the same for the four characters' and the 50 enemies' records that are in use
+  and in the room being played (`src/partner_ai.cpp`'s records). Not checked here: the height (the 500 mm), and RE4's check for
+  shelves in the way (`ckObj`).
+
+  Measured: after opening, Kevin moved away. The log said "closing", the door's matrix read closed again (its first row
+  1, 0, 0), and the walk into the doorway stopped at z 13252 again.
+- **Leon's own motion (not done).** RE4 plays Leon's motion 0x1E while the door plays 0x1F (emdoor.cpp `plemDoorOpen`). On the
+  PS2 that is pl00.dat entry 26. Before it starts, Leon is put at door-local (−638.54, 0, ±440.4) mm, facing the door: he is
+  moved a tenth of the way each frame and turned by up to π/16 a frame.
+
+  How Outbreak plays a character's motion, so far:
+  - A character's record +3 (0 Kevin, 1 Mark, 2 Cindy) picks a 12-byte-entry table through the pointers at 0x6F4B70 (Kevin's
+    at 0x6DE230: action n's entry gives bank 2 and the lower and upper motion ids 100, 101, 103 ...).
+  - The record's +498 and +530 hold the lower and upper motion ids being played (100 standing, 103 and 104 walking).
+  - game_00578250 sets an action through that table and calls game_0055b6d0 (the record, the record's +0x514 + 4 × bank, the
+    motion id, the half).
+  - +0x514's words are not the bank files: Kevin's bank 2 points at 0x4A8180, a structure of type 1 (byte +2) whose u16 tables
+    at +4004 and +4 map a motion id to a handle the model's motion code takes. None of romdata's `plNN_pc_NNN.bin` files
+    appears there as it is.
+
+  So a retargeted motion can't be put in yet: where those handles come from (`f_00192500` is called for one that isn't loaded)
+  is the next thing to read.
 - **Not done:**
   - Kevin plays no motion of his own.
-  - The door has no collision, closed or open.
-  - It doesn't close again, and partners and enemies don't use it.
-  - Its locks and chains do nothing.
+  - The door's locks and chains do nothing.
+  - Partners and enemies don't open doors themselves (they do keep an open door from closing).
   - Only File 1 is supported (no File 2 layout).
