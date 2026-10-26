@@ -2,7 +2,8 @@
 """An RE4 enemy in the place of File 1's zombies: its model on its own RE4 skeleton in the zombies' models (E01_nn.NBD) and
 RE4's motions in the zombies' motion banks (e01_nnn.bin), as one patch (a second --patch for the game).
 
-    re4_as_enemy.py RE4_ISO TYPE OUT.patch        TYPE as re4_enemies.json names it, e.g. em10:0 (the village Ganado)
+    re4_as_enemy.py RE4_ISO WHICH OUT.patch       WHICH a type as re4_enemies.json names it (em10:0, the village Ganado)
+                                                  or a look of re4_costumes.py (salvador: Dr Salvador and his chainsaw)
 
 Each zombie action's motion pair gets the RE4 motion of its kind (ACTIONS below), stretched to the pair's own length (the
 game times its actions by them), in whole-number keys where they fit; the RE4 skeleton's upper body motion is cut to 13
@@ -32,6 +33,7 @@ import outbreak_character  # noqa: E402
 import outbreak_enemy  # noqa: E402
 import re4_bin  # noqa: E402
 import re4_enemies  # noqa: E402
+import re4_costumes  # noqa: E402
 import re4_motion  # noqa: E402
 
 # RE4's em10.dat motions (PS2 entries), named by the decomp's em10.cpp routines that set them (reference only), each looked
@@ -62,9 +64,11 @@ def main(argv):
         print(__doc__)
         return 1
     iso, which, out = argv[1:]
-    module, number = which.split(":")
     catalog = json.loads((Path(__file__).parent / "re4_enemies.json").read_text())
-    models = [m for m in catalog[module]["types"][number] if not m["optional"]]
+    look = re4_costumes.LOOKS.get(which)
+    module, number = look["type"] if look else which.split(":")
+    roles = look["roles"] if look else None
+    models = [m for m in catalog[module]["types"][number] if (m["role"] in roles if roles else not m["optional"])]
     packs = re4_enemies.Packs(iso)
     entries = packs.entries(f"{module}.dat")
     body = next(m["entry"] for m in models if m["role"] == "body")
@@ -74,6 +78,16 @@ def main(argv):
     parts = [([tuple(np.array(p) / 10) for p in positions], normals, uvs, strips, image, None,
               [outbreak_enemy.weights(layout, w) for w in weights])
              for positions, normals, uvs, strips, image, weights in re4_enemies.by_texture(packs, module, models, with_weights=True)]
+    if look and look.get("weapon"):
+        # the weapon as the look holds it (re4_costumes: em10.cpp's grip), hanging whole on the node of its hand bone
+        weapon = re4_costumes.WEAPONS[look["weapon"]]
+        shift = catalog[module]["shift"]
+        hand = [(weapon["bone"], 1.0)]
+        for positions, normals, uvs, strips, image, _ in re4_enemies.held(packs, module, weapon["model"] + shift,
+                                                                          weapon["texture"] + shift, body, weapon["bone"],
+                                                                          weapon["offset"], weapon["ang"]):
+            parts.append(([tuple(np.array(p) / 10) for p in positions], normals, uvs, strips, image, None,
+                          [outbreak_enemy.weights(layout, hand)] * len(positions)))
     motions = packs.entries("em10.dat")       # the Ganados' motions are em10's
 
     baked = {}
