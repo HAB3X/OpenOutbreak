@@ -1,0 +1,2549 @@
+[
+ {
+  "item": "0x23",
+  "name": "Handgun",
+  "weapon_number": 2,
+  "type": 0,
+  "ammo": {
+   "item": "0x04",
+   "name": "Handgun Ammo"
+  },
+  "pack": "wep02.dat",
+  "code": "wep02.rel",
+  "sounds": "wep02.snd",
+  "levels": {
+   "firepower": [
+    1.0,
+    1.2000000476837158,
+    1.399999976158142,
+    1.600000023841858,
+    1.7999999523162842,
+    2.0
+   ],
+   "fire_interval_frames": [
+    14.0,
+    12.0,
+    10.0
+   ],
+   "reload_frames": [
+    52.0,
+    44.0,
+    26.0
+   ],
+   "capacity": [
+    10,
+    13,
+    16,
+    19,
+    22,
+    25
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   150,
+   180,
+   210,
+   240,
+   270,
+   300
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12",
+   "critical_x10_exclusive": "1/2"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep02.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x24",
+  "name": "Handgun w/ Silencer",
+  "weapon_number": 2,
+  "type": 1,
+  "ammo": {
+   "item": "0x04",
+   "name": "Handgun Ammo"
+  },
+  "pack": "wep02.dat",
+  "code": "wep02.rel",
+  "sounds": "wep02.snd",
+  "levels": {
+   "firepower": [
+    1.0,
+    1.2000000476837158,
+    1.399999976158142,
+    1.600000023841858,
+    1.7999999523162842,
+    2.0
+   ],
+   "fire_interval_frames": [
+    14.0,
+    12.0,
+    10.0
+   ],
+   "reload_frames": [
+    52.0,
+    44.0,
+    26.0
+   ],
+   "capacity": [
+    10,
+    13,
+    16,
+    19,
+    22,
+    25
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   150,
+   180,
+   210,
+   240,
+   270,
+   300
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12",
+   "critical_x10_exclusive": "1/2"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep02.dat",
+   "bin": 3,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x25",
+  "name": "Red9",
+  "weapon_number": 3,
+  "type": 0,
+  "ammo": {
+   "item": "0x04",
+   "name": "Handgun Ammo"
+  },
+  "pack": "wep03.dat",
+  "code": "wep02.rel",
+  "sounds": "wep03.snd",
+  "levels": {
+   "firepower": [
+    1.600000023841858,
+    1.7999999523162842,
+    2.0999999046325684,
+    2.5,
+    3.0,
+    3.700000047683716
+   ],
+   "fire_interval_frames": [
+    16.0,
+    14.0,
+    12.0
+   ],
+   "reload_frames": [
+    71.0,
+    66.0,
+    50.0
+   ],
+   "capacity": [
+    8,
+    10,
+    12,
+    15,
+    18,
+    22
+   ]
+  },
+  "exclusive": {
+   "firepower": 6.5,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   240,
+   270,
+   315,
+   375,
+   450,
+   555
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep03.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x26",
+  "name": "Red9 w/ Stock",
+  "weapon_number": 3,
+  "type": 2,
+  "ammo": {
+   "item": "0x04",
+   "name": "Handgun Ammo"
+  },
+  "pack": "wep18.dat",
+  "code": "wep02.rel",
+  "sounds": "wep18.snd",
+  "levels": {
+   "firepower": [
+    1.600000023841858,
+    1.7999999523162842,
+    2.0999999046325684,
+    2.5,
+    3.0,
+    3.700000047683716
+   ],
+   "fire_interval_frames": [
+    16.0,
+    14.0,
+    12.0
+   ],
+   "reload_frames": [
+    71.0,
+    66.0,
+    50.0
+   ],
+   "capacity": [
+    8,
+    10,
+    12,
+    15,
+    18,
+    22
+   ]
+  },
+  "exclusive": {
+   "firepower": 6.5,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   240,
+   270,
+   315,
+   375,
+   450,
+   555
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   1.146,
+   0.572
+  ],
+  "model": {
+   "pack": "wep18.dat",
+   "bin": 3,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x03",
+  "name": "Matilda",
+  "weapon_number": 17,
+  "type": 0,
+  "ammo": {
+   "item": "0x04",
+   "name": "Handgun Ammo"
+  },
+  "pack": "wep17.dat",
+  "code": "wep17.rel",
+  "sounds": "wep17.snd",
+  "levels": {
+   "firepower": [
+    1.5,
+    1.7000000476837158,
+    1.899999976158142,
+    2.0999999046325684,
+    2.299999952316284,
+    2.5
+   ],
+   "fire_interval_frames": [
+    14.0
+   ],
+   "reload_frames": [
+    52.0,
+    44.0,
+    26.0
+   ],
+   "capacity": [
+    15,
+    18,
+    21,
+    24,
+    27,
+    30
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": 100
+  },
+  "damage_vs_ganado": [
+   225,
+   255,
+   285,
+   315,
+   345,
+   375
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   1.146,
+   0.572
+  ],
+  "model": {
+   "pack": "wep17.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x21",
+  "name": "Punisher",
+  "weapon_number": 1,
+  "type": 0,
+  "ammo": {
+   "item": "0x04",
+   "name": "Handgun Ammo"
+  },
+  "pack": "wep01.dat",
+  "code": "wep01.rel",
+  "sounds": "wep01.snd",
+  "levels": {
+   "firepower": [
+    0.8999999761581421,
+    1.100000023841858,
+    1.2999999523162842,
+    1.5,
+    1.7000000476837158,
+    1.899999976158142
+   ],
+   "fire_interval_frames": [
+    14.0,
+    12.0,
+    10.0
+   ],
+   "reload_frames": [
+    51.0,
+    44.0,
+    25.0
+   ],
+   "capacity": [
+    10,
+    13,
+    16,
+    20,
+    24,
+    28
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   135,
+   165,
+   195,
+   225,
+   255,
+   285
+  ],
+  "penetration": 2,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "penetration_exclusive": 5,
+  "model": {
+   "pack": "wep01.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x40",
+  "name": "Punisher",
+  "weapon_number": 1,
+  "type": 0,
+  "ammo": {
+   "item": "0x04",
+   "name": "Handgun Ammo"
+  },
+  "pack": "wep01.dat",
+  "code": "wep01.rel",
+  "sounds": "wep01.snd",
+  "levels": {
+   "firepower": [
+    0.8999999761581421,
+    1.100000023841858,
+    1.2999999523162842,
+    1.5,
+    1.7000000476837158,
+    1.899999976158142
+   ],
+   "fire_interval_frames": [
+    14.0,
+    12.0,
+    10.0
+   ],
+   "reload_frames": [
+    51.0,
+    44.0,
+    25.0
+   ],
+   "capacity": [
+    10,
+    13,
+    16,
+    20,
+    24,
+    28
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   135,
+   165,
+   195,
+   225,
+   255,
+   285
+  ],
+  "penetration": 2,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "penetration_exclusive": 5,
+  "model": {
+   "pack": "wep01.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x27",
+  "name": "Blacktail",
+  "weapon_number": 4,
+  "type": 0,
+  "ammo": {
+   "item": "0x04",
+   "name": "Handgun Ammo"
+  },
+  "pack": "wep04.dat",
+  "code": "wep04.rel",
+  "sounds": "wep04.snd",
+  "levels": {
+   "firepower": [
+    1.600000023841858,
+    1.7999999523162842,
+    2.0,
+    2.299999952316284,
+    2.700000047683716,
+    3.200000047683716
+   ],
+   "fire_interval_frames": [
+    14.0,
+    12.0,
+    8.0
+   ],
+   "reload_frames": [
+    51.0,
+    44.0,
+    25.0
+   ],
+   "capacity": [
+    15,
+    18,
+    21,
+    25,
+    30,
+    35
+   ]
+  },
+  "exclusive": {
+   "firepower": 4.5,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   240,
+   270,
+   300,
+   345,
+   405,
+   480
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep04.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x29",
+  "name": "Broken Butterfly",
+  "weapon_number": 5,
+  "type": 0,
+  "ammo": {
+   "item": "0x00",
+   "name": "Magnum Ammo"
+  },
+  "pack": "wep05.dat",
+  "code": "wep05.rel",
+  "sounds": "wep05.snd",
+  "levels": {
+   "firepower": [
+    13.0,
+    15.0,
+    17.0,
+    20.0,
+    24.0,
+    28.0
+   ],
+   "fire_interval_frames": [
+    21.0
+   ],
+   "reload_frames": [
+    110.0,
+    90.0,
+    70.0
+   ],
+   "capacity": [
+    6,
+    8,
+    10,
+    12
+   ]
+  },
+  "exclusive": {
+   "firepower": 50.0,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   1950,
+   2250,
+   2550,
+   3000,
+   3600,
+   4200
+  ],
+  "penetration": 3,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep05.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x2c",
+  "name": "Shotgun",
+  "weapon_number": 7,
+  "type": 0,
+  "ammo": {
+   "item": "0x18",
+   "name": "Shotgun Shells"
+  },
+  "pack": "wep07.dat",
+  "code": "wep07.rel",
+  "sounds": "wep07.snd",
+  "levels": {
+   "firepower": [
+    4.0,
+    4.5,
+    5.0,
+    6.0,
+    7.0,
+    8.0
+   ],
+   "fire_interval_frames": [
+    46.0
+   ],
+   "reload_frames": [
+    91.0,
+    73.0,
+    50.0
+   ],
+   "capacity": [
+    6,
+    8,
+    10,
+    12,
+    15,
+    18
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   600,
+   675,
+   750,
+   900,
+   1050,
+   1200
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12",
+   "critical_x10_within_6m": "1/3"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "beyond_6m_firepower": [
+   1.399999976158142,
+   1.600000023841858,
+   1.7999999523162842,
+   2.200000047683716,
+   2.5,
+   3.0
+  ],
+  "model": {
+   "pack": "wep07.dat",
+   "bin": 1,
+   "tpl": 2
+  }
+ },
+ {
+  "item": "0x2d",
+  "name": "Striker",
+  "weapon_number": 8,
+  "type": 0,
+  "ammo": {
+   "item": "0x18",
+   "name": "Shotgun Shells"
+  },
+  "pack": "wep08.dat",
+  "code": "wep08.rel",
+  "sounds": "wep08.snd",
+  "levels": {
+   "firepower": [
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    12.0
+   ],
+   "fire_interval_frames": [
+    33.0
+   ],
+   "reload_frames": [
+    90.0,
+    72.0,
+    50.0
+   ],
+   "capacity": [
+    12,
+    14,
+    16,
+    20,
+    24,
+    28
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": 100
+  },
+  "damage_vs_ganado": [
+   900,
+   1050,
+   1200,
+   1350,
+   1500,
+   1800
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12",
+   "critical_x10_within_6m": "1/3"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "beyond_6m_firepower": [
+   2.0,
+   2.4000000953674316,
+   2.700000047683716,
+   3.0,
+   3.5,
+   4.0
+  ],
+  "model": {
+   "pack": "wep08.dat",
+   "bin": 1,
+   "tpl": 2
+  }
+ },
+ {
+  "item": "0x2e",
+  "name": "Rifle",
+  "weapon_number": 9,
+  "type": 0,
+  "ammo": {
+   "item": "0x07",
+   "name": "Rifle Ammo"
+  },
+  "pack": "wep09.dat",
+  "code": "wep09.rel",
+  "sounds": "wep09.snd",
+  "levels": {
+   "firepower": [
+    4.0,
+    5.0,
+    6.0,
+    8.0,
+    10.0,
+    12.0
+   ],
+   "fire_interval_frames": [
+    82.0
+   ],
+   "reload_frames": [
+    120.0,
+    97.0,
+    70.0
+   ],
+   "capacity": [
+    5,
+    7,
+    9,
+    12,
+    15,
+    18
+   ]
+  },
+  "exclusive": {
+   "firepower": 30.0,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   600,
+   750,
+   900,
+   1200,
+   1500,
+   1800
+  ],
+  "penetration": 5,
+  "blast": false,
+  "head": {
+   "rate": 5.0,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep09.dat",
+   "bin": 6,
+   "tpl": 5
+  }
+ },
+ {
+  "item": "0x6b",
+  "name": "Rifle & Scope",
+  "weapon_number": 9,
+  "type": 1,
+  "ammo": {
+   "item": "0x07",
+   "name": "Rifle Ammo"
+  },
+  "pack": "wep21.dat",
+  "code": "wep09.rel",
+  "sounds": "wep21.snd",
+  "levels": {
+   "firepower": [
+    4.0,
+    5.0,
+    6.0,
+    8.0,
+    10.0,
+    12.0
+   ],
+   "fire_interval_frames": [
+    82.0
+   ],
+   "reload_frames": [
+    120.0,
+    97.0,
+    70.0
+   ],
+   "capacity": [
+    5,
+    7,
+    9,
+    12,
+    15,
+    18
+   ]
+  },
+  "exclusive": {
+   "firepower": 30.0,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   600,
+   750,
+   900,
+   1200,
+   1500,
+   1800
+  ],
+  "penetration": 5,
+  "blast": false,
+  "head": {
+   "rate": 5.0,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep21.dat",
+   "bin": 6,
+   "tpl": 5
+  }
+ },
+ {
+  "item": "0x99",
+  "name": "Rifle w/ Infrared Scope",
+  "weapon_number": 9,
+  "type": 2,
+  "ammo": {
+   "item": "0x07",
+   "name": "Rifle Ammo"
+  },
+  "pack": "wep24.dat",
+  "code": "wep09.rel",
+  "sounds": "wep24.snd",
+  "levels": {
+   "firepower": [
+    4.0,
+    5.0,
+    6.0,
+    8.0,
+    10.0,
+    12.0
+   ],
+   "fire_interval_frames": [
+    82.0
+   ],
+   "reload_frames": [
+    120.0,
+    97.0,
+    70.0
+   ],
+   "capacity": [
+    5,
+    7,
+    9,
+    12,
+    15,
+    18
+   ]
+  },
+  "exclusive": {
+   "firepower": 30.0,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   600,
+   750,
+   900,
+   1200,
+   1500,
+   1800
+  ],
+  "penetration": 5,
+  "blast": false,
+  "head": {
+   "rate": 5.0,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep24.dat",
+   "bin": 6,
+   "tpl": 5
+  }
+ },
+ {
+  "item": "0x2f",
+  "name": "Rifle (semi-auto)",
+  "weapon_number": 10,
+  "type": 0,
+  "ammo": {
+   "item": "0x07",
+   "name": "Rifle Ammo"
+  },
+  "pack": "wep10.dat",
+  "code": "wep10.rel",
+  "sounds": "wep10.snd",
+  "levels": {
+   "firepower": [
+    7.0,
+    8.0,
+    9.0,
+    11.0,
+    13.0,
+    15.0
+   ],
+   "fire_interval_frames": [
+    55.0
+   ],
+   "reload_frames": [
+    70.0,
+    57.0,
+    40.0
+   ],
+   "capacity": [
+    10,
+    12,
+    14,
+    17,
+    20,
+    24
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   1050,
+   1200,
+   1350,
+   1650,
+   1950,
+   2250
+  ],
+  "penetration": 5,
+  "blast": false,
+  "head": {
+   "rate": 5.0,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep10.dat",
+   "bin": 6,
+   "tpl": 5
+  }
+ },
+ {
+  "item": "0x6c",
+  "name": "Rifle (semi-auto) w/ Scope",
+  "weapon_number": 10,
+  "type": 1,
+  "ammo": {
+   "item": "0x07",
+   "name": "Rifle Ammo"
+  },
+  "pack": "wep31.dat",
+  "code": "wep10.rel",
+  "sounds": "wep31.snd",
+  "levels": {
+   "firepower": [
+    7.0,
+    8.0,
+    9.0,
+    11.0,
+    13.0,
+    15.0
+   ],
+   "fire_interval_frames": [
+    55.0
+   ],
+   "reload_frames": [
+    70.0,
+    57.0,
+    40.0
+   ],
+   "capacity": [
+    10,
+    12,
+    14,
+    17,
+    20,
+    24
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   1050,
+   1200,
+   1350,
+   1650,
+   1950,
+   2250
+  ],
+  "penetration": 5,
+  "blast": false,
+  "head": {
+   "rate": 5.0,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep31.dat",
+   "bin": 6,
+   "tpl": 5
+  }
+ },
+ {
+  "item": "0x51",
+  "name": "Rifle (semi-auto) w/ Infrared Scope",
+  "weapon_number": 10,
+  "type": 2,
+  "ammo": {
+   "item": "0x07",
+   "name": "Rifle Ammo"
+  },
+  "pack": "wep32.dat",
+  "code": "wep10.rel",
+  "sounds": "wep32.snd",
+  "levels": {
+   "firepower": [
+    7.0,
+    8.0,
+    9.0,
+    11.0,
+    13.0,
+    15.0
+   ],
+   "fire_interval_frames": [
+    55.0
+   ],
+   "reload_frames": [
+    70.0,
+    57.0,
+    40.0
+   ],
+   "capacity": [
+    10,
+    12,
+    14,
+    17,
+    20,
+    24
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   1050,
+   1200,
+   1350,
+   1650,
+   1950,
+   2250
+  ],
+  "penetration": 5,
+  "blast": false,
+  "head": {
+   "rate": 5.0,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep32.dat",
+   "bin": 6,
+   "tpl": 5
+  }
+ },
+ {
+  "item": "0x30",
+  "name": "TMP",
+  "weapon_number": 11,
+  "type": 0,
+  "ammo": {
+   "item": "0x20",
+   "name": "TMP Ammo"
+  },
+  "pack": "wep11.dat",
+  "code": "wep11.rel",
+  "sounds": "wep11.snd",
+  "levels": {
+   "firepower": [
+    0.4000000059604645,
+    0.5,
+    0.6000000238418579,
+    0.800000011920929,
+    1.0,
+    1.2000000476837158
+   ],
+   "fire_interval_frames": [
+    3.0
+   ],
+   "reload_frames": [
+    71.0,
+    58.0,
+    35.0
+   ],
+   "capacity": [
+    30,
+    50,
+    100,
+    150,
+    200,
+    250
+   ]
+  },
+  "exclusive": {
+   "firepower": 1.7999999523162842,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   84,
+   105,
+   126,
+   168,
+   210,
+   252
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   7.0,
+   2.1
+  ],
+  "model": {
+   "pack": "wep11.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x32",
+  "name": "TMP w/ Stock",
+  "weapon_number": 11,
+  "type": 2,
+  "ammo": {
+   "item": "0x20",
+   "name": "TMP Ammo"
+  },
+  "pack": "wep20.dat",
+  "code": "wep11.rel",
+  "sounds": "wep20.snd",
+  "levels": {
+   "firepower": [
+    0.4000000059604645,
+    0.5,
+    0.6000000238418579,
+    0.800000011920929,
+    1.0,
+    1.2000000476837158
+   ],
+   "fire_interval_frames": [
+    3.0
+   ],
+   "reload_frames": [
+    71.0,
+    58.0,
+    35.0
+   ],
+   "capacity": [
+    30,
+    50,
+    100,
+    150,
+    200,
+    250
+   ]
+  },
+  "exclusive": {
+   "firepower": 1.7999999523162842,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   84,
+   105,
+   126,
+   168,
+   210,
+   252
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   1.1460000000000001,
+   0.572
+  ],
+  "model": {
+   "pack": "wep20.dat",
+   "bin": 4,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x36",
+  "name": "Mine Thrower",
+  "weapon_number": 14,
+  "type": 0,
+  "ammo": {
+   "item": "0x46",
+   "name": "Mine-Darts"
+  },
+  "pack": "wep14.dat",
+  "code": "wep14.rel",
+  "sounds": "wep14.snd",
+  "levels": {
+   "firepower": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "fire_interval_frames": [
+    40.0
+   ],
+   "reload_frames": [
+    103.0,
+    77.0
+   ],
+   "capacity": [
+    5,
+    7,
+    10
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   0,
+   0,
+   0
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": null
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep14.dat",
+   "bin": 4,
+   "tpl": 3
+  }
+ },
+ {
+  "item": "0xab",
+  "name": "Mine Thrower & Scope",
+  "weapon_number": 14,
+  "type": 1,
+  "ammo": {
+   "item": "0x46",
+   "name": "Mine-Darts"
+  },
+  "pack": "wep25.dat",
+  "code": "wep14.rel",
+  "sounds": "wep25.snd",
+  "levels": {
+   "firepower": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "fire_interval_frames": [
+    40.0
+   ],
+   "reload_frames": [
+    103.0,
+    77.0
+   ],
+   "capacity": [
+    5,
+    7,
+    10
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   0,
+   0,
+   0
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": null
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep25.dat",
+   "bin": 4,
+   "tpl": 3
+  }
+ },
+ {
+  "item": "0x2a",
+  "name": "Killer7",
+  "weapon_number": 6,
+  "type": 0,
+  "ammo": {
+   "item": "0x00",
+   "name": "Magnum Ammo"
+  },
+  "pack": "wep06.dat",
+  "code": "wep06.rel",
+  "sounds": "wep06.snd",
+  "levels": {
+   "firepower": [
+    25.0,
+    30.0,
+    35.0
+   ],
+   "fire_interval_frames": [
+    21.0
+   ],
+   "reload_frames": [
+    55.0,
+    46.0,
+    28.0
+   ],
+   "capacity": [
+    7,
+    10,
+    14
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   3750,
+   4500,
+   5250
+  ],
+  "penetration": 3,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep06.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x34",
+  "name": "Chicago Typewriter",
+  "weapon_number": 12,
+  "type": 0,
+  "ammo": {
+   "item": "0x6a",
+   "name": "Chicago Typewriter Ammo"
+  },
+  "pack": "wep12.dat",
+  "code": "wep12.rel",
+  "sounds": "wep12.snd",
+  "levels": {
+   "firepower": [
+    10.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0
+   ],
+   "fire_interval_frames": [
+    3.0
+   ],
+   "reload_frames": [
+    85.0
+   ],
+   "capacity": [
+    20,
+    25,
+    30,
+    35,
+    40,
+    50
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": "infinite"
+  },
+  "damage_vs_ganado": [
+   1500,
+   1500,
+   1500,
+   1500,
+   1500,
+   1500
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep12.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x35",
+  "name": "Rocket Launcher",
+  "weapon_number": 13,
+  "type": 0,
+  "ammo": null,
+  "pack": "wep13.dat",
+  "code": "wep13.rel",
+  "sounds": "wep13.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    72.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   9999
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "pl00.dat",
+   "bin": 114,
+   "tpl": 113
+  }
+ },
+ {
+  "item": "0x17",
+  "name": "Rocket Launcher (Special)",
+  "weapon_number": 13,
+  "type": 1,
+  "ammo": null,
+  "pack": "wep13.dat",
+  "code": "wep13.rel",
+  "sounds": "wep13.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    72.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   9999
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "pl00.dat",
+   "bin": 114,
+   "tpl": 113
+  }
+ },
+ {
+  "item": "0x6d",
+  "name": "Infinite Launcher",
+  "weapon_number": 13,
+  "type": 2,
+  "ammo": null,
+  "pack": "wep46.dat",
+  "code": "wep13.rel",
+  "sounds": "wep46.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    72.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   9999
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "pl00.dat",
+   "bin": 114,
+   "tpl": 113
+  }
+ },
+ {
+  "item": "0x37",
+  "name": "Handcannon",
+  "weapon_number": 15,
+  "type": 0,
+  "ammo": {
+   "item": "0x1a",
+   "name": "Handcannon Ammo"
+  },
+  "pack": "wep15.dat",
+  "code": "wep15.rel",
+  "sounds": "wep15.snd",
+  "levels": {
+   "firepower": [
+    30.0,
+    35.0,
+    40.0,
+    45.0,
+    50.0,
+    60.0
+   ],
+   "fire_interval_frames": [
+    35.0
+   ],
+   "reload_frames": [
+    110.0,
+    86.0,
+    55.0
+   ],
+   "capacity": [
+    3,
+    4,
+    5,
+    6,
+    8,
+    10
+   ]
+  },
+  "exclusive": {
+   "firepower": 99.9000015258789,
+   "capacity": "infinite"
+  },
+  "damage_vs_ganado": [
+   4500,
+   5250,
+   6000,
+   6750,
+   7500,
+   9000
+  ],
+  "penetration": 5,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep15.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x38",
+  "name": "Combat Knife",
+  "weapon_number": 16,
+  "type": 0,
+  "ammo": null,
+  "pack": "wep16.dat",
+  "code": "wep16.rel",
+  "sounds": "wep16.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    31.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   200
+  ],
+  "penetration": 20,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": null
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep16.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x01",
+  "name": "Hand Grenade",
+  "weapon_number": 19,
+  "type": 0,
+  "ammo": null,
+  "pack": "wep19.dat",
+  "code": "wep19.rel",
+  "sounds": "wep19.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    1.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   2500
+  ],
+  "penetration": 20,
+  "blast": true,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "pl00.dat",
+   "bin": 102,
+   "tpl": 103
+  }
+ },
+ {
+  "item": "0x02",
+  "name": "Incendiary Grenade",
+  "weapon_number": 22,
+  "type": 0,
+  "ammo": null,
+  "pack": "wep19.dat",
+  "code": "wep19.rel",
+  "sounds": "wep19.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    1.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   0
+  ],
+  "penetration": 20,
+  "blast": true,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": null
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "pl00.dat",
+   "bin": 102,
+   "tpl": 105
+  }
+ },
+ {
+  "item": "0x0e",
+  "name": "Flash Grenade",
+  "weapon_number": 23,
+  "type": 0,
+  "ammo": null,
+  "pack": "wep19.dat",
+  "code": "wep19.rel",
+  "sounds": "wep19.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    1.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   0
+  ],
+  "penetration": 20,
+  "blast": true,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": null
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "pl00.dat",
+   "bin": 102,
+   "tpl": 107
+  }
+ },
+ {
+  "item": "0x800",
+  "name": null,
+  "weapon_number": 0,
+  "type": 0,
+  "ammo": null,
+  "pack": "wep00.dat",
+  "code": "wep00.rel",
+  "sounds": null,
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    1.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   0
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": null
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": null
+ },
+ {
+  "item": "0x08",
+  "name": "Chicken Egg",
+  "weapon_number": 25,
+  "type": 0,
+  "ammo": null,
+  "pack": "wep19.dat",
+  "code": "wep19.rel",
+  "sounds": "wep19.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    1.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   0
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": null
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "pl00.dat",
+   "bin": 121,
+   "tpl": 122
+  }
+ },
+ {
+  "item": "0x09",
+  "name": "Brown Chicken Egg",
+  "weapon_number": 31,
+  "type": 0,
+  "ammo": null,
+  "pack": "wep19.dat",
+  "code": "wep19.rel",
+  "sounds": "wep19.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    1.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   0
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": null
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "pl00.dat",
+   "bin": 121,
+   "tpl": 123
+  }
+ },
+ {
+  "item": "0x0a",
+  "name": "Gold Chicken Egg",
+  "weapon_number": 32,
+  "type": 0,
+  "ammo": null,
+  "pack": "wep19.dat",
+  "code": "wep19.rel",
+  "sounds": "wep19.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    1.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   0
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": null
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "pl00.dat",
+   "bin": 121,
+   "tpl": 124
+  }
+ },
+ {
+  "item": "0x94",
+  "name": "Riot Gun",
+  "weapon_number": 33,
+  "type": 0,
+  "ammo": {
+   "item": "0x18",
+   "name": "Shotgun Shells"
+  },
+  "pack": "wep33.dat",
+  "code": "wep33.rel",
+  "sounds": "wep33.snd",
+  "levels": {
+   "firepower": [
+    5.0,
+    5.5,
+    6.0,
+    6.5,
+    7.0,
+    8.0
+   ],
+   "fire_interval_frames": [
+    46.0
+   ],
+   "reload_frames": [
+    91.0,
+    73.0,
+    50.0
+   ],
+   "capacity": [
+    7,
+    9,
+    11,
+    13,
+    15,
+    17
+   ]
+  },
+  "exclusive": {
+   "firepower": 10.0,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   750,
+   825,
+   900,
+   975,
+   1050,
+   1200
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12",
+   "critical_x10_within_6m": "1/3"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "beyond_6m_firepower": [
+   2.5,
+   2.799999952316284,
+   3.0,
+   3.299999952316284,
+   3.5,
+   4.0
+  ],
+  "model": {
+   "pack": "wep33.dat",
+   "bin": 1,
+   "tpl": 2
+  }
+ },
+ {
+  "item": "0x52",
+  "name": "Krauser's Bow",
+  "weapon_number": 28,
+  "type": 0,
+  "ammo": {
+   "item": "0x72",
+   "name": "Arrows"
+  },
+  "pack": null,
+  "code": null,
+  "sounds": null,
+  "levels": {
+   "firepower": [
+    10.0
+   ],
+   "fire_interval_frames": [
+    1.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    0
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   1500
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": null
+ },
+ {
+  "item": "0x3e",
+  "name": "Custom TMP",
+  "weapon_number": 11,
+  "type": 0,
+  "ammo": {
+   "item": "0x20",
+   "name": "TMP Ammo"
+  },
+  "pack": "wep11.dat",
+  "code": "wep11.rel",
+  "sounds": "wep11.snd",
+  "levels": {
+   "firepower": [
+    0.4000000059604645,
+    0.5,
+    0.6000000238418579,
+    0.800000011920929,
+    1.0,
+    1.2000000476837158
+   ],
+   "fire_interval_frames": [
+    3.0
+   ],
+   "reload_frames": [
+    71.0,
+    58.0,
+    35.0
+   ],
+   "capacity": [
+    30,
+    50,
+    100,
+    150,
+    200,
+    250
+   ]
+  },
+  "exclusive": {
+   "firepower": 1.7999999523162842,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   84,
+   105,
+   126,
+   168,
+   210,
+   252
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   7.0,
+   2.1
+  ],
+  "model": {
+   "pack": "wep11.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ },
+ {
+  "item": "0x41",
+  "name": "P.R.L. 412",
+  "weapon_number": 46,
+  "type": 0,
+  "ammo": {
+   "item": "0x46",
+   "name": "Mine-Darts"
+  },
+  "pack": "wep51.dat",
+  "code": "wep51.rel",
+  "sounds": "wep51.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    1.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    "infinite"
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   250
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": null
+ },
+ {
+  "item": "0x28",
+  "name": "Blacktail w/ Silencer",
+  "weapon_number": 46,
+  "type": 1,
+  "ammo": {
+   "item": "0x46",
+   "name": "Mine-Darts"
+  },
+  "pack": "wep51.dat",
+  "code": "wep51.rel",
+  "sounds": "wep51.snd",
+  "levels": {
+   "firepower": [
+    1.0
+   ],
+   "fire_interval_frames": [
+    1.0
+   ],
+   "reload_frames": [
+    1.0
+   ],
+   "capacity": [
+    "infinite"
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   250
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": null
+ },
+ {
+  "item": "0x10",
+  "name": "Bowgun",
+  "weapon_number": 48,
+  "type": 0,
+  "ammo": {
+   "item": "0x11",
+   "name": "Bowgun Bolts"
+  },
+  "pack": null,
+  "code": null,
+  "sounds": null,
+  "levels": {
+   "firepower": [
+    16.600000381469727
+   ],
+   "fire_interval_frames": [
+    73.0
+   ],
+   "reload_frames": [
+    60.0
+   ],
+   "capacity": [
+    1
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   2490
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": null
+ },
+ {
+  "item": "0x47",
+  "name": "Shotgun",
+  "weapon_number": 7,
+  "type": 0,
+  "ammo": {
+   "item": "0x18",
+   "name": "Shotgun Shells"
+  },
+  "pack": "wep07.dat",
+  "code": "wep07.rel",
+  "sounds": "wep07.snd",
+  "levels": {
+   "firepower": [
+    4.0,
+    4.5,
+    5.0,
+    6.0,
+    7.0,
+    8.0
+   ],
+   "fire_interval_frames": [
+    46.0
+   ],
+   "reload_frames": [
+    91.0
+   ],
+   "capacity": [
+    12,
+    12,
+    12,
+    12,
+    12,
+    12
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": null
+  },
+  "damage_vs_ganado": [
+   600,
+   675,
+   750,
+   900,
+   1050,
+   1200
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12",
+   "critical_x10_within_6m": "1/3"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "beyond_6m_firepower": [
+   1.399999976158142,
+   1.600000023841858,
+   1.7999999523162842,
+   2.200000047683716,
+   2.5,
+   3.0
+  ],
+  "model": {
+   "pack": "wep07.dat",
+   "bin": 1,
+   "tpl": 2
+  }
+ },
+ {
+  "item": "0x53",
+  "name": "Chicago Typewriter",
+  "weapon_number": 12,
+  "type": 0,
+  "ammo": {
+   "item": "0x6a",
+   "name": "Chicago Typewriter Ammo"
+  },
+  "pack": "wep12.dat",
+  "code": "wep12.rel",
+  "sounds": "wep12.snd",
+  "levels": {
+   "firepower": [
+    10.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0,
+    10.0
+   ],
+   "fire_interval_frames": [
+    3.0
+   ],
+   "reload_frames": [
+    85.0
+   ],
+   "capacity": [
+    20,
+    25,
+    30,
+    35,
+    40,
+    50
+   ]
+  },
+  "exclusive": {
+   "firepower": null,
+   "capacity": "infinite"
+  },
+  "damage_vs_ganado": [
+   1500,
+   1500,
+   1500,
+   1500,
+   1500,
+   1500
+  ],
+  "penetration": 1,
+  "blast": false,
+  "head": {
+   "rate": 1.2,
+   "critical_x10": "1/12"
+  },
+  "aim_sway_degrees": [
+   5.73,
+   2.86
+  ],
+  "model": {
+   "pack": "wep12.dat",
+   "bin": 2,
+   "tpl": 1
+  }
+ }
+]
