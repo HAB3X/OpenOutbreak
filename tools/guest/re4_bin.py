@@ -3,6 +3,15 @@ texture coordinate) laid out as triangle strips"""
 import struct
 from ps2_vif import vif_codes, dma_chain
 
+def joint(bones, i):
+    """bone i's place in the bind pose (millimetres): its rest offsets added up to the root (the bones carry no rest turn)"""
+    x = y = z = 0.0
+    while i != -1:
+        _, parent, (dx, dy, dz) = bones[i]
+        x, y, z, i = x + dx, y + dy, z + dz, parent
+    return x, y, z
+
+
 def read(b):
     """(bones, parts): the skeleton's bones (number, parent, rest offset) and each part's vertices, triangles and strips.
 

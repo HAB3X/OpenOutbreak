@@ -17,6 +17,8 @@ import struct
 import sys
 from pathlib import Path
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import bh_nbd  # noqa: E402
@@ -57,6 +59,29 @@ def _nodes(data, at, end):
     return out
 
 
+def _mesh_nodes(data):
+    """[(start, end)] of the model's mesh (kind 4) nodes"""
+    chunks = {c[0]: c for c in bh_nbd.chunks(data)}
+    _, at, size, _ = chunks["AMO"]
+    model = _nodes(data, at, at + size)[0]
+    meshes = next(n for n in _nodes(data, model[2] + 12, model[3]) if n[0] == 2)
+    return [(start, end) for _, _, start, end in _nodes(data, meshes[2] + 12, meshes[3])]
+
+
+def _weighted_bones(data):
+    """the bones the model's vertices hang on: each mesh's weights name bones through its type 16 array"""
+    named = set()
+    for start, end in _mesh_nodes(data):
+        arrays = {(flags >> 16) & 0xFF: (count, at + 12) for flags, count, at, _ in _nodes(data, start + 12, end)}
+        palette = struct.unpack_from(f"<{arrays[16][0]}I", data, arrays[16][1])
+        count, at = arrays[12]
+        for _ in range(count):
+            n = struct.unpack_from("<I", data, at)[0]
+            named |= {palette[struct.unpack_from("<I", data, at + 4 + 8 * j)[0]] for j in range(n)}
+            at += 4 + 8 * n
+    return named
+
+
 class Skeleton:
     """the costume's bones as joints (rest pose) and the segments vertices are weighed against"""
 
@@ -64,10 +89,11 @@ class Skeleton:
         chunks = {c[0]: c for c in bh_nbd.chunks(template)}
         _, offset, size, _ = chunks["AHI"]
         bones = bh_nbd.skeleton(template, offset, size)
-        # a node flagged 0x40000001 (Kevin's 0, 1, 2 and 22) isn't one a vertex can hang on: his own weights never name one,
-        # and his head's vertices given to node 22 instead of bone 21 flew apart in the game. Only 0x40000003 bones are used
-        kinds = [struct.unpack_from("<I", template, record - 12)[0] & 0xF for record in bh_nbd.bone_records(template, offset, size)]
-        skip = set(skip) | {i for i, kind in enumerate(kinds) if kind != 3}
+        # Only the bones the costume's own vertices hang on are used. Kevin's never name his nodes 0, 1, 2 and 22 (flagged
+        # 0x40000001: his head's vertices given to node 22 flew apart in the game) or bone 20, his neck: the women's heads,
+        # given mostly to bone 20, were drawn tipped back with their faces up, where his own head is on bones 21 and 27
+        named = _weighted_bones(template)
+        skip = set(skip) | {i for i in range(len(bones)) if i not in named}
         place = bh_nbd.world(bones)
         self.joints = [place(i, (0.0, 0.0, 0.0)) for i in range(len(bones))]
         self.parents = [b[0] for b in bones]
@@ -89,6 +115,16 @@ class Skeleton:
         w0 = 1.0 / max(d0, 0.5) ** 2
         w1 = 1.0 / max(d1, 0.5) ** 2
         return [(b0, 100.0 * w0 / (w0 + w1)), (b1, 100.0 * w1 / (w0 + w1))]
+
+    def holder(self, point):
+        """the bone whose joint is nearest `point`, of those used (of joints in the same place, the one nearest the root:
+        Kevin's hand, 19, and its first finger, 28, share theirs)"""
+        def depth(bone):
+            n = 0
+            while self.parents[bone] >= 0:
+                bone, n = self.parents[bone], n + 1
+            return n
+        return min((round(_dist(point, self.joints[bone]), 3), depth(bone), bone) for bone, _, _ in self.segments)[2]
 
 
 def _dist(a, b):
@@ -122,9 +158,9 @@ def _strip_arrays(strips, weights):
     return arrays, [material for group in by_type.values() for material, _ in group]
 
 
-def _mesh(positions, normals, uvs, strips, skeleton):
-    """a kind 4 mesh node; `strips` are [(the model's material it's drawn with, vertex numbers)]"""
-    weights = [skeleton.weights(p) for p in positions]
+def _mesh(positions, normals, uvs, strips, weights):
+    """a kind 4 mesh node; `strips` are [(the model's material it's drawn with, vertex numbers)], `weights` a vertex's
+    [(bone, percent)]"""
     palette = sorted({bone for w in weights for bone, _ in w})
     index = {bone: i for i, bone in enumerate(palette)}
     strip_arrays, strip_materials = _strip_arrays(strips, weights)
@@ -144,10 +180,37 @@ def _mesh(positions, normals, uvs, strips, skeleton):
     ])
 
 
+def _pages(images, width, height):
+    """The images laid on as few width x height pages as shelves of them fill (tallest first): ([(page, x, y)] an image,
+    [PIL page])"""
+    order = sorted(range(len(images)), key=lambda i: (-images[i].height, -images[i].width, i))
+    places, shelves = [None] * len(images), []     # shelves: [page, y, height, x used]
+    pages = 0
+    for i in order:
+        w, h = images[i].size
+        if w > width or h > height:
+            raise ValueError(f"a texture of {w}x{h} is bigger than the costume's {width}x{height} pictures")
+        shelf = next((s for s in shelves if s[2] >= h and s[3] + w <= width), None)
+        if shelf is None:
+            page_shelves = [s for s in shelves if s[0] == pages - 1]
+            y = max((s[1] + s[2] for s in page_shelves), default=height)
+            if pages == 0 or y + h > height:
+                pages, y = pages + 1, 0
+            shelf = [pages - 1, y, h, 0]
+            shelves.append(shelf)
+        places[i] = (shelf[0], shelf[3], shelf[1])
+        shelf[3] += w
+    sheets = [Image.new("RGBA", (width, height), (0, 0, 0, 255)) for _ in range(pages)]
+    for image, (page, x, y) in zip(images, places):
+        sheets[page].paste(image.convert("RGBA"), (x, y))
+    return places, sheets
+
+
 def build(template, parts, skip_bones=()):
     """A character .nbd: the template costume's skeleton (AHI) and its material and texture formats, with `parts`
-    [(positions, normals, uvs, strips, PIL image)] (positions in the template's space, centimetres, standing as it does), a
-    material and texture each"""
+    [(positions, normals, uvs, strips, PIL image, held at)] (positions in the template's space, centimetres, standing as it
+    does; texture coordinates within 0..1). A part held at a point (a weapon at its grip; None for none) hangs whole on the
+    bone nearest it, so it moves as one piece with the hand; the others' vertices each on the bones nearest them."""
     chunks = {c[0]: c for c in bh_nbd.chunks(template)}
     _, tex_at, _, tex_count = chunks["TEX"]
     if tex_count < 1:
@@ -173,19 +236,34 @@ def build(template, parts, skip_bones=()):
     # template's other meshes are kept as placeholders that draw nothing. The game goes by the costume's meshes' places: Kevin's
     # body split into a mesh per material lost the half put second, and his legs, moved from the fourth mesh to the fifth,
     # weren't drawn; the same body as his one first mesh was drawn whole.
-    positions, normals, uvs, strips = [], [], [], []
-    for i, (pos, nrm, uv, part_strips, _) in enumerate(parts):
-        base = len(positions)
-        positions += pos
-        normals += nrm
-        uvs += uv
-        strips += [(i, [base + v for v in s]) for s in part_strips]
-    meshes = [_mesh(positions, normals, uvs, strips, skeleton)]
+    # The parts' textures share pages the size of the template's pictures (RE4's are 16 colour, up to 256x256; a page
+    # is a 256 colour picture), a material a page. A vertex given again with the same place, normal and texture coordinate
+    # (RE4's strips repeat theirs where they meet) is the one vertex.
+    picture = tm2.pictures(tim2_template)[0]
+    places, sheets = _pages([part[4] for part in parts], picture.width, picture.height)
+    vertices, number = [], {}
+    strips = []
+    for (pos, nrm, uv, part_strips, image, held_at), (page, x, y) in zip(parts, places):
+        w, h = image.size
+        moved = [((x + u * w) / picture.width, (y + v * h) / picture.height) for u, v in uv]
+        holder = None if held_at is None else skeleton.holder(held_at)
+        own = []
+        for vertex in zip(pos, nrm, moved):
+            key = (*map(tuple, vertex), holder)
+            if key not in number:
+                number[key] = len(vertices)
+                vertices.append((*vertex, holder))
+            own.append(number[key])
+        strips += [(page, [own[v] for v in s]) for s in part_strips]
+    positions, normals, uvs, holders = (list(column) for column in zip(*vertices))
+    weights = [skeleton.weights(p) if bone is None else [(bone, 100.0)] for p, bone in zip(positions, holders)]
+    meshes = [_mesh(positions, normals, uvs, strips, weights)]
     template_meshes = struct.unpack_from("<I", template, by_kind[2][0][0] + 4)[0]
     root = skeleton.segments[0][1]
-    meshes += [_mesh([root] * 3, [(0.0, 1.0, 0.0)] * 3, [(0.0, 0.0)] * 3, [(0, [0, 1, 2])], skeleton)] * (template_meshes - 1)
+    meshes += [_mesh([root] * 3, [(0.0, 1.0, 0.0)] * 3, [(0.0, 0.0)] * 3, [(0, [0, 1, 2])], [skeleton.weights(root)] * 3)
+               ] * (template_meshes - 1)
     mesh_node = _node(2, meshes)
-    n = len(parts)
+    n = len(sheets)
     # the descriptor is the template's as it is: its bytes aren't the mesh or material counts (every File 1 costume holds
     # 00 02 04 02, 00 17 04 02 or 00 1f 07 02, with 3 to 32 meshes and 2 to 6 materials)
     # material i's record ends with its number, and its kind 10 entry's first word is its texture's (Kevin's two differ only
@@ -197,7 +275,7 @@ def build(template, parts, skip_bones=()):
     amo = _node(1, [descriptor, mesh_node, materials, extras])
 
     tex = b""
-    for *_, image in parts:
+    for image in sheets:
         stream = bh_sld.pack(tm2.restyle(tim2_template, image))
         tex += struct.pack("<I", len(stream)) + stream
     _, ahi_at, ahi_size, _ = chunks["AHI"]

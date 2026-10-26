@@ -6,8 +6,8 @@
 The GameCube debug build's decompilation (DECOMP_DIR, read as reference: src/emNN/emNN_set.cpp's per-type motion tables
 and include/arc/emNN.h's entry numbers) names the entries; the PS2 pack has the same entries in the same order, numbered
 lower by a constant per pack, found here by checking that every model and texture the tables name is a BIN or TPL in the
-PS2 pack at that offset (an error if no single offset fits). A type's models are its table's BINs (those in slots from 21
-on optional); each is textured by the TPL right after it in the pack, else by the type's first TPL.
+PS2 pack at that offset (an error if no single offset fits). A type's models are its table's BINs, each with its slot's
+role and texture as src/em10/em10.cpp uses the table (every Ganado pack runs cEm10's code): see SLOTS.
 """
 import json
 import re
@@ -20,6 +20,24 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "ps2-native-runtime" / "tools"))
 import bh_archive as archive  # noqa: E402
 import disc as discmod  # noqa: E402
+
+
+# slot: (role, the slot of its texture, drawn by default). em10.cpp: the body is mot[1] with mot[0]; em10HeadSet draws
+# mot[2] (mot[3] the stump of a lost head, mot[4] the parasite head) with mot[5]; em10HandSet the relaxed hands mot[6] and
+# mot[11] with mot[0] (7-10 and 12-15 other grips); the robe mot[16] with mot[17]; the merchant's (type 6) coat
+# (em10ClothPartsSet: mot[19] by default, mot[18] opened) with mot[17] and the goods inside it mot[20] with mot[0]
+# (em10GoodsPartsSet, shown when he opens it); from 21 on, pairs of accessories put on by the enemy's flags (the
+# sack 21/22, hoods 23-27, the others 28-40). Types 2, 10, 13, 22 and 24 (J.J., the claw and gatling types) set no head
+# or hands: their body is all of them.
+SLOTS = {1: ("body", 0, True), 2: ("head", 5, True), 3: ("lost head", 5, False), 4: ("parasite head", 5, False),
+         6: ("right hand", 0, True), 11: ("left hand", 0, True), 16: ("robe", 17, True),
+         18: ("open coat", 17, False), 19: ("coat", 17, True), 20: ("goods", 0, False),
+         21: ("sack", 22, False), 23: ("hood", 24, False), 26: ("hood", 0, False), 27: ("hood", 0, False),
+         28: ("accessory", 29, False), 30: ("accessory", 31, False), 32: ("accessory", 33, False),
+         34: ("accessory", 35, False), 36: ("accessory", 37, False), 38: ("accessory", 39, False)}
+SLOTS.update({k: ("right hand grip", 0, False) for k in (7, 8, 9, 10)})
+SLOTS.update({k: ("left hand grip", 0, False) for k in (12, 13, 14, 15)})
+NO_HEAD_OR_HANDS = {2, 10, 13, 22, 24}
 
 
 def pack_tags(data):
@@ -75,17 +93,22 @@ def main(argv):
         shift = offset_for(tags, [(names[n], n.split("_")[1]) for n in used if n.split("_")[1] in ("BIN", "TPL")])
         catalog[module] = {"shift": shift, "types": {}}
         for number, entries in types.items():
-            first_tpl = next((names[n] + shift for _, n in entries if "_TPL_" in n), None)
+            by_slot = dict(entries)
             models, seen = [], set()
             for slot, n in entries:
                 if "_BIN_" not in n or n in seen:
                     continue
                 seen.add(n)
-                i = names[n] + shift
-                texture = i + 1 if i + 1 < len(tags) and tags[i + 1] == "TPL" else first_tpl
-                # slots 0-20 are the body, head, hands and clothes it's built of; from 21 on, models it takes on as it
-                # needs them (the sack over a villager's head, weapons): left off the default look
-                models.append({"entry": i, "texture": texture, "name": n, "slot": slot, "optional": slot >= 21})
+                if slot not in SLOTS:
+                    raise SystemExit(f"{module} type {number}: a model in slot {slot}, which em10.cpp doesn't use")
+                role, texture_slot, default = SLOTS[slot]
+                texture = by_slot.get(texture_slot)
+                if texture is None or "_TPL_" not in texture:
+                    raise SystemExit(f"{module} type {number}: slot {slot}'s texture slot {texture_slot} holds {texture}")
+                if number in NO_HEAD_OR_HANDS and role != "body":
+                    default = False
+                models.append({"entry": names[n] + shift, "texture": names[texture] + shift, "name": n, "slot": slot,
+                               "role": role, "optional": not default})
             catalog[module]["types"][number] = models
         print(f"{module}: shift {shift}, types {sorted(types)}")
     Path(out).write_text(json.dumps(catalog, indent=1))

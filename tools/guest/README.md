@@ -26,10 +26,14 @@ Verified so far (2026-10-27):
   record's second byte the texture) renders correctly textured (`preview.py`); texture coordinates are in 1/256ths.
 
 - `re4_catalog.py` makes `re4_enemies.json`: for the 16 Ganado packs (em10-em20, each shifted -4 from the decomp's numbers,
-  checked against every model and texture named), each type's models and their textures. `re4_enemies.py` renders them:
-  65 types assembled and looked at (villagers, women, Zealots and their leaders, island soldiers, J.J.); slots from 21 on
-  are optional (the sack over a villager's head, the Zealots' horned helmet). em1d types 14-16 and em20 types 14-17 name
-  no models of their own packs.
+  checked against every model and texture named), each type's models, each with its slot's role and texture as the
+  decomp's em10.cpp uses the motion table (every Ganado pack runs cEm10's code): by default the body (slot 1), the head
+  (2), the relaxed hands (6, 11) and a robe or the merchant's coat (16, 19); 3 and 4 are the lost-head stump and the
+  parasite head, 7-10 and 12-15 the other hand grips, 18 and 20 the merchant's open coat and goods, 21 on accessories put
+  on by the enemy's flags (the sack, hoods). Types 2, 10, 13, 22 and 24 have no separate head or hands. `re4_enemies.py`
+  renders them: 65 types assembled and looked at (villagers, women, the merchant, Zealots and their leaders, island
+  soldiers, J.J., the claw types). (Before, every slot below 21 was drawn: the hands' eight grips on top of each other,
+  and the Zealots' parasite head, lying on its side, stuck out of their hoods in the game.)
 
 - `outbreak_character.py` builds a costume model (.nbd) from a guest model on a costume's skeleton: the Ganado (em10 type
   0) as Kevin (P00_00.nbd), in File 1's bar, is drawn whole and textured and moves with Kevin's animations (Classic and
@@ -40,11 +44,18 @@ Verified so far (2026-10-27):
     two) and the template's other meshes are placeholders. Kevin's body split into two meshes lost the half put second,
     and his legs moved from the fourth mesh to the fifth weren't drawn.
   - the AMO's type 2 descriptor is kept as it is: its bytes aren't mesh or material counts.
+  - vertices hang only on bones the costume's own vertices use: Kevin never uses bone 20 (his neck), and heads given to
+    it were drawn tipped back.
   - vertices hang on the nearest bone's segment (blended with the next when it's nearly as near): Kevin's body weighed so
     looked as with his own weights (the bar, standing; other motions not compared).
-  The Ganado's one mesh has 3288 vertices and 28 bones, more than any costume on the discs (3113, 24); it draws, but
-  that's the one case tried.
+  - a vertex RE4 repeats where strips meet is one vertex, and the textures share 256x256 pages: every type fits Kevin's
+    slot (the villager went from 3288 vertices to 1898).
+  - a held weapon hangs whole on the hand bone nearest its grip (Kevin's 19), placed as the decomp puts it in the hand
+    (`re4_enemies.held`, em10.cpp's per-weapon offset and turn, Rz*Ry*Rx).
+- `re4_costumes.py` builds every type, and named looks (Dr Salvador: em10 type 4 with the sack and the chainsaw), as
+  launcher character mods, a folder each with the model named as the costume it replaces. All 66 fit Kevin's slot.
 
-Not done: the bosses and other enemies (their setup isn't an emNN_set.cpp), the weight sets' bone palette (checked by animating), motion (FCV/SEQ), sounds, the item/weapon/stage
-packs; on Outbreak's side, the other Ganados as costumes, the launcher/Studio side, and enemies (an Outbreak enemy
-skeleton instead of a costume's).
+Not done: the bosses and other enemies (their setup isn't an emNN_set.cpp), the weight sets' bone palette (checked by
+animating), motion (FCV/SEQ), sounds, the other weapons and the item/stage packs, hoods and other accessories as looks;
+on Outbreak's side, the Studio side, and enemies (an Outbreak enemy skeleton instead of a costume's, so they can be
+fought).

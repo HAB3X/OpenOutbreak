@@ -8,6 +8,7 @@
      "texture": 441,
      "name": "EM10_BIN_BODY",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -15,6 +16,7 @@
      "texture": 441,
      "name": "EM10_BIN_HEAD",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -22,13 +24,15 @@
      "texture": 441,
      "name": "EM10_BIN_1BF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 441,
      "name": "EM10_BIN_HAND_R",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -36,34 +40,39 @@
      "texture": 441,
      "name": "EM10_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 441,
      "name": "EM10_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 441,
      "name": "EM10_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 441,
      "name": "EM10_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 441,
      "name": "EM10_BIN_HAND_L",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -71,27 +80,31 @@
      "texture": 441,
      "name": "EM10_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 441,
      "name": "EM10_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 441,
      "name": "EM10_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 480,
-     "texture": 481,
+     "texture": 482,
      "name": "EM10_BIN_1E4",
      "slot": 21,
+     "role": "sack",
      "optional": true
     }
    ],
@@ -101,6 +114,7 @@
      "texture": 469,
      "name": "EM10_BIN_1D8",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -108,6 +122,7 @@
      "texture": 469,
      "name": "EM10_BIN_1DA",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -115,13 +130,15 @@
      "texture": 469,
      "name": "EM10_BIN_1DB",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 469,
      "name": "EM10_BIN_HAND_R",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -129,34 +146,39 @@
      "texture": 469,
      "name": "EM10_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 469,
      "name": "EM10_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 469,
      "name": "EM10_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 469,
      "name": "EM10_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 469,
      "name": "EM10_BIN_HAND_L",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -164,27 +186,31 @@
      "texture": 469,
      "name": "EM10_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 469,
      "name": "EM10_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 469,
      "name": "EM10_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 480,
-     "texture": 481,
+     "texture": 482,
      "name": "EM10_BIN_1E4",
      "slot": 21,
+     "role": "sack",
      "optional": true
     }
    ],
@@ -194,6 +220,7 @@
      "texture": 473,
      "name": "EM10_BIN_1DC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -201,6 +228,7 @@
      "texture": 473,
      "name": "EM10_BIN_1DE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -208,13 +236,15 @@
      "texture": 473,
      "name": "EM10_BIN_1DF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 473,
      "name": "EM10_BIN_HAND_R",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -222,34 +252,39 @@
      "texture": 473,
      "name": "EM10_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 473,
      "name": "EM10_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 473,
      "name": "EM10_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 473,
      "name": "EM10_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 473,
      "name": "EM10_BIN_HAND_L",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -257,27 +292,31 @@
      "texture": 473,
      "name": "EM10_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 473,
      "name": "EM10_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 473,
      "name": "EM10_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 480,
-     "texture": 481,
+     "texture": 482,
      "name": "EM10_BIN_1E4",
      "slot": 21,
+     "role": "sack",
      "optional": true
     }
    ],
@@ -287,6 +326,7 @@
      "texture": 477,
      "name": "EM10_BIN_1E0",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -294,6 +334,7 @@
      "texture": 477,
      "name": "EM10_BIN_1E2",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -301,13 +342,15 @@
      "texture": 477,
      "name": "EM10_BIN_1E3",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 477,
      "name": "EM10_BIN_HAND_R",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -315,34 +358,39 @@
      "texture": 477,
      "name": "EM10_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 477,
      "name": "EM10_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 477,
      "name": "EM10_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 477,
      "name": "EM10_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 477,
      "name": "EM10_BIN_HAND_L",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -350,27 +398,31 @@
      "texture": 477,
      "name": "EM10_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 477,
      "name": "EM10_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 477,
      "name": "EM10_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 480,
      "texture": 481,
      "name": "EM10_BIN_1E4",
      "slot": 21,
+     "role": "sack",
      "optional": true
     }
    ]
@@ -385,34 +437,39 @@
      "texture": 505,
      "name": "EM11_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 506,
-     "texture": 505,
+     "texture": 509,
      "name": "EM11_BIN_1FE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 505,
+     "texture": 509,
      "name": "EM11_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM11_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 505,
      "name": "EM11_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -420,27 +477,31 @@
      "texture": 505,
      "name": "EM11_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 505,
      "name": "EM11_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 505,
      "name": "EM11_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 505,
      "name": "EM11_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -448,34 +509,39 @@
      "texture": 505,
      "name": "EM11_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 505,
      "name": "EM11_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 505,
      "name": "EM11_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 505,
      "name": "EM11_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 505,
      "name": "EM11_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -483,6 +549,7 @@
      "texture": 505,
      "name": "EM11_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -490,6 +557,7 @@
      "texture": 522,
      "name": "EM11_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -497,6 +565,7 @@
      "texture": 524,
      "name": "EM11_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -504,6 +573,7 @@
      "texture": 526,
      "name": "EM11_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -511,6 +581,7 @@
      "texture": 528,
      "name": "EM11_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -518,6 +589,7 @@
      "texture": 530,
      "name": "EM11_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -525,15 +597,17 @@
      "texture": 532,
      "name": "EM11_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
    "8": [
     {
      "entry": 504,
-     "texture": 505,
+     "texture": 534,
      "name": "EM11_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -541,27 +615,31 @@
      "texture": 536,
      "name": "EM11_BIN_21B",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 534,
+     "texture": 536,
      "name": "EM11_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
-     "texture": 509,
+     "texture": 536,
      "name": "EM11_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 534,
      "name": "EM11_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -569,27 +647,31 @@
      "texture": 534,
      "name": "EM11_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 534,
      "name": "EM11_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 534,
      "name": "EM11_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 534,
      "name": "EM11_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -597,34 +679,39 @@
      "texture": 534,
      "name": "EM11_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 534,
      "name": "EM11_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 534,
      "name": "EM11_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 534,
      "name": "EM11_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 534,
      "name": "EM11_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -632,6 +719,7 @@
      "texture": 534,
      "name": "EM11_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -639,6 +727,7 @@
      "texture": 522,
      "name": "EM11_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -646,6 +735,7 @@
      "texture": 524,
      "name": "EM11_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -653,6 +743,7 @@
      "texture": 526,
      "name": "EM11_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -660,6 +751,7 @@
      "texture": 528,
      "name": "EM11_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -667,6 +759,7 @@
      "texture": 530,
      "name": "EM11_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -674,6 +767,7 @@
      "texture": 532,
      "name": "EM11_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
@@ -683,34 +777,39 @@
      "texture": 538,
      "name": "EM11_BIN_21D",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 539,
-     "texture": 540,
+     "texture": 509,
      "name": "EM11_BIN_21F",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 538,
+     "texture": 509,
      "name": "EM11_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM11_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 538,
      "name": "EM11_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -718,27 +817,31 @@
      "texture": 538,
      "name": "EM11_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 538,
      "name": "EM11_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 538,
      "name": "EM11_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 538,
      "name": "EM11_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -746,34 +849,39 @@
      "texture": 538,
      "name": "EM11_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 538,
      "name": "EM11_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 538,
      "name": "EM11_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 538,
      "name": "EM11_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 538,
      "name": "EM11_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -781,6 +889,7 @@
      "texture": 538,
      "name": "EM11_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -788,6 +897,7 @@
      "texture": 522,
      "name": "EM11_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -795,6 +905,7 @@
      "texture": 524,
      "name": "EM11_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -802,6 +913,7 @@
      "texture": 526,
      "name": "EM11_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -809,6 +921,7 @@
      "texture": 528,
      "name": "EM11_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -816,6 +929,7 @@
      "texture": 530,
      "name": "EM11_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -823,6 +937,7 @@
      "texture": 532,
      "name": "EM11_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ]
@@ -837,6 +952,7 @@
      "texture": 441,
      "name": "EM12_BIN_1BC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -844,6 +960,7 @@
      "texture": 441,
      "name": "EM12_BIN_1BE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -851,13 +968,15 @@
      "texture": 441,
      "name": "EM12_BIN_1BF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 441,
      "name": "EM12_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -865,34 +984,39 @@
      "texture": 441,
      "name": "EM12_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 441,
      "name": "EM12_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 441,
      "name": "EM12_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 441,
      "name": "EM12_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 441,
      "name": "EM12_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -900,21 +1024,24 @@
      "texture": 441,
      "name": "EM12_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 441,
      "name": "EM12_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 441,
      "name": "EM12_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "1": [
@@ -923,6 +1050,7 @@
      "texture": 469,
      "name": "EM12_BIN_1D8",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -930,6 +1058,7 @@
      "texture": 469,
      "name": "EM12_BIN_1DA",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -937,13 +1066,15 @@
      "texture": 469,
      "name": "EM12_BIN_1DB",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 469,
      "name": "EM12_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -951,34 +1082,39 @@
      "texture": 469,
      "name": "EM12_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 469,
      "name": "EM12_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 469,
      "name": "EM12_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 469,
      "name": "EM12_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 469,
      "name": "EM12_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -986,21 +1122,24 @@
      "texture": 469,
      "name": "EM12_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 469,
      "name": "EM12_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 469,
      "name": "EM12_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "3": [
@@ -1009,6 +1148,7 @@
      "texture": 473,
      "name": "EM12_BIN_1DC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -1016,6 +1156,7 @@
      "texture": 473,
      "name": "EM12_BIN_1DE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -1023,13 +1164,15 @@
      "texture": 473,
      "name": "EM12_BIN_1DF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 473,
      "name": "EM12_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -1037,34 +1180,39 @@
      "texture": 473,
      "name": "EM12_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 473,
      "name": "EM12_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 473,
      "name": "EM12_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 473,
      "name": "EM12_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 473,
      "name": "EM12_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -1072,21 +1220,24 @@
      "texture": 473,
      "name": "EM12_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 473,
      "name": "EM12_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 473,
      "name": "EM12_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "4": [
@@ -1095,6 +1246,7 @@
      "texture": 477,
      "name": "EM12_BIN_1E0",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -1102,6 +1254,7 @@
      "texture": 477,
      "name": "EM12_BIN_1E2",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -1109,13 +1262,15 @@
      "texture": 477,
      "name": "EM12_BIN_1E3",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 477,
      "name": "EM12_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -1123,34 +1278,39 @@
      "texture": 477,
      "name": "EM12_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 477,
      "name": "EM12_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 477,
      "name": "EM12_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 477,
      "name": "EM12_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 477,
      "name": "EM12_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -1158,21 +1318,24 @@
      "texture": 477,
      "name": "EM12_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 477,
      "name": "EM12_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 477,
      "name": "EM12_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ]
   }
@@ -1186,6 +1349,7 @@
      "texture": 441,
      "name": "EM13_BIN_1BC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -1193,6 +1357,7 @@
      "texture": 441,
      "name": "EM13_BIN_1BE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -1200,13 +1365,15 @@
      "texture": 441,
      "name": "EM13_BIN_1BF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 441,
      "name": "EM13_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -1214,34 +1381,39 @@
      "texture": 441,
      "name": "EM13_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 441,
      "name": "EM13_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 441,
      "name": "EM13_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 441,
      "name": "EM13_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 441,
      "name": "EM13_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -1249,21 +1421,24 @@
      "texture": 441,
      "name": "EM13_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 441,
      "name": "EM13_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 441,
      "name": "EM13_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "1": [
@@ -1272,6 +1447,7 @@
      "texture": 469,
      "name": "EM13_BIN_1D8",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -1279,6 +1455,7 @@
      "texture": 469,
      "name": "EM13_BIN_1DA",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -1286,13 +1463,15 @@
      "texture": 469,
      "name": "EM13_BIN_1DB",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 469,
      "name": "EM13_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -1300,34 +1479,39 @@
      "texture": 469,
      "name": "EM13_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 469,
      "name": "EM13_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 469,
      "name": "EM13_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 469,
      "name": "EM13_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 469,
      "name": "EM13_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -1335,21 +1519,24 @@
      "texture": 469,
      "name": "EM13_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 469,
      "name": "EM13_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 469,
      "name": "EM13_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "3": [
@@ -1358,6 +1545,7 @@
      "texture": 473,
      "name": "EM13_BIN_1DC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -1365,6 +1553,7 @@
      "texture": 473,
      "name": "EM13_BIN_1DE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -1372,13 +1561,15 @@
      "texture": 473,
      "name": "EM13_BIN_1DF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 473,
      "name": "EM13_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -1386,34 +1577,39 @@
      "texture": 473,
      "name": "EM13_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 473,
      "name": "EM13_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 473,
      "name": "EM13_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 473,
      "name": "EM13_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 473,
      "name": "EM13_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -1421,21 +1617,24 @@
      "texture": 473,
      "name": "EM13_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 473,
      "name": "EM13_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 473,
      "name": "EM13_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "4": [
@@ -1444,6 +1643,7 @@
      "texture": 477,
      "name": "EM13_BIN_1E0",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -1451,6 +1651,7 @@
      "texture": 477,
      "name": "EM13_BIN_1E2",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -1458,13 +1659,15 @@
      "texture": 477,
      "name": "EM13_BIN_1E3",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 477,
      "name": "EM13_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -1472,34 +1675,39 @@
      "texture": 477,
      "name": "EM13_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 477,
      "name": "EM13_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 477,
      "name": "EM13_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 477,
      "name": "EM13_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 477,
      "name": "EM13_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -1507,21 +1715,24 @@
      "texture": 477,
      "name": "EM13_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 477,
      "name": "EM13_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 477,
      "name": "EM13_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "6": [
@@ -1530,6 +1741,7 @@
      "texture": 484,
      "name": "EM13_BIN_1E7",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -1537,6 +1749,7 @@
      "texture": 486,
      "name": "EM13_BIN_1E9",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -1544,6 +1757,7 @@
      "texture": 493,
      "name": "EM13_BIN_1F0",
      "slot": 16,
+     "role": "robe",
      "optional": false
     },
     {
@@ -1551,6 +1765,7 @@
      "texture": 484,
      "name": "EM13_BIN_1F4",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -1558,27 +1773,31 @@
      "texture": 484,
      "name": "EM13_BIN_1F5",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 498,
      "texture": 484,
      "name": "EM13_BIN_1F6",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 499,
      "texture": 484,
      "name": "EM13_BIN_1F7",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 500,
      "texture": 484,
      "name": "EM13_BIN_1F8",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -1586,34 +1805,39 @@
      "texture": 484,
      "name": "EM13_BIN_1F9",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 502,
      "texture": 484,
      "name": "EM13_BIN_1FA",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 503,
      "texture": 484,
      "name": "EM13_BIN_1FB",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 489,
-     "texture": 484,
+     "texture": 493,
      "name": "EM13_BIN_1ED",
      "slot": 18,
-     "optional": false
+     "role": "open coat",
+     "optional": true
     },
     {
      "entry": 490,
-     "texture": 484,
+     "texture": 493,
      "name": "EM13_BIN_1EE",
      "slot": 19,
+     "role": "coat",
      "optional": false
     },
     {
@@ -1621,7 +1845,8 @@
      "texture": 484,
      "name": "EM13_BIN_1EF",
      "slot": 20,
-     "optional": false
+     "role": "goods",
+     "optional": true
     }
    ]
   }
@@ -1635,34 +1860,39 @@
      "texture": 505,
      "name": "EM14_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 506,
-     "texture": 505,
+     "texture": 509,
      "name": "EM14_BIN_1FE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 505,
+     "texture": 509,
      "name": "EM14_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM14_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 505,
      "name": "EM14_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -1670,27 +1900,31 @@
      "texture": 505,
      "name": "EM14_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 505,
      "name": "EM14_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 505,
      "name": "EM14_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 505,
      "name": "EM14_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -1698,34 +1932,39 @@
      "texture": 505,
      "name": "EM14_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 505,
      "name": "EM14_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 505,
      "name": "EM14_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 505,
      "name": "EM14_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 505,
      "name": "EM14_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -1733,6 +1972,7 @@
      "texture": 505,
      "name": "EM14_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -1740,6 +1980,7 @@
      "texture": 522,
      "name": "EM14_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -1747,6 +1988,7 @@
      "texture": 524,
      "name": "EM14_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -1754,6 +1996,7 @@
      "texture": 526,
      "name": "EM14_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -1761,6 +2004,7 @@
      "texture": 528,
      "name": "EM14_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -1768,6 +2012,7 @@
      "texture": 530,
      "name": "EM14_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -1775,15 +2020,17 @@
      "texture": 532,
      "name": "EM14_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
    "8": [
     {
      "entry": 504,
-     "texture": 505,
+     "texture": 534,
      "name": "EM14_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -1791,27 +2038,31 @@
      "texture": 536,
      "name": "EM14_BIN_21B",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 534,
+     "texture": 536,
      "name": "EM14_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
-     "texture": 509,
+     "texture": 536,
      "name": "EM14_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 534,
      "name": "EM14_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -1819,27 +2070,31 @@
      "texture": 534,
      "name": "EM14_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 534,
      "name": "EM14_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 534,
      "name": "EM14_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 534,
      "name": "EM14_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -1847,34 +2102,39 @@
      "texture": 534,
      "name": "EM14_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 534,
      "name": "EM14_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 534,
      "name": "EM14_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 534,
      "name": "EM14_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 534,
      "name": "EM14_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -1882,6 +2142,7 @@
      "texture": 534,
      "name": "EM14_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -1889,6 +2150,7 @@
      "texture": 522,
      "name": "EM14_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -1896,6 +2158,7 @@
      "texture": 524,
      "name": "EM14_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -1903,6 +2166,7 @@
      "texture": 526,
      "name": "EM14_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -1910,6 +2174,7 @@
      "texture": 528,
      "name": "EM14_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -1917,6 +2182,7 @@
      "texture": 530,
      "name": "EM14_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -1924,6 +2190,7 @@
      "texture": 532,
      "name": "EM14_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
@@ -1933,34 +2200,39 @@
      "texture": 538,
      "name": "EM14_BIN_21D",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 539,
-     "texture": 540,
+     "texture": 509,
      "name": "EM14_BIN_21F",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 538,
+     "texture": 509,
      "name": "EM14_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM14_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 538,
      "name": "EM14_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -1968,27 +2240,31 @@
      "texture": 538,
      "name": "EM14_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 538,
      "name": "EM14_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 538,
      "name": "EM14_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 538,
      "name": "EM14_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -1996,34 +2272,39 @@
      "texture": 538,
      "name": "EM14_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 538,
      "name": "EM14_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 538,
      "name": "EM14_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 538,
      "name": "EM14_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 538,
      "name": "EM14_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -2031,6 +2312,7 @@
      "texture": 538,
      "name": "EM14_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -2038,6 +2320,7 @@
      "texture": 522,
      "name": "EM14_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -2045,6 +2328,7 @@
      "texture": 524,
      "name": "EM14_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -2052,6 +2336,7 @@
      "texture": 526,
      "name": "EM14_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -2059,6 +2344,7 @@
      "texture": 528,
      "name": "EM14_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -2066,6 +2352,7 @@
      "texture": 530,
      "name": "EM14_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -2073,6 +2360,7 @@
      "texture": 532,
      "name": "EM14_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
@@ -2082,6 +2370,7 @@
      "texture": 484,
      "name": "EM14_BIN_1E7",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -2089,6 +2378,7 @@
      "texture": 486,
      "name": "EM14_BIN_1E9",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -2096,6 +2386,7 @@
      "texture": 493,
      "name": "EM14_BIN_1F0",
      "slot": 16,
+     "role": "robe",
      "optional": false
     },
     {
@@ -2103,6 +2394,7 @@
      "texture": 484,
      "name": "EM14_BIN_1F4",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -2110,27 +2402,31 @@
      "texture": 484,
      "name": "EM14_BIN_1F5",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 498,
      "texture": 484,
      "name": "EM14_BIN_1F6",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 499,
      "texture": 484,
      "name": "EM14_BIN_1F7",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 500,
      "texture": 484,
      "name": "EM14_BIN_1F8",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -2138,34 +2434,39 @@
      "texture": 484,
      "name": "EM14_BIN_1F9",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 502,
      "texture": 484,
      "name": "EM14_BIN_1FA",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 503,
      "texture": 484,
      "name": "EM14_BIN_1FB",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 489,
-     "texture": 484,
+     "texture": 493,
      "name": "EM14_BIN_1ED",
      "slot": 18,
-     "optional": false
+     "role": "open coat",
+     "optional": true
     },
     {
      "entry": 490,
-     "texture": 484,
+     "texture": 493,
      "name": "EM14_BIN_1EE",
      "slot": 19,
+     "role": "coat",
      "optional": false
     },
     {
@@ -2173,7 +2474,8 @@
      "texture": 484,
      "name": "EM14_BIN_1EF",
      "slot": 20,
-     "optional": false
+     "role": "goods",
+     "optional": true
     }
    ]
   }
@@ -2187,6 +2489,7 @@
      "texture": 441,
      "name": "EM15_BIN_1BC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -2194,6 +2497,7 @@
      "texture": 441,
      "name": "EM15_BIN_1BE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -2201,13 +2505,15 @@
      "texture": 441,
      "name": "EM15_BIN_1BF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 441,
      "name": "EM15_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -2215,34 +2521,39 @@
      "texture": 441,
      "name": "EM15_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 441,
      "name": "EM15_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 441,
      "name": "EM15_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 441,
      "name": "EM15_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 441,
      "name": "EM15_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -2250,27 +2561,31 @@
      "texture": 441,
      "name": "EM15_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 441,
      "name": "EM15_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 441,
      "name": "EM15_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 480,
-     "texture": 481,
+     "texture": 482,
      "name": "EM15_BIN_1E4",
      "slot": 21,
+     "role": "sack",
      "optional": true
     },
     {
@@ -2278,6 +2593,7 @@
      "texture": 464,
      "name": "EM15_BIN_1D3",
      "slot": 23,
+     "role": "hood",
      "optional": true
     }
    ],
@@ -2287,6 +2603,7 @@
      "texture": 454,
      "name": "EM15_BIN_1C9",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -2294,6 +2611,7 @@
      "texture": 454,
      "name": "EM15_BIN_1CB",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -2301,13 +2619,15 @@
      "texture": 454,
      "name": "EM15_BIN_1CC",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 454,
      "name": "EM15_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -2315,34 +2635,39 @@
      "texture": 454,
      "name": "EM15_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 454,
      "name": "EM15_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 454,
      "name": "EM15_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 454,
      "name": "EM15_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 454,
      "name": "EM15_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -2350,27 +2675,31 @@
      "texture": 454,
      "name": "EM15_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 454,
      "name": "EM15_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 454,
      "name": "EM15_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 480,
-     "texture": 481,
+     "texture": 482,
      "name": "EM15_BIN_1E4",
      "slot": 21,
+     "role": "sack",
      "optional": true
     },
     {
@@ -2378,6 +2707,7 @@
      "texture": 464,
      "name": "EM15_BIN_1D3",
      "slot": 23,
+     "role": "hood",
      "optional": true
     }
    ],
@@ -2387,6 +2717,7 @@
      "texture": 473,
      "name": "EM15_BIN_1DC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -2394,6 +2725,7 @@
      "texture": 473,
      "name": "EM15_BIN_1DE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -2401,13 +2733,15 @@
      "texture": 473,
      "name": "EM15_BIN_1DF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 473,
      "name": "EM15_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -2415,34 +2749,39 @@
      "texture": 473,
      "name": "EM15_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 473,
      "name": "EM15_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 473,
      "name": "EM15_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 473,
      "name": "EM15_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 473,
      "name": "EM15_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -2450,27 +2789,31 @@
      "texture": 473,
      "name": "EM15_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 473,
      "name": "EM15_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 473,
      "name": "EM15_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 480,
-     "texture": 481,
+     "texture": 482,
      "name": "EM15_BIN_1E4",
      "slot": 21,
+     "role": "sack",
      "optional": true
     },
     {
@@ -2478,6 +2821,7 @@
      "texture": 464,
      "name": "EM15_BIN_1D3",
      "slot": 23,
+     "role": "hood",
      "optional": true
     }
    ],
@@ -2487,6 +2831,7 @@
      "texture": 477,
      "name": "EM15_BIN_1E0",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -2494,6 +2839,7 @@
      "texture": 477,
      "name": "EM15_BIN_1E2",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -2501,13 +2847,15 @@
      "texture": 477,
      "name": "EM15_BIN_1E3",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 477,
      "name": "EM15_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -2515,34 +2863,39 @@
      "texture": 477,
      "name": "EM15_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 477,
      "name": "EM15_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 477,
      "name": "EM15_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 477,
      "name": "EM15_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 477,
      "name": "EM15_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -2550,27 +2903,31 @@
      "texture": 477,
      "name": "EM15_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 477,
      "name": "EM15_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 477,
      "name": "EM15_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 480,
      "texture": 481,
      "name": "EM15_BIN_1E4",
      "slot": 21,
+     "role": "sack",
      "optional": true
     },
     {
@@ -2578,6 +2935,7 @@
      "texture": 464,
      "name": "EM15_BIN_1D3",
      "slot": 23,
+     "role": "hood",
      "optional": true
     }
    ]
@@ -2592,6 +2950,7 @@
      "texture": 458,
      "name": "EM16_BIN_1CD",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -2599,6 +2958,7 @@
      "texture": 458,
      "name": "EM16_BIN_1CF",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -2606,13 +2966,15 @@
      "texture": 458,
      "name": "EM16_BIN_1D0",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 458,
      "name": "EM16_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -2620,34 +2982,39 @@
      "texture": 458,
      "name": "EM16_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 458,
      "name": "EM16_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 458,
      "name": "EM16_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 458,
      "name": "EM16_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 458,
      "name": "EM16_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -2655,27 +3022,31 @@
      "texture": 458,
      "name": "EM16_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 458,
      "name": "EM16_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 458,
      "name": "EM16_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 461,
      "texture": 462,
      "name": "EM16_BIN_1D1",
      "slot": 21,
+     "role": "sack",
      "optional": true
     },
     {
@@ -2683,6 +3054,7 @@
      "texture": 464,
      "name": "EM16_BIN_1D3",
      "slot": 23,
+     "role": "hood",
      "optional": true
     }
    ],
@@ -2692,6 +3064,7 @@
      "texture": 454,
      "name": "EM16_BIN_1C9",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -2699,6 +3072,7 @@
      "texture": 454,
      "name": "EM16_BIN_1CB",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -2706,13 +3080,15 @@
      "texture": 454,
      "name": "EM16_BIN_1CC",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 454,
      "name": "EM16_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -2720,34 +3096,39 @@
      "texture": 454,
      "name": "EM16_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 454,
      "name": "EM16_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 454,
      "name": "EM16_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 454,
      "name": "EM16_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 454,
      "name": "EM16_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -2755,27 +3136,31 @@
      "texture": 454,
      "name": "EM16_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 454,
      "name": "EM16_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 454,
      "name": "EM16_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 461,
      "texture": 462,
      "name": "EM16_BIN_1D1",
      "slot": 21,
+     "role": "sack",
      "optional": true
     },
     {
@@ -2783,6 +3168,7 @@
      "texture": 464,
      "name": "EM16_BIN_1D3",
      "slot": 23,
+     "role": "hood",
      "optional": true
     }
    ],
@@ -2792,6 +3178,7 @@
      "texture": 473,
      "name": "EM16_BIN_1DC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -2799,6 +3186,7 @@
      "texture": 473,
      "name": "EM16_BIN_1DE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -2806,13 +3194,15 @@
      "texture": 473,
      "name": "EM16_BIN_1DF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 473,
      "name": "EM16_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -2820,34 +3210,39 @@
      "texture": 473,
      "name": "EM16_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 473,
      "name": "EM16_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 473,
      "name": "EM16_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 473,
      "name": "EM16_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 473,
      "name": "EM16_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -2855,27 +3250,31 @@
      "texture": 473,
      "name": "EM16_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 473,
      "name": "EM16_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 473,
      "name": "EM16_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 480,
-     "texture": 481,
+     "texture": 482,
      "name": "EM16_BIN_1E4",
      "slot": 21,
+     "role": "sack",
      "optional": true
     },
     {
@@ -2883,6 +3282,7 @@
      "texture": 464,
      "name": "EM16_BIN_1D3",
      "slot": 23,
+     "role": "hood",
      "optional": true
     }
    ],
@@ -2892,6 +3292,7 @@
      "texture": 477,
      "name": "EM16_BIN_1E0",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -2899,6 +3300,7 @@
      "texture": 477,
      "name": "EM16_BIN_1E2",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -2906,13 +3308,15 @@
      "texture": 477,
      "name": "EM16_BIN_1E3",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 477,
      "name": "EM16_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -2920,34 +3324,39 @@
      "texture": 477,
      "name": "EM16_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 477,
      "name": "EM16_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 477,
      "name": "EM16_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 477,
      "name": "EM16_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 477,
      "name": "EM16_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -2955,27 +3364,31 @@
      "texture": 477,
      "name": "EM16_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 477,
      "name": "EM16_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 477,
      "name": "EM16_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 480,
      "texture": 481,
      "name": "EM16_BIN_1E4",
      "slot": 21,
+     "role": "sack",
      "optional": true
     },
     {
@@ -2983,6 +3396,7 @@
      "texture": 464,
      "name": "EM16_BIN_1D3",
      "slot": 23,
+     "role": "hood",
      "optional": true
     }
    ]
@@ -2997,6 +3411,7 @@
      "texture": 441,
      "name": "EM17_BIN_1BC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -3004,6 +3419,7 @@
      "texture": 441,
      "name": "EM17_BIN_1BE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -3011,13 +3427,15 @@
      "texture": 441,
      "name": "EM17_BIN_1BF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 441,
      "name": "EM17_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -3025,34 +3443,39 @@
      "texture": 441,
      "name": "EM17_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 441,
      "name": "EM17_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 441,
      "name": "EM17_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 441,
      "name": "EM17_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 441,
      "name": "EM17_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -3060,21 +3483,24 @@
      "texture": 441,
      "name": "EM17_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 441,
      "name": "EM17_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 441,
      "name": "EM17_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "1": [
@@ -3083,6 +3509,7 @@
      "texture": 469,
      "name": "EM17_BIN_1D8",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -3090,6 +3517,7 @@
      "texture": 469,
      "name": "EM17_BIN_1DA",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -3097,13 +3525,15 @@
      "texture": 469,
      "name": "EM17_BIN_1DB",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 469,
      "name": "EM17_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -3111,34 +3541,39 @@
      "texture": 469,
      "name": "EM17_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 469,
      "name": "EM17_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 469,
      "name": "EM17_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 469,
      "name": "EM17_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 469,
      "name": "EM17_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -3146,21 +3581,24 @@
      "texture": 469,
      "name": "EM17_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 469,
      "name": "EM17_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 469,
      "name": "EM17_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "3": [
@@ -3169,6 +3607,7 @@
      "texture": 473,
      "name": "EM17_BIN_1DC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -3176,6 +3615,7 @@
      "texture": 473,
      "name": "EM17_BIN_1DE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -3183,13 +3623,15 @@
      "texture": 473,
      "name": "EM17_BIN_1DF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 473,
      "name": "EM17_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -3197,34 +3639,39 @@
      "texture": 473,
      "name": "EM17_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 473,
      "name": "EM17_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 473,
      "name": "EM17_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 473,
      "name": "EM17_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 473,
      "name": "EM17_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -3232,21 +3679,24 @@
      "texture": 473,
      "name": "EM17_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 473,
      "name": "EM17_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 473,
      "name": "EM17_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "12": [
@@ -3255,6 +3705,7 @@
      "texture": 458,
      "name": "EM17_BIN_1CD",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -3262,6 +3713,7 @@
      "texture": 458,
      "name": "EM17_BIN_1CF",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -3269,13 +3721,15 @@
      "texture": 458,
      "name": "EM17_BIN_1D0",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 444,
      "texture": 458,
      "name": "EM17_BIN_1C0",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -3283,34 +3737,39 @@
      "texture": 458,
      "name": "EM17_BIN_1C1",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 446,
      "texture": 458,
      "name": "EM17_BIN_1C2",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 447,
      "texture": 458,
      "name": "EM17_BIN_1C3",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 448,
      "texture": 458,
      "name": "EM17_BIN_1C4",
      "slot": 10,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 449,
      "texture": 458,
      "name": "EM17_BIN_1C5",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -3318,27 +3777,31 @@
      "texture": 458,
      "name": "EM17_BIN_1C6",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 451,
      "texture": 458,
      "name": "EM17_BIN_1C7",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 452,
      "texture": 458,
      "name": "EM17_BIN_1C8",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 463,
      "texture": 464,
      "name": "EM17_BIN_1D3",
      "slot": 23,
+     "role": "hood",
      "optional": true
     }
    ]
@@ -3353,34 +3816,39 @@
      "texture": 505,
      "name": "EM19_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 506,
-     "texture": 505,
+     "texture": 509,
      "name": "EM19_BIN_1FE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 505,
+     "texture": 509,
      "name": "EM19_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM19_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 505,
      "name": "EM19_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -3388,27 +3856,31 @@
      "texture": 505,
      "name": "EM19_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 505,
      "name": "EM19_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 505,
      "name": "EM19_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 505,
      "name": "EM19_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -3416,34 +3888,39 @@
      "texture": 505,
      "name": "EM19_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 505,
      "name": "EM19_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 505,
      "name": "EM19_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 505,
      "name": "EM19_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 505,
      "name": "EM19_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -3451,6 +3928,7 @@
      "texture": 505,
      "name": "EM19_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -3458,6 +3936,7 @@
      "texture": 522,
      "name": "EM19_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3465,6 +3944,7 @@
      "texture": 524,
      "name": "EM19_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3472,6 +3952,7 @@
      "texture": 526,
      "name": "EM19_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3479,6 +3960,7 @@
      "texture": 528,
      "name": "EM19_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3486,6 +3968,7 @@
      "texture": 530,
      "name": "EM19_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3493,15 +3976,17 @@
      "texture": 532,
      "name": "EM19_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
    "8": [
     {
      "entry": 504,
-     "texture": 505,
+     "texture": 534,
      "name": "EM19_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -3509,27 +3994,31 @@
      "texture": 536,
      "name": "EM19_BIN_21B",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 534,
+     "texture": 536,
      "name": "EM19_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
-     "texture": 509,
+     "texture": 536,
      "name": "EM19_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 534,
      "name": "EM19_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -3537,27 +4026,31 @@
      "texture": 534,
      "name": "EM19_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 534,
      "name": "EM19_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 534,
      "name": "EM19_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 534,
      "name": "EM19_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -3565,34 +4058,39 @@
      "texture": 534,
      "name": "EM19_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 534,
      "name": "EM19_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 534,
      "name": "EM19_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 534,
      "name": "EM19_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 534,
      "name": "EM19_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -3600,6 +4098,7 @@
      "texture": 534,
      "name": "EM19_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -3607,6 +4106,7 @@
      "texture": 522,
      "name": "EM19_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3614,6 +4114,7 @@
      "texture": 524,
      "name": "EM19_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3621,6 +4122,7 @@
      "texture": 526,
      "name": "EM19_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3628,6 +4130,7 @@
      "texture": 528,
      "name": "EM19_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3635,6 +4138,7 @@
      "texture": 530,
      "name": "EM19_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3642,6 +4146,7 @@
      "texture": 532,
      "name": "EM19_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
@@ -3651,34 +4156,39 @@
      "texture": 538,
      "name": "EM19_BIN_21D",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 539,
-     "texture": 540,
+     "texture": 509,
      "name": "EM19_BIN_21F",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 538,
+     "texture": 509,
      "name": "EM19_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM19_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 538,
      "name": "EM19_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -3686,27 +4196,31 @@
      "texture": 538,
      "name": "EM19_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 538,
      "name": "EM19_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 538,
      "name": "EM19_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 538,
      "name": "EM19_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -3714,34 +4228,39 @@
      "texture": 538,
      "name": "EM19_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 538,
      "name": "EM19_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 538,
      "name": "EM19_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 538,
      "name": "EM19_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 538,
      "name": "EM19_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -3749,6 +4268,7 @@
      "texture": 538,
      "name": "EM19_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -3756,6 +4276,7 @@
      "texture": 522,
      "name": "EM19_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3763,6 +4284,7 @@
      "texture": 524,
      "name": "EM19_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3770,6 +4292,7 @@
      "texture": 526,
      "name": "EM19_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3777,6 +4300,7 @@
      "texture": 528,
      "name": "EM19_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3784,6 +4308,7 @@
      "texture": 530,
      "name": "EM19_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3791,6 +4316,7 @@
      "texture": 532,
      "name": "EM19_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ]
@@ -3805,34 +4331,39 @@
      "texture": 505,
      "name": "EM1A_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 506,
-     "texture": 505,
+     "texture": 509,
      "name": "EM1A_BIN_1FE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 505,
+     "texture": 509,
      "name": "EM1A_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM1A_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 505,
      "name": "EM1A_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -3840,27 +4371,31 @@
      "texture": 505,
      "name": "EM1A_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 505,
      "name": "EM1A_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 505,
      "name": "EM1A_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 505,
      "name": "EM1A_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -3868,34 +4403,39 @@
      "texture": 505,
      "name": "EM1A_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 505,
      "name": "EM1A_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 505,
      "name": "EM1A_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 505,
      "name": "EM1A_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 505,
      "name": "EM1A_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -3903,6 +4443,7 @@
      "texture": 505,
      "name": "EM1A_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -3910,6 +4451,7 @@
      "texture": 522,
      "name": "EM1A_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3917,6 +4459,7 @@
      "texture": 524,
      "name": "EM1A_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3924,6 +4467,7 @@
      "texture": 526,
      "name": "EM1A_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3931,6 +4475,7 @@
      "texture": 528,
      "name": "EM1A_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3938,6 +4483,7 @@
      "texture": 530,
      "name": "EM1A_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -3945,15 +4491,17 @@
      "texture": 532,
      "name": "EM1A_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
    "8": [
     {
      "entry": 504,
-     "texture": 505,
+     "texture": 534,
      "name": "EM1A_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -3961,27 +4509,31 @@
      "texture": 536,
      "name": "EM1A_BIN_21B",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 534,
+     "texture": 536,
      "name": "EM1A_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
-     "texture": 509,
+     "texture": 536,
      "name": "EM1A_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 534,
      "name": "EM1A_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -3989,27 +4541,31 @@
      "texture": 534,
      "name": "EM1A_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 534,
      "name": "EM1A_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 534,
      "name": "EM1A_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 534,
      "name": "EM1A_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -4017,34 +4573,39 @@
      "texture": 534,
      "name": "EM1A_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 534,
      "name": "EM1A_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 534,
      "name": "EM1A_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 534,
      "name": "EM1A_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 534,
      "name": "EM1A_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4052,6 +4613,7 @@
      "texture": 534,
      "name": "EM1A_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4059,6 +4621,7 @@
      "texture": 522,
      "name": "EM1A_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4066,6 +4629,7 @@
      "texture": 524,
      "name": "EM1A_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4073,6 +4637,7 @@
      "texture": 526,
      "name": "EM1A_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4080,6 +4645,7 @@
      "texture": 528,
      "name": "EM1A_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4087,6 +4653,7 @@
      "texture": 530,
      "name": "EM1A_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4094,6 +4661,7 @@
      "texture": 532,
      "name": "EM1A_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
@@ -4103,34 +4671,39 @@
      "texture": 538,
      "name": "EM1A_BIN_21D",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 539,
-     "texture": 540,
+     "texture": 509,
      "name": "EM1A_BIN_21F",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 538,
+     "texture": 509,
      "name": "EM1A_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM1A_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 538,
      "name": "EM1A_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -4138,27 +4711,31 @@
      "texture": 538,
      "name": "EM1A_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 538,
      "name": "EM1A_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 538,
      "name": "EM1A_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 538,
      "name": "EM1A_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -4166,34 +4743,39 @@
      "texture": 538,
      "name": "EM1A_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 538,
      "name": "EM1A_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 538,
      "name": "EM1A_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 538,
      "name": "EM1A_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 538,
      "name": "EM1A_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4201,6 +4783,7 @@
      "texture": 538,
      "name": "EM1A_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4208,6 +4791,7 @@
      "texture": 522,
      "name": "EM1A_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4215,6 +4799,7 @@
      "texture": 524,
      "name": "EM1A_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4222,6 +4807,7 @@
      "texture": 526,
      "name": "EM1A_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4229,6 +4815,7 @@
      "texture": 528,
      "name": "EM1A_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4236,6 +4823,7 @@
      "texture": 530,
      "name": "EM1A_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4243,6 +4831,7 @@
      "texture": 532,
      "name": "EM1A_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ]
@@ -4257,34 +4846,39 @@
      "texture": 505,
      "name": "EM1B_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 506,
-     "texture": 505,
+     "texture": 509,
      "name": "EM1B_BIN_1FE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 505,
+     "texture": 509,
      "name": "EM1B_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM1B_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 505,
      "name": "EM1B_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -4292,27 +4886,31 @@
      "texture": 505,
      "name": "EM1B_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 505,
      "name": "EM1B_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 505,
      "name": "EM1B_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 505,
      "name": "EM1B_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -4320,34 +4918,39 @@
      "texture": 505,
      "name": "EM1B_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 505,
      "name": "EM1B_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 505,
      "name": "EM1B_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 505,
      "name": "EM1B_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 505,
      "name": "EM1B_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4355,6 +4958,7 @@
      "texture": 505,
      "name": "EM1B_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4362,6 +4966,7 @@
      "texture": 522,
      "name": "EM1B_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4369,6 +4974,7 @@
      "texture": 524,
      "name": "EM1B_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4376,6 +4982,7 @@
      "texture": 526,
      "name": "EM1B_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4383,6 +4990,7 @@
      "texture": 528,
      "name": "EM1B_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4390,6 +4998,7 @@
      "texture": 530,
      "name": "EM1B_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4397,15 +5006,17 @@
      "texture": 532,
      "name": "EM1B_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
    "8": [
     {
      "entry": 504,
-     "texture": 505,
+     "texture": 534,
      "name": "EM1B_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -4413,27 +5024,31 @@
      "texture": 536,
      "name": "EM1B_BIN_21B",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 534,
+     "texture": 536,
      "name": "EM1B_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
-     "texture": 509,
+     "texture": 536,
      "name": "EM1B_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 534,
      "name": "EM1B_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -4441,27 +5056,31 @@
      "texture": 534,
      "name": "EM1B_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 534,
      "name": "EM1B_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 534,
      "name": "EM1B_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 534,
      "name": "EM1B_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -4469,34 +5088,39 @@
      "texture": 534,
      "name": "EM1B_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 534,
      "name": "EM1B_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 534,
      "name": "EM1B_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 534,
      "name": "EM1B_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 534,
      "name": "EM1B_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4504,6 +5128,7 @@
      "texture": 534,
      "name": "EM1B_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4511,6 +5136,7 @@
      "texture": 522,
      "name": "EM1B_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4518,6 +5144,7 @@
      "texture": 524,
      "name": "EM1B_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4525,6 +5152,7 @@
      "texture": 526,
      "name": "EM1B_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4532,6 +5160,7 @@
      "texture": 528,
      "name": "EM1B_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4539,6 +5168,7 @@
      "texture": 530,
      "name": "EM1B_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4546,6 +5176,7 @@
      "texture": 532,
      "name": "EM1B_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
@@ -4555,6 +5186,7 @@
      "texture": 542,
      "name": "EM1B_BIN_221",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -4562,6 +5194,7 @@
      "texture": 542,
      "name": "EM1B_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4569,6 +5202,7 @@
      "texture": 542,
      "name": "EM1B_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4576,6 +5210,7 @@
      "texture": 522,
      "name": "EM1B_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4583,6 +5218,7 @@
      "texture": 524,
      "name": "EM1B_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4590,6 +5226,7 @@
      "texture": 526,
      "name": "EM1B_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4597,6 +5234,7 @@
      "texture": 528,
      "name": "EM1B_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4604,6 +5242,7 @@
      "texture": 530,
      "name": "EM1B_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4611,6 +5250,7 @@
      "texture": 532,
      "name": "EM1B_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ]
@@ -4625,34 +5265,39 @@
      "texture": 505,
      "name": "EM1C_BIN_1FC",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 506,
-     "texture": 505,
+     "texture": 509,
      "name": "EM1C_BIN_1FE",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 505,
+     "texture": 509,
      "name": "EM1C_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM1C_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 505,
      "name": "EM1C_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -4660,27 +5305,31 @@
      "texture": 505,
      "name": "EM1C_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 505,
      "name": "EM1C_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 505,
      "name": "EM1C_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 505,
      "name": "EM1C_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -4688,34 +5337,39 @@
      "texture": 505,
      "name": "EM1C_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 505,
      "name": "EM1C_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 505,
      "name": "EM1C_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 505,
      "name": "EM1C_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 505,
      "name": "EM1C_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4723,6 +5377,7 @@
      "texture": 505,
      "name": "EM1C_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4730,6 +5385,7 @@
      "texture": 522,
      "name": "EM1C_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4737,6 +5393,7 @@
      "texture": 524,
      "name": "EM1C_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4744,6 +5401,7 @@
      "texture": 526,
      "name": "EM1C_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4751,6 +5409,7 @@
      "texture": 528,
      "name": "EM1C_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4758,6 +5417,7 @@
      "texture": 530,
      "name": "EM1C_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4765,6 +5425,7 @@
      "texture": 532,
      "name": "EM1C_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
@@ -4774,34 +5435,39 @@
      "texture": 538,
      "name": "EM1C_BIN_21D",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
      "entry": 539,
-     "texture": 540,
+     "texture": 509,
      "name": "EM1C_BIN_21F",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 507,
-     "texture": 538,
+     "texture": 509,
      "name": "EM1C_BIN_1FF",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 508,
      "texture": 509,
      "name": "EM1C_BIN_200",
      "slot": 4,
-     "optional": false
+     "role": "parasite head",
+     "optional": true
     },
     {
      "entry": 512,
      "texture": 538,
      "name": "EM1C_BIN_204",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -4809,27 +5475,31 @@
      "texture": 538,
      "name": "EM1C_BIN_205",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 514,
      "texture": 538,
      "name": "EM1C_BIN_206",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 515,
      "texture": 538,
      "name": "EM1C_BIN_207",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 516,
      "texture": 538,
      "name": "EM1C_BIN_208",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -4837,34 +5507,39 @@
      "texture": 538,
      "name": "EM1C_BIN_209",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 518,
      "texture": 538,
      "name": "EM1C_BIN_20A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 519,
      "texture": 538,
      "name": "EM1C_BIN_20B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 520,
      "texture": 538,
      "name": "EM1C_BIN_20C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 510,
      "texture": 538,
      "name": "EM1C_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4872,6 +5547,7 @@
      "texture": 538,
      "name": "EM1C_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4879,6 +5555,7 @@
      "texture": 522,
      "name": "EM1C_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4886,6 +5563,7 @@
      "texture": 524,
      "name": "EM1C_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4893,6 +5571,7 @@
      "texture": 526,
      "name": "EM1C_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4900,6 +5579,7 @@
      "texture": 528,
      "name": "EM1C_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4907,6 +5587,7 @@
      "texture": 530,
      "name": "EM1C_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4914,6 +5595,7 @@
      "texture": 532,
      "name": "EM1C_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
@@ -4923,6 +5605,7 @@
      "texture": 542,
      "name": "EM1C_BIN_221",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -4930,6 +5613,7 @@
      "texture": 542,
      "name": "EM1C_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4937,6 +5621,7 @@
      "texture": 542,
      "name": "EM1C_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -4944,6 +5629,7 @@
      "texture": 522,
      "name": "EM1C_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4951,6 +5637,7 @@
      "texture": 524,
      "name": "EM1C_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4958,6 +5645,7 @@
      "texture": 526,
      "name": "EM1C_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4965,6 +5653,7 @@
      "texture": 528,
      "name": "EM1C_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4972,6 +5661,7 @@
      "texture": 530,
      "name": "EM1C_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -4979,6 +5669,7 @@
      "texture": 532,
      "name": "EM1C_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ],
@@ -4988,6 +5679,7 @@
      "texture": 544,
      "name": "EM1C_BIN_223",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -4995,6 +5687,7 @@
      "texture": 544,
      "name": "EM1C_BIN_202",
      "slot": 26,
+     "role": "hood",
      "optional": true
     },
     {
@@ -5002,6 +5695,7 @@
      "texture": 544,
      "name": "EM1C_BIN_203",
      "slot": 27,
+     "role": "hood",
      "optional": true
     },
     {
@@ -5009,6 +5703,7 @@
      "texture": 522,
      "name": "EM1C_BIN_20D",
      "slot": 28,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -5016,6 +5711,7 @@
      "texture": 524,
      "name": "EM1C_BIN_20F",
      "slot": 30,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -5023,6 +5719,7 @@
      "texture": 526,
      "name": "EM1C_BIN_211",
      "slot": 32,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -5030,6 +5727,7 @@
      "texture": 528,
      "name": "EM1C_BIN_213",
      "slot": 34,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -5037,6 +5735,7 @@
      "texture": 530,
      "name": "EM1C_BIN_215",
      "slot": 36,
+     "role": "accessory",
      "optional": true
     },
     {
@@ -5044,6 +5743,7 @@
      "texture": 532,
      "name": "EM1C_BIN_217",
      "slot": 38,
+     "role": "accessory",
      "optional": true
     }
    ]
@@ -5056,9 +5756,10 @@
    "18": [
     {
      "entry": 579,
-     "texture": 580,
+     "texture": 556,
      "name": "EM1D_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5066,6 +5767,7 @@
      "texture": 556,
      "name": "EM1D_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5073,86 +5775,98 @@
      "texture": 558,
      "name": "EM1D_BIN_231",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 580,
+     "texture": 558,
      "name": "EM1D_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
-     "texture": 580,
+     "texture": 556,
      "name": "EM1D_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
      "entry": 561,
-     "texture": 580,
+     "texture": 556,
      "name": "EM1D_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
-     "texture": 580,
+     "texture": 556,
      "name": "EM1D_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
-     "texture": 580,
+     "texture": 556,
      "name": "EM1D_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
-     "texture": 580,
+     "texture": 556,
      "name": "EM1D_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
      "entry": 565,
-     "texture": 580,
+     "texture": 556,
      "name": "EM1D_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
-     "texture": 580,
+     "texture": 556,
      "name": "EM1D_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
-     "texture": 580,
+     "texture": 556,
      "name": "EM1D_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
-     "texture": 580,
+     "texture": 556,
      "name": "EM1D_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "15": [],
    "19": [
     {
      "entry": 555,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5160,6 +5874,7 @@
      "texture": 580,
      "name": "EM1D_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5167,86 +5882,98 @@
      "texture": 582,
      "name": "EM1D_BIN_249",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 556,
+     "texture": 582,
      "name": "EM1D_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
      "entry": 561,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
      "entry": 565,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "16": [],
    "20": [
     {
      "entry": 555,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5254,6 +5981,7 @@
      "texture": 580,
      "name": "EM1D_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5261,77 +5989,88 @@
      "texture": 584,
      "name": "EM1D_BIN_24B",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 556,
+     "texture": 584,
      "name": "EM1D_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
      "entry": 561,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
      "entry": 565,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
-     "texture": 556,
+     "texture": 580,
      "name": "EM1D_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "17": [
@@ -5340,6 +6079,7 @@
      "texture": 556,
      "name": "EM1D_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     }
    ],
@@ -5349,6 +6089,7 @@
      "texture": 580,
      "name": "EM1D_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5356,20 +6097,23 @@
      "texture": 586,
      "name": "EM1D_BIN_24D",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 580,
+     "texture": 586,
      "name": "EM1D_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
      "texture": 580,
      "name": "EM1D_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -5377,27 +6121,31 @@
      "texture": 580,
      "name": "EM1D_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
      "texture": 580,
      "name": "EM1D_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
      "texture": 580,
      "name": "EM1D_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
      "texture": 580,
      "name": "EM1D_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -5405,28 +6153,32 @@
      "texture": 580,
      "name": "EM1D_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
      "texture": 580,
      "name": "EM1D_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
      "texture": 580,
      "name": "EM1D_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
      "texture": 580,
      "name": "EM1D_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "2": [
@@ -5435,6 +6187,7 @@
      "texture": 552,
      "name": "EM1D_BIN_22B",
      "slot": 1,
+     "role": "body",
      "optional": false
     }
    ]
@@ -5449,6 +6202,7 @@
      "texture": 556,
      "name": "EM1E_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5456,20 +6210,23 @@
      "texture": 558,
      "name": "EM1E_BIN_231",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 556,
+     "texture": 558,
      "name": "EM1E_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
      "texture": 556,
      "name": "EM1E_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -5477,27 +6234,31 @@
      "texture": 556,
      "name": "EM1E_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
      "texture": 556,
      "name": "EM1E_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
      "texture": 556,
      "name": "EM1E_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
      "texture": 556,
      "name": "EM1E_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -5505,28 +6266,32 @@
      "texture": 556,
      "name": "EM1E_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
      "texture": 556,
      "name": "EM1E_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
      "texture": 556,
      "name": "EM1E_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
      "texture": 556,
      "name": "EM1E_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "15": [
@@ -5535,6 +6300,7 @@
      "texture": 556,
      "name": "EM1E_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5542,20 +6308,23 @@
      "texture": 582,
      "name": "EM1E_BIN_249",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 556,
+     "texture": 582,
      "name": "EM1E_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
      "texture": 556,
      "name": "EM1E_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -5563,27 +6332,31 @@
      "texture": 556,
      "name": "EM1E_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
      "texture": 556,
      "name": "EM1E_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
      "texture": 556,
      "name": "EM1E_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
      "texture": 556,
      "name": "EM1E_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -5591,28 +6364,32 @@
      "texture": 556,
      "name": "EM1E_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
      "texture": 556,
      "name": "EM1E_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
      "texture": 556,
      "name": "EM1E_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
      "texture": 556,
      "name": "EM1E_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "23": [
@@ -5621,6 +6398,7 @@
      "texture": 580,
      "name": "EM1E_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5628,20 +6406,23 @@
      "texture": 586,
      "name": "EM1E_BIN_24D",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 580,
+     "texture": 586,
      "name": "EM1E_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
      "texture": 580,
      "name": "EM1E_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -5649,27 +6430,31 @@
      "texture": 580,
      "name": "EM1E_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
      "texture": 580,
      "name": "EM1E_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
      "texture": 580,
      "name": "EM1E_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
      "texture": 580,
      "name": "EM1E_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -5677,28 +6462,32 @@
      "texture": 580,
      "name": "EM1E_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
      "texture": 580,
      "name": "EM1E_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
      "texture": 580,
      "name": "EM1E_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
      "texture": 580,
      "name": "EM1E_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "25": [
@@ -5707,6 +6496,7 @@
      "texture": 580,
      "name": "EM1E_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5714,20 +6504,23 @@
      "texture": 584,
      "name": "EM1E_BIN_24B",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 580,
+     "texture": 584,
      "name": "EM1E_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
      "texture": 580,
      "name": "EM1E_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -5735,27 +6528,31 @@
      "texture": 580,
      "name": "EM1E_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
      "texture": 580,
      "name": "EM1E_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
      "texture": 580,
      "name": "EM1E_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
      "texture": 580,
      "name": "EM1E_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -5763,28 +6560,32 @@
      "texture": 580,
      "name": "EM1E_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
      "texture": 580,
      "name": "EM1E_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
      "texture": 580,
      "name": "EM1E_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
      "texture": 580,
      "name": "EM1E_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "6": [
@@ -5793,6 +6594,7 @@
      "texture": 484,
      "name": "EM1E_BIN_1E7",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5800,6 +6602,7 @@
      "texture": 486,
      "name": "EM1E_BIN_1E9",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
@@ -5807,6 +6610,7 @@
      "texture": 493,
      "name": "EM1E_BIN_1F0",
      "slot": 16,
+     "role": "robe",
      "optional": false
     },
     {
@@ -5814,6 +6618,7 @@
      "texture": 484,
      "name": "EM1E_BIN_1F4",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -5821,27 +6626,31 @@
      "texture": 484,
      "name": "EM1E_BIN_1F5",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 498,
      "texture": 484,
      "name": "EM1E_BIN_1F6",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 499,
      "texture": 484,
      "name": "EM1E_BIN_1F7",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 500,
      "texture": 484,
      "name": "EM1E_BIN_1F8",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -5849,34 +6658,39 @@
      "texture": 484,
      "name": "EM1E_BIN_1F9",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 502,
      "texture": 484,
      "name": "EM1E_BIN_1FA",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 503,
      "texture": 484,
      "name": "EM1E_BIN_1FB",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 489,
-     "texture": 484,
+     "texture": 493,
      "name": "EM1E_BIN_1ED",
      "slot": 18,
-     "optional": false
+     "role": "open coat",
+     "optional": true
     },
     {
      "entry": 490,
-     "texture": 484,
+     "texture": 493,
      "name": "EM1E_BIN_1EE",
      "slot": 19,
+     "role": "coat",
      "optional": false
     },
     {
@@ -5884,7 +6698,8 @@
      "texture": 484,
      "name": "EM1E_BIN_1EF",
      "slot": 20,
-     "optional": false
+     "role": "goods",
+     "optional": true
     }
    ]
   }
@@ -5898,6 +6713,7 @@
      "texture": 556,
      "name": "EM1F_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5905,20 +6721,23 @@
      "texture": 558,
      "name": "EM1F_BIN_231",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 556,
+     "texture": 558,
      "name": "EM1F_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
      "texture": 556,
      "name": "EM1F_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -5926,27 +6745,31 @@
      "texture": 556,
      "name": "EM1F_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
      "texture": 556,
      "name": "EM1F_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
      "texture": 556,
      "name": "EM1F_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
      "texture": 556,
      "name": "EM1F_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -5954,28 +6777,32 @@
      "texture": 556,
      "name": "EM1F_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
      "texture": 556,
      "name": "EM1F_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
      "texture": 556,
      "name": "EM1F_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
      "texture": 556,
      "name": "EM1F_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "15": [
@@ -5984,6 +6811,7 @@
      "texture": 556,
      "name": "EM1F_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -5991,20 +6819,23 @@
      "texture": 582,
      "name": "EM1F_BIN_249",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 556,
+     "texture": 582,
      "name": "EM1F_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
      "texture": 556,
      "name": "EM1F_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -6012,27 +6843,31 @@
      "texture": 556,
      "name": "EM1F_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
      "texture": 556,
      "name": "EM1F_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
      "texture": 556,
      "name": "EM1F_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
      "texture": 556,
      "name": "EM1F_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -6040,28 +6875,32 @@
      "texture": 556,
      "name": "EM1F_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
      "texture": 556,
      "name": "EM1F_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
      "texture": 556,
      "name": "EM1F_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
      "texture": 556,
      "name": "EM1F_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "16": [
@@ -6070,6 +6909,7 @@
      "texture": 556,
      "name": "EM1F_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -6077,20 +6917,23 @@
      "texture": 584,
      "name": "EM1F_BIN_24B",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 556,
+     "texture": 584,
      "name": "EM1F_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
      "texture": 556,
      "name": "EM1F_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
@@ -6098,27 +6941,31 @@
      "texture": 556,
      "name": "EM1F_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
      "texture": 556,
      "name": "EM1F_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
      "texture": 556,
      "name": "EM1F_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
      "texture": 556,
      "name": "EM1F_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
@@ -6126,28 +6973,32 @@
      "texture": 556,
      "name": "EM1F_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
      "texture": 556,
      "name": "EM1F_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
      "texture": 556,
      "name": "EM1F_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
      "texture": 556,
      "name": "EM1F_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "24": [
@@ -6156,6 +7007,7 @@
      "texture": 580,
      "name": "EM1F_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -6163,77 +7015,88 @@
      "texture": 586,
      "name": "EM1F_BIN_24D",
      "slot": 2,
-     "optional": false
+     "role": "head",
+     "optional": true
     },
     {
      "entry": 559,
-     "texture": 580,
+     "texture": 586,
      "name": "EM1F_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
      "texture": 580,
      "name": "EM1F_BIN_234",
      "slot": 6,
-     "optional": false
+     "role": "right hand",
+     "optional": true
     },
     {
      "entry": 561,
      "texture": 580,
      "name": "EM1F_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
      "texture": 580,
      "name": "EM1F_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
      "texture": 580,
      "name": "EM1F_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
      "texture": 580,
      "name": "EM1F_BIN_238",
      "slot": 11,
-     "optional": false
+     "role": "left hand",
+     "optional": true
     },
     {
      "entry": 565,
      "texture": 580,
      "name": "EM1F_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
      "texture": 580,
      "name": "EM1F_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
      "texture": 580,
      "name": "EM1F_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
      "texture": 580,
      "name": "EM1F_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ]
   }
@@ -6245,9 +7108,10 @@
    "18": [
     {
      "entry": 579,
-     "texture": 580,
+     "texture": 556,
      "name": "EM20_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -6255,6 +7119,7 @@
      "texture": 556,
      "name": "EM20_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -6262,86 +7127,98 @@
      "texture": 558,
      "name": "EM20_BIN_231",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 580,
+     "texture": 558,
      "name": "EM20_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
-     "texture": 580,
+     "texture": 556,
      "name": "EM20_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
      "entry": 561,
-     "texture": 580,
+     "texture": 556,
      "name": "EM20_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
-     "texture": 580,
+     "texture": 556,
      "name": "EM20_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
-     "texture": 580,
+     "texture": 556,
      "name": "EM20_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
-     "texture": 580,
+     "texture": 556,
      "name": "EM20_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
      "entry": 565,
-     "texture": 580,
+     "texture": 556,
      "name": "EM20_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
-     "texture": 580,
+     "texture": 556,
      "name": "EM20_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
-     "texture": 580,
+     "texture": 556,
      "name": "EM20_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
-     "texture": 580,
+     "texture": 556,
      "name": "EM20_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "15": [],
    "19": [
     {
      "entry": 555,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -6349,6 +7226,7 @@
      "texture": 580,
      "name": "EM20_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -6356,86 +7234,98 @@
      "texture": 582,
      "name": "EM20_BIN_249",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 556,
+     "texture": 582,
      "name": "EM20_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
      "entry": 561,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
      "entry": 565,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "16": [],
    "20": [
     {
      "entry": 555,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -6443,6 +7333,7 @@
      "texture": 580,
      "name": "EM20_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -6450,86 +7341,98 @@
      "texture": 584,
      "name": "EM20_BIN_24B",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 556,
+     "texture": 584,
      "name": "EM20_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
      "entry": 561,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
      "entry": 565,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "17": [],
    "21": [
     {
      "entry": 555,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_22F",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -6537,6 +7440,7 @@
      "texture": 580,
      "name": "EM20_BIN_247",
      "slot": 1,
+     "role": "body",
      "optional": false
     },
     {
@@ -6544,77 +7448,88 @@
      "texture": 586,
      "name": "EM20_BIN_24D",
      "slot": 2,
+     "role": "head",
      "optional": false
     },
     {
      "entry": 559,
-     "texture": 556,
+     "texture": 586,
      "name": "EM20_BIN_233",
      "slot": 3,
-     "optional": false
+     "role": "lost head",
+     "optional": true
     },
     {
      "entry": 560,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_234",
      "slot": 6,
+     "role": "right hand",
      "optional": false
     },
     {
      "entry": 561,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_235",
      "slot": 7,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 562,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_236",
      "slot": 8,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 563,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_237",
      "slot": 9,
-     "optional": false
+     "role": "right hand grip",
+     "optional": true
     },
     {
      "entry": 564,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_238",
      "slot": 11,
+     "role": "left hand",
      "optional": false
     },
     {
      "entry": 565,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_239",
      "slot": 12,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 566,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_23A",
      "slot": 13,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 567,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_23B",
      "slot": 14,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     },
     {
      "entry": 568,
-     "texture": 556,
+     "texture": 580,
      "name": "EM20_BIN_23C",
      "slot": 15,
-     "optional": false
+     "role": "left hand grip",
+     "optional": true
     }
    ],
    "22": [
@@ -6623,6 +7538,7 @@
      "texture": 477,
      "name": "EM20_BIN_1E0",
      "slot": 1,
+     "role": "body",
      "optional": false
     }
    ]

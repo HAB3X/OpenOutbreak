@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Every type of the catalog's RE4 enemies, and the named looks below, as Outbreak costume models (.nbd) on a costume's
+skeleton.
+
+    re4_costumes.py RE4_ISO CATALOG.json GAME COSTUME OUT_DIR [WHICH ...]
+
+COSTUME is the costume of GAME's romdata.afs to build on ("P00_00.nbd", Kevin's); WHICH picks types ("em10:0") or looks
+("salvador"), all of both when none. Each is a character mod for the launcher: a folder in OUT_DIR ("RE4 em10 type 0",
+"RE4 Dr Salvador (chainsaw)") holding the model named as the costume it replaces (the launcher takes the costume from the
+name). A type is drawn as RE4 draws it by default (the catalog's models that aren't optional). The model is stood up to
+the costume's height and feet (the costume's skeleton is what the game animates); a line each says whether it fits the
+costume's room on the disc (bh_character_patch.py leaves out a bigger one).
+"""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import bh_archive as archive  # noqa: E402
+import bh_nbd  # noqa: E402
+import outbreak_character  # noqa: E402
+import re4_enemies  # noqa: E402
+
+# bones of a costume a guest's vertices aren't given to: Kevin's 23-26, small bones at the face (eyes and mouth) that
+# Kevin's own face moves on, which would pull a guest's face about
+FACE_BONES = {"P00_00.nbd": (23, 24, 25, 26)}
+
+# Weapons as the decomp's em10.cpp gives them (numbers the decomp's, the catalog's shift puts them in the PS2 pack):
+# em10MakeWeapon takes the model and texture from the motion table (Em10WeaponSet: mot[67], mot[68]), the hold code puts
+# it on part 0xA (the right hand; 0x10 for a left-handed Ganado, which a chainsaw never is) moved and turned by a
+# per-weapon offset and angle.
+WEAPONS = {
+    "chainsaw": {"model": 0x104, "texture": 0x105, "bone": 0xA,      # 0x104 the real saw: only type 4 gets it
+                 "offset": (-304.24, -17.86, -57.43), "ang": (1.4835298, 0.0, -1.5707964)},
+}
+
+# Looks that aren't a type's default: Dr Salvador is em10's type 4 with the sack (em10SackSet puts it on a chainsaw Ganado
+# and hides his head) and the chainsaw.
+LOOKS = {
+    "salvador": {"name": "Dr Salvador (chainsaw)", "type": ("em10", "4"),
+                 "roles": ("body", "sack", "right hand", "left hand"), "weapon": "chainsaw"},
+}
+
+
+def stood(parts, template):
+    """`parts` scaled and moved to stand as the template's model does: the same height, the feet as low"""
+    chunks = {c[0]: c for c in bh_nbd.chunks(template)}
+    _, at, size, _ = chunks["AMO"]
+    heights = [p[1] for m in bh_nbd.meshes(template, at, size) for p in m.positions]
+    guest = [p[1] for positions, *_ in parts for p in positions]
+    scale = (max(heights) - min(heights)) / (max(guest) - min(guest))
+    lift = min(heights) - min(guest) * scale
+    move = lambda p: (p[0] * scale, p[1] * scale + lift, p[2] * scale)
+    return [([move(p) for p in positions], normals, uvs, strips, image, None if grip is None else move(grip))
+            for positions, normals, uvs, strips, image, grip in parts]
+
+
+def type_parts(packs, catalog, module, number, roles=None):
+    """the type's parts (no grips): its default models, or those of the given roles"""
+    models = [m for m in catalog[module]["types"][number] if (m["role"] in roles if roles else not m["optional"])]
+    return [(*part, None) for part in re4_enemies.by_texture(packs, module, models)]
+
+
+def look_parts(packs, catalog, look):
+    module, number = look["type"]
+    parts = type_parts(packs, catalog, module, number, look["roles"])
+    if look.get("weapon"):
+        weapon, shift = WEAPONS[look["weapon"]], catalog[module]["shift"]
+        body = next(m["entry"] for m in catalog[module]["types"][number] if m["role"] == "body")
+        parts += re4_enemies.held(packs, module, weapon["model"] + shift, weapon["texture"] + shift, body, weapon["bone"],
+                                  weapon["offset"], weapon["ang"])
+    return parts
+
+
+def main(argv):
+    if len(argv) < 6:
+        print(__doc__)
+        return 1
+    iso, catalog_path, game, costume, out = argv[1:6]
+    catalog = json.loads(Path(catalog_path).read_text())
+    chosen = argv[6:] or [f"{m}:{n}" for m, info in catalog.items() for n in info["types"]] + list(LOOKS)
+    node = next(n for name, n in archive.Archive(game).open("/NETBIO00.DAT/romdata.afs").members() if name == costume)
+    template = node.read()
+    packs = re4_enemies.Packs(iso)
+    Path(out).mkdir(parents=True, exist_ok=True)
+    fits = built = 0
+    for which in chosen:
+        if which in LOOKS:
+            parts, title = look_parts(packs, catalog, LOOKS[which]), f"RE4 {LOOKS[which]['name']}"
+        else:
+            module, number = which.split(":")
+            parts, title = type_parts(packs, catalog, module, number), f"RE4 {module} type {number}"
+        if not parts:
+            print(f"{which} has no models of its own pack, left out")
+            continue
+        data = outbreak_character.build(template, stood(parts, template), skip_bones=FACE_BONES.get(costume, ()))
+        folder = Path(out, title)
+        folder.mkdir(exist_ok=True)
+        (folder / costume).write_bytes(data)
+        built += 1
+        fits += len(data) <= node.size
+        print(f"{which} {len(parts)} textures, {len(data)} bytes"
+              + ("" if len(data) <= node.size else f": bigger than {costume}'s {node.size}"))
+    print(f"{fits} of the {built} built fit {costume}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

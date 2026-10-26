@@ -39,11 +39,11 @@ class Packs:
         return self.cache[name]
 
 
-def meshes(packs, module, models):
-    """(positions, uvs, triangles, texture image) for each part of each model"""
+def _parts(packs, module, models):
+    """(texture key, texture image or None, part) for each part with vertices of each model; the key is (the TPL's entry,
+    the texture's number in it), the part record's second byte the number"""
     entries = packs.entries(f"{module}.dat")
     textures = {}
-    out = []
     for m in models:
         if m["texture"] not in textures:
             tpl = entries[m["texture"]]
@@ -55,9 +55,51 @@ def meshes(packs, module, models):
         for i, p in enumerate(parts):
             if p["verts"]:
                 t = b[records + 16 * i + 1]
-                out.append(([v[0] for v in p["verts"]], [(v[2][0] / 256, v[2][1] / 256) for v in p["verts"]], p["tris"],
-                            images[t] if t < len(images) else None))
-    return out
+                yield (m["texture"], t), images[t] if t < len(images) else None, p
+
+
+def meshes(packs, module, models):
+    """(positions, uvs, triangles, texture image) for each part of each model"""
+    return [([v[0] for v in p["verts"]], [(v[2][0] / 256, v[2][1] / 256) for v in p["verts"]], p["tris"], image)
+            for _, image, p in _parts(packs, module, models)]
+
+
+def _turn(ang):
+    """the game's turn matrix of Euler angles (radians): Rz * Ry * Rx (math_sub.cpp's RotMatrix in the decomp)"""
+    sx, sy, sz = (math.sin(a) for a in ang)
+    cx, cy, cz = (math.cos(a) for a in ang)
+    return ((cz * cy, cz * sx * sy - sz * cx, cz * cx * sy + sz * sx),
+            (sz * cy, sz * sx * sy + cz * cx, sz * cx * sy - cz * sx),
+            (-sy, cy * sx, cy * cx))
+
+
+def held(packs, module, model, texture, body, bone, offset, ang):
+    """[(positions, normals, uvs, strips, texture image, grip)]: the weapon `model` (entry, textured by `texture`) as the
+    enemy whose body is entry `body` holds it in the bind pose: turned by `ang`, moved by `offset` and put on `bone` (a
+    cEmWep on its parent part, emwep.cpp's setParentMatCalc); the grip is the bone's joint"""
+    entries = packs.entries(f"{module}.dat")
+    grip = re4_bin.joint(re4_bin.read(entries[body])[0], bone)
+    turn = _turn(ang)
+    place = lambda v: tuple(g + sum(r * c for r, c in zip(row, v)) + o for g, row, o in zip(grip, turn, offset))
+    parts = by_texture(packs, module, [{"entry": model, "texture": texture}])
+    return [([place(p) for p in positions], [tuple(sum(r * c for r, c in zip(row, n)) for row in turn) for n in normals],
+             uvs, strips, image, grip) for positions, normals, uvs, strips, image in parts]
+
+
+def by_texture(packs, module, models):
+    """[(positions, normals, uvs, strips, texture image)]: the models' parts gathered a texture each (positions in RE4's
+    millimetres, y up, the face towards +z)"""
+    groups = {}
+    for key, image, p in _parts(packs, module, models):
+        if image is None:
+            raise ValueError(f"{module}: a part names texture {key[1]} of TPL entry {key[0]}, which has fewer")
+        positions, normals, uvs, strips, _ = groups.setdefault(key, ([], [], [], [], image))
+        base = len(positions)
+        positions += [v[0] for v in p["verts"]]
+        normals += [v[1] for v in p["verts"]]
+        uvs += [(v[2][0] / 256, v[2][1] / 256) for v in p["verts"]]
+        strips += [[base + i for i in s] for s in p["strips"]]
+    return list(groups.values())
 
 
 def main(argv):

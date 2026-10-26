@@ -310,20 +310,13 @@ class GuestCharacter(unittest.TestCase):
 
     def test_the_writer_makes_kevins_body_as_his_file_has_it(self):
         positions, normals, uvs, strips, weights = self.body_data()
-
-        class His:      # hands out his own weights, a vertex at a time
-            def __init__(self):
-                self.left = iter(weights)
-
-            def weights(self, _):
-                return next(self.left)
-        mine = self.oc._mesh(positions, normals, uvs, strips, His())
+        mine = self.oc._mesh(positions, normals, uvs, strips, weights)
         self.assertEqual(mine, self.kevin[self.body[2]:self.body[3]])
 
     def test_a_built_costume_keeps_the_templates_meshes_and_types_its_strips_by_bones(self):
         from PIL import Image
         positions, normals, uvs, strips, _ = self.body_data()
-        parts = [(positions, normals, uvs, [s for m, s in strips if m == material], Image.new("RGBA", (256, 256)))
+        parts = [(positions, normals, uvs, [s for m, s in strips if m == material], Image.new("RGBA", (256, 256)), None)
                  for material in (0, 1)]
         built = self.oc.build(self.kevin, parts)
         self.assertLessEqual(len(built), len(self.kevin))
@@ -333,8 +326,11 @@ class GuestCharacter(unittest.TestCase):
         meshes = next(n for n in self.oc._nodes(built, model[2] + 12, model[3]) if n[0] == 2)
         nodes = self.oc._nodes(built, meshes[2] + 12, meshes[3])
         self.assertEqual(len(nodes), 4)                  # Kevin's four places, the guest in the first
+        # only bones Kevin's own vertices hang on (not his neck, bone 20, nor his nodes 0, 1, 2 and 22)
+        self.assertLessEqual(self.oc._weighted_bones(built), self.oc._weighted_bones(self.kevin))
+        self.assertNotIn(20, self.oc._weighted_bones(self.kevin))
         a = self.arrays(built, nodes[0][2], nodes[0][3])
-        self.assertEqual(a[7][0], 2 * len(positions))
+        self.assertEqual(a[7][0], len(set(zip(positions, normals, uvs))))     # a vertex given in both parts is one
         self.assertEqual(struct.unpack_from(f"<{a[5][0]}I", a[5][1]), (0, 1))
         bones, at = [], 0                                # each vertex's bones
         for _ in range(a[12][0]):
