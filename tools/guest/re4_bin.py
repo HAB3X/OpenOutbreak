@@ -13,7 +13,8 @@ def joint(bones, i):
 
 
 def read(b):
-    """(bones, parts): the skeleton's bones (number, parent, rest offset) and each part's vertices, triangles and strips.
+    """(bones, parts): the skeleton's bones (number, parent, rest offset) and each part's vertices, triangles, strips and
+    each vertex's [(bone, weight)].
 
     A vertex's flag (the normal's 4th number) is the GS's ADC bit: no triangle ends on it. They come in pairs, the first two
     vertices of a new strip (em10.dat's models: every flagged run is two long, and with a strip's triangles turned by their
@@ -30,20 +31,29 @@ def read(b):
     parts = []
     for i, start in enumerate(offs):
         end = offs[i + 1] if i + 1 < len(offs) else len(b)
-        verts, tris, strips, scale = [], [], [], 1.0
-        # the part's header (bytes whose meaning is open: bone numbers among them) runs to the DMA chain, found by its first
-        # tag: a count, then the VIF words STCYCL 4/4 and an UNPACK (every part of em10.dat's models starts so)
+        verts, tris, strips, weights, scale, table = [], [], [], [], 1.0, []
+        # the part's header runs to the DMA chain, found by its first tag: a count, then the VIF words STCYCL 4/4 and an
+        # UNPACK (every part of em10.dat's models starts so). Its 4th byte is the count of the bones its vertices hang on,
+        # listed from its 5th (bytes 0-2 open)
         header = next((h for h in range(16, 128, 16) if start + h + 16 <= end and
                        struct.unpack_from('<I', b, start + h + 8)[0] == 0x01000404 and b[start + h + 15] & 0x60 == 0x60), None)
         if header is None:
             raise ValueError(f'part at {start:#x}: no DMA chain found after its header')
-        palette = list(b[start:start + header])
+        part_bones = list(b[start + 4:start + 4 + b[start + 3]])
         for tid, qwc, vw, ps, pe in dma_chain(b, start + header, end):
             for c in vif_codes(b, vw, pe):
                 if c[0] != 'UNPACK':
                     continue
                 name, n, imm, off, size, cmd = c
-                if cmd == 0x6c and (imm & 0x3ff) == 0x20:
+                if cmd == 0x6c and (imm & 0x3ff) == 0:
+                    # the batch's weight sets, two quadwords each: words (the VU address of each bone's matrix, 4 words a
+                    # matrix, numbering the part's bone list; the 4th word the count), then the weights as floats
+                    table = []
+                    for k in range(0, n - 1, 2):
+                        slots = struct.unpack_from('<4I', b, off + 16 * k)
+                        amounts = struct.unpack_from('<3f', b, off + 16 * k + 16)
+                        table.append([(part_bones[slots[m] // 4], amounts[m]) for m in range(slots[3])])
+                elif cmd == 0x6c and (imm & 0x3ff) == 0x20:
                     scale = struct.unpack_from('<f', b, off + 12)[0]
                 elif cmd == 0x6d and (imm & 0x3ff) == 0x21:
                     run, flagged = 0, False
@@ -52,6 +62,7 @@ def read(b):
                         nx, ny, nz, flag = struct.unpack_from('<4h', b, off + 8 * (j + 1))
                         u, v, q, _ = struct.unpack_from('<4h', b, off + 8 * (j + 2))
                         verts.append(((px * scale, py * scale, pz * scale), (nx / 127, ny / 127, nz / 127), (u, v, q), pw))
+                        weights.append(table[pw // 2])        # pw: the weight set's quadword in the table
                         run = 1 if flag and not flagged else run + 1
                         flagged = bool(flag)
                         if run == 1 or not strips:
@@ -62,5 +73,5 @@ def read(b):
                             tris.append((a, bb, cc) if run % 2 else (bb, a, cc))
         # strips: each run of vertices in order (a flagged pair starts one), the strips as the game draws them
         parts.append({'offset': start, 'verts': verts, 'tris': tris, 'strips': [s for s in strips if len(s) >= 3],
-                      'scale': scale, 'palette': palette})
+                      'scale': scale, 'weights': weights})
     return bones, parts

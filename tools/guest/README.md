@@ -55,7 +55,17 @@ Verified so far (2026-10-27):
 - `re4_costumes.py` builds every type, and named looks (Dr Salvador: em10 type 4 with the sack and the chainsaw), as
   launcher character mods, a folder each with the model named as the costume it replaces. All 66 fit Kevin's slot.
 
-Not done: the bosses and other enemies (their setup isn't an emNN_set.cpp), the weight sets' bone palette (checked by
-animating), motion (FCV/SEQ), sounds, the other weapons and the item/stage packs, hoods and other accessories as looks;
+- RE4's own skinning (`re4_bin.read`, each vertex's [(bone, weight)]): a part header's 4th byte counts the bones its
+  vertices hang on, listed from its 5th byte; a batch's weight table holds pairs of quadwords (the bones' matrix
+  addresses, 4 words a matrix, numbering that list, and the count; then the weights) and a vertex's 4th position word
+  picks its pair. All 161163 vertices of the 385 Ganado models: weights summing to 1, every bone in its part's list. A
+  posed villager (an elbow, a knee, the head turned) bends cleanly.
+- `re4_motion.py`: the FCV motions (layout from the decomp's motion.cpp, reference only; little-endian on PS2): a joint
+  kind, a part and three axis key streams in one of ten key layouts, Hermite curves between keys. All 277 of em10.dat
+  decode. The legs are IK chains (kind 0x10/0x20 at the hip: hip, knee, ankle; the ankle's keys are its place and turn
+  in model space): `posed` bends them as ik.cpp's ikCalc does. Rendered: idle, walks, a stagger, crouches and leaps look
+  as RE4's do; without the IK the feet flew up behind.
+
+Not done: the bosses and other enemies (their setup isn't an emNN_set.cpp), SEQ tables (motion speed), which motion is which, sounds, the other weapons and the item/stage packs, hoods and other accessories as looks;
 on Outbreak's side, the Studio side, and enemies (an Outbreak enemy skeleton instead of a costume's, so they can be
 fought).
