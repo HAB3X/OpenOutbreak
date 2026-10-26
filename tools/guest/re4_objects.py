@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""Resident Evil 4's room objects ("etc" models: boxes, barrels, doors, windows, lanterns, torches, ladders, racks...) read
+from the room packs, catalogued and rendered.
+
+    re4_objects.py catalog RE4_ISO DECOMP_DIR OUT.json     every etc model of every room pack, named from the decomp
+    re4_objects.py sheet RE4_ISO CATALOG.json SHEET.png    each catalogued model rendered, front, on one sheet
+
+A room pack (BIO4DAT.AFS's rNNN.dat) is a pack as the enemies' are (u32 count, offsets from 0x10, then a 4-letter tag per
+entry). Its ETM entry is the room's etc archive and its ETS entry the list placing them (the decomp's game.cpp hands the two to
+EtcModelDataLoad and EtcModelListSet). The etc archive (EtcModel.cpp's EtcArc, read so on every room pack of the disc): u32
+count, the files from 0x20, each a 0x40 byte header (u32 size to the next file, the name at 0x20) and its data. An etc model is
+a BIN (re4_bin) named etIIVV.bin, II the etc id (include/etc_model.h's ETCMODEL_ID). Each one's texture is, as the decomp's
+Et*_init functions fetch it (EtcModel.cpp, et00.cpp, emwindow.cpp's window table): a TPL file of the archive, or the TPL of an
+effect model (EspGetEfmTplAddr) registered by an effect file of the archive (eff_sys.cpp's ESP_EFF_HEADER: u32 0xB, offsets,
+the effect models' id table at +0x14 and their offset table at +0x2C; an effect model entry: x0, then the model's, the TPL's,
+the motion's and another offset, each from the entry). Every etc file has one content on the whole disc (checked: the 121 BIN
+names of the 165 room packs).
+"""
+import hashlib
+import json
+import math
+import re
+import struct
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+import preview
+import re4_bin
+import re4_tpl
+from re4_enemies import Packs
+
+ROOM_PACK = re.compile(r"r[0-9a-f]{3}[a-d]?\.dat")
+
+# the romanised words of the decomp's etc id names, in English (the rest of each name is kept: numbers, BARREL, DOOR...)
+WORDS = {"WOODBOX": "wooden box", "SML": "small", "MDL": "medium", "TANA": "shelf", "HASIGO": "ladder", "TAIMATU": "torch",
+         "DENKYUU": "light bulb", "DRAM": "drum", "TUBO": "pot", "A": "A", "S": "small", "L": "large", "YOROI": "armour",
+         "ZOU": "statue", "DEKA": "big", "ITA": "board", "GUS": "gas", "BOMBE": "cylinder", "BARRED": "barred gate",
+         "SP": "special", "AUTO": "automatic", "DOWN": "drop", "BOMB": "explosive", "NEST": "nest", "MEDAL": "medal"}
+
+
+def pack_entries(data):
+    """[(tag, bytes)] of a pack's entries"""
+    n = struct.unpack_from("<I", data, 0)[0]
+    offs = list(struct.unpack_from(f"<{n}I", data, 0x10)) + [len(data)]
+    tags = [data[0x10 + 4 * n + 4 * i:0x10 + 4 * n + 4 * i + 4].rstrip(b"\0").decode("latin-1") for i in range(n)]
+    return [(tags[i], data[offs[i]:offs[i + 1]]) for i in range(n)]
+
+
+def etc_archive(data):
+    """{file name: bytes} of a room's etc archive (its ETM entry)"""
+    count, at, out = struct.unpack_from("<I", data, 0)[0], 0x20, {}
+    for _ in range(count):
+        size = struct.unpack_from("<I", data, at)[0]
+        if size < 0x40 or at + size > len(data):
+            raise ValueError(f"etc archive: a file at {at:#x} of {size} bytes runs past the archive's {len(data)}")
+        out[data[at + 0x20:at + 0x40].split(b"\0")[0].decode("latin-1")] = data[at + 0x40:at + size]
+        at += size
+    return out
+
+
+def effect_model_tpl(eff, efm):
+    """the TPL bytes of effect model `efm` registered by the effect file `eff`, or None when it registers none of that id"""
+    head = struct.unpack_from("<12I", eff, 0)
+    if head[0] != 0xB:
+        raise ValueError(f"an effect file starts {head[0]:#x}, not 0xB")
+    ids, table = head[5], head[11]
+    for i in range(struct.unpack_from("<I", eff, ids)[0]):
+        if struct.unpack_from("<H", eff, ids + 4 + 8 * i)[0] == efm:
+            entry = table + struct.unpack_from("<I", eff, table + 4 + 4 * i)[0]
+            return eff[entry + struct.unpack_from("<I", eff, entry + 8)[0]:]
+    return None
+
+
+class Rooms:
+    """the etc archives of every room pack on the disc, read once each"""
+
+    def __init__(self, packs):
+        self.packs = packs
+        self.names = sorted(n for n, node in packs.members if ROOM_PACK.fullmatch(n) and node.size)
+        self.cache = {}
+
+    def etc(self, room):
+        if room not in self.cache:
+            data = next(node for n, node in self.packs.members if n == room and node.size).read()
+            self.cache[room] = next((etc_archive(b) for tag, b in pack_entries(data) if tag == "ETM"), {})
+        return self.cache[room]
+
+
+def texture_sources(decomp):
+    """{BIN name: (texture source, evidence)} as the decomp's etc model code fetches them: ("tpl", file) or ("efm", id, [effect
+    files the function loads])"""
+    out = {}
+    game = decomp / "src" / "game"
+    src = (game / "EtcModel.cpp").read_text()
+    line_of = lambda text, at: f"{text}:{src.count(chr(10), 0, at) + 1}"
+    for m in re.finditer(r"\n// Etc id ([0-9A-Fa-f]+):", src):
+        body = src[m.start():src.index("\n}\n", m.start())]
+        bins, tpls = re.findall(r'"(\w+\.bin)"', body), re.findall(r'"(\w+\.tpl)"', body)
+        efm = re.findall(r"EspGetEfmTplAddr\((0x[0-9A-Fa-f]+)", body)
+        effs = re.findall(r'"(\w+\.eff)"', body)
+        where = line_of("src/game/EtcModel.cpp", m.start() + 1)
+        if len(tpls) == len(bins):
+            out.update({b: (("tpl", t), where) for b, t in zip(bins, tpls)})
+        elif len(tpls) == 1 and not efm:
+            out.update({b: (("tpl", tpls[0]), where) for b in bins})
+        elif len(efm) == 1 and not tpls:
+            out.update({b: (("efm", int(efm[0], 16), effs), where) for b in bins})
+        else:
+            raise ValueError(f"{where}: {bins} with textures {tpls} and effect models {efm}: no one reading")
+    for path in ("et00.cpp", "emwindow.cpp"):
+        text = (game / path).read_text()
+        for m in re.finditer(r'"(\w+\.bin)",\s*"(\w+\.tpl)"', text):
+            out.setdefault(m.group(1), (("tpl", m.group(2)), f"src/game/{path}:{text.count(chr(10), 0, m.start()) + 1}"))
+    return out
+
+
+def id_names(decomp):
+    """{etc id: its ETCMODEL_ID name}"""
+    text = (decomp / "include" / "etc_model.h").read_text()
+    block = text[text.index("enum ETCMODEL_ID {"):]
+    block = block[:block.index("};")]
+    return {int(n): name for name, n in re.findall(r"\bETC_(\w+)\s*=\s*(\d+),", block) if name != "ID_MAX"}
+
+
+def label(name):
+    """an English label of an ETCMODEL_ID name (WOODBOX_SML -> Wooden box small)"""
+    words = []
+    for w in name.split("_"):
+        stem, number = re.fullmatch(r"([A-Z]+?)([0-9][0-9A-F]*)?", w).groups()
+        words += [WORDS.get(stem, stem.lower())] + ([number.lower()] if number else [])
+    text = " ".join(words)
+    return text[:1].upper() + text[1:]
+
+
+def catalog(packs, decomp):
+    rooms = Rooms(packs)
+    sources, names = texture_sources(decomp), id_names(decomp)
+    found = {}
+    for room in rooms.names:
+        for name, data in rooms.etc(room).items():
+            if not name.endswith(".bin"):
+                continue
+            digest = hashlib.sha1(data).hexdigest()
+            item = found.setdefault(name, {"bin": name, "sha1": digest, "rooms": []})
+            if item["sha1"] != digest:
+                raise ValueError(f"{name}: two different files of this name ({item['rooms'][0]} and {room})")
+            item["rooms"].append(room)
+    out = []
+    for name, item in sorted(found.items()):
+        if name in sources:
+            (source, where) = sources[name]
+        elif name[:-4] + ".tpl" in rooms.etc(item["rooms"][0]):
+            # ETC_IRON_DOOR26 and 27 (et68, et69) were added on the PS2 and have no function in the GameCube decomp: their
+            # archive's TPL of the same name, as each of the 96 BINs the decomp fetches with a TPL of their own name is
+            source, where = ("tpl", name[:-4] + ".tpl"), "same-named TPL (no decomp function: a PS2 addition)"
+        else:
+            print(f"{name}: no etc model function of the decomp fetches it and no TPL is named like it: left out")
+            continue
+        archive = rooms.etc(item["rooms"][0])
+        if source[0] == "tpl":
+            texture = {"tpl": source[1]}
+        else:
+            eff = next((e for e in source[2] if e in archive and effect_model_tpl(archive[e], source[1]) is not None), None)
+            if eff is None:
+                print(f"{name}: effect model {source[1]:#x} isn't registered by {source[2]} in {item['rooms'][0]}: left out")
+                continue
+            texture = {"eff": eff, "efm": source[1]}
+        bones, parts = re4_bin.read(archive[name])
+        triangles = sum(len(p["tris"]) for p in parts)
+        if triangles < 4:      # the unbroken windows' placeholders: one degenerate triangle (their glass is drawn otherwise)
+            print(f"{name}: {triangles} triangles: left out")
+            continue
+        points = [v[0] for p in parts for v in p["verts"]]
+        size = [round(max(p[k] for p in points) - min(p[k] for p in points)) for k in range(3)]
+        etc_id = int(name[2:4], 16) if re.fullmatch(r"et[0-9a-f]{4}\.bin", name) else None
+        kind = names.get(etc_id) if etc_id is not None else None
+        out.append({"name": name[:-4], "bin": name, "texture": texture, "etc_id": etc_id, "id_name": kind,
+                    "label": (label(kind) + ("" if name[4:6] == "00" else f" (part {int(name[4:6], 16)})")) if kind else name[:-4],
+                    "evidence": where, "triangles": triangles, "bones": len(bones), "size_mm": size,
+                    "rooms": item["rooms"], "sha1": item["sha1"]})
+    return out
+
+
+def texture_set(archive, texture):
+    """[PIL image] of an object's TPL"""
+    tpl = archive[texture["tpl"]] if "tpl" in texture else effect_model_tpl(archive[texture["eff"]], texture["efm"])
+    return [re4_tpl.image(tpl, t) for t in re4_tpl.textures(tpl)]
+
+
+def model(rooms, item):
+    """[(positions, normals, uvs, strips, triangles, texture image)] of a catalogued object, a texture each (RE4's millimetres,
+    y up; the uvs as the texture's width and height, so 0..1 across it and beyond where it repeats). A part's texture is its
+    part record's second byte, as the enemies' are (re4_enemies._parts)"""
+    archive = rooms.etc(item["rooms"][0])
+    images = texture_set(archive, item["texture"])
+    b = archive[item["bin"]]
+    records = struct.unpack_from("<I", b, 0x0C)[0]
+    groups = {}
+    for i, p in enumerate(re4_bin.read(b)[1]):
+        if not p["verts"]:
+            continue
+        t = b[records + 16 * i + 1]
+        if t >= len(images):
+            raise ValueError(f"{item['bin']}: part {i} names texture {t} of {len(images)}")
+        positions, normals, uvs, strips, tris, _ = groups.setdefault(t, ([], [], [], [], [], images[t]))
+        base = len(positions)
+        positions += [v[0] for v in p["verts"]]
+        normals += [v[1] for v in p["verts"]]
+        uvs += [(v[2][0] / 256, v[2][1] / 256) for v in p["verts"]]
+        strips += [[base + i for i in s] for s in p["strips"]]
+        tris += [tuple(base + i for i in t) for t in p["tris"]]
+    return list(groups.values())
+
+
+MM_PER_UNIT = 10      # RE4's models are in millimetres (re4_bin); Outbreak's rooms in centimetres (a person 170 tall, Studio's viewport.js)
+
+
+def room_geometry(rooms, item):
+    """the object as geometry for an Outbreak room object (bh_nbd.make_mesh_node): {"positions" in centimetres, standing on
+    y 0 and centred on x and z as the Studio's own models are (objimport.js), "uvs", "triangles", "textures" [PIL image],
+    "triangle_textures" (each triangle's texture's place in that list)}"""
+    positions, uvs, triangles, textures, owners = [], [], [], [], []
+    for pos, _, uv, _, tris, image in model(rooms, item):
+        base = len(positions)
+        positions += pos
+        uvs += uv
+        triangles += [tuple(base + v for v in t) for t in tris]
+        owners += [len(textures)] * len(tris)
+        textures.append(image)
+    lo = [min(p[k] for p in positions) for k in range(3)]
+    hi = [max(p[k] for p in positions) for k in range(3)]
+    centre = ((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)
+    return {"positions": [tuple((p[k] - centre[k]) / MM_PER_UNIT for k in range(3)) for p in positions], "uvs": uvs,
+            "triangles": triangles, "textures": textures, "triangle_textures": owners}
+
+
+def sheet(packs, items, path, cell=220, cols=10):
+    rooms = Rooms(packs)
+    cells = []
+    for item in items:
+        got = [(pos, uvs, tris, image) for pos, _, uvs, _, tris, image in model(rooms, item)]
+        tmp = Path(path).with_suffix(".cell.png")
+        preview.render(got, str(tmp), size=cell, yaw_list=(30,))
+        cells.append((f"{item['name']} {item['label']}", Image.open(tmp).copy()))
+        tmp.unlink()
+    out = Image.new("RGB", (cell * cols, cell * math.ceil(len(cells) / cols)), (20, 20, 24))
+    draw = ImageDraw.Draw(out)
+    for k, (text, image) in enumerate(cells):
+        x, y = (k % cols) * cell, (k // cols) * cell
+        out.paste(image, (x, y))
+        draw.text((x + 4, y + 4), text[:34], fill=(255, 255, 0))
+    out.save(path)
+    return len(cells)
+
+
+def main(argv):
+    if len(argv) != 5 or argv[1] not in ("catalog", "sheet"):
+        print(__doc__)
+        return 1
+    packs = Packs(argv[2])
+    if argv[1] == "catalog":
+        items = catalog(packs, Path(argv[3]))
+        Path(argv[4]).write_text(json.dumps(items, indent=1))
+        print(len(items), "objects")
+    else:
+        print(sheet(packs, json.loads(Path(argv[3]).read_text()), argv[4]), "objects rendered")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

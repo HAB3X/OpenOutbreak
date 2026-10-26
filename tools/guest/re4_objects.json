@@ -1,0 +1,3053 @@
+[
+ {
+  "name": "et0001",
+  "bin": "et0001.bin",
+  "texture": {
+   "tpl": "et0000.tpl"
+  },
+  "etc_id": 0,
+  "id_name": "WINDOW00",
+  "label": "Window 00 (part 1)",
+  "evidence": "src/game/emwindow.cpp:48",
+  "triangles": 74,
+  "bones": 1,
+  "size_mm": [
+   1329,
+   1482,
+   32
+  ],
+  "rooms": [
+   "r100.dat",
+   "r101.dat",
+   "r105.dat",
+   "r107.dat",
+   "r111.dat",
+   "r11c.dat",
+   "r11f.dat",
+   "r209.dat",
+   "r21a.dat",
+   "r320.dat",
+   "r400.dat",
+   "r403.dat",
+   "r500.dat",
+   "r504.dat",
+   "r506.dat",
+   "r509.dat",
+   "r518.dat",
+   "r530.dat",
+   "r533.dat"
+  ],
+  "sha1": "8707b68c4c1da1666ede74cb623b1381b08d2f7f"
+ },
+ {
+  "name": "et0100",
+  "bin": "et0100.bin",
+  "texture": {
+   "eff": "et01.eff",
+   "efm": 4
+  },
+  "etc_id": 1,
+  "id_name": "WOODBOX_SML",
+  "label": "Wooden box small",
+  "evidence": "src/game/EtcModel.cpp:385",
+  "triangles": 12,
+  "bones": 1,
+  "size_mm": [
+   260,
+   335,
+   558
+  ],
+  "rooms": [
+   "r100.dat",
+   "r101.dat",
+   "r102.dat",
+   "r103.dat",
+   "r106.dat",
+   "r108.dat",
+   "r10a.dat",
+   "r10b.dat",
+   "r111.dat",
+   "r112.dat",
+   "r113.dat",
+   "r118.dat",
+   "r11a.dat",
+   "r11b.dat",
+   "r11e.dat",
+   "r200.dat",
+   "r202.dat",
+   "r205.dat",
+   "r207.dat",
+   "r20a.dat",
+   "r212.dat",
+   "r217.dat",
+   "r21a.dat",
+   "r225.dat",
+   "r22a.dat",
+   "r306.dat",
+   "r31d.dat",
+   "r400.dat",
+   "r404.dat",
+   "r40a.dat",
+   "r500.dat",
+   "r501.dat",
+   "r502.dat",
+   "r504.dat",
+   "r505.dat",
+   "r507.dat",
+   "r50a.dat",
+   "r50d.dat",
+   "r533.dat"
+  ],
+  "sha1": "43d345c98d72fb4b693942b1f4d8415afddaa87e"
+ },
+ {
+  "name": "et0200",
+  "bin": "et0200.bin",
+  "texture": {
+   "eff": "et02.eff",
+   "efm": 4
+  },
+  "etc_id": 2,
+  "id_name": "WOODBOX_MDL",
+  "label": "Wooden box medium",
+  "evidence": "src/game/EtcModel.cpp:410",
+  "triangles": 12,
+  "bones": 1,
+  "size_mm": [
+   466,
+   593,
+   998
+  ],
+  "rooms": [
+   "r100.dat",
+   "r101.dat",
+   "r103.dat",
+   "r105.dat",
+   "r106.dat",
+   "r111.dat",
+   "r113.dat",
+   "r11d.dat",
+   "r217.dat",
+   "r300.dat",
+   "r30f.dat",
+   "r31c.dat",
+   "r327.dat",
+   "r331.dat",
+   "r334.dat",
+   "r400.dat",
+   "r403.dat",
+   "r405.dat",
+   "r500.dat",
+   "r504.dat",
+   "r505.dat",
+   "r506.dat",
+   "r507.dat",
+   "r512.dat",
+   "r513.dat",
+   "r51c.dat",
+   "r530.dat",
+   "r531.dat",
+   "r532.dat",
+   "r533.dat"
+  ],
+  "sha1": "7e2b565990cf618a83413d958ec17d2db91a0f5f"
+ },
+ {
+  "name": "et0300",
+  "bin": "et0300.bin",
+  "texture": {
+   "eff": "et03.eff",
+   "efm": 10
+  },
+  "etc_id": 3,
+  "id_name": "DOOR00",
+  "label": "Door 00",
+  "evidence": "src/game/EtcModel.cpp:435",
+  "triangles": 392,
+  "bones": 9,
+  "size_mm": [
+   1299,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r101.dat",
+   "r111.dat",
+   "r11b.dat",
+   "r31c.dat",
+   "r400.dat",
+   "r500.dat",
+   "r504.dat"
+  ],
+  "sha1": "e15a1565f5e062f3ba49a6011b53608d4c905ba3"
+ },
+ {
+  "name": "et0400",
+  "bin": "et0400.bin",
+  "texture": {
+   "eff": "et04.eff",
+   "efm": 0
+  },
+  "etc_id": 4,
+  "id_name": "TANA00",
+  "label": "Shelf 00",
+  "evidence": "src/game/EtcModel.cpp:462",
+  "triangles": 460,
+  "bones": 4,
+  "size_mm": [
+   1625,
+   997,
+   1060
+  ],
+  "rooms": [
+   "r101.dat",
+   "r111.dat",
+   "r400.dat",
+   "r500.dat",
+   "r504.dat"
+  ],
+  "sha1": "ea0904c87480b8ad122122a53233e6b04f2f13ad"
+ },
+ {
+  "name": "et0500",
+  "bin": "et0500.bin",
+  "texture": {
+   "eff": "et05.eff",
+   "efm": 3
+  },
+  "etc_id": 5,
+  "id_name": "TANA01",
+  "label": "Shelf 01",
+  "evidence": "src/game/EtcModel.cpp:487",
+  "triangles": 564,
+  "bones": 2,
+  "size_mm": [
+   1422,
+   1999,
+   812
+  ],
+  "rooms": [
+   "r101.dat",
+   "r103.dat",
+   "r106.dat",
+   "r111.dat",
+   "r113.dat",
+   "r11c.dat",
+   "r20e.dat",
+   "r500.dat",
+   "r504.dat",
+   "r505.dat",
+   "r507.dat",
+   "r509.dat"
+  ],
+  "sha1": "0f1080341e92d15f11ada394b67e00de8e8dcda6"
+ },
+ {
+  "name": "et0600",
+  "bin": "et0600.bin",
+  "texture": {
+   "tpl": "et0600.tpl"
+  },
+  "etc_id": 6,
+  "id_name": "HASIGO00",
+  "label": "Ladder 00",
+  "evidence": "src/game/EtcModel.cpp:534",
+  "triangles": 144,
+  "bones": 1,
+  "size_mm": [
+   716,
+   125,
+   4405
+  ],
+  "rooms": [
+   "r101.dat",
+   "r103.dat",
+   "r104.dat",
+   "r111.dat",
+   "r113.dat",
+   "r11d.dat",
+   "r320.dat",
+   "r400.dat",
+   "r403.dat",
+   "r500.dat",
+   "r504.dat",
+   "r505.dat",
+   "r518.dat"
+  ],
+  "sha1": "cf69343200d157ac4c83a5c2026e5990845c02d8"
+ },
+ {
+  "name": "et0700",
+  "bin": "et0700.bin",
+  "texture": {
+   "tpl": "et0700.tpl"
+  },
+  "etc_id": 7,
+  "id_name": "WINDOW07",
+  "label": "Window 07",
+  "evidence": "src/game/et00.cpp:76",
+  "triangles": 252,
+  "bones": 1,
+  "size_mm": [
+   1715,
+   1512,
+   73
+  ],
+  "rooms": [
+   "r101.dat",
+   "r107.dat",
+   "r111.dat",
+   "r11c.dat",
+   "r11d.dat",
+   "r500.dat",
+   "r504.dat",
+   "r509.dat"
+  ],
+  "sha1": "6b97c2ab96dcde8c33a9d49fae86f53f15e3da43"
+ },
+ {
+  "name": "et0701",
+  "bin": "et0701.bin",
+  "texture": {
+   "tpl": "et0700.tpl"
+  },
+  "etc_id": 7,
+  "id_name": "WINDOW07",
+  "label": "Window 07 (part 1)",
+  "evidence": "src/game/emwindow.cpp:49",
+  "triangles": 114,
+  "bones": 1,
+  "size_mm": [
+   1715,
+   1512,
+   35
+  ],
+  "rooms": [
+   "r101.dat",
+   "r107.dat",
+   "r111.dat",
+   "r11c.dat",
+   "r11d.dat",
+   "r500.dat",
+   "r504.dat",
+   "r509.dat"
+  ],
+  "sha1": "69e91613b63f22d7ceaca10d8a99a3c7a545a65e"
+ },
+ {
+  "name": "et0800",
+  "bin": "et0800.bin",
+  "texture": {
+   "tpl": "et0800.tpl"
+  },
+  "etc_id": 8,
+  "id_name": "HASIGO01",
+  "label": "Ladder 01",
+  "evidence": "src/game/EtcModel.cpp:578",
+  "triangles": 168,
+  "bones": 1,
+  "size_mm": [
+   717,
+   125,
+   4740
+  ],
+  "rooms": [
+   "r101.dat",
+   "r111.dat",
+   "r11c.dat",
+   "r21a.dat",
+   "r320.dat",
+   "r400.dat",
+   "r402.dat",
+   "r403.dat",
+   "r500.dat",
+   "r504.dat",
+   "r509.dat",
+   "r518.dat"
+  ],
+  "sha1": "73a250e74d5f8e8ff0169b9730a30127aecd727b"
+ },
+ {
+  "name": "et0900",
+  "bin": "et0900.bin",
+  "texture": {
+   "tpl": "et0900.tpl"
+  },
+  "etc_id": 9,
+  "id_name": "DOOR_SP00",
+  "label": "Door special 00",
+  "evidence": "src/game/EtcModel.cpp:622",
+  "triangles": 550,
+  "bones": 1,
+  "size_mm": [
+   1358,
+   2299,
+   231
+  ],
+  "rooms": [
+   "r11e.dat"
+  ],
+  "sha1": "f6f7d6e28fa10f52fe04a4b76e838e110f585711"
+ },
+ {
+  "name": "et0a00",
+  "bin": "et0a00.bin",
+  "texture": {
+   "eff": "et0a.eff",
+   "efm": 75
+  },
+  "etc_id": 10,
+  "id_name": "TAIMATU02",
+  "label": "Torch 02",
+  "evidence": "src/game/EtcModel.cpp:649",
+  "triangles": 828,
+  "bones": 1,
+  "size_mm": [
+   2336,
+   3890,
+   2251
+  ],
+  "rooms": [
+   "r102.dat",
+   "r112.dat",
+   "r201.dat",
+   "r209.dat",
+   "r20f.dat",
+   "r510.dat"
+  ],
+  "sha1": "f8412fb3084c089196d11b29f98fff1be02612ae"
+ },
+ {
+  "name": "et0b00",
+  "bin": "et0b00.bin",
+  "texture": {
+   "eff": "et0b.eff",
+   "efm": 13
+  },
+  "etc_id": 11,
+  "id_name": "LANTERN_A",
+  "label": "Lantern A",
+  "evidence": "src/game/EtcModel.cpp:674",
+  "triangles": 212,
+  "bones": 1,
+  "size_mm": [
+   360,
+   770,
+   360
+  ],
+  "rooms": [
+   "r21a.dat",
+   "r225.dat"
+  ],
+  "sha1": "51bef279537ad4d86bfba9064010f78332f395e0"
+ },
+ {
+  "name": "et0c00",
+  "bin": "et0c00.bin",
+  "texture": {
+   "tpl": "et0c00.tpl"
+  },
+  "etc_id": 12,
+  "id_name": "DENKYUU",
+  "label": "Light bulb",
+  "evidence": "src/game/EtcModel.cpp:1569",
+  "triangles": 72,
+  "bones": 1,
+  "size_mm": [
+   110,
+   147,
+   110
+  ],
+  "rooms": [
+   "r531.dat"
+  ],
+  "sha1": "954cbb3464e2ce3f3e46c2c57092e47912bbb0de"
+ },
+ {
+  "name": "et0d00",
+  "bin": "et0d00.bin",
+  "texture": {
+   "tpl": "et0d00.tpl"
+  },
+  "etc_id": 13,
+  "id_name": "IRON_DOOR00",
+  "label": "Iron door 00",
+  "evidence": "src/game/EtcModel.cpp:721",
+  "triangles": 176,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r100.dat",
+   "r101.dat",
+   "r102.dat",
+   "r106.dat",
+   "r111.dat",
+   "r112.dat",
+   "r212.dat",
+   "r221.dat",
+   "r22a.dat",
+   "r316.dat",
+   "r400.dat",
+   "r404.dat",
+   "r500.dat",
+   "r501.dat",
+   "r504.dat",
+   "r507.dat",
+   "r516.dat",
+   "r533.dat"
+  ],
+  "sha1": "8bb92638ca588b25626f901d399c5096008edb58"
+ },
+ {
+  "name": "et0e00",
+  "bin": "et0e00.bin",
+  "texture": {
+   "tpl": "et0e00.tpl"
+  },
+  "etc_id": 14,
+  "id_name": "SWITCH",
+  "label": "Switch",
+  "evidence": "src/game/EtcModel.cpp:769",
+  "triangles": 70,
+  "bones": 2,
+  "size_mm": [
+   452,
+   797,
+   561
+  ],
+  "rooms": [
+   "r201.dat",
+   "r204.dat",
+   "r20d.dat",
+   "r227.dat",
+   "r30d.dat",
+   "r310.dat",
+   "r31b.dat",
+   "r31c.dat"
+  ],
+  "sha1": "1320f165dde8abe80541c1dc3d75281df927fb5b"
+ },
+ {
+  "name": "et0f00",
+  "bin": "et0f00.bin",
+  "texture": {
+   "tpl": "et0f00.tpl"
+  },
+  "etc_id": 15,
+  "id_name": "BARRED00",
+  "label": "Barred gate 00",
+  "evidence": "src/game/EtcModel.cpp:789",
+  "triangles": 20,
+  "bones": 1,
+  "size_mm": [
+   1300,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r201.dat"
+  ],
+  "sha1": "393534875ebcf78f9e075b9ceabe34404b80b334"
+ },
+ {
+  "name": "et1000",
+  "bin": "et1000.bin",
+  "texture": {
+   "eff": "et10.eff",
+   "efm": 15
+  },
+  "etc_id": 16,
+  "id_name": "LANTERN_B",
+  "label": "Lantern b",
+  "evidence": "src/game/EtcModel.cpp:744",
+  "triangles": 414,
+  "bones": 1,
+  "size_mm": [
+   280,
+   519,
+   280
+  ],
+  "rooms": [
+   "r109.dat",
+   "r10d.dat",
+   "r10e.dat",
+   "r119.dat",
+   "r11d.dat",
+   "r200.dat",
+   "r202.dat",
+   "r20d.dat",
+   "r226.dat",
+   "r402.dat",
+   "r404.dat"
+  ],
+  "sha1": "45cea10852654684c75c0a3cf2f1c1887d3286d9"
+ },
+ {
+  "name": "et1100",
+  "bin": "et1100.bin",
+  "texture": {
+   "eff": "et11.eff",
+   "efm": 9
+  },
+  "etc_id": 17,
+  "id_name": "WOODBOX_BARREL",
+  "label": "Wooden box barrel",
+  "evidence": "src/game/EtcModel.cpp:810",
+  "triangles": 68,
+  "bones": 1,
+  "size_mm": [
+   664,
+   1198,
+   630
+  ],
+  "rooms": [
+   "r101.dat",
+   "r102.dat",
+   "r103.dat",
+   "r104.dat",
+   "r105.dat",
+   "r106.dat",
+   "r107.dat",
+   "r109.dat",
+   "r10a.dat",
+   "r10b.dat",
+   "r10c.dat",
+   "r10d.dat",
+   "r10e.dat",
+   "r10f.dat",
+   "r111.dat",
+   "r112.dat",
+   "r113.dat",
+   "r117.dat",
+   "r119.dat",
+   "r11a.dat",
+   "r11b.dat",
+   "r11d.dat",
+   "r11e.dat",
+   "r200.dat",
+   "r201.dat",
+   "r202.dat",
+   "r203.dat",
+   "r205.dat",
+   "r209.dat",
+   "r20a.dat",
+   "r20b.dat",
+   "r212.dat",
+   "r214.dat",
+   "r21a.dat",
+   "r21b.dat",
+   "r220.dat",
+   "r223.dat",
+   "r224.dat",
+   "r225.dat",
+   "r227.dat",
+   "r228.dat",
+   "r22a.dat",
+   "r300.dat",
+   "r304.dat",
+   "r30a.dat",
+   "r311.dat",
+   "r31c.dat",
+   "r31d.dat",
+   "r320.dat",
+   "r321.dat",
+   "r327.dat",
+   "r329.dat",
+   "r400.dat",
+   "r402.dat",
+   "r403.dat",
+   "r404.dat",
+   "r405.dat",
+   "r406.dat",
+   "r40e.dat",
+   "r500.dat",
+   "r501.dat",
+   "r503.dat",
+   "r504.dat",
+   "r505.dat",
+   "r506.dat",
+   "r507.dat",
+   "r508.dat",
+   "r50a.dat",
+   "r50d.dat",
+   "r50e.dat",
+   "r511.dat",
+   "r512.dat",
+   "r513.dat",
+   "r514.dat",
+   "r518.dat",
+   "r519.dat",
+   "r51c.dat",
+   "r51d.dat",
+   "r530.dat",
+   "r531.dat",
+   "r532.dat"
+  ],
+  "sha1": "3588a238021ae563dfe287e86405178752776f63"
+ },
+ {
+  "name": "et1200",
+  "bin": "et1200.bin",
+  "texture": {
+   "eff": "et12.eff",
+   "efm": 11
+  },
+  "etc_id": 18,
+  "id_name": "DRAM",
+  "label": "Drum",
+  "evidence": "src/game/EtcModel.cpp:835",
+  "triangles": 60,
+  "bones": 1,
+  "size_mm": [
+   726,
+   1210,
+   726
+  ],
+  "rooms": [
+   "r104.dat",
+   "r11f.dat",
+   "r202.dat",
+   "r22b.dat",
+   "r301.dat",
+   "r30f.dat",
+   "r310.dat",
+   "r31b.dat",
+   "r31d.dat",
+   "r320.dat",
+   "r327.dat",
+   "r332.dat",
+   "r403.dat",
+   "r406.dat",
+   "r50b.dat",
+   "r512.dat",
+   "r514.dat",
+   "r518.dat",
+   "r51c.dat"
+  ],
+  "sha1": "e86f3e0d5dfafd2dce9648d66b9e7a23b9bb85ee"
+ },
+ {
+  "name": "et1300",
+  "bin": "et1300.bin",
+  "texture": {
+   "eff": "et13.eff",
+   "efm": 12
+  },
+  "etc_id": 19,
+  "id_name": "DOOR01",
+  "label": "Door 01",
+  "evidence": "src/game/EtcModel.cpp:860",
+  "triangles": 870,
+  "bones": 9,
+  "size_mm": [
+   1299,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r102.dat",
+   "r104.dat",
+   "r112.dat",
+   "r11d.dat",
+   "r20e.dat",
+   "r501.dat"
+  ],
+  "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e"
+ },
+ {
+  "name": "et1500",
+  "bin": "et1500.bin",
+  "texture": {
+   "tpl": "et1500.tpl"
+  },
+  "etc_id": 21,
+  "id_name": "TANA_BOX",
+  "label": "Shelf box",
+  "evidence": "src/game/EtcModel.cpp:512",
+  "triangles": 272,
+  "bones": 1,
+  "size_mm": [
+   1500,
+   1517,
+   1500
+  ],
+  "rooms": [
+   "r10d.dat",
+   "r227.dat"
+  ],
+  "sha1": "f98de91d73d839b70ae5fd1b32c98cec0b9dd1d7"
+ },
+ {
+  "name": "et1600",
+  "bin": "et1600.bin",
+  "texture": {
+   "tpl": "et1600.tpl"
+  },
+  "etc_id": 22,
+  "id_name": "IRON_DOOR01",
+  "label": "Iron door 01",
+  "evidence": "src/game/EtcModel.cpp:909",
+  "triangles": 468,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2300,
+   318
+  ],
+  "rooms": [
+   "r107.dat",
+   "r117.dat",
+   "r203.dat",
+   "r205.dat",
+   "r209.dat",
+   "r21a.dat",
+   "r325.dat",
+   "r503.dat",
+   "r51a.dat"
+  ],
+  "sha1": "8091ff90f0a10b0fcb34d9264677466f94d3091a"
+ },
+ {
+  "name": "et1700",
+  "bin": "et1700.bin",
+  "texture": {
+   "tpl": "et1700.tpl"
+  },
+  "etc_id": 23,
+  "id_name": "IRON_DOOR02",
+  "label": "Iron door 02",
+  "evidence": "src/game/EtcModel.cpp:932",
+  "triangles": 204,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   164
+  ],
+  "rooms": [
+   "r104.dat",
+   "r11c.dat",
+   "r402.dat",
+   "r509.dat"
+  ],
+  "sha1": "8313fea2f5d0b7447e1ca546024d24463a6a9946"
+ },
+ {
+  "name": "et1a00",
+  "bin": "et1a00.bin",
+  "texture": {
+   "tpl": "et1a00.tpl"
+  },
+  "etc_id": 26,
+  "id_name": "MEDAL00",
+  "label": "Medal 00",
+  "evidence": "src/game/EtcModel.cpp:1004",
+  "triangles": 68,
+  "bones": 1,
+  "size_mm": [
+   177,
+   989,
+   26
+  ],
+  "rooms": [
+   "r103.dat",
+   "r108.dat",
+   "r113.dat",
+   "r118.dat"
+  ],
+  "sha1": "2cbbc5bf40b3f796c300dd8b8e0cd17f9720f0ed"
+ },
+ {
+  "name": "et1b00",
+  "bin": "et1b00.bin",
+  "texture": {
+   "tpl": "et1b00.tpl"
+  },
+  "etc_id": 27,
+  "id_name": "BARRED01",
+  "label": "Barred gate 01",
+  "evidence": "src/game/EtcModel.cpp:1026",
+  "triangles": 524,
+  "bones": 1,
+  "size_mm": [
+   1298,
+   2299,
+   70
+  ],
+  "rooms": [
+   "r204.dat",
+   "r20c.dat",
+   "r50f.dat"
+  ],
+  "sha1": "176bf024cd8b220b67390067702cda3e6bf97057"
+ },
+ {
+  "name": "et1d00",
+  "bin": "et1d00.bin",
+  "texture": {
+   "tpl": "et1d00.tpl"
+  },
+  "etc_id": 29,
+  "id_name": "WINDOW1D",
+  "label": "Window 1d",
+  "evidence": "src/game/et00.cpp:82",
+  "triangles": 552,
+  "bones": 1,
+  "size_mm": [
+   2206,
+   3904,
+   49
+  ],
+  "rooms": [
+   "r20a.dat",
+   "r211.dat",
+   "r50d.dat"
+  ],
+  "sha1": "ff8fe9cff47264cfa27297c23471a4c8c9088f62"
+ },
+ {
+  "name": "et1d01",
+  "bin": "et1d01.bin",
+  "texture": {
+   "tpl": "et1d00.tpl"
+  },
+  "etc_id": 29,
+  "id_name": "WINDOW1D",
+  "label": "Window 1d (part 1)",
+  "evidence": "src/game/emwindow.cpp:50",
+  "triangles": 414,
+  "bones": 1,
+  "size_mm": [
+   2370,
+   3841,
+   49
+  ],
+  "rooms": [
+   "r20a.dat",
+   "r211.dat",
+   "r50d.dat"
+  ],
+  "sha1": "85e644f8e9e386be56a7cfca710a54ed65461cc3"
+ },
+ {
+  "name": "et1e00",
+  "bin": "et1e00.bin",
+  "texture": {
+   "eff": "et11.eff",
+   "efm": 9
+  },
+  "etc_id": 30,
+  "id_name": "WOODBOX_BARREL2",
+  "label": "Wooden box barrel 2",
+  "evidence": "src/game/EtcModel.cpp:1069",
+  "triangles": 76,
+  "bones": 1,
+  "size_mm": [
+   1087,
+   664,
+   630
+  ],
+  "rooms": [
+   "r101.dat",
+   "r10e.dat",
+   "r111.dat",
+   "r212.dat",
+   "r21a.dat",
+   "r220.dat",
+   "r223.dat",
+   "r311.dat",
+   "r400.dat",
+   "r500.dat",
+   "r504.dat"
+  ],
+  "sha1": "ef45589189e2aa8919573b9ca2e9e722615677ee"
+ },
+ {
+  "name": "et1f00",
+  "bin": "et1f00.bin",
+  "texture": {
+   "tpl": "et1f00.tpl"
+  },
+  "etc_id": 31,
+  "id_name": "NEST",
+  "label": "Nest",
+  "evidence": "src/game/EtcModel.cpp:1094",
+  "triangles": 268,
+  "bones": 1,
+  "size_mm": [
+   593,
+   309,
+   593
+  ],
+  "rooms": [
+   "r105.dat",
+   "r106.dat",
+   "r108.dat",
+   "r10a.dat",
+   "r10b.dat",
+   "r118.dat",
+   "r11a.dat",
+   "r11b.dat",
+   "r225.dat",
+   "r502.dat",
+   "r506.dat",
+   "r507.dat",
+   "r530.dat"
+  ],
+  "sha1": "fa0acb126f3bd409450cb556aef914cb4486bd72"
+ },
+ {
+  "name": "et2100",
+  "bin": "et2100.bin",
+  "texture": {
+   "tpl": "et2100.tpl"
+  },
+  "etc_id": 33,
+  "id_name": "IRON_DOOR03",
+  "label": "Iron door 03",
+  "evidence": "src/game/EtcModel.cpp:1143",
+  "triangles": 176,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r208.dat",
+   "r209.dat",
+   "r20f.dat",
+   "r211.dat",
+   "r226.dat",
+   "r22c.dat",
+   "r510.dat"
+  ],
+  "sha1": "8bb92638ca588b25626f901d399c5096008edb58"
+ },
+ {
+  "name": "et2200",
+  "bin": "et2200.bin",
+  "texture": {
+   "eff": "et22.eff",
+   "efm": 44
+  },
+  "etc_id": 34,
+  "id_name": "DOOR04",
+  "label": "Door 04",
+  "evidence": "src/game/EtcModel.cpp:1166",
+  "triangles": 870,
+  "bones": 9,
+  "size_mm": [
+   1299,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r105.dat",
+   "r506.dat",
+   "r530.dat"
+  ],
+  "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e"
+ },
+ {
+  "name": "et2300",
+  "bin": "et2300.bin",
+  "texture": {
+   "tpl": "et2300.tpl"
+  },
+  "etc_id": 35,
+  "id_name": "IRON_DOOR_DOWN00",
+  "label": "Iron door drop 00",
+  "evidence": "src/game/EtcModel.cpp:1193",
+  "triangles": 684,
+  "bones": 1,
+  "size_mm": [
+   1390,
+   2299,
+   98
+  ],
+  "rooms": [
+   "r205.dat"
+  ],
+  "sha1": "510c618361103e1d012a0df768825c120652c2be"
+ },
+ {
+  "name": "et2400",
+  "bin": "et2400.bin",
+  "texture": {
+   "tpl": "et2400.tpl"
+  },
+  "etc_id": 36,
+  "id_name": "IRON_DOOR04",
+  "label": "Iron door 04",
+  "evidence": "src/game/EtcModel.cpp:1216",
+  "triangles": 366,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   178
+  ],
+  "rooms": [
+   "r105.dat",
+   "r11d.dat",
+   "r201.dat",
+   "r208.dat",
+   "r20a.dat",
+   "r214.dat",
+   "r402.dat",
+   "r506.dat",
+   "r50d.dat",
+   "r530.dat"
+  ],
+  "sha1": "f04bd38a8a1995232ac6364bf0b21a6c0a7dc7f4"
+ },
+ {
+  "name": "et2600",
+  "bin": "et2600.bin",
+  "texture": {
+   "tpl": "et2600.tpl"
+  },
+  "etc_id": 38,
+  "id_name": "BARRED02",
+  "label": "Barred gate 02",
+  "evidence": "src/game/EtcModel.cpp:1239",
+  "triangles": 136,
+  "bones": 1,
+  "size_mm": [
+   1403,
+   2608,
+   64
+  ],
+  "rooms": [
+   "r206.dat",
+   "r208.dat",
+   "r214.dat",
+   "r50c.dat"
+  ],
+  "sha1": "4a81aed346a2520b4bbc7d721e3095a76c9d1771"
+ },
+ {
+  "name": "et2700",
+  "bin": "et2700.bin",
+  "texture": {
+   "tpl": "et2700.tpl"
+  },
+  "etc_id": 39,
+  "id_name": "IRON_DOOR05",
+  "label": "Iron door 05",
+  "evidence": "src/game/EtcModel.cpp:1260",
+  "triangles": 636,
+  "bones": 1,
+  "size_mm": [
+   1285,
+   4422,
+   106
+  ],
+  "rooms": [
+   "r213.dat"
+  ],
+  "sha1": "95bc5ba699b8ba4bee7a5b9afa3ba4b25a6f986d"
+ },
+ {
+  "name": "et2901",
+  "bin": "et2901.bin",
+  "texture": {
+   "tpl": "et2900.tpl"
+  },
+  "etc_id": 41,
+  "id_name": "WINDOW29",
+  "label": "Window 29 (part 1)",
+  "evidence": "src/game/emwindow.cpp:52",
+  "triangles": 174,
+  "bones": 1,
+  "size_mm": [
+   2874,
+   1474,
+   6
+  ],
+  "rooms": [
+   "r10f.dat",
+   "r508.dat"
+  ],
+  "sha1": "b630ffe5b8bbb4e178d2c347ff219de535afa5d1"
+ },
+ {
+  "name": "et2a00",
+  "bin": "et2a00.bin",
+  "texture": {
+   "tpl": "et2a00.tpl"
+  },
+  "etc_id": 42,
+  "id_name": "IRON_DOOR06",
+  "label": "Iron door 06",
+  "evidence": "src/game/EtcModel.cpp:1304",
+  "triangles": 176,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r400.dat"
+  ],
+  "sha1": "8bb92638ca588b25626f901d399c5096008edb58"
+ },
+ {
+  "name": "et2b00",
+  "bin": "et2b00.bin",
+  "texture": {
+   "tpl": "et2b00.tpl"
+  },
+  "etc_id": 43,
+  "id_name": "IRON_DOOR07",
+  "label": "Iron door 07",
+  "evidence": "src/game/EtcModel.cpp:1327",
+  "triangles": 176,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r107.dat",
+   "r10f.dat",
+   "r30b.dat",
+   "r30d.dat",
+   "r40f.dat",
+   "r508.dat"
+  ],
+  "sha1": "7f5f0eeb5556dbe8dc643e37daa79bd39dbb99ed"
+ },
+ {
+  "name": "et2c00",
+  "bin": "et2c00.bin",
+  "texture": {
+   "tpl": "et2c00.tpl"
+  },
+  "etc_id": 44,
+  "id_name": "WINDOW2C",
+  "label": "Window 2c",
+  "evidence": "src/game/et00.cpp:100",
+  "triangles": 80,
+  "bones": 1,
+  "size_mm": [
+   1040,
+   641,
+   22
+  ],
+  "rooms": [
+   "r102.dat",
+   "r112.dat",
+   "r501.dat"
+  ],
+  "sha1": "b69667cdbcd6f78dfdce31ac3dc877b30a15e4ea"
+ },
+ {
+  "name": "et2c01",
+  "bin": "et2c01.bin",
+  "texture": {
+   "tpl": "et2c00.tpl"
+  },
+  "etc_id": 44,
+  "id_name": "WINDOW2C",
+  "label": "Window 2c (part 1)",
+  "evidence": "src/game/emwindow.cpp:53",
+  "triangles": 93,
+  "bones": 1,
+  "size_mm": [
+   1040,
+   684,
+   22
+  ],
+  "rooms": [
+   "r102.dat",
+   "r112.dat",
+   "r501.dat"
+  ],
+  "sha1": "2b919cabdc54b7f9472f9e91594627693c3f8949"
+ },
+ {
+  "name": "et2d00",
+  "bin": "et2d00.bin",
+  "texture": {
+   "eff": "et2d.eff",
+   "efm": 68
+  },
+  "etc_id": 45,
+  "id_name": "BOMB_BARREL",
+  "label": "Explosive barrel",
+  "evidence": "src/game/EtcModel.cpp:1350",
+  "triangles": 164,
+  "bones": 1,
+  "size_mm": [
+   682,
+   1198,
+   694
+  ],
+  "rooms": [
+   "r203.dat",
+   "r209.dat",
+   "r400.dat",
+   "r402.dat",
+   "r404.dat"
+  ],
+  "sha1": "1e1efcda9fc9e7f58134828b1dc6bd2d29861465"
+ },
+ {
+  "name": "et2e00",
+  "bin": "et2e00.bin",
+  "texture": {
+   "eff": "et2e.eff",
+   "efm": 69
+  },
+  "etc_id": 46,
+  "id_name": "TUBO_A_S",
+  "label": "Pot A small",
+  "evidence": "src/game/EtcModel.cpp:1397",
+  "triangles": 142,
+  "bones": 1,
+  "size_mm": [
+   380,
+   482,
+   380
+  ],
+  "rooms": [
+   "r201.dat",
+   "r206.dat",
+   "r208.dat",
+   "r209.dat",
+   "r20a.dat",
+   "r20b.dat",
+   "r20c.dat",
+   "r20f.dat",
+   "r211.dat",
+   "r213.dat",
+   "r218.dat",
+   "r219.dat",
+   "r226.dat",
+   "r50c.dat",
+   "r50d.dat",
+   "r50e.dat",
+   "r50f.dat",
+   "r510.dat"
+  ],
+  "sha1": "5c5017b237711ee44b3dc719c36d856e2f35c050"
+ },
+ {
+  "name": "et2e01",
+  "bin": "et2e01.bin",
+  "texture": {
+   "eff": "et2e.eff",
+   "efm": 69
+  },
+  "etc_id": 46,
+  "id_name": "TUBO_A_S",
+  "label": "Pot A small (part 1)",
+  "evidence": "src/game/EtcModel.cpp:1397",
+  "triangles": 80,
+  "bones": 1,
+  "size_mm": [
+   333,
+   35,
+   308
+  ],
+  "rooms": [
+   "r201.dat",
+   "r206.dat",
+   "r208.dat",
+   "r209.dat",
+   "r20a.dat",
+   "r20b.dat",
+   "r20c.dat",
+   "r20f.dat",
+   "r211.dat",
+   "r213.dat",
+   "r218.dat",
+   "r219.dat",
+   "r226.dat",
+   "r50c.dat",
+   "r50d.dat",
+   "r50e.dat",
+   "r50f.dat",
+   "r510.dat"
+  ],
+  "sha1": "e08b0f7f8c9840c792413fbde5ef4498d509470d"
+ },
+ {
+  "name": "et2f00",
+  "bin": "et2f00.bin",
+  "texture": {
+   "eff": "et2f.eff",
+   "efm": 70
+  },
+  "etc_id": 47,
+  "id_name": "TUBO_A_L",
+  "label": "Pot A large",
+  "evidence": "src/game/EtcModel.cpp:1425",
+  "triangles": 174,
+  "bones": 1,
+  "size_mm": [
+   766,
+   1187,
+   766
+  ],
+  "rooms": [
+   "r201.dat",
+   "r204.dat",
+   "r208.dat",
+   "r209.dat",
+   "r20c.dat",
+   "r210.dat",
+   "r218.dat",
+   "r219.dat",
+   "r226.dat",
+   "r50f.dat"
+  ],
+  "sha1": "55e9ef84aabf9fc7e0cb3181cd7462aba3c82bb4"
+ },
+ {
+  "name": "et2f01",
+  "bin": "et2f01.bin",
+  "texture": {
+   "eff": "et2f.eff",
+   "efm": 70
+  },
+  "etc_id": 47,
+  "id_name": "TUBO_A_L",
+  "label": "Pot A large (part 1)",
+  "evidence": "src/game/EtcModel.cpp:1425",
+  "triangles": 112,
+  "bones": 1,
+  "size_mm": [
+   833,
+   104,
+   702
+  ],
+  "rooms": [
+   "r201.dat",
+   "r204.dat",
+   "r208.dat",
+   "r209.dat",
+   "r20c.dat",
+   "r210.dat",
+   "r218.dat",
+   "r219.dat",
+   "r226.dat",
+   "r50f.dat"
+  ],
+  "sha1": "a22ee1ae6a1c34e107130e04889893fcb79fdf95"
+ },
+ {
+  "name": "et3000",
+  "bin": "et3000.bin",
+  "texture": {
+   "tpl": "et3000.tpl"
+  },
+  "etc_id": 48,
+  "id_name": "YOROI",
+  "label": "Armour",
+  "evidence": "src/game/EtcModel.cpp:1375",
+  "triangles": 910,
+  "bones": 1,
+  "size_mm": [
+   1000,
+   4063,
+   1000
+  ],
+  "rooms": [
+   "r212.dat"
+  ],
+  "sha1": "2ec4b972a76b3420225ca589636dc2b1ff9bb5fc"
+ },
+ {
+  "name": "et3100",
+  "bin": "et3100.bin",
+  "texture": {
+   "tpl": "et3100.tpl"
+  },
+  "etc_id": 49,
+  "id_name": "IRON_DOOR_DOWN02",
+  "label": "Iron door drop 02",
+  "evidence": "src/game/EtcModel.cpp:1453",
+  "triangles": 684,
+  "bones": 1,
+  "size_mm": [
+   1390,
+   2299,
+   98
+  ],
+  "rooms": [
+   "r201.dat",
+   "r20b.dat",
+   "r20c.dat",
+   "r320.dat",
+   "r50e.dat",
+   "r50f.dat",
+   "r518.dat"
+  ],
+  "sha1": "510c618361103e1d012a0df768825c120652c2be"
+ },
+ {
+  "name": "et3200",
+  "bin": "et3200.bin",
+  "texture": {
+   "tpl": "et3200.tpl"
+  },
+  "etc_id": 50,
+  "id_name": "IRON_DOOR11",
+  "label": "Iron door 11",
+  "evidence": "src/game/EtcModel.cpp:1476",
+  "triangles": 348,
+  "bones": 2,
+  "size_mm": [
+   1299,
+   2299,
+   150
+  ],
+  "rooms": [
+   "r303.dat"
+  ],
+  "sha1": "c0316b3b69c0d703b5b0607ba0c8e4ebc86748f2"
+ },
+ {
+  "name": "et3300",
+  "bin": "et3300.bin",
+  "texture": {
+   "tpl": "et3300.tpl"
+  },
+  "etc_id": 51,
+  "id_name": "IRON_DOOR12",
+  "label": "Iron door 12",
+  "evidence": "src/game/EtcModel.cpp:1500",
+  "triangles": 388,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2300,
+   109
+  ],
+  "rooms": [
+   "r300.dat",
+   "r405.dat",
+   "r531.dat"
+  ],
+  "sha1": "1eac4d9d23aa9ff8fb973ab6912ef804318ddd24"
+ },
+ {
+  "name": "et3400",
+  "bin": "et3400.bin",
+  "texture": {
+   "tpl": "et3400.tpl"
+  },
+  "etc_id": 52,
+  "id_name": "IRON_DOOR13",
+  "label": "Iron door 13",
+  "evidence": "src/game/EtcModel.cpp:1524",
+  "triangles": 176,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   63
+  ],
+  "rooms": [
+   "r304.dat",
+   "r316.dat",
+   "r317.dat",
+   "r516.dat",
+   "r517.dat"
+  ],
+  "sha1": "aeaab258b5d0a0cd38929f59640974a09f6ce9b4"
+ },
+ {
+  "name": "et3501",
+  "bin": "et3501.bin",
+  "texture": {
+   "tpl": "et3500.tpl"
+  },
+  "etc_id": 53,
+  "id_name": "WINDOW35",
+  "label": "Window 35 (part 1)",
+  "evidence": "src/game/emwindow.cpp:54",
+  "triangles": 162,
+  "bones": 1,
+  "size_mm": [
+   2440,
+   1542,
+   13
+  ],
+  "rooms": [
+   "r20f.dat",
+   "r309.dat",
+   "r30a.dat",
+   "r30b.dat",
+   "r311.dat",
+   "r329.dat",
+   "r40d.dat",
+   "r40e.dat",
+   "r40f.dat",
+   "r510.dat",
+   "r511.dat",
+   "r51d.dat"
+  ],
+  "sha1": "8afa36e1f4119f605634eb523190b7528a7a7a2c"
+ },
+ {
+  "name": "et3601",
+  "bin": "et3601.bin",
+  "texture": {
+   "tpl": "et3600.tpl"
+  },
+  "etc_id": 54,
+  "id_name": "WINDOW36",
+  "label": "Window 36 (part 1)",
+  "evidence": "src/game/emwindow.cpp:55",
+  "triangles": 162,
+  "bones": 1,
+  "size_mm": [
+   1434,
+   1542,
+   11
+  ],
+  "rooms": [
+   "r20f.dat",
+   "r309.dat",
+   "r30a.dat",
+   "r30b.dat",
+   "r30e.dat",
+   "r329.dat",
+   "r40d.dat",
+   "r40e.dat",
+   "r40f.dat",
+   "r411.dat",
+   "r510.dat",
+   "r511.dat",
+   "r51d.dat"
+  ],
+  "sha1": "ed8edd53a5251e39ffe955f0778bc42d50f9bfb8"
+ },
+ {
+  "name": "et3700",
+  "bin": "et3700.bin",
+  "texture": {
+   "tpl": "et3700.tpl"
+  },
+  "etc_id": 55,
+  "id_name": "IRON_DOOR_DOWN01",
+  "label": "Iron door drop 01",
+  "evidence": "src/game/EtcModel.cpp:1547",
+  "triangles": 1104,
+  "bones": 1,
+  "size_mm": [
+   1296,
+   2299,
+   66
+  ],
+  "rooms": [
+   "r326.dat",
+   "r51b.dat"
+  ],
+  "sha1": "c95dfaa4d7895a30dc04a3f5e0364054fb3b43d5"
+ },
+ {
+  "name": "et3900",
+  "bin": "et3900.bin",
+  "texture": {
+   "tpl": "et3900.tpl"
+  },
+  "etc_id": 57,
+  "id_name": "IRON_DOOR08",
+  "label": "Iron door 08",
+  "evidence": "src/game/EtcModel.cpp:1591",
+  "triangles": 288,
+  "bones": 1,
+  "size_mm": [
+   1300,
+   2299,
+   99
+  ],
+  "rooms": [
+   "r30b.dat",
+   "r30d.dat",
+   "r40f.dat"
+  ],
+  "sha1": "bed1e431d00e3ff4ebf921d5814f07ecc503436e"
+ },
+ {
+  "name": "et3a00",
+  "bin": "et3a00.bin",
+  "texture": {
+   "tpl": "et3a00.tpl"
+  },
+  "etc_id": 58,
+  "id_name": "BARRED04",
+  "label": "Barred gate 04",
+  "evidence": "src/game/EtcModel.cpp:1614",
+  "triangles": 272,
+  "bones": 1,
+  "size_mm": [
+   2999,
+   2999,
+   99
+  ],
+  "rooms": [
+   "r30d.dat"
+  ],
+  "sha1": "98ed6b2199f5c68e8aba102e42de77eaafe6c7ff"
+ },
+ {
+  "name": "et3b00",
+  "bin": "et3b00.bin",
+  "texture": {
+   "tpl": "et3b00.tpl"
+  },
+  "etc_id": 59,
+  "id_name": "IRON_DOOR10",
+  "label": "Iron door 10",
+  "evidence": "src/game/EtcModel.cpp:1635",
+  "triangles": 176,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r20d.dat"
+  ],
+  "sha1": "f42774c83babc4088ccb2979e73f9e6c567a1c70"
+ },
+ {
+  "name": "et3c00",
+  "bin": "et3c00.bin",
+  "texture": {
+   "eff": "et3c.eff",
+   "efm": 81
+  },
+  "etc_id": 60,
+  "id_name": "GUS_BOMBE",
+  "label": "Gas cylinder",
+  "evidence": "src/game/EtcModel.cpp:1658",
+  "triangles": 386,
+  "bones": 1,
+  "size_mm": [
+   298,
+   1423,
+   298
+  ],
+  "rooms": [
+   "r306.dat",
+   "r309.dat",
+   "r40a.dat",
+   "r40d.dat"
+  ],
+  "sha1": "30657755b22aa3233a70dac4e2424a6ed078d2c4"
+ },
+ {
+  "name": "et3d00",
+  "bin": "et3d00.bin",
+  "texture": {
+   "eff": "et3d.eff",
+   "efm": 85
+  },
+  "etc_id": 61,
+  "id_name": "DOOR05",
+  "label": "Door 05",
+  "evidence": "src/game/EtcModel.cpp:1683",
+  "triangles": 870,
+  "bones": 9,
+  "size_mm": [
+   1299,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r218.dat"
+  ],
+  "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e"
+ },
+ {
+  "name": "et3e00",
+  "bin": "et3e00.bin",
+  "texture": {
+   "tpl": "et3e00.tpl"
+  },
+  "etc_id": 62,
+  "id_name": "IRON_DOOR14",
+  "label": "Iron door 14",
+  "evidence": "src/game/EtcModel.cpp:1710",
+  "triangles": 176,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   63
+  ],
+  "rooms": [
+   "r221.dat",
+   "r31b.dat"
+  ],
+  "sha1": "eaba320e2eb113d121373d80243cb6c84312ac37"
+ },
+ {
+  "name": "et3f00",
+  "bin": "et3f00.bin",
+  "texture": {
+   "tpl": "et3f00.tpl"
+  },
+  "etc_id": 63,
+  "id_name": "IRON_DOOR15",
+  "label": "Iron door 15",
+  "evidence": "src/game/EtcModel.cpp:1733",
+  "triangles": 176,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   63
+  ],
+  "rooms": [
+   "r209.dat",
+   "r20a.dat",
+   "r50d.dat"
+  ],
+  "sha1": "dd8ae4205692daa7b93f95a839b8c513dcf48633"
+ },
+ {
+  "name": "et4000",
+  "bin": "et4000.bin",
+  "texture": {
+   "eff": "et40.eff",
+   "efm": 131
+  },
+  "etc_id": 64,
+  "id_name": "DOOR06",
+  "label": "Door 06",
+  "evidence": "src/game/EtcModel.cpp:1756",
+  "triangles": 869,
+  "bones": 9,
+  "size_mm": [
+   1299,
+   2299,
+   64
+  ],
+  "rooms": [
+   "r21a.dat"
+  ],
+  "sha1": "10a61bb1f98e63e92f8f772e033608569c7fd744"
+ },
+ {
+  "name": "et4100",
+  "bin": "et4100.bin",
+  "texture": {
+   "tpl": "et4100.tpl"
+  },
+  "etc_id": 65,
+  "id_name": "IRON_DOOR17",
+  "label": "Iron door 17",
+  "evidence": "src/game/EtcModel.cpp:1783",
+  "triangles": 588,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   63
+  ],
+  "rooms": [
+   "r306.dat",
+   "r31a.dat",
+   "r327.dat",
+   "r40a.dat",
+   "r51c.dat"
+  ],
+  "sha1": "a37bfa4ed0a9d1573eaa7fce7ce92ebcb98acb85"
+ },
+ {
+  "name": "et4200",
+  "bin": "et4200.bin",
+  "texture": {
+   "eff": "et42.eff",
+   "efm": 93
+  },
+  "etc_id": 66,
+  "id_name": "DEKA_ITA",
+  "label": "Big board",
+  "evidence": "src/game/EtcModel.cpp:1806",
+  "triangles": 12,
+  "bones": 1,
+  "size_mm": [
+   3500,
+   400,
+   100
+  ],
+  "rooms": [
+   "r21b.dat"
+  ],
+  "sha1": "b202dedbd6b4343e4bfd54efe009010420577d2d"
+ },
+ {
+  "name": "et4300",
+  "bin": "et4300.bin",
+  "texture": {
+   "tpl": "et4300.tpl"
+  },
+  "etc_id": 67,
+  "id_name": "AUTO_DOOR",
+  "label": "Automatic door",
+  "evidence": "src/game/EtcModel.cpp:1832",
+  "triangles": 424,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   100
+  ],
+  "rooms": [
+   "r309.dat",
+   "r40d.dat"
+  ],
+  "sha1": "59c554eed33853a2c6db67bd5aa5ea4b0f16f1f6"
+ },
+ {
+  "name": "et4400",
+  "bin": "et4400.bin",
+  "texture": {
+   "tpl": "et4400.tpl"
+  },
+  "etc_id": 68,
+  "id_name": "WINDOW44",
+  "label": "Window 44",
+  "evidence": "src/game/et00.cpp:118",
+  "triangles": 52,
+  "bones": 1,
+  "size_mm": [
+   2608,
+   202,
+   14
+  ],
+  "rooms": [
+   "r316.dat",
+   "r516.dat"
+  ],
+  "sha1": "a27ca0f0a7845b17e3dfe1c78c8e1a3955ec41e4"
+ },
+ {
+  "name": "et4401",
+  "bin": "et4401.bin",
+  "texture": {
+   "tpl": "et4401.tpl"
+  },
+  "etc_id": 68,
+  "id_name": "WINDOW44",
+  "label": "Window 44 (part 1)",
+  "evidence": "src/game/emwindow.cpp:56",
+  "triangles": 140,
+  "bones": 1,
+  "size_mm": [
+   2608,
+   202,
+   14
+  ],
+  "rooms": [
+   "r316.dat",
+   "r516.dat"
+  ],
+  "sha1": "2036e2d0bd74610fe3ee24ea40900bc657081731"
+ },
+ {
+  "name": "et4500",
+  "bin": "et4500.bin",
+  "texture": {
+   "tpl": "et4500.tpl"
+  },
+  "etc_id": 69,
+  "id_name": "IRON_DOOR18",
+  "label": "Iron door 18",
+  "evidence": "src/game/EtcModel.cpp:1853",
+  "triangles": 884,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   82
+  ],
+  "rooms": [
+   "r20b.dat",
+   "r50e.dat"
+  ],
+  "sha1": "2aba39c64cf52ca92ebc182ad6f6027e5f14f820"
+ },
+ {
+  "name": "et4700",
+  "bin": "et4700.bin",
+  "texture": {
+   "tpl": "et4700.tpl"
+  },
+  "etc_id": 71,
+  "id_name": "IRON_DOOR20",
+  "label": "Iron door 20",
+  "evidence": "src/game/EtcModel.cpp:1900",
+  "triangles": 384,
+  "bones": 1,
+  "size_mm": [
+   1296,
+   2299,
+   63
+  ],
+  "rooms": [
+   "r311.dat",
+   "r514.dat"
+  ],
+  "sha1": "469d48ba0e59022964b608a3cbd5e34efeab51a0"
+ },
+ {
+  "name": "et4900",
+  "bin": "et4900.bin",
+  "texture": {
+   "tpl": "et4900.tpl"
+  },
+  "etc_id": 73,
+  "id_name": "IRON_DOOR21",
+  "label": "Iron door 21",
+  "evidence": "src/game/EtcModel.cpp:1923",
+  "triangles": 360,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   133
+  ],
+  "rooms": [
+   "r309.dat",
+   "r30e.dat",
+   "r315.dat",
+   "r40d.dat",
+   "r411.dat",
+   "r512.dat",
+   "r515.dat"
+  ],
+  "sha1": "3224a646f4f78454c288ed4eb73c7eae5ce8ec00"
+ },
+ {
+  "name": "et4a01",
+  "bin": "et4a01.bin",
+  "texture": {
+   "tpl": "et4a00.tpl"
+  },
+  "etc_id": 74,
+  "id_name": "WINDOW4A",
+  "label": "Window 4a (part 1)",
+  "evidence": "src/game/emwindow.cpp:58",
+  "triangles": 174,
+  "bones": 1,
+  "size_mm": [
+   2874,
+   1474,
+   6
+  ],
+  "rooms": [
+   "r307.dat",
+   "r40b.dat"
+  ],
+  "sha1": "79ebaec725d9822a97e79869ecf74ecc40b680fd"
+ },
+ {
+  "name": "et4b00",
+  "bin": "et4b00.bin",
+  "texture": {
+   "tpl": "et4b00.tpl"
+  },
+  "etc_id": 75,
+  "id_name": "AUTO_DOOR2",
+  "label": "Automatic door 2",
+  "evidence": "src/game/EtcModel.cpp:1946",
+  "triangles": 136,
+  "bones": 2,
+  "size_mm": [
+   1302,
+   2302,
+   62
+  ],
+  "rooms": [
+   "r307.dat",
+   "r40b.dat"
+  ],
+  "sha1": "a61f393abbedba5703f795a83328b7d2425df35e"
+ },
+ {
+  "name": "et4c00",
+  "bin": "et4c00.bin",
+  "texture": {
+   "tpl": "et4c00.tpl"
+  },
+  "etc_id": 76,
+  "id_name": "BARRED05",
+  "label": "Barred gate 05",
+  "evidence": "src/game/EtcModel.cpp:1967",
+  "triangles": 546,
+  "bones": 1,
+  "size_mm": [
+   3874,
+   3500,
+   124
+  ],
+  "rooms": [
+   "r310.dat",
+   "r31b.dat"
+  ],
+  "sha1": "3ae1445675124654b9304913eae4407f7ae73aa4"
+ },
+ {
+  "name": "et4d00",
+  "bin": "et4d00.bin",
+  "texture": {
+   "tpl": "et4d00.tpl"
+  },
+  "etc_id": 77,
+  "id_name": "IRON_DOOR22",
+  "label": "Iron door 22",
+  "evidence": "src/game/EtcModel.cpp:1988",
+  "triangles": 452,
+  "bones": 1,
+  "size_mm": [
+   1300,
+   2302,
+   146
+  ],
+  "rooms": [
+   "r30a.dat",
+   "r327.dat",
+   "r40e.dat",
+   "r511.dat",
+   "r51c.dat"
+  ],
+  "sha1": "d00d375ce3247c773555022d18bbd78bacc1fba1"
+ },
+ {
+  "name": "et4e00",
+  "bin": "et4e00.bin",
+  "texture": {
+   "tpl": "et4e00.tpl"
+  },
+  "etc_id": 78,
+  "id_name": "BARRED06",
+  "label": "Barred gate 06",
+  "evidence": "src/game/EtcModel.cpp:2011",
+  "triangles": 560,
+  "bones": 1,
+  "size_mm": [
+   1300,
+   2299,
+   278
+  ],
+  "rooms": [
+   "r30c.dat",
+   "r31d.dat",
+   "r410.dat"
+  ],
+  "sha1": "310845031a4ac34223905002f43a9b180fec849e"
+ },
+ {
+  "name": "et4f00",
+  "bin": "et4f00.bin",
+  "texture": {
+   "tpl": "et4f00.tpl"
+  },
+  "etc_id": 79,
+  "id_name": "AUTO_DOOR3",
+  "label": "Automatic door 3",
+  "evidence": "src/game/EtcModel.cpp:2034",
+  "triangles": 120,
+  "bones": 2,
+  "size_mm": [
+   1302,
+   2302,
+   62
+  ],
+  "rooms": [
+   "r308.dat",
+   "r40c.dat"
+  ],
+  "sha1": "85ef0bd33f66414ed6dbd84d57404ee182378e28"
+ },
+ {
+  "name": "et5000",
+  "bin": "et5000.bin",
+  "texture": {
+   "tpl": "et5000.tpl"
+  },
+  "etc_id": 80,
+  "id_name": "WINDOW50",
+  "label": "Window 50",
+  "evidence": "src/game/et00.cpp:136",
+  "triangles": 32,
+  "bones": 1,
+  "size_mm": [
+   1093,
+   1113,
+   7
+  ],
+  "rooms": [
+   "r308.dat",
+   "r40c.dat"
+  ],
+  "sha1": "54ea88afe7c5a3eaa4d612fa30c1ee17c75e770c"
+ },
+ {
+  "name": "et5001",
+  "bin": "et5001.bin",
+  "texture": {
+   "tpl": "et5000.tpl"
+  },
+  "etc_id": 80,
+  "id_name": "WINDOW50",
+  "label": "Window 50 (part 1)",
+  "evidence": "src/game/emwindow.cpp:59",
+  "triangles": 174,
+  "bones": 1,
+  "size_mm": [
+   1088,
+   1106,
+   6
+  ],
+  "rooms": [
+   "r308.dat",
+   "r40c.dat"
+  ],
+  "sha1": "5f74b06c0c08a929e746a4418c909a2a6a7faa92"
+ },
+ {
+  "name": "et5100",
+  "bin": "et5100.bin",
+  "texture": {
+   "tpl": "et5100.tpl"
+  },
+  "etc_id": 81,
+  "id_name": "WINDOW51",
+  "label": "Window 51",
+  "evidence": "src/game/et00.cpp:142",
+  "triangles": 16,
+  "bones": 1,
+  "size_mm": [
+   803,
+   903,
+   8
+  ],
+  "rooms": [
+   "r308.dat",
+   "r40c.dat"
+  ],
+  "sha1": "fde8ddb6a7d3e364e42b1a02947e34ec9a40c8ea"
+ },
+ {
+  "name": "et5101",
+  "bin": "et5101.bin",
+  "texture": {
+   "tpl": "et5101.tpl"
+  },
+  "etc_id": 81,
+  "id_name": "WINDOW51",
+  "label": "Window 51 (part 1)",
+  "evidence": "src/game/emwindow.cpp:60",
+  "triangles": 162,
+  "bones": 1,
+  "size_mm": [
+   797,
+   912,
+   6
+  ],
+  "rooms": [
+   "r308.dat",
+   "r40c.dat"
+  ],
+  "sha1": "762a062cf847350040c573f10e660f5da5e90abc"
+ },
+ {
+  "name": "et5200",
+  "bin": "et5200.bin",
+  "texture": {
+   "tpl": "et5200.tpl"
+  },
+  "etc_id": 82,
+  "id_name": "WINDOW52",
+  "label": "Window 52",
+  "evidence": "src/game/et00.cpp:148",
+  "triangles": 96,
+  "bones": 1,
+  "size_mm": [
+   1004,
+   1368,
+   1004
+  ],
+  "rooms": [
+   "r309.dat",
+   "r40d.dat"
+  ],
+  "sha1": "6152786a01610801d36858f6008870deb3a8876b"
+ },
+ {
+  "name": "et5201",
+  "bin": "et5201.bin",
+  "texture": {
+   "tpl": "et5201.tpl"
+  },
+  "etc_id": 82,
+  "id_name": "WINDOW52",
+  "label": "Window 52 (part 1)",
+  "evidence": "src/game/emwindow.cpp:61",
+  "triangles": 322,
+  "bones": 1,
+  "size_mm": [
+   1004,
+   1368,
+   1004
+  ],
+  "rooms": [
+   "r309.dat",
+   "r40d.dat"
+  ],
+  "sha1": "46c51fe2d5b83859d3b9e2386c38dc4f743e079c"
+ },
+ {
+  "name": "et5300",
+  "bin": "et5300.bin",
+  "texture": {
+   "tpl": "et5300.tpl"
+  },
+  "etc_id": 83,
+  "id_name": "WINDOW53",
+  "label": "Window 53",
+  "evidence": "src/game/et00.cpp:154",
+  "triangles": 96,
+  "bones": 1,
+  "size_mm": [
+   406,
+   1962,
+   406
+  ],
+  "rooms": [
+   "r309.dat",
+   "r40d.dat"
+  ],
+  "sha1": "fdc4bf754e8799c6d84a1548c0d9b9add9507e84"
+ },
+ {
+  "name": "et5301",
+  "bin": "et5301.bin",
+  "texture": {
+   "tpl": "et5301.tpl"
+  },
+  "etc_id": 83,
+  "id_name": "WINDOW53",
+  "label": "Window 53 (part 1)",
+  "evidence": "src/game/emwindow.cpp:62",
+  "triangles": 420,
+  "bones": 1,
+  "size_mm": [
+   406,
+   1962,
+   406
+  ],
+  "rooms": [
+   "r309.dat",
+   "r40d.dat"
+  ],
+  "sha1": "a4dc2e6117e645db4c52ab2d7aa9b45316294794"
+ },
+ {
+  "name": "et5500",
+  "bin": "et5500.bin",
+  "texture": {
+   "tpl": "et5500.tpl"
+  },
+  "etc_id": 85,
+  "id_name": "WINDOW55",
+  "label": "Window 55",
+  "evidence": "src/game/et00.cpp:166",
+  "triangles": 4,
+  "bones": 1,
+  "size_mm": [
+   3210,
+   2042,
+   7
+  ],
+  "rooms": [
+   "r316.dat",
+   "r516.dat"
+  ],
+  "sha1": "955dce1ab2f77a0630d137e2160a5c5072531004"
+ },
+ {
+  "name": "et5501",
+  "bin": "et5501.bin",
+  "texture": {
+   "tpl": "et5501.tpl"
+  },
+  "etc_id": 85,
+  "id_name": "WINDOW55",
+  "label": "Window 55 (part 1)",
+  "evidence": "src/game/emwindow.cpp:64",
+  "triangles": 162,
+  "bones": 1,
+  "size_mm": [
+   3212,
+   2079,
+   6
+  ],
+  "rooms": [
+   "r316.dat",
+   "r516.dat"
+  ],
+  "sha1": "fab070e709f4a50d5b1cb11fb0be6328006229ce"
+ },
+ {
+  "name": "et5600",
+  "bin": "et5600.bin",
+  "texture": {
+   "tpl": "et5600.tpl"
+  },
+  "etc_id": 86,
+  "id_name": "WINDOW56",
+  "label": "Window 56",
+  "evidence": "src/game/et00.cpp:172",
+  "triangles": 4,
+  "bones": 1,
+  "size_mm": [
+   1520,
+   1474,
+   9
+  ],
+  "rooms": [
+   "r316.dat",
+   "r516.dat"
+  ],
+  "sha1": "2662215f5dd7837998afc80e70244b13594679d5"
+ },
+ {
+  "name": "et5601",
+  "bin": "et5601.bin",
+  "texture": {
+   "tpl": "et5601.tpl"
+  },
+  "etc_id": 86,
+  "id_name": "WINDOW56",
+  "label": "Window 56 (part 1)",
+  "evidence": "src/game/emwindow.cpp:65",
+  "triangles": 162,
+  "bones": 1,
+  "size_mm": [
+   1516,
+   1553,
+   6
+  ],
+  "rooms": [
+   "r316.dat",
+   "r516.dat"
+  ],
+  "sha1": "472769b308116b58fd0224582c130f9243ff4316"
+ },
+ {
+  "name": "et5700",
+  "bin": "et5700.bin",
+  "texture": {
+   "tpl": "et5700.tpl"
+  },
+  "etc_id": 87,
+  "id_name": "WINDOW57",
+  "label": "Window 57",
+  "evidence": "src/game/et00.cpp:178",
+  "triangles": 4,
+  "bones": 1,
+  "size_mm": [
+   1520,
+   1474,
+   2
+  ],
+  "rooms": [
+   "r316.dat",
+   "r516.dat"
+  ],
+  "sha1": "4b20f4b91d38057c45a02c4eee9d72c3738075bb"
+ },
+ {
+  "name": "et5701",
+  "bin": "et5701.bin",
+  "texture": {
+   "tpl": "et5701.tpl"
+  },
+  "etc_id": 87,
+  "id_name": "WINDOW57",
+  "label": "Window 57 (part 1)",
+  "evidence": "src/game/emwindow.cpp:66",
+  "triangles": 162,
+  "bones": 1,
+  "size_mm": [
+   1516,
+   1563,
+   6
+  ],
+  "rooms": [
+   "r316.dat",
+   "r516.dat"
+  ],
+  "sha1": "df098550ff7761d182c793996a299cc14ac08b66"
+ },
+ {
+  "name": "et5800",
+  "bin": "et5800.bin",
+  "texture": {
+   "tpl": "et5800.tpl"
+  },
+  "etc_id": 88,
+  "id_name": "WINDOW58",
+  "label": "Window 58",
+  "evidence": "src/game/et00.cpp:184",
+  "triangles": 4,
+  "bones": 1,
+  "size_mm": [
+   1139,
+   1400,
+   3
+  ],
+  "rooms": [
+   "r304.dat"
+  ],
+  "sha1": "c9b33f6aefc8b8b9fa580a90f17f86ca5a6d1c9e"
+ },
+ {
+  "name": "et5801",
+  "bin": "et5801.bin",
+  "texture": {
+   "tpl": "et5801.tpl"
+  },
+  "etc_id": 88,
+  "id_name": "WINDOW58",
+  "label": "Window 58 (part 1)",
+  "evidence": "src/game/emwindow.cpp:67",
+  "triangles": 162,
+  "bones": 1,
+  "size_mm": [
+   1146,
+   1382,
+   2
+  ],
+  "rooms": [
+   "r304.dat"
+  ],
+  "sha1": "b9ec6f9b685db7b20de306a94d33ed2dfa32d52f"
+ },
+ {
+  "name": "et5a00",
+  "bin": "et5a00.bin",
+  "texture": {
+   "tpl": "et5a00.tpl"
+  },
+  "etc_id": 90,
+  "id_name": "WINDOW5A",
+  "label": "Window 5a",
+  "evidence": "src/game/et00.cpp:190",
+  "triangles": 4,
+  "bones": 1,
+  "size_mm": [
+   1139,
+   1400,
+   3
+  ],
+  "rooms": [
+   "r304.dat"
+  ],
+  "sha1": "c9b33f6aefc8b8b9fa580a90f17f86ca5a6d1c9e"
+ },
+ {
+  "name": "et5a01",
+  "bin": "et5a01.bin",
+  "texture": {
+   "tpl": "et5a01.tpl"
+  },
+  "etc_id": 90,
+  "id_name": "WINDOW5A",
+  "label": "Window 5a (part 1)",
+  "evidence": "src/game/emwindow.cpp:68",
+  "triangles": 162,
+  "bones": 1,
+  "size_mm": [
+   1146,
+   1382,
+   2
+  ],
+  "rooms": [
+   "r304.dat"
+  ],
+  "sha1": "b9ec6f9b685db7b20de306a94d33ed2dfa32d52f"
+ },
+ {
+  "name": "et5b00",
+  "bin": "et5b00.bin",
+  "texture": {
+   "tpl": "et5b00.tpl"
+  },
+  "etc_id": 91,
+  "id_name": "WINDOW5B",
+  "label": "Window 5b",
+  "evidence": "src/game/et00.cpp:196",
+  "triangles": 8,
+  "bones": 1,
+  "size_mm": [
+   646,
+   1034,
+   0
+  ],
+  "rooms": [
+   "r305.dat",
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "fb08a024c05a8b1fd3979cca27de75e3fbf52fb1"
+ },
+ {
+  "name": "et5b01",
+  "bin": "et5b01.bin",
+  "texture": {
+   "tpl": "et5b01.tpl"
+  },
+  "etc_id": 91,
+  "id_name": "WINDOW5B",
+  "label": "Window 5b (part 1)",
+  "evidence": "src/game/emwindow.cpp:69",
+  "triangles": 148,
+  "bones": 1,
+  "size_mm": [
+   644,
+   1032,
+   6
+  ],
+  "rooms": [
+   "r305.dat",
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "1c6c21571a250893ae4f8ed44dde3a7b381ef470"
+ },
+ {
+  "name": "et5c00",
+  "bin": "et5c00.bin",
+  "texture": {
+   "tpl": "et5c00.tpl"
+  },
+  "etc_id": 92,
+  "id_name": "WINDOW5C",
+  "label": "Window 5c",
+  "evidence": "src/game/et00.cpp:202",
+  "triangles": 8,
+  "bones": 1,
+  "size_mm": [
+   646,
+   1034,
+   0
+  ],
+  "rooms": [
+   "r305.dat",
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "bb229e67e6f484aaab36782c8e26d3c98db8c04d"
+ },
+ {
+  "name": "et5c01",
+  "bin": "et5c01.bin",
+  "texture": {
+   "tpl": "et5c01.tpl"
+  },
+  "etc_id": 92,
+  "id_name": "WINDOW5C",
+  "label": "Window 5c (part 1)",
+  "evidence": "src/game/emwindow.cpp:70",
+  "triangles": 118,
+  "bones": 1,
+  "size_mm": [
+   644,
+   1032,
+   6
+  ],
+  "rooms": [
+   "r305.dat",
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "cf67421d87b3c175cc651afc0592052ddf5986da"
+ },
+ {
+  "name": "et5d00",
+  "bin": "et5d00.bin",
+  "texture": {
+   "tpl": "et5d00.tpl"
+  },
+  "etc_id": 93,
+  "id_name": "WINDOW5D",
+  "label": "Window 5d",
+  "evidence": "src/game/et00.cpp:208",
+  "triangles": 32,
+  "bones": 1,
+  "size_mm": [
+   1700,
+   1008,
+   2
+  ],
+  "rooms": [
+   "r305.dat",
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "0e72cdfba728d82c814e7b232e0de9cb1fd2da88"
+ },
+ {
+  "name": "et5d01",
+  "bin": "et5d01.bin",
+  "texture": {
+   "tpl": "et5d01.tpl"
+  },
+  "etc_id": 93,
+  "id_name": "WINDOW5D",
+  "label": "Window 5d (part 1)",
+  "evidence": "src/game/emwindow.cpp:71",
+  "triangles": 118,
+  "bones": 1,
+  "size_mm": [
+   1712,
+   1032,
+   6
+  ],
+  "rooms": [
+   "r305.dat",
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "5df922f3d16420a633dffac75c36712ccd0c947f"
+ },
+ {
+  "name": "et5e00",
+  "bin": "et5e00.bin",
+  "texture": {
+   "tpl": "et5e00.tpl"
+  },
+  "etc_id": 94,
+  "id_name": "WINDOW5E",
+  "label": "Window 5e",
+  "evidence": "src/game/et00.cpp:214",
+  "triangles": 32,
+  "bones": 1,
+  "size_mm": [
+   1700,
+   1008,
+   2
+  ],
+  "rooms": [
+   "r305.dat",
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "5e655b6909bcfbb7b7d40b4fb3f8101e84303b23"
+ },
+ {
+  "name": "et5e01",
+  "bin": "et5e01.bin",
+  "texture": {
+   "tpl": "et5e01.tpl"
+  },
+  "etc_id": 94,
+  "id_name": "WINDOW5E",
+  "label": "Window 5e (part 1)",
+  "evidence": "src/game/emwindow.cpp:72",
+  "triangles": 148,
+  "bones": 1,
+  "size_mm": [
+   1700,
+   1032,
+   6
+  ],
+  "rooms": [
+   "r305.dat",
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "20a6406ef41126db96fcf73756a72eb4817a7d50"
+ },
+ {
+  "name": "et5f00",
+  "bin": "et5f00.bin",
+  "texture": {
+   "tpl": "et5f00.tpl"
+  },
+  "etc_id": 95,
+  "id_name": "WINDOW5F",
+  "label": "Window 5f",
+  "evidence": "src/game/et00.cpp:220",
+  "triangles": 32,
+  "bones": 1,
+  "size_mm": [
+   2820,
+   1613,
+   2
+  ],
+  "rooms": [
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "dcd2654f77a4e3dcb531a14d82190be6da3db882"
+ },
+ {
+  "name": "et5f01",
+  "bin": "et5f01.bin",
+  "texture": {
+   "tpl": "et5f01.tpl"
+  },
+  "etc_id": 95,
+  "id_name": "WINDOW5F",
+  "label": "Window 5f (part 1)",
+  "evidence": "src/game/emwindow.cpp:73",
+  "triangles": 118,
+  "bones": 1,
+  "size_mm": [
+   2842,
+   1654,
+   6
+  ],
+  "rooms": [
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "00df25822fa23614ba8f6778e27ef5cb1154882d"
+ },
+ {
+  "name": "et6000",
+  "bin": "et6000.bin",
+  "texture": {
+   "tpl": "et6000.tpl"
+  },
+  "etc_id": 96,
+  "id_name": "WINDOW60",
+  "label": "Window 60",
+  "evidence": "src/game/et00.cpp:226",
+  "triangles": 32,
+  "bones": 1,
+  "size_mm": [
+   2826,
+   1617,
+   2
+  ],
+  "rooms": [
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "19c4f3a472e2e645c29355fe2f7286d0165a90d1"
+ },
+ {
+  "name": "et6001",
+  "bin": "et6001.bin",
+  "texture": {
+   "tpl": "et6001.tpl"
+  },
+  "etc_id": 96,
+  "id_name": "WINDOW60",
+  "label": "Window 60 (part 1)",
+  "evidence": "src/game/emwindow.cpp:74",
+  "triangles": 148,
+  "bones": 1,
+  "size_mm": [
+   2828,
+   1658,
+   6
+  ],
+  "rooms": [
+   "r306.dat",
+   "r40a.dat"
+  ],
+  "sha1": "48e6408928b898420bf38115695eacf8e7108aa7"
+ },
+ {
+  "name": "et6100",
+  "bin": "et6100.bin",
+  "texture": {
+   "tpl": "et6100.tpl"
+  },
+  "etc_id": 97,
+  "id_name": "AUTO_DOOR4",
+  "label": "Automatic door 4",
+  "evidence": "src/game/EtcModel.cpp:2078",
+  "triangles": 724,
+  "bones": 1,
+  "size_mm": [
+   1697,
+   2599,
+   199
+  ],
+  "rooms": [
+   "r307.dat",
+   "r40b.dat"
+  ],
+  "sha1": "03ac60756e63e742a284aacabf32dd76dd48ae46"
+ },
+ {
+  "name": "et6200",
+  "bin": "et6200.bin",
+  "texture": {
+   "tpl": "et6200.tpl"
+  },
+  "etc_id": 98,
+  "id_name": "IRON_DOOR25",
+  "label": "Iron door 25",
+  "evidence": "src/game/EtcModel.cpp:2099",
+  "triangles": 252,
+  "bones": 1,
+  "size_mm": [
+   1316,
+   2300,
+   92
+  ],
+  "rooms": [
+   "r31c.dat",
+   "r513.dat"
+  ],
+  "sha1": "33e3fa34598a5144d584a010616c772300f244cb"
+ },
+ {
+  "name": "et6300",
+  "bin": "et6300.bin",
+  "texture": {
+   "tpl": "et6300.tpl"
+  },
+  "etc_id": 99,
+  "id_name": "IRON_DOOR24",
+  "label": "Iron door 24",
+  "evidence": "src/game/EtcModel.cpp:2122",
+  "triangles": 56,
+  "bones": 1,
+  "size_mm": [
+   1299,
+   2299,
+   63
+  ],
+  "rooms": [
+   "r329.dat",
+   "r51d.dat"
+  ],
+  "sha1": "b33ce01e656695c006d3ba511e054062cf3f6ef6"
+ },
+ {
+  "name": "et6600",
+  "bin": "et6600.bin",
+  "texture": {
+   "tpl": "et6600.tpl"
+  },
+  "etc_id": 102,
+  "id_name": "ZOU",
+  "label": "Statue",
+  "evidence": "src/game/EtcModel.cpp:2145",
+  "triangles": 560,
+  "bones": 1,
+  "size_mm": [
+   1101,
+   2477,
+   1000
+  ],
+  "rooms": [
+   "r31c.dat"
+  ],
+  "sha1": "21caaa8fad43a2ff8e8edbcdffc863db50d45415"
+ },
+ {
+  "name": "et6700",
+  "bin": "et6700.bin",
+  "texture": {
+   "tpl": "et6700.tpl"
+  },
+  "etc_id": 103,
+  "id_name": "AUTO_DOOR5",
+  "label": "Automatic door 5",
+  "evidence": "src/game/EtcModel.cpp:2167",
+  "triangles": 232,
+  "bones": 1,
+  "size_mm": [
+   1399,
+   3107,
+   199
+  ],
+  "rooms": [
+   "r330.dat"
+  ],
+  "sha1": "22180edfaa0331652daba7a11ee54de2021d61e9"
+ },
+ {
+  "name": "et6800",
+  "bin": "et6800.bin",
+  "texture": {
+   "tpl": "et6800.tpl"
+  },
+  "etc_id": 104,
+  "id_name": "IRON_DOOR26",
+  "label": "Iron door 26",
+  "evidence": "same-named TPL (no decomp function: a PS2 addition)",
+  "triangles": 492,
+  "bones": 1,
+  "size_mm": [
+   1300,
+   2300,
+   254
+  ],
+  "rooms": [
+   "r50b.dat"
+  ],
+  "sha1": "746e32aa2d90d34d62390ae3f899dba1e076289b"
+ },
+ {
+  "name": "et6900",
+  "bin": "et6900.bin",
+  "texture": {
+   "tpl": "et6900.tpl"
+  },
+  "etc_id": 105,
+  "id_name": "IRON_DOOR27",
+  "label": "Iron door 27",
+  "evidence": "same-named TPL (no decomp function: a PS2 addition)",
+  "triangles": 492,
+  "bones": 1,
+  "size_mm": [
+   1300,
+   2300,
+   254
+  ],
+  "rooms": [
+   "r50b.dat"
+  ],
+  "sha1": "e82e6ce581a78fdd6545bdbf81522a650fe6c33e"
+ },
+ {
+  "name": "obm4c00",
+  "bin": "obm4c00.bin",
+  "texture": {
+   "tpl": "obm4c00.tpl"
+  },
+  "etc_id": null,
+  "id_name": null,
+  "label": "obm4c00",
+  "evidence": "src/game/EtcModel.cpp:622",
+  "triangles": 1296,
+  "bones": 4,
+  "size_mm": [
+   1521,
+   955,
+   151
+  ],
+  "rooms": [
+   "r11e.dat"
+  ],
+  "sha1": "0c349583ce6d7e00c8246faf7d32a048479efa12"
+ }
+]
