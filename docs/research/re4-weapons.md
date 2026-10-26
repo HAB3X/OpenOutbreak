@@ -104,3 +104,80 @@ Incendiary and Flash Grenades, the eggs, the P.R.L. 412 and the Bowgun). Notes o
 - **Fire interval and reload**: the fire motion allows the next shot at its shot frame (pl_handgun.cpp:400 checks the
   shot frame less 2); the reload motion runs for the reload frames. Both are the merchant's FIRING SPEED and RELOAD SPEED
   numbers (item.cpp getSpeedRatio, getReloadRatio: frames / 30).
+
+## Outbreak's weapons (File 1, read in the running game)
+
+Found with the recompiled game headless (tools/ai_scenario.py's runs into J's Bar, the --control FIFO's peek, poke and RAM
+dumps, a PS2_TRACE_ENTER build's $PS2_TRACE_ARGS and live watches, and `--log iop` for the disc reads). Addresses are File 1's
+(GAME.BIN is loaded at 0x540000, SINGLE.BIN at 0x820000).
+
+- **An item** is a record at 0x3967D0 + 0x3C x n: +1 the room (0 carried), +6 the kind, +0x24 the rounds, +0x2B its class. A
+  character's item in hand is +0xC7C (u8, an item number; 0 none), its pack the 9 bytes from +0xC84 (four slots, its own
+  item, four in it): at the bar's start Kevin's .45 Auto is his own item (+0xC88 = 0x51), not in hand; Equip in the status
+  screen puts it in +0xC7C.
+- **Item classes** come from the scenario's item0NN.dat (r001.afs's item001.dat from 0x38 holds exactly the game's table at
+  0x716980; 0x18 bytes a class): +0 flags (1 a weapon; 0x2000/0x4000/0x8000 one that fires), +4 u16 (the icon? 0x81 the
+  HANDGUN's), +8 the magazine (the HANDGUN 15, Kevin's .45 7, Mark's 15), +0xE and +0xF two weapon numbers, +0x12 the item
+  kind. 0x584790 returns +0xE, 0x584800 +0xF. The weapon in hand's number is the character's +0xCA8: Kevin with his .45 7
+  (his class has 7 in both), Mark (a partner) with his handgun 0x33, his class's +0xF (+0xE is 1). Item kinds 0 HANDGUN, 4
+  the magnum revolver (class 0x25, weapon 5), 0x190 Kevin's .45 (class 0x12), 0x191 Mark's handgun (class 0x13).
+- **The weapon number** keys everything else:
+  - equipping loads `data/rom/motion/weapon/wpNN.wmd` (0x682750, called by 0x1D6C30 with 0x584790's number; NN decimal)
+    and the sound bank `weaponNN.snd` of adxsnd.afs (0x1D6EF0; a missing bank is skipped). The wmd files hold float key
+    curves (the gun's parts' motion: its slide and hammer); only 16 numbers have one.
+  - a shot makes an attack (0x5A9960: the owner, the number, table 0) from the fire code (0x5524C0), which reads the
+    weapon's **parameters**: 0x6E5940 + 0x44 x number (0x40 of them; +0 flags, 0x837 the handguns'; +6 the number; the rest,
+    floats and offsets, open);
+  - the **attack record**: 0x6E7C90 + 0x20 x number (70): +0x12 its type (3 a firearm, 1 melee, 6 an explosion, 0 a push),
+    +0x13 its number, +0x14 and +0x10 (100/180/250 and 0-2 for the guns; their meaning open);
+  - the **damage** (0x578300, called by the hit routines at 0x54A2F8 and on with the target, the attacker, the record and a
+    multiplier): numbers 0-127: base[number] (s16 at 0x700090: the HANDGUN 1 140, Kevin's 7 450, the magnum 5 1000, Mark's
+    partner gun 0x33 130) x the enemy kind's percentage / 100 (the enemy's +3 picks a table from the pointers at 0x707390;
+    in it [number][distance], 4 bytes each, the distance under 200, under 600 or beyond: File 1's zombies, kind 1: the
+    HANDGUN 100, 80, 60, Kevin's .45 100, 90, 80); Mark (character type 1) x1.5 for numbers 0x22, 0x23, 0x26, 0x27, 0x29,
+    0x2A, 0x35-0x37; then x the attacker's +0xBC4 (1.0; the damage cheat's multiplier) x the hit's own multiplier (one
+    Red9 hit did 480, twice 240: Outbreak's critical, not yet traced); clamped to a s16. Numbers 200 and up are fixed (the
+    record's +2), 128-199 none. 0x60F0C0 takes it off the enemy's hit points (+0x544 -= +0x138).
+- **The model** of a weapon is the object of the scenario's OBJSnn.NBD (r001.afs's OBJS01.NBD: 58 objects, each a root
+  bone with its mesh in the same order) whose root bone's id (+68 of its record) is the item kind: the same object lies on
+  the floor and is held. Seen: OBJS01's mesh 0 (id 0) scaled to 0.3 shrank the bar's HANDGUN on the counter; mesh 41 (id
+  400, 0x190) scaled 3x made Kevin's .45 in his hands three times the size. An object hangs on its root's three child
+  bones (the HANDGUN: 238 vertices on the first, the frame; 181 and 48 on the others).
+- **Firing** is semi-automatic: the attack held fires once. Tapped every 2 frames, the HANDGUN's motion fires every 15.9
+  frames on average (24 shots; the frame counter at 0x23BA98, +62 in 2.07 s), so 15 or 16 frames.
+- **Reloading** loose rounds (Handgun Rounds, kind 0xFA) loads one round each 10 frames while R (L1) is held: 6, 7 at
+  frame 12, 8 at frame 22, the motion (+0x54F 0x1C) over at frame 52; R tapped loads one.
+- Enemies in the bar are records 45 on of 0x3FFCA0 (0xD90 bytes; 0x425EF0 on): hit points +0x544, kind +3.
+
+## RE4's weapons in Outbreak: the Red9 (File 1)
+
+`tools/guest/re4_weapons_outbreak.py RE4_ISO OUT.patch build/english-file1.patch` makes the Outbreak scenario's HANDGUN
+(class 0x24, kind 0) the Red9, through the data above:
+
+- the model: OBJS01's object 0 (floor and hand) is the Red9 (wep03.dat entry 2, its texture a new TEX picture in the format
+  of the one the HANDGUN shows), scaled from RE4's millimetres to centimetres, its grip (the middle of the lowest quarter)
+  where the HANDGUN's was, all of it on the frame's bone. OBJS01 grows from 819,904 to 888,448 bytes, so NETBIO00.DAT is laid
+  again at the end of the disc (bh_studio_build.compose, the English patch carried inside);
+- the class: magazine 8 (the Red9's level 1), weapon number 8 in both +0xE and +0xF. 8 is a number no class of File 1's five
+  scenarios uses, a firearm's record, and has wp08.wmd and weapon08.snd;
+- weapon 8 in GAME.BIN: the HANDGUN's record, parameters and percentages, base damage 240 (RE4: 150 x the Red9's level 1
+  firepower 1.6 against a Ganado), every enemy kind's nearest-distance percentage at every distance (RE4's handguns don't
+  lose damage with distance; Outbreak's HANDGUN loses 20% beyond 200 and 40% beyond 600);
+- every placed HANDGUN loaded with 8 (its quantity in each variant's table that makes it the HANDGUN).
+
+Seen in the game (headless, J's Bar, Kevin, the "Enemies can't touch you" cheat on so the zombies don't grab him; no
+other change):
+- the Red9 lies on the bar's counter where the HANDGUN was, textured;
+- Kevin picks it up, the status screen says Ammo 8, Equip puts it in his hand (+0xC7C 3, +0xCA8 8), aiming holds the Red9;
+- each hit on a zombie (kind 1) took 240 hit points at any distance (800 to 560, 700 to 460); one hit took 480 (Outbreak's
+  own critical); the rounds went 8, 7, 6, ...;
+- fired as fast as tapping allows: 15.9 frames a shot (RE4's Red9 at level 1: 16);
+- reloaded from Handgun Rounds: Outbreak's way, a round each 10 frames while held (RE4's: the magazine in 71 frames).
+
+Not done (each needs native code, src/guest_weapons.*, for a rule Outbreak's data can't express, or more finding):
+- RE4's reload (the magazine at once, 71 frames at level 1) and an exact 16-frame fire interval;
+- RE4's head rules (x1.2, a 1 in 12 critical x10) in place of Outbreak's critical (x2 seen), penetration (1 for the Red9,
+  as Outbreak's HANDGUN seems to hit one enemy: not checked), aim sway (Outbreak's aim locks on);
+- the name, icon and description still say Handgun; the sound is weapon08.snd (Outbreak's, not RE4's: RE4's banks aren't
+  decoded); the upgrade levels (the merchant's) have no Outbreak counterpart;
+- only scenario 1 (the Outbreak scenario's OBJS01 and item001.dat), only File 1; the launcher doesn't build the patch yet.

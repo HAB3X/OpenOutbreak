@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""Resident Evil 4's weapons in Outbreak File 1, through the game's own weapon data: the patch that makes an Outbreak weapon
+item one of RE4's (the model in the hand and on the floor, the magazine, the damage).
+
+    re4_weapons_outbreak.py RE4_ISO OUT.patch [BASE.patch ...]
+
+Pass the patches the game gets before this one (the English patch first): they come out inside OUT.patch, which replaces
+them (tools/bh_studio_build.compose: the scenario's pack grows, so its archive is laid again at the end of the disc).
+
+What a File 1 weapon is (docs/research/re4-weapons.md, "Outbreak's weapons", has the evidence):
+- its item class, a row of the scenario's item0NN.dat (the game reads them into 0x716980): +8 the magazine, +0xE and +0xF
+  weapon numbers (0x584790 and 0x584800 read them; +0xE's picks the wmd and snd files loaded with the weapon in hand, and
+  a partner holding Mark's handgun has +0xF's in +0xCA8, the number its shots use), +0x12 the item kind;
+- its model, the object of the scenario's OBJS0N.NBD whose root bone's id is the item kind: the same object on the floor
+  and in the hand;
+- by its weapon number, in GAME.BIN (loaded at 0x540000): the attack record (0x6E7C90, 0x20 bytes), the base damage
+  (0x700090, s16), each enemy kind's percentages at three distances (tables named at 0x707390), and the weapon's parameters
+  (0x6E5940, 0x44 bytes; the fire code reads them); and the files wpNN.wmd (the weapon's parts' motion) and weaponNN.snd.
+
+The weapon taken here (WEAPON_NUMBER) is one no item class of File 1 uses, with its own wmd and snd files, so the RE4 weapon
+changes nothing else. Its record, parameters and percentages are copied from the Outbreak weapon it replaces (so it fires,
+is held and hurts each enemy kind as that one does), and RE4's numbers are put in where Outbreak has a place for them.
+"""
+import struct
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "ps2-native-runtime" / "tools"))
+import bh_archive as archive  # noqa: E402
+import bh_items  # noqa: E402
+import bh_model  # noqa: E402
+import bh_patchfile as patchfile  # noqa: E402
+import bh_sld  # noqa: E402
+import bh_studio_build  # noqa: E402
+import outbreak_character  # noqa: E402
+import re4_enemies  # noqa: E402
+import tm2  # noqa: E402
+
+GAME_BIN, GAME_BIN_ADDRESS = "/PROG/GAME.BIN", 0x540000
+ATTACKS, ATTACK_SIZE = 0x6E7C90, 0x20         # +0x12 the attack's type (3 a gun), +0x13 its number
+BASE_DAMAGE = 0x700090                        # s16 [128]: 0x578300's damage before an enemy kind's percentage
+PERCENT_TABLES, ENEMY_KINDS = 0x707390, 70    # a pointer per enemy kind (0 none) to [128][3] (s16 percent, s16 flag), the
+                                              # three distances: under 200, under 600, beyond (0x578300); File 1 has 70
+                                              # enemy kinds (docs/research/other-games.md)
+PARAMETERS, PARAMETER_SIZE, PARAMETER_COUNT = 0x6E5940, 0x44, 0x40   # +6 the weapon's own number
+CLASSES_AT, CLASS_SIZE = 0x38, 0x18           # item0NN.dat: the class rows (File 1's bar: the game's 0x716980 from here)
+KEVINS_CLASS, KEVINS_KIND = 0x12, 0x190       # the row checked to be Kevin's own handgun before anything is written
+
+# The weapon number the RE4 weapon takes: no item class of File 1's five scenarios names 8 (+0xE or +0xF), its record is a
+# gun's (type 3) and wp08.wmd and weapon08.snd are on the disc
+WEAPON_NUMBER = 8
+SCALE = 0.1                                   # RE4 millimetres to Outbreak centimetres (Leon ~1800 units tall, Kevin ~173)
+
+# The first RE4 weapon in File 1: the Red9 (item 0x25) in place of the HANDGUN (class 0x24, kind 0, weapon number 1) of the
+# Outbreak scenario (r001.afs). Its magazine and damage are level 1's, the merchant's first (tools/guest/re4_weapons.json)
+RED9 = {"re4_item": "0x25", "scenario": 1, "class": 0x24, "kind": 0, "like_number": 1}
+
+
+def game_bin_ranges(arc, number, like, damage, falloff):
+    """[(disc offset, bytes, 0)]: weapon `number` made a copy of weapon `like` (its record, parameters and every enemy
+    kind's percentages, each keeping its own number) with base damage `damage`. Without `falloff` an enemy kind's
+    percentage is its nearest distance's at every distance: RE4's damage doesn't fall with distance but for the shotguns'
+    (GetWepDmVal, decomp em_dm_val.cpp:124; their lower rates beyond 6 m), where Outbreak's handgun loses 20% beyond 200 and
+    40% beyond 600 (File 1's zombies, kind 1: 100, 80, 60)"""
+    node = arc.open(GAME_BIN)
+    data = node.read()
+
+    def at(address):
+        return address - GAME_BIN_ADDRESS
+
+    out = []
+    record = bytearray(data[at(ATTACKS + ATTACK_SIZE * like):at(ATTACKS + ATTACK_SIZE * (like + 1))])
+    if record[0x13] != like or record[0x12] != 3:
+        raise ValueError(f"GAME.BIN's attack record {like} is numbered {record[0x13]}, type {record[0x12]}: not a gun's record")
+    record[0x13] = number
+    out.append((node.offset + at(ATTACKS + ATTACK_SIZE * number), bytes(record), 0))
+    out.append((node.offset + at(BASE_DAMAGE + 2 * number), struct.pack("<h", damage), 0))
+    for kind in range(ENEMY_KINDS):
+        table = struct.unpack_from("<I", data, at(PERCENT_TABLES + 4 * kind))[0]
+        if table == 0:
+            continue
+        if not GAME_BIN_ADDRESS <= table < GAME_BIN_ADDRESS + len(data):
+            raise ValueError(f"enemy kind {kind}'s percentage table {table:#x} isn't in GAME.BIN")
+        row = data[at(table + 12 * like):at(table + 12 * (like + 1))]
+        if not falloff:
+            row = row[:4] * 3
+        out.append((node.offset + at(table + 12 * number), row, 0))
+    if not number < PARAMETER_COUNT:
+        raise ValueError(f"weapon {number}: the parameter table has {PARAMETER_COUNT}")
+    params = bytearray(data[at(PARAMETERS + PARAMETER_SIZE * like):at(PARAMETERS + PARAMETER_SIZE * (like + 1))])
+    if params[6] != like:
+        raise ValueError(f"weapon {like}'s parameters say {params[6]}")
+    params[6] = number
+    out.append((node.offset + at(PARAMETERS + PARAMETER_SIZE * number), bytes(params), 0))
+    return out
+
+
+def class_row(item_dat, row, kind):
+    """the offset of class `row` in item0NN.dat, checked against what the game's own rows hold there"""
+    kevin = CLASSES_AT + CLASS_SIZE * KEVINS_CLASS
+    if struct.unpack_from("<H", item_dat, kevin + 0x12)[0] != KEVINS_KIND:
+        raise ValueError(f"item0NN.dat: class {KEVINS_CLASS:#x} isn't Kevin's handgun: the class rows aren't at {CLASSES_AT:#x}")
+    at = CLASSES_AT + CLASS_SIZE * row
+    flags, = struct.unpack_from("<I", item_dat, at)
+    if not flags & 1 or struct.unpack_from("<H", item_dat, at + 0x12)[0] != kind:
+        raise ValueError(f"class {row:#x} is flags {flags:#x}, kind {struct.unpack_from('<H', item_dat, at + 0x12)[0]:#x}: "
+                         f"not the weapon of kind {kind:#x}")
+    return at
+
+
+def class_ranges(item_dat, row, kind, capacity, number):
+    """[(disc offset, bytes, 0)]: class `row` of the item0NN.dat member `item_dat` given the magazine and weapon number"""
+    at = class_row(item_dat.read(), row, kind)
+    return [(item_dat.offset + at + 8, struct.pack("<H", capacity), 0), (item_dat.offset + at + 0xE, bytes([number, number]), 0)]
+
+
+def loaded_rounds(arc_game, scenario, kind, rounds):
+    """[(disc offset, bytes, 0)]: every placed item of `kind` loaded with `rounds`: its quantity in each variant's table
+    that makes it that kind (the variants differ: the bar's item 3 is the HANDGUN in some, an iron pipe in others)"""
+    items = bh_items.Items(arc_game, scenario)
+    out = []
+    for item in items.items:
+        for name, (k, _) in item.kinds.items():
+            if k == kind:
+                row = items.tbls[name].offset + bh_items.TBL_START + items.strides[name] * (item.number - 1)
+                out.append((row + 2, bytes([rounds]), 0))
+    if not out:
+        raise ValueError(f"scenario {scenario}: no item of kind {kind:#x} to load")
+    return out
+
+
+def objects_model(data, kind):
+    """(Model, mesh number) of the object whose root bone's id (the word at +68 of its record) is `kind`: objects and meshes
+    are in the same order (OBJS01: 58 root bones, 58 meshes; mesh 0 is id 0's, the HANDGUN on the floor and in the hand,
+    and mesh 41 id 400's, Kevin's own: each seen changed in the game when its vertices were scaled)"""
+    model = bh_model.Model(data)
+    body = model.bodies[model.i_ahi]
+    roots = [at for at in model._bones() if struct.unpack_from("<i", body, at + 4)[0] == -1]
+    ids = [struct.unpack_from("<i", body, at + 68)[0] for at in roots]
+    if len(ids) != len(model.meshes()):
+        raise ValueError(f"{len(ids)} objects but {len(model.meshes())} meshes: objects and meshes don't pair")
+    if kind not in ids:
+        raise ValueError(f"no object of kind {kind:#x}")
+    return model, ids.index(kind)
+
+
+def _mesh_arrays(node):
+    """{kind: (count, payload)} of a mesh node's arrays"""
+    out, at = {}, 12
+    while at + 12 <= len(node):
+        flags, count, size = struct.unpack_from("<III", node, at)
+        out[(flags >> 16) & 0xFF] = (count, bytes(node[at + 12:at + size]))
+        at += size
+    return out
+
+
+def grip(positions):
+    """the middle of a handgun's lowest quarter (its grip: the guns stand muzzle to -x, up +z, as both games keep them)"""
+    lo = min(p[2] for p in positions)
+    hi = max(p[2] for p in positions)
+    low = [p for p in positions if p[2] <= lo + 0.25 * (hi - lo)]
+    return tuple(sum(p[k] for p in low) / len(low) for k in range(3))
+
+
+def weapon_into_objects(objs, kind, parts):
+    """OBJS bytes with object `kind`'s mesh made the RE4 weapon `parts` ([(positions, normals, uvs, strips, image)] in RE4
+    millimetres): scaled, its grip put where the old object's was, on the old mesh's first bone (one piece), each texture a
+    new picture of the model's TEX (in the format of the picture the old mesh shows) with a material of its own"""
+    model, number = objects_model(objs, kind)
+    old = model.meshes()[number]
+    arrays = _mesh_arrays(old)
+    old_positions = [struct.unpack_from("<3f", arrays[7][1], 12 * i) for i in range(arrays[7][0])]
+    palette = struct.unpack_from(f"<{arrays[16][0]}I", arrays[16][1])
+    old_material = struct.unpack_from("<I", arrays[5][1])[0]
+    nine, ten = model.materials()
+    old_ref = model.texture_ref(old_material)
+    picture = model.picture_number(old_material)
+
+    tex_index = [c[0] for c in model.table].index("TEX")
+    tex = bytearray(model.bodies[tex_index])
+    entries, at = [], 0
+    while at < len(tex):
+        size = struct.unpack_from("<I", tex, at)[0]
+        entries.append(bh_sld.unpack(bytes(tex[at + 4:at + 4 + size])))
+        at += 4 + size
+    template = entries[picture]
+    side = tm2.pictures(template)[0]
+
+    scaled = [[tuple(SCALE * v for v in p) for p in part[0]] for part in parts]
+    target, source = grip(old_positions), grip([p for part in scaled for p in part])
+    shift = tuple(t - s for t, s in zip(target, source))
+    positions, normals, uvs, strips = [], [], [], []
+    for (pos, nrm, uv, part_strips, image), moved in zip(parts, scaled):
+        name = len(entries)
+        stream = bh_sld.pack(tm2.restyle(template, image))
+        tex += struct.pack("<I", len(stream)) + stream
+        entries.append(None)
+        new_ten = bytearray(ten[old_ref])
+        struct.pack_into("<3I", new_ten, 12, name, side.width, side.height)
+        ten.append(new_ten)
+        new_nine = bytearray(nine[old_material])
+        struct.pack_into("<I", new_nine, 268, len(ten) - 1)
+        nine.append(new_nine)
+        material = len(nine) - 1
+        base = len(positions)
+        positions += [tuple(v + s for v, s in zip(p, shift)) for p in moved]
+        normals += list(nrm)
+        uvs += list(uv)
+        strips += [(material, [base + i for i in s]) for s in part_strips]
+    model.kids[model._kid(9)] = bh_model._list(bh_model._u32(model.kids[model._kid(9)], 0), nine)
+    model.kids[model._kid(10)] = bh_model._list(bh_model._u32(model.kids[model._kid(10)], 0), ten)
+    model.bodies[tex_index] = tex
+    name, offset, size, count = model.table[tex_index]
+    model.table[tex_index] = (name, offset, size, len(entries))
+    # one piece: every vertex on the old mesh's first bone (OBJS01's HANDGUN: 238 of its 467 vertices hang on it, the frame)
+    node = outbreak_character._mesh(positions, normals, uvs, strips, [[(palette[0], 100.0)]] * len(positions))
+    meshes = model.meshes()
+    meshes[number] = bytearray(node)
+    model.kids[model._kid(2)] = bh_model._list(bh_model._u32(model.kids[model._kid(2)], 0), meshes)
+    return model.to_bytes()
+
+
+def build(iso, out, bases, spec=RED9):
+    import json
+    weapons = {w["item"]: w for w in json.loads((Path(__file__).parent / "re4_weapons.json").read_text())}
+    weapon = weapons[spec["re4_item"]]
+    capacity = weapon["levels"]["capacity"][0]
+    damage = weapon["damage_vs_ganado"][0]
+    model = weapon["model"]
+    packs = re4_enemies.Packs(iso)
+    parts = re4_enemies.by_texture(packs, model["pack"][:-4], [{"entry": model["bin"], "texture": model["tpl"]}])
+
+    game = "file1"
+    arc = archive.Archive(game)
+    pack = f"r{spec['scenario']:03d}.afs"
+    members = dict(arc.open(f"/NETBIO00.DAT/{pack}").members())
+    objs_name = next(n for n in members if n.upper() == f"OBJS{spec['scenario']:02d}.NBD")
+    dat_name = f"item{spec['scenario']:03d}.dat"
+    new_members = {(pack, objs_name): weapon_into_objects(members[objs_name].read(), spec["kind"], parts)}
+    ranges = class_ranges(members[dat_name], spec["class"], spec["kind"], capacity, WEAPON_NUMBER)
+    ranges += game_bin_ranges(arc, WEAPON_NUMBER, spec["like_number"], damage, "beyond_6m_firepower" in weapon)
+    ranges += loaded_rounds(game, spec["scenario"], spec["kind"], capacity)
+    own = str(out) + ".data"
+    patchfile.write_patch(own, ranges)
+    report = bh_studio_build.compose(game, {}, str(out), list(bases) + [own], members=new_members)
+    Path(own).unlink()
+    report.insert(0, f"{weapon['name']}: class {spec['class']:#x} (kind {spec['kind']:#x}) is weapon {WEAPON_NUMBER}: "
+                     f"magazine {capacity}, damage {damage}")
+    return report
+
+
+def main(argv):
+    if len(argv) < 3:
+        print(__doc__)
+        return 1
+    print("\n".join(build(argv[1], argv[2], argv[3:])))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
