@@ -45,12 +45,13 @@ LEON_FILES = 0x328E58      # 8 byte rows [49]: the weapon pack's and code's memb
 NO_AMMO = 0xFF             # the ammunition item of weapons that take none (the knife, launchers, grenades); 0 is Magnum Ammo
 INFINITE = 0x8000          # a capacity of 0x8000: no ammunition used (the PS2's; the GameCube's 0xFFFF)
 
-# Core.dat: entry 17 is the item names' MDT, six languages; the second is English
+# Core.dat: entry 17 is the item names' MDT, six languages; the second is English. ss_item.dat: entry 0 the descriptions
 NAMES_ENTRY, NAMES_LANGUAGE = 17, 1
+DESCRIPTIONS_ENTRY = 0
 
 # The message font's codes (u16): read off the item descriptions of ss_item.dat, e.g. "A 9mm handgun with Burst-Fire
 # capability."; codes below 0x80 are control codes
-PUNCTUATION = {0x80: " ", 0x90: "&", 0x91: "-", 0x92: "/", 0x94: ",", 0x95: ".", 0x98: "(", 0x99: ")", 0x9A: "!",
+PUNCTUATION = {0x80: " ", 0x90: "+", 0x91: "-", 0x92: "/", 0x94: ",", 0x95: ".", 0x98: "(", 0x99: ")", 0x9A: "!",
                0x9B: "?", 0x9D: '"', 0x123: "'", 0x135: "%"}
 
 # Penetration: how many enemies one shot can hit (PlWepHitCheck2's list size, decomp pl_wep.cpp:213-286; GameCube code,
@@ -135,24 +136,32 @@ def text(codes):
     return out
 
 
-def item_names(packs):
-    """{item number: English name}: Core.dat's names MDT; its first string's words are the offsets of the item strings
-    after the 0x110 bytes of string offsets (the first of which is that table), each string [0, codes..., 0xE, 8, 1]"""
-    mdt = packs.entries("Core.dat")[NAMES_ENTRY]
-    starts = list(struct.unpack_from("<6I", mdt, 4)) + [len(mdt)]
-    lang = mdt[starts[NAMES_LANGUAGE]:starts[NAMES_LANGUAGE + 1]]
-    first = struct.unpack_from("<I", lang, 4)[0]
-    offsets = list(struct.unpack_from(f"<{(first - 4) // 4}I", lang, 4))[1:]
+def item_strings(mdt):
+    """[codes] of an item message table (an MDT), by item number: its first string's words are the offsets of the item
+    strings after the table of string offsets (the first of which is that table); each string ends at code 1"""
+    first = struct.unpack_from("<I", mdt, 4)[0]
+    offsets = list(struct.unpack_from(f"<{(first - 4) // 4}I", mdt, 4))[1:]
     at = first
-    while at + 4 <= len(lang) and first < struct.unpack_from("<I", lang, at)[0] < len(lang):
-        offsets.append(struct.unpack_from("<I", lang, at)[0])
+    while at + 4 <= len(mdt) and first < struct.unpack_from("<I", mdt, at)[0] < len(mdt):
+        offsets.append(struct.unpack_from("<I", mdt, at)[0])
         at += 4
-    names = {}
-    for item, start in enumerate(offsets):
+    out = []
+    for start in offsets:
         codes, k = [], start
-        while (c := struct.unpack_from("<H", lang, k)[0]) != 1:
+        while (c := struct.unpack_from("<H", mdt, k)[0]) != 1:
             codes.append(c)
             k += 2
+        out.append(codes)
+    return out
+
+
+def item_names(packs):
+    """{item number: English name}: Core.dat's names MDT (six languages, the second English); a name is
+    [0, codes..., 0xE, 8]"""
+    mdt = packs.entries("Core.dat")[NAMES_ENTRY]
+    starts = list(struct.unpack_from("<6I", mdt, 4)) + [len(mdt)]
+    names = {}
+    for item, codes in enumerate(item_strings(mdt[starts[NAMES_LANGUAGE]:starts[NAMES_LANGUAGE + 1]])):
         if codes[:1] != [0] or codes[-2:] != [0xE, 8]:
             raise ValueError(f"item {item:#x}: its name isn't framed as the others ({codes[:3]}...)")
         try:
@@ -162,11 +171,41 @@ def item_names(packs):
     return names
 
 
+def item_descriptions(packs):
+    """{item number: English description}: ss_item.dat's MDT (the inventory screen's, the USA disc's one language); a
+    description is [0, 0x80, 0x80, 0x11, its item number, then lines (code 3 between, and before the first), 8]. One with
+    other control codes (below 0x80) or none written is None: no weapon's is so"""
+    descriptions = {}
+    for item, codes in enumerate(item_strings(packs.entries("ss_item.dat")[DESCRIPTIONS_ENTRY])):
+        if codes[:4] != [0, 0x80, 0x80, 0x11] or (len(codes) > 4 and codes[4] != item):
+            raise ValueError(f"item {item:#x}: its description isn't framed as the others ({codes[:6]}...)")
+        body = codes[5:-1] if codes[-1:] == [8] else None
+        if not body or any(c < 0x80 and c != 3 for c in body):
+            descriptions[item] = None
+            continue
+        try:
+            descriptions[item] = "\n".join(text(part).strip() for part in _split(body, 3) if part)
+        except ValueError:
+            descriptions[item] = None  # codes not read yet
+    return descriptions
+
+
+def _split(codes, separator):
+    parts = [[]]
+    for c in codes:
+        if c == separator:
+            parts.append([])
+        else:
+            parts[-1].append(c)
+    return parts
+
+
 def catalog(iso):
     packs = re4_enemies.Packs(iso)
     exe = Executable(discmod.Disc(iso).read_file("/SLUS_211.34"))
     members = [name for name, _ in packs.members]
     names = item_names(packs)
+    descriptions = item_descriptions(packs)
     count = exe.unpack("<I", WEP_INFO_COUNT)[0]
     levels = {r[0]: r[1:] for r in exe.rows("<H4B", WEP_LEVELS, 30)}
     firepower = exe.rows("<7f", FIREPOWER, WEAPON_NUMBERS)
@@ -182,7 +221,8 @@ def catalog(iso):
         dat, rel, _ = files[row]
         pack = members[dat][:-4] if dat else None
         code = members[rel][:-4] if rel else None
-        w = {"item": f"{item:#04x}", "name": names.get(item), "weapon_number": no, "type": kind,
+        w = {"item": f"{item:#04x}", "name": names.get(item), "description": descriptions.get(item),
+             "weapon_number": no, "type": kind,
              "ammo": None if ammo == NO_AMMO else {"item": f"{ammo:#04x}", "name": names.get(ammo)},
              "pack": f"{pack}.dat" if pack else None, "code": f"{code}.rel" if code else None,
              "sounds": f"{pack}.snd" if pack and f"{pack}.snd" in members else None,

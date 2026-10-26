@@ -17,7 +17,7 @@ What a File 1 weapon is (docs/research/re4-weapons.md, "Outbreak's weapons", has
   (0x700090, s16), each enemy kind's percentages at three distances (tables named at 0x707390), and the weapon's parameters
   (0x6E5940, 0x44 bytes; the fire code reads them); and the files wpNN.wmd (the weapon's parts' motion) and weaponNN.snd.
 
-The weapon taken here (WEAPON_NUMBER) is one no item class of File 1 uses, with its own wmd and snd files, so the RE4 weapon
+The weapon number each takes (WEAPONS) is one no item class of File 1 uses, with its own wmd and snd files, so the RE4 weapon
 changes nothing else. Its record, parameters and percentages are copied from the Outbreak weapon it replaces (so it fires,
 is held and hurts each enemy kind as that one does), and RE4's numbers are put in where Outbreak has a place for them.
 """
@@ -48,14 +48,18 @@ PARAMETERS, PARAMETER_SIZE, PARAMETER_COUNT = 0x6E5940, 0x44, 0x40   # +6 the we
 CLASSES_AT, CLASS_SIZE = 0x38, 0x18           # item0NN.dat: the class rows (File 1's bar: the game's 0x716980 from here)
 KEVINS_CLASS, KEVINS_KIND = 0x12, 0x190       # the row checked to be Kevin's own handgun before anything is written
 
-# The weapon number the RE4 weapon takes: no item class of File 1's five scenarios names 8 (+0xE or +0xF), its record is a
-# gun's (type 3) and wp08.wmd and weapon08.snd are on the disc
-WEAPON_NUMBER = 8
 SCALE = 0.1                                   # RE4 millimetres to Outbreak centimetres (Leon ~1800 units tall, Kevin ~173)
+SCENARIOS = (1, 2, 28, 35, 41)                # File 1's scenarios (NETBIO00.DAT's r0NN.afs)
 
-# The first RE4 weapon in File 1: the Red9 (item 0x25) in place of the HANDGUN (class 0x24, kind 0, weapon number 1) of the
-# Outbreak scenario (r001.afs). Its magazine and damage are level 1's, the merchant's first (tools/guest/re4_weapons.json)
-RED9 = {"re4_item": "0x25", "scenario": 1, "class": 0x24, "kind": 0, "like_number": 1}
+# The RE4 weapons and the Outbreak weapon each replaces: its item class and kind (the class's +0x12, its model's object id),
+# the weapon number it had (its record, parameters and percentages are copied from it) and its item messages' record. Each
+# takes a weapon `number` no item class of File 1's five scenarios names (+0xE or +0xF), whose record is a gun's (type 3) and
+# whose wpNN.wmd and weaponNN.snd are on the disc; src/guest_weapons.cpp's table has the same numbers. It is made in every
+# scenario whose classes have its class (the HANDGUN: 1, 2, 28 and 41; 35 has none)
+WEAPONS = [
+    # the Red9 (RE4 item 0x25) in place of the HANDGUN: class 0x24, kind 0, weapon 1, messages 8 and 0x88
+    {"re4_item": "0x25", "class": 0x24, "kind": 0, "like_number": 1, "message": 8, "number": 8},
+]
 
 
 def game_bin_ranges(arc, number, like, damage, falloff):
@@ -114,12 +118,6 @@ def class_row(item_dat, row, kind):
     return at
 
 
-def class_ranges(item_dat, row, kind, capacity, number):
-    """[(disc offset, bytes, 0)]: class `row` of the item0NN.dat member `item_dat` given the magazine and weapon number"""
-    at = class_row(item_dat.read(), row, kind)
-    return [(item_dat.offset + at + 8, struct.pack("<H", capacity), 0), (item_dat.offset + at + 0xE, bytes([number, number]), 0)]
-
-
 def loaded_rounds(arc_game, scenario, kind, rounds):
     """[(disc offset, bytes, 0)]: every placed item of `kind` loaded with `rounds`: its quantity in each variant's table
     that makes it that kind (the variants differ: the bar's item 3 is the HANDGUN in some, an iron pipe in others)"""
@@ -133,6 +131,32 @@ def loaded_rounds(arc_game, scenario, kind, rounds):
     if not out:
         raise ValueError(f"scenario {scenario}: no item of kind {kind:#x} to load")
     return out
+
+
+MESSAGE_RECORD, MESSAGE_TEXT = 0x40, 0x3C          # itmsg.dat: a u32, then 60 bytes of text (inverted bytes, then zeros)
+DESCRIPTIONS = 0x80                               # an item's description is the record 0x80 after its name
+
+
+def messages_with(arc, bases, record, name, description, data=None):
+    """romdata.afs's itmsg.dat as the base patches (the English patch) leave it, with records `record` (the name) and `record`
+    + 0x80 (the description) the RE4 weapon's English text, written as the English patch writes its own (bytes inverted,
+    `\n` a new line). A whole member: compose lays a later patch's bytes only where an earlier one hasn't changed them. The
+    HANDGUN's are records 8 and 0x88: the status screen shows their text, "Handgun" and "Official-issue gun of the R.P.D.
+    Uses 9mm Parabellum rounds" (the English patch's), for the bar's HANDGUN"""
+    if data is None:      # the first weapon's: the file as the base patches leave it
+        node = dict(arc.open("/NETBIO00.DAT/romdata.afs").members())["itmsg.dat"]
+        data = bytearray(node.read())
+        for base in bases:
+            for offset, chunk, variant in patchfile.read_patch(base):
+                if variant == 0 and node.offset <= offset < node.offset + node.size:
+                    data[offset - node.offset:offset - node.offset + len(chunk)] = chunk
+    data = bytearray(data)
+    for at, words in ((record, name), (record + DESCRIPTIONS, description)):
+        raw = words.encode("ascii")
+        if len(raw) >= MESSAGE_TEXT:
+            raise ValueError(f"{words!r}: longer than an item message's {MESSAGE_TEXT - 1} bytes")
+        data[MESSAGE_RECORD * at + 4:MESSAGE_RECORD * at + 4 + MESSAGE_TEXT] = bytes(255 - b for b in raw).ljust(MESSAGE_TEXT, b"\0")
+    return bytes(data)
 
 
 def objects_model(data, kind):
@@ -226,32 +250,44 @@ def weapon_into_objects(objs, kind, parts):
     return model.to_bytes()
 
 
-def build(iso, out, bases, spec=RED9):
+def build(iso, out, bases, weapons=WEAPONS):
     import json
-    weapons = {w["item"]: w for w in json.loads((Path(__file__).parent / "re4_weapons.json").read_text())}
-    weapon = weapons[spec["re4_item"]]
-    capacity = weapon["levels"]["capacity"][0]
-    damage = weapon["damage_vs_ganado"][0]
-    model = weapon["model"]
+    catalog = {w["item"]: w for w in json.loads((Path(__file__).parent / "re4_weapons.json").read_text())}
     packs = re4_enemies.Packs(iso)
-    parts = re4_enemies.by_texture(packs, model["pack"][:-4], [{"entry": model["bin"], "texture": model["tpl"]}])
-
     game = "file1"
     arc = archive.Archive(game)
-    pack = f"r{spec['scenario']:03d}.afs"
-    members = dict(arc.open(f"/NETBIO00.DAT/{pack}").members())
-    objs_name = next(n for n in members if n.upper() == f"OBJS{spec['scenario']:02d}.NBD")
-    dat_name = f"item{spec['scenario']:03d}.dat"
-    new_members = {(pack, objs_name): weapon_into_objects(members[objs_name].read(), spec["kind"], parts)}
-    ranges = class_ranges(members[dat_name], spec["class"], spec["kind"], capacity, WEAPON_NUMBER)
-    ranges += game_bin_ranges(arc, WEAPON_NUMBER, spec["like_number"], damage, "beyond_6m_firepower" in weapon)
-    ranges += loaded_rounds(game, spec["scenario"], spec["kind"], capacity)
+    report, ranges, new_members = [], [], {}
+    messages = None
+    for spec in weapons:
+        weapon = catalog[spec["re4_item"]]
+        capacity = weapon["levels"]["capacity"][0]
+        damage = weapon["damage_vs_ganado"][0]
+        model = weapon["model"]
+        parts = re4_enemies.by_texture(packs, model["pack"][:-4], [{"entry": model["bin"], "texture": model["tpl"]}])
+        ranges += game_bin_ranges(arc, spec["number"], spec["like_number"], damage, "beyond_6m_firepower" in weapon)
+        messages = messages_with(arc, bases, spec["message"], weapon["name"], weapon["description"], messages)
+        made = []
+        for scenario in SCENARIOS:
+            pack = f"r{scenario:03d}.afs"
+            members = dict(arc.open(f"/NETBIO00.DAT/{pack}").members())
+            dat = members[f"item{scenario:03d}.dat"]
+            try:
+                at = class_row(dat.read(), spec["class"], spec["kind"])
+            except ValueError:
+                continue                     # the scenario has no such weapon
+            objs_name = next(n for n in members if n.upper() == f"OBJS{scenario:02d}.NBD")
+            objs = new_members.get((pack, objs_name)) or members[objs_name].read()
+            new_members[(pack, objs_name)] = weapon_into_objects(objs, spec["kind"], parts)
+            ranges += [(dat.offset + at + 8, struct.pack("<H", capacity), 0), (dat.offset + at + 0xE, bytes([spec["number"]] * 2), 0)]
+            ranges += loaded_rounds(game, scenario, spec["kind"], capacity)
+            made.append(scenario)
+        report.append(f"{weapon['name']}: class {spec['class']:#x} (kind {spec['kind']:#x}) is weapon {spec['number']} in "
+                      f"scenarios {made}: magazine {capacity}, damage {damage}")
+    new_members[("romdata.afs", "itmsg.dat")] = messages
     own = str(out) + ".data"
     patchfile.write_patch(own, ranges)
-    report = bh_studio_build.compose(game, {}, str(out), list(bases) + [own], members=new_members)
+    report += bh_studio_build.compose(game, {}, str(out), list(bases) + [own], members=new_members)
     Path(own).unlink()
-    report.insert(0, f"{weapon['name']}: class {spec['class']:#x} (kind {spec['kind']:#x}) is weapon {WEAPON_NUMBER}: "
-                     f"magazine {capacity}, damage {damage}")
     return report
 
 

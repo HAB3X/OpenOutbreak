@@ -2,6 +2,7 @@
  {
   "item": "0x23",
   "name": "Handgun",
+  "description": "A standard 9mm handgun.",
   "weapon_number": 2,
   "type": 0,
   "ammo": {
@@ -71,6 +72,7 @@
  {
   "item": "0x24",
   "name": "Handgun w/ Silencer",
+  "description": "A silenced version of the custom-tuned 9mm handgun.\nIt's chance of critical headshots is increased by 5%.",
   "weapon_number": 2,
   "type": 1,
   "ammo": {
@@ -140,6 +142,7 @@
  {
   "item": "0x25",
   "name": "Red9",
+  "description": "A powerful 9mm handgun.",
   "weapon_number": 3,
   "type": 0,
   "ammo": {
@@ -208,6 +211,7 @@
  {
   "item": "0x26",
   "name": "Red9 w/ Stock",
+  "description": "A powerful 9mm handgun with stock.",
   "weapon_number": 3,
   "type": 2,
   "ammo": {
@@ -276,6 +280,7 @@
  {
   "item": "0x03",
   "name": "Matilda",
+  "description": "A 9mm handgun with Burst-Fire capability.",
   "weapon_number": 17,
   "type": 0,
   "ammo": {
@@ -342,6 +347,7 @@
  {
   "item": "0x21",
   "name": "Punisher",
+  "description": "This 9mm handgun will blast a hole through\ntwo enemies!",
   "weapon_number": 1,
   "type": 0,
   "ammo": {
@@ -411,6 +417,7 @@
  {
   "item": "0x40",
   "name": "Punisher",
+  "description": "This 9mm handgun will blast a hole through\ntwo enemies!",
   "weapon_number": 1,
   "type": 0,
   "ammo": {
@@ -480,6 +487,7 @@
  {
   "item": "0x27",
   "name": "Blacktail",
+  "description": "A 9mm handgun with superior handling.",
   "weapon_number": 4,
   "type": 0,
   "ammo": {
@@ -548,6 +556,7 @@
  {
   "item": "0x29",
   "name": "Broken Butterfly",
+  "description": "A very powerful .45 magnum revolver.\nThis will make anyone's day.",
   "weapon_number": 5,
   "type": 0,
   "ammo": {
@@ -612,6 +621,7 @@
  {
   "item": "0x2c",
   "name": "Shotgun",
+  "description": "A 12-gauge pump-action shotgun.\nDon't leave home without it.",
   "weapon_number": 7,
   "type": 0,
   "ammo": {
@@ -687,6 +697,7 @@
  {
   "item": "0x2d",
   "name": "Striker",
+  "description": "Equipped with the advantages of wide-shot, it\nenables faster firing than the standard shotgun.",
   "weapon_number": 8,
   "type": 0,
   "ammo": {
@@ -762,6 +773,7 @@
  {
   "item": "0x2e",
   "name": "Rifle",
+  "description": "A .223 caliber bolt action rifle.",
   "weapon_number": 9,
   "type": 0,
   "ammo": {
@@ -827,7 +839,8 @@
  },
  {
   "item": "0x6b",
-  "name": "Rifle & Scope",
+  "name": "Rifle + Scope",
+  "description": "A .223 caliber bolt action rifle equipped with an\nall-steel, heavy duty high performance scope.",
   "weapon_number": 9,
   "type": 1,
   "ammo": {
@@ -894,6 +907,7 @@
  {
   "item": "0x99",
   "name": "Rifle w/ Infrared Scope",
+  "description": "Your standard .223 caliber rifle with an infrared\nscope.",
   "weapon_number": 9,
   "type": 2,
   "ammo": {
@@ -960,6 +974,7 @@
  {
   "item": "0x2f",
   "name": "Rifle (semi-auto)",
+  "description": "A .223 caliber rifle capable of firing faster than\nthe standard rifle.",
   "weapon_number": 10,
   "type": 0,
   "ammo": {
@@ -1026,6 +1041,7 @@
  {
   "item": "0x6c",
   "name": "Rifle (semi-auto) w/ Scope",
+  "description": "A semi-auto .223 caliber rifle equipped with\na high precision scope.",
   "weapon_number": 10,
   "type": 1,
   "ammo": {
@@ -1092,6 +1108,7 @@
  {
   "item": "0x51",
   "name": "Rifle (semi-auto) w/ Infrared Scope",
+  "description": "A semi-auto .223 caliber rifle equipped with an\ninfrared scope.",
   "weapon_number": 10,
   "type": 2,
   "ammo": {
@@ -1158,6 +1175,7 @@
  {
   "item": "0x30",
   "name": "TMP",
+  "description": "A fully-automatic machine pistol.\nFires custom 9mm's.",
   "weapon_number": 11,
   "type": 0,
   "ammo": {
@@ -1224,6 +1242,7 @@
  {
   "item": "0x32",
   "name": "TMP w/ Stock",
+  "description": "A fully-automatic machine pistol equipped\nwith a stock.",
   "weapon_number": 11,
   "type": 2,
   "ammo": {
@@ -1290,6 +1309,7 @@
  {
   "item": "0x36",
   "name": "Mine Thrower",
+  "description": "This weapon fires custom \"mines\" that attach\nto objects and detonate after a period of time.",
   "weapon_number": 14,
   "type": 0,
   "ammo": {
@@ -1345,7 +1365,8 @@
  },
  {
   "item": "0xab",
-  "name": "Mine Thrower & Scope",
+  "name": "Mine Thrower + Scope",
+  "description": "A mine shooting firearm equipped with a\ncustom scope.",
   "weapon_number": 14,
   "type": 1,
   "ammo": {
@@ -1402,6 +1423,7 @@
  {
   "item": "0x2a",
   "name": "Killer7",
+  "description": "A very stable yet powerful .45 magnum.",
   "weapon_number": 6,
   "type": 0,
   "ammo": {
@@ -1459,6 +1481,7 @@
  {
   "item": "0x34",
   "name": "Chicago Typewriter",
+  "description": "A powerful .45 caliber machinegun that fires\ninfinite bullets!  Fire away Chicago-style.",
   "weapon_number": 12,
   "type": 0,
   "ammo": {
@@ -1523,6 +1546,7 @@
  {
   "item": "0x35",
   "name": "Rocket Launcher",
+  "description": "Do major damage to any target. (Single fire)",
   "weapon_number": 13,
   "type": 0,
   "ammo": null,
@@ -1569,6 +1593,7 @@
  {
   "item": "0x17",
   "name": "Rocket Launcher (Special)",
+  "description": "A rocket launcher that fires a special rocket.\nA perfect weapon to exterminate the boss.",
   "weapon_number": 13,
   "type": 1,
   "ammo": null,
@@ -1615,6 +1640,7 @@
  {
   "item": "0x6d",
   "name": "Infinite Launcher",
+  "description": "The ultimate rocket launcher!\nFire away!",
   "weapon_number": 13,
   "type": 2,
   "ammo": null,
@@ -1661,6 +1687,7 @@
  {
   "item": "0x37",
   "name": "Handcannon",
+  "description": "This is a .50 magnum.\nNeed we say more?",
   "weapon_number": 15,
   "type": 0,
   "ammo": {
@@ -1727,6 +1754,7 @@
  {
   "item": "0x38",
   "name": "Combat Knife",
+  "description": "When you run out of ammo, this double-edged\nweapon is your last resort.",
   "weapon_number": 16,
   "type": 0,
   "ammo": null,
@@ -1773,6 +1801,7 @@
  {
   "item": "0x01",
   "name": "Hand Grenade",
+  "description": null,
   "weapon_number": 19,
   "type": 0,
   "ammo": null,
@@ -1819,6 +1848,7 @@
  {
   "item": "0x02",
   "name": "Incendiary Grenade",
+  "description": "A powerful explosive that blasts attackers with\nflames.",
   "weapon_number": 22,
   "type": 0,
   "ammo": null,
@@ -1865,6 +1895,7 @@
  {
   "item": "0x0e",
   "name": "Flash Grenade",
+  "description": "Use it to blind offenders momentarily.",
   "weapon_number": 23,
   "type": 0,
   "ammo": null,
@@ -1911,6 +1942,7 @@
  {
   "item": "0x800",
   "name": null,
+  "description": null,
   "weapon_number": 0,
   "type": 0,
   "ammo": null,
@@ -1953,6 +1985,7 @@
  {
   "item": "0x08",
   "name": "Chicken Egg",
+  "description": "Restores health by a small degree.",
   "weapon_number": 25,
   "type": 0,
   "ammo": null,
@@ -1999,6 +2032,7 @@
  {
   "item": "0x09",
   "name": "Brown Chicken Egg",
+  "description": "Restores partial health.",
   "weapon_number": 31,
   "type": 0,
   "ammo": null,
@@ -2045,6 +2079,7 @@
  {
   "item": "0x0a",
   "name": "Gold Chicken Egg",
+  "description": "Completely restores health.",
   "weapon_number": 32,
   "type": 0,
   "ammo": null,
@@ -2091,6 +2126,7 @@
  {
   "item": "0x94",
   "name": "Riot Gun",
+  "description": "A light-weight pump-action shotgun.\nIts superior handling enables quicker aiming.",
   "weapon_number": 33,
   "type": 0,
   "ammo": {
@@ -2166,6 +2202,7 @@
  {
   "item": "0x52",
   "name": "Krauser's Bow",
+  "description": "A bow that Krauser enjoys using in combat.",
   "weapon_number": 28,
   "type": 0,
   "ammo": {
@@ -2211,6 +2248,7 @@
  {
   "item": "0x3e",
   "name": "Custom TMP",
+  "description": "A compact tactical machine pistol that fires\n9mm rounds.",
   "weapon_number": 11,
   "type": 0,
   "ammo": {
@@ -2277,6 +2315,7 @@
  {
   "item": "0x41",
   "name": "P.R.L. 412",
+  "description": "This custom light-based weapon is tuned to harm only\nthe Plaga, leaving the human host undamaged.\nCharged shots have a narrow range but are powerful.",
   "weapon_number": 46,
   "type": 0,
   "ammo": {
@@ -2322,6 +2361,7 @@
  {
   "item": "0x28",
   "name": "Blacktail w/ Silencer",
+  "description": "A silenced version of the 9mm handgun with\nsuperior handling.",
   "weapon_number": 46,
   "type": 1,
   "ammo": {
@@ -2367,6 +2407,7 @@
  {
   "item": "0x10",
   "name": "Bowgun",
+  "description": "A standard issue pistol-style crossbow.",
   "weapon_number": 48,
   "type": 0,
   "ammo": {
@@ -2412,6 +2453,7 @@
  {
   "item": "0x47",
   "name": "Shotgun",
+  "description": "A standard pump action shotgun.",
   "weapon_number": 7,
   "type": 0,
   "ammo": {
@@ -2485,6 +2527,7 @@
  {
   "item": "0x53",
   "name": "Chicago Typewriter",
+  "description": "This machinegun is outfitted with a\npowerful .45 caliber magazine.",
   "weapon_number": 12,
   "type": 0,
   "ammo": {

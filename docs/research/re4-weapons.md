@@ -35,7 +35,7 @@ level to 7, as the decomp's does. The PS2 values are not the GameCube's: the Red
 
 - Names: Core.dat's entry 17 (an MDT of six languages, the second English) has the item names by item number. The font's
   codes were read off the item descriptions in ss_item.dat: 0x80 space, 0x83-0x8C digits, 0xA7-0xC0 A-Z, 0xC1-0xDA a-z,
-  0x90 &, 0x91 -, 0x92 /, 0x94 comma, 0x95 full stop, 0x98/0x99 brackets.
+  0x90 + (the mixed herbs: "Mixed Herbs (G+R)"), 0x91 -, 0x92 /, 0x94 comma, 0x95 full stop, 0x98/0x99 brackets.
 - The weapon number picks the pack: ReadWepData (decomp read.cpp:819-858) sends the grenades and eggs to one module
   (0x13) and the stock, scope and special variants to their own (Red9 with stock 0x12, TMP with stock 0x14, the rifles'
   scopes 0x15/0x18 and 0x1F/0x20, the mine thrower's scope 0x19, the infinite launcher 0x1E). The PS2 file table has
@@ -171,7 +171,18 @@ dumps, a PS2_TRACE_ENTER build's $PS2_TRACE_ARGS and live watches, and `--log io
 - weapon 8 in GAME.BIN: the HANDGUN's record, parameters and percentages, base damage 240 (RE4: 150 x the Red9's level 1
   firepower 1.6 against a Ganado), every enemy kind's nearest-distance percentage at every distance (RE4's handguns don't
   lose damage with distance; Outbreak's HANDGUN loses 20% beyond 200 and 40% beyond 600);
-- every placed HANDGUN loaded with 8 (its quantity in each variant's table that makes it the HANDGUN).
+- every placed HANDGUN loaded with 8 (its quantity in each variant's table that makes it the HANDGUN);
+- its name and description, RE4's ("Red9", "A powerful 9mm handgun.", read from ss_item.dat's descriptions by item
+  number), in romdata.afs's itmsg.dat records 8 and 0x88 (the HANDGUN's: the status screen showed their English patch text
+  for the bar's HANDGUN), the file given whole with the English patch's text in it (compose lays a later patch's bytes only
+  where an earlier one left the disc's);
+- in every scenario with the HANDGUN (class 0x24 of kind 0: scenarios 1, 2, 28 and 41; 35 has none), since the messages
+  are all scenarios'.
+
+The name and description were seen in the status screen ("Red9", "Ammo 8", "A powerful 9mm handgun."). Decisions,
+Decisions (scenario 41) started and played with the patch: its class 0x24 read magazine 8 and weapon 8 in the game's
+table, its eight HANDGUNs loaded with 8 (the model there not looked at). The icon is still the HANDGUN's: itemicon.img
+(romdata.afs, 271,616 bytes, no header; a 256 colour palette at its end) isn't read yet.
 
 Seen in the game (headless, J's Bar, Kevin, the "Enemies can't touch you" cheat on so the zombies don't grab him; no
 other change):
@@ -206,9 +217,9 @@ Not done:
   but the part isn't passed on to the damage; which part is a head is next to find;
 - penetration (1 for the Red9, as Outbreak's HANDGUN seems to hit one enemy: not checked), aim sway (Outbreak's aim locks
   on), RE4's reload can be cancelled (Left Shift) after its magazine is in, where RE4's can't;
-- the name, icon and description still say Handgun; the sound is weapon08.snd (Outbreak's, not RE4's: RE4's banks aren't
+- the icon is still the HANDGUN's; the sound is weapon08.snd (Outbreak's, not RE4's: RE4's banks aren't
   decoded); the upgrade levels (the merchant's) have no Outbreak counterpart;
-- only scenario 1 (the Outbreak scenario's OBJS01 and item001.dat), only File 1; the launcher doesn't build the patch yet.
+- only File 1; the launcher doesn't build the patch yet.
 
 ### Decisions (the owner's, 2026-10-27)
 
