@@ -148,6 +148,28 @@ def bank(data):
     return out
 
 
+def rebuilt(data, replace):
+    """The bank `data` with motions replaced: `replace` maps a motion's offset in the bank to its new Motion (every table
+    entry naming that offset gets it). The motions are laid out again where they were (one after another, as on the discs)
+    in their old order, the tables' offsets made to follow; everything else in the bank stays where it is (pl00_pc_000.bin
+    has 20 KB after its motions, unk what). A ValueError when the new motions don't fit the old ones' room"""
+    offsets = sorted({o for at, count in tables(data) for o in struct.unpack_from(f"<{count}i", data, at) if o != -1})
+    start, end = offsets[0], offsets[-1] + Motion(data, offsets[-1]).size
+    body, moved = bytearray(), {}
+    for o in offsets:
+        moved[o] = start + len(body)
+        body += (replace.get(o) or Motion(data, o)).encode()
+    if len(body) > end - start:
+        raise ValueError(f"the motions need {len(body)} bytes, they had {end - start}")
+    out = bytearray(data[:start]) + body + bytes(end - start - len(body)) + data[end:]
+    for at, count in tables(data):
+        for i in range(count):
+            o = struct.unpack_from("<i", out, at + 4 * i)[0]
+            if o != -1:
+                struct.pack_into("<i", out, at + 4 * i, moved[o])
+    return bytes(out)
+
+
 def main(argv):
     if len(argv) != 3:
         print(__doc__)

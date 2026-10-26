@@ -366,6 +366,18 @@ class Motions(unittest.TestCase):
         self.assertEqual((len(lower.tracks), len(upper.tracks)), (10, 12))
         self.assertAlmostEqual(lower.pose(0)[2]["place"][1], 1729 / 16)     # the root at his hips' height
 
+    def test_a_bank_rebuilt_unchanged_is_its_own_bytes_and_a_replaced_motion_lands(self):
+        import bh_motion
+        data = next(n for name, n in archive.Archive("file1").open("/NETBIO00.DAT/romdata.afs").members()
+                    if name == "pl00_pc_000.bin").read()           # 20 KB after its motions, kept where it is
+        self.assertEqual(bh_motion.rebuilt(data, {}), data)
+        first = min(m.at for _, _, m in bh_motion.bank(data))
+        still = bh_motion.Motion.made([[bh_motion.Channel.made(8, [(0.5, 0, 0, 0), (0.5, 10, 0, 0)])]])
+        out = bh_motion.rebuilt(data, {first: still})
+        self.assertEqual(len(out), len(data))
+        moved = [m for _, _, m in bh_motion.bank(out) if len(m.tracks) == 1 and m.tracks[0][0].keys[0][0] == 0.5]
+        self.assertTrue(moved)
+
     def test_motions_encode_back_to_their_own_bytes(self):
         import bh_motion
         data = next(n for name, n in archive.Archive("file1").open("/NETBIO00.DAT/romdata.afs").members()
