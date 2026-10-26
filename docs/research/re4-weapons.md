@@ -136,7 +136,10 @@ dumps, a PS2_TRACE_ENTER build's $PS2_TRACE_ARGS and live watches, and `--log io
     in it [number][distance], 4 bytes each, the distance under 200, under 600 or beyond: File 1's zombies, kind 1: the
     HANDGUN 100, 80, 60, Kevin's .45 100, 90, 80); Mark (character type 1) x1.5 for numbers 0x22, 0x23, 0x26, 0x27, 0x29,
     0x2A, 0x35-0x37; then x the attacker's +0xBC4 (1.0; the damage cheat's multiplier) x the hit's own multiplier (one
-    Red9 hit did 480, twice 240: Outbreak's critical, not yet traced); clamped to a s16. Numbers 200 and up are fixed (the
+    Red9 hit did 480, twice 240: Outbreak's critical); clamped to a s16. The multiplier is 0x636990's (the attacker, the
+  attack): a critical, 2.0, with the weapon parameters' +0xC as a percent chance (the HANDGUN 3, Kevin's .45 2, Mark's partner
+  gun 5) plus the attacker's +0xBB0, or always with its +0xBA4 bit 0x800; 1.0 otherwise. It doesn't depend on where the hit
+  lands. Numbers 200 and up are fixed (the
     record's +2), 128-199 none. 0x60F0C0 takes it off the enemy's hit points (+0x544 -= +0x138).
 - **The model** of a weapon is the object of the scenario's OBJSnn.NBD (r001.afs's OBJS01.NBD: 58 objects, each a root
   bone with its mesh in the same order) whose root bone's id (+68 of its record) is the item kind: the same object lies on
@@ -146,7 +149,12 @@ dumps, a PS2_TRACE_ENTER build's $PS2_TRACE_ARGS and live watches, and `--log io
 - **Firing** is semi-automatic: the attack held fires once. Tapped every 2 frames, the HANDGUN's motion fires every 15.9
   frames on average (24 shots; the frame counter at 0x23BA98, +62 in 2.07 s), so 15 or 16 frames.
 - **Reloading** loose rounds (Handgun Rounds, kind 0xFA) loads one round each 10 frames while R (L1) is held: 6, 7 at
-  frame 12, 8 at frame 22, the motion (+0x54F 0x1C) over at frame 52; R tapped loads one.
+  frame 12, 8 at frame 22, the motion (+0x54F 0x1C) over at frame 52; R tapped loads one. Each round goes through 0x583450
+  (the weapon item, the ammunition item, at most how many: it takes the least of that, the room under the class's magazine
+  and the ammunition, and drops an emptied ammunition item), called by 0x583140 from the reload step 0x5C4270 (found by the
+  function entry counts of a reload against those of standing still).
+- **The aim step** 0x555210 (a character, once a frame while aimed) starts an attack (0x5562F0) on the pad's new press 0x20
+  (+0xF78; +0xF80 holds what's held). The game's frame counter is 0x23BA98.
 - Enemies in the bar are records 45 on of 0x3FFCA0 (0xD90 bytes; 0x425EF0 on): hit points +0x544, kind +3.
 
 ## RE4's weapons in Outbreak: the Red9 (File 1)
@@ -174,10 +182,30 @@ other change):
 - fired as fast as tapping allows: 15.9 frames a shot (RE4's Red9 at level 1: 16);
 - reloaded from Handgun Rounds: Outbreak's way, a round each 10 frames while held (RE4's: the magazine in 71 frames).
 
-Not done (each needs native code, src/guest_weapons.*, for a rule Outbreak's data can't express, or more finding):
-- RE4's reload (the magazine at once, 71 frames at level 1) and an exact 16-frame fire interval;
-- RE4's head rules (x1.2, a 1 in 12 critical x10) in place of Outbreak's critical (x2 seen), penetration (1 for the Red9,
-  as Outbreak's HANDGUN seems to hit one enemy: not checked), aim sway (Outbreak's aim locks on);
+The patch also gives the RE4 weapon no Outbreak critical (its parameters' +0xC 0): RE4 has no chance of a critical on
+any hit, only on head hits.
+
+### RE4's rules the data can't hold (src/guest_weapons.cpp)
+
+Native overrides (config/file1.toml, src/file1.cpp) of the characters' update (0x6383E0), the aim step (0x555210) and the
+rounds loaded (0x583450), acting only for a weapon number of the table there (8, the Red9: shot frames 16 and reload 71,
+the PS2's PlShotFrameTbl and PlReloadSpeedTbl at level 1) and only in single play; every other weapon runs the game's own.
+`BH_WEAPONS_LOG=1` logs each attack let through or held back and each reload.
+
+- **The fire gate**: an attack press reaches the aim step only 16 frames after the last one let through. Seen (taps every
+  1.5 frames): every press at +15, where Outbreak's own motion would fire again, held back; attacks let through 18 frames
+  apart (the taps reach the game every 3 frames at best).
+- **The reload**: a reload's first round loads the whole magazine (R tapped once: 3 to 8 at frame 12, 5 rounds out of the
+  Handgun Rounds, 12 to 7), and no attack is let through until 71 frames after the reload began (the motion seen at frame
+  5582: presses held back to 5651, the first let through at 5654).
+- Kevin's own .45 with the same build and no RE4 patch: fires as before, nothing logged.
+
+Not done:
+- RE4's head rules (x1.2, a 1 in 12 critical x10, the rifles x5): Outbreak's damage isn't told where a hit landed. Its hit
+  routines (0x54A040 and five copies) test the target's part spheres (a count at the enemy's +0x1E0) and keep the nearest,
+  but the part isn't passed on to the damage; which part is a head is next to find;
+- penetration (1 for the Red9, as Outbreak's HANDGUN seems to hit one enemy: not checked), aim sway (Outbreak's aim locks
+  on), RE4's reload can be cancelled (Left Shift) after its magazine is in, where RE4's can't;
 - the name, icon and description still say Handgun; the sound is weapon08.snd (Outbreak's, not RE4's: RE4's banks aren't
   decoded); the upgrade levels (the merchant's) have no Outbreak counterpart;
 - only scenario 1 (the Outbreak scenario's OBJS01 and item001.dat), only File 1; the launcher doesn't build the patch yet.

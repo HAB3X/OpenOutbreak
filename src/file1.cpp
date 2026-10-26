@@ -1,6 +1,7 @@
 // Biohazard Outbreak for Mac: the recompiled executable and its overlays on the PS2 runtime
 #include "cheats.h"
 #include "controls.h"
+#include "guest_weapons.h"
 #include "intro.h"
 #include "menus.h"
 #include "modern_camera.h"
@@ -99,6 +100,10 @@ MOD_OVERRIDE(cheat_death_check, Cheats::DeathCheck, game_0062ee10)
 MOD_OVERRIDE(cheat_movement, Cheats::Movement, game_0062ca30)
 MOD_OVERRIDE(cheat_timers, Cheats::Timers, game_0065a8c0)
 MOD_OVERRIDE(cheat_collision, Cheats::Collision, game_00631ca0)
+// Resident Evil 4's weapons' own rules (src/guest_weapons.cpp): the characters' update, the aim step, the rounds loaded
+MOD_OVERRIDE(guest_characters_update, GuestWeapons::CharactersUpdate, game_006383e0)
+MOD_OVERRIDE(guest_aim_step, GuestWeapons::AimStep, game_00555210)
+MOD_OVERRIDE(guest_load_rounds, GuestWeapons::LoadRounds, game_00583450)
 // File 2's enemies (src/transplant.cpp): the enemies' stand-in routine, as recompiled
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)
 MOD_OVERRIDE(cheat_available, Cheats::Available, demo_00554ec0)
@@ -150,6 +155,7 @@ int main(int argc, char** argv)
     game.typing = Typing::Typing;
     Intro::AddSettings();
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);
+    GuestWeapons::Use(GuestWeapons::File1);
     Tsnd::Register();
     Network::RegisterLoadHigh();
     Network::RegisterUsbSearcher();

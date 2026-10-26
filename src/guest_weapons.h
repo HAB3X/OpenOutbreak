@@ -1,0 +1,49 @@
+// Resident Evil 4's weapons in Outbreak: the rules of RE4's that Outbreak's weapon data can't hold (the data itself, the
+// model, magazine and damage, is tools/guest/re4_weapons_outbreak.py's patch; docs/research/re4-weapons.md has both).
+//
+// An RE4 weapon is known by the Outbreak weapon number the patch gives it (the in-hand weapon number, +0xCA8, and its
+// class's +0xE). For those only:
+// - the fire gate: an attack press is let through to the aim step only RE4's shot frames after the last one let through
+//   (Outbreak's own cycle is shorter: the HANDGUN's motion fires every 15-16 frames);
+// - the reload: the first round loaded loads the whole magazine (RE4 loads a magazine; Outbreak a round each 10 frames
+//   while the reload is held), and no shot is let through until RE4's reload frames after the reload began.
+// Single play only: in network play the game's own functions run unchanged.
+#pragma once
+
+#include "ps2/recomp.h"
+
+#include <cstdint>
+
+namespace GuestWeapons
+{
+struct Layout
+{
+    uint32_t playMode;       // u8: 0 single play
+    uint32_t frame;          // u32: the game's frame counter
+    uint32_t characters;     // the characters' records
+    uint32_t characterSize;
+    uint32_t characterCount;
+    uint32_t items;          // the item records, 0x3C bytes (+0x24 the rounds, +0x2B the class)
+    uint32_t classes;        // the item classes, 0x18 bytes (+8 the magazine, +0xE the weapon number)
+    struct
+    {
+        uint32_t inHand;     // u8: the item in hand (0 none)
+        uint32_t number;     // u16: the weapon number in hand
+        uint32_t motion;     // u8: what the character is doing
+        uint32_t pressed;    // u32: this frame's newly pressed buttons
+    } field;
+    uint32_t attackButton;   // the attack's bit in `pressed`
+    uint8_t reloadMotion;    // the motion byte while reloading
+};
+
+extern const Layout File1;
+
+void Use(const Layout& layout);
+
+// The characters' update (once a frame): each character's reload start is noted
+void CharactersUpdate(Ps2Cpu* c, Ps2Function original);
+// The aim step of a character (a0): the attack held back while an RE4 weapon's gate is shut
+void AimStep(Ps2Cpu* c, Ps2Function original);
+// Rounds loaded from an ammunition item (a1) into a weapon (a0), a2 at most: an RE4 weapon takes as many as it has room for
+void LoadRounds(Ps2Cpu* c, Ps2Function original);
+}

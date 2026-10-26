@@ -93,6 +93,10 @@ def game_bin_ranges(arc, number, like, damage, falloff):
     if params[6] != like:
         raise ValueError(f"weapon {like}'s parameters say {params[6]}")
     params[6] = number
+    # +0xC is Outbreak's critical: its percent chance of a hit doing twice the damage (0x636990, called by the hit routines
+    # for the damage's multiplier: the HANDGUN 3, Kevin's .45 2; the character's +0xBB0 added). RE4 has no such chance on any
+    # hit: its criticals are head hits' (em10SetDmVal), so the RE4 weapon has none of Outbreak's
+    struct.pack_into("<f", params, 0xC, 0.0)
     out.append((node.offset + at(PARAMETERS + PARAMETER_SIZE * number), bytes(params), 0))
     return out
 
