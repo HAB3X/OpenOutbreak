@@ -46,25 +46,33 @@ PERCENT_TABLES, ENEMY_KINDS = 0x707390, 70    # a pointer per enemy kind (0 none
                                               # enemy kinds (docs/research/other-games.md)
 PARAMETERS, PARAMETER_SIZE, PARAMETER_COUNT = 0x6E5940, 0x44, 0x40   # +6 the weapon's own number
 CLASSES_AT, CLASS_SIZE = 0x38, 0x18           # item0NN.dat: the class rows (File 1's bar: the game's 0x716980 from here)
+CLASS_COUNT = 0x1C                            # item0NN.dat: the class rows' count (the bar 0x49, Below Freezing Point 0x3E)
 KEVINS_CLASS, KEVINS_KIND = 0x12, 0x190       # the row checked to be Kevin's own handgun before anything is written
 
 SCALE = 0.1                                   # RE4 millimetres to Outbreak centimetres (Leon ~1800 units tall, Kevin ~173)
 SCENARIOS = (1, 2, 28, 35, 41)                # File 1's scenarios (NETBIO00.DAT's r0NN.afs)
 
 # The RE4 weapons and the Outbreak weapon each replaces: its item class and kind (the class's +0x12, its model's object id),
-# the weapon number it had (its record, parameters and percentages are copied from it) and its item messages' record. Each
-# takes a weapon `number` no item class of File 1's five scenarios names (+0xE or +0xF), whose record is a gun's (type 3) and
-# whose wpNN.wmd and weaponNN.snd are on the disc; src/guest_weapons.cpp's table has the same numbers. It is made in every
-# scenario whose classes have its class (the HANDGUN: 1, 2, 28 and 41; 35 has none)
+# the weapon number it had (its record, parameters, percentages and sounds are copied from it) and its item messages' record.
+# Each takes a weapon `number` no item class of File 1's five scenarios names (+0xE or +0xF; free: 0, 3, 6, 0xA, 0xD, 0x10,
+# 0x12, 0x17, 0x19, 0x26, 0x28, 0x2D and on 0x2F, 0x30, 0x31, 0x39-0x3B, those up to 0x2E with a weaponNN.snd to copy over);
+# src/guest_weapons.cpp's table has the same numbers. It is made in every scenario whose classes have its kind (the
+# HANDGUN: 1, 2, 28 and 41)
 WEAPONS = [
-    # the Red9 (RE4 item 0x25) in place of the HANDGUN: class 0x24, kind 0, weapon 1, messages 8 and 0x88
-    {"re4_item": "0x25", "class": 0x24, "kind": 0, "like_number": 1, "message": 8, "number": 8},
-    # the Shotgun (0x2C) in place of the Shotgun (class 0x26, kind 11: OBJS01's object 11 is a pump shotgun; weapon 0xC,
+    # the Red9 (RE4 item 0x25) in place of the HANDGUN: kind 0 (class 0x24), weapon 1, messages 8 and 0x88
+    {"re4_item": "0x25", "kind": 0, "like_number": 1, "message": 8, "number": 8},
+    # the Shotgun (0x2C) in place of the Shotgun (kind 11, class 0x26: OBJS01's object 11 is a pump shotgun; weapon 0xC,
     # messages 0x12 and 0x92, "Shotgun")
-    {"re4_item": "0x2c", "class": 0x26, "kind": 11, "like_number": 0xC, "message": 0x12, "number": 0x13},
-    # the Broken Butterfly (0x29) in place of the Magnum Revolver (class 0x25, kind 4: object 4 is a revolver; weapon 5,
+    {"re4_item": "0x2c", "kind": 11, "like_number": 0xC, "message": 0x12, "number": 0x13},
+    # the Broken Butterfly (0x29) in place of the Magnum Revolver (kind 4, class 0x25: object 4 is a revolver; weapon 5,
     # messages 0xC and 0x8C, "Magnum Revolver")
-    {"re4_item": "0x29", "class": 0x25, "kind": 4, "like_number": 5, "message": 0xC, "number": 0xE},
+    {"re4_item": "0x29", "kind": 4, "like_number": 5, "message": 0xC, "number": 0xE},
+    # the Matilda (0x03) in place of the Burst Handgun (kind 8, class 0x25 of The Hive, r028: OBJS28's object 8; weapon 9,
+    # messages 0x10 and 0x90, "Burst Handgun", "Fires bursts of up to 3 rounds")
+    {"re4_item": "0x03", "kind": 8, "like_number": 9, "message": 0x10, "number": 0x11},
+    # the TMP (0x30) in place of the submachine gun (kind 10, class 0x26 of The Hive: OBJS28's object 10; weapon 0xB,
+    # messages 0x11 and 0x91, "A special forces' auto rifle / Uses 9mm Parabellum rounds")
+    {"re4_item": "0x30", "kind": 10, "like_number": 0xB, "message": 0x11, "number": 0x15},
 ]
 
 
@@ -114,17 +122,23 @@ def game_bin_ranges(arc, number, like, damage, far):
     return out
 
 
-def class_row(item_dat, row, kind):
-    """the offset of class `row` in item0NN.dat, checked against what the game's own rows hold there"""
+def class_of(item_dat, kind, number):
+    """the offset in item0NN.dat of the weapon class of item kind `kind`, which has weapon number `number`; None when the
+    scenario has none. The class rows' section starts at 0x18 with [3, the row count, ...] and the rows 0x20 on (the bar's
+    file: 0x49 rows, the game's 0x716980 from 0x38 on)"""
     kevin = CLASSES_AT + CLASS_SIZE * KEVINS_CLASS
     if struct.unpack_from("<H", item_dat, kevin + 0x12)[0] != KEVINS_KIND:
         raise ValueError(f"item0NN.dat: class {KEVINS_CLASS:#x} isn't Kevin's handgun: the class rows aren't at {CLASSES_AT:#x}")
-    at = CLASSES_AT + CLASS_SIZE * row
-    flags, = struct.unpack_from("<I", item_dat, at)
-    if not flags & 1 or struct.unpack_from("<H", item_dat, at + 0x12)[0] != kind:
-        raise ValueError(f"class {row:#x} is flags {flags:#x}, kind {struct.unpack_from('<H', item_dat, at + 0x12)[0]:#x}: "
-                         f"not the weapon of kind {kind:#x}")
-    return at
+    found = None
+    for row in range(struct.unpack_from("<I", item_dat, CLASS_COUNT)[0]):
+        at = CLASSES_AT + CLASS_SIZE * row
+        if struct.unpack_from("<I", item_dat, at)[0] & 1 and struct.unpack_from("<H", item_dat, at + 0x12)[0] == kind:
+            if found is not None:
+                raise ValueError(f"two weapon classes of kind {kind:#x}")
+            found = at
+    if found is not None and item_dat[found + 0xE] != number:
+        raise ValueError(f"the weapon class of kind {kind:#x} has weapon number {item_dat[found + 0xE]:#x}, not {number:#x}")
+    return found
 
 
 def loaded_rounds(arc_game, scenario, kind, rounds):
@@ -282,9 +296,8 @@ def build(iso, out, bases, weapons=WEAPONS):
             pack = f"r{scenario:03d}.afs"
             members = dict(arc.open(f"/NETBIO00.DAT/{pack}").members())
             dat = members[f"item{scenario:03d}.dat"]
-            try:
-                at = class_row(dat.read(), spec["class"], spec["kind"])
-            except ValueError:
+            at = class_of(dat.read(), spec["kind"], spec["like_number"])
+            if at is None:
                 continue                     # the scenario has no such weapon
             objs_name = next(n for n in members if n.upper() == f"OBJS{scenario:02d}.NBD")
             objs = new_members.get((pack, objs_name)) or members[objs_name].read()
@@ -292,7 +305,7 @@ def build(iso, out, bases, weapons=WEAPONS):
             ranges += [(dat.offset + at + 8, struct.pack("<H", capacity), 0), (dat.offset + at + 0xE, bytes([spec["number"]] * 2), 0)]
             ranges += loaded_rounds(game, scenario, spec["kind"], capacity)
             made.append(scenario)
-        report.append(f"{weapon['name']}: class {spec['class']:#x} (kind {spec['kind']:#x}) is weapon {spec['number']} in "
+        report.append(f"{weapon['name']}: kind {spec['kind']:#x}'s class is weapon {spec['number']:#x} in "
                       f"scenarios {made}: magazine {capacity}, damage {damage}")
     new_members[("romdata.afs", "itmsg.dat")] = messages
     # the sound bank loaded with the weapon in hand is weaponNN.snd of its number (0x1D6EF0): each RE4 weapon's is made a copy

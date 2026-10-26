@@ -240,15 +240,25 @@ bar's items 3 and 2 given another kind in every variant's table):
 | Shotgun | Shotgun (0x26, 11, 0xC) | 0x13 | 1, 2, 35 | "Shotgun", Ammo 6, RE4's first description line (its second doesn't fit Outbreak's 60 bytes); RE4's pump shotgun in Kevin's hands; 900 a hit close up (600 x Outbreak's 150% for zombies under 6 m); shots let through 47-48 frames apart (the gate 46); Shotgun Rounds (kind 0xFE) load the magazine at once (2 to 6 at frame 12), nothing fired until 91 frames from the reload's start |
 | Broken Butterfly | Magnum Revolver (0x25, 4, 5) | 0xE | 1, 2 | "Broken Butterfly", Ammo 6, "A very powerful .45 magnum revolver."; the revolver in his hand; 1950 a hit; Magnum Revolver Rounds (0xFC) load 1 to 6 at frame 42, fire from 110 frames on; shots 23-26 frames apart: Outbreak's magnum motion is slower than RE4's 21 frames, which the gate can't shorten |
 
+| Matilda | Burst Handgun (The Hive's 0x25, 8, 9) | 0x11 | 28 | "Matilda", Ammo 15, "A 9mm handgun with Burst-Fire capability."; three rounds a press (15, 12, 9: Outbreak's burst handgun's motion, as RE4's Matilda fires); held, seen from the front |
+| TMP | submachine gun (The Hive's 0x26, 10, 0xB) | 0x15 | 28 | "TMP", Ammo 30, "A fully-automatic machine pistol. Fires custom 9mm's."; held fire 7 rounds in 46 frames (Outbreak's automatic motion; RE4's TMP 3 frames a shot); held, not clearly seen |
+
+The Hive was tested by its own items 1-3 put at Kevin's start (room 8) as the two weapons and Handgun Rounds; no enemy came
+in reach there, so the Matilda's and TMP's damage (225 and 84, set in GAME.BIN as above) wasn't seen in a hit. The class
+of a kind is found by the item file's class count now (+0x1C of item0NN.dat: the bar 0x49, Below Freezing Point 0x3E,
+The Hive and Hellfire 0x41, Decisions, Decisions 0x43): the classes differ by scenario (The Hive's 0x25 is the burst
+handgun, the bar's the magnum revolver).
+
 - The shotguns' distances: RE4's 6 m (GetWepDmVal) is Outbreak's third distance (beyond 600), so the RE4 shotgun keeps the
   near percentage to 6 m and beyond it the near one x RE4's far rate over its near rate (the Shotgun's 1.4 / 4.0: 52% for
   zombies, whose near one for Outbreak's shotgun is 150). Each distance's flag (the percentages' second halfword) is kept.
-- Weapon numbers 0x13 and 0xE have no wpNN.wmd (only 16 numbers have one); equipping them works, so the loader passes a
-  missing file. Free numbers in File 1 with a firearm's record, for more weapons: 0x11, 0x15 (and 0x17, an explosion's).
+- Weapon numbers 0x13, 0xE, 0x11 and 0x15 have no wpNN.wmd (only 16 numbers have one); equipping them works, so the loader
+  passes a missing file. Numbers no class uses (over each item file's real class count): 0, 3, 6, 0xA, 0xD, 0x10, 0x12, 0x17,
+  0x19, 0x26, 0x28, 0x2D, 0x2F-0x31, 0x39-0x3B; up to 0x2E (46) a weaponNN.snd exists to copy the sounds over.
 - An Outbreak weapon's messages are the item kind's: the HANDGUN's 8, the Shotgun's 0x12 (kind 11), the Magnum Revolver's
   0xC (kind 4), each seen in the status screen. Kinds and messages aren't the same numbers past the handguns (kind 10, the
-  submachine gun in OBJS28, is message 9's description; kind 20, the rocket launcher in OBJS41, message 0xE): the table
-  between them isn't found yet. Ammunition: kind 0xFA Handgun Rounds, 0xFC Magnum Revolver Rounds, 0xFE Shotgun Rounds.
+  submachine gun in OBJS28, is message 9: seen, the TMP's text in its records 0x11 and 0x91; kind 8, the burst handgun,
+  message 8: seen). The table between them isn't found yet; each weapon's is checked in the status screen. Ammunition: kind 0xFA Handgun Rounds, 0xFC Magnum Revolver Rounds, 0xFE Shotgun Rounds.
 - The other Outbreak firearms are in other scenarios' OBJS models only (scenario 28: the burst handgun, kind 8, and the
   submachine gun, 10; 41: the assault rifle, 14, the rocket launcher, 20, a large handgun, 32; 35: handguns of kinds 1 and
   3; the grenade launchers, 25, 27 and 23): the next RE4 weapons (TMP, rifle, rocket launcher, Matilda, Punisher, Blacktail,
