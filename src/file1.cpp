@@ -9,6 +9,7 @@
 #include "network.h"
 #include "partner_ai.h"
 #include "pointer.h"
+#include "re4_doors.h"
 #include "text_map.h"
 #include "transplant.h"
 #include "ps2/runtime.h"
@@ -71,12 +72,13 @@ extern "C" void f_001b5fb0(Ps2Cpu* c);
 extern "C" void text_draw(Ps2Cpu* c) { TextMap::Draw(c, f_001b43c0); }
 extern "C" void text_draw_net(Ps2Cpu* c) { TextMap::Draw(c, f_001b5fb0); }
 
-// The main loop's frame, then the menus' sounds the pointer owes them (src/pointer.h)
+// The main loop's frame, then the menus' sounds the pointer owes them (src/pointer.h) and Resident Evil 4's doors swung (src/re4_doors.h)
 extern "C" void f_001b9070(Ps2Cpu* c);
 extern "C" void game_frame(Ps2Cpu* c)
 {
     f_001b9070(c);
     Pointer::Frame(c);
+    Re4Doors::Frame();
 }
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
@@ -156,6 +158,7 @@ int main(int argc, char** argv)
     Intro::AddSettings();
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);
     GuestWeapons::Use(GuestWeapons::File1);
+    Re4Doors::Use(Re4Doors::File1);
     Tsnd::Register();
     Network::RegisterLoadHigh();
     Network::RegisterUsbSearcher();

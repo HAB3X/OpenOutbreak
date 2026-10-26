@@ -201,6 +201,7 @@ class Studio:
         base = [str(self.english_patch())] if english and self.english_patch() else []
         started = time.time()
         models, pictures = grown_models(self.game, self.scenario, edits)
+        edits = re4_door_areas(self.game, self.scenario, edits)
         report = studio_build.compose(self.game, scenery_as_models(self.game, self.scenario, edits), str(out), base,
                                       members={**models, **repainted(self.game, self.scenario, edits), **moved_start(self.game, self.scenario, edits)},
                                       pictures={f"r{self.scenario:03d}.afs": pictures} if pictures else None)
@@ -383,6 +384,81 @@ def grown_models(game, scenario, edits):
 
 
 _re4 = {}
+
+# A Resident Evil 4 door put in a room gets a trigger area the runtime's src/re4_doors.cpp looks for: a script zone (tag 12, which
+# the game itself only switches on for the script ops 0x157 and 0x167, and only with field 12 at 0 or 1: rdt-format.md) with
+# field 12 this mark, 13 the door's object number, 14 its motion's last frame, 15 the frames between samples, 16 their count,
+# and from 17 the samples of its turn (1/65536ths of a turn, two to a field, the low half first): RE4's hand-opened door
+DOOR_MARK = 0x52453444          # "RE4D"
+DOOR_REACH = 100                # how far in front of and behind the door the action key opens it (room units, centimetres)
+DOOR_SAMPLE_STEP = 2
+
+
+def re4_door_areas(game, scenario, edits):
+    """The edits with a trigger area added for every Resident Evil 4 door among the rooms' new objects, where its object stands (the
+    scenery change of its number: the room model's own objects first, then the copies in order, as grown_models adds them)"""
+    import math
+
+    import bh_model
+
+    rooms = {}
+    for file, spec in edits.get("rooms", {}).items():
+        doors = [(k, made) for k, made in enumerate(spec.get("new_objects", [])) if made.get("re4") and _re4_item(made["re4"]["object"]).get("behaviour", {}).get("kind") == "door"]
+        if not doors:
+            continue
+        base = len(bh_model.Model(_room_model(archive.Archive(game), scenario, file.replace(".rdt", ".nbd"))).meshes())
+        template = _area_template(game, scenario, 12)
+        last, swing = _re4_door_swing()
+        turns = [round(a / (2 * math.pi) * 65536) for a in swing]
+        packed = [(turns[i] & 0xFFFF) | ((turns[i + 1] & 0xFFFF) << 16 if i + 1 < len(turns) else 0) for i in range(0, len(turns), 2)]
+        if 17 + len(packed) > 42:
+            raise ValueError(f"the door's motion takes {len(packed)} fields, more than an area holds")
+        new_areas = list(spec.get("new_areas", []))
+        for k, made in doors:
+            number = base + k
+            change = spec.get("scenery", {}).get(str(number))
+            if change is None:
+                raise ValueError(f"{file}: the RE4 door (object {number}) has no place")
+            g = re4_geometry(made["re4"]["object"])
+            width = -min(p[0] for p in g["positions"])
+            turn = change.get("rotation", [0, 0, 0])[1]
+            ox, oy, oz = change["offset"]
+            # the area round the door's leaf (from its hinge, x 0, to -width) and DOOR_REACH either side, turned as bh_nbd turns a bone (y: x cos + z sin, -x sin + z cos)
+            corners = [(-width, -DOOR_REACH), (-width, DOOR_REACH), (0, DOOR_REACH), (0, -DOOR_REACH)]
+            quad = [[round(ox + x * math.cos(turn) + z * math.sin(turn)), round(oz - x * math.sin(turn) + z * math.cos(turn))] for x, z in corners]
+            fields = {"12": DOOR_MARK, "13": number, "14": last, "15": DOOR_SAMPLE_STEP, "16": len(turns)}
+            fields.update({str(17 + i): v - (1 << 32) if v >= 1 << 31 else v for i, v in enumerate(packed)})
+            fields.update({str(17 + len(packed) + i): 0 for i in range(42 - 17 - len(packed))})
+            new_areas.append({"like": template, "quad": quad, "height": [round(oy), round(oy) + 220], "fields": fields})
+        rooms[file] = {**spec, "new_areas": new_areas}
+    return {**edits, "rooms": {**edits.get("rooms", {}), **rooms}}
+
+
+def _area_template(game, scenario, tag):
+    """{"room", "i"} of an area of `tag` to copy: the scenario's own first, else any room's of the game"""
+    found = None
+    for pack, member, node in rdt.rooms(game):
+        for i, a in enumerate(rdt.Room(node.read()).areas):
+            if a.tag == tag:
+                if int(pack[1:4]) == scenario:
+                    return {"room": member, "i": i}
+                found = found or {"room": member, "i": i}
+    if found is None:
+        raise ValueError(f"{game} has no area of tag {tag} to copy")
+    return found
+
+
+def _re4_item(name):
+    re4_geometry(name)
+    return _re4["catalog"][name]
+
+
+def _re4_door_swing():
+    if "swing" not in _re4:
+        import re4_enemies
+        import re4_objects
+        _re4["swing"] = re4_objects.door_swing(re4_enemies.Packs(re4_disc()), DOOR_SAMPLE_STEP)
+    return _re4["swing"]
 
 
 def re4_disc():
