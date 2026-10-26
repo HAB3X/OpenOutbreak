@@ -9,7 +9,8 @@ fall onto the back, arms raised to grab; nothing from the games' code yet):
 - the bank: u32 0, u32 n, u32 unk_0x08, u32 where a list of n motions is, then seven tables, each a u32 count and where
   its count u32 offsets of motions are (-1 none). Every enemy bank on File 1 reads so (e01: 2 at 0x48, tables of 120,
   20, 100, 120 and 40 from 0x50).
-- a motion: 20 bytes [0x80000002 or 0x80000001 (unk: what the 1 and 2 mean), track count, size, unk_0x0C, unk_0x10], then a track per skeleton node in order. A
+- a motion: 20 bytes [0x80000001 (its keys floats) or 0x80000002 (whole numbers), track count, size, unk_0x0C,
+  unk_0x10] (both discs: 1823 motions of float keys, all 1; 90949 of whole-number keys, all 2; none mixed), then a track per skeleton node in order. A
   motion moves either the lower body (10 tracks: nodes 0-9, the root and the legs) or the upper (12 or 13 tracks: nodes
   10-21 or 10-22); the tables hold them in pairs, lower then upper.
 - a track: a node [flags (0x80000000 and its channels' bits), count, size] (12 bytes) of `count` channels; the bits: 1, 2, 4 scale x y z,
@@ -66,6 +67,13 @@ class Channel:
         c.last = c.keys[-1][1]
         return c
 
+    @classmethod
+    def made21(cls, bit, keys):
+        """a channel of float keys [(value, frame)] joined by straight lines (layout 0x21)"""
+        c = cls.made(bit, [(v, f, 0.0, 0.0) for v, f in keys])
+        c.layout, c.keys = 0x21, [(float(v), float(f), None, None) for v, f in keys]
+        return c
+
     def at(self, frame):
         k = self.keys
         if frame <= k[0][1]:
@@ -114,10 +122,13 @@ class Motion:
         return struct.pack("<5I", 0x80000000 | self.kind, len(self.tracks), 20 + len(tracks), *self.unk) + tracks
 
     @classmethod
-    def made(cls, tracks, kind=2):
+    def made(cls, tracks):
         """a motion of `tracks` (one a node, in order: [Channel]), the head's unknown words 0 as in every bank"""
+        floats = {c.layout >> 4 == 2 for t in tracks for c in t}
+        if len(floats) > 1:
+            raise ValueError("a motion's keys are all floats or all whole numbers (the head says which)")
         m = cls.__new__(cls)
-        m.kind, m.unk, m.tracks = kind, (0, 0), tracks
+        m.kind, m.unk, m.tracks = 1 if floats == {True} else 2, (0, 0), tracks
         m.size = len(m.encode())
         m.last = max((c.last for t in tracks for c in t), default=0)
         return m
@@ -150,15 +161,21 @@ def bank(data):
 
 def rebuilt(data, replace):
     """The bank `data` with motions replaced: `replace` maps a motion's offset in the bank to its new Motion (every table
-    entry naming that offset gets it). The motions are laid out again where they were (one after another, as on the discs)
+    entry naming that offset gets it; one Motion given for several offsets is laid out once). The motions are laid out again where they were (one after another, as on the discs)
     in their old order, the tables' offsets made to follow; everything else in the bank stays where it is (pl00_pc_000.bin
     has 20 KB after its motions, unk what). A ValueError when the new motions don't fit the old ones' room"""
     offsets = sorted({o for at, count in tables(data) for o in struct.unpack_from(f"<{count}i", data, at) if o != -1})
     start, end = offsets[0], offsets[-1] + Motion(data, offsets[-1]).size
-    body, moved = bytearray(), {}
+    body, moved, placed = bytearray(), {}, {}
     for o in offsets:
+        motion = replace.get(o)
+        if motion is not None and id(motion) in placed:     # one motion given for several: laid out once
+            moved[o] = placed[id(motion)]
+            continue
         moved[o] = start + len(body)
-        body += (replace.get(o) or Motion(data, o)).encode()
+        if motion is not None:
+            placed[id(motion)] = moved[o]
+        body += (motion or Motion(data, o)).encode()
     if len(body) > end - start:
         raise ValueError(f"the motions need {len(body)} bytes, they had {end - start}")
     out = bytearray(data[:start]) + body + bytes(end - start - len(body)) + data[end:]

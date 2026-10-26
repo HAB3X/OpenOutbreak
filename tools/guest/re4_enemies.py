@@ -86,20 +86,21 @@ def held(packs, module, model, texture, body, bone, offset, ang):
              uvs, strips, image, grip) for positions, normals, uvs, strips, image in parts]
 
 
-def by_texture(packs, module, models):
+def by_texture(packs, module, models, with_weights=False):
     """[(positions, normals, uvs, strips, texture image)]: the models' parts gathered a texture each (positions in RE4's
-    millimetres, y up, the face towards +z)"""
+    millimetres, y up, the face towards +z); with_weights adds each vertex's RE4 [(bone, weight)] as a sixth"""
     groups = {}
     for key, image, p in _parts(packs, module, models):
         if image is None:
             raise ValueError(f"{module}: a part names texture {key[1]} of TPL entry {key[0]}, which has fewer")
-        positions, normals, uvs, strips, _ = groups.setdefault(key, ([], [], [], [], image))
+        positions, normals, uvs, strips, _, weights = groups.setdefault(key, ([], [], [], [], image, []))
         base = len(positions)
         positions += [v[0] for v in p["verts"]]
         normals += [v[1] for v in p["verts"]]
         uvs += [(v[2][0] / 256, v[2][1] / 256) for v in p["verts"]]
         strips += [[base + i for i in s] for s in p["strips"]]
-    return list(groups.values())
+        weights += p["weights"]
+    return [g if with_weights else g[:5] for g in groups.values()]
 
 
 def main(argv):

@@ -206,17 +206,20 @@ def _pages(images, width, height):
     return places, sheets
 
 
-def build(template, parts, skip_bones=()):
+def build(template, parts, skip_bones=(), skeleton=None, pictures=None):
     """A character .nbd: the template costume's skeleton (AHI) and its material and texture formats, with `parts`
-    [(positions, normals, uvs, strips, PIL image, held at)] (positions in the template's space, centimetres, standing as it
-    does; texture coordinates within 0..1). A part held at a point (a weapon at its grip; None for none) hangs whole on the
-    bone nearest it, so it moves as one piece with the hand; the others' vertices each on the bones nearest them."""
+    [(positions, normals, uvs, strips, PIL image, held at[, weights])] (positions in the template's space, centimetres,
+    standing as it does; texture coordinates within 0..1). A part held at a point (a weapon at its grip; None for none)
+    hangs whole on the bone nearest it, so it moves as one piece with the hand; the others' vertices each on the bones
+    nearest them. With `skeleton` (an AHI chunk of the guest's own bones) the model has that skeleton instead and every
+    part brings its own weights: a vertex's [(bone, percent)]. `pictures` (a TIM2) is the format the textures are drawn in
+    when not the template's first picture's (an enemy's 128x128 pages are too small for RE4's 256x256 textures)."""
     chunks = {c[0]: c for c in bh_nbd.chunks(template)}
     _, tex_at, _, tex_count = chunks["TEX"]
     if tex_count < 1:
         raise ValueError("the template has no texture to take the format from")
     first = struct.unpack_from("<I", template, tex_at)[0]
-    tim2_template = bh_sld.unpack(template[tex_at + 4:tex_at + 4 + first])
+    tim2_template = pictures or bh_sld.unpack(template[tex_at + 4:tex_at + 4 + first])
     _, amo_at, amo_size, _ = chunks["AMO"]
     model = _nodes(template, amo_at, amo_at + amo_size)
     if len(model) != 1 or model[0][0] != 1:
@@ -231,7 +234,8 @@ def build(template, parts, skip_bones=()):
     extra_start, extra_end = by_kind[10][0]
     extra_entry = _nodes(template, extra_start + 12, extra_end)[0]
 
-    skeleton = Skeleton(template, skip=set(skip_bones))
+    skeleton_chunk, own_skeleton = skeleton, skeleton is not None
+    skeleton = None if own_skeleton else Skeleton(template, skip=set(skip_bones))
     # The guest is one mesh, the template's first, with a material per part (as Kevin's body carries his two), and the
     # template's other meshes are kept as placeholders that draw nothing. The game goes by the costume's meshes' places: Kevin's
     # body split into a mesh per material lost the half put second, and his legs, moved from the fourth mesh to the fifth,
@@ -243,24 +247,33 @@ def build(template, parts, skip_bones=()):
     places, sheets = _pages([part[4] for part in parts], picture.width, picture.height)
     vertices, number = [], {}
     strips = []
-    for (pos, nrm, uv, part_strips, image, held_at), (page, x, y) in zip(parts, places):
+    for part, (page, x, y) in zip(parts, places):
+        pos, nrm, uv, part_strips, image, held_at = part[:6]
+        given = part[6] if len(part) > 6 else None
+        if own_skeleton != (given is not None):
+            raise ValueError("with the guest's own skeleton every part brings its weights, and only then")
         w, h = image.size
         moved = [((x + u * w) / picture.width, (y + v * h) / picture.height) for u, v in uv]
         holder = None if held_at is None else skeleton.holder(held_at)
         own = []
-        for vertex in zip(pos, nrm, moved):
-            key = (*map(tuple, vertex), holder)
+        for k, vertex in enumerate(zip(pos, nrm, moved)):
+            bind = tuple(map(tuple, given[k])) if given is not None else holder
+            key = (*map(tuple, vertex), bind)
             if key not in number:
                 number[key] = len(vertices)
-                vertices.append((*vertex, holder))
+                vertices.append((*vertex, bind))
             own.append(number[key])
         strips += [(page, [own[v] for v in s]) for s in part_strips]
-    positions, normals, uvs, holders = (list(column) for column in zip(*vertices))
-    weights = [skeleton.weights(p) if bone is None else [(bone, 100.0)] for p, bone in zip(positions, holders)]
+    positions, normals, uvs, binds = (list(column) for column in zip(*vertices))
+    if own_skeleton:
+        weights = [list(b) for b in binds]
+    else:
+        weights = [skeleton.weights(p) if bone is None else [(bone, 100.0)] for p, bone in zip(positions, binds)]
     meshes = [_mesh(positions, normals, uvs, strips, weights)]
     template_meshes = struct.unpack_from("<I", template, by_kind[2][0][0] + 4)[0]
-    root = skeleton.segments[0][1]
-    meshes += [_mesh([root] * 3, [(0.0, 1.0, 0.0)] * 3, [(0.0, 0.0)] * 3, [(0, [0, 1, 2])], [skeleton.weights(root)] * 3)
+    root, root_weights = (positions[0], weights[0]) if own_skeleton else (skeleton.segments[0][1], None)
+    root_weights = root_weights or skeleton.weights(root)
+    meshes += [_mesh([root] * 3, [(0.0, 1.0, 0.0)] * 3, [(0.0, 0.0)] * 3, [(0, [0, 1, 2])], [root_weights] * 3)
                ] * (template_meshes - 1)
     mesh_node = _node(2, meshes)
     n = len(sheets)
@@ -279,7 +292,7 @@ def build(template, parts, skip_bones=()):
         stream = bh_sld.pack(tm2.restyle(tim2_template, image))
         tex += struct.pack("<I", len(stream)) + stream
     _, ahi_at, ahi_size, _ = chunks["AHI"]
-    ahi = template[ahi_at:ahi_at + ahi_size]
+    ahi = skeleton_chunk if own_skeleton else template[ahi_at:ahi_at + ahi_size]
 
     out = bytearray(0x80)
     table = []
