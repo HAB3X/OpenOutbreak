@@ -11,8 +11,12 @@ Verified so far (2026-10-27):
   set, normal + strip flag, texture coordinate). em10.dat entry 551 renders as a soldier's body with a gatling gun, in
   bind pose; a few strips still come out missing.
 
-- A part's header: flags, a byte, the count of its bone palette, the palette's bone numbers, padded to 16 bytes; the
-  DMA chain follows. 118 of em10.dat's 120 models now read (heads, faces, bodies, robes, hats, weapons).
+- A BIN's part records (16 bytes, the part's data offset in the last word) run from the bones' end to the first part's
+  data. A part's header (its meaning open; bone numbers among its bytes) runs to the DMA chain, whose first tag carries
+  the VIF words STCYCL 4/4 and an UNPACK.
+- The PS2 pack's entries are the GameCube debug build's (`include/arc/em10.h` of the decomp in ~/Downloads/re4-master,
+  read as reference) numbered 4 lower. The default village Ganado (the decomp's Em10Set type 0) is body 440, head 442,
+  443, hands 444-452, all textured by TPL 441: rendered complete and correctly textured.
 - `re4_tpl.py`: TPL texture sets: u32 0x1000, count, table; 0x30 bytes a texture with width, height, pixel and palette
   offsets and the GS TEX0 (its PSM: 0x14, 4 bit). The pixels are as uploaded as 32 bit pixels (half the width, a quarter
   of the height) and are read back through the GS's memory layout (`gs_memory.py`, from the runtime's gsmemory.cpp); a 16

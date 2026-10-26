@@ -10,21 +10,20 @@ def read(b):
     for i in range((njoint_end - 0x50) // 16):
         o = 0x50 + 16 * i
         bones.append((b[o], b[o + 1] if b[o + 1] != 255 else -1, struct.unpack_from('<3f', b, o + 4)))
-    offs = []
-    k = 0
-    while True:
-        o = njoint_end + 16 * k
-        off = struct.unpack_from('<I', b, o + 12)[0]
-        if not off or off >= len(b) or (offs and off <= offs[-1]):
-            break
-        offs.append(off); k += 1
+    # the part records (16 bytes, the part's data offset in the last word) run from the bones' end to the first part's data
+    first = struct.unpack_from('<I', b, njoint_end + 12)[0]
+    offs = [struct.unpack_from('<I', b, njoint_end + 16 * k + 12)[0] for k in range((first - njoint_end) // 16)]
     parts = []
     for i, start in enumerate(offs):
         end = offs[i + 1] if i + 1 < len(offs) else len(b)
         verts, tris, scale = [], [], 1.0
-        # the part's header: a flags byte, a byte, the count of its bone palette, the palette (bone numbers), to 16 bytes
-        palette = list(b[start + 3:start + 3 + b[start + 2]])
-        header = (3 + b[start + 2] + 15) & ~15
+        # the part's header (bytes whose meaning is open: bone numbers among them) runs to the DMA chain, found by its first
+        # tag: a count, then the VIF words STCYCL 4/4 and an UNPACK (every part of em10.dat's models starts so)
+        header = next((h for h in range(16, 128, 16) if start + h + 16 <= end and
+                       struct.unpack_from('<I', b, start + h + 8)[0] == 0x01000404 and b[start + h + 15] & 0x60 == 0x60), None)
+        if header is None:
+            raise ValueError(f'part at {start:#x}: no DMA chain found after its header')
+        palette = list(b[start:start + header])
         for tid, qwc, vw, ps, pe in dma_chain(b, start + header, end):
             for c in vif_codes(b, vw, pe):
                 if c[0] != 'UNPACK':
