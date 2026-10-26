@@ -22,7 +22,10 @@ def read(b):
     for i, start in enumerate(offs):
         end = offs[i + 1] if i + 1 < len(offs) else len(b)
         verts, tris, scale = [], [], 1.0
-        for tid, qwc, vw, ps, pe in dma_chain(b, start + 0x20, end):
+        # the part's header: a flags byte, a byte, the count of its bone palette, the palette (bone numbers), to 16 bytes
+        palette = list(b[start + 3:start + 3 + b[start + 2]])
+        header = (3 + b[start + 2] + 15) & ~15
+        for tid, qwc, vw, ps, pe in dma_chain(b, start + header, end):
             for c in vif_codes(b, vw, pe):
                 if c[0] != 'UNPACK':
                     continue
@@ -40,5 +43,5 @@ def read(b):
                         if run >= 3:
                             a, bb, cc = len(verts) - 3, len(verts) - 2, len(verts) - 1
                             tris.append((a, bb, cc) if run % 2 else (bb, a, cc))
-        parts.append({'offset': start, 'verts': verts, 'tris': tris, 'scale': scale})
+        parts.append({'offset': start, 'verts': verts, 'tris': tris, 'scale': scale, 'palette': palette})
     return bones, parts

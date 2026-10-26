@@ -11,5 +11,14 @@ Verified so far (2026-10-27):
   set, normal + strip flag, texture coordinate). em10.dat entry 551 renders as a soldier's body with a gatling gun, in
   bind pose; a few strips still come out missing.
 
-Not done: texture coordinates' units and the TPL textures, the weight sets' bone palette, motion (FCV/SEQ), sounds,
-the item/weapon/stage packs, and everything on Outbreak's side.
+- A part's header: flags, a byte, the count of its bone palette, the palette's bone numbers, padded to 16 bytes; the
+  DMA chain follows. 118 of em10.dat's 120 models now read (heads, faces, bodies, robes, hats, weapons).
+- `re4_tpl.py`: TPL texture sets: u32 0x1000, count, table; 0x30 bytes a texture with width, height, pixel and palette
+  offsets and the GS TEX0 (its PSM: 0x14, 4 bit). The pixels are as uploaded as 32 bit pixels (half the width, a quarter
+  of the height) and are read back through the GS's memory layout (`gs_memory.py`, from the runtime's gsmemory.cpp); a 16
+  colour palette is a 16 x 2 block of 8 colours a row. J.J.'s body (em10.dat entry 551 with the TPL after it, the part
+  record's second byte the texture) renders correctly textured (`preview.py`); texture coordinates are in 1/256ths.
+
+Not done: the textures of models whose TPL isn't the next entry (hands, some faces), how a Ganado is assembled from
+its parts, the weight sets' bone palette (checked by animating), motion (FCV/SEQ), sounds, the item/weapon/stage
+packs, and everything on Outbreak's side.
