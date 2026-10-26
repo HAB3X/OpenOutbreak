@@ -253,3 +253,8 @@ bar's items 3 and 2 given another kind in every variant's table):
   submachine gun, 10; 41: the assault rifle, 14, the rocket launcher, 20, a large handgun, 32; 35: handguns of kinds 1 and
   3; the grenade launchers, 25, 27 and 23): the next RE4 weapons (TMP, rifle, rocket launcher, Matilda, Punisher, Blacktail,
   Killer7) need those scenarios to test in. Kevin's and Mark's own handguns (kinds 400, 401) are characters' own items.
+- Sounds: the bank loaded with a weapon in hand is adxsnd.afs's weaponNN.snd of its number, so each RE4 weapon's number is
+  given a copy of the bank of the Outbreak weapon it replaces (RE4's banks aren't decoded): NETBIO01.DAT is laid again too.
+  Seen: equipping the RE4 Shotgun read 30 sectors (weapon12.snd's size, the Outbreak Shotgun's) from the moved adxsnd.afs,
+  where weapon19.snd has 32; not heard (headless).
+- The Shotgun's falloff seen: 900 a hit close up, 312 beyond 6 m (600 x 52%).

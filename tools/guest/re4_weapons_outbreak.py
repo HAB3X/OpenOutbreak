@@ -295,6 +295,14 @@ def build(iso, out, bases, weapons=WEAPONS):
         report.append(f"{weapon['name']}: class {spec['class']:#x} (kind {spec['kind']:#x}) is weapon {spec['number']} in "
                       f"scenarios {made}: magazine {capacity}, damage {damage}")
     new_members[("romdata.afs", "itmsg.dat")] = messages
+    # the sound bank loaded with the weapon in hand is weaponNN.snd of its number (0x1D6EF0): each RE4 weapon's is made a copy
+    # of the Outbreak weapon's it replaces (RE4's own banks aren't decoded), so it sounds as that one did
+    sounds = dict(arc.open("/NETBIO01.DAT/adxsnd.afs").members())
+    for spec in weapons:
+        own, like = f"weapon{spec['number']:02d}.snd", f"weapon{spec['like_number']:02d}.snd"
+        if own not in sounds or like not in sounds:
+            raise ValueError(f"no {own} or {like} in adxsnd.afs to give the weapon its sounds")
+        new_members[("adxsnd.afs", own)] = sounds[like].read()
     own = str(out) + ".data"
     patchfile.write_patch(own, ranges)
     report += bh_studio_build.compose(game, {}, str(out), list(bases) + [own], members=new_members)
