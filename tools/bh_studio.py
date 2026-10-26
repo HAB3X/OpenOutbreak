@@ -309,6 +309,12 @@ def scenery_as_models(game, scenario, edits):
     return {**edits, "models": models}
 
 
+# The largest room model (.nbd) known to load. File 1: measured in the bar (r0010100, 1,266,944 bytes as on the disc) grown with Resident Evil 4 objects:
+# 1,517,824 bytes drew and played; 1,600,512, 1,683,200 and 1,848,704 crashed as the room loaded and 1,766,016 left the room undrawn. File 2: not
+# measured, so its own largest (r0150302.nbd)
+ROOM_MODEL_MOST = {"file1": 1_517_824, "file2": 1_856_448}
+
+
 def grown_models(game, scenario, edits):
     """({(pack, member): bytes} of the room models that got copies of objects: each copy appended (bh_nbd.clone_object), then every object's changes
     written in; [the .sld bytes of the pictures brought from other scenarios, in the order they take the numbers after the scenario's own]).
@@ -369,6 +375,9 @@ def grown_models(game, scenario, edits):
         carriers = bh_nbd.mesh_bones(bytes(data), ahi[1], ahi[2])      # (the copies too: each copy's new bone names it)
         for number, change in spec.get("scenery", {}).items():
             bh_nbd.set_bone(data, records[carriers[int(number)]], **change)
+        if len(data) > ROOM_MODEL_MOST[game]:
+            raise ValueError(f"{name} would be {len(data):,} bytes with the objects added; the largest room model known to load in {game} is "
+                             f"{ROOM_MODEL_MOST[game]:,} bytes (bigger ones crashed the game or left the room undrawn): take some objects out")
         out[(f"r{scenario:03d}.afs", name)] = bytes(data)
     return out, new_pictures
 
