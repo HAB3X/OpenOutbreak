@@ -227,3 +227,29 @@ Not done:
   enemy kind is Outbreak's nearest-distance one at every distance.
 - Outbreak's per-enemy resistance is kept: the percentages are the Outbreak weapon's it replaces.
 - RE4's raw damage numbers (against a Ganado) are used against Outbreak's hit points (zombies 700-800), unscaled.
+
+### More RE4 weapons in File 1 (2026-10-27)
+
+`re4_weapons_outbreak.py`'s WEAPONS list, each made in every scenario whose item classes have the Outbreak weapon, each
+seen in J's Bar (the test put the weapon at the HANDGUN's place on the counter and its ammunition by Kevin's start: the
+bar's items 3 and 2 given another kind in every variant's table):
+
+| RE4 weapon | In place of (class, kind, weapon) | Weapon number | Scenarios | Seen |
+|---|---|---|---|---|
+| Red9 | HANDGUN (0x24, 0, 1) | 8 | 1, 2, 28, 41 | above |
+| Shotgun | Shotgun (0x26, 11, 0xC) | 0x13 | 1, 2, 35 | "Shotgun", Ammo 6, RE4's first description line (its second doesn't fit Outbreak's 60 bytes); RE4's pump shotgun in Kevin's hands; 900 a hit close up (600 x Outbreak's 150% for zombies under 6 m); shots let through 47-48 frames apart (the gate 46); Shotgun Rounds (kind 0xFE) load the magazine at once (2 to 6 at frame 12), nothing fired until 91 frames from the reload's start |
+| Broken Butterfly | Magnum Revolver (0x25, 4, 5) | 0xE | 1, 2 | "Broken Butterfly", Ammo 6, "A very powerful .45 magnum revolver."; the revolver in his hand; 1950 a hit; Magnum Revolver Rounds (0xFC) load 1 to 6 at frame 42, fire from 110 frames on; shots 23-26 frames apart: Outbreak's magnum motion is slower than RE4's 21 frames, which the gate can't shorten |
+
+- The shotguns' distances: RE4's 6 m (GetWepDmVal) is Outbreak's third distance (beyond 600), so the RE4 shotgun keeps the
+  near percentage to 6 m and beyond it the near one x RE4's far rate over its near rate (the Shotgun's 1.4 / 4.0: 52% for
+  zombies, whose near one for Outbreak's shotgun is 150). Each distance's flag (the percentages' second halfword) is kept.
+- Weapon numbers 0x13 and 0xE have no wpNN.wmd (only 16 numbers have one); equipping them works, so the loader passes a
+  missing file. Free numbers in File 1 with a firearm's record, for more weapons: 0x11, 0x15 (and 0x17, an explosion's).
+- An Outbreak weapon's messages are the item kind's: the HANDGUN's 8, the Shotgun's 0x12 (kind 11), the Magnum Revolver's
+  0xC (kind 4), each seen in the status screen. Kinds and messages aren't the same numbers past the handguns (kind 10, the
+  submachine gun in OBJS28, is message 9's description; kind 20, the rocket launcher in OBJS41, message 0xE): the table
+  between them isn't found yet. Ammunition: kind 0xFA Handgun Rounds, 0xFC Magnum Revolver Rounds, 0xFE Shotgun Rounds.
+- The other Outbreak firearms are in other scenarios' OBJS models only (scenario 28: the burst handgun, kind 8, and the
+  submachine gun, 10; 41: the assault rifle, 14, the rocket launcher, 20, a large handgun, 32; 35: handguns of kinds 1 and
+  3; the grenade launchers, 25, 27 and 23): the next RE4 weapons (TMP, rifle, rocket launcher, Matilda, Punisher, Blacktail,
+  Killer7) need those scenarios to test in. Kevin's and Mark's own handguns (kinds 400, 401) are characters' own items.

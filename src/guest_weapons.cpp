@@ -34,8 +34,10 @@ struct Rules
     uint16_t shotFrames;
     uint16_t reloadFrames;
 };
-constexpr std::array<Rules, 1> Weapons = {{
-    {8, 16, 71},   // the Red9 (RE4 item 0x25, weapon 3)
+constexpr std::array<Rules, 3> Weapons = {{
+    {8, 16, 71},     // the Red9 (RE4 item 0x25, weapon 3)
+    {0x13, 46, 91},  // the Shotgun (0x2C, weapon 7)
+    {0xE, 21, 110},  // the Broken Butterfly (0x29, weapon 5)
 }};
 
 const Layout* g_layout = nullptr;

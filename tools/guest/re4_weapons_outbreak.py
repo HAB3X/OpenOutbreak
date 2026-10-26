@@ -59,15 +59,22 @@ SCENARIOS = (1, 2, 28, 35, 41)                # File 1's scenarios (NETBIO00.DAT
 WEAPONS = [
     # the Red9 (RE4 item 0x25) in place of the HANDGUN: class 0x24, kind 0, weapon 1, messages 8 and 0x88
     {"re4_item": "0x25", "class": 0x24, "kind": 0, "like_number": 1, "message": 8, "number": 8},
+    # the Shotgun (0x2C) in place of the Shotgun (class 0x26, kind 11: OBJS01's object 11 is a pump shotgun; weapon 0xC,
+    # messages 0x12 and 0x92, "Shotgun")
+    {"re4_item": "0x2c", "class": 0x26, "kind": 11, "like_number": 0xC, "message": 0x12, "number": 0x13},
+    # the Broken Butterfly (0x29) in place of the Magnum Revolver (class 0x25, kind 4: object 4 is a revolver; weapon 5,
+    # messages 0xC and 0x8C, "Magnum Revolver")
+    {"re4_item": "0x29", "class": 0x25, "kind": 4, "like_number": 5, "message": 0xC, "number": 0xE},
 ]
 
 
-def game_bin_ranges(arc, number, like, damage, falloff):
+def game_bin_ranges(arc, number, like, damage, far):
     """[(disc offset, bytes, 0)]: weapon `number` made a copy of weapon `like` (its record, parameters and every enemy
-    kind's percentages, each keeping its own number) with base damage `damage`. Without `falloff` an enemy kind's
-    percentage is its nearest distance's at every distance: RE4's damage doesn't fall with distance but for the shotguns'
-    (GetWepDmVal, decomp em_dm_val.cpp:124; their lower rates beyond 6 m), where Outbreak's handgun loses 20% beyond 200 and
-    40% beyond 600 (File 1's zombies, kind 1: 100, 80, 60)"""
+    kind's percentages, each keeping its own number) with base damage `damage`. An enemy kind's percentage is its nearest
+    distance's at every distance (Outbreak's handgun loses 20% beyond 200 and 40% beyond 600: File 1's zombies, kind 1: 100,
+    80, 60), as RE4's damage doesn't fall with distance, but for the shotguns': beyond 6 m (36,000,000 squared millimetres,
+    GetWepDmVal, decomp em_dm_val.cpp:124) theirs is `far` of the near damage. Outbreak's third distance is beyond 600
+    centimetres, the same 6 m (0x578300's bands: under 200, under 600, beyond)"""
     node = arc.open(GAME_BIN)
     data = node.read()
 
@@ -88,8 +95,10 @@ def game_bin_ranges(arc, number, like, damage, falloff):
         if not GAME_BIN_ADDRESS <= table < GAME_BIN_ADDRESS + len(data):
             raise ValueError(f"enemy kind {kind}'s percentage table {table:#x} isn't in GAME.BIN")
         row = data[at(table + 12 * like):at(table + 12 * (like + 1))]
-        if not falloff:
-            row = row[:4] * 3
+        # each distance keeps its own second halfword (the flag: the HANDGUN's 0, 0, 0; the magnum's 2, 2, 1)
+        near = struct.unpack_from("<h", row, 0)[0]
+        percents = (near, near, round(near * (far or 1.0)))
+        row = b"".join(struct.pack("<h", percent) + row[4 * band + 2:4 * band + 4] for band, percent in enumerate(percents))
         out.append((node.offset + at(table + 12 * number), row, 0))
     if not number < PARAMETER_COUNT:
         raise ValueError(f"weapon {number}: the parameter table has {PARAMETER_COUNT}")
@@ -128,9 +137,7 @@ def loaded_rounds(arc_game, scenario, kind, rounds):
             if k == kind:
                 row = items.tbls[name].offset + bh_items.TBL_START + items.strides[name] * (item.number - 1)
                 out.append((row + 2, bytes([rounds]), 0))
-    if not out:
-        raise ValueError(f"scenario {scenario}: no item of kind {kind:#x} to load")
-    return out
+    return out          # none in a scenario whose classes have the weapon but whose tables place none (35's shotgun)
 
 
 MESSAGE_RECORD, MESSAGE_TEXT = 0x40, 0x3C          # itmsg.dat: a u32, then 60 bytes of text (inverted bytes, then zeros)
@@ -151,7 +158,10 @@ def messages_with(arc, bases, record, name, description, data=None):
                 if variant == 0 and node.offset <= offset < node.offset + node.size:
                     data[offset - node.offset:offset - node.offset + len(chunk)] = chunk
     data = bytearray(data)
-    for at, words in ((record, name), (record + DESCRIPTIONS, description)):
+    lines = description.split("\n")
+    while len("\n".join(lines)) >= MESSAGE_TEXT and len(lines) > 1:
+        lines.pop()       # RE4's whole lines that fit Outbreak's 60 byte field (the Shotgun's second line doesn't)
+    for at, words in ((record, name), (record + DESCRIPTIONS, "\n".join(lines))):
         raw = words.encode("ascii")
         if len(raw) >= MESSAGE_TEXT:
             raise ValueError(f"{words!r}: longer than an item message's {MESSAGE_TEXT - 1} bytes")
@@ -264,7 +274,8 @@ def build(iso, out, bases, weapons=WEAPONS):
         damage = weapon["damage_vs_ganado"][0]
         model = weapon["model"]
         parts = re4_enemies.by_texture(packs, model["pack"][:-4], [{"entry": model["bin"], "texture": model["tpl"]}])
-        ranges += game_bin_ranges(arc, spec["number"], spec["like_number"], damage, "beyond_6m_firepower" in weapon)
+        far = weapon["beyond_6m_firepower"][0] / weapon["levels"]["firepower"][0] if "beyond_6m_firepower" in weapon else None
+        ranges += game_bin_ranges(arc, spec["number"], spec["like_number"], damage, far)
         messages = messages_with(arc, bases, spec["message"], weapon["name"], weapon["description"], messages)
         made = []
         for scenario in SCENARIOS:
