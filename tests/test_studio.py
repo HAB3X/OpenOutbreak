@@ -347,5 +347,25 @@ class GuestCharacter(unittest.TestCase):
             at += 4 + 4 * k
 
 
+class Motions(unittest.TestCase):
+    def test_every_motion_bank_reads(self):
+        import re
+
+        import bh_motion
+        for game in ("file1", "file2"):
+            for name, node in archive.Archive(game).open("/NETBIO00.DAT/romdata.afs").members():
+                if re.match(r"(?i)^[a-z]+\d*_tbl\.bin$", name):
+                    bh_motion.bank(node.read())            # raises on anything not as the reader has it
+
+    def test_the_zombies_bank_has_its_tables_and_a_lower_and_upper_body_pair(self):
+        import bh_motion
+        data = next(n for name, n in archive.Archive("file1").open("/NETBIO00.DAT/romdata.afs").members()
+                    if name == "e01_tbl.bin").read()
+        self.assertEqual([count for _, count in bh_motion.tables(data)], [2, 120, 20, 100, 120, 40, 0, 0])
+        lower, upper = (m for t, i, m in bh_motion.bank(data) if t == 1 and i < 2)   # list 0: both -1
+        self.assertEqual((len(lower.tracks), len(upper.tracks)), (10, 12))
+        self.assertAlmostEqual(lower.pose(0)[2]["place"][1], 1729 / 16)     # the root at his hips' height
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
