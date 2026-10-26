@@ -12,9 +12,9 @@ fall onto the back, arms raised to grab; nothing from the games' code yet):
 - a motion: 20 bytes [0x80000002 or 0x80000001 (unk: what the 1 and 2 mean), track count, size, unk_0x0C, unk_0x10], then a track per skeleton node in order. A
   motion moves either the lower body (10 tracks: nodes 0-9, the root and the legs) or the upper (12 or 13 tracks: nodes
   10-21 or 10-22); the tables hold them in pairs, lower then upper.
-- a track: a node [flags, count, size] (12 bytes) of `count` channels; its flags' low bits say which: 1, 2, 4 scale x y z,
+- a track: a node [flags (0x80000000 and its channels' bits), count, size] (12 bytes) of `count` channels; the bits: 1, 2, 4 scale x y z,
   8, 16, 32 turn x y z, 64, 128, 256 place x y z.
-- a channel: [flags (bits 16-23 its key layout, the low bits its channel), key count, size], then the keys:
+- a channel: [flags (0x80000000, bits 16-23 its key layout, the low bits its channel), key count, size], then the keys:
   0x11 (s16 value, u16 frame), 0x21 (float value, float frame), 0x12 (s16 value, u16 frame, s16 in and out tangents), 0x22 (four floats: value, frame,
   in and out tangents). Whole-number values are 1/65536ths of a turn and 1/16ths of a centimetre; floats are radians and
   centimetres (the zombie's root at 107.6 cm, his hips at 110). Between keys: the cubic Hermite curve, the tangents per
@@ -28,6 +28,8 @@ import bh_archive as archive
 
 TURN = 2 * math.pi / 65536
 PLACE = 1 / 16
+LAYOUTS = {0x11: "<hH", 0x21: "<2f", 0x12: "<hHhh", 0x22: "<4f"}
+FIELDS = {layout: len(struct.unpack(form, bytes(struct.calcsize(form)))) for layout, form in LAYOUTS.items()}
 CHANNELS = {1: ("scale", 0), 2: ("scale", 1), 4: ("scale", 2), 8: ("turn", 0), 16: ("turn", 1), 32: ("turn", 2),
             64: ("place", 0), 128: ("place", 1), 256: ("place", 2)}
 
@@ -35,21 +37,34 @@ CHANNELS = {1: ("scale", 0), 2: ("scale", 1), 4: ("scale", 2), 8: ("turn", 0), 1
 class Channel:
     def __init__(self, data, at):
         flags, count, size = struct.unpack_from("<III", data, at)
-        self.kind, self.layout = CHANNELS[flags & 0xFFFF], (flags >> 16) & 0xFF
-        body = at + 12
-        if self.layout == 0x11:
-            self.keys = [(*struct.unpack_from("<hH", data, body + 4 * k), None, None) for k in range(count)]
-        elif self.layout == 0x21:
-            self.keys = [(*struct.unpack_from("<2f", data, body + 8 * k), None, None) for k in range(count)]
-        elif self.layout == 0x12:
-            self.keys = [struct.unpack_from("<hHhh", data, body + 8 * k) for k in range(count)]
-        elif self.layout == 0x22:
-            self.keys = [struct.unpack_from("<4f", data, body + 16 * k) for k in range(count)]
-        else:
-            raise ValueError(f"channel at {at:#x}: key layout {self.layout:#x}, not one seen")
+        self.bit, self.layout = flags & 0xFFFF, (flags >> 16) & 0xFF
+        self.kind = CHANNELS[self.bit]
+        if flags >> 24 != 0x80 or self.layout not in LAYOUTS:
+            raise ValueError(f"channel at {at:#x}: flags {flags:#x}, not as seen")
+        form = LAYOUTS[self.layout]
+        step = struct.calcsize(form)
+        if size != 12 + step * count:
+            raise ValueError(f"channel at {at:#x}: size {size}, not its {count} keys'")
+        self.keys = [struct.unpack_from(form, data, at + 12 + step * k) for k in range(count)]
+        if FIELDS[self.layout] == 2:
+            self.keys = [(*k, None, None) for k in self.keys]
         whole = self.layout >> 4 == 1
         self.unit = 1.0 if not whole else TURN if self.kind[0] == "turn" else PLACE if self.kind[0] == "place" else 1.0
         self.last = self.keys[-1][1]
+
+    def encode(self):
+        form = LAYOUTS[self.layout]
+        keys = b"".join(struct.pack(form, *k[:FIELDS[self.layout]]) for k in self.keys)
+        return struct.pack("<III", 0x80000000 | self.layout << 16 | self.bit, len(self.keys), 12 + len(keys)) + keys
+
+    @classmethod
+    def made(cls, bit, keys):
+        """a channel of float keys [(value, frame, in tangent, out tangent)] (radians, centimetres; tangents per frame)"""
+        c = cls.__new__(cls)
+        c.bit, c.layout, c.kind, c.unit = bit, 0x22, CHANNELS[bit], 1.0
+        c.keys = [tuple(float(v) for v in k) for k in keys]
+        c.last = c.keys[-1][1]
+        return c
 
     def at(self, frame):
         k = self.keys
@@ -72,9 +87,10 @@ class Motion:
 
     def __init__(self, data, at):
         flags, count, self.size = struct.unpack_from("<III", data, at)
-        self.kind = flags & 0xFF
+        self.at, self.kind = at, flags & 0xFF
         if flags not in (0x80000001, 0x80000002):
             raise ValueError(f"motion at {at:#x}: flags {flags:#x}")
+        self.unk = struct.unpack_from("<2I", data, at + 12)
         self.tracks, p = [], at + 20
         for _ in range(count):
             tflags, tcount, tsize = struct.unpack_from("<III", data, p)
@@ -82,11 +98,29 @@ class Motion:
             for _ in range(tcount):
                 channels.append(Channel(data, q))
                 q += struct.unpack_from("<I", data, q + 8)[0]
+            if tflags != 0x80000000 | sum(c.bit for c in channels):
+                raise ValueError(f"motion at {at:#x}: a track's flags {tflags:#x} aren't its channels'")
             self.tracks.append(channels)
             p += tsize
         if p != at + self.size:
             raise ValueError(f"motion at {at:#x}: its tracks end at {p:#x}, not at its size")
         self.last = max((c.last for t in self.tracks for c in t), default=0)
+
+    def encode(self):
+        tracks = b""
+        for channels in self.tracks:
+            body = b"".join(c.encode() for c in channels)
+            tracks += struct.pack("<III", 0x80000000 | sum(c.bit for c in channels), len(channels), 12 + len(body)) + body
+        return struct.pack("<5I", 0x80000000 | self.kind, len(self.tracks), 20 + len(tracks), *self.unk) + tracks
+
+    @classmethod
+    def made(cls, tracks, kind=2):
+        """a motion of `tracks` (one a node, in order: [Channel]), the head's unknown words 0 as in every bank"""
+        m = cls.__new__(cls)
+        m.kind, m.unk, m.tracks = kind, (0, 0), tracks
+        m.size = len(m.encode())
+        m.last = max((c.last for t in tracks for c in t), default=0)
+        return m
 
     def pose(self, frame, first_node=0):
         """{node: {"turn": [x, y, z] radians, "place": [...], "scale": [...]}} (None where a channel is missing)"""

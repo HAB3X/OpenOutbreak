@@ -366,6 +366,13 @@ class Motions(unittest.TestCase):
         self.assertEqual((len(lower.tracks), len(upper.tracks)), (10, 12))
         self.assertAlmostEqual(lower.pose(0)[2]["place"][1], 1729 / 16)     # the root at his hips' height
 
+    def test_motions_encode_back_to_their_own_bytes(self):
+        import bh_motion
+        data = next(n for name, n in archive.Archive("file1").open("/NETBIO00.DAT/romdata.afs").members()
+                    if name == "e01_tbl.bin").read()
+        for _, _, m in bh_motion.bank(data):
+            self.assertEqual(m.encode(), data[m.at:m.at + m.size])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
