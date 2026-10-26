@@ -3,9 +3,10 @@ import { store, setTool, on, emit } from "./scene.js";
 import { el } from "./ui.js";
 import { api } from "./api.js";
 import { modelKey } from "./gl.js";
+import { re4Source } from "./scenery.js";
 
 const SHELL = 3500;      // wider than this is a room's own floor and walls
-const KINDS = [["all", "All"], ["enemies", "Enemies"], ["recent", "Recent"], ["furniture", "Furniture"], ["boxes", "Boxes"], ["bottles", "Bottles"], ["containers", "Containers"], ["decor", "Decor"], ["other", "Other"]];
+const KINDS = [["all", "All"], ["enemies", "Enemies"], ["re4", "Resident Evil 4"], ["recent", "Recent"], ["furniture", "Furniture"], ["boxes", "Boxes"], ["bottles", "Bottles"], ["containers", "Containers"], ["decor", "Decor"], ["other", "Other"]];
 // what a name says the object is, for the filter chips
 const KIND_WORDS = [["furniture", /chair|armchair|bench|table|stool|shelf|cabinet|post|rail|staircase|sink|basin|urinal|tap|beer/i], ["boxes", /box|crate|carton|stack|cube|slab|poster/i], ["bottles", /bottle|decanter|vase|jar|glass/i], ["containers", /barrel|bin|bucket|basket|drum|tank|sack|tube|roller/i], ["decor", /statue|figure|picture|lamp|magazine|coat|cloth|helmet|paper|mop|rod|pipe|hook|handle|baluster|corrugated|panel|plank|sheet/i]];
 const kindOf = (name) => (KIND_WORDS.find(([, re]) => re.test(name)) || ["other"])[0];
@@ -15,6 +16,7 @@ let levels = null;      // every scenario of both games (/api/levels), asked for
 let catalogue = [], built = "";
 let enemyModels = null;      // every enemy model on the disc ([{id, cls, file}], /api/characters), asked for once
 const ENEMY_NAMES = { 1: "Zombie" };     // the kinds named so far; the rest go by number and picture
+let re4 = null;      // Resident Evil 4's room objects ({objects: [{name, label, size, triangles}]} or {error}, /api/re4/objects), asked for once
 
 // the enemies the Library offers: every model on the disc, placeable when some scenario of this game has that kind (the game has AI only for those:
 // bh_enemies.kinds_of); the patch builder makes one from that kind's own record (bh_enemies._of_kind_here; measured in File 1, a giant wasp of another
@@ -109,6 +111,7 @@ const watcher = new IntersectionObserver((entries) => entries.forEach((e) => { i
 function paint(card, tries) {
   const it = card._item;
   if (it.enemy && !viewport.characterFor(it.enemy)) { if (tries < 20) setTimeout(() => paint(card, tries + 1), 300); return; }     // its model is still on its way
+  if (it.re4 && !viewport.renderer.models[it.key]) { viewport.loadRe4Model(it.re4).then(() => paint(card, tries)).catch((e) => console.error(`the RE4 object ${it.re4} couldn't be read`, e)); return; }
   const r = it.enemy ? viewport.renderer.thumbnail(it.enemy.file, null, 128) : viewport.renderer.thumbnail(it.key, it.mesh, 128);
   if (!r) return;
   card.querySelector("img").src = r.url;
@@ -126,6 +129,7 @@ function shown() {
 function fill() {
   grid.innerHTML = "";
   if (state.kind === "enemies") return fillEnemies();
+  if (state.kind === "re4") return fillRe4();
   const list = shown();
   count.textContent = `${list.length} object${list.length === 1 ? "" : "s"}`;
   if (!list.length) grid.append(el("div", { class: "libempty" }, state.where === "here" ? "Nothing like that in this room. Try “Whole scenario”." : "Nothing matches."));
@@ -168,7 +172,31 @@ function fillEnemies() {
   }
 }
 
+// Resident Evil 4's room objects: pick one and click in the room, as with the scenario's own; the build makes it from the RE4 disc
+function fillRe4() {
+  if (!re4) { count.textContent = ""; grid.append(el("div", { class: "libempty" }, "Loading Resident Evil 4's objects…")); return; }
+  if (re4.error) { count.textContent = ""; grid.append(el("div", { class: "libempty" }, re4.error)); return; }
+  const t = state.text.trim().toLowerCase(), list = re4.objects.filter((o) => !t || o.label.toLowerCase().includes(t) || o.name.includes(t));
+  count.textContent = `${list.length} object${list.length === 1 ? "" : "s"}`;
+  for (const o of list) {
+    const src = re4Source(o.name);
+    const card = el("button", { class: "libcard", title: `${o.label} (RE4 ${o.name})\n${o.size.join(" × ")} · ${o.triangles} triangles` });
+    card._item = { re4: o.name, key: src.room, mesh: src.mesh };
+    card.append(el("img", { alt: "" }), el("span", {}, o.label));
+    if (store.libraryPick && store.libraryPick.room === src.room) card.classList.add("on");
+    card.addEventListener("click", () => {
+      store.libraryPick = { ...src, name: o.label };
+      setTool("library");
+      panel.classList.remove("on");
+      document.getElementById("libbtn")?.classList.add("on");
+    });
+    grid.append(card);
+    watcher.observe(card);
+  }
+}
+
 async function open() {
+  if (!re4) api.re4Objects().then((r) => { re4 = r; if (panel && state.kind === "re4") fill(); }).catch((e) => { re4 = { error: "Resident Evil 4's objects couldn't be listed: " + e.message }; if (panel && state.kind === "re4") fill(); });
   if (!enemyModels) api.characters().then((list) => { enemyModels = list; if (panel && state.kind === "enemies") fill(); }).catch((e) => console.error("the enemy models couldn't be listed", e));
   await loadNames();
   if (!panel) {

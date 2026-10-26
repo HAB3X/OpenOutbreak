@@ -171,7 +171,7 @@ export class Viewport {
           if (!json.error) {
             store.models[r.file] = true; this.renderer.add(r.file, json);
             const saved = store.history[store.at].rooms[r.file];
-            if (saved && (saved.new_objects || []).some((n) => n.library)) later.push(r.file); else attach(this.renderer, r.file);
+            if (saved && (saved.new_objects || []).some((n) => n.library || n.re4)) later.push(r.file); else attach(this.renderer, r.file);
           }
         }
       } catch (e) { /* a room without a model is drawn without one */ }
@@ -180,7 +180,10 @@ export class Viewport {
     }
     // the models of other levels your saved Library objects come from
     for (const file of later) {
-      for (const n of store.history[store.at].rooms[file].new_objects || []) if (n.library && n.library.game) await this.loadLevelModel(n.library);
+      for (const n of store.history[store.at].rooms[file].new_objects || []) {
+        if (n.library && n.library.game) await this.loadLevelModel(n.library);
+        if (n.re4) await this.loadRe4Model(n.re4.object);
+      }
     }
     for (const file of later) attach(this.renderer, file);
     this.redraw();
@@ -192,6 +195,15 @@ export class Viewport {
     if (this.renderer.models[key]) return true;
     const json = await api.model(lib.room.replace(".rdt", ".nbd"), lib.game, lib.scenario);
     if (json.error) { console.warn(`${key}: ${json.error}`); return false; }
+    this.renderer.add(key, json);
+    return true;
+  }
+
+  // a Resident Evil 4 object's model (/api/re4/model), kept among the renderer's models under "re4:NAME"; fetched once
+  async loadRe4Model(name) {
+    const key = "re4:" + name;
+    if (this.renderer.models[key]) return true;
+    const json = await api.re4Model(name);
     this.renderer.add(key, json);
     return true;
   }

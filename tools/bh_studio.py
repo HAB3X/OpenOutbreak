@@ -116,6 +116,49 @@ class Studio:
                 self.cache[cache_key] = bh_characters.picture_png(self.game, key)
             return self.cache[cache_key]
 
+    # ---- Resident Evil 4's room objects (tools/guest/re4_objects.json), for the Library
+    def re4_objects(self):
+        """The catalogue's objects ({"name", "label", "size": centimetres, "textures"}), or {"error"} when no RE4 disc is named"""
+        items = json.loads((GUEST / "re4_objects.json").read_text())
+        try:
+            re4_disc()
+        except ValueError as error:
+            return {"error": str(error), "objects": []}
+        return {"objects": [{"name": i["name"], "label": i["label"], "size": [round(v / 10) for v in i["size_mm"]], "triangles": i["triangles"]}
+                            for i in items]}
+
+    def re4_model(self, name):
+        """An RE4 object as the 3D view takes a model (model_json's form): one mesh on one bone, a group of triangles per texture, whose pictures are named
+        "re4:NAME:K" (re4_texture)"""
+        import base64
+
+        with self.lock:
+            key = ("re4 model", name)
+            if key not in self.cache:
+                g = re4_geometry(name)
+                pack = lambda kind, values: base64.b64encode(struct.pack(f"<{len(values)}{kind}", *values)).decode()
+                groups = {}
+                for t, k in zip(g["triangles"], g["triangle_textures"]):
+                    groups.setdefault(k, []).extend(t)
+                colour = [0.45, 0.45, 0.45, 1.0]       # as the page draws a model of your own (gl.js geometryMesh)
+                mesh = {"mesh": 0, "bone": 0, "additive": False, "c": pack("f", colour * len(g["positions"])),
+                        "p": pack("f", [c for p in g["positions"] for c in p]), "uv": pack("f", [c for uv in g["uvs"] for c in uv]),
+                        "groups": [{"m": k, "i": pack("I", ids)} for k, ids in sorted(groups.items())]}
+                self.cache[key] = {"bones": [[-1, [1, 1, 1], [0, 0, 0], [0, 0, 0]]], "meshes": [mesh],
+                                   "tids": [f"re4:{name}:{k}" for k in range(len(g["textures"]))], "objects": 1}
+            return self.cache[key]
+
+    def re4_texture(self, name, k):
+        import io
+
+        with self.lock:
+            key = ("re4 tex", name, k)
+            if key not in self.cache:
+                out = io.BytesIO()
+                re4_geometry(name)["textures"][k].save(out, "PNG")
+                self.cache[key] = out.getvalue()
+            return self.cache[key]
+
     def messages(self):
         with self.lock:
             key = ("msg", self.game, self.scenario)
@@ -333,16 +376,23 @@ def grown_models(game, scenario, edits):
 _re4 = {}
 
 
+def re4_disc():
+    """the Resident Evil 4 disc RE4_DISC or local.json (`re4`) names"""
+    iso = os.environ.get("RE4_DISC") or json.loads((ROOT / "local.json").read_text()).get("re4")
+    if not iso:
+        raise ValueError("no Resident Evil 4 disc: name it in local.json (\"re4\") or RE4_DISC")
+    if not Path(iso).is_file():
+        raise ValueError(f"the Resident Evil 4 disc {iso} isn't there")
+    return iso
+
+
 def re4_geometry(name):
-    """the geometry of a Resident Evil 4 room object of the catalogue (re4_objects.room_geometry), read from the disc RE4_DISC or local.json (`re4`) names"""
+    """the geometry of a Resident Evil 4 room object of the catalogue (re4_objects.room_geometry), read from re4_disc()"""
     if name not in _re4:
         if "rooms" not in _re4:
             import re4_enemies
             import re4_objects
-            iso = os.environ.get("RE4_DISC") or json.loads((ROOT / "local.json").read_text()).get("re4")
-            if not iso:
-                raise ValueError("no Resident Evil 4 disc: name it in local.json (\"re4\") or RE4_DISC")
-            _re4["rooms"] = re4_objects.Rooms(re4_enemies.Packs(iso))
+            _re4["rooms"] = re4_objects.Rooms(re4_enemies.Packs(re4_disc()))
             _re4["catalog"] = {item["name"]: item for item in json.loads((GUEST / "re4_objects.json").read_text())}
         import re4_objects
         if name not in _re4["catalog"]:
@@ -488,6 +538,12 @@ def make_handler(studio):
                     self.send(200, json.dumps(bh_characters.enemy_models(studio.game)))
                 elif url.path == "/api/character/picture":
                     self.send(200, studio.character_picture(query["key"][0]), "image/png")
+                elif url.path == "/api/re4/objects":
+                    self.send(200, json.dumps(studio.re4_objects()))
+                elif url.path == "/api/re4/model":
+                    self.send(200, json.dumps(studio.re4_model(query["name"][0])))
+                elif url.path == "/api/re4/tex":
+                    self.send(200, studio.re4_texture(query["name"][0], int(query["k"][0])), "image/png")
                 elif url.path == "/api/messages":
                     self.send(200, json.dumps(studio.messages()))
                 elif url.path.startswith("/api/"):

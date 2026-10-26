@@ -16,6 +16,8 @@ export const api = {
   levels: () => call("/api/levels"),
   character: (kind, cls) => call(`/api/character?kind=${kind}&cls=${cls}`),
   characters: () => call("/api/characters"),
+  re4Objects: () => call("/api/re4/objects"),
+  re4Model: (name) => call("/api/re4/model?name=" + encodeURIComponent(name)),
   messages: () => call("/api/messages"),
   build: (edits, english = true) => send("POST", "/api/build", { edits, english }),
   play: (patch, hops, at) => send("POST", "/api/play", { patch, hops, at }),

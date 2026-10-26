@@ -317,8 +317,9 @@ export class Renderer {
       this.onTexture();
     };
     // a picture of this scenario (a number), of another level's room model ("game:scenario:number"), or a character's own ("FILE#n")
-    const level = typeof index === "string" && /^(file\d):(\d+):(\d+)$/.exec(index);
-    img.src = level ? `/api/tex?game=${level[1]}&scenario=${level[2]}&index=${level[3]}` : typeof index === "string" ? "/api/character/picture?key=" + encodeURIComponent(index) : "/api/tex?index=" + index;
+    // (or a Resident Evil 4 object's texture, "re4:NAME:k")
+    const level = typeof index === "string" && /^(file\d):(\d+):(\d+)$/.exec(index), re4 = typeof index === "string" && /^re4:(\w+):(\d+)$/.exec(index);
+    img.src = level ? `/api/tex?game=${level[1]}&scenario=${level[2]}&index=${level[3]}` : re4 ? `/api/re4/tex?name=${re4[1]}&k=${re4[2]}` : typeof index === "string" ? "/api/character/picture?key=" + encodeURIComponent(index) : "/api/tex?index=" + index;
     return tex;
   }
 

@@ -82,7 +82,8 @@ Verified so far (2026-10-27):
   Sizes are RE4's millimetres / 10. In File 1's bar (the Studio's build, `new_objects` with `re4`), a barrel (et1100), a
   medium crate (et0200), the armour (et3000, 5 textures), a lantern (et1000) and a pot (et2f00) were added. The barrel,
   crate and armour were seen drawn and textured, at the size RE4 gives them next to Kevin; the lantern and pot stood out
-  of the shots' views. The game ran on as the player was moved and the camera changed.
+  of the shots' views. The game ran on as the player was moved and the camera changed. The Studio's Library lists them
+  (its Resident Evil 4 tab, drawn from /api/re4/model); one put down there was drawn in the game where it was placed.
 
 Not done: the bosses and other enemies (their setup isn't an emNN_set.cpp), SEQ tables (motion speed), which motion is which, sounds, the other weapons and the item/stage packs, hoods and other accessories as looks;
 on Outbreak's side, the Studio side, and enemies (an Outbreak enemy skeleton instead of a costume's, so they can be
