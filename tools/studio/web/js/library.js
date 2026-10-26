@@ -10,7 +10,7 @@ const KINDS = [["all", "All"], ["enemies", "Enemies"], ["recent", "Recent"], ["f
 const KIND_WORDS = [["furniture", /chair|armchair|bench|table|stool|shelf|cabinet|post|rail|staircase|sink|basin|urinal|tap|beer/i], ["boxes", /box|crate|carton|stack|cube|slab|poster/i], ["bottles", /bottle|decanter|vase|jar|glass/i], ["containers", /barrel|bin|bucket|basket|drum|tank|sack|tube|roller/i], ["decor", /statue|figure|picture|lamp|magazine|coat|cloth|helmet|paper|mop|rod|pipe|hook|handle|baluster|corrugated|panel|plank|sheet/i]];
 const kindOf = (name) => (KIND_WORDS.find(([, re]) => re.test(name)) || ["other"])[0];
 let panel = null, grid = null, count = null, viewport = null, names = null, note = null;
-let state = { kind: "all", where: "here", text: "", unnamed: false, level: "" };     // level: "" for this scenario, else "game:scenario" (another level's objects)
+let state = { kind: "all", where: "all", text: "", unnamed: false, level: "" };     // level: "" for this scenario, else "game:scenario" (another level's objects)
 let levels = null;      // every scenario of both games (/api/levels), asked for once
 let catalogue = [], built = "";
 let enemyModels = null;      // every enemy model on the disc ([{id, cls, file}], /api/characters), asked for once
@@ -176,7 +176,7 @@ async function open() {
     const mk = (label, active, f) => { const b = el("button", { class: "chip" + (active ? " on" : "") }, label); b.addEventListener("click", () => { f(); [...b.parentElement.children].forEach((c) => c.classList.toggle("on", c === b)); fill(); }); return b; };
     chips.append(...KINDS.map(([id, label]) => mk(label, id === state.kind, () => (state.kind = id))));
     const where = el("div", { class: "libchips" });
-    where.append(mk("This room", true, () => (state.where = "here")), mk("Whole scenario", false, () => (state.where = "all")));
+    where.append(mk("Whole scenario", state.where === "all", () => (state.where = "all")), mk("This room", state.where === "here", () => (state.where = "here")));
     const rare = el("button", { class: "chip", title: "Also list shapes nobody has named yet (rough pieces of rooms)" }, "Unnamed shapes");
     rare.addEventListener("click", () => { state.unnamed = !state.unnamed; rare.classList.toggle("on", state.unnamed); fill(); });
     where.append(rare);
