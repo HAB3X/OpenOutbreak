@@ -129,7 +129,10 @@ def restyle(data, image):
             elif kind == 2:
                 raw += bytes((r, g, b))
             else:
-                raw += bytes((r, g, b, (a + 1) // 2))
+                # alpha as the games' own pictures keep it, 255 opaque: File 1's first scenario's 4 and 8 bit pictures hold 255 in 53402 of their
+                # palettes' alphas (File 2's 40th, 33499), Kevin's costume in all 512. Written halved (128), a Resident Evil 4 fence and barrel put
+                # in the bar were drawn half see-through; written whole, solid
+                raw += bytes((r, g, b, a))
         raw = bytes(raw[:pic.clut_size]).ljust(pic.clut_size, b"\0")
         out[pic.clut_at:pic.clut_at + pic.clut_size] = raw
         if pic.img_type == 4:
