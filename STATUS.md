@@ -312,3 +312,10 @@ Three optional Camera tab rows, described in `docs/mods.md` ("Three optional cam
 (off), Crisp stops (off). Unit tests in `tests/modern_camera_rig_test.cpp`; checked headless in J's Bar (pitch, a 30-step turn
 and a walk-stop-turn, each with the row on and off). Not judged in a real window: whether Look-angle boom and Crisp stops feel
 better is a playtest question, and the wall-flash that Wall probes should prevent was not seen without them.
+
+## RE4 weapons, 2026-10-27
+
+RE4's 43 weapon items read from its disc (tools/guest/re4_weapons.py, .json); Outbreak File 1's weapon data found; the Red9 in
+place of the Outbreak scenario's HANDGUN (tools/guest/re4_weapons_outbreak.py: model on the floor and in the hand, magazine 8,
+240 a hit), seen in J's Bar. RE4's reload, fire gate and head rules (native), name and icon, and the other weapons are next.
+docs/research/re4-weapons.md has the evidence.

@@ -181,3 +181,10 @@ Not done (each needs native code, src/guest_weapons.*, for a rule Outbreak's dat
 - the name, icon and description still say Handgun; the sound is weapon08.snd (Outbreak's, not RE4's: RE4's banks aren't
   decoded); the upgrade levels (the merchant's) have no Outbreak counterpart;
 - only scenario 1 (the Outbreak scenario's OBJS01 and item001.dat), only File 1; the launcher doesn't build the patch yet.
+
+### Decisions (the owner's, 2026-10-27)
+
+- RE4's handguns (and every RE4 weapon but the shotguns) lose no damage with distance: the weapon's percentage against an
+  enemy kind is Outbreak's nearest-distance one at every distance.
+- Outbreak's per-enemy resistance is kept: the percentages are the Outbreak weapon's it replaces.
+- RE4's raw damage numbers (against a Ganado) are used against Outbreak's hit points (zombies 700-800), unscaled.
