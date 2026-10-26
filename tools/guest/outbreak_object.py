@@ -55,7 +55,8 @@ def picture(templates, image):
 def add(model, like, geometry, pictures):
     """adds the guest object to `model` (a bh_model.Model): `geometry` as re4_objects.room_geometry gives it, `pictures` the
     pack's picture number of each of its textures. The new materials copy the first material of object `like` (the room's
-    own). Returns the new object's number; it stands plain (no scale or turn) on a bone of its own, at the bone it copies"""
+    own). Its vertices are lit with the room's average light (room_light). Returns the new object's number; it stands plain (no scale or turn) on a
+    bone of its own, at the bone it copies"""
     template = bytes(model.meshes()[like])
     like_material = first_material(template)
     nine, _ = model.materials()
@@ -63,8 +64,21 @@ def add(model, like, geometry, pictures):
     materials = [model.material_for(number, record, (picture_side(image),) * 2)
                  for number, image in zip(pictures, geometry["textures"])]
     node = bh_nbd.make_mesh_node(template, geometry["positions"], geometry["uvs"], geometry["triangles"],
-                                 [materials[t] for t in geometry["triangle_textures"]])
+                                 [materials[t] for t in geometry["triangle_textures"]], room_light(model))
     return model.add_object(node, identity=True)
+
+
+def room_light(model):
+    """(r, g, b, 255): the average of the room's baked vertex light (each vertex's colour, 128 leaving the picture as it is), opaque (measured in the
+    bar: a barrel with alpha 128 was drawn half see-through, with 255 solid, as a crate beside it was). Taken from one
+    object (make_mesh_node's default, the template's own) a new object in File 1's bar copying object 0, which stands in shadow (27, 25, 20), was
+    near black; the bar's average is (97, 86, 76)"""
+    data = model.to_bytes()
+    amo = next(c for c in bh_nbd.chunks(data) if c[0] == "AMO")
+    colours = [c for mesh in bh_nbd.meshes(data, amo[1], amo[2]) for c in mesh.colours]
+    if not colours:
+        raise ValueError("the room's model has no vertex light to light a new object with")
+    return tuple(sum(c[k] for c in colours) / len(colours) for k in range(3)) + (255.0,)
 
 
 def first_material(mesh):
