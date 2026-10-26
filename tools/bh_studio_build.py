@@ -69,7 +69,7 @@ def compose(game, edits, out_path, base_patches=(), members=None, pictures=None)
         if clean:
             ropes[path].patch_many(items)
         else:
-            for offset, data in [x for x in stream if x[2] == 0 and ranges[path][0] <= x[0] < ranges[path][0] + ranges[path][1]]:
+            for offset, data, _ in [x for x in stream if x[2] == 0 and ranges[path][0] <= x[0] < ranges[path][0] + ranges[path][1]]:
                 ropes[path].patch_original(offset, data)
     by_pack = {}
     for (pack, member), data in replacements.items():
