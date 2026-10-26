@@ -73,19 +73,57 @@ def effect_model_tpl(eff, efm):
     return None
 
 
+def scenery(data):
+    """a room's scenery (its SMD entry): {"works": [{"pos", "ang", "scale", "bin", "tpl"}], "bins": [BIN bytes], "tpls": [TPL bytes]}.
+
+    The header is the decomp's cSmd (include/scroll.h): u8 version, u8 flag (bit 0: a group table before the works), u16 count of
+    works, then the offsets of the BIN, TPL and motion tables, each a table of offsets from itself (cSmd::getBinPtr). A work is
+    64 bytes on the PS2 (the GameCube's is 0x48): position, angles (radians) and scale as four floats each (the 4th 1.0), then
+    the BIN, TPL and motion numbers (bytes 0x30-0x32), in the decomp's cSmdWork order. Measured on the disc's 160 version 0x40
+    SMDs: every one has flag 0 and 64 bytes a work up to its BIN table, every work's 4th floats are 1.0, its BIN and TPL numbers
+    are within the tables (18957 works). The other 4 rooms' SMDs (r313, r314: version 0; r322, r323: 0x31) aren't read."""
+    version, flag, count = struct.unpack_from("<BBH", data, 0)
+    if version != 0x40 or flag & 1:
+        raise ValueError(f"an SMD of version {version:#x}, flag {flag}: not the layout read here")
+    bin_table, tpl_table, mot_table = struct.unpack_from("<3I", data, 4)
+    if bin_table - 0x10 != 64 * count:
+        raise ValueError(f"an SMD of {count} works whose BIN table is at {bin_table:#x}, not after them")
+    table = lambda at: [at + struct.unpack_from("<I", data, at + 4 * i)[0] for i in range(struct.unpack_from("<I", data, at)[0] // 4)]
+    bins, tpls = table(bin_table), [o for o in table(tpl_table) if o != tpl_table]
+    ends = sorted(set(bins + tpls + [tpl_table, len(data)] + ([mot_table] if mot_table else [])))
+    works = []
+    for i in range(count):
+        at = 0x10 + 64 * i
+        works.append({"pos": struct.unpack_from("<3f", data, at), "ang": struct.unpack_from("<3f", data, at + 16),
+                      "scale": struct.unpack_from("<3f", data, at + 32), "bin": data[at + 0x30], "tpl": data[at + 0x31]})
+    return {"works": works, "bins": [data[o:next(e for e in ends if e > o)] for o in bins], "tpls": [data[o:] for o in tpls]}
+
+
+# Scenery pieces offered as objects, named by looking at their pictures (r100's pieces on one sheet): (room, BIN number, label)
+SCENERY = [("r100.dat", 91, "Village house"), ("r100.dat", 19, "Wooden shed"), ("r100.dat", 9, "Wooden barn"),
+           ("r100.dat", 17, "Stone gateway"), ("r100.dat", 0, "Rail fence"), ("r100.dat", 10, "Plank fence"),
+           ("r100.dat", 62, "Broken fence"), ("r100.dat", 139, "Dead tree"), ("r100.dat", 144, "Bare tree"),
+           ("r100.dat", 60, "Typewriter")]
+
+
 class Rooms:
-    """the etc archives of every room pack on the disc, read once each"""
+    """the etc archives and scenery of every room pack on the disc, read once each"""
 
     def __init__(self, packs):
         self.packs = packs
         self.names = sorted(n for n, node in packs.members if ROOM_PACK.fullmatch(n) and node.size)
         self.cache = {}
 
-    def etc(self, room):
+    def entries(self, room):
         if room not in self.cache:
-            data = next(node for n, node in self.packs.members if n == room and node.size).read()
-            self.cache[room] = next((etc_archive(b) for tag, b in pack_entries(data) if tag == "ETM"), {})
+            self.cache[room] = pack_entries(next(node for n, node in self.packs.members if n == room and node.size).read())
         return self.cache[room]
+
+    def etc(self, room):
+        return next((etc_archive(b) for tag, b in self.entries(room) if tag == "ETM"), {})
+
+    def scenery(self, room):
+        return scenery(next(b for tag, b in self.entries(room) if tag == "SMD"))
 
 
 def texture_sources(decomp):
@@ -180,6 +218,18 @@ def catalog(packs, decomp):
                     "label": (label(kind) + ("" if name[4:6] == "00" else f" (part {int(name[4:6], 16)})")) if kind else name[:-4],
                     "evidence": where, "triangles": triangles, "bones": len(bones), "size_mm": size,
                     "rooms": item["rooms"], "sha1": item["sha1"]})
+    for room, number, name in SCENERY:
+        smd = rooms.scenery(room)
+        work = next((i for i, w in enumerate(smd["works"]) if w["bin"] == number), None)
+        if work is None:
+            raise ValueError(f"{room}: no work places scenery BIN {number}")
+        w = smd["works"][work]
+        item = {"name": f"{room[:-4]}_s{number:03d}", "label": name, "named": "by looking", "scenery": {"room": room, "bin": number,
+                "work": work, "scale": list(w["scale"]), "tpl": w["tpl"]}, "rooms": [room]}
+        points = [p for positions, *_ in model(rooms, item) for p in positions]
+        item["triangles"] = sum(len(t) for *_, t, _ in model(rooms, item))
+        item["size_mm"] = [round(max(p[k] for p in points) - min(p[k] for p in points)) for k in range(3)]
+        out.append(item)
     return out
 
 
@@ -192,10 +242,18 @@ def texture_set(archive, texture):
 def model(rooms, item):
     """[(positions, normals, uvs, strips, triangles, texture image)] of a catalogued object, a texture each (RE4's millimetres,
     y up; the uvs as the texture's width and height, so 0..1 across it and beyond where it repeats). A part's texture is its
-    part record's second byte, as the enemies' are (re4_enemies._parts)"""
-    archive = rooms.etc(item["rooms"][0])
-    images = texture_set(archive, item["texture"])
-    b = archive[item["bin"]]
+    part record's second byte, as the enemies' are (re4_enemies._parts). A scenery piece is its BIN at the scale its work gives it
+    (not turned or moved: where it goes is the Studio's to say), textured by its work's TPL of the room's SMD"""
+    if "scenery" in item:
+        piece = item["scenery"]
+        smd = rooms.scenery(piece["room"])
+        tpl = smd["tpls"][piece["tpl"]]
+        images = [re4_tpl.image(tpl, t) for t in re4_tpl.textures(tpl)]
+        b, scale = smd["bins"][piece["bin"]], piece["scale"]
+    else:
+        archive = rooms.etc(item["rooms"][0])
+        images = texture_set(archive, item["texture"])
+        b, scale = archive[item["bin"]], (1.0, 1.0, 1.0)
     records = struct.unpack_from("<I", b, 0x0C)[0]
     groups = {}
     for i, p in enumerate(re4_bin.read(b)[1]):
@@ -206,7 +264,7 @@ def model(rooms, item):
             raise ValueError(f"{item['bin']}: part {i} names texture {t} of {len(images)}")
         positions, normals, uvs, strips, tris, _ = groups.setdefault(t, ([], [], [], [], [], images[t]))
         base = len(positions)
-        positions += [v[0] for v in p["verts"]]
+        positions += [tuple(c * k for c, k in zip(v[0], scale)) for v in p["verts"]]
         normals += [v[1] for v in p["verts"]]
         uvs += [(v[2][0] / 256, v[2][1] / 256) for v in p["verts"]]
         strips += [[base + i for i in s] for s in p["strips"]]

@@ -84,6 +84,15 @@ Verified so far (2026-10-27):
   crate and armour were seen drawn and textured, at the size RE4 gives them next to Kevin; the lantern and pot stood out
   of the shots' views. The game ran on as the player was moved and the camera changed. The Studio's Library lists them
   (its Resident Evil 4 tab, drawn from /api/re4/model); one put down there was drawn in the game where it was placed.
+- Scenery (`re4_objects.scenery`, `re4_bin`'s static layout). A room's SMD entry places its scenery models as the decomp's
+  cSmd says. A placement is 64 bytes on the PS2: position, angles and scale as four floats each, then the BIN and TPL numbers.
+  This was checked on all 160 version 0x40 SMDs (18957 placements). r100's 283 placements put back together make its village:
+  a house with its porch and chimney, sheds, trees, fences. The scenery BINs carry no weight table, and their vertices are
+  position + strip word, texture coordinate and colour (re4_bin's docstring has the counts). The 385 Ganado models read
+  exactly as before: the same bytes, 106542 triangles facing their normals, 161163 weights summing to 1, and the same 65-type
+  sheet. 10 of r100's pieces, named by looking, are in the catalogue: the village house, a shed, a barn, the stone gateway,
+  three fences, two trees and a typewriter. A broken fence, the gateway and the typewriter were drawn in File 1's bar.
+  4 rooms' SMDs (r313, r314, r322, r323) are of other versions and aren't read.
 
 Not done: the bosses and other enemies (their setup isn't an emNN_set.cpp), SEQ tables (motion speed), which motion is which, sounds, the other weapons and the item/stage packs, hoods and other accessories as looks;
 on Outbreak's side, the Studio side, and enemies (an Outbreak enemy skeleton instead of a costume's, so they can be

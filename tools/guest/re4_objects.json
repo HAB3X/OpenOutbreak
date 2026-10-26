@@ -3049,5 +3049,255 @@
    "r11e.dat"
   ],
   "sha1": "0c349583ce6d7e00c8246faf7d32a048479efa12"
+ },
+ {
+  "name": "r100_s091",
+  "label": "Village house",
+  "named": "by looking",
+  "scenery": {
+   "room": "r100.dat",
+   "bin": 91,
+   "work": 26,
+   "scale": [
+    10.0,
+    10.0,
+    10.0
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r100.dat"
+  ],
+  "triangles": 1168,
+  "size_mm": [
+   14200,
+   11795,
+   14880
+  ]
+ },
+ {
+  "name": "r100_s019",
+  "label": "Wooden shed",
+  "named": "by looking",
+  "scenery": {
+   "room": "r100.dat",
+   "bin": 19,
+   "work": 207,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r100.dat"
+  ],
+  "triangles": 831,
+  "size_mm": [
+   7535,
+   4313,
+   5387
+  ]
+ },
+ {
+  "name": "r100_s009",
+  "label": "Wooden barn",
+  "named": "by looking",
+  "scenery": {
+   "room": "r100.dat",
+   "bin": 9,
+   "work": 206,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r100.dat"
+  ],
+  "triangles": 821,
+  "size_mm": [
+   7599,
+   4577,
+   5810
+  ]
+ },
+ {
+  "name": "r100_s017",
+  "label": "Stone gateway",
+  "named": "by looking",
+  "scenery": {
+   "room": "r100.dat",
+   "bin": 17,
+   "work": 56,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r100.dat"
+  ],
+  "triangles": 128,
+  "size_mm": [
+   3100,
+   3279,
+   3663
+  ]
+ },
+ {
+  "name": "r100_s000",
+  "label": "Rail fence",
+  "named": "by looking",
+  "scenery": {
+   "room": "r100.dat",
+   "bin": 0,
+   "work": 278,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r100.dat"
+  ],
+  "triangles": 53,
+  "size_mm": [
+   6148,
+   2149,
+   1694
+  ]
+ },
+ {
+  "name": "r100_s010",
+  "label": "Plank fence",
+  "named": "by looking",
+  "scenery": {
+   "room": "r100.dat",
+   "bin": 10,
+   "work": 223,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r100.dat"
+  ],
+  "triangles": 426,
+  "size_mm": [
+   7231,
+   3654,
+   5056
+  ]
+ },
+ {
+  "name": "r100_s062",
+  "label": "Broken fence",
+  "named": "by looking",
+  "scenery": {
+   "room": "r100.dat",
+   "bin": 62,
+   "work": 276,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r100.dat"
+  ],
+  "triangles": 172,
+  "size_mm": [
+   3412,
+   2349,
+   864
+  ]
+ },
+ {
+  "name": "r100_s139",
+  "label": "Dead tree",
+  "named": "by looking",
+  "scenery": {
+   "room": "r100.dat",
+   "bin": 139,
+   "work": 76,
+   "scale": [
+    1.121482014656067,
+    1.121482014656067,
+    1.121482014656067
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r100.dat"
+  ],
+  "triangles": 600,
+  "size_mm": [
+   3140,
+   5695,
+   3006
+  ]
+ },
+ {
+  "name": "r100_s144",
+  "label": "Bare tree",
+  "named": "by looking",
+  "scenery": {
+   "room": "r100.dat",
+   "bin": 144,
+   "work": 93,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r100.dat"
+  ],
+  "triangles": 365,
+  "size_mm": [
+   3421,
+   3425,
+   3050
+  ]
+ },
+ {
+  "name": "r100_s060",
+  "label": "Typewriter",
+  "named": "by looking",
+  "scenery": {
+   "room": "r100.dat",
+   "bin": 60,
+   "work": 221,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r100.dat"
+  ],
+  "triangles": 332,
+  "size_mm": [
+   987,
+   502,
+   930
+  ]
  }
 ]
