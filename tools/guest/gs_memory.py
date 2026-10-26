@@ -56,9 +56,8 @@ def address8(x, y, bw):
     page = (y >> 6) * (bw >> 1) + (x >> 7)
     return (page * 32 + block32((x >> 4) & 7, (y >> 4) & 3)) << 8 | COLUMN8[y & 15][x & 15]
 
-def unswizzle4(data, w, h):
-    """a w x h 4 bit texture's indices from its bytes as uploaded as 32 bit pixels ((w / 2) x (h / 4))"""
-    w32, h32 = max(w // 2, 1), max(h // 4, 1)
+def _uploaded(data, w32, h32):
+    """GS memory holding `data` as uploaded as w32 x h32 32 bit pixels"""
     bw32 = max((w32 + 63) // 64, 1)
     vm = bytearray(max(len(data), 1) * 4 + 65536)
     for y in range(h32):
@@ -66,6 +65,12 @@ def unswizzle4(data, w, h):
             src = (y * w32 + x) * 4
             a = address32(x, y, bw32) * 4
             vm[a:a + 4] = data[src:src + 4]
+    return vm
+
+
+def unswizzle4(data, w, h):
+    """a w x h 4 bit texture's indices from its bytes as uploaded as 32 bit pixels ((w / 2) x (h / 4))"""
+    vm = _uploaded(data, max(w // 2, 1), max(h // 4, 1))
     bw4 = max(w // 64, 2)
     out = []
     for y in range(h):
@@ -74,3 +79,10 @@ def unswizzle4(data, w, h):
             byte = vm[n >> 1]
             out.append((byte >> 4) if n & 1 else (byte & 15))
     return out
+
+
+def unswizzle8(data, w, h):
+    """a w x h 8 bit texture's indices from its bytes as uploaded as 32 bit pixels ((w / 2) x (h / 2))"""
+    vm = _uploaded(data, max(w // 2, 1), max(h // 2, 1))
+    bw8 = max(w // 64, 2)
+    return [vm[address8(x, y, bw8)] for y in range(h) for x in range(w)]

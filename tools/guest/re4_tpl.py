@@ -1,7 +1,7 @@
 """RE4 (PS2) TPL texture set: u32 0x1000, u32 count, u32 table offset; per texture 0x30 bytes: u16 width, u16 height,
 u16 unk_0x04, u16 at +0x06 (2 or 3: the pixels are as uploaded to the GS and read back through its memory layout; 0 or 1:
-plain 4 bit pixels, the low nibble first, row by row; of 236 4 bit textures of the room objects and em10/em11, the 37 a
-size rule got wrong all look right so), ..., u32 pixels offset (+0x20), u32 palette offset (+0x24), u64 GS TEX0 (+0x28:
+plain pixels row by row, 4 bit ones the low nibble first; of 236 4 bit textures of the room objects and em10/em11, the
+37 a size rule got wrong all look right so, and of their 19 8 bit ones, the 17 flagged 2 or 3 look right only so swizzled), ..., u32 pixels offset (+0x20), u32 palette offset (+0x24), u64 GS TEX0 (+0x28:
 its PSM says the pixel format)"""
 import struct
 from PIL import Image
@@ -37,7 +37,8 @@ def image(t, tex):
         idx = gsmem.unswizzle4(raw, w, h) if tex['swizzled'] else [(b >> 4 * s) & 15 for b in raw for s in (0, 1)]
         pal = palette(t[tex['clut']:tex['clut'] + 128], 16)
     else:
-        idx = t[tex['pix']:tex['pix'] + w * h]
+        raw = t[tex['pix']:tex['pix'] + w * h]
+        idx = gsmem.unswizzle8(raw, w, h) if tex['swizzled'] else raw
         pal = palette(t[tex['clut']:tex['clut'] + 1024], 256)
     im = Image.new('RGBA', (w, h))
     im.putdata([pal[i] for i in idx])
