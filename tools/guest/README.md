@@ -65,6 +65,24 @@ Verified so far (2026-10-27):
   decode. The legs are IK chains (kind 0x10/0x20 at the hip: hip, knee, ankle; the ankle's keys are its place and turn
   in model space): `posed` bends them as ik.cpp's ikCalc does. Rendered: idle, walks, a stagger, crouches and leaps look
   as RE4's do; without the IK the feet flew up behind.
+- `re4_objects.py`: the room objects ("etc" models). Every room pack (165 `rNNN.dat`) has an ETM entry, the room's etc
+  archive. It is laid out as EtcModel.cpp reads it: u32 count, files from 0x20, each a 0x40 byte header with the size and
+  the name at 0x20. Its `etIIVV.bin` models are BINs, II the decomp's ETCMODEL_ID. Each of the 121 BIN names has one
+  content on the whole disc. A model's texture is a TPL of the archive or, for the boxes, barrels, pots and some doors, the
+  TPL of an effect model registered by an `.eff` of the archive. The source of each is taken from the decomp's
+  Et*_init functions (eff_sys.cpp's effect file header). `re4_objects.json` catalogues 114 of them. Left out: 7 one-triangle
+  window placeholders. Included without a decomp function: two iron doors added on the PS2 (et68, et69), textured by their
+  own-named TPL. All 114 rendered and looked at: crates, barrels, the drum, pots, lanterns, the armour, the statue, the gas
+  cylinder, cabinets and shelves, ladders, and doors and windows with their broken parts. A TPL record's u16 at +6 says
+  whether its pixels are swizzled (2 or 3) or plain (0, 1). 37 textures flagged 0 or 1 were looked at both ways: plain was
+  right in every one, swizzled was noise. The 8-bit ones were checked the same way.
+- `outbreak_object.py` makes one into an object of an Outbreak room model. Its geometry becomes a new mesh on a new bone
+  (bh_model.add_object, as the Studio's Library objects are added), with a material per texture (the mesh's type 5/6
+  arrays). Each texture becomes a new picture of the scenario's pack, painted over one of its own 4-bit square pictures.
+  Sizes are RE4's millimetres / 10. In File 1's bar (the Studio's build, `new_objects` with `re4`), a barrel (et1100), a
+  medium crate (et0200), the armour (et3000, 5 textures), a lantern (et1000) and a pot (et2f00) were added. The barrel,
+  crate and armour were seen drawn and textured, at the size RE4 gives them next to Kevin; the lantern and pot stood out
+  of the shots' views. The game ran on as the player was moved and the camera changed.
 
 Not done: the bosses and other enemies (their setup isn't an emNN_set.cpp), SEQ tables (motion speed), which motion is which, sounds, the other weapons and the item/stage packs, hoods and other accessories as looks;
 on Outbreak's side, the Studio side, and enemies (an Outbreak enemy skeleton instead of a costume's, so they can be

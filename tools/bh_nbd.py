@@ -334,7 +334,8 @@ if __name__ == "__main__":
 
 def make_mesh_node(template, positions, uvs, triangles, material, colour=None):
     """A mesh node (a kind 4 node as the file holds them) for the given geometry, laid out like `template`'s: positions [(x, y, z)] in the object's own space, uvs [(u, v)] (v 0 at the picture's top),
-    triangles [(a, b, c)] of vertex numbers (each a strip of its own), `material` the picture's number among the model's materials, `colour` (r, g, b, a) per vertex as the game stores them
+    triangles [(a, b, c)] of vertex numbers (each a strip of its own), `material` the picture's number among the model's materials (or a list of one per triangle: the mesh's type 5 array
+    lists them and its type 6 array gives each strip's place in that list, as the characters' meshes do), `colour` (r, g, b, a) per vertex as the game stores them
     (floats up to 255; the template's own average when none). Normals are the triangles' averages at each vertex."""
     n = len(positions)
     if len(uvs) != n:
@@ -369,9 +370,13 @@ def make_mesh_node(template, positions, uvs, triangles, material, colour=None):
     strips = b"".join(struct.pack("<4I", 3, a, b, c) for a, b, c in triangles)
     strip_node = struct.pack("<III", 3 << 16, len(triangles), 12 + len(strips)) + strips
     holder = struct.pack("<III", 5, 1, 12 + len(strip_node)) + strip_node
+    per_triangle = list(material) if isinstance(material, (list, tuple)) else [material] * len(triangles)
+    if len(per_triangle) != len(triangles):
+        raise ValueError("a triangle needs a material each")
+    used = sorted(set(per_triangle))
     parts = [holder,
-             node(5, 1, struct.pack("<I", material)),
-             node(6, len(triangles), bytes(4 * len(triangles))),
+             node(5, len(used), struct.pack(f"<{len(used)}I", *used)),
+             node(6, len(triangles), struct.pack(f"<{len(triangles)}I", *(used.index(m) for m in per_triangle))),
              node(7, n, b"".join(struct.pack("<3f", *p) for p in positions)),
              node(8, n, b"".join(struct.pack("<3f", *v) for v in normals)),
              node(10, n, b"".join(struct.pack("<2f", *uv) for uv in uvs)),

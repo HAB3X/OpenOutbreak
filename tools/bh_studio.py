@@ -29,6 +29,8 @@ import bh_studio_build as studio_build
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = Path(__file__).resolve().parent / "studio" / "web"
+GUEST = Path(__file__).resolve().parent / "guest"     # the other games' readers (tools/guest), for their objects
+sys.path.append(str(GUEST))      # after this folder's own modules, so none of theirs is taken for one of these
 WIKI = Path.home() / "Documents" / "outbreak-research" / "Documentation" / "docs" / "game data" / "rooms.md"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml",
          ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2"}
@@ -302,6 +304,20 @@ def grown_models(game, scenario, edits):
                 model = bh_model.Model(data)
                 model.import_object(source, mesh, pictures=pictures)
                 data = model.to_bytes()
+            elif made.get("re4"):         # a Resident Evil 4 room object (tools/guest/re4_objects.json), its textures as new pictures
+                import outbreak_object
+                if own_count is None:
+                    own_count = picture_count(disc, scenario)
+                geometry = re4_geometry(made["re4"]["object"])
+                numbers = []
+                for k, image in enumerate(geometry["textures"]):
+                    if ("re4", made["re4"]["object"], k) not in brought:
+                        brought[("re4", made["re4"]["object"], k)] = own_count + len(new_pictures)
+                        new_pictures.append(outbreak_object.picture(scenario_templates(disc, scenario), image))
+                    numbers.append(brought[("re4", made["re4"]["object"], k)])
+                model = bh_model.Model(data)
+                outbreak_object.add(model, made["like"], geometry, numbers)
+                data = model.to_bytes()
             else:
                 data, _ = bh_nbd.clone_object(data, made["like"], None, made.get("geometry"))
         data = bytearray(data)
@@ -312,6 +328,46 @@ def grown_models(game, scenario, edits):
             bh_nbd.set_bone(data, records[carriers[int(number)]], **change)
         out[(f"r{scenario:03d}.afs", name)] = bytes(data)
     return out, new_pictures
+
+
+_re4 = {}
+
+
+def re4_geometry(name):
+    """the geometry of a Resident Evil 4 room object of the catalogue (re4_objects.room_geometry), read from the disc RE4_DISC or local.json (`re4`) names"""
+    if name not in _re4:
+        if "rooms" not in _re4:
+            import re4_enemies
+            import re4_objects
+            iso = os.environ.get("RE4_DISC") or json.loads((ROOT / "local.json").read_text()).get("re4")
+            if not iso:
+                raise ValueError("no Resident Evil 4 disc: name it in local.json (\"re4\") or RE4_DISC")
+            _re4["rooms"] = re4_objects.Rooms(re4_enemies.Packs(iso))
+            _re4["catalog"] = {item["name"]: item for item in json.loads((GUEST / "re4_objects.json").read_text())}
+        import re4_objects
+        if name not in _re4["catalog"]:
+            raise ValueError(f"{name}: not a Resident Evil 4 object of the catalogue")
+        _re4[name] = re4_objects.room_geometry(_re4["rooms"], _re4["catalog"][name])
+    return _re4[name]
+
+
+_templates = {}
+
+
+def scenario_templates(disc, scenario):
+    """the scenario's pictures to make new ones from (outbreak_object.Templates)"""
+    import outbreak_object
+    if scenario not in _templates:
+        for dat in ("/NETBIO00.DAT", "/NETBIO01.DAT"):
+            try:
+                members = disc.open(f"{dat}/r{scenario:03d}.afs").members()
+                break
+            except FileNotFoundError:
+                continue
+        else:
+            raise FileNotFoundError(f"r{scenario:03d}.afs: not on the disc")
+        _templates[scenario] = outbreak_object.Templates(members, picture_count(disc, scenario))
+    return _templates[scenario]
 
 
 def picture_count(disc, scenario):
