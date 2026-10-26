@@ -1,5 +1,8 @@
 """RE4 (PS2) TPL texture set: u32 0x1000, u32 count, u32 table offset; per texture 0x30 bytes: u16 width, u16 height,
-..., u32 pixels offset (+0x20), u32 palette offset (+0x24), u64 GS TEX0 (+0x28: its PSM says the pixel format)"""
+u16 unk_0x04, u16 at +0x06 (2 or 3: the pixels are as uploaded to the GS and read back through its memory layout; 0 or 1:
+plain 4 bit pixels, the low nibble first, row by row; of 236 4 bit textures of the room objects and em10/em11, the 37 a
+size rule got wrong all look right so), ..., u32 pixels offset (+0x20), u32 palette offset (+0x24), u64 GS TEX0 (+0x28:
+its PSM says the pixel format)"""
 import struct
 from PIL import Image
 
@@ -13,7 +16,7 @@ def textures(t):
         w, h = struct.unpack_from('<2H', t, e)
         pix, cl = struct.unpack_from('<2I', t, e + 0x20)
         tex0 = struct.unpack_from('<Q', t, e + 0x28)[0]
-        out.append({'w': w, 'h': h, 'pix': pix, 'clut': cl, 'psm': (tex0 >> 20) & 0x3f, 'cpsm': (tex0 >> 51) & 0xf,
+        out.append({'w': w, 'h': h, 'swizzled': struct.unpack_from('<H', t, e + 6)[0] >= 2, 'pix': pix, 'clut': cl, 'psm': (tex0 >> 20) & 0x3f, 'cpsm': (tex0 >> 51) & 0xf,
                     'csm': (tex0 >> 55) & 1, 'tex0': tex0})
     return out
 
@@ -30,7 +33,8 @@ def palette(raw, n):
 def image(t, tex):
     w, h = tex['w'], tex['h']
     if tex['psm'] == 0x14:
-        idx = gsmem.unswizzle4(t[tex['pix']:tex['pix'] + w * h // 2], w, h)
+        raw = t[tex['pix']:tex['pix'] + w * h // 2]
+        idx = gsmem.unswizzle4(raw, w, h) if tex['swizzled'] else [(b >> 4 * s) & 15 for b in raw for s in (0, 1)]
         pal = palette(t[tex['clut']:tex['clut'] + 128], 16)
     else:
         idx = t[tex['pix']:tex['pix'] + w * h]
