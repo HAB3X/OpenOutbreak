@@ -23,6 +23,11 @@ Verified so far (2026-10-27):
   colour palette is a 16 x 2 block of 8 colours a row. J.J.'s body (em10.dat entry 551 with the TPL after it, the part
   record's second byte the texture) renders correctly textured (`preview.py`); texture coordinates are in 1/256ths.
 
-Not done: the textures of models whose TPL isn't the next entry (hands, some faces), how a Ganado is assembled from
-its parts, the weight sets' bone palette (checked by animating), motion (FCV/SEQ), sounds, the item/weapon/stage
+- `re4_catalog.py` makes `re4_enemies.json`: for the 16 Ganado packs (em10-em20, each shifted -4 from the decomp's numbers,
+  checked against every model and texture named), each type's models and their textures. `re4_enemies.py` renders them:
+  65 types assembled and looked at (villagers, women, Zealots and their leaders, island soldiers, J.J.); slots from 21 on
+  are optional (the sack over a villager's head, the Zealots' horned helmet). em1d types 14-16 and em20 types 14-17 name
+  no models of their own packs.
+
+Not done: the bosses and other enemies (their setup isn't an emNN_set.cpp), the weight sets' bone palette (checked by animating), motion (FCV/SEQ), sounds, the item/weapon/stage
 packs, and everything on Outbreak's side.

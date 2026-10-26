@@ -1,0 +1,6631 @@
+{
+ "em10": {
+  "shift": -4,
+  "types": {
+   "0": [
+    {
+     "entry": 440,
+     "texture": 441,
+     "name": "EM10_BIN_BODY",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 442,
+     "texture": 441,
+     "name": "EM10_BIN_HEAD",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 443,
+     "texture": 441,
+     "name": "EM10_BIN_1BF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 441,
+     "name": "EM10_BIN_HAND_R",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 441,
+     "name": "EM10_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 441,
+     "name": "EM10_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 441,
+     "name": "EM10_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 441,
+     "name": "EM10_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 441,
+     "name": "EM10_BIN_HAND_L",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 441,
+     "name": "EM10_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 441,
+     "name": "EM10_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 441,
+     "name": "EM10_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 480,
+     "texture": 481,
+     "name": "EM10_BIN_1E4",
+     "slot": 21,
+     "optional": true
+    }
+   ],
+   "1": [
+    {
+     "entry": 468,
+     "texture": 469,
+     "name": "EM10_BIN_1D8",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 470,
+     "texture": 469,
+     "name": "EM10_BIN_1DA",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 471,
+     "texture": 469,
+     "name": "EM10_BIN_1DB",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 469,
+     "name": "EM10_BIN_HAND_R",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 469,
+     "name": "EM10_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 469,
+     "name": "EM10_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 469,
+     "name": "EM10_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 469,
+     "name": "EM10_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 469,
+     "name": "EM10_BIN_HAND_L",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 469,
+     "name": "EM10_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 469,
+     "name": "EM10_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 469,
+     "name": "EM10_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 480,
+     "texture": 481,
+     "name": "EM10_BIN_1E4",
+     "slot": 21,
+     "optional": true
+    }
+   ],
+   "3": [
+    {
+     "entry": 472,
+     "texture": 473,
+     "name": "EM10_BIN_1DC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 474,
+     "texture": 473,
+     "name": "EM10_BIN_1DE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 475,
+     "texture": 473,
+     "name": "EM10_BIN_1DF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 473,
+     "name": "EM10_BIN_HAND_R",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 473,
+     "name": "EM10_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 473,
+     "name": "EM10_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 473,
+     "name": "EM10_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 473,
+     "name": "EM10_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 473,
+     "name": "EM10_BIN_HAND_L",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 473,
+     "name": "EM10_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 473,
+     "name": "EM10_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 473,
+     "name": "EM10_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 480,
+     "texture": 481,
+     "name": "EM10_BIN_1E4",
+     "slot": 21,
+     "optional": true
+    }
+   ],
+   "4": [
+    {
+     "entry": 476,
+     "texture": 477,
+     "name": "EM10_BIN_1E0",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 478,
+     "texture": 477,
+     "name": "EM10_BIN_1E2",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 479,
+     "texture": 477,
+     "name": "EM10_BIN_1E3",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 477,
+     "name": "EM10_BIN_HAND_R",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 477,
+     "name": "EM10_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 477,
+     "name": "EM10_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 477,
+     "name": "EM10_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 477,
+     "name": "EM10_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 477,
+     "name": "EM10_BIN_HAND_L",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 477,
+     "name": "EM10_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 477,
+     "name": "EM10_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 477,
+     "name": "EM10_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 480,
+     "texture": 481,
+     "name": "EM10_BIN_1E4",
+     "slot": 21,
+     "optional": true
+    }
+   ]
+  }
+ },
+ "em11": {
+  "shift": -4,
+  "types": {
+   "7": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM11_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 506,
+     "texture": 505,
+     "name": "EM11_BIN_1FE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 505,
+     "name": "EM11_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM11_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 505,
+     "name": "EM11_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 505,
+     "name": "EM11_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 505,
+     "name": "EM11_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 505,
+     "name": "EM11_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 505,
+     "name": "EM11_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 505,
+     "name": "EM11_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 505,
+     "name": "EM11_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 505,
+     "name": "EM11_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 505,
+     "name": "EM11_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 505,
+     "name": "EM11_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 505,
+     "name": "EM11_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM11_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM11_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM11_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM11_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM11_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM11_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "8": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM11_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 535,
+     "texture": 536,
+     "name": "EM11_BIN_21B",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 534,
+     "name": "EM11_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM11_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 534,
+     "name": "EM11_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 534,
+     "name": "EM11_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 534,
+     "name": "EM11_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 534,
+     "name": "EM11_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 534,
+     "name": "EM11_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 534,
+     "name": "EM11_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 534,
+     "name": "EM11_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 534,
+     "name": "EM11_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 534,
+     "name": "EM11_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 534,
+     "name": "EM11_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 534,
+     "name": "EM11_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM11_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM11_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM11_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM11_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM11_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM11_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "9": [
+    {
+     "entry": 537,
+     "texture": 538,
+     "name": "EM11_BIN_21D",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 539,
+     "texture": 540,
+     "name": "EM11_BIN_21F",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 538,
+     "name": "EM11_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM11_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 538,
+     "name": "EM11_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 538,
+     "name": "EM11_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 538,
+     "name": "EM11_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 538,
+     "name": "EM11_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 538,
+     "name": "EM11_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 538,
+     "name": "EM11_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 538,
+     "name": "EM11_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 538,
+     "name": "EM11_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 538,
+     "name": "EM11_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 538,
+     "name": "EM11_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 538,
+     "name": "EM11_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM11_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM11_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM11_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM11_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM11_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM11_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ]
+  }
+ },
+ "em12": {
+  "shift": -4,
+  "types": {
+   "0": [
+    {
+     "entry": 440,
+     "texture": 441,
+     "name": "EM12_BIN_1BC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 442,
+     "texture": 441,
+     "name": "EM12_BIN_1BE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 443,
+     "texture": 441,
+     "name": "EM12_BIN_1BF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 441,
+     "name": "EM12_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 441,
+     "name": "EM12_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 441,
+     "name": "EM12_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 441,
+     "name": "EM12_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 441,
+     "name": "EM12_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 441,
+     "name": "EM12_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 441,
+     "name": "EM12_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 441,
+     "name": "EM12_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 441,
+     "name": "EM12_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ],
+   "1": [
+    {
+     "entry": 468,
+     "texture": 469,
+     "name": "EM12_BIN_1D8",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 470,
+     "texture": 469,
+     "name": "EM12_BIN_1DA",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 471,
+     "texture": 469,
+     "name": "EM12_BIN_1DB",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 469,
+     "name": "EM12_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 469,
+     "name": "EM12_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 469,
+     "name": "EM12_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 469,
+     "name": "EM12_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 469,
+     "name": "EM12_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 469,
+     "name": "EM12_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 469,
+     "name": "EM12_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 469,
+     "name": "EM12_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 469,
+     "name": "EM12_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ],
+   "3": [
+    {
+     "entry": 472,
+     "texture": 473,
+     "name": "EM12_BIN_1DC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 474,
+     "texture": 473,
+     "name": "EM12_BIN_1DE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 475,
+     "texture": 473,
+     "name": "EM12_BIN_1DF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 473,
+     "name": "EM12_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 473,
+     "name": "EM12_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 473,
+     "name": "EM12_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 473,
+     "name": "EM12_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 473,
+     "name": "EM12_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 473,
+     "name": "EM12_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 473,
+     "name": "EM12_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 473,
+     "name": "EM12_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 473,
+     "name": "EM12_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ],
+   "4": [
+    {
+     "entry": 476,
+     "texture": 477,
+     "name": "EM12_BIN_1E0",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 478,
+     "texture": 477,
+     "name": "EM12_BIN_1E2",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 479,
+     "texture": 477,
+     "name": "EM12_BIN_1E3",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 477,
+     "name": "EM12_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 477,
+     "name": "EM12_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 477,
+     "name": "EM12_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 477,
+     "name": "EM12_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 477,
+     "name": "EM12_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 477,
+     "name": "EM12_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 477,
+     "name": "EM12_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 477,
+     "name": "EM12_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 477,
+     "name": "EM12_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ]
+  }
+ },
+ "em13": {
+  "shift": -4,
+  "types": {
+   "0": [
+    {
+     "entry": 440,
+     "texture": 441,
+     "name": "EM13_BIN_1BC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 442,
+     "texture": 441,
+     "name": "EM13_BIN_1BE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 443,
+     "texture": 441,
+     "name": "EM13_BIN_1BF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 441,
+     "name": "EM13_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 441,
+     "name": "EM13_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 441,
+     "name": "EM13_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 441,
+     "name": "EM13_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 441,
+     "name": "EM13_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 441,
+     "name": "EM13_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 441,
+     "name": "EM13_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 441,
+     "name": "EM13_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 441,
+     "name": "EM13_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ],
+   "1": [
+    {
+     "entry": 468,
+     "texture": 469,
+     "name": "EM13_BIN_1D8",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 470,
+     "texture": 469,
+     "name": "EM13_BIN_1DA",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 471,
+     "texture": 469,
+     "name": "EM13_BIN_1DB",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 469,
+     "name": "EM13_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 469,
+     "name": "EM13_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 469,
+     "name": "EM13_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 469,
+     "name": "EM13_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 469,
+     "name": "EM13_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 469,
+     "name": "EM13_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 469,
+     "name": "EM13_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 469,
+     "name": "EM13_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 469,
+     "name": "EM13_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ],
+   "3": [
+    {
+     "entry": 472,
+     "texture": 473,
+     "name": "EM13_BIN_1DC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 474,
+     "texture": 473,
+     "name": "EM13_BIN_1DE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 475,
+     "texture": 473,
+     "name": "EM13_BIN_1DF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 473,
+     "name": "EM13_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 473,
+     "name": "EM13_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 473,
+     "name": "EM13_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 473,
+     "name": "EM13_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 473,
+     "name": "EM13_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 473,
+     "name": "EM13_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 473,
+     "name": "EM13_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 473,
+     "name": "EM13_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 473,
+     "name": "EM13_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ],
+   "4": [
+    {
+     "entry": 476,
+     "texture": 477,
+     "name": "EM13_BIN_1E0",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 478,
+     "texture": 477,
+     "name": "EM13_BIN_1E2",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 479,
+     "texture": 477,
+     "name": "EM13_BIN_1E3",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 477,
+     "name": "EM13_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 477,
+     "name": "EM13_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 477,
+     "name": "EM13_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 477,
+     "name": "EM13_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 477,
+     "name": "EM13_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 477,
+     "name": "EM13_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 477,
+     "name": "EM13_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 477,
+     "name": "EM13_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 477,
+     "name": "EM13_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ],
+   "6": [
+    {
+     "entry": 483,
+     "texture": 484,
+     "name": "EM13_BIN_1E7",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 485,
+     "texture": 486,
+     "name": "EM13_BIN_1E9",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 492,
+     "texture": 493,
+     "name": "EM13_BIN_1F0",
+     "slot": 16,
+     "optional": false
+    },
+    {
+     "entry": 496,
+     "texture": 484,
+     "name": "EM13_BIN_1F4",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 497,
+     "texture": 484,
+     "name": "EM13_BIN_1F5",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 498,
+     "texture": 484,
+     "name": "EM13_BIN_1F6",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 499,
+     "texture": 484,
+     "name": "EM13_BIN_1F7",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 500,
+     "texture": 484,
+     "name": "EM13_BIN_1F8",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 501,
+     "texture": 484,
+     "name": "EM13_BIN_1F9",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 502,
+     "texture": 484,
+     "name": "EM13_BIN_1FA",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 503,
+     "texture": 484,
+     "name": "EM13_BIN_1FB",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 489,
+     "texture": 484,
+     "name": "EM13_BIN_1ED",
+     "slot": 18,
+     "optional": false
+    },
+    {
+     "entry": 490,
+     "texture": 484,
+     "name": "EM13_BIN_1EE",
+     "slot": 19,
+     "optional": false
+    },
+    {
+     "entry": 491,
+     "texture": 484,
+     "name": "EM13_BIN_1EF",
+     "slot": 20,
+     "optional": false
+    }
+   ]
+  }
+ },
+ "em14": {
+  "shift": -4,
+  "types": {
+   "7": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM14_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 506,
+     "texture": 505,
+     "name": "EM14_BIN_1FE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 505,
+     "name": "EM14_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM14_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 505,
+     "name": "EM14_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 505,
+     "name": "EM14_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 505,
+     "name": "EM14_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 505,
+     "name": "EM14_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 505,
+     "name": "EM14_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 505,
+     "name": "EM14_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 505,
+     "name": "EM14_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 505,
+     "name": "EM14_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 505,
+     "name": "EM14_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 505,
+     "name": "EM14_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 505,
+     "name": "EM14_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM14_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM14_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM14_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM14_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM14_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM14_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "8": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM14_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 535,
+     "texture": 536,
+     "name": "EM14_BIN_21B",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 534,
+     "name": "EM14_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM14_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 534,
+     "name": "EM14_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 534,
+     "name": "EM14_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 534,
+     "name": "EM14_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 534,
+     "name": "EM14_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 534,
+     "name": "EM14_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 534,
+     "name": "EM14_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 534,
+     "name": "EM14_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 534,
+     "name": "EM14_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 534,
+     "name": "EM14_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 534,
+     "name": "EM14_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 534,
+     "name": "EM14_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM14_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM14_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM14_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM14_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM14_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM14_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "9": [
+    {
+     "entry": 537,
+     "texture": 538,
+     "name": "EM14_BIN_21D",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 539,
+     "texture": 540,
+     "name": "EM14_BIN_21F",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 538,
+     "name": "EM14_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM14_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 538,
+     "name": "EM14_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 538,
+     "name": "EM14_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 538,
+     "name": "EM14_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 538,
+     "name": "EM14_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 538,
+     "name": "EM14_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 538,
+     "name": "EM14_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 538,
+     "name": "EM14_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 538,
+     "name": "EM14_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 538,
+     "name": "EM14_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 538,
+     "name": "EM14_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 538,
+     "name": "EM14_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM14_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM14_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM14_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM14_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM14_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM14_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "6": [
+    {
+     "entry": 483,
+     "texture": 484,
+     "name": "EM14_BIN_1E7",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 485,
+     "texture": 486,
+     "name": "EM14_BIN_1E9",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 492,
+     "texture": 493,
+     "name": "EM14_BIN_1F0",
+     "slot": 16,
+     "optional": false
+    },
+    {
+     "entry": 496,
+     "texture": 484,
+     "name": "EM14_BIN_1F4",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 497,
+     "texture": 484,
+     "name": "EM14_BIN_1F5",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 498,
+     "texture": 484,
+     "name": "EM14_BIN_1F6",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 499,
+     "texture": 484,
+     "name": "EM14_BIN_1F7",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 500,
+     "texture": 484,
+     "name": "EM14_BIN_1F8",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 501,
+     "texture": 484,
+     "name": "EM14_BIN_1F9",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 502,
+     "texture": 484,
+     "name": "EM14_BIN_1FA",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 503,
+     "texture": 484,
+     "name": "EM14_BIN_1FB",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 489,
+     "texture": 484,
+     "name": "EM14_BIN_1ED",
+     "slot": 18,
+     "optional": false
+    },
+    {
+     "entry": 490,
+     "texture": 484,
+     "name": "EM14_BIN_1EE",
+     "slot": 19,
+     "optional": false
+    },
+    {
+     "entry": 491,
+     "texture": 484,
+     "name": "EM14_BIN_1EF",
+     "slot": 20,
+     "optional": false
+    }
+   ]
+  }
+ },
+ "em15": {
+  "shift": -4,
+  "types": {
+   "0": [
+    {
+     "entry": 440,
+     "texture": 441,
+     "name": "EM15_BIN_1BC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 442,
+     "texture": 441,
+     "name": "EM15_BIN_1BE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 443,
+     "texture": 441,
+     "name": "EM15_BIN_1BF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 441,
+     "name": "EM15_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 441,
+     "name": "EM15_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 441,
+     "name": "EM15_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 441,
+     "name": "EM15_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 441,
+     "name": "EM15_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 441,
+     "name": "EM15_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 441,
+     "name": "EM15_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 441,
+     "name": "EM15_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 441,
+     "name": "EM15_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 480,
+     "texture": 481,
+     "name": "EM15_BIN_1E4",
+     "slot": 21,
+     "optional": true
+    },
+    {
+     "entry": 463,
+     "texture": 464,
+     "name": "EM15_BIN_1D3",
+     "slot": 23,
+     "optional": true
+    }
+   ],
+   "11": [
+    {
+     "entry": 453,
+     "texture": 454,
+     "name": "EM15_BIN_1C9",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 455,
+     "texture": 454,
+     "name": "EM15_BIN_1CB",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 456,
+     "texture": 454,
+     "name": "EM15_BIN_1CC",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 454,
+     "name": "EM15_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 454,
+     "name": "EM15_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 454,
+     "name": "EM15_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 454,
+     "name": "EM15_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 454,
+     "name": "EM15_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 454,
+     "name": "EM15_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 454,
+     "name": "EM15_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 454,
+     "name": "EM15_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 454,
+     "name": "EM15_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 480,
+     "texture": 481,
+     "name": "EM15_BIN_1E4",
+     "slot": 21,
+     "optional": true
+    },
+    {
+     "entry": 463,
+     "texture": 464,
+     "name": "EM15_BIN_1D3",
+     "slot": 23,
+     "optional": true
+    }
+   ],
+   "3": [
+    {
+     "entry": 472,
+     "texture": 473,
+     "name": "EM15_BIN_1DC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 474,
+     "texture": 473,
+     "name": "EM15_BIN_1DE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 475,
+     "texture": 473,
+     "name": "EM15_BIN_1DF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 473,
+     "name": "EM15_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 473,
+     "name": "EM15_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 473,
+     "name": "EM15_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 473,
+     "name": "EM15_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 473,
+     "name": "EM15_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 473,
+     "name": "EM15_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 473,
+     "name": "EM15_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 473,
+     "name": "EM15_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 473,
+     "name": "EM15_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 480,
+     "texture": 481,
+     "name": "EM15_BIN_1E4",
+     "slot": 21,
+     "optional": true
+    },
+    {
+     "entry": 463,
+     "texture": 464,
+     "name": "EM15_BIN_1D3",
+     "slot": 23,
+     "optional": true
+    }
+   ],
+   "4": [
+    {
+     "entry": 476,
+     "texture": 477,
+     "name": "EM15_BIN_1E0",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 478,
+     "texture": 477,
+     "name": "EM15_BIN_1E2",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 479,
+     "texture": 477,
+     "name": "EM15_BIN_1E3",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 477,
+     "name": "EM15_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 477,
+     "name": "EM15_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 477,
+     "name": "EM15_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 477,
+     "name": "EM15_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 477,
+     "name": "EM15_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 477,
+     "name": "EM15_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 477,
+     "name": "EM15_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 477,
+     "name": "EM15_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 477,
+     "name": "EM15_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 480,
+     "texture": 481,
+     "name": "EM15_BIN_1E4",
+     "slot": 21,
+     "optional": true
+    },
+    {
+     "entry": 463,
+     "texture": 464,
+     "name": "EM15_BIN_1D3",
+     "slot": 23,
+     "optional": true
+    }
+   ]
+  }
+ },
+ "em16": {
+  "shift": -4,
+  "types": {
+   "12": [
+    {
+     "entry": 457,
+     "texture": 458,
+     "name": "EM16_BIN_1CD",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 459,
+     "texture": 458,
+     "name": "EM16_BIN_1CF",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 460,
+     "texture": 458,
+     "name": "EM16_BIN_1D0",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 458,
+     "name": "EM16_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 458,
+     "name": "EM16_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 458,
+     "name": "EM16_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 458,
+     "name": "EM16_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 458,
+     "name": "EM16_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 458,
+     "name": "EM16_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 458,
+     "name": "EM16_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 458,
+     "name": "EM16_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 458,
+     "name": "EM16_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 461,
+     "texture": 462,
+     "name": "EM16_BIN_1D1",
+     "slot": 21,
+     "optional": true
+    },
+    {
+     "entry": 463,
+     "texture": 464,
+     "name": "EM16_BIN_1D3",
+     "slot": 23,
+     "optional": true
+    }
+   ],
+   "11": [
+    {
+     "entry": 453,
+     "texture": 454,
+     "name": "EM16_BIN_1C9",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 455,
+     "texture": 454,
+     "name": "EM16_BIN_1CB",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 456,
+     "texture": 454,
+     "name": "EM16_BIN_1CC",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 454,
+     "name": "EM16_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 454,
+     "name": "EM16_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 454,
+     "name": "EM16_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 454,
+     "name": "EM16_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 454,
+     "name": "EM16_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 454,
+     "name": "EM16_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 454,
+     "name": "EM16_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 454,
+     "name": "EM16_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 454,
+     "name": "EM16_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 461,
+     "texture": 462,
+     "name": "EM16_BIN_1D1",
+     "slot": 21,
+     "optional": true
+    },
+    {
+     "entry": 463,
+     "texture": 464,
+     "name": "EM16_BIN_1D3",
+     "slot": 23,
+     "optional": true
+    }
+   ],
+   "3": [
+    {
+     "entry": 472,
+     "texture": 473,
+     "name": "EM16_BIN_1DC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 474,
+     "texture": 473,
+     "name": "EM16_BIN_1DE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 475,
+     "texture": 473,
+     "name": "EM16_BIN_1DF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 473,
+     "name": "EM16_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 473,
+     "name": "EM16_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 473,
+     "name": "EM16_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 473,
+     "name": "EM16_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 473,
+     "name": "EM16_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 473,
+     "name": "EM16_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 473,
+     "name": "EM16_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 473,
+     "name": "EM16_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 473,
+     "name": "EM16_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 480,
+     "texture": 481,
+     "name": "EM16_BIN_1E4",
+     "slot": 21,
+     "optional": true
+    },
+    {
+     "entry": 463,
+     "texture": 464,
+     "name": "EM16_BIN_1D3",
+     "slot": 23,
+     "optional": true
+    }
+   ],
+   "4": [
+    {
+     "entry": 476,
+     "texture": 477,
+     "name": "EM16_BIN_1E0",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 478,
+     "texture": 477,
+     "name": "EM16_BIN_1E2",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 479,
+     "texture": 477,
+     "name": "EM16_BIN_1E3",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 477,
+     "name": "EM16_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 477,
+     "name": "EM16_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 477,
+     "name": "EM16_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 477,
+     "name": "EM16_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 477,
+     "name": "EM16_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 477,
+     "name": "EM16_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 477,
+     "name": "EM16_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 477,
+     "name": "EM16_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 477,
+     "name": "EM16_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 480,
+     "texture": 481,
+     "name": "EM16_BIN_1E4",
+     "slot": 21,
+     "optional": true
+    },
+    {
+     "entry": 463,
+     "texture": 464,
+     "name": "EM16_BIN_1D3",
+     "slot": 23,
+     "optional": true
+    }
+   ]
+  }
+ },
+ "em17": {
+  "shift": -4,
+  "types": {
+   "0": [
+    {
+     "entry": 440,
+     "texture": 441,
+     "name": "EM17_BIN_1BC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 442,
+     "texture": 441,
+     "name": "EM17_BIN_1BE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 443,
+     "texture": 441,
+     "name": "EM17_BIN_1BF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 441,
+     "name": "EM17_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 441,
+     "name": "EM17_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 441,
+     "name": "EM17_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 441,
+     "name": "EM17_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 441,
+     "name": "EM17_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 441,
+     "name": "EM17_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 441,
+     "name": "EM17_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 441,
+     "name": "EM17_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 441,
+     "name": "EM17_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ],
+   "1": [
+    {
+     "entry": 468,
+     "texture": 469,
+     "name": "EM17_BIN_1D8",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 470,
+     "texture": 469,
+     "name": "EM17_BIN_1DA",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 471,
+     "texture": 469,
+     "name": "EM17_BIN_1DB",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 469,
+     "name": "EM17_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 469,
+     "name": "EM17_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 469,
+     "name": "EM17_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 469,
+     "name": "EM17_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 469,
+     "name": "EM17_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 469,
+     "name": "EM17_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 469,
+     "name": "EM17_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 469,
+     "name": "EM17_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 469,
+     "name": "EM17_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ],
+   "3": [
+    {
+     "entry": 472,
+     "texture": 473,
+     "name": "EM17_BIN_1DC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 474,
+     "texture": 473,
+     "name": "EM17_BIN_1DE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 475,
+     "texture": 473,
+     "name": "EM17_BIN_1DF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 473,
+     "name": "EM17_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 473,
+     "name": "EM17_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 473,
+     "name": "EM17_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 473,
+     "name": "EM17_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 473,
+     "name": "EM17_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 473,
+     "name": "EM17_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 473,
+     "name": "EM17_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 473,
+     "name": "EM17_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 473,
+     "name": "EM17_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    }
+   ],
+   "12": [
+    {
+     "entry": 457,
+     "texture": 458,
+     "name": "EM17_BIN_1CD",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 459,
+     "texture": 458,
+     "name": "EM17_BIN_1CF",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 460,
+     "texture": 458,
+     "name": "EM17_BIN_1D0",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 444,
+     "texture": 458,
+     "name": "EM17_BIN_1C0",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 445,
+     "texture": 458,
+     "name": "EM17_BIN_1C1",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 446,
+     "texture": 458,
+     "name": "EM17_BIN_1C2",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 447,
+     "texture": 458,
+     "name": "EM17_BIN_1C3",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 448,
+     "texture": 458,
+     "name": "EM17_BIN_1C4",
+     "slot": 10,
+     "optional": false
+    },
+    {
+     "entry": 449,
+     "texture": 458,
+     "name": "EM17_BIN_1C5",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 450,
+     "texture": 458,
+     "name": "EM17_BIN_1C6",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 451,
+     "texture": 458,
+     "name": "EM17_BIN_1C7",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 452,
+     "texture": 458,
+     "name": "EM17_BIN_1C8",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 463,
+     "texture": 464,
+     "name": "EM17_BIN_1D3",
+     "slot": 23,
+     "optional": true
+    }
+   ]
+  }
+ },
+ "em19": {
+  "shift": -4,
+  "types": {
+   "7": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM19_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 506,
+     "texture": 505,
+     "name": "EM19_BIN_1FE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 505,
+     "name": "EM19_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM19_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 505,
+     "name": "EM19_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 505,
+     "name": "EM19_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 505,
+     "name": "EM19_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 505,
+     "name": "EM19_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 505,
+     "name": "EM19_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 505,
+     "name": "EM19_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 505,
+     "name": "EM19_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 505,
+     "name": "EM19_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 505,
+     "name": "EM19_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 505,
+     "name": "EM19_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 505,
+     "name": "EM19_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM19_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM19_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM19_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM19_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM19_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM19_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "8": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM19_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 535,
+     "texture": 536,
+     "name": "EM19_BIN_21B",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 534,
+     "name": "EM19_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM19_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 534,
+     "name": "EM19_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 534,
+     "name": "EM19_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 534,
+     "name": "EM19_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 534,
+     "name": "EM19_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 534,
+     "name": "EM19_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 534,
+     "name": "EM19_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 534,
+     "name": "EM19_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 534,
+     "name": "EM19_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 534,
+     "name": "EM19_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 534,
+     "name": "EM19_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 534,
+     "name": "EM19_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM19_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM19_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM19_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM19_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM19_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM19_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "9": [
+    {
+     "entry": 537,
+     "texture": 538,
+     "name": "EM19_BIN_21D",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 539,
+     "texture": 540,
+     "name": "EM19_BIN_21F",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 538,
+     "name": "EM19_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM19_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 538,
+     "name": "EM19_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 538,
+     "name": "EM19_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 538,
+     "name": "EM19_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 538,
+     "name": "EM19_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 538,
+     "name": "EM19_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 538,
+     "name": "EM19_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 538,
+     "name": "EM19_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 538,
+     "name": "EM19_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 538,
+     "name": "EM19_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 538,
+     "name": "EM19_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 538,
+     "name": "EM19_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM19_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM19_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM19_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM19_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM19_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM19_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ]
+  }
+ },
+ "em1a": {
+  "shift": -4,
+  "types": {
+   "7": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM1A_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 506,
+     "texture": 505,
+     "name": "EM1A_BIN_1FE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 505,
+     "name": "EM1A_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM1A_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 505,
+     "name": "EM1A_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 505,
+     "name": "EM1A_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 505,
+     "name": "EM1A_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 505,
+     "name": "EM1A_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 505,
+     "name": "EM1A_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 505,
+     "name": "EM1A_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 505,
+     "name": "EM1A_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 505,
+     "name": "EM1A_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 505,
+     "name": "EM1A_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 505,
+     "name": "EM1A_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 505,
+     "name": "EM1A_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM1A_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM1A_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM1A_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM1A_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM1A_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM1A_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "8": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM1A_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 535,
+     "texture": 536,
+     "name": "EM1A_BIN_21B",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 534,
+     "name": "EM1A_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM1A_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 534,
+     "name": "EM1A_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 534,
+     "name": "EM1A_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 534,
+     "name": "EM1A_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 534,
+     "name": "EM1A_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 534,
+     "name": "EM1A_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 534,
+     "name": "EM1A_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 534,
+     "name": "EM1A_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 534,
+     "name": "EM1A_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 534,
+     "name": "EM1A_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 534,
+     "name": "EM1A_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 534,
+     "name": "EM1A_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM1A_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM1A_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM1A_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM1A_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM1A_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM1A_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "9": [
+    {
+     "entry": 537,
+     "texture": 538,
+     "name": "EM1A_BIN_21D",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 539,
+     "texture": 540,
+     "name": "EM1A_BIN_21F",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 538,
+     "name": "EM1A_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM1A_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 538,
+     "name": "EM1A_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 538,
+     "name": "EM1A_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 538,
+     "name": "EM1A_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 538,
+     "name": "EM1A_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 538,
+     "name": "EM1A_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 538,
+     "name": "EM1A_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 538,
+     "name": "EM1A_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 538,
+     "name": "EM1A_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 538,
+     "name": "EM1A_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 538,
+     "name": "EM1A_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 538,
+     "name": "EM1A_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM1A_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM1A_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM1A_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM1A_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM1A_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM1A_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ]
+  }
+ },
+ "em1b": {
+  "shift": -4,
+  "types": {
+   "7": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM1B_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 506,
+     "texture": 505,
+     "name": "EM1B_BIN_1FE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 505,
+     "name": "EM1B_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM1B_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 505,
+     "name": "EM1B_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 505,
+     "name": "EM1B_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 505,
+     "name": "EM1B_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 505,
+     "name": "EM1B_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 505,
+     "name": "EM1B_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 505,
+     "name": "EM1B_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 505,
+     "name": "EM1B_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 505,
+     "name": "EM1B_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 505,
+     "name": "EM1B_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 505,
+     "name": "EM1B_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 505,
+     "name": "EM1B_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM1B_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM1B_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM1B_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM1B_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM1B_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM1B_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "8": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM1B_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 535,
+     "texture": 536,
+     "name": "EM1B_BIN_21B",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 534,
+     "name": "EM1B_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM1B_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 534,
+     "name": "EM1B_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 534,
+     "name": "EM1B_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 534,
+     "name": "EM1B_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 534,
+     "name": "EM1B_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 534,
+     "name": "EM1B_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 534,
+     "name": "EM1B_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 534,
+     "name": "EM1B_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 534,
+     "name": "EM1B_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 534,
+     "name": "EM1B_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 534,
+     "name": "EM1B_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 534,
+     "name": "EM1B_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM1B_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM1B_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM1B_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM1B_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM1B_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM1B_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "10": [
+    {
+     "entry": 541,
+     "texture": 542,
+     "name": "EM1B_BIN_221",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 542,
+     "name": "EM1B_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 542,
+     "name": "EM1B_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM1B_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM1B_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM1B_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM1B_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM1B_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM1B_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ]
+  }
+ },
+ "em1c": {
+  "shift": -4,
+  "types": {
+   "7": [
+    {
+     "entry": 504,
+     "texture": 505,
+     "name": "EM1C_BIN_1FC",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 506,
+     "texture": 505,
+     "name": "EM1C_BIN_1FE",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 505,
+     "name": "EM1C_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM1C_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 505,
+     "name": "EM1C_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 505,
+     "name": "EM1C_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 505,
+     "name": "EM1C_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 505,
+     "name": "EM1C_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 505,
+     "name": "EM1C_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 505,
+     "name": "EM1C_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 505,
+     "name": "EM1C_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 505,
+     "name": "EM1C_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 505,
+     "name": "EM1C_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 505,
+     "name": "EM1C_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 505,
+     "name": "EM1C_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM1C_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM1C_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM1C_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM1C_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM1C_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM1C_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "9": [
+    {
+     "entry": 537,
+     "texture": 538,
+     "name": "EM1C_BIN_21D",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 539,
+     "texture": 540,
+     "name": "EM1C_BIN_21F",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 507,
+     "texture": 538,
+     "name": "EM1C_BIN_1FF",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 508,
+     "texture": 509,
+     "name": "EM1C_BIN_200",
+     "slot": 4,
+     "optional": false
+    },
+    {
+     "entry": 512,
+     "texture": 538,
+     "name": "EM1C_BIN_204",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 513,
+     "texture": 538,
+     "name": "EM1C_BIN_205",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 514,
+     "texture": 538,
+     "name": "EM1C_BIN_206",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 515,
+     "texture": 538,
+     "name": "EM1C_BIN_207",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 516,
+     "texture": 538,
+     "name": "EM1C_BIN_208",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 517,
+     "texture": 538,
+     "name": "EM1C_BIN_209",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 518,
+     "texture": 538,
+     "name": "EM1C_BIN_20A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 519,
+     "texture": 538,
+     "name": "EM1C_BIN_20B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 520,
+     "texture": 538,
+     "name": "EM1C_BIN_20C",
+     "slot": 15,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 538,
+     "name": "EM1C_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 538,
+     "name": "EM1C_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM1C_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM1C_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM1C_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM1C_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM1C_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM1C_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "10": [
+    {
+     "entry": 541,
+     "texture": 542,
+     "name": "EM1C_BIN_221",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 542,
+     "name": "EM1C_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 542,
+     "name": "EM1C_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM1C_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM1C_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM1C_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM1C_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM1C_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM1C_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ],
+   "13": [
+    {
+     "entry": 543,
+     "texture": 544,
+     "name": "EM1C_BIN_223",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 510,
+     "texture": 544,
+     "name": "EM1C_BIN_202",
+     "slot": 26,
+     "optional": true
+    },
+    {
+     "entry": 511,
+     "texture": 544,
+     "name": "EM1C_BIN_203",
+     "slot": 27,
+     "optional": true
+    },
+    {
+     "entry": 521,
+     "texture": 522,
+     "name": "EM1C_BIN_20D",
+     "slot": 28,
+     "optional": true
+    },
+    {
+     "entry": 523,
+     "texture": 524,
+     "name": "EM1C_BIN_20F",
+     "slot": 30,
+     "optional": true
+    },
+    {
+     "entry": 525,
+     "texture": 526,
+     "name": "EM1C_BIN_211",
+     "slot": 32,
+     "optional": true
+    },
+    {
+     "entry": 527,
+     "texture": 528,
+     "name": "EM1C_BIN_213",
+     "slot": 34,
+     "optional": true
+    },
+    {
+     "entry": 529,
+     "texture": 530,
+     "name": "EM1C_BIN_215",
+     "slot": 36,
+     "optional": true
+    },
+    {
+     "entry": 531,
+     "texture": 532,
+     "name": "EM1C_BIN_217",
+     "slot": 38,
+     "optional": true
+    }
+   ]
+  }
+ },
+ "em1d": {
+  "shift": -4,
+  "types": {
+   "14": [],
+   "18": [
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM1D_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM1D_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 557,
+     "texture": 558,
+     "name": "EM1D_BIN_231",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 580,
+     "name": "EM1D_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 580,
+     "name": "EM1D_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 580,
+     "name": "EM1D_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 580,
+     "name": "EM1D_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 580,
+     "name": "EM1D_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 580,
+     "name": "EM1D_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 580,
+     "name": "EM1D_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 580,
+     "name": "EM1D_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 580,
+     "name": "EM1D_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 580,
+     "name": "EM1D_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "15": [],
+   "19": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM1D_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM1D_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 581,
+     "texture": 582,
+     "name": "EM1D_BIN_249",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 556,
+     "name": "EM1D_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 556,
+     "name": "EM1D_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 556,
+     "name": "EM1D_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 556,
+     "name": "EM1D_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 556,
+     "name": "EM1D_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 556,
+     "name": "EM1D_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 556,
+     "name": "EM1D_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 556,
+     "name": "EM1D_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 556,
+     "name": "EM1D_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 556,
+     "name": "EM1D_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "16": [],
+   "20": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM1D_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM1D_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 583,
+     "texture": 584,
+     "name": "EM1D_BIN_24B",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 556,
+     "name": "EM1D_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 556,
+     "name": "EM1D_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 556,
+     "name": "EM1D_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 556,
+     "name": "EM1D_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 556,
+     "name": "EM1D_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 556,
+     "name": "EM1D_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 556,
+     "name": "EM1D_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 556,
+     "name": "EM1D_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 556,
+     "name": "EM1D_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 556,
+     "name": "EM1D_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "17": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM1D_BIN_22F",
+     "slot": 1,
+     "optional": false
+    }
+   ],
+   "21": [
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM1D_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 585,
+     "texture": 586,
+     "name": "EM1D_BIN_24D",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 580,
+     "name": "EM1D_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 580,
+     "name": "EM1D_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 580,
+     "name": "EM1D_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 580,
+     "name": "EM1D_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 580,
+     "name": "EM1D_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 580,
+     "name": "EM1D_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 580,
+     "name": "EM1D_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 580,
+     "name": "EM1D_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 580,
+     "name": "EM1D_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 580,
+     "name": "EM1D_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "2": [
+    {
+     "entry": 551,
+     "texture": 552,
+     "name": "EM1D_BIN_22B",
+     "slot": 1,
+     "optional": false
+    }
+   ]
+  }
+ },
+ "em1e": {
+  "shift": -4,
+  "types": {
+   "14": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM1E_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 557,
+     "texture": 558,
+     "name": "EM1E_BIN_231",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 556,
+     "name": "EM1E_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 556,
+     "name": "EM1E_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 556,
+     "name": "EM1E_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 556,
+     "name": "EM1E_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 556,
+     "name": "EM1E_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 556,
+     "name": "EM1E_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 556,
+     "name": "EM1E_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 556,
+     "name": "EM1E_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 556,
+     "name": "EM1E_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 556,
+     "name": "EM1E_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "15": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM1E_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 581,
+     "texture": 582,
+     "name": "EM1E_BIN_249",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 556,
+     "name": "EM1E_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 556,
+     "name": "EM1E_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 556,
+     "name": "EM1E_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 556,
+     "name": "EM1E_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 556,
+     "name": "EM1E_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 556,
+     "name": "EM1E_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 556,
+     "name": "EM1E_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 556,
+     "name": "EM1E_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 556,
+     "name": "EM1E_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 556,
+     "name": "EM1E_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "23": [
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM1E_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 585,
+     "texture": 586,
+     "name": "EM1E_BIN_24D",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 580,
+     "name": "EM1E_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 580,
+     "name": "EM1E_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 580,
+     "name": "EM1E_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 580,
+     "name": "EM1E_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 580,
+     "name": "EM1E_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 580,
+     "name": "EM1E_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 580,
+     "name": "EM1E_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 580,
+     "name": "EM1E_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 580,
+     "name": "EM1E_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 580,
+     "name": "EM1E_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "25": [
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM1E_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 583,
+     "texture": 584,
+     "name": "EM1E_BIN_24B",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 580,
+     "name": "EM1E_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 580,
+     "name": "EM1E_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 580,
+     "name": "EM1E_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 580,
+     "name": "EM1E_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 580,
+     "name": "EM1E_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 580,
+     "name": "EM1E_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 580,
+     "name": "EM1E_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 580,
+     "name": "EM1E_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 580,
+     "name": "EM1E_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 580,
+     "name": "EM1E_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "6": [
+    {
+     "entry": 483,
+     "texture": 484,
+     "name": "EM1E_BIN_1E7",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 485,
+     "texture": 486,
+     "name": "EM1E_BIN_1E9",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 492,
+     "texture": 493,
+     "name": "EM1E_BIN_1F0",
+     "slot": 16,
+     "optional": false
+    },
+    {
+     "entry": 496,
+     "texture": 484,
+     "name": "EM1E_BIN_1F4",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 497,
+     "texture": 484,
+     "name": "EM1E_BIN_1F5",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 498,
+     "texture": 484,
+     "name": "EM1E_BIN_1F6",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 499,
+     "texture": 484,
+     "name": "EM1E_BIN_1F7",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 500,
+     "texture": 484,
+     "name": "EM1E_BIN_1F8",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 501,
+     "texture": 484,
+     "name": "EM1E_BIN_1F9",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 502,
+     "texture": 484,
+     "name": "EM1E_BIN_1FA",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 503,
+     "texture": 484,
+     "name": "EM1E_BIN_1FB",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 489,
+     "texture": 484,
+     "name": "EM1E_BIN_1ED",
+     "slot": 18,
+     "optional": false
+    },
+    {
+     "entry": 490,
+     "texture": 484,
+     "name": "EM1E_BIN_1EE",
+     "slot": 19,
+     "optional": false
+    },
+    {
+     "entry": 491,
+     "texture": 484,
+     "name": "EM1E_BIN_1EF",
+     "slot": 20,
+     "optional": false
+    }
+   ]
+  }
+ },
+ "em1f": {
+  "shift": -4,
+  "types": {
+   "14": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM1F_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 557,
+     "texture": 558,
+     "name": "EM1F_BIN_231",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 556,
+     "name": "EM1F_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 556,
+     "name": "EM1F_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 556,
+     "name": "EM1F_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 556,
+     "name": "EM1F_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 556,
+     "name": "EM1F_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 556,
+     "name": "EM1F_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 556,
+     "name": "EM1F_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 556,
+     "name": "EM1F_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 556,
+     "name": "EM1F_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 556,
+     "name": "EM1F_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "15": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM1F_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 581,
+     "texture": 582,
+     "name": "EM1F_BIN_249",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 556,
+     "name": "EM1F_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 556,
+     "name": "EM1F_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 556,
+     "name": "EM1F_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 556,
+     "name": "EM1F_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 556,
+     "name": "EM1F_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 556,
+     "name": "EM1F_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 556,
+     "name": "EM1F_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 556,
+     "name": "EM1F_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 556,
+     "name": "EM1F_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 556,
+     "name": "EM1F_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "16": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM1F_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 583,
+     "texture": 584,
+     "name": "EM1F_BIN_24B",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 556,
+     "name": "EM1F_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 556,
+     "name": "EM1F_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 556,
+     "name": "EM1F_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 556,
+     "name": "EM1F_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 556,
+     "name": "EM1F_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 556,
+     "name": "EM1F_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 556,
+     "name": "EM1F_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 556,
+     "name": "EM1F_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 556,
+     "name": "EM1F_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 556,
+     "name": "EM1F_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "24": [
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM1F_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 585,
+     "texture": 586,
+     "name": "EM1F_BIN_24D",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 580,
+     "name": "EM1F_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 580,
+     "name": "EM1F_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 580,
+     "name": "EM1F_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 580,
+     "name": "EM1F_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 580,
+     "name": "EM1F_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 580,
+     "name": "EM1F_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 580,
+     "name": "EM1F_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 580,
+     "name": "EM1F_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 580,
+     "name": "EM1F_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 580,
+     "name": "EM1F_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ]
+  }
+ },
+ "em20": {
+  "shift": -4,
+  "types": {
+   "14": [],
+   "18": [
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM20_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM20_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 557,
+     "texture": 558,
+     "name": "EM20_BIN_231",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 580,
+     "name": "EM20_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 580,
+     "name": "EM20_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 580,
+     "name": "EM20_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 580,
+     "name": "EM20_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 580,
+     "name": "EM20_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 580,
+     "name": "EM20_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 580,
+     "name": "EM20_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 580,
+     "name": "EM20_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 580,
+     "name": "EM20_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 580,
+     "name": "EM20_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "15": [],
+   "19": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM20_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM20_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 581,
+     "texture": 582,
+     "name": "EM20_BIN_249",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 556,
+     "name": "EM20_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 556,
+     "name": "EM20_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 556,
+     "name": "EM20_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 556,
+     "name": "EM20_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 556,
+     "name": "EM20_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 556,
+     "name": "EM20_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 556,
+     "name": "EM20_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 556,
+     "name": "EM20_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 556,
+     "name": "EM20_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 556,
+     "name": "EM20_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "16": [],
+   "20": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM20_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM20_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 583,
+     "texture": 584,
+     "name": "EM20_BIN_24B",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 556,
+     "name": "EM20_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 556,
+     "name": "EM20_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 556,
+     "name": "EM20_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 556,
+     "name": "EM20_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 556,
+     "name": "EM20_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 556,
+     "name": "EM20_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 556,
+     "name": "EM20_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 556,
+     "name": "EM20_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 556,
+     "name": "EM20_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 556,
+     "name": "EM20_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "17": [],
+   "21": [
+    {
+     "entry": 555,
+     "texture": 556,
+     "name": "EM20_BIN_22F",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 579,
+     "texture": 580,
+     "name": "EM20_BIN_247",
+     "slot": 1,
+     "optional": false
+    },
+    {
+     "entry": 585,
+     "texture": 586,
+     "name": "EM20_BIN_24D",
+     "slot": 2,
+     "optional": false
+    },
+    {
+     "entry": 559,
+     "texture": 556,
+     "name": "EM20_BIN_233",
+     "slot": 3,
+     "optional": false
+    },
+    {
+     "entry": 560,
+     "texture": 556,
+     "name": "EM20_BIN_234",
+     "slot": 6,
+     "optional": false
+    },
+    {
+     "entry": 561,
+     "texture": 556,
+     "name": "EM20_BIN_235",
+     "slot": 7,
+     "optional": false
+    },
+    {
+     "entry": 562,
+     "texture": 556,
+     "name": "EM20_BIN_236",
+     "slot": 8,
+     "optional": false
+    },
+    {
+     "entry": 563,
+     "texture": 556,
+     "name": "EM20_BIN_237",
+     "slot": 9,
+     "optional": false
+    },
+    {
+     "entry": 564,
+     "texture": 556,
+     "name": "EM20_BIN_238",
+     "slot": 11,
+     "optional": false
+    },
+    {
+     "entry": 565,
+     "texture": 556,
+     "name": "EM20_BIN_239",
+     "slot": 12,
+     "optional": false
+    },
+    {
+     "entry": 566,
+     "texture": 556,
+     "name": "EM20_BIN_23A",
+     "slot": 13,
+     "optional": false
+    },
+    {
+     "entry": 567,
+     "texture": 556,
+     "name": "EM20_BIN_23B",
+     "slot": 14,
+     "optional": false
+    },
+    {
+     "entry": 568,
+     "texture": 556,
+     "name": "EM20_BIN_23C",
+     "slot": 15,
+     "optional": false
+    }
+   ],
+   "22": [
+    {
+     "entry": 476,
+     "texture": 477,
+     "name": "EM20_BIN_1E0",
+     "slot": 1,
+     "optional": false
+    }
+   ]
+  }
+ }
+}
