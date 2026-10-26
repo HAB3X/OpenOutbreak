@@ -25,5 +25,6 @@ SLUS_*
 # Milestone pictures show the game's own art: kept on this machine only
 milestones/*.png
 build-trace/
+build-trace1/
 /launcher/.build/
 docs/HANDOFF_TODO.md

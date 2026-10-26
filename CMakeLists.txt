@@ -28,6 +28,17 @@ add_executable(modern_camera_rig_test tests/modern_camera_rig_test.cpp src/moder
 target_include_directories(modern_camera_rig_test PRIVATE src)
 add_test(NAME modern_camera_rig COMMAND modern_camera_rig_test)
 
+# The RE4 pack (packs/re4): Resident Evil 4's pieces as engine modules, reading what your own RE4 disc gives; no game's code.
+# Its motion player's test needs your disc's motions: tools/guest/re4_motion_fixture.py RE4_ISO DIR, then -DRE4_FIXTURE=DIR
+add_library(re4_pack STATIC packs/re4/re4_motion.cpp)
+target_include_directories(re4_pack PUBLIC packs/re4)
+set(RE4_FIXTURE "" CACHE PATH "tools/guest/re4_motion_fixture.py's folder, for the RE4 pack's motion test")
+add_executable(re4_motion_test packs/re4/tests/re4_motion_test.cpp)
+target_link_libraries(re4_motion_test PRIVATE re4_pack)
+if(RE4_FIXTURE)
+    add_test(NAME re4_motion COMMAND re4_motion_test ${RE4_FIXTURE})
+endif()
+
 # The keyboard and mouse: the keys' modes and the pointer over the games' menus (src/controls.h, src/pointer.h, src/menus.h)
 set(CONTROL_SOURCES src/controls.cpp src/pointer.cpp src/text_map.cpp src/menus.cpp src/menus_title.cpp src/menus_save.cpp src/menus_net.cpp src/menus_lobby.cpp src/menus_play.cpp src/menus_select.cpp src/menus_collection.cpp src/menus_keyboard.cpp)
 
