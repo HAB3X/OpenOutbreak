@@ -9,6 +9,12 @@ fall onto the back, arms raised to grab; nothing from the games' code yet):
 - the bank: u32 0, u32 n, u32 unk_0x08, u32 where a list of n motions is, then seven tables, each a u32 count and where
   its count u32 offsets of motions are (-1 none). Every enemy bank on File 1 reads so (e01: 2 at 0x48, tables of 120,
   20, 100, 120 and 40 from 0x50).
+- which motion an enemy plays: its record (File 1 0x3FFCA0 + n * 0xD90) holds its action at +0x520 (u16) and its banks'
+  places from +0x514; the game's set-action code (GAME.BIN 0x578250) looks the action up in a 12 byte entry of its kind's
+  table (pointers at 0x6F4B70, a kind by the record's +3 byte): byte 0 the bank (+0x514 + 4 * it), the s16 at +8 the
+  motion, numbered table * 100 + pair: the pair's lower body motion is the table's entry 2 * pair, its upper 2 * pair + 1.
+  The zombie (kind 1): walking (action 5) 110, standing (1) 101, a lunge (8) 113, coming in (82) 411, hit (20) 301,
+  knocked back (41) 319, lying (51) 342, waiting (97) 506 (seen in the bar: the action against its speed and hit points).
 - a motion: 20 bytes [0x80000001 (its keys floats) or 0x80000002 (whole numbers), track count, size, unk_0x0C,
   unk_0x10] (both discs: 1823 motions of float keys, all 1; 90949 of whole-number keys, all 2; none mixed), then a track per skeleton node in order. A
   motion moves either the lower body (10 tracks: nodes 0-9, the root and the legs) or the upper (12 or 13 tracks: nodes
