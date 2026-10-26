@@ -179,7 +179,11 @@
    "r500.dat",
    "r504.dat"
   ],
-  "sha1": "e15a1565f5e062f3ba49a6011b53608d4c905ba3"
+  "sha1": "e15a1565f5e062f3ba49a6011b53608d4c905ba3",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:435"
+  }
  },
  {
   "name": "et0400",
@@ -387,7 +391,11 @@
   "rooms": [
    "r11e.dat"
   ],
-  "sha1": "f6f7d6e28fa10f52fe04a4b76e838e110f585711"
+  "sha1": "f6f7d6e28fa10f52fe04a4b76e838e110f585711",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:622"
+  }
  },
  {
   "name": "et0a00",
@@ -500,7 +508,11 @@
    "r516.dat",
    "r533.dat"
   ],
-  "sha1": "8bb92638ca588b25626f901d399c5096008edb58"
+  "sha1": "8bb92638ca588b25626f901d399c5096008edb58",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:721"
+  }
  },
  {
   "name": "et0e00",
@@ -756,7 +768,11 @@
    "r20e.dat",
    "r501.dat"
   ],
-  "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e"
+  "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:860"
+  }
  },
  {
   "name": "et1500",
@@ -809,7 +825,11 @@
    "r503.dat",
    "r51a.dat"
   ],
-  "sha1": "8091ff90f0a10b0fcb34d9264677466f94d3091a"
+  "sha1": "8091ff90f0a10b0fcb34d9264677466f94d3091a",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:909"
+  }
  },
  {
   "name": "et1700",
@@ -834,7 +854,11 @@
    "r402.dat",
    "r509.dat"
   ],
-  "sha1": "8313fea2f5d0b7447e1ca546024d24463a6a9946"
+  "sha1": "8313fea2f5d0b7447e1ca546024d24463a6a9946",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:932"
+  }
  },
  {
   "name": "et1a00",
@@ -1026,7 +1050,11 @@
    "r22c.dat",
    "r510.dat"
   ],
-  "sha1": "8bb92638ca588b25626f901d399c5096008edb58"
+  "sha1": "8bb92638ca588b25626f901d399c5096008edb58",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1143"
+  }
  },
  {
   "name": "et2200",
@@ -1051,7 +1079,11 @@
    "r506.dat",
    "r530.dat"
   ],
-  "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e"
+  "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1166"
+  }
  },
  {
   "name": "et2300",
@@ -1104,7 +1136,11 @@
    "r50d.dat",
    "r530.dat"
   ],
-  "sha1": "f04bd38a8a1995232ac6364bf0b21a6c0a7dc7f4"
+  "sha1": "f04bd38a8a1995232ac6364bf0b21a6c0a7dc7f4",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1216"
+  }
  },
  {
   "name": "et2600",
@@ -1151,7 +1187,11 @@
   "rooms": [
    "r213.dat"
   ],
-  "sha1": "95bc5ba699b8ba4bee7a5b9afa3ba4b25a6f986d"
+  "sha1": "95bc5ba699b8ba4bee7a5b9afa3ba4b25a6f986d",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1260"
+  }
  },
  {
   "name": "et2901",
@@ -1196,7 +1236,11 @@
   "rooms": [
    "r400.dat"
   ],
-  "sha1": "8bb92638ca588b25626f901d399c5096008edb58"
+  "sha1": "8bb92638ca588b25626f901d399c5096008edb58",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1304"
+  }
  },
  {
   "name": "et2b00",
@@ -1223,7 +1267,11 @@
    "r40f.dat",
    "r508.dat"
   ],
-  "sha1": "7f5f0eeb5556dbe8dc643e37daa79bd39dbb99ed"
+  "sha1": "7f5f0eeb5556dbe8dc643e37daa79bd39dbb99ed",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1327"
+  }
  },
  {
   "name": "et2c00",
@@ -1514,7 +1562,11 @@
   "rooms": [
    "r303.dat"
   ],
-  "sha1": "c0316b3b69c0d703b5b0607ba0c8e4ebc86748f2"
+  "sha1": "c0316b3b69c0d703b5b0607ba0c8e4ebc86748f2",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1476"
+  }
  },
  {
   "name": "et3300",
@@ -1538,7 +1590,11 @@
    "r405.dat",
    "r531.dat"
   ],
-  "sha1": "1eac4d9d23aa9ff8fb973ab6912ef804318ddd24"
+  "sha1": "1eac4d9d23aa9ff8fb973ab6912ef804318ddd24",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1500"
+  }
  },
  {
   "name": "et3400",
@@ -1564,7 +1620,11 @@
    "r516.dat",
    "r517.dat"
   ],
-  "sha1": "aeaab258b5d0a0cd38929f59640974a09f6ce9b4"
+  "sha1": "aeaab258b5d0a0cd38929f59640974a09f6ce9b4",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1524"
+  }
  },
  {
   "name": "et3501",
@@ -1678,7 +1738,11 @@
    "r30d.dat",
    "r40f.dat"
   ],
-  "sha1": "bed1e431d00e3ff4ebf921d5814f07ecc503436e"
+  "sha1": "bed1e431d00e3ff4ebf921d5814f07ecc503436e",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1591"
+  }
  },
  {
   "name": "et3a00",
@@ -1722,7 +1786,11 @@
   "rooms": [
    "r20d.dat"
   ],
-  "sha1": "f42774c83babc4088ccb2979e73f9e6c567a1c70"
+  "sha1": "f42774c83babc4088ccb2979e73f9e6c567a1c70",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1635"
+  }
  },
  {
   "name": "et3c00",
@@ -1771,7 +1839,11 @@
   "rooms": [
    "r218.dat"
   ],
-  "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e"
+  "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1683"
+  }
  },
  {
   "name": "et3e00",
@@ -1794,7 +1866,11 @@
    "r221.dat",
    "r31b.dat"
   ],
-  "sha1": "eaba320e2eb113d121373d80243cb6c84312ac37"
+  "sha1": "eaba320e2eb113d121373d80243cb6c84312ac37",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1710"
+  }
  },
  {
   "name": "et3f00",
@@ -1818,7 +1894,11 @@
    "r20a.dat",
    "r50d.dat"
   ],
-  "sha1": "dd8ae4205692daa7b93f95a839b8c513dcf48633"
+  "sha1": "dd8ae4205692daa7b93f95a839b8c513dcf48633",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1733"
+  }
  },
  {
   "name": "et4000",
@@ -1841,7 +1921,11 @@
   "rooms": [
    "r21a.dat"
   ],
-  "sha1": "10a61bb1f98e63e92f8f772e033608569c7fd744"
+  "sha1": "10a61bb1f98e63e92f8f772e033608569c7fd744",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1756"
+  }
  },
  {
   "name": "et4100",
@@ -1867,7 +1951,11 @@
    "r40a.dat",
    "r51c.dat"
   ],
-  "sha1": "a37bfa4ed0a9d1573eaa7fce7ce92ebcb98acb85"
+  "sha1": "a37bfa4ed0a9d1573eaa7fce7ce92ebcb98acb85",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1783"
+  }
  },
  {
   "name": "et4200",
@@ -1982,7 +2070,11 @@
    "r20b.dat",
    "r50e.dat"
   ],
-  "sha1": "2aba39c64cf52ca92ebc182ad6f6027e5f14f820"
+  "sha1": "2aba39c64cf52ca92ebc182ad6f6027e5f14f820",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1853"
+  }
  },
  {
   "name": "et4700",
@@ -2005,7 +2097,11 @@
    "r311.dat",
    "r514.dat"
   ],
-  "sha1": "469d48ba0e59022964b608a3cbd5e34efeab51a0"
+  "sha1": "469d48ba0e59022964b608a3cbd5e34efeab51a0",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1900"
+  }
  },
  {
   "name": "et4900",
@@ -2033,7 +2129,11 @@
    "r512.dat",
    "r515.dat"
   ],
-  "sha1": "3224a646f4f78454c288ed4eb73c7eae5ce8ec00"
+  "sha1": "3224a646f4f78454c288ed4eb73c7eae5ce8ec00",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1923"
+  }
  },
  {
   "name": "et4a01",
@@ -2128,7 +2228,11 @@
    "r511.dat",
    "r51c.dat"
   ],
-  "sha1": "d00d375ce3247c773555022d18bbd78bacc1fba1"
+  "sha1": "d00d375ce3247c773555022d18bbd78bacc1fba1",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:1988"
+  }
  },
  {
   "name": "et4e00",
@@ -2152,7 +2256,11 @@
    "r31d.dat",
    "r410.dat"
   ],
-  "sha1": "310845031a4ac34223905002f43a9b180fec849e"
+  "sha1": "310845031a4ac34223905002f43a9b180fec849e",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:2011"
+  }
  },
  {
   "name": "et4f00",
@@ -2915,7 +3023,11 @@
    "r31c.dat",
    "r513.dat"
   ],
-  "sha1": "33e3fa34598a5144d584a010616c772300f244cb"
+  "sha1": "33e3fa34598a5144d584a010616c772300f244cb",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:2099"
+  }
  },
  {
   "name": "et6300",
@@ -2938,7 +3050,11 @@
    "r329.dat",
    "r51d.dat"
   ],
-  "sha1": "b33ce01e656695c006d3ba511e054062cf3f6ef6"
+  "sha1": "b33ce01e656695c006d3ba511e054062cf3f6ef6",
+  "behaviour": {
+   "kind": "door",
+   "evidence": "src/game/EtcModel.cpp:2122"
+  }
  },
  {
   "name": "et6600",

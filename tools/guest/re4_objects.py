@@ -154,6 +154,43 @@ def texture_sources(decomp):
     return out
 
 
+def doors(decomp):
+    """{BIN name: evidence} of the etc models the decomp makes doors of: the Et*_init functions whose comment says they create a
+    door enemy (cEmDoor), which the player opens by hand with Open2 (emdoor.cpp)"""
+    src = (decomp / "src" / "game" / "EtcModel.cpp").read_text()
+    out = {}
+    for m in re.finditer(r"\n// Etc id ([0-9A-Fa-f]+): creates a door enemy \(cEmDoor\)", src):
+        body = src[m.start():src.index("\n}\n", m.start())]
+        for b in re.findall(r'"(\w+\.bin)"', body):
+            out.setdefault(b, f"src/game/EtcModel.cpp:{src.count(chr(10), 0, m.start() + 1) + 1}")
+    return out
+
+
+# A door opened by hand plays the player archive's motion 0x1F on the door (emdoor.cpp emDoor_R1_Open2: MotionSetCore(...,
+# PL_ARC_PTR(pG->pPlayer, 0x1F), ...), mirrored by its side). On the PS2 that is entry 27 of Leon's pack, pl00.dat: the enemy
+# packs' entries are the decomp's numbers less 4 (re4_catalog.py), and entry 27 is the one FCV of the pack that turns a single
+# part about y alone, from 0 at frame 10 to -90 degrees at its last frame, 55 (the door's creak is played at frame 15)
+DOOR_MOTION = ("pl00.dat", 0x1F - 4)
+
+
+def door_swing(packs, step=2):
+    """(last frame, [the door's turn about y at frames 0, step, 2 step ... and the last, in radians]) of RE4's hand-opened door"""
+    import re4_motion
+
+    pack, entry = DOOR_MOTION
+    tag, data = pack_entries(next(node for n, node in packs.members if n == pack and node.size).read())[entry]
+    if tag != "FCV":
+        raise ValueError(f"{pack} entry {entry} is a {tag}, not the door's motion")
+    motion = re4_motion.Motion(data)
+    if len(motion.joints) != 1 or motion.joints[0][2] != 0:
+        raise ValueError(f"{pack} entry {entry} drives {len(motion.joints)} joints, not the door's one part")
+    axes = motion.joints[0][3]
+    frames = list(range(0, motion.last, step)) + [motion.last]
+    if any(abs(axes[0].at(f)) > 1e-6 or abs(axes[2].at(f)) > 1e-6 for f in frames):
+        raise ValueError(f"{pack} entry {entry} turns about x or z too, not as a door")
+    return motion.last, [axes[1].at(f) for f in frames]
+
+
 def id_names(decomp):
     """{etc id: its ETCMODEL_ID name}"""
     text = (decomp / "include" / "etc_model.h").read_text()
@@ -174,7 +211,7 @@ def label(name):
 
 def catalog(packs, decomp):
     rooms = Rooms(packs)
-    sources, names = texture_sources(decomp), id_names(decomp)
+    sources, names, door_bins = texture_sources(decomp), id_names(decomp), doors(decomp)
     found = {}
     for room in rooms.names:
         for name, data in rooms.etc(room).items():
@@ -218,6 +255,10 @@ def catalog(packs, decomp):
                     "label": (label(kind) + ("" if name[4:6] == "00" else f" (part {int(name[4:6], 16)})")) if kind else name[:-4],
                     "evidence": where, "triangles": triangles, "bones": len(bones), "size_mm": size,
                     "rooms": item["rooms"], "sha1": item["sha1"]})
+        # (not the parts a door function also fetches, such as Et09's obm4c00, nor the drop doors, which are kicked down, not
+        # swung open: emdoor.cpp's type 2 "falling door ... opened by kicking")
+        if name in door_bins and name.startswith("et") and "DOWN" not in (kind or ""):
+            out[-1]["behaviour"] = {"kind": "door", "evidence": door_bins[name]}
     for room, number, name in SCENERY:
         smd = rooms.scenery(room)
         work = next((i for i, w in enumerate(smd["works"]) if w["bin"] == number), None)
@@ -289,7 +330,9 @@ def room_geometry(rooms, item):
         textures.append(image)
     lo = [min(p[k] for p in positions) for k in range(3)]
     hi = [max(p[k] for p in positions) for k in range(3)]
-    centre = ((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)
+    # a door keeps RE4's origin, its hinge (every door model runs from x 0 to -1299 or so): it turns about it
+    door = item.get("behaviour", {}).get("kind") == "door"
+    centre = (0.0, 0.0, 0.0) if door else ((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)
     return {"positions": [tuple((p[k] - centre[k]) / MM_PER_UNIT for k in range(3)) for p in positions], "uvs": uvs,
             "triangles": triangles, "textures": textures, "triangle_textures": owners}
 
