@@ -94,6 +94,20 @@ Verified so far (2026-10-27):
   three fences, two trees and a typewriter. A broken fence, the gateway and the typewriter were drawn in File 1's bar.
   4 rooms' SMDs (r313, r314, r322, r323) are of other versions and aren't read.
 
+- **RE4 enemies as Outbreak enemies** (`outbreak_enemy.py`, `re4_as_enemy.py`): the Ganado on his own RE4 skeleton (37
+  nodes, laid out as an Outbreak enemy's for nodes 0-21) with RE4's own weights, in File 1's zombies' place. RE4's motions
+  are baked into the zombie's action slots (each zombie action's motion found in the bar, its RE4 kind from the decomp's
+  em10.cpp routine names, stretched to the slot's length). Found on the way, each tested in the game:
+  - the game moves an enemy by its motion's node 1 forward place, not its hips: RE4's motions travel nowhere (its code
+    moves its enemies), so the travel is the planted foot's; without it the Ganados stood still in every action;
+  - a motion's head says float (1) or whole-number (2) keys;
+  - a zombie model has one texture page, the game keeping room for no more: textures past it drew from other pictures
+    (the font); the Ganado's three are halved onto one;
+  - upper body motions are cut to 13 tracks.
+  In the bar the Ganados come in walking RE4's walk, grab Kevin and bite, are knocked down and get up. Not done: the other
+  RE4 enemies (the same tool, a type at a time), RE4's own AI (Outbreak's zombie AI drives them), all of RE4's motions
+  (24 kinds stand in for the zombie's 112).
+
 Not done: the bosses and other enemies (their setup isn't an emNN_set.cpp), SEQ tables (motion speed), which motion is which, sounds, the other weapons and the item/stage packs, hoods and other accessories as looks;
 on Outbreak's side, the Studio side, and enemies (an Outbreak enemy skeleton instead of a costume's, so they can be
 fought).

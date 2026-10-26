@@ -206,14 +206,17 @@ def _pages(images, width, height):
     return places, sheets
 
 
-def build(template, parts, skip_bones=(), skeleton=None, pictures=None):
+def build(template, parts, skip_bones=(), skeleton=None, pictures=None, pages=None):
     """A character .nbd: the template costume's skeleton (AHI) and its material and texture formats, with `parts`
     [(positions, normals, uvs, strips, PIL image, held at[, weights])] (positions in the template's space, centimetres,
     standing as it does; texture coordinates within 0..1). A part held at a point (a weapon at its grip; None for none)
     hangs whole on the bone nearest it, so it moves as one piece with the hand; the others' vertices each on the bones
     nearest them. With `skeleton` (an AHI chunk of the guest's own bones) the model has that skeleton instead and every
     part brings its own weights: a vertex's [(bone, percent)]. `pictures` (a TIM2) is the format the textures are drawn in
-    when not the template's first picture's (an enemy's 128x128 pages are too small for RE4's 256x256 textures)."""
+    when not the template's first picture's (an enemy's 128x128 pages are too small for RE4's 256x256 textures). `pages`
+    caps the count of pictures: the textures are made smaller by halves until they fit (an enemy's model has as many
+    pages as the game keeps room for: a zombie's one, its textures in the second and third read from other pictures in
+    the game, the font among them)."""
     chunks = {c[0]: c for c in bh_nbd.chunks(template)}
     _, tex_at, _, tex_count = chunks["TEX"]
     if tex_count < 1:
@@ -244,11 +247,20 @@ def build(template, parts, skip_bones=(), skeleton=None, pictures=None):
     # is a 256 colour picture), a material a page. A vertex given again with the same place, normal and texture coordinate
     # (RE4's strips repeat theirs where they meet) is the one vertex.
     picture = tm2.pictures(tim2_template)[0]
-    places, sheets = _pages([part[4] for part in parts], picture.width, picture.height)
+    images = [part[4] for part in parts]
+    if pages is not None:     # a page-capped model's textures halved till each fits a page (a 128x128 zombie page)
+        while any(im.width > picture.width or im.height > picture.height for im in images):
+            images = [im.resize((max(1, im.width // 2), max(1, im.height // 2))) for im in images]
+    places, sheets = _pages(images, picture.width, picture.height)
+    while pages is not None and len(sheets) > pages:
+        if min(min(im.size) for im in images) <= 8:
+            raise ValueError(f"the textures don't fit {pages} pages of {picture.width}x{picture.height}")
+        images = [im.resize((max(1, im.width // 2), max(1, im.height // 2))) for im in images]
+        places, sheets = _pages(images, picture.width, picture.height)
     vertices, number = [], {}
     strips = []
-    for part, (page, x, y) in zip(parts, places):
-        pos, nrm, uv, part_strips, image, held_at = part[:6]
+    for part, image, (page, x, y) in zip(parts, images, places):
+        pos, nrm, uv, part_strips, _, held_at = part[:6]
         given = part[6] if len(part) > 6 else None
         if own_skeleton != (given is not None):
             raise ValueError("with the guest's own skeleton every part brings its weights, and only then")
