@@ -135,6 +135,8 @@ public:
     int RoomCountOf(RoomCount) override { return 0; }
     void AddRoomCount(RoomCount, int) override {}
     int Kin(const re4::Enemy&, const re4::Enemy**, int) override { return 0; }
+    int Near(const re4::Enemy&, float, re4::Enemy**, int) override { return 0; }
+    void DropItem(int, int, const re4::Vec3&) override {}
 };
 
 re4::effects::Mtx HeldAt(float x, float y, float z)

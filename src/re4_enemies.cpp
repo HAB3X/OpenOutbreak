@@ -529,6 +529,8 @@ public:
     int RoomCountOf(RoomCount which) override;
     void AddRoomCount(RoomCount which, int by) override;
     int Kin(const re4::Enemy& self, const re4::Enemy** out, int most) override;
+    int Near(const re4::Enemy& self, float distance, re4::Enemy** out, int most) override;
+    void DropItem(int item, int count, const re4::Vec3& at) override;
     void Blast(const re4::Vec3& at) override;
     void EffectOn(int set, bool onPlayer) override
     {
@@ -638,6 +640,32 @@ re4::Plaga* OutbreakWorld::ParasiteOf(int key)
 int OutbreakWorld::ParasitesGrown() { return g_plagasGrown; }
 int OutbreakWorld::RoomCountOf(RoomCount which) { return g_roomCounts[static_cast<int>(which)]; }
 void OutbreakWorld::AddRoomCount(RoomCount which, int by) { g_roomCounts[static_cast<int>(which)] += by; }
+
+int OutbreakWorld::Near(const re4::Enemy& self, float distance, re4::Enemy** out, int most)
+{
+    int count = 0;
+    for (uint32_t n = 0; n < EnemyCount && count < most; n++)
+    {
+        Slot& slot = g_slots[n];
+        if (slot.brain && slot.brain.get() != &self && slot.brain->hp > 0 && rd8(Enemies + EnemySize * n) &&
+            slot.model == rd32(Enemies + EnemySize * n + Model))
+        {
+            float dx = slot.brain->place[0] - self.place[0], dz = slot.brain->place[2] - self.place[2];
+            if (dx * dx + dz * dz <= distance * distance)
+            {
+                out[count++] = slot.brain.get();
+            }
+        }
+    }
+    return count;
+}
+
+void OutbreakWorld::DropItem(int item, int count, const re4::Vec3& at)
+{
+    // (the game can't be handed an RE4 item yet: it's named in the log)
+    fprintf(stderr, "re4 enemies: enemy %d drops RE4 item %#x x%d at %.0f %.0f %.0f (not made: no RE4 item kinds to make it from yet)\n",
+            m_self, item, count, at[0], at[1], at[2]);
+}
 
 int OutbreakWorld::Kin(const re4::Enemy& self, const re4::Enemy** out, int most)
 {

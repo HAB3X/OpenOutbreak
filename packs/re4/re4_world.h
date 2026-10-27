@@ -146,6 +146,12 @@ public:
     // The room's other enemies run by the brain of `self`'s module (RE4's EmMgr loops over its id): up to `most` into `out`;
     // how many
     virtual int Kin(const Enemy& self, const Enemy** out, int most) = 0;
+    // The room's other living RE4 enemies of any module within `distance` (flat) of `self`: up to `most` into `out`; how many
+    // (a box's snake: RE4's room code links them)
+    virtual int Near(const Enemy& self, float distance, Enemy** out, int most) = 0;
+    // SceAtCreateItemAt: RE4's item `item` (its ITEM_ID; 0x1001 and up the scenario's random ones), `count` of it, dropped in the
+    // room at `at`
+    virtual void DropItem(int item, int count, const Vec3& at) = 0;
 };
 
 // LifeDownSet2 on the player: `power` by RE4's rank (x0.1 a rank over 0.5) off his life; left 1 when it would kill him if
