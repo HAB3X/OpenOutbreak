@@ -13,3 +13,5 @@ Found something else? [Report it](https://github.com/HAB3X/Biohazard-Outbreak-Ma
 
 **Other**
 6. The first time, macOS blocks the app: System Settings › Privacy & Security › Open Anyway.
+7. File 1's 60 fps animation (experimental): blood, sparks, muzzle flashes and the HUD still move at 30 fps, and a slow Mac
+   shows fewer in-between pictures.

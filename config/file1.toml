@@ -47,6 +47,8 @@ not = []
 # A model's skeleton walk (a0 a node, a1 its parent's world matrix): each node's world matrix made from its local one and its
 # parent's, then its first child and its next sibling walked; RE4's enemies' local matrices are written first (src/re4_enemies.h)
 "0x192c00" = "re4_skeleton_walk"
+# The frame's draw phase (the task list run after the logic): 60 fps animation's halfway picture drawn first (src/sixty_fps.h)
+"0x1aed60" = "sixty_draw_phase"
 
 # The code overlays: PROG/*.BIN, each a 0x40 byte "MWo3" header (its number, load address, code size, data size, bss size)
 # then its code and data, loaded whole at its load address. The code runs from the header's end for the code size the header

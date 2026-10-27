@@ -274,6 +274,21 @@ line in either game. Those lines are written `{drop}` and taken out of the dialo
 number with them; the NET file screens' header reads "NET File". With the one save location the games never ask which slot
 (seen in play: saving, loading, autosave, Network Play's NET file). docs/translation.md "Save dialogs".
 
+## 60 fps animation (File 1, experimental), 2026-10-27
+
+The PC menus' Display tab, "60 fps animation", off by default (HANDOFF_TODO item 8). The game keeps its 30 steps a second;
+before each step's picture the game's own draw phase draws a halfway one, every skeleton's bones, the room's objects and the
+camera put halfway between the last step and this one, then put back (`src/sixty_fps.h`; the design, the evidence and the
+measurements in docs/research/sixty-fps.md).
+- Verified: 60 pictures in 60 vblanks a second in the bar (`--fps`); a GS recording of play has 22 distinct pictures in 22
+  vblanks (11 with it off) and the motion spread evenly over them; a second draw phase changes only drawing state (packets,
+  the texture manager, vertex rings, DMA counters), compared byte for byte in the idle bar and with the zombies in; the status
+  screen and pause menu as before; `ctest -R sixty_fps_blend`.
+- Cost: the drawing doubles (the bar's VU1 thread 265 to 526 ms a second, the render thread 164-183 to 320); steps late for
+  their halfway picture get none, so a loaded Mac falls back toward 30 pictures, not slower play.
+- Known issues: particles, blood, muzzle flashes and the 2D still move 30 times a second; File 2 not done; scene cuts and a
+  window not checked by eye.
+
 ## In progress
 
 - Speed (2026-10-17): zoo 6 to 15 fps, Training Ground 24-26, loads 3 to 14+; fixes in the runtime (EFU in the VU1 translation, pixel-overlap batching); details in docs/TEST_REPORT.md. 30 in the 3D scenes still needs fewer destination copies (Metal renderer).

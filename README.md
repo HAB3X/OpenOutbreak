@@ -9,6 +9,7 @@ Not affiliated with Capcom or Sony. You need your own discs; no game data is inc
 
 - Both games in one launcher, in English
 - Widescreen, 4x resolution, Metal renderer
+- 60 fps animation (File 1, experimental)
 - Keyboard and mouse like RE4/RE5 on PC, fully rebindable; PlayStation or Xbox controllers
 - Snippy's ModernCam (over the shoulder), first person and cheats
 - HD texture packs and character mods

@@ -11,6 +11,7 @@
 #include "pointer.h"
 #include "re4_objects.h"
 #include "re4_enemies.h"
+#include "sixty_fps.h"
 #include "text_map.h"
 #include "transplant.h"
 #include "ps2/runtime.h"
@@ -82,14 +83,19 @@ extern "C" void game_frame(Ps2Cpu* c)
     Re4Objects::Frame(c);
 }
 
-// RE4's enemies (src/re4_enemies.h): a model's skeleton walk and the zombies' frame routine, as recompiled
-MOD_OVERRIDE(re4_skeleton_walk, Re4Enemies::SkeletonWalk, f_00192c00)
+// A model's skeleton walk: RE4's enemies' bones posed first (src/re4_enemies.h), then each node walked noted for 60 fps
+// animation (src/sixty_fps.h); and the zombies' frame routine, as recompiled
+extern "C" void f_00192c00(Ps2Cpu* c);
+static void Re4SkeletonWalk(Ps2Cpu* c) { Re4Enemies::SkeletonWalk(c, f_00192c00); }
+extern "C" void re4_skeleton_walk(Ps2Cpu* c) { SixtyFps::SkeletonWalk(c, Re4SkeletonWalk); }
 extern "C" void game_00664290(Ps2Cpu* c);
 static void ZombieFrame(Ps2Cpu* c) { Re4Objects::ZombieFrame(c, game_00664290); }
 extern "C" void re4_enemy_frame(Ps2Cpu* c) { Re4Enemies::EnemyFrame(c, ZombieFrame); }
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
-MOD_OVERRIDE(mods_frame_end, Mods::FrameEnd, f_0019ecb0)
+extern "C" void f_0019ecb0(Ps2Cpu* c);
+static void SixtyFrameEnd(Ps2Cpu* c) { SixtyFps::FrameEnd(c, f_0019ecb0); }
+extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::FrameEnd(c, SixtyFrameEnd); }
 MOD_OVERRIDE(mods_pad_map, ModernCamera::PadMap, f_001afc60)
 MOD_OVERRIDE(game_walk_step, ModernCamera::WalkStep, game_006307e0)
 MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_0058ec70)
@@ -136,6 +142,37 @@ MOD_OVERRIDE(cheat_scenario_select_d, Cheats::ScenarioSelect, demo_0054ee40)
 extern "C" void f_0018f0e0(Ps2Cpu* c);
 extern "C" void widescreen_set_projection(Ps2Cpu* c) { Widescreen::SetProjection(c, f_0018f0e0); }
 
+// 60 fps animation (src/sixty_fps.h): the frame's pieces and where its state is, File 1's
+extern "C" void f_001aed60(Ps2Cpu* c);
+extern "C" void f_001b91f0(Ps2Cpu* c);
+extern "C" void f_0018d0e0(Ps2Cpu* c);
+extern "C" void f_001a84a0(Ps2Cpu* c);
+extern "C" void f_0018cf10(Ps2Cpu* c);
+extern "C" void f_0018d7c0(Ps2Cpu* c);
+extern "C" void f_0019fee0(Ps2Cpu* c);
+static const SixtyFps::Layout g_sixtyFps = {.drawTail = f_001b91f0,
+                                            .waitTransfer = f_0018d0e0,
+                                            .waitFlip = f_001a84a0,
+                                            .kick = f_0018cf10,
+                                            .packetSwap = f_0018d7c0,
+                                            .drawEnvironment = f_0019fee0,
+                                            .vblanksSinceFrame = 0x281E0C,
+                                            .flipInterval = 0x281E04,
+                                            .flipWaiting = 0x281E10,
+                                            .chainState = {0x2821A0, 0x28219C},
+                                            .taskCount = 0x23BB30,
+                                            .tasks = 0x29B0D0,
+                                            .playTask = 0x341B80,
+                                            .sceneTask = 0x341AF0,
+                                            .statusTask = 0x6B9450,
+                                            .objectCount = 0x470902,
+                                            .objectMatrices = 0x470BB0,
+                                            .cameraEye = 0x306338,
+                                            .cameraTarget = 0x306344,
+                                            .cameraFov = 0x306380,
+                                            .cutChanged = 0x3AEF54};
+extern "C" void sixty_draw_phase(Ps2Cpu* c) { SixtyFps::DrawPhase(c, f_001aed60); }
+
 // Skip intro movies: the demo overlay's start-up sequences' START check (src/intro.cpp)
 extern "C" void demo_00540cb0(Ps2Cpu* c);
 extern "C" void f_001bae80(Ps2Cpu* c);
@@ -175,6 +212,7 @@ int main(int argc, char** argv)
     game.settingCount = PartnerAi::SettingCount;
     game.typing = Typing::Typing;
     Intro::AddSettings();
+    SixtyFps::Use(g_sixtyFps);
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);
     GuestWeapons::Use(GuestWeapons::File1);
     Re4Objects::Use(Re4Objects::File1);
