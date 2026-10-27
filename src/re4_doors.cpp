@@ -3,6 +3,7 @@
 
 #include "ps2/recomp.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -44,6 +45,8 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .startMotion = 0x55B6D0,
                       .blendScale = static_cast<uint32_t>(-23796),
                       .pressed = 0xF78,
+                      .held = 0xF80,
+                      .sticks = 0xF98,
                       .actionButton = 0x20};
 
 namespace
@@ -284,6 +287,25 @@ void StepToDoor(uint32_t player, const Door& door)
 }
 
 void Use(const Layout& layout) { g_layout = &layout; }
+
+void ControlStep(Ps2Cpu* c, Ps2Function original)
+{
+    uint32_t record = c->r[4].uw[0];
+    bool opening = g_layout != nullptr && record == g_layout->player && rd8(g_layout->playMode) == 0 &&
+                   std::any_of(g_doors.begin(), g_doors.end(), [](const Door& door) { return door.state == State::Opening; });
+    if (opening)
+    {
+        // a stick centred as the game has it with none pushed (measured: 0xC0000000 then 0; the keyboard's walk pushes the left)
+        wr32(record + g_layout->pressed, 0);
+        wr32(record + g_layout->held, 0);
+        for (uint32_t stick = 0; stick < 2; stick++)
+        {
+            wr32(record + g_layout->sticks + 8 * stick, 0xC0000000u);
+            wr32(record + g_layout->sticks + 8 * stick + 4, 0);
+        }
+    }
+    original(c);
+}
 
 void Frame(Ps2Cpu* c)
 {

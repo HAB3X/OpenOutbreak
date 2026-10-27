@@ -153,6 +153,12 @@ RE4's door models (et0300, et0d00 and the others) have their origin at the hinge
   (the door's middle, 44 cm in front, facing it). In the pictures he reaches into the door as it swings away. Once it was
   open, his own motion (100) was playing again. He then walked through the doorway to z 13334.
 
+  The player is held still while the door opens, as `plemDoorOpen` holds Leon. A character's control step (game_00637c60,
+  just after its pad is copied into the record) has its pad taken away first: the pressed and held words (+0xF78, +0xF80) and
+  the two sticks (+0xF98, 8 bytes each, centred as 0xC0000000 then 0). The sticks matter: the keyboard's walk keys push the
+  left stick (measured with S held: held 0x20001, the left stick 0x8000007F, 0x7F0000). Measured: holding S through the open
+  left Kevin at (8184.8, 13256.4) playing 120. Holding it afterwards walked him away.
+
   A whole-number motion turn is 1/16384 of a turn (bh_motion.TURN). Measured with this door: raw ±4096 on the upper arms
   hung them straight down.
 - **Not done:**
