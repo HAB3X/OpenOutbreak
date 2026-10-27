@@ -34,7 +34,7 @@ add_test(NAME sixty_fps_blend COMMAND sixty_fps_blend_test)
 
 # The RE4 pack (packs/re4): Resident Evil 4's pieces as engine modules, reading what your own RE4 disc gives; no game's code.
 # Its motion player's test needs your disc's motions: tools/guest/re4_motion_fixture.py RE4_ISO DIR, then -DRE4_FIXTURE=DIR
-add_library(re4_pack STATIC packs/re4/re4_motion.cpp packs/re4/re4_motion_player.cpp packs/re4/re4_world.cpp packs/re4/re4_enemy.cpp packs/re4/re4_ganado.cpp packs/re4/re4_dog.cpp packs/re4/re4_crow.cpp packs/re4/re4_plaga.cpp packs/re4/re4_thrown.cpp packs/re4/re4_effects.cpp)
+add_library(re4_pack STATIC packs/re4/re4_motion.cpp packs/re4/re4_motion_player.cpp packs/re4/re4_world.cpp packs/re4/re4_enemy.cpp packs/re4/re4_ganado.cpp packs/re4/re4_dog.cpp packs/re4/re4_crow.cpp packs/re4/re4_bat.cpp packs/re4/re4_plaga.cpp packs/re4/re4_thrown.cpp packs/re4/re4_effects.cpp)
 target_include_directories(re4_pack PUBLIC packs/re4)
 set(RE4_FIXTURE "" CACHE PATH "tools/guest/re4_motion_fixture.py's folder, for the RE4 pack's motion test")
 add_executable(re4_motion_test packs/re4/tests/re4_motion_test.cpp)

@@ -95,6 +95,31 @@ yet (route finding, the player aiming at it), and what isn't done yet.
   - (fixed since: a scene's motion before its brain takes over is its module's idle, re4::SceneIdle; the Studio lays the
     player's RE4 motion banks for RE4 enemies too.)
 
+## The floor Plaga on its host's record (2026-10-28)
+
+RE4's Plaga out on the floor is an enemy of its own (em25, its own hit spheres). Outbreak's hits, the player's aim and the room's
+collision all work on enemy records (0x3FFCA0, 50 of them), and the Plaga has none. Two ways were weighed:
+
+- **A record of its own.** It would need a free slot made at run time (the room's enemy table, its class, model and sphere tables,
+  Outbreak's spawn code run for it), and the room's enemy count and "room cleared" checks would see an enemy the room never had.
+- **Its dead host's record (chosen).** The host is dead and still from the moment the Plaga leaves it, so its record is free to
+  carry the Plaga: Re4Enemies (PlagasFrame) puts the record where the Plaga is, gives it the Plaga's life and facing, and puts the
+  record's hit spheres on the Plaga's head, middle and tail (bones 3, 1, 26; RiderSpheres). A hit on the record is the Plaga's
+  (RiderHit: em25SetDmVal's twice the weapon's life, the flash's death outright, the Plaga's own reaction).
+
+What it costs, and how it is kept out of the way:
+
+- **The corpse has no collision of its own** while the Plaga has the record (the record is where the Plaga is). The corpse is drawn
+  where it fell by moving its nodes (WriteLocals' corpse transform), not by moving the record. RE4's corpses don't block either.
+- **The record looks alive to Outbreak** (its life the Plaga's) until the Plaga dies: aim and hits go to it, as they should.
+- **Outbreak's own death and cleanup of the record wait for the Plaga.** RE4's brains run the record's frame in place of
+  Outbreak's (0x664290), so Outbreak's death routine never runs for it. When the Plaga dies or its 900 frames run out, the record
+  goes back to the corpse's place and facing at life -1 ("gives enemy N's record back").
+- **One Plaga per host.** A host's record carries only its own Plaga (Slot::rider). A Plaga born on the floor with no host
+  (P_Birth) would still have no record.
+- **Hits ignored by the dead host don't apply.** A dead Ganado ignores hits (group 3), but a record with a rider passes its hits
+  to the Plaga instead (EnemyDamage).
+
 ## The framework for small creatures (2026-10-28)
 
 - **Off the floor.** Outbreak's floor pass (0x606150, run for every character after the frames) puts a character's height on
@@ -140,3 +165,36 @@ The brain is re4::Crow (packs/re4/re4_crow.h); its header lists what is ported a
 - **Not done yet:** its effects (EFF_EM23: blood, feathers), the dropped item, its random size, the burning death's
   darkening. STA_PL_FIRE, the player shooting, is a stand-in (never), so it startles at 5 m only. That needs the weapons' fire
   gate to say when a shot went off.
+
+## em29, the bats: ported (2026-10-28)
+
+The brain is re4::Bat (packs/re4/re4_bat.h); its header lists what is ported and the stand-ins.
+- **Body.** Entry 0 (12 bones) laid out by pinned_nodes: the body on node 10, the head on 21; drawn 1.5 times its size, as
+  em29_R0_Init's scale (Enemy::Scale).
+- **What RE4 does with them.** They wait on the ground or hang from the ceiling until the player comes within 5 m, then fly
+  about him (toward him, back to their start past their guard radius, shying off within 60 cm), kept 100 mm to 2500 mm over
+  the floor and pushed apart. A handgun takes 999 or 1000 of their 1000, most else 9999. Shot, they fall, then die or get up
+  and wait again. A dead bat fades and comes back at its start while another lives, until ten have died in the room, when the
+  rest fly off and fade. They never attack him.
+- **Unreachable in RE4, not ported:** AtkDash (a swoop, 10) and AtkRush (the swarm on his head, 20 a touch, opened by
+  AtkDash's CTRL12_ID_EM29_RUSH). Nothing sets routine 4 or 5:
+  - the decomp: Walk's timer starts Walk again (setRno(1, 2)), there's no setRno(1, 4 / 5), and no room code drives the bats;
+  - the PS2 em29.rel (BIO4DAT.AFS; its routine table at 0x7390: WaitLand 0x870, WaitCeiling 0xad8, Walk 0xd08, Turn 0xfe8,
+    AtkDash 0x11e0, AtkRush 0x13f0) stores only 1, 2 and 3 to r_no_1 (+0x119), in either the byte stores or any wider one;
+    its Walk restarts Walk too.
+- **Their own life.** em29DmCk's damage is the bat's own, whatever the weapon's power, so the brain keeps its life as its last
+  frame left it and undoes the game's damage to the record (the crow too).
+- **Measured in the bar** (headless; every enemy a bat, BH_RE4_ENEMIES_LOG):
+  - they waited on the floor and flew up (Walk 2 <-> Turn 3), 0.9 to 1.7 m over the floor;
+  - a pistol hit on the ground left one at 1 (Dm_Land, Dm_Recovery, then flying); the next killed it (Dm_Air, Die_Normal);
+  - a dead bat came back at its start while another lived (Die_Reset, then Walk);
+  - shot while lying on the floor, a bat fell through it until the fall's floor test took a floor at its own height (fixed:
+    RE4's line test from pos_old meets it);
+  - with Original game on, no RE4 code ran.
+  - Pictures: the scratchpad's evidence/bat_by_kevin.png, bat_down.png. Not pictured in flight: the partners shot them down
+    within seconds.
+- **Not checked:** ten dead and the rest flying off (the bar has three bats), a ceiling bat (a placement's height: the Studio
+  puts enemies on the floor), the escape point (a stand-in).
+- **Not done yet:** their effects (EFF_EM29), the grenade's and the flash's blasts on them, fading drawn as a fade (it shows
+  or not). Their hit spheres are the zombie's radii, about twice RE4's 15 cm.
+

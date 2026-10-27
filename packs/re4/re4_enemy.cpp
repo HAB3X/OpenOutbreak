@@ -1,6 +1,7 @@
 // The RE4 modules' brains (re4_enemy.h)
 #include "re4_enemy.h"
 
+#include "re4_bat.h"
 #include "re4_crow.h"
 #include "re4_dog.h"
 #include "re4_ganado.h"
@@ -106,6 +107,8 @@ std::unique_ptr<Enemy> MakeEnemy(const std::string& module, int type, int hp, st
         return std::make_unique<Colmillo>(type, hp, setNumber);
     if (module == "em23")
         return std::make_unique<Crow>(type, hp, setNumber);
+    if (module == "em29")
+        return std::make_unique<Bat>(type, hp, setNumber);
     if (module == "em25")
         return std::make_unique<Plaga>(type, hp);
     return nullptr;
@@ -117,6 +120,8 @@ int SceneIdle(const std::string& module)
         return 0x07;      // em22_R1_Wait's
     if (module == "em23")
         return 0x09;      // em23WaitMotion's first
+    if (module == "em29")
+        return 0x07;      // em29_R1_WaitLand's
     return -1;
 }
 }  // namespace re4
