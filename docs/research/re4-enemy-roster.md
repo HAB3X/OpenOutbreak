@@ -117,6 +117,13 @@ What it costs, and how it is kept out of the way:
   goes back to the corpse's place and facing at life -1 ("gives enemy N's record back").
 - **One Plaga per host.** A host's record carries only its own Plaga (Slot::rider). A Plaga born on the floor with no host
   (P_Birth) would still have no record.
+- **The player's aim.** The game tilts the player's gun at nothing for an enemy (only his pad does), and the record's nodes are
+  the lying host's, so his level shots went over the Plaga. Re4Enemies::GunElevation tilts it down at the Plaga's middle from his
+  hand's height (120 cm) while the record is his aim target, as it does for an RE4 box.
+- **Measured in the bar** (headless, Kevin's .45 equipped from the status screen, kept 2.5 m off it): the Plaga took the record
+  ("plaga 1 takes enemy 47's record"), two shots hit it ("hp 1000 -> 280", then "280 -> -530"), it died and the record went back
+  to the corpse at life -1. Without the tilt, one shot in about fifteen hit it. The ridden record stayed targetable (its +0xC94
+  flags 0) and the room's aim picked it.
 - **Hits ignored by the dead host don't apply.** A dead Ganado ignores hits (group 3), but a record with a rider passes its hits
   to the Plaga instead (EnemyDamage).
 

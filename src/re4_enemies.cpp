@@ -52,7 +52,7 @@ constexpr uint32_t ActionTables = 0x6F4B70, ActionEntry = 12, ActionMotionId = 8
 constexpr uint32_t NodeLocal = 0x40, NodeCount = 0xC0, NodeIndex = 0xC4;
 // A hit (docs/research/re4-weapons.md): the damage at +0x138, the hit flag at +0x13F, the nearest of the enemy's hit spheres
 // at +0x13E; the spheres a table of 20 byte entries at +0x1D8 (count at +0x1E0), each its node at +16
-constexpr uint32_t HitDamage = 0x138, HitSphere = 0x13E, HitFlag = 0x13F, Spheres = 0x1D8, SphereCount = 0x1E0;
+constexpr uint32_t HitDamage = 0x138, HitSphere = 0x13E, HitFlag = 0x13F, Spheres = 0x1D8, SpherePlaces = 0x1DC, SphereCount = 0x1E0;
 constexpr uint32_t SphereSize = 20, SphereNode = 16;
 // a character off the floor this frame (each frame routine sets it; 0 lets the floor pass after the frames, 0x606150, put it on
 // the floor under it, +0x170)
@@ -112,6 +112,11 @@ struct Slot
     std::vector<re4::Mat4> world;
     re4::MotionPlayer scene;   // in a scene's hands: the RE4 motion for what Outbreak has it doing
     int sceneMotion = -1;
+    // A Plaga out of this dead host on the floor (its key, 0 none) takes the record as its body for the game's hits, aim and
+    // collision: the record's place and life are the Plaga's meanwhile, the host drawn lying where it fell (`corpse...`)
+    int rider = 0;
+    re4::Vec3 corpsePlace{};
+    float corpseFacing = 0;
 };
 
 // An RE4 motion for what Outbreak has the enemy doing, when Outbreak's brain runs it (a scene's, or a body given Outbreak's
@@ -532,7 +537,6 @@ public:
     }
     int GrowParasite(const re4::Enemy& host) override;
     re4::Plaga* ParasiteOf(int key) override;
-    int ParasitesGrown() override;
     int RoomCountOf(RoomCount which) override;
     void AddRoomCount(RoomCount which, int by) override;
     int Kin(const re4::Enemy& self, const re4::Enemy** out, int most) override;
@@ -586,8 +590,20 @@ struct Out25
     int host = -1;
 };
 std::vector<Out25> g_plagas;
-int g_plagaKeys = 0, g_plagasGrown = 0;   // (CTRL12_ID_CNT_PARASITE, this room's)
+int g_plagaKeys = 0;
 int g_roomCounts[static_cast<int>(re4::World::RoomCount::Count)] = {};   // this room's (World::RoomCountOf)
+
+Out25* PlagaOfKey(int key)
+{
+    for (Out25& out : g_plagas)
+    {
+        if (key != 0 && out.key == key)
+        {
+            return &out;
+        }
+    }
+    return nullptr;
+}
 
 // A host's brain gone (its record's enemy made anew): its Plaga, if still on it, back out of play (pEm_oya no longer alive)
 void ForgetHost(const re4::Enemy* host)
@@ -624,7 +640,7 @@ int OutbreakWorld::GrowParasite(const re4::Enemy& host)
     constexpr int Neck = 3;      // em10SearchParasite's setParent(em, 3, ...)
     plaga->SetParent(host, Neck);
     g_plagas.push_back({std::move(plaga), ++g_plagaKeys, m_self});
-    g_plagasGrown++;
+    AddRoomCount(RoomCount::Parasites, 1);
     if (Logging())
     {
         fprintf(stderr, "re4 enemies: enemy %d grows a Plaga (em25 %d)\n", m_self, g_plagaKeys);
@@ -634,17 +650,10 @@ int OutbreakWorld::GrowParasite(const re4::Enemy& host)
 
 re4::Plaga* OutbreakWorld::ParasiteOf(int key)
 {
-    for (Out25& out : g_plagas)
-    {
-        if (key != 0 && out.key == key)
-        {
-            return out.plaga.get();
-        }
-    }
-    return nullptr;
+    Out25* out = PlagaOfKey(key);
+    return out != nullptr ? out->plaga.get() : nullptr;
 }
 
-int OutbreakWorld::ParasitesGrown() { return g_plagasGrown; }
 int OutbreakWorld::RoomCountOf(RoomCount which) { return g_roomCounts[static_cast<int>(which)]; }
 void OutbreakWorld::AddRoomCount(RoomCount which, int by) { g_roomCounts[static_cast<int>(which)] += by; }
 
@@ -801,6 +810,68 @@ std::string ModuleOf(uint32_t record)
     return chosen ? chosen->module : "em10";
 }
 
+// The Plaga a record carries for its dead host (Slot::rider), or null
+const Out25* RiderOf(uint32_t record)
+{
+    uint32_t n = (record - Enemies) / EnemySize;
+    if (record < Enemies || n >= EnemyCount || (record - Enemies) % EnemySize != 0)
+    {
+        return nullptr;
+    }
+    return g_slots[n].rider ? PlagaOfKey(g_slots[n].rider) : nullptr;
+}
+
+// A hit on a record its host's Plaga has (Slot::rider): em25DmCk's, its life taken as em25SetDmVal takes it (twice the weapon's,
+// the game having taken it once; the flash's 9999), the reaction the Plaga's
+void RiderHit(uint32_t e, Slot& slot, re4::World& world)
+{
+    Out25* out = PlagaOfKey(slot.rider);
+    if (out == nullptr)
+    {
+        return;
+    }
+    re4::Plaga& plaga = *out->plaga;
+    re4::Hit hit = HitOf(e, slot.hit, *slot.pack, world);
+    int before = plaga.hp, now = static_cast<int16_t>(rd16(e + Hp));
+    plaga.hp = before - 2 * std::max(before - now, 0);
+    if (hit.weapon == 0x17 || hit.weapon == 0x2A)
+    {
+        plaga.hp = 0;
+    }
+    OutbreakWorld its(out->host, PackOf("em25"));
+    plaga.Hit(its, hit);
+    wr16(e + Hp, static_cast<uint16_t>(std::max(plaga.hp, -1)));
+    if (Logging())
+    {
+        fprintf(stderr, "re4 enemies: plaga %d hit (weapon %d, hp %d -> %d) -> %d %#x\n", out->key, hit.weapon, before, plaga.hp,
+                plaga.group, plaga.routine);
+    }
+}
+
+// A ridden record's hit spheres (their places this frame, +0x1DC: the game's from its nodes, which are the host's lying apart)
+// put on the Plaga's body: its head (bone 3), its middle (1) and its tail's root (26), in centimetres
+void RiderSpheres(uint32_t e, const Slot& slot)
+{
+    Out25* out = PlagaOfKey(slot.rider);
+    uint32_t places = rd32(e + SpherePlaces);
+    if (out == nullptr || places == 0 || out->plaga->pose.empty())
+    {
+        return;
+    }
+    const re4::Plaga& plaga = *out->plaga;
+    re4::effects::Mtx frame = plaga.Frame();
+    static const int Parts[] = {3, 1, 26};
+    for (uint32_t k = 0; k < rd8(e + SphereCount) && k < 3; k++)
+    {
+        size_t bone = std::min<size_t>(static_cast<size_t>(Parts[k]), plaga.pose.size() - 1);
+        re4::Vec3 at = re4::effects::Apply(frame, {plaga.pose[bone][0][3], plaga.pose[bone][1][3], plaga.pose[bone][2][3]});
+        for (uint32_t i = 0; i < 3; i++)
+        {
+            WriteFloat(places + 12 * k + 4 * i, at[i] / 10.0f);
+        }
+    }
+}
+
 // The record's body: one of its module's RE4 models (its node count the module pack's), a zombie's own, or neither
 Body BodyOf(uint32_t record, Pack* pack)
 {
@@ -845,7 +916,7 @@ void Call(Ps2Cpu* c, uint32_t at, uint32_t a0, uint32_t a1 = 0, uint32_t a2 = 0)
 // The skeleton's nodes' local matrices for the pose (RE4's world matrices of its bones, model space, millimetres): a node's
 // turn and place relative to its parent node, places in Outbreak's centimetres
 void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>& world, bool headLost, bool weaponShown, Body body,
-                 const re4::Enemy* brain)
+                 const re4::Enemy* brain, const re4::Mat4* corpse = nullptr)
 {
     // A zombie's own body: its first 22 nodes are laid out as the RE4 models' (tools/guest/outbreak_enemy.py's LAYOUT, and its
     // AHI's parents read in the bar), its own bone lengths kept: only the turns are RE4's, and the hips' place RE4's scaled
@@ -891,6 +962,26 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
             for (int r = 0; r < 3; r++)
             {
                 m[r][3] /= 10.0f;
+            }
+        }
+    }
+    if (corpse != nullptr)
+    {
+        // a host lying where it fell while its Plaga has the record: its model space moved by the record's place and facing against
+        // the corpse's (centimetres)
+        for (size_t i = 0; i < count; i++)
+        {
+            if (pack.nodeBone[i] == -1)
+            {
+                continue;
+            }
+            re4::Mat4 m = node[i];
+            for (int r = 0; r < 3; r++)
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    node[i][r][k] = (*corpse)[r][0] * m[0][k] + (*corpse)[r][1] * m[1][k] + (*corpse)[r][2] * m[2][k] + (k == 3 ? (*corpse)[r][3] : 0.0f);
+                }
             }
         }
     }
@@ -1142,7 +1233,18 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     ganado.hp = hpBefore;
     int routine = ganado.routine, group = ganado.group;
     OutbreakWorld world(static_cast<int>(n), pack);
-    if (slot.hit.noted)
+    if (slot.rider)
+    {
+        // its Plaga has the record: the host lies where it fell, dead; the record's hits are the Plaga's
+        ganado.place = slot.corpsePlace;
+        ganado.hp = std::min(ganado.hp, -1);
+        if (slot.hit.noted)
+        {
+            slot.hit.noted = false;
+            RiderHit(e, slot, world);
+        }
+    }
+    else if (slot.hit.noted)
     {
         slot.hit.noted = false;
         bool hadHead = !ganado.headLost;
@@ -1159,16 +1261,27 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     }
     re4::Vec3 travel;
     ganado.Step(world, travel);
-    if (ganado.hp != hpBefore)
+    if (slot.rider)
     {
-        wr16(e + Hp, static_cast<uint16_t>(std::max(ganado.hp, -1)));
+        // (the record's place, facing and life are the Plaga's: PlagasFrame's)
+        for (uint32_t k = 0; k < 3; k++)
+        {
+            WriteFloat(e + Velocity + 4 * k, 0.0f);
+        }
     }
-    for (uint32_t k = 0; k < 3; k++)
+    else
     {
-        WriteFloat(e + Place + 4 * k, ReadFloat(e + Place + 4 * k) + travel[k] / 10.0f);
-        WriteFloat(e + Velocity + 4 * k, 0.0f);
+        if (ganado.hp != hpBefore)
+        {
+            wr16(e + Hp, static_cast<uint16_t>(std::max(ganado.hp, -1)));
+        }
+        for (uint32_t k = 0; k < 3; k++)
+        {
+            WriteFloat(e + Place + 4 * k, ReadFloat(e + Place + 4 * k) + travel[k] / 10.0f);
+            WriteFloat(e + Velocity + 4 * k, 0.0f);
+        }
+        Parts::SetFacing(e, ganado.facing);
     }
-    Parts::SetFacing(e, ganado.facing);
     wr8(e + OffFloor, ganado.Airborne() ? 1 : 0);
     if (ganado.SetAside() || ganado.Untargetable())
     {
@@ -1273,7 +1386,23 @@ void GunElevation(Ps2Cpu* c, Ps2Function original)
     const uint32_t character = c->r[4].uw[0];
     original(c);
     const uint32_t target = rd32(character + AimTargetAt);
-    if (character != Player() || !IsBox(target))
+    if (character != Player())
+    {
+        return;
+    }
+    if (const Out25* plaga = RiderOf(target))
+    {
+        // a Plaga on the floor in its host's record: the gun tilted down at its middle (its hit sphere), from his hand's height
+        // (the record's nodes are the lying host's, which the game would aim at)
+        constexpr float HandHeight = 120.0f;    // centimetres over his feet
+        const re4::Vec3& at = plaga->plaga->place;
+        float dx = at[0] / 10.0f - ReadFloat(character + Place), dz = at[2] / 10.0f - ReadFloat(character + Place + 8);
+        float dy = at[1] / 10.0f + 15.0f - (ReadFloat(character + Place + 4) + HandHeight);
+        float turns = std::atan2(dy, std::sqrt(dx * dx + dz * dz)) / (2.0f * re4::Pi);
+        wr16(character + Elevation, static_cast<uint16_t>(std::clamp<int>(static_cast<int>(turns * 65536.0f), -Most, Most)));
+        return;
+    }
+    if (!IsBox(target))
     {
         return;
     }
@@ -1304,6 +1433,11 @@ void EnemySpheres(Ps2Cpu* c, Ps2Function original)
     {
         wr8(e + SphereCount, static_cast<uint8_t>(slot.brain->HitSpheres()));
     }
+    if (slot.rider)
+    {
+        // (after the game's own places, which are the lying host's nodes)
+        RiderSpheres(e, slot);
+    }
 }
 
 // A frame of each Plaga: its routine (in its host's world: the player's hold is the host's), on the floor its travel kept out of
@@ -1322,12 +1456,37 @@ void PlagasFrame()
         }
         OutbreakWorld world(out.host, em25);
         int routine = plaga.routine, group = plaga.group;
+        Slot* host = out.host >= 0 ? &g_slots[out.host] : nullptr;
+        uint32_t record = Enemies + EnemySize * static_cast<uint32_t>(std::max(out.host, 0));
+        bool alive = plaga.hp > 0 && plaga.group != 3;
+        if (host && plaga.mode == 0 && alive && host->rider == 0 && host->brain && host->brain->group == 3 && rd8(record))
+        {
+            // out on the floor off its dead host: the host's record is its body for the game (its hits, the player's aim, the
+            // room's collision), the host left lying where it fell
+            host->rider = out.key;
+            host->corpsePlace = host->brain->place;
+            host->corpseFacing = host->brain->facing;
+            for (uint32_t k = 0; k < 3; k++)
+            {
+                WriteFloat(record + Place + 4 * k, plaga.place[k] / 10.0f);
+            }
+            if (Logging())
+            {
+                fprintf(stderr, "re4 enemies: plaga %d takes enemy %d's record\n", out.key, out.host);
+            }
+        }
+        bool riding = host && host->rider == out.key;
+        if (riding)
+        {
+            // where the room's collision has left it
+            plaga.place = {ReadFloat(record + Place) * 10.0f, ReadFloat(record + Place + 4) * 10.0f, ReadFloat(record + Place + 8) * 10.0f};
+        }
         re4::Vec3 travel;
         plaga.Step(world, travel);
         re4::Vec3 to = {plaga.place[0] + travel[0], plaga.place[1] + travel[1], plaga.place[2] + travel[2]};
-        if (world.LineClear({plaga.place[0], plaga.place[1] + 300.0f, plaga.place[2]}, {to[0], plaga.place[1] + 300.0f, to[2]}))
+        if (riding || world.LineClear({plaga.place[0], plaga.place[1] + 300.0f, plaga.place[2]}, {to[0], plaga.place[1] + 300.0f, to[2]}))
         {
-            plaga.place[0] = to[0], plaga.place[2] = to[2];
+            plaga.place[0] = to[0], plaga.place[2] = to[2];      // (riding, the record's collision keeps it out of the walls)
         }
         plaga.place[1] = to[1];
         float floor;
@@ -1339,6 +1498,31 @@ void PlagasFrame()
         {
             fprintf(stderr, "re4 enemies: plaga %d routine %d %#x -> %d %#x (at %.0f %.0f %.0f mm, facing %.2f)\n", out.key, group, routine,
                     plaga.group, plaga.routine, plaga.place[0], plaga.place[1], plaga.place[2], plaga.facing);
+        }
+        if (riding && plaga.hp > 0 && plaga.group != 3)
+        {
+            // the record is the Plaga's meanwhile: its place (the game's collision takes it on from there), facing and life
+            for (uint32_t k = 0; k < 3; k++)
+            {
+                WriteFloat(record + Place + 4 * k, plaga.place[k] / 10.0f);
+            }
+            Parts::SetFacing(record, plaga.facing);
+            wr16(record + Hp, static_cast<uint16_t>(plaga.hp));
+        }
+        else if (riding)
+        {
+            // dying (or gone): the record the host's corpse's again, where it lies
+            for (uint32_t k = 0; k < 3; k++)
+            {
+                WriteFloat(record + Place + 4 * k, host->corpsePlace[k] / 10.0f);
+            }
+            Parts::SetFacing(record, host->corpseFacing);
+            wr16(record + Hp, static_cast<uint16_t>(-1));
+            host->rider = 0;
+            if (Logging())
+            {
+                fprintf(stderr, "re4 enemies: plaga %d gives enemy %d's record back\n", out.key, out.host);
+            }
         }
         plaga.motion.Pose(em25->bones, em25->flip, plaga.pose);
         if (plaga.shown && !plaga.pose.empty())
@@ -1384,7 +1568,6 @@ void ThrownFrame(Ps2Cpu*)
     {
         g_out.clear();
         g_plagas.clear();
-        g_plagasGrown = 0;
         for (int& count : g_roomCounts)
         {
             count = 0;
@@ -1466,8 +1649,18 @@ void SkeletonWalk(Ps2Cpu* c, Ps2Function original)
             if (!slot.world.empty() && slot.pack && rd8(record) && rd32(record + Model) == slot.model && slot.model &&
                 rd32(rd32(slot.model)) == root)
             {
+                re4::Mat4 lying{};
+                if (slot.rider)
+                {
+                    // the record is the Plaga's: the host drawn where it lies, its model space moved from the record's (cm)
+                    float rf = Parts::Facing(record), cf = slot.corpseFacing;
+                    float c = std::cos(cf - rf), s = std::sin(cf - rf), cr = std::cos(-rf), sr = std::sin(-rf);
+                    float dx = slot.corpsePlace[0] / 10.0f - ReadFloat(record + Place), dz = slot.corpsePlace[2] / 10.0f - ReadFloat(record + Place + 8);
+                    lying = {{{c, 0, s, cr * dx + sr * dz}, {0, 1, 0, slot.corpsePlace[1] / 10.0f - ReadFloat(record + Place + 4)},
+                              {-s, 0, c, -sr * dx + cr * dz}, {0, 0, 0, 1}}};
+                }
                 WriteLocals(*slot.pack, rd32(slot.model), slot.world, slot.brain && slot.brain->headLost,
-                            slot.brain == nullptr || slot.brain->WeaponShown(), slot.body, slot.brain.get());
+                            slot.brain == nullptr || slot.brain->WeaponShown(), slot.body, slot.brain.get(), slot.rider ? &lying : nullptr);
                 break;
             }
         }
@@ -1502,7 +1695,8 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function next)
         (static_cast<int16_t>(rd16(enemy + HitDamage)) > 0 || rd8(enemy + HitFlag)))
     {
         Slot& slot = g_slots[n];
-        if (slot.brain && (slot.re4Death || Re4Brain(enemy, slot.body)) && slot.brain->IgnoresHits())
+        // (a record its host's Plaga has: the hit the Plaga's, RiderHit's)
+        if (slot.brain && !slot.rider && (slot.re4Death || Re4Brain(enemy, slot.body)) && slot.brain->IgnoresHits())
         {
             // RE4 ignores the hit outright (its damage held off): the game takes none of the life it would
             wr16(enemy + HitDamage, 0);

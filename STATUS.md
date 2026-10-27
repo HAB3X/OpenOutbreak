@@ -330,9 +330,13 @@ out onto the floor when its host died, a face bite in an earlier run (500 and th
 on the way: RE4's effects keep each pack's texture and model ids (em25's sets drew em10's pictures), and big model draws go out in
 packets the game holds (the Plaga's 2450 triangles overran them and drew garbage). Also: the flash (em10DmSetWep23: Dm_Flash, and it
 kills a Ganado whose Plaga is out) and the incendiary's fire on a Ganado (Re4Enemies::InFire, em10DmCk's fire branch, Dm_Frame).
-Not yet: hits on a Plaga on the floor (it has no record: it dies by its timer), the flash killing one there, its effects on its own
-parts and its tentacles, the player's own bite motion (he plays the strangle), the Ganado's own Plaga (pCore); a Plaga on the floor
-in the bar turned to and fro (Walk and Turn90) after its host died, not reproduced offline.
+A Plaga on the floor takes its dead host's record as its body (docs/research/re4-enemy-roster.md, "The floor Plaga on its host's
+record"): the record's place, facing, life and hit spheres are the Plaga's, the host drawn lying where it fell, the player's gun
+tilted down at it; its hits are em25DmCk's (twice the weapon's life, a flash its death). Seen in the bar: Kevin's .45 hit it twice
+(1000 -> 280 -> -530), it died and gave the record back. Its turning to and fro is fixed (a motion with no root keys took back
+the turn of the one before: MotionPlayer::Set). Not yet: the flash on it seen in the bar (no flash grenade in Kevin's hands there),
+its effects on its own parts and its tentacles, the player's own bite motion (he plays the strangle), the Ganado's own Plaga
+(pCore).
 
 ## RE4's Ganado with the village's weapons, the dash and the running grab (File 1), 2026-10-27
 

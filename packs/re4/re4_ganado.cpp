@@ -2382,7 +2382,7 @@ bool Ganado::ParasiteChange(World& world)
     // em10ChgParasiteCk: a carrier killed, not already headless, fewer than two Plagas out in the room, half the time: em10LostHead
     // (2), the head burst open (its sound 8/7, the bursts 3 and 6), its life 3000, the Plaga out of the neck 1, 31 or 61 frames on
     // (not with the chainsaw: its head goes as a plain kill's)
-    if (!parasiteCarrier || hp > 0 || (m_flags & 0x80) || world.ParasitesGrown() >= 2)
+    if (!parasiteCarrier || hp > 0 || (m_flags & 0x80) || world.RoomCountOf(World::RoomCount::Parasites) >= 2)
         return false;
     if (type != 8 && Rnd(world.Random()) % 10 > 4)
         return false;

@@ -134,12 +134,11 @@ public:
     // key (0 when there's none to give: no em25 pack); ParasiteOf the Plaga of a key while the game has it (null once it's gone)
     virtual int GrowParasite(const Enemy& host) = 0;
     virtual Plaga* ParasiteOf(int key) = 0;
-    // CTRL12_ID_CNT_PARASITE: how many parasites have come out in this room
-    virtual int ParasitesGrown() = 0;
     // The room's counts RE4 keeps in its ctrl12 (Ctrl12CntAdd, Ctrl12CntCk), from nothing on coming into the room
     enum class RoomCount
     {
         BatsDead,      // CTRL12_ID_CNT_EM29_DIE: the bats killed (at ten the rest fly off)
+        Parasites,     // CTRL12_ID_CNT_PARASITE: the parasites come out (GrowParasite's; at two no more)
         Count
     };
     virtual int RoomCountOf(RoomCount which) = 0;
