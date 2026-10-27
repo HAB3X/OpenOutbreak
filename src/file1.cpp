@@ -10,6 +10,7 @@
 #include "partner_ai.h"
 #include "pointer.h"
 #include "re4_objects.h"
+#include "re4_effects_game.h"
 #include "re4_enemies.h"
 #include "sixty_fps.h"
 #include "text_map.h"
@@ -83,6 +84,11 @@ extern "C" void game_frame(Ps2Cpu* c)
     if (!Mods::Original())
     {
         Re4Objects::Frame(c);
+        Re4Effects::Step(c);
+    }
+    else
+    {
+        Re4Effects::Stop(c);      // (the original game: none of RE4's effects, the GS pages kept for them given back)
     }
 }
 
@@ -134,6 +140,8 @@ MOD_OVERRIDE(guest_load_rounds, GuestWeapons::LoadRounds, game_00583450)
 // (the item icons past the game's 117: the icon file's setup and an icon's address)
 MOD_OVERRIDE(guest_icon_setup, GuestWeapons::IconSetup, game_006a5cb0)
 MOD_OVERRIDE(guest_icon_address, GuestWeapons::IconAddress, game_006a71b0)
+// (the shots' frames: the Mine Thrower's dart runs RE4's mine)
+MOD_OVERRIDE(guest_shot_frame, GuestWeapons::ShotFrame, game_00552940)
 // File 2's enemies (src/transplant.cpp): the enemies' stand-in routine, as recompiled
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)
 MOD_OVERRIDE(cheat_available, Cheats::Available, demo_00554ec0)
@@ -174,7 +182,13 @@ static const SixtyFps::Layout g_sixtyFps = {.drawTail = f_001b91f0,
                                             .cameraTarget = 0x306344,
                                             .cameraFov = 0x306380,
                                             .cutChanged = 0x3AEF54};
-extern "C" void sixty_draw_phase(Ps2Cpu* c) { Mods::Original() ? f_001aed60(c) : SixtyFps::DrawPhase(c, f_001aed60); }
+// the game's draw phase, then RE4's effects into the same picture (src/re4_effects_game.h)
+static void DrawPhaseAndEffects(Ps2Cpu* c)
+{
+    f_001aed60(c);
+    Re4Effects::Draw(c);
+}
+extern "C" void sixty_draw_phase(Ps2Cpu* c) { Mods::Original() ? f_001aed60(c) : SixtyFps::DrawPhase(c, DrawPhaseAndEffects); }
 
 // Skip intro movies: the demo overlay's start-up sequences' START check (src/intro.cpp)
 extern "C" void demo_00540cb0(Ps2Cpu* c);

@@ -104,10 +104,28 @@ WEAPONS = [
     # the Combat Knife (0x38) as melee kind 120 (the melee category made 21 kinds), like the Kitchen Knife (kind 102, its
     # player's weapon 0x1F); RE4 keeps the knife standing up in Leon's hand, Outbreak lays it along -x like a gun: "blade"
     {"re4_item": "0x38", "new_kind": 120, "like_kind": 102, "like_number": 0x1F, "number": 0x2D, "hold": "blade"},
+    # the Mine Thrower (0x36) as kind 0x15, like each scenario's grenade launcher (Decisions, Decisions' explosive rounds'
+    # kind 0x17, weapon 0x16; the bar's gas rounds' 0x1B, weapon 0x1A; Hellfire's... the second's acid 0x19, weapon 0x18): its
+    # shot one of the launchers' rounds (0x5521B0, kind 0xF), flown and stuck by src/guest_weapons.cpp as RE4's mine; its blast
+    # 0x6C a copy of the explosive round's (0x64: Outbreak's grenade blast, the attack shape 0x14, reach 200, RE4's 2000 at the
+    # first firepower level) with RE4's 2500 (Dmg_tbl_em10[0x2D], em_dm_val.cpp:12; the Ganado's base, the game's per-enemy
+    # percentages kept, as for every weapon here). It loads Mine-Darts (0x108, below) as a handgun its rounds, (0x108, 0x15,
+    # 1): R reloads it and the status screen's Combine loads it (0x583140 / 0x582400's action 1, 0x583450: src/guest_weapons.cpp
+    # loads a whole magazine, as RE4 does). Seen in the bar: 1 -> 5 by R, 0 -> 5 by Combine (the launchers' 0x16 swaps their
+    # kinds of rounds, which the dart has no others of)
+    {"re4_item": "0x36", "new_kind": 0x15, "likes": [(0x17, 0x16), (0x19, 0x18), (0x1B, 0x1A)], "like_kind": 0x17,
+     "like_number": 0x16, "number": 0x2F, "blast": (0x6C, 0x64, 2500), "combos": [(0x108, 0x15, 1)], "own_sounds": True},
+    # Mine-Darts (RE4's item 0x46: its ammunition) as rounds kind 0x108 (the rounds category's 14, 250-263, made 15), like each
+    # scenario's launcher rounds (0x101 explosive, 0x103 acid, 0x105 gas); its model RE4's dart (Leon's pack pl00.dat, the
+    # decomp's 0x72/0x73: objMine.cpp's setBullet, the PS2's 4 lower), five a box (one magazine). Its combinations as
+    # Handgun Rounds' (0xFA: (0, 0, 2), (0xFA, 0xFA, 3)): (the Mine Thrower, the Mine Thrower, 2) and (0x108, 0x108, 3)
+    {"re4_ammo": "0x46", "ammo": True, "new_kind": 0x108, "likes": [(0x101, None), (0x103, None), (0x105, None)],
+     "like_kind": 0x101, "quantity": 5, "model": {"pack": "pl00.dat", "bin": 0x6E, "tpl": 0x6F},
+     "combos": [(0x15, 0x15, 2), (0x108, 0x108, 3)]},
 ]
 
 
-def game_bin_ranges(arc, number, like, damage, far):
+def game_bin_ranges(arc, number, like, damage, far, attack_only=False):
     """[(disc offset, bytes, 0)]: weapon `number` made a copy of weapon `like` (its record, parameters and every enemy
     kind's percentages, each keeping its own number) with base damage `damage`. An enemy kind's percentage is its nearest
     distance's at every distance (Outbreak's handgun loses 20% beyond 200 and 40% beyond 600: File 1's zombies, kind 1: 100,
@@ -122,7 +140,7 @@ def game_bin_ranges(arc, number, like, damage, far):
 
     out = []
     record = bytearray(data[at(ATTACKS + ATTACK_SIZE * like):at(ATTACKS + ATTACK_SIZE * (like + 1))])
-    if record[0x13] != like or record[0x12] not in (1, 3, 6):
+    if record[0x13] != like or record[0x12] not in (0, 1, 3, 6):
         raise ValueError(f"GAME.BIN's attack record {like} is numbered {record[0x13]}, type {record[0x12]}: not a gun's (3), "
                          f"an explosion's (6, the rocket launcher's) or a melee weapon's (1)")
     record[0x13] = number
@@ -140,6 +158,8 @@ def game_bin_ranges(arc, number, like, damage, far):
         percents = (near, near, round(near * (far or 1.0)))
         row = b"".join(struct.pack("<h", percent) + row[4 * band + 2:4 * band + 4] for band, percent in enumerate(percents))
         out.append((node.offset + at(table + 12 * number), row, 0))
+    if attack_only:
+        return out           # (an explosion's attack: no weapon parameters)
     if not number < PARAMETER_COUNT:
         raise ValueError(f"weapon {number}: the parameter table has {PARAMETER_COUNT}")
     params = bytearray(data[at(PARAMETERS + PARAMETER_SIZE * like):at(PARAMETERS + PARAMETER_SIZE * (like + 1))])
@@ -154,7 +174,7 @@ def game_bin_ranges(arc, number, like, damage, far):
     return out
 
 
-def class_of(item_dat, kind, number):
+def class_of(item_dat, kind, number, weapon=True):
     """the offset in item0NN.dat of the weapon class of item kind `kind`, which has weapon number `number`; None when the
     scenario has none. The class rows' section starts at 0x18 with [3, the row count, ...] and the rows 0x20 on (the bar's
     file: 0x49 rows, the game's 0x716980 from 0x38 on)"""
@@ -164,11 +184,12 @@ def class_of(item_dat, kind, number):
     found = None
     for row in range(struct.unpack_from("<I", item_dat, CLASS_COUNT)[0]):
         at = CLASSES_AT + CLASS_SIZE * row
-        if struct.unpack_from("<I", item_dat, at)[0] & 1 and struct.unpack_from("<H", item_dat, at + 0x12)[0] == kind:
+        if (not weapon or struct.unpack_from("<I", item_dat, at)[0] & 1) and \
+                struct.unpack_from("<H", item_dat, at + 0x12)[0] == kind:
             if found is not None:
                 raise ValueError(f"two weapon classes of kind {kind:#x}")
             found = at
-    if found is not None and item_dat[found + 0xE] != number:
+    if found is not None and number is not None and item_dat[found + 0xE] != number:
         raise ValueError(f"the weapon class of kind {kind:#x} has weapon number {item_dat[found + 0xE]:#x}, not {number:#x}")
     return found
 
@@ -440,30 +461,47 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
     game_bin = arc.open(GAME_BIN)
     report, ranges, new_members = [], [], {}
     messages = messages_with(arc, bases, None, None, None)
-    new_kinds, pending = [], []
+    new_kinds, pending, ammo_specs = [], [], []
+    names = descriptions = None
     for spec in weapons:
-        weapon = catalog[spec["re4_item"]]
-        capacity = weapon["levels"]["capacity"][0]
-        damage = weapon["damage_vs_ganado"][0]
+        if "re4_ammo" in spec:
+            if names is None:
+                import re4_weapons
+                names, descriptions = re4_weapons.item_names(packs), re4_weapons.item_descriptions(packs)
+            number = int(spec["re4_ammo"], 16)
+            spec = {**spec, "item": {"item": spec["re4_ammo"], "name": names[number], "description": descriptions[number],
+                                     "model": spec["model"]}}
+            ammo_specs.append(spec)
+        weapon = catalog[spec["re4_item"]] if "item" not in spec else spec["item"]
+        ammo = spec.get("ammo", False)
+        capacity = None if ammo else weapon["levels"]["capacity"][0]
+        quantity = spec.get("quantity", capacity)
+        damage = 0 if ammo else weapon["damage_vs_ganado"][0]
         model = weapon["model"]
         parts = re4_enemies.by_texture(packs, model["pack"][:-4], [{"entry": model["bin"], "texture": model["tpl"]}])
         far = weapon["beyond_6m_firepower"][0] / weapon["levels"]["firepower"][0] if "beyond_6m_firepower" in weapon else None
-        ranges += game_bin_ranges(arc, spec["number"], spec["like_number"], damage, far)
+        if not ammo:
+            ranges += game_bin_ranges(arc, spec["number"], spec["like_number"], damage, far)
+        if "blast" in spec:
+            blast, blast_like, blast_damage = spec["blast"]
+            ranges += game_bin_ranges(arc, blast, blast_like, blast_damage, None, attack_only=True)
         new_kind = spec.get("new_kind")
-        kind = spec["like_kind"] if new_kind is not None else spec["kind"]
+        likes = spec.get("likes", [(spec["like_kind"] if new_kind is not None else spec["kind"], spec.get("like_number"))])
         if new_kind is None:
             messages = messages_with(arc, bases, spec["message"], weapon["name"], weapon["description"], messages)
         else:
-            new_kinds.append((new_kind, kind, weapon))
+            new_kinds.append((new_kind, likes[0][0], weapon))
         made = []
         for scenario in SCENARIOS:
             pack = f"r{scenario:03d}.afs"
             members = dict(arc.open(f"/NETBIO00.DAT/{pack}").members())
             dat_name = f"item{scenario:03d}.dat"
             dat = members[dat_name]
-            at = class_of(dat.read(), kind, spec["like_number"])
-            if at is None:
+            found = next(((k, n, at) for k, n in likes
+                          for at in [class_of(dat.read(), k, n, weapon=not ammo)] if at is not None), None)
+            if found is None:
                 continue                     # the scenario has no such weapon
+            kind, _, at = found
             objs_name = next(n for n in members if n.upper() == f"OBJS{scenario:02d}.NBD")
             objs = new_members.get((pack, objs_name)) or members[objs_name].read()
             if new_kind is None:
@@ -472,26 +510,27 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
                            (dat.offset + at + 0xE, bytes([spec["number"]] * 2), 0)]
                 ranges += loaded_rounds(game, scenario, kind, capacity)
             else:
-                if any(key[0] == pack and key[1].lower().startswith("item") for key in new_members):
-                    raise ValueError(f"{pack}: two new kinds in one scenario's item files isn't handled yet")
                 new_members[(pack, objs_name)] = weapon_into_objects(kinds.clone_object(objs, kind, new_kind), new_kind, parts,
                                                                        spec.get("hold", "grip"))
-                pending.append((pack, scenario, dat_name, kind, new_kind, capacity, spec["number"]))
+                pending.append((pack, scenario, dat_name, kind, new_kind, capacity, quantity, spec.get("number"),
+                                spec.get("combos"), not ammo))
             made.append(scenario)
+        kind = likes[0][0]
         what = f"new kind {new_kind:#x}, made like kind {kind:#x}," if new_kind is not None else f"kind {kind:#x}'s class is"
-        report.append(f"{weapon['name']}: {what} weapon {spec['number']:#x} in scenarios {made}: magazine {capacity}, damage {damage}")
+        number = f"weapon {spec['number']:#x}" if not ammo else "ammunition"
+        report.append(f"{weapon['name']}: {what} {number} in scenarios {made}: magazine {capacity}, damage {damage}")
     # the new kinds' classes and items, in the item files as every in-place change (the base patches' and the replaced
     # weapons' magazines and rounds) leaves them, a scenario's new kinds one after another
     base_ranges = [r for path in bases for r in patchfile.read_patch(path)]
     by_pack = {}
-    for pack, scenario, dat_name, kind, new_kind, capacity, number in pending:
-        by_pack.setdefault((pack, scenario, dat_name), []).append((kind, new_kind, capacity, number))
+    for pack, scenario, dat_name, *wanted in pending:
+        by_pack.setdefault((pack, scenario, dat_name), []).append(wanted)
     for (pack, scenario, dat_name), wanted in by_pack.items():
         own = items.get(scenario, {})
-        grown = kinds.placed_items(game, scenario, [(like, kind, quantity) for like, kind, quantity, _ in wanted] if beside else [],
-                                   base_ranges + ranges, new=own.get("new", ()), edits=own.get("edits"))
-        for like, kind, quantity, number in wanted:
-            grown[dat_name], _ = kinds.with_class(grown[dat_name], like, kind, quantity, number)
+        grown = kinds.placed_items(game, scenario, [(like, kind, quantity) for like, kind, _, quantity, *_ in wanted] if beside
+                                   else [], base_ranges + ranges, new=own.get("new", ()), edits=own.get("edits"))
+        for like, kind, capacity, _, number, combos, is_weapon in wanted:
+            grown[dat_name], _ = kinds.with_class(grown[dat_name], like, kind, capacity, number, combos, weapon=is_weapon)
         new_members.update({(pack, name): data for name, data in grown.items()})
     if new_kinds:
         categories = kinds.read_categories(game_bin.read())
@@ -512,6 +551,7 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
             report.append(f"{weapon['name']}: message entry {placed[k]}")
     entries = {spec["re4_item"]: spec["message"] - RECORDS_BEFORE for spec in weapons if spec.get("new_kind") is None}
     entries.update({weapon["item"]: placed[k] for k, _, weapon in new_kinds})
+    catalog.update({spec["item"]["item"]: spec["item"] for spec in ammo_specs})
     messages, icon_img = weapon_icons(arc, packs, catalog, entries, messages, base_ranges)
     new_members[("romdata.afs", "itemicon.img")] = icon_img
     report.append("icons: " + ", ".join(f"{catalog[i]['name']} {messages[kinds.ENTRIES_AT + 4 * e + 1]}"
@@ -521,7 +561,13 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
     # of the Outbreak weapon's it replaces (RE4's own banks aren't decoded), so it sounds as that one did
     sounds = dict(arc.open("/NETBIO01.DAT/adxsnd.afs").members())
     for spec in weapons:
+        if spec.get("ammo"):
+            continue
         own, like = f"weapon{spec['number']:02d}.snd", f"weapon{spec['like_number']:02d}.snd"
+        if own not in sounds and spec.get("own_sounds"):
+            report.append(f"{catalog[spec['re4_item']]['name']}: no {own} (the banks stop at weapon46.snd): its sounds are "
+                          f"RE4's own, played by src/guest_weapons.cpp from the RE4 pack")
+            continue
         if own not in sounds or like not in sounds:
             raise ValueError(f"no {own} or {like} in adxsnd.afs to give the weapon its sounds")
         new_members[("adxsnd.afs", own)] = sounds[like].read()

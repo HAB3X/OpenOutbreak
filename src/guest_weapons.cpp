@@ -1,8 +1,11 @@
 // Resident Evil 4's weapons' own rules in Outbreak (guest_weapons.h)
 #include "guest_weapons.h"
 
+#include "re4_sound.h"
+
 #include "ps2/iop.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <random>
@@ -15,6 +18,12 @@ namespace GuestWeapons
 // counter (+62 in 2.07 s), the in-hand item (+0xC7C, set by Equip) and weapon number (+0xCA8: 7 with Kevin's .45, 8 with the
 // Red9), the motion byte (+0x54F, 0x1C while reloading), the pad's new presses (+0xF78; the aim step 0x555210 starts an
 // attack on 0x20 there) and held buttons (+0xF80), the items (0x3967D0) and their classes (0x716980, from the scenario's item0NN.dat)
+extern "C" void game_005a9960(Ps2Cpu* c);
+extern "C" void game_00680260(Ps2Cpu* c);
+extern "C" void f_001b8c60(Ps2Cpu* c);
+extern "C" void game_00560e80(Ps2Cpu* c);
+extern "C" void game_005609f0(Ps2Cpu* c);
+
 const Layout File1 = {.playMode = 0x3065C2,
                       .frame = 0x23BA98,
                       .characters = 0x476DD0,
@@ -25,7 +34,16 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .field = {.inHand = 0xC7C, .number = 0xCA8, .motion = 0x54F, .pressed = 0xF78, .held = 0xF80},
                       .attackButton = 0x20,
                       .reloadMotion = 0x1C,
-                      .icons = 0x720AA0};
+                      .icons = 0x720AA0,
+                      .mineNumber = 0x2F,
+                      .mineBlast = 0x6C,
+                      .makeAttack = game_005a9960,
+                      .blastEffect = game_00680260,
+                      .shotSound = f_001b8c60,
+                      .dartKind = 0x108,
+                      .makeObject = game_00560e80,
+                      .freeObject = game_005609f0,
+                      .idle = 0x6A59F0};
 
 namespace
 {
@@ -52,7 +70,7 @@ struct Rules
     Head head;
     uint8_t re4;             // RE4's weapon number (WEP_INFO's, its item's in tools/guest/re4_weapons.json): an enemy's dmWep
 };
-constexpr std::array<Rules, 16> Weapons = {{
+constexpr std::array<Rules, 17> Weapons = {{
     {8, 16, 71, false, Head::Handgun, 0x3},     // the Red9 (RE4 item 0x25, weapon 3)
     {0x13, 46, 91, false, Head::Shotgun, 0x7},  // the Shotgun (0x2C, weapon 7)
     {0xE, 21, 110, false, Head::Handgun, 0x5},  // the Broken Butterfly (0x29, weapon 5)
@@ -69,6 +87,7 @@ constexpr std::array<Rules, 16> Weapons = {{
     {0x26, 35, 110, false, Head::Handgun, 0xf}, // the Handcannon (0x37, weapon 0xF; kind 0x11)
     {0x28, 3, 85, true, Head::Handgun, 0xc},    // the Chicago Typewriter (0x34, weapon 0xC; kind 0x12)
     {0x2D, 31, 0, false, Head::Plain, 0x10},     // the Combat Knife (0x38, weapon 0x10; melee kind 120)
+    {0x2F, 40, 103, false, Head::Plain, 0xE},     // the Mine Thrower (0x36, weapon 0xE; its dart's hit, its blast 0x2D)
 }};
 
 // Outbreak's own weapons as the nearest RE4 kind, by the weapon number a character holds (+0xCA8: the class's +0xE for the
@@ -207,6 +226,8 @@ int32_t Since(uint32_t from, uint32_t now) { return static_cast<int32_t>(now - f
 
 void Use(const Layout& layout) { g_layout = &layout; }
 
+int MineBlastOf(uint32_t attacker, uint32_t enemy);
+
 void CharactersUpdate(Ps2Cpu* c, Ps2Function original)
 {
     original(c);
@@ -301,13 +322,14 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
     int slot = Single() ? Slot(attacker) : -1;
     const Rules* rules = slot >= 0 ? Held(attacker) : nullptr;
     int16_t damage = static_cast<int16_t>(rd16(enemy + Damage));
-    if (slot >= 0 && Logging())
+    if (Logging())
     {
-        Ps2::Log("guest weapons: character %d, weapon %u (RE4's %d): hit enemy kind %u (sphere %u), damage %d", slot,
-                 rd16(attacker + g_layout->field.number), Re4WeaponOf(attacker), rd8(enemy + Kind), rd8(enemy + HitSphere),
-                 damage);
+        Ps2::Log("guest weapons: %08x (character %d, weapon %u, RE4's %d) hit enemy %08x kind %u (sphere %u), damage %d", attacker,
+                 slot, slot >= 0 ? rd16(attacker + g_layout->field.number) : 0, Re4WeaponOf(attacker, enemy), enemy, rd8(enemy + Kind),
+                 rd8(enemy + HitSphere), damage);
     }
-    if (rules == nullptr || damage <= 0 || rd8(enemy + Kind) != ZombieKind)
+    // (a mine's blast has no head rule: RE4's blast, PlWepHitCheck2, hits no part)
+    if (rules == nullptr || damage <= 0 || rd8(enemy + Kind) != ZombieKind || MineBlastOf(attacker, enemy) >= 0)
     {
         original(c);
         return;
@@ -440,7 +462,7 @@ void IconAddress(Ps2Cpu* c, Ps2Function original)
     c->r[2].ud[0] = g_moreIcons + (icon - count) * rd32(table + 0x10);
 }
 
-int Re4WeaponOf(uint32_t attacker)
+int Re4WeaponOf(uint32_t attacker, uint32_t enemy)
 {
     if (g_layout == nullptr)
     {
@@ -450,6 +472,10 @@ int Re4WeaponOf(uint32_t attacker)
     if (slot < 0)
     {
         return -1;
+    }
+    if (int blast = MineBlastOf(attacker, enemy); blast >= 0)
+    {
+        return blast;
     }
     if (rd8(attacker + g_layout->field.inHand) == 0)
     {
@@ -476,6 +502,416 @@ int Re4WeaponOf(uint32_t attacker)
         {
             return w.re4;
         }
+    }
+    return -1;
+}
+
+// ---- The Mine Thrower's dart (RE4's cEmMine, game/emmine.cpp; Outbreak's shot objects, 0x5521B0 makes them)
+// A shot (0x551E30's pool): +4 its kind (0xF a launcher's round: the dispatcher 0x552940 runs 0x553FD0 for it), +5 its weapon
+// number, +8 its state (0 new, 1 flying, 2 hit, 3 done: 0x553FD0's), +0xC its frames left in flight (s16), +0x12 its life
+// (s16, given back at 0; -1 none), +0x28 its owner (a character), +0x38 its place, +0x44 the place before, +0xF0 its speed
+// (a float), +0x116 set when it hit something (+0x114: +3 2 an enemy, 0xFF the room)
+namespace
+{
+constexpr uint32_t ShotNumber = 5, ShotState = 8, ShotFlight = 0xC, ShotLife = 0x12, ShotOwner = 0x28, ShotPlace = 0x38,
+                   ShotBefore = 0x44, ShotSpeed = 0xF0, ShotHit = 0x114, ShotHitFlag = 0x116;
+constexpr uint8_t Flying = 1, Hit = 2, Over = 3, Stuck = 0x10;
+// RE4's numbers (emmine.cpp; RE4's millimetres are a tenth of Outbreak's centimetres): 1500 a frame in flight (150 here); in
+// flight it goes off after 210 frames (emMine_R1_Shot's Bomb_wait), stuck after 150 (R1_Set / R1_Parent); it beeps first a
+// frame after sticking, then each 17 frames, one less each time, 5 at least. A blast sets off the other mines in its reach
+// (emMineDmCk: every weapon's hit but the knife's 0x14, the fire's 0x16 and the flash's 0x17 / 0x2A; a mine's blast is a
+// grenade's, PlWepHitCheck2 type 0x13); its reach at the first firepower level, the one RE4's weapons have here, is 2000
+// (200 here: Outbreak's grenade blast's, the attack shape 0x14 of the table at 0x6EBFA0, whose radius is 200)
+constexpr float MineSpeed = 150.0f, BlastReach = 200.0f;
+constexpr int16_t MineFlight = 210;
+constexpr int MineFuse = 150, FirstBeep = 1, BeepStart = 17, BeepLeast = 5;
+constexpr uint8_t BlastSound = 0x0C;   // the launchers' rounds' hit (0x6D5610's table: shot 0x16, blast 0x64, 0x0C)
+// The enemies (0x3FFCA0, 0xD90 bytes, 50): +0 alive, +0x38 the place, +0x92 the facing (a turn is 0x10000), +0x544 the hit
+// points (s16). A dart sticks to the enemy whose middle is nearest it (within 80) when it hit one (+0x114's +3 2)
+constexpr uint32_t Enemies = 0x3FFCA0, EnemySize = 0xD90, EnemyCount = 50, EnemyFacing = 0x92, EnemyHp = 0x544;
+constexpr float RideReach = 80.0f;
+// RE4's own sounds (the RE4 pack's sound/ folder, src/re4_sound.h): the beep SndCall(1, 5) and the blast SndCall(1, 0x14),
+// pl00.snd's block 1; the dart striking SndCall(2, 0x14), the Mine Thrower's bank wep14.snd, block 2
+const Re4Sound::Bank MineBeep{"pl00.snd", 1}, MineStrike{"wep14.snd", 2};
+
+struct Mine
+{
+    uint32_t shot = 0;
+    uint32_t enemy = 0;          // the enemy it rides on (0: the room)
+    float offset[3] = {};        // its place against the enemy's, turned back by the enemy's facing when it stuck
+    int fuse = 0, beep = 0, interval = 0;
+    float heading = 0, pitch = 0;  // the way it flew (its tip's), turned back by the enemy's facing when it rides one
+};
+std::array<Mine, 16> g_mines;
+// The floor under a dart in flight: its owner's height when it was fired (Outbreak's rounds' own collision, the hit flag,
+// finds the walls and the enemies but not the floor: a dart fired along the bar went down through it). A dart going below it
+// sticks to it where it crossed (RE4's EatMgr.hitCheck finds every surface)
+struct Flight
+{
+    uint32_t shot = 0;
+    float floor = 0;
+};
+std::array<Flight, 16> g_flights;
+
+Flight* FlightOf(uint32_t shot)
+{
+    for (Flight& f : g_flights)
+    {
+        if (f.shot == shot)
+        {
+            return &f;
+        }
+    }
+    return nullptr;
+}
+uint32_t g_blastFrame = 0xFFFFFFFF, g_blastOwner = 0;   // the last mine blast: its frame and its owner (for Re4WeaponOf)
+
+Mine* MineOf(uint32_t shot)
+{
+    for (Mine& m : g_mines)
+    {
+        if (m.shot == shot)
+        {
+            return &m;
+        }
+    }
+    return nullptr;
+}
+
+float F(uint32_t at) { return std::bit_cast<float>(rd32(at)); }
+void SetF(uint32_t at, float v) { wr32(at, std::bit_cast<uint32_t>(v)); }
+
+// Calls a routine of the game with these arguments, keeping the caller's argument registers
+void CallGame(Ps2Cpu* c, Ps2Function f, uint32_t a0, uint32_t a1 = 0, uint32_t a2 = 0)
+{
+    uint64_t keep[4] = {c->r[4].ud[0], c->r[5].ud[0], c->r[6].ud[0], c->r[7].ud[0]};
+    c->r[4].ud[0] = a0;
+    c->r[5].ud[0] = a1;
+    c->r[6].ud[0] = a2;
+    f(c);
+    for (int i = 0; i < 4; i++)
+    {
+        c->r[4 + i].ud[0] = keep[i];
+    }
+}
+
+// ---- the dart drawn (RE4 draws the mine itself, cEmMine's model; here an object as a floor item's, of the Mine-Darts kind)
+constexpr uint32_t ObjectUpdate = 0x14, ObjectTurn = 0x1C0, ObjectPlace = 0x200;
+struct Dart
+{
+    uint32_t shot = 0, object = 0;
+};
+std::array<Dart, 16> g_darts;
+
+Dart* DartOf(uint32_t shot)
+{
+    for (Dart& d : g_darts)
+    {
+        if (d.shot == shot)
+        {
+            return &d;
+        }
+    }
+    return nullptr;
+}
+
+// The dart of a shot at its place, its tip along `heading` (from +z toward +x) and `pitch` (up): the model's +z (RE4's dart
+// lies along it, its tip at +z) turned so: the matrix Ry(heading) Rx(pitch) as the floor items keep theirs
+void PlaceDart(Ps2Cpu* c, uint32_t shot, float heading, float pitch)
+{
+    Dart* d = DartOf(shot);
+    if (d == nullptr)
+    {
+        d = DartOf(0);
+        if (d == nullptr || g_layout->dartKind == 0)
+        {
+            return;
+        }
+        uint64_t keep = c->r[2].ud[0];
+        CallGame(c, g_layout->makeObject, g_layout->dartKind, 0);
+        uint32_t object = c->r[2].uw[0];
+        c->r[2].ud[0] = keep;
+        if (object == 0)
+        {
+            return;     // (the objects' pool is full)
+        }
+        wr32(object + ObjectUpdate, g_layout->idle);
+        *d = Dart{shot, object};
+        if (Logging())
+        {
+            Ps2::Log("guest weapons: mine %08x drawn by object %08x (model %d, shown %u)", shot, object,
+                     static_cast<int16_t>(rd16(object + 0x242)), rd8(object + 1));
+        }
+    }
+    float ch = std::cos(heading), sh = std::sin(heading), cp = std::cos(pitch), sp = std::sin(pitch);
+    const float m[16] = {ch, -sh * sp, sh * cp, 0, 0, cp, sp, 0, -sh, -ch * sp, ch * cp, 0, 0, 0, 0, 1};
+    for (uint32_t k = 0; k < 16; k++)
+    {
+        SetF(d->object + ObjectTurn + 4 * k, m[k]);
+    }
+    for (uint32_t k = 0; k < 12; k += 4)
+    {
+        wr32(d->object + ObjectPlace + k, rd32(shot + ShotPlace + k));
+    }
+}
+
+void DropDart(Ps2Cpu* c, uint32_t shot)
+{
+    if (Dart* d = DartOf(shot))
+    {
+        CallGame(c, g_layout->freeObject, d->object);
+        *d = Dart{};
+    }
+}
+
+// The way a shot flew this frame (its place against the one before): (heading, pitch)
+void FlightWay(uint32_t shot, float& heading, float& pitch)
+{
+    float dx = F(shot + ShotPlace) - F(shot + ShotBefore), dy = F(shot + ShotPlace + 4) - F(shot + ShotBefore + 4),
+          dz = F(shot + ShotPlace + 8) - F(shot + ShotBefore + 8);
+    if (dx == 0 && dy == 0 && dz == 0)
+    {
+        return;
+    }
+    heading = std::atan2(dx, dz);
+    pitch = std::atan2(dy, std::sqrt(dx * dx + dz * dz));
+}
+
+void Explode(Ps2Cpu* c, uint32_t shot);
+
+// A blast at `place` sets off the stuck mines in its reach (on their next frame: their fuse run out)
+void ChainFrom(uint32_t shot)
+{
+    for (Mine& m : g_mines)
+    {
+        if (m.shot == 0 || m.shot == shot)
+        {
+            continue;
+        }
+        float d = 0;
+        for (uint32_t k = 0; k < 12; k += 4)
+        {
+            float e = F(m.shot + ShotPlace + k) - F(shot + ShotPlace + k);
+            d += e * e;
+        }
+        if (d <= BlastReach * BlastReach)
+        {
+            m.fuse = 1;
+        }
+    }
+}
+
+// The blast: Outbreak's grenade blast (an attack of the mine's blast number, made by the shot as the launchers' rounds make
+// theirs: its reach, the enemies' percentages) with RE4's damage, and the rocket's explosion effect
+void Explode(Ps2Cpu* c, uint32_t shot)
+{
+    g_blastFrame = rd32(g_layout->frame);
+    g_blastOwner = rd32(shot + ShotOwner);
+    CallGame(c, g_layout->makeAttack, shot, g_layout->mineBlast, 0);
+    CallGame(c, g_layout->blastEffect, shot + ShotPlace);
+    CallGame(c, g_layout->shotSound, shot, BlastSound);
+    wr8(shot + ShotState, Hit);
+    DropDart(c, shot);
+    if (Logging())
+    {
+        Ps2::Log("guest weapons: mine %08x goes off at %.0f %.0f %.0f, frame %u", shot, F(shot + ShotPlace),
+                 F(shot + ShotPlace + 4), F(shot + ShotPlace + 8), rd32(g_layout->frame));
+    }
+    if (Mine* m = MineOf(shot))
+    {
+        *m = Mine{};
+    }
+    if (Flight* f = FlightOf(shot))
+    {
+        f->shot = 0;
+    }
+    ChainFrom(shot);
+}
+
+uint32_t NearestEnemy(uint32_t shot)
+{
+    uint32_t best = 0;
+    float bestD = RideReach * RideReach;
+    for (uint32_t n = 0; n < EnemyCount; n++)
+    {
+        uint32_t e = Enemies + n * EnemySize;
+        if (rd8(e) == 0 || static_cast<int16_t>(rd16(e + EnemyHp)) <= 0)
+        {
+            continue;
+        }
+        float dx = F(e + ShotPlace) - F(shot + ShotPlace), dz = F(e + ShotPlace + 8) - F(shot + ShotPlace + 8);
+        float d = dx * dx + dz * dz;
+        if (d < bestD)
+        {
+            best = e;
+            bestD = d;
+        }
+    }
+    return best;
+}
+
+float Turn(uint16_t facing) { return static_cast<float>(facing) * (6.28318530718f / 65536.0f); }
+
+void Stick(uint32_t shot)
+{
+    if (Flight* f = FlightOf(shot))
+    {
+        f->shot = 0;
+    }
+    Mine* m = MineOf(0);
+    if (m == nullptr)
+    {
+        return;     // (16 mines at once: this one flies on)
+    }
+    *m = Mine{shot, 0, {}, MineFuse, FirstBeep, BeepStart};
+    FlightWay(shot, m->heading, m->pitch);
+    if (rd8(shot + ShotHit + 3) == 2)
+    {
+        m->enemy = NearestEnemy(shot);
+    }
+    if (m->enemy != 0)
+    {
+        float a = -Turn(rd16(m->enemy + EnemyFacing)), dx = F(shot + ShotPlace) - F(m->enemy + ShotPlace),
+              dz = F(shot + ShotPlace + 8) - F(m->enemy + ShotPlace + 8);
+        m->offset[0] = dx * std::cos(a) + dz * std::sin(a);
+        m->offset[1] = F(shot + ShotPlace + 4) - F(m->enemy + ShotPlace + 4);
+        m->offset[2] = -dx * std::sin(a) + dz * std::cos(a);
+        m->heading += a;
+    }
+    float at[3] = {F(shot + ShotPlace), F(shot + ShotPlace + 4), F(shot + ShotPlace + 8)};
+    Re4Sound::Play(MineStrike, 0x14, at);
+    wr8(shot + ShotState, Stuck);
+    wr8(shot + ShotHitFlag, 0);
+    wr16(shot + ShotLife, 0xFFFF);
+    if (Logging())
+    {
+        Ps2::Log("guest weapons: mine %08x sticks at %.0f %.0f %.0f %s %08x, frame %u", shot, F(shot + ShotPlace),
+                 F(shot + ShotPlace + 4), F(shot + ShotPlace + 8), m->enemy != 0 ? "on enemy" : "to the room", m->enemy,
+                 rd32(g_layout->frame));
+    }
+}
+
+// A stuck mine's frame: it rides on its enemy, goes off when the enemy dies or its fuse runs out, beeps ever faster
+void StuckFrame(Ps2Cpu* c, uint32_t shot)
+{
+    Mine* m = MineOf(shot);
+    if (m == nullptr)
+    {
+        Explode(c, shot);
+        return;
+    }
+    if (m->enemy != 0)
+    {
+        if (rd8(m->enemy) == 0 || static_cast<int16_t>(rd16(m->enemy + EnemyHp)) <= 0)
+        {
+            Explode(c, shot);    // (R1_Parent: the enemy it rides on dead)
+            return;
+        }
+        float a = Turn(rd16(m->enemy + EnemyFacing));
+        SetF(shot + ShotPlace, F(m->enemy + ShotPlace) + m->offset[0] * std::cos(a) + m->offset[2] * std::sin(a));
+        SetF(shot + ShotPlace + 4, F(m->enemy + ShotPlace + 4) + m->offset[1]);
+        SetF(shot + ShotPlace + 8, F(m->enemy + ShotPlace + 8) - m->offset[0] * std::sin(a) + m->offset[2] * std::cos(a));
+    }
+    for (uint32_t k = 0; k < 12; k += 4)
+    {
+        wr32(shot + ShotBefore + k, rd32(shot + ShotPlace + k));
+    }
+    PlaceDart(c, shot, m->heading + (m->enemy != 0 ? Turn(rd16(m->enemy + EnemyFacing)) : 0.0f), m->pitch);
+    if (--m->fuse <= 0)
+    {
+        Explode(c, shot);
+        return;
+    }
+    if (--m->beep == 0)
+    {
+        m->beep = m->interval;
+        m->interval = std::max(m->interval - 1, BeepLeast);
+        float at[3] = {F(shot + ShotPlace), F(shot + ShotPlace + 4), F(shot + ShotPlace + 8)};
+        Re4Sound::Play(MineBeep, 5, at);
+    }
+}
+}
+
+void ShotFrame(Ps2Cpu* c, Ps2Function original)
+{
+    uint32_t shot = c->r[4].uw[0];
+    if (g_layout == nullptr || g_layout->mineNumber == 0 || rd8(shot + ShotNumber) != g_layout->mineNumber)
+    {
+        original(c);
+        return;
+    }
+    uint8_t state = rd8(shot + ShotState);
+    if (state == Stuck)
+    {
+        StuckFrame(c, shot);
+        return;
+    }
+    if (state == Flying && rd8(shot + ShotHitFlag) != 0)
+    {
+        Stick(shot);
+        return;
+    }
+    original(c);   // (the launchers' rounds' routine flies it)
+    uint8_t now = rd8(shot + ShotState);
+    if (Logging() && (now != state || rd8(shot) == 0))
+    {
+        Ps2::Log("guest weapons: mine %08x state %u -> %u (object %02x, hit flag %u, life %d) at %.0f %.0f %.0f", shot, state,
+                 now, rd8(shot), rd8(shot + ShotHitFlag), static_cast<int16_t>(rd16(shot + ShotLife)), F(shot + ShotPlace),
+                 F(shot + ShotPlace + 4), F(shot + ShotPlace + 8));
+    }
+    if (state == Flying && now == Flying)
+    {
+        float heading = 0, pitch = 0;
+        FlightWay(shot, heading, pitch);
+        PlaceDart(c, shot, heading, pitch);
+        Flight* f = FlightOf(shot);
+        float y = F(shot + ShotPlace + 4), was = F(shot + ShotBefore + 4);
+        if (f != nullptr && y < f->floor && was >= f->floor)
+        {
+            float t = (was - f->floor) / (was - y);
+            for (uint32_t k = 0; k < 12; k += 4)
+            {
+                SetF(shot + ShotPlace + k, F(shot + ShotBefore + k) + t * (F(shot + ShotPlace + k) - F(shot + ShotBefore + k)));
+            }
+            SetF(shot + ShotPlace + 4, f->floor);
+            f->shot = 0;
+            Stick(shot);
+            return;
+        }
+    }
+    if (state == 0 && now == Flying)
+    {
+        // just made: RE4's speed and flight; the floor its owner stands on
+        SetF(shot + ShotSpeed, MineSpeed);
+        wr16(shot + ShotFlight, static_cast<uint16_t>(MineFlight));
+        Flight* f = FlightOf(shot);
+        f = f != nullptr ? f : FlightOf(0);
+        if (f != nullptr)
+        {
+            *f = Flight{shot, F(rd32(shot + ShotOwner) + ShotPlace + 4)};
+        }
+        if (Logging())
+        {
+            Ps2::Log("guest weapons: mine %08x fired from %.0f %.0f %.0f", shot, F(shot + ShotPlace), F(shot + ShotPlace + 4),
+                     F(shot + ShotPlace + 8));
+        }
+    }
+    else if (state == Flying && now == Over)
+    {
+        Explode(c, shot);   // its flight over without a hit: RE4's goes off
+    }
+}
+
+int MineBlastOf(uint32_t attacker, uint32_t enemy)
+{
+    // RE4's: the dart's own hit is the Mine Thrower's (emMineHitCk: type 0xE), its blast the mine's 0x2D (em10.cpp:1644's
+    // heavy reactions list it; BombWait2 passes 0x13 to PlWepHitCheck2, whose body the decomp doesn't have): a hit that does
+    // damage the frame of a blast or the next, by its owner, is the blast's
+    uint32_t now = rd32(g_layout->frame);
+    if (attacker == g_blastOwner && Since(g_blastFrame, now) >= 0 && Since(g_blastFrame, now) <= 1 &&
+        (enemy == 0 || static_cast<int16_t>(rd16(enemy + Damage)) > 0))
+    {
+        return 0x2D;
     }
     return -1;
 }

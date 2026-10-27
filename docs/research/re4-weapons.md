@@ -414,7 +414,61 @@ Seen on the status screen, opened twice: Blacktail, Striker, Riot Gun, Handcanno
 (icon 93, palette 1) as before. Each icon is the RE4 model rendered from the side (re4_weapons.render), cut from its
 background, 44 pixels on its longest side, on the old icon's background colour, each pixel the palette's nearest colour.
 
-Not done: the **Mine Thrower** (its damage is its mine's, a timed explosive Outbreak has no weapon for).
+### The Mine Thrower (src/guest_weapons.cpp ShotFrame; tools/guest/re4_weapons_outbreak.py)
+
+**RE4's rules** (decomp game/emmine.cpp, wep14/objMine.cpp; reference only):
+- the dart flies at 1500 a frame and sticks to the room or to the enemy part it hits;
+- stuck, it beeps at an interval that shrinks from 17 frames to 5 and goes off 150 frames later; in flight it goes off after
+  210 frames;
+- it also goes off at once when the enemy it rides on dies, or when another weapon's hit (not the knife, fire or flash) sets
+  it off: the blast of one mine sets off the others in its reach here;
+- the blast is the grenade's damage type 0x13 (PlWepHitCheck2), 2500 to a Ganado (Dmg_tbl_em10[0x2D]), radius 2000 / 4000 /
+  6000 by firepower level;
+- RE4's mine has no "enemy comes near" trigger, so none here.
+
+**Outbreak's side** (traced in the bar):
+- 0x5521B0 (the fire code) makes a shot from the pool 0x551E30: +4 its kind (0xF the launchers' rounds), +5 its weapon
+  number, +8 its state (0 new, 1 flying, 2 hit, 3 over), +0xC frames left in flight, +0x12 its life, +0x28 its owner, +0x38
+  its place, +0x44 the place before, +0xF0 its speed, +0x116 set on a hit (+0x117 2 an enemy, 0xFF the room);
+- 0x552940 runs each shot's routine by its kind; the launchers' rounds' is 0x553FD0, which on a hit makes the round's
+  explosion through 0x5A9960 (the shot, the explosion's attack number) and its effect 0x680260;
+- an explosion's attack (record type 6, attack shape 0x14 of the table at 0x6EBFA0: a sphere of radius 200) is swept over
+  the enemies by 0x5AA9B0 / 0x54AB30 and hurts each through 0x578300 and 0x60F0C0 as a shot does;
+- Outbreak's rounds find the walls and the enemies but not the floor.
+
+**What was built.** The Mine Thrower is item kind 0x15 (a firearm, the category's last named-free kind), weapon number 0x2F, a
+copy of the grenade launcher's class and data. Its shot is a launcher round that `GuestWeapons::ShotFrame` (an override of
+0x552940) runs as RE4's mine:
+- made: RE4's speed (150 here) and 210 frames of flight;
+- flying: the round's own routine flies it; a hit sticks it; going below the floor its owner stands on sticks it to the floor;
+- stuck: it keeps its shot (no life left to run out), rides the enemy it hit (the one nearest, kept against the enemy's
+  facing), beeps with RE4's sound (pl00.snd block 1, 5; the RE4 pack's), goes off after 150 frames or when its enemy dies;
+- going off: the blast attack 0x6C (a copy of the explosive round's 0x64, the grenade blast, with RE4's 2500) made by the
+  shot, the rocket's explosion effect, the rounds' hit sound, and the other stuck mines in reach set off;
+- drawn: an object as a floor item's (0x560E80) of the Mine-Darts kind, RE4's dart model, turned along its flight, its
+  update made an empty routine; given back when the mine goes off.
+
+The blast's reach is Outbreak's grenade blast's, 200 (RE4's 2000 at the first firepower level, where RE4's weapons are here).
+A hit by the blast reads as RE4's 0x2D through `GuestWeapons::Re4WeaponOf` (the dart's own hit as 0xE); the head rule is not
+applied to the blast. No `weapon47.snd` exists (the banks stop at 46), so it has none of Outbreak's weapon sounds.
+
+**Mine-Darts** (RE4's item 0x46) are rounds kind 0x108 (the rounds category made 15), RE4's dart model, five a box, RE4's name
+and description. They load the Mine Thrower as a handgun's rounds load it (combination (0x108, 0x15, 1)): R reloads, the
+status screen's Combine loads. An item record's +0x28 is set when the item is carried: the reload and the combinations check
+it (a test that puts items in the pack by hand must set it).
+
+`with_class` now gives a new class its own combinations (a class's +4 is the halfword index of its first in 0x7177A0, +6 how
+many; the loader copies the file's there, room for 0x1C0 halfwords, the bar using 234).
+
+Seen in the bar (evidence: mine_wall, mine_floor, mine_zombie, mine_dart_stuck, mine_darts_floor, mine_thrower_loaded):
+- **into the wall:** stuck, gone off 150 frames later, the zombies put at it hit for 2500 each, read as RE4's 0x2D;
+- **onto the floor:** stuck at the floor's height, gone off 150 frames later, three zombies hit for 2500;
+- **into a zombie:** stuck on it, carried with it as it walked, gone off 150 frames later, two zombies hit for 2500;
+- the dart drawn stuck; Mine-Darts on the floor; the status screen's names, ammunition and descriptions; reload by R and by
+  Combine.
+
+Not seen: a mine set off by the death of the zombie it rides on, and one mine setting off another.
+
 
 ## File 2 (started 2026-10-27)
 

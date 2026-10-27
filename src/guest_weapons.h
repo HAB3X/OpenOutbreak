@@ -38,6 +38,20 @@ struct Layout
     uint32_t attackButton;   // the attack's bit in `pressed`
     uint8_t reloadMotion;    // the motion byte while reloading
     uint32_t icons;          // the item icons' table (+0xC the count, +0x10 an icon's bytes, +0x18 the first icon)
+    // The Mine Thrower: its shot's weapon number (a copy of the rocket launcher's data) and its blast's attack number (a copy
+    // of the rocket's explosion, 0x6B, with RE4's damage); the game's routines the mine calls
+    uint16_t mineNumber;
+    uint16_t mineBlast;
+    Ps2Function makeAttack;  // an attack (0x5A9960: a0 its owner, a1 its number, a2 0)
+    Ps2Function blastEffect; // the rocket's explosion effect (0x680260: a0 the place)
+    Ps2Function shotSound;   // a shot's hit (0x1B8C60: a0 the shot, a1 its sound)
+    // The dart drawn: an object as a floor item's (0x560E80 makes one: a0 the item kind, its model the OBJS object of that
+    // id; 0x5609F0 gives it back), of the Mine-Darts kind (its model RE4's dart), moved by our code: +0x14 its update (set to
+    // an empty routine), +0x1C0 its turn (a 4 x 4 matrix's), +0x200 its place
+    uint16_t dartKind;
+    Ps2Function makeObject;
+    Ps2Function freeObject;
+    uint32_t idle;           // an empty routine's address (0x6A59F0: jr ra)
 };
 
 extern const Layout File1;
@@ -54,10 +68,18 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original);
 // Rounds loaded from an ammunition item (a1) into a weapon (a0), a2 at most: an RE4 weapon takes as many as it has room for
 void LoadRounds(Ps2Cpu* c, Ps2Function original);
 
+// A shot's frame (the shots' dispatcher 0x552940, a0 the shot): the Mine Thrower's dart runs RE4's mine (game/emmine.cpp):
+// it flies, sticks where it hits (the room, or an enemy it then rides on), beeps ever faster and goes off 150 frames later,
+// at once if the enemy it rides on dies, or 210 frames into a flight that hits nothing, with the rocket's explosion made
+// RE4's blast (2500, its radius by firepower level)
+void ShotFrame(Ps2Cpu* c, Ps2Function original);
+
 // RE4's weapon number (its dmWep, the index of em10.cpp's Em10DmSetWep_tbl) of the hit `attacker` (a character's record)
 // makes with what it holds: an RE4 weapon's own; an Outbreak weapon's the nearest RE4 kind's; 0 bare-handed (a tackle, a
-// partner's shove); -1 when it can't be told (not a character, a weapon RE4 has nothing like)
-int Re4WeaponOf(uint32_t attacker);
+// partner's shove); -1 when it can't be told (not a character, a weapon RE4 has nothing like). A Mine Thrower's blast (a hit
+// doing damage by a mine's owner the frame of its blast or the next; `enemy` the enemy hit, when known, for its damage) is the
+// mine's 0x2D; its dart's own hit the Mine Thrower's 0xE
+int Re4WeaponOf(uint32_t attacker, uint32_t enemy = 0);
 
 // The item icons beyond the game's 117 (whose count is an immediate in its code): itemicon.img may carry more after its
 // palettes, behind a 0x40 byte head ("RE4I", their count). IconSetup (the icon file's setup, a1 the file loaded) notes them

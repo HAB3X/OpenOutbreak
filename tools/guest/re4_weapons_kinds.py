@@ -100,39 +100,58 @@ def insert_messages(data, game_bin, new, categories):
 # class rows (0x18 bytes each), the per-class floats (4 bytes each), ten words and the combinations (3 halfwords each)], and
 # the file's head is (offset, size) of its three sections (the classes, the items, the third)
 SECTION, ROW = 0x18, 0x18
+COMBOS_ROOM = 0x1C0      # halfwords: 0x7177A0 to 0x717B20, where other data starts (the bar's 234 in use)
 
 
-def with_class(item_dat, like_kind, kind, capacity, number):
-    """(item0NN.dat bytes, the new class's number): a class for `kind`, a copy of the like kind's weapon class with this kind,
-    magazine and weapon number, appended to the classes (and its per-class float a copy of the like one's); the sections
-    after it moved on by 0x20 (the row and the float and 4 bytes of padding, so every section keeps its 16 byte place)"""
+def with_class(item_dat, like_kind, kind, capacity=None, number=None, combos=None, weapon=True):
+    """(item0NN.dat bytes, the new class's number): a class for `kind`, a copy of the like kind's class (a weapon's when
+    `weapon`) with this kind, and the magazine and weapon number when given, appended to the classes (its per-class float a
+    copy of the like one's). `combos` [(the other kind, the result, the action)]: the class's own combinations, appended to
+    the combinations (a class's +4 is the halfword index of its first, +6 how many: 0x5838F0 reads them from 0x7177A0, where
+    the loader puts the file's; the Handgun's (0xC8 magazine, 0, 0xC) and (0xFA rounds, 0, 1 reload), the grenade
+    launcher's (0x105 its rounds, its kind, 0x16 load) and its rounds' (the launcher, the launcher, 0x17), (their kind, their
+    kind, 3 put together)); none: the like class's. The sections after it moved on by the row, the float, the combinations and
+    padding to keep every section in its 16 byte place"""
     d = bytearray(item_dat)
     head = list(struct.unpack_from("<6I", d, 0))
-    _, rows, combos, words, at_rows, at_floats, at_words, at_combos = struct.unpack_from("<8I", d, SECTION)
-    like = next((r for r in range(rows) if struct.unpack_from("<I", d, SECTION + at_rows + ROW * r)[0] & 1 and
+    _, rows, count, words, at_rows, at_floats, at_words, at_combos = struct.unpack_from("<8I", d, SECTION)
+    like = next((r for r in range(rows) if (not weapon or struct.unpack_from("<I", d, SECTION + at_rows + ROW * r)[0] & 1) and
                  struct.unpack_from("<H", d, SECTION + at_rows + ROW * r + 0x12)[0] == like_kind), None)
     if like is None:
-        raise ValueError(f"no weapon class of kind {like_kind}")
+        raise ValueError(f"no {'weapon ' if weapon else ''}class of kind {like_kind}")
     if any(struct.unpack_from("<H", d, SECTION + at_rows + ROW * r + 0x12)[0] == kind for r in range(rows)):
         raise ValueError(f"a class of kind {kind} is there already")
     if rows + 1 > 129:
         raise ValueError("the game's class table holds 129 classes")
     row = bytearray(d[SECTION + at_rows + ROW * like:SECTION + at_rows + ROW * (like + 1)])
     struct.pack_into("<H", row, 0x12, kind)
-    struct.pack_into("<H", row, 8, capacity)
-    row[0xE] = row[0xF] = number
+    if capacity is not None:
+        struct.pack_into("<H", row, 8, capacity)
+    if number is not None:
+        row[0xE] = row[0xF] = number
+    added = b""
+    if combos is not None:
+        struct.pack_into("<hh", row, 4, count, len(combos))
+        added = b"".join(struct.pack("<3h", *c) for c in combos)
+        if count + 3 * len(combos) > COMBOS_ROOM:
+            raise ValueError(f"the game's combinations table holds {COMBOS_ROOM} halfwords")
     value = d[SECTION + at_floats + 4 * like:SECTION + at_floats + 4 * like + 4]
     end = SECTION + head[1]
-    if head[0] != SECTION or head[2] != end:
+    combos_end = SECTION + at_combos + 2 * count
+    if head[0] != SECTION or head[2] != end or combos_end > end:
         raise ValueError("item0NN.dat's sections aren't where its head says")
-    d[end:end] = bytes(4)                                                    # padding at the section's end
+    grow = ROW + 4 + len(added)
+    padding = (-grow) % 16
+    d[end:end] = bytes(padding)                                               # padding at the section's end
+    d[combos_end:combos_end] = added                                          # the combinations after the last
     d[SECTION + at_words:SECTION + at_words] = value                          # the float after the last one
     d[SECTION + at_floats:SECTION + at_floats] = row                          # the row after the last one
-    struct.pack_into("<I", d, SECTION + 4, rows + 1)
+    struct.pack_into("<3I", d, SECTION + 4, rows + 1, count + 3 * len(combos or ()), words)
     struct.pack_into("<3I", d, SECTION + 20, at_floats + ROW, at_words + ROW + 4, at_combos + ROW + 4)
-    head[1] += 0x20
-    head[2] += 0x20
-    head[4] += 0x20
+    grow += padding
+    head[1] += grow
+    head[2] += grow
+    head[4] += grow
     struct.pack_into("<6I", d, 0, *head)
     return bytes(d), rows
 
