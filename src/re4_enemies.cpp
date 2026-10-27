@@ -234,6 +234,7 @@ public:
         return stage == StageHit || stage == StageHeld;
     }
     bool PlayerRunning() override { return rd8(Player() + CharacterStage) == StagePlaying && rd8(Player() + CharacterDoing) == DoingRun; }
+    bool PlayerFired() override { return GuestWeapons::PlayerFiredThisFrame(); }
     // nothing of the room's walls between (the walls file's triangles crossed at the height of `from`)
     bool LineClear(const re4::Vec3& from, const re4::Vec3& to) override
     {

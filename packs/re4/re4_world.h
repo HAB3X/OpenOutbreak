@@ -50,6 +50,7 @@ public:
     virtual int PlayerLife() = 0;              // in RE4's points (Leon's 1200)
     virtual bool PlayerHurtNow() = 0;          // in a damage reaction (RE4's pPL->dmg.isDamage)
     virtual bool PlayerRunning() = 0;
+    virtual bool PlayerFired() = 0;            // he shot this frame (RE4's STA_PL_FIRE: a shot, a grenade, a mine)
     virtual bool LineClear(const Vec3& from, const Vec3& to) = 0;   // nothing of the room between
     virtual std::uint32_t Random() = 0;
     virtual int GameLevel() = 0;               // RE4's difficulty rank, 1..10

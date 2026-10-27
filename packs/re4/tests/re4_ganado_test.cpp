@@ -90,6 +90,7 @@ public:
     int PlayerLife() override { return life; }
     bool PlayerHurtNow() override { return false; }
     bool PlayerRunning() override { return false; }
+    bool PlayerFired() override { return false; }
     bool LineClear(const re4::Vec3&, const re4::Vec3&) override { return true; }
     std::uint32_t Random() override { return 1; }
     int GameLevel() override { return 5; }
