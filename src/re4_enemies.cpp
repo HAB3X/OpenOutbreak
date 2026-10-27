@@ -51,7 +51,7 @@ constexpr uint32_t NodeLocal = 0x40, NodeCount = 0xC0, NodeIndex = 0xC4;
 // at +0x13E; the spheres a table of 20 byte entries at +0x1D8 (count at +0x1E0), each its node at +16
 constexpr uint32_t HitDamage = 0x138, HitSphere = 0x13E, HitFlag = 0x13F, Spheres = 0x1D8, SphereCount = 0x1E0;
 constexpr uint32_t SphereSize = 20, SphereNode = 16;
-constexpr int Hips = -2;
+constexpr int Hips = -2, WeaponNode = -3;     // nodes.txt's: the hips' place, the weapon in hand
 // The character's hit points (the same offsets as an enemy's) and RE4's: Leon has 1200
 constexpr uint32_t CharacterHp = 0x544, CharacterHpMax = 0x546, CharacterStage = 8, CharacterDoing = 9;
 constexpr uint8_t StagePlaying = 1, StageHit = 3, StageHeld = 5, DoingRun = 6;
@@ -253,6 +253,7 @@ struct PendingHit
     bool noted = false;
     uint32_t attacker = 0;
     uint8_t sphere = 0;
+    int weapon = -1;           // RE4's weapon id when known here (a Ganado's dynamite: the grenade's 0x13), else the attacker's
 };
 
 // An RE4 enemy in an enemy record: its Ganado (once a scene has let it go) and its pose this frame
@@ -641,8 +642,14 @@ public:
         float place[3] = {at[0] / 10.0f, at[1] / 10.0f, at[2] / 10.0f};
         Re4Effects::Spawn(Em10Effects, set, 0, -1, place, nullptr);
     }
+    void Release(const re4::Thrown& thrown) override;
+    void Blast(const re4::Vec3& at) override;
     void EffectOn(int set, bool onPlayer) override
     {
+        if (!onPlayer && m_self < 0)
+        {
+            return;
+        }
         Re4Effects::Spawn(Em10Effects, set, onPlayer ? Player() : Enemies + EnemySize * static_cast<uint32_t>(m_self), -1, nullptr, nullptr);
     }
 
@@ -661,6 +668,63 @@ private:
     int m_self;
     static inline std::uint32_t m_seed = 0x12345678u;
 };
+
+// The Ganados' weapons out of their hands (re4_thrown.h), moved once a game frame (ThrownFrame) and drawn as RE4's models
+// (Re4Effects::ShowModel, the pack's em10/weapons.efm: model 0x1000 + its Wep_type, tools/guest/re4_costumes.py's
+// WEAPON_MODEL_BASE)
+constexpr int WeaponModelBase = 0x1000;
+struct Out
+{
+    re4::Thrown thrown;
+    uint32_t key = 0;
+};
+std::vector<Out> g_out;
+uint32_t g_outKeys = 0, g_outFrame = 0, g_outRoom = 0;
+constexpr uint32_t AreaList = 0x23BD90;    // the room's trigger areas (Re4Objects' room change test): a new room, none kept
+
+void OutbreakWorld::Release(const re4::Thrown& thrown)
+{
+    g_out.push_back({thrown, ++g_outKeys});
+    if (Logging())
+    {
+        fprintf(stderr, "re4 enemies: enemy %d lets its weapon %d go (%s)\n", m_self, thrown.type,
+                thrown.kind == re4::Thrown::Kind::Throw ? "thrown" : thrown.kind == re4::Thrown::Kind::Bomb ? "dynamite thrown" : "dropped");
+    }
+}
+
+void OutbreakWorld::Blast(const re4::Vec3& at)
+{
+    // the grenade's blast (PlWepHitCheck2 0x13: emSphereAtCk within 2000 mm for it) on each Ganado run here: 2500 off its life
+    // (Dmg_tbl_em10[0x2D], docs/research/re4-weapons.md), the hit its reaction's next frame. Not yet: Outbreak's own enemies
+    constexpr float Reach = 2000.0f;
+    constexpr int Damage = 2500, Grenade = 0x13;
+    for (uint32_t n = 0; n < EnemyCount; n++)
+    {
+        Slot& slot = g_slots[n];
+        uint32_t e = Enemies + EnemySize * n;
+        if (slot.ganado == nullptr || !rd8(e) || slot.ganado->hp <= 0)
+        {
+            continue;
+        }
+        float d2 = 0;
+        for (uint32_t k = 0; k < 3; k++)
+        {
+            float d = ReadFloat(e + Place + 4 * k) * 10.0f + (k == 1 ? 1000.0f : 0.0f) - at[k];
+            d2 += d * d;
+        }
+        if (d2 > Reach * Reach)
+        {
+            continue;
+        }
+        int hp = static_cast<int16_t>(rd16(e + Hp)) - Damage;
+        wr16(e + Hp, static_cast<uint16_t>(std::max(hp, -1)));
+        slot.hit = {true, 0, 0, Grenade};
+        if (Logging())
+        {
+            fprintf(stderr, "re4 enemies: a blast hits enemy %u (hp %d)\n", n, hp);
+        }
+    }
+}
 
 // The player his own again: his own motions started again, his pad given back, touchable again
 void EndHold(Ps2Cpu* c)
@@ -707,7 +771,7 @@ re4::Hit HitOf(uint32_t enemy, const PendingHit& noted, re4::World& world)
     re4::Hit hit;
     // RE4's weapon id of what the attacker holds (src/guest_weapons.h; 0 bare hands: a tackle, a partner's shove); a bullet
     // when it can't be told
-    int weapon = noted.attacker ? GuestWeapons::Re4WeaponOf(noted.attacker) : -1;
+    int weapon = noted.weapon >= 0 ? noted.weapon : noted.attacker ? GuestWeapons::Re4WeaponOf(noted.attacker) : -1;
     hit.weapon = weapon >= 0 ? weapon : 2;
     uint32_t table = rd32(enemy + Spheres);
     if (table && noted.sphere < rd8(enemy + SphereCount))
@@ -777,7 +841,7 @@ void Call(Ps2Cpu* c, uint32_t at, uint32_t a0, uint32_t a1 = 0, uint32_t a2 = 0)
 
 // The skeleton's nodes' local matrices for the pose (RE4's world matrices of its bones, model space, millimetres): a node's
 // turn and place relative to its parent node, places in Outbreak's centimetres
-void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>& world, bool headLost, Body body)
+void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>& world, bool headLost, bool weaponShown, Body body)
 {
     // A zombie's own body: its first 22 nodes are laid out as the RE4 models' (tools/guest/outbreak_enemy.py's LAYOUT, and its
     // AHI's parents read in the bar), its own bone lengths kept: only the turns are RE4's, and the hips' place RE4's scaled
@@ -813,6 +877,10 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
                 m[r][3] = world[0][r][3] / 10.0f * hipsScale;
             }
         }
+        else if (bone == WeaponNode && pack.nodeParent[i] >= 0)
+        {
+            m = node[static_cast<size_t>(pack.nodeParent[i])];     // on its hand's node as it was bound (re4_as_enemy's enemy_nodes)
+        }
         else if (bone >= 0 && static_cast<size_t>(bone) < world.size())
         {
             m = world[static_cast<size_t>(bone)];
@@ -838,7 +906,8 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
         }
         uint32_t at = rd32(table + 4 * static_cast<uint32_t>(i)) + NodeLocal;
         int bone = pack.nodeBone[i];
-        float size = headLost && bone >= 0 && onHead(bone) ? 0.001f : 1.0f;
+        // a lost head (and what hangs on it), and a weapon out of the hand (thrown, dropped), drawn shrunk to nothing
+        float size = (headLost && bone >= 0 && onHead(bone)) || (bone == WeaponNode && !weaponShown) ? 0.001f : 1.0f;
         for (int row = 0; row < 3; row++)
         {
             for (int k = 0; k < 3; k++)
@@ -1056,6 +1125,45 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     FrameAfter(c, e);
 }
 
+void ThrownFrame(Ps2Cpu*)
+{
+    if (g_pack == nullptr)
+    {
+        return;
+    }
+    uint32_t frame = rd32(FrameCounter), room = rd32(AreaList);
+    if (room != g_outRoom)
+    {
+        g_out.clear();
+        g_outRoom = room;
+    }
+    if (frame == g_outFrame)
+    {
+        return;
+    }
+    g_outFrame = frame;
+    OutbreakWorld world(-1);
+    for (size_t i = 0; i < g_out.size();)
+    {
+        Out& out = g_out[i];
+        if (!re4::Step(out.thrown, world))
+        {
+            g_out.erase(g_out.begin() + static_cast<std::ptrdiff_t>(i));
+            continue;
+        }
+        float m[3][4];
+        for (int r = 0; r < 3; r++)
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                m[r][k] = out.thrown.matrix[static_cast<size_t>(r)][static_cast<size_t>(k)];
+            }
+        }
+        Re4Effects::ShowModel(out.key, WeaponModelBase + out.thrown.type, m, out.thrown.fade);
+        i++;
+    }
+}
+
 void SkeletonWalk(Ps2Cpu* c, Ps2Function original)
 {
     uint32_t root = c->r[4].uw[0];
@@ -1094,7 +1202,8 @@ void SkeletonWalk(Ps2Cpu* c, Ps2Function original)
             if (!slot.world.empty() && rd8(record) && rd32(record + Model) == slot.model && slot.model &&
                 rd32(rd32(slot.model)) == root)
             {
-                WriteLocals(*g_pack, rd32(slot.model), slot.world, slot.ganado && slot.ganado->headLost, slot.body);
+                WriteLocals(*g_pack, rd32(slot.model), slot.world, slot.ganado && slot.ganado->headLost,
+                            slot.ganado == nullptr || slot.ganado->weapon.type != 0, slot.body);
                 break;
             }
         }

@@ -550,6 +550,13 @@ struct State
     // the room's CTRL12_ID_BIGEFF (ctrl12.cpp: one per room, counted down each frame): steps left in which a big burst plays the
     // smaller one instead
     int bigBurst = 0;
+    // models shown by ShowModel: the ones placed during this step (drawn once it has stepped) and the last step's (drawn now)
+    struct Shown
+    {
+        std::uint32_t key = 0;
+        fx::ModelDraw draw;
+    };
+    std::vector<Shown> shown, shownNext;
 };
 
 State g_state;
@@ -621,6 +628,12 @@ fx::Player* Player()
             return nullptr;
         }
         g_state.player = std::make_unique<fx::Player>(g_state.library);
+        // the Ganados' weapons out of the hand (ShowModel), written with the enemy pack (tools/guest/re4_as_enemy.py's
+        // weapons_written): none drawn without them, the effects play on
+        if (!g_state.library.LoadModels(Re4Pack::Folder() / "em10" / "weapons.efm", error))
+        {
+            fprintf(stderr, "re4 effects: no weapon models (%s)\n", error.c_str());
+        }
     }
     return g_state.player.get();
 }
@@ -1100,6 +1113,54 @@ void Step(Ps2Cpu*)
         g_state.bigBurst--;
     }
     p->Step(g_state.host);
+    g_state.shown = std::move(g_state.shownNext);
+    g_state.shownNext.clear();
+}
+
+void ShowModel(std::uint32_t key, int model, const float worldMm[3][4], float fade)
+{
+    if (Mods::Original() || Player() == nullptr)
+    {
+        return;
+    }
+    const fx::Model* m = g_state.library.FindModel(model);
+    if (m == nullptr)
+    {
+        return;
+    }
+    fx::Mtx place;
+    for (int r = 0; r < 3; r++)
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            place[r][k] = worldMm[r][k];
+        }
+    }
+    // each bone at its rest place down its chain, the model's frame `place` (the triangles' corners are their bone's own)
+    State::Shown shown{key, {}};
+    shown.draw.model = model;
+    shown.draw.fade = fade;
+    for (const auto& bone : m->bones)
+    {
+        fx::Mtx at = bone.parent >= 0 && static_cast<std::size_t>(bone.parent) < shown.draw.bones.size()
+                         ? shown.draw.bones[static_cast<std::size_t>(bone.parent)]
+                         : place;
+        fx::Vec3 moved = fx::Apply(at, bone.rest);
+        for (int r = 0; r < 3; r++)
+        {
+            at[r][3] = moved[r];
+        }
+        shown.draw.bones.push_back(at);
+    }
+    shown.draw.before = shown.draw.bones;
+    for (const auto& last : g_state.shown)
+    {
+        if (last.key == key && last.draw.model == model)
+        {
+            shown.draw.before = last.draw.bones;
+        }
+    }
+    g_state.shownNext.push_back(std::move(shown));
 }
 
 void Draw(Ps2Cpu* c)
@@ -1121,7 +1182,7 @@ bool DrawEffects(Ps2Cpu* c)
         keptRoom = room;
     }
     fx::Player* p = g_state.player.get();
-    if (p == nullptr || !Busy(p->Drawn()))
+    if (p == nullptr || (!Busy(p->Drawn()) && g_state.shown.empty()))
     {
         // given back once nothing has played for a second (an effect's sets start a step apart)
         if (g_kept != 0 && ++g_state.quietSteps > 60)
@@ -1140,7 +1201,17 @@ bool DrawEffects(Ps2Cpu* c)
     {
         g_timing.keptAt = std::chrono::steady_clock::now();
     }
-    DrawFrame(c, p->Drawn(), g_state.library);
+    if (g_state.shown.empty())
+    {
+        DrawFrame(c, p->Drawn(), g_state.library);
+        return true;
+    }
+    fx::Frame frame = p->Drawn();
+    for (const auto& shown : g_state.shown)
+    {
+        frame.models.push_back(shown.draw);
+    }
+    DrawFrame(c, frame, g_state.library);
     return true;
 }
 }
@@ -1148,6 +1219,8 @@ bool DrawEffects(Ps2Cpu* c)
 void Stop(Ps2Cpu* c)
 {
     Give(c);
+    g_state.shown.clear();
+    g_state.shownNext.clear();
     if (g_state.player)
     {
         g_state.player->Clear();

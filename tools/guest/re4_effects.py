@@ -138,28 +138,35 @@ def textures_file(e):
 
 
 def models_file(data, e):
-    """the NAME.efm bytes of an eff() of the EFF `data`: each effect model's BIN (re4_bin) as rigid triangles on its bones (a
-    vertex on its heaviest bone; the vertices are the bone's own, at its rest place), its TPL's pictures, a part's texture its part
-    record's second byte as re4_objects.model reads it"""
+    """the NAME.efm bytes of an eff() of the EFF `data`: its effect models (models_bytes)"""
+    starts = sorted({m[k] for m in e["models"].values() for k in ("model", "tpl", "mot", "extra") if m[k]} | {len(data)})
+    return models_bytes([(mid, data[m["model"]:next(x for x in starts if x > m["model"])],
+                          data[m["tpl"]:next(x for x in starts if x > m["tpl"])]) for mid, m in sorted(e["models"].items())])
+
+
+def models_bytes(models, rigid=False):
+    """a .efm file's bytes of [(id, model BIN, its TPL)]: each BIN (re4_bin) as rigid triangles on its bones (a vertex on its
+    heaviest bone; the vertices are the bone's own, at its rest place), its TPL's pictures, a part's texture its part record's
+    second byte as re4_objects.model reads it. `rigid`: each model one bone at its origin, every triangle on it (a model whose
+    vertices are all in its own frame, as the Ganados' weapons' are: the bucket's second bone's at their place in the bucket)"""
     import re4_bin
     import re4_tpl
 
-    out = bytearray(MODELS_MAGIC + struct.pack("<I", len(e["models"])))
-    starts = sorted({m[k] for m in e["models"].values() for k in ("model", "tpl", "mot", "extra") if m[k]} | {len(data)})
-    for mid, m in sorted(e["models"].items()):
-        b = data[m["model"]:next(x for x in starts if x > m["model"])]
-        tpl = data[m["tpl"]:next(x for x in starts if x > m["tpl"])]
+    out = bytearray(MODELS_MAGIC + struct.pack("<I", len(models)))
+    for mid, b, tpl in models:
         bones, parts = re4_bin.read(b)[:2]
+        if rigid:
+            bones = [(0, -1, (0.0, 0.0, 0.0))]
         pictures = [re4_tpl.image(tpl, k) for k in re4_tpl.textures(tpl)]
         records = struct.unpack_from("<I", b, 0x0C)[0]
         tris = []
         for i, part in enumerate(parts):
             texture = b[records + 16 * i + 1]
             if part["verts"] and texture >= len(pictures):
-                raise ValueError(f"effect model {mid}: part {i} names texture {texture} of {len(pictures)}")
+                raise ValueError(f"model {mid}: part {i} names texture {texture} of {len(pictures)}")
             heaviest = [max(w, key=lambda bw: bw[1])[0] if w else 0 for w in part["weights"]] if part["weights"] else [0] * len(part["verts"])
             for t in part["tris"]:
-                bone = heaviest[t[0]]
+                bone = 0 if rigid else heaviest[t[0]]
                 corners = b"".join(struct.pack("<5f", *part["verts"][k][0], part["verts"][k][2][0] / 256, part["verts"][k][2][1] / 256) for k in t)
                 tris.append(struct.pack("<BBH", bone, texture, 0) + corners)
         out += struct.pack("<HH", mid, len(bones)) + b"".join(struct.pack("<hH3f", parent, 0, *rest) for _, parent, rest in bones)

@@ -323,13 +323,29 @@ bool Library::Load(const std::filesystem::path& folder, const std::string& name,
         }
         textures_.emplace(id, std::move(t));
     }
-    // NAME.efm: "RE4M", the count, each model's id, bones, textures and triangles
-    if (efm.size() < 8 || std::memcmp(efm.data(), "RE4M", 4) != 0)
+    return ReadModels(efm, name + ".efm", error);
+}
+
+bool Library::LoadModels(const std::filesystem::path& file, std::string& error)
+{
+    std::vector<std::uint8_t> efm;
+    if (!ReadFile(file, efm))
     {
-        error = name + ".efm isn't a model file of re4_effects.py's";
+        error = file.string() + " can't be read";
         return false;
     }
-    at = 8;
+    return ReadModels(efm, file.filename().string(), error);
+}
+
+bool Library::ReadModels(const std::vector<std::uint8_t>& efm, const std::string& name, std::string& error)
+{
+    // "RE4M", the count, each model's id, bones, textures and triangles
+    if (efm.size() < 8 || std::memcmp(efm.data(), "RE4M", 4) != 0)
+    {
+        error = name + " isn't a model file of re4_effects.py's";
+        return false;
+    }
+    std::size_t at = 8;
     for (std::uint32_t i = 0, n = Read<std::uint32_t>(efm, 4); i < n && at < efm.size(); i++)
     {
         Model m;

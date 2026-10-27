@@ -85,6 +85,7 @@ extern "C" void game_frame(Ps2Cpu* c)
     if (!Mods::Original())
     {
         Re4Objects::Frame(c);
+        Re4Enemies::ThrownFrame(c);
         Re4Effects::Step(c);
     }
     else

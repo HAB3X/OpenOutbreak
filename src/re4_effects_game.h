@@ -25,6 +25,10 @@ void EnemyHit(std::uint32_t record, int sphere, int weapon, const float fromMm[3
 void HeadKept(std::uint32_t record);
 // The enemy blown apart (em10_R1_Die_Bomb as its timer runs out): its gibs, or seen from afar its burst; the caller hides the body
 void BlownApart(std::uint32_t record);
+// An RE4 model of the pack's em10/weapons.efm (a Ganado's weapon out of its hand: src/re4_thrown.h) shown for this step at
+// `worldMm` (rows its axes, column 3 its place, in the room's millimetres), its vertices' alpha `fade` (0 to 1); `key` tells one
+// from another for the halfway picture. Called each step it should be seen, before Step
+void ShowModel(std::uint32_t key, int model, const float worldMm[3][4], float fade);
 // Once a game step, after its logic: the effects stepped
 void Step(Ps2Cpu* c);
 // Everything stopped and the GS pages kept for the effects given back (the original game, Mods::Original)

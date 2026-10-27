@@ -44,6 +44,9 @@ enum Routine
     RSawHit = 0x30,
     RSawCriticalAttack = 0x31,
     RSawCriticalHit = 0x32,
+    RBombIgnition = 0x0F,
+    RThrowAxe = 0x24,
+    RThrowBomb = 0x25,
     RAxeAttack = 0x26,
     RTorchFrame = 0x28,
     RSukiAttack = 0x29,
@@ -52,7 +55,10 @@ enum Routine
     RJumpDown = 0x43,
 };
 // em10's Wep_type of each village weapon (em10WeaponInit, em10MakeWeapon)
-constexpr int Pitchfork = 1, Hatchet = 2, Sickle = 3, Chainsaw = 4, Bucket = 5, Torch = 7;
+constexpr int Pitchfork = 1, Hatchet = 2, Sickle = 3, Chainsaw = 4, Bucket = 5, Torch = 7, Dynamite = 9;
+// em->flag 0x10000, a dynamite Ganado that throws (em10ThrowBombCk asks it): the Studio's dynamite villager is one
+constexpr bool DynamiteThrower = true;
+constexpr int FuseLit = 9999;      // Fire_timer once lit: it burns down only once the throw starts (under 1000)
 constexpr std::uint32_t SawRunning = 0x80000000u;   // Be_flg: the chainsaw started
 
 // MotionSetCore's flags as em10 passes them (5 a looping move, 1 a move, 0x41 a mirrored one)
@@ -248,6 +254,8 @@ void Ganado::Step(World& world, Vec3& travel)
         world.HurtPlayer(10);
         m_burn--;
     }
+    m_frames++;
+    FuseBurns(world);
     Blocked();
     m_placeLast = place;
     m_travel = {};
@@ -259,7 +267,9 @@ void Ganado::Step(World& world, Vec3& travel)
         // else the strangle
         if (CatchCheck(world))
         {
-            if (std::fabs(Muku2(facing, world.PlayerFacing(), Pi)) < HalfPi && world.OtherGanadoNear(*this, 3000.0f))
+            // (the dynamite Ganado always from behind: with its fuse lit RE4's Bombhold, not yet: the hold from behind)
+            if (std::fabs(Muku2(facing, world.PlayerFacing(), Pi)) < HalfPi &&
+                (world.OtherGanadoNear(*this, 3000.0f) || weapon.type == Dynamite))
                 Set(RBackhold);
             else
                 Set(RNeckHang);
@@ -317,6 +327,15 @@ void Ganado::Step(World& world, Vec3& travel)
         break;
     case RTorchFrame:
         TorchFrame(world);
+        break;
+    case RThrowAxe:
+        ThrowAxe(world);
+        break;
+    case RThrowBomb:
+        ThrowBomb(world);
+        break;
+    case RBombIgnition:
+        BombIgnition(world);
         break;
     case RSawStart:
         SawStart(world);
@@ -422,6 +441,8 @@ void Ganado::WalkSet(World& world)
         Set(RSawStart);      // em10IgnitionCk
         return;
     }
+    if (IgnitionCheck(world))
+        return;
     if (world.PlayerLife() <= 0)
     {
         Set(RStay);
@@ -438,11 +459,12 @@ void Ganado::WalkSet(World& world)
 bool Ganado::AttackCheck(World& world)
 {
     // em10AtkRtnCk: a shared attack wait running stops them all; then each attack's own check in em10's order. Not yet: the
-    // back step (em10BackCk), Esc_timer, the parasite's, the shield's, the claws', the bowgun's, rocket's and gatling's, the
-    // throws, Ashley's grab
+    // back step (em10BackCk), Esc_timer, the parasite's, the shield's, the claws', the bowgun's, rocket's and gatling's, Ashley's
+    // grab
     if (world.GroupWaitLeft(World::GroupWait::Attack))
         return false;
-    return AxeAttackCheck(world) || SukiAttackCheck(world) || SawAttackCheck(world) || CatchStartCheck(world);
+    return AxeAttackCheck(world) || SukiAttackCheck(world) || ThrowAxeCheck(world) || ThrowBombCheck(world) || SawAttackCheck(world) ||
+           CatchStartCheck(world);
 }
 
 bool Ganado::PlayerRunsAt(World& world)
@@ -517,7 +539,7 @@ bool Ganado::CatchStartCheck(World& world)
 {
     // em10CatchPLRtnCk: bare-handed, the player alive and not held, within 1.1 m (2 m when he runs at it), level with it and
     // nothing between. Not yet: the dash grab (DashCatch), the low ranks' staying instead
-    if (weapon.type != 0 || m_attackWait != 0 || world.PlayerHeld() || world.PlayerLife() <= 0 || !(m_flags & 1))
+    if ((weapon.type != 0 && weapon.type != Dynamite) || m_attackWait != 0 || world.PlayerHeld() || world.PlayerLife() <= 0 || !(m_flags & 1))
         return false;
     Vec3 player = world.PlayerPlace();
     if (std::fabs(place[1] - player[1]) > 300.0f)
@@ -1663,7 +1685,9 @@ void Ganado::Blow(World& world)
     {
     case 0:
     {
-        // em10_R1_Dm_Blow: blown off its feet, forward or back by where the hit came from (sub 1: a blow, its fall heavier)
+        // em10_R1_Dm_Blow: blown off its feet, forward or back by where the hit came from (sub 1: a blow, its fall heavier); its
+        // weapon dropped
+        WeaponFall(world);
         m_timer = sub ? 1 : 0;
         sub = world.Random() & 1;
         std::uint32_t flags = sub ? Plain : MirroredPlain;
@@ -1755,7 +1779,10 @@ void Ganado::KneeDown(World& world)
         if (Move())
         {
             if (hp <= 0)
+            {
+                WeaponFall(world);
                 SetIn(3, XCramp);
+            }
             else
                 Set(RDownWakeWait);
         }
@@ -1781,8 +1808,9 @@ void Ganado::DownHit(World& world)
 
 void Ganado::DieCramp(World& world)
 {
-    // dead and still (RE4 later sinks the body away, Die_Lost: not yet)
-    (void)world;
+    // dead and still, its weapon dropped (RE4 later sinks the body away, Die_Lost: not yet)
+    if (step == 0)
+        WeaponFall(world);
     m_flags |= 0x10 | 0x1000000;
     step = 1;
     Move();
@@ -1795,6 +1823,7 @@ void Ganado::DieDown(World& world)
     {
     case 0:
         SetMotion(world, (m_flags & 0x20) ? 0x6B : 0x6C, NoSequence, 6, Plain);
+        WeaponFall(world);
         step = 1;
         [[fallthrough]];
     case 1:
@@ -1810,6 +1839,7 @@ void Ganado::DieNormal(World& world)
     {
     case 0:
         SetMotion(world, 0x67, 0x68, 15, Plain);
+        WeaponFall(world);
         m_flags &= ~0x20u;
         step = 1;
         [[fallthrough]];
@@ -1841,14 +1871,12 @@ int Ganado::WaitMotion() const
     }
 }
 
-void Ganado::LifeDown(World& world, int power)
+void LifeDown(World& world, int power, bool spare)
 {
-    // LifeDownSet2 on the player: the power by RE4's rank (x0.1 a rank over 0.5); with more than 300 of his life, one blow in four
-    // leaves him 1 if it would kill him (and every one at rank 2 and under)
     int level = world.GameLevel();
     int damage = static_cast<int>(static_cast<float>(power) * (static_cast<float>(level) * 0.1f + 0.5f));
     int life = world.PlayerLife();
-    bool spare = life > 300 && (level <= 2 || (world.Random() & 3) == 0);
+    spare = spare || (life > 300 && (level <= 2 || (world.Random() & 3) == 0));
     world.HurtPlayer(damage);
     if (spare && world.PlayerLife() <= 0)
         world.SetPlayerLife(1);
@@ -1876,7 +1904,7 @@ bool Ganado::AttackHit(World& world, const Vec3& at, const Vec3& from, int attac
     if (!world.LineClear({player[0], player[1] + 1000.0f, player[2]}, at) || !PlayerInSweep(from, at, info.radius, player))
         return false;
     m_attackHit = true;
-    LifeDown(world, info.power);
+    LifeDown(world, info.power, false);
     int level = world.GameLevel();
     int wait = level <= 3 ? 0x3C : level > 6 ? 0x1E : 0x2D;
     m_attackWait = wait;
@@ -2029,6 +2057,210 @@ void Ganado::TorchFrame(World& world)
     }
 }
 
+// ---- weapons out of the hand -------------------------------------------------------------------------------------------
+
+namespace
+{
+// fRand1_1: a random number from -1 to 1
+float Rand11(World& world) { return static_cast<float>(world.Random() % 2001u) / 1000.0f - 1.0f; }
+}  // namespace
+
+void Ganado::WeaponFall(World& world)
+{
+    // cEm10::setWeaponFall: the weapon in hand let fall, but never the dynamite (it goes off where it is), the torch while the
+    // Ganado has over 300 of its life, the chainsaw (it stops: C_Saw's own)
+    if (weapon.type == 0 || weapon.type == Dynamite || weapon.type == Chainsaw || !WeaponPosed())
+        return;
+    if (weapon.type == Torch && hp > 300)
+        return;
+    world.Release(FallOf(weapon.type, WeaponMatrix()));
+    weapon.type = 0;
+}
+
+bool Ganado::ThrowAxeCheck(World& world)
+{
+    // em10ThrowAxeCk: a hatchet, sickle or bucket in hand, its check once in 16 frames, no shared attack or throw wait, the player
+    // within 45 degrees of its facing, from 4.5 to 7 m off, looking at it (within 22.5 degrees), half the time, nothing between:
+    // ThrowAxe, and the shared waits
+    if (weapon.type != Hatchet && weapon.type != Sickle && weapon.type != Bucket)
+        return false;
+    if ((m_frames & 0xF) != (m_setNumber & 0xF) || world.GroupWaitLeft(World::GroupWait::Attack) ||
+        world.GroupWaitLeft(World::GroupWait::Throw) || m_playerAngle > 0.7853982f)
+        return false;
+    if (m_toPlayer2 < 20250000.0f || m_toPlayer2 > 49000000.0f)
+        return false;
+    Vec3 player = world.PlayerPlace();
+    if (std::fabs(Limit(std::atan2(place[0] - player[0], place[2] - player[2]) - world.PlayerFacing())) > 0.3926991f)
+        return false;
+    if (world.Random() & 1)
+        return false;
+    Vec3 a = place, b = player;
+    a[1] += 1500.0f;
+    b[1] += 1500.0f;
+    if (!world.LineClear(a, b))
+        return false;
+    Set(RThrowAxe);
+    AttackLocks(world);
+    return true;
+}
+
+bool Ganado::ThrowBombCheck(World& world)
+{
+    // em10ThrowBombCk: lit dynamite in hand (a thrower's), its check once in 16 frames, no shared wait, the player within 45
+    // degrees of its facing, from 3.5 to 15 m off, facing it within 60 degrees, nothing between: ThrowBomb
+    if (weapon.type != Dynamite || m_fuse == 0 || !DynamiteThrower)
+        return false;
+    if ((m_frames & 0xF) != (m_setNumber & 0xF) || world.GroupWaitLeft(World::GroupWait::Attack) ||
+        world.GroupWaitLeft(World::GroupWait::Throw) || m_playerAngle > 0.7853982f)
+        return false;
+    if (m_toPlayer2 < 12250000.0f || m_toPlayer2 > 225000000.0f)
+        return false;
+    Vec3 player = world.PlayerPlace();
+    if (std::fabs(Limit(std::atan2(place[0] - player[0], place[2] - player[2]) - world.PlayerFacing())) > 1.0471976f)
+        return false;
+    Vec3 a = place, b = player;
+    a[1] += 1500.0f;
+    b[1] += 1500.0f;
+    if (!world.LineClear(a, b))
+        return false;
+    Set(RThrowBomb);
+    AttackLocks(world);
+    return true;
+}
+
+bool Ganado::IgnitionCheck(World& world)
+{
+    // em10IgnitionCk's dynamite: found the player, the fuse not lit, within 15 m (RE4's route length: here straight), a thrower
+    // (or level with him or above): BombIgnition
+    if (weapon.type != Dynamite || m_fuse != 0 || !(m_flags & 0x100) || !(m_flags & 1) || m_toPlayer2 >= 225000000.0f)
+        return false;
+    if (!DynamiteThrower && place[1] <= world.PlayerPlace()[1] - 500.0f)
+        return false;
+    Set(RBombIgnition);
+    return true;
+}
+
+void Ganado::FuseBurns(World& world)
+{
+    // cEm10::move: the lit dynamite in hand ticks (8/0x95 every 6 frames) and, once the throw has started its count, burns down;
+    // out in the hand, it goes off there: the Ganado killed by its own blast (Die_Bomb: here the blast's hit), the player and
+    // the others within reach
+    if (weapon.type != Dynamite || m_fuse == 0 || hp <= 0)
+        return;
+    if (m_fuse <= 999)
+        m_fuse--;
+    if (++m_fuseTicks % 6 == 0)
+        world.Sound(8, 0x95, &place);
+    if (m_fuse == 0)
+    {
+        weapon.type = 0;
+        Vec3 at{place[0], place[1] + 1200.0f, place[2]};
+        world.Effect(0x48, at);        // the thrown stick's blast set, for Die_Bomb's own (not yet)
+        world.Sound(8, 0x96, &place);
+        BombHitsPlayer(world, place, 6000.0f);
+        world.Blast(place);
+    }
+}
+
+void Ganado::ThrowAxe(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        // the throw (0x82 from its frame 16), turned toward the player for 10 frames. Not yet: its voice, the eye glow
+        SetMotion(world, 0x82, 0x83, 10, Plain, 0x10);
+        m_timer = 10;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (m_timer)
+        {
+            m_timer--;
+            facing = Limit(facing + Muku(world.PlayerPlace(), facing, 0.09817477f));
+        }
+        if ((motion.keyOld.free & 1) && WeaponPosed())
+        {
+            // let go on its 1 key: about 350 mm a frame ahead, 75 up and 20 to the side, more up the steeper the player is above
+            // it (700, 500 or 400 by how near), falling 15 a frame (Em10AtkTbl[5])
+            Vec3 speed{Rand11(world) * 50.0f + 20.0f, Rand11(world) * 10.0f + 75.0f, Rand11(world) * 10.0f + 350.0f};
+            Vec3 d = Minus(world.PlayerPlace(), place);
+            float length = std::sqrt(d[0] * d[0] + d[2] * d[2]);
+            float t = -std::atan2(d[1], length);
+            speed[1] += std::sin(t) * (length < 1500.0f ? -700.0f : length < 3000.0f ? -500.0f : -400.0f);
+            world.Release(ThrowOf(weapon.type, WeaponMatrix(), Turned(speed, facing), 15.0f));
+            weapon.type = 0;
+        }
+        if (Move())
+            WalkSet(world);
+        break;
+    }
+}
+
+void Ganado::BombIgnition(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        // the fuse lit (0x7E): on its 1 key, alight (its sound 8/0x94) and maybe thrown at once; at its end it runs at him (Dash:
+        // not yet, it walks). Not yet: the fuse's sparks and smoke on the stick
+        SetMotion(world, 0x7E, 0x7F, 10, Plain);
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (Move())
+            WalkSet(world);
+        else if ((motion.keyOld.free & 1) && m_fuse == 0)
+        {
+            m_fuse = FuseLit;
+            world.Sound(8, 0x94, &place);
+            ThrowBombCheck(world);
+        }
+        break;
+    }
+}
+
+void Ganado::ThrowBomb(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        // the throw (0x82 from its frame 16), its fuse from now on burning down from at most 90 frames
+        SetMotion(world, 0x82, 0x83, 10, Plain, 0x10);
+        m_timer = 10;
+        if (m_fuse > 90)
+            m_fuse = 90;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (m_timer)
+        {
+            m_timer--;
+            facing = Limit(facing + Muku(world.PlayerPlace(), facing, 0.09817477f));
+        }
+        if ((motion.keyOld.free & 1) && weapon.type == Dynamite && WeaponPosed())
+        {
+            // em10BombThrow: farther the farther he is (at least 4 m: speed forward a 45th of it, a 55th and a longer fuse when he
+            // is over 1 m below, a 65th over 3 m), up 50, 20 to the side; its fuse 50 to 59 frames (60-74, 70-84)
+            float d = std::max(4000.0f, std::sqrt(m_toPlayer2));
+            int fuse = static_cast<int>(world.Random() % 10) + 50;
+            float below = place[1] - world.PlayerPlace()[1];
+            if (below > 3000.0f)
+                d *= 0.015384615f, fuse = static_cast<int>(world.Random() % 15) + 70;
+            else if (below > 1000.0f)
+                d *= 0.018181818f, fuse = static_cast<int>(world.Random() % 15) + 60;
+            else
+                d *= 0.022222223f;
+            Vec3 speed{Rand11(world) * 5.0f + 20.0f, Rand11(world) * 5.0f + 50.0f, Rand11(world) * 5.0f + d};
+            world.Release(BombOf(WeaponMatrix(), Turned(speed, facing), fuse));
+            m_fuse = 0;
+            weapon.type = 0;
+        }
+        if (Move())
+            WalkSet(world);
+        break;
+    }
+}
+
 // ---- the chainsaw -----------------------------------------------------------------------------------------------------
 
 void Ganado::Stay(World& world)
@@ -2121,23 +2353,25 @@ bool PlayerInSweep(const Vec3& from, const Vec3& to, float radius, const Vec3& p
     return SegmentDistance2(from, to, low, high) < reach * reach;
 }
 
-Vec3 Ganado::WeaponPoint(float z) const
+effects::Mtx Ganado::WeaponMatrix() const
 {
+    // the hand's matrix (model space), the weapon on it moved and turned as em10WeaponSet hangs it (RotMatrix: Rz * Ry * Rx),
+    // then the Ganado's facing and place
     const Mat4& hand = pose[static_cast<std::size_t>(weapon.bone)];
-    // the weapon's frame: the hand's, moved and turned as em10WeaponSet hangs it (Rz * Ry * Rx)
-    float sx = std::sin(weapon.turn[0]), cx = std::cos(weapon.turn[0]), sy = std::sin(weapon.turn[1]), cy = std::cos(weapon.turn[1]);
-    float sz = std::sin(weapon.turn[2]), cz = std::cos(weapon.turn[2]);
-    float r[3][3] = {{cz * cy, cz * sx * sy - sz * cx, cz * cx * sy + sz * sx},
-                     {sz * cy, sz * sx * sy + cz * cx, sz * cx * sy - cz * sx},
-                     {-sy, cy * sx, cy * cx}};
-    // the point (0, 0, z) of the weapon: in the hand's frame, then the model's, then the room's
-    Vec3 h{r[0][2] * z + weapon.offset[0], r[1][2] * z + weapon.offset[1], r[2][2] * z + weapon.offset[2]};
-    Vec3 m{hand[0][0] * h[0] + hand[0][1] * h[1] + hand[0][2] * h[2] + hand[0][3],
-           hand[1][0] * h[0] + hand[1][1] * h[1] + hand[1][2] * h[2] + hand[1][3],
-           hand[2][0] * h[0] + hand[2][1] * h[1] + hand[2][2] * h[2] + hand[2][3]};
-    Vec3 t = Turned(m, facing);
-    return Vec3{place[0] + t[0], place[1] + t[1], place[2] + t[2]};
+    effects::Mtx h{};
+    for (int r = 0; r < 3; r++)
+        for (int k = 0; k < 4; k++)
+            h[r][k] = hand[r][k];
+    effects::Mtx grip = effects::RotMatrix(weapon.turn);
+    for (int r = 0; r < 3; r++)
+        grip[r][3] = weapon.offset[r];
+    effects::Mtx room = effects::RotMatrix({0.0f, facing, 0.0f});
+    for (int r = 0; r < 3; r++)
+        room[r][3] = place[r];
+    return effects::Concat(room, effects::Concat(h, grip));
 }
+
+Vec3 Ganado::WeaponPoint(float z) const { return effects::Apply(WeaponMatrix(), {0.0f, 0.0f, z}); }
 
 bool Ganado::WeaponPosed() const { return weapon.type != 0 && pose.size() > static_cast<std::size_t>(weapon.bone); }
 

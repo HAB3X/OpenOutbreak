@@ -42,7 +42,11 @@ WEAPONS = {
     "bucket": {"model": 0x256, "texture": 0x257, "bone": 0xA, "wep_type": 5,                # mot[43], mot[44]
                "offset": (-80.0, -35.0, -10.0), "ang": (0.0, -2.0943952, 0.0)},
     "torch": {"model": 0x270, "texture": 0x271, "bone": 0xA, "wep_type": 7, **_GRIP},       # mot[71], mot[72]
+    "dynamite": {"model": 0xA2, "texture": 0xA3, "bone": 0xA, "wep_type": 9, **_GRIP},     # the archive's own
 }
+# A weapon out of the hand (thrown, dropped) is drawn by the runtime from the pack's em10/weapons.efm (re4_as_enemy), its model
+# id there WEAPON_MODEL_BASE + its wep_type (src/re4_thrown.cpp reads the same)
+WEAPON_MODEL_BASE = 0x1000
 
 # Looks that aren't a type's default: Dr Salvador is em10's type 4 with the sack (em10SackSet puts it on a chainsaw Ganado
 # and hides his head) and the chainsaw; the village Ganado (type 0, its default models) with each of the village's weapons
@@ -50,7 +54,8 @@ LOOKS = {
     "salvador": {"name": "Dr Salvador (chainsaw)", "type": ("em10", "4"),
                  "roles": ("body", "sack", "right hand", "left hand"), "weapon": "chainsaw"},
     **{f"villager-{weapon}": {"name": f"Villager with {article} {weapon}", "type": ("em10", "0"), "roles": None, "weapon": weapon}
-       for weapon, article in (("pitchfork", "a"), ("hatchet", "a"), ("sickle", "a"), ("bucket", "a"), ("torch", "a"))},
+       for weapon, article in (("pitchfork", "a"), ("hatchet", "a"), ("sickle", "a"), ("bucket", "a"), ("torch", "a"),
+                               ("dynamite", "some"))},
 }
 
 

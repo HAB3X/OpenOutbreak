@@ -79,6 +79,108 @@ void PlayerSweep()
     Check(!re4::PlayerInSweep({0, -800, 0}, {0, -400, 0}, 250, {0, 0, 0}), "600 mm under his body's low end: missed");
     Check(re4::PlayerInSweep({0, 1900, 0}, {0, 1900, 0}, 250, {0, 0, 0}), "a still sphere just over his head: met");
 }
+// A room with a floor at 0 and no walls, the player standing at `player` with `life` (RE4's points), rank 5; what's done noted
+class Room : public re4::World
+{
+public:
+    re4::Vec3 player{0, 0, 0};
+    int life = 1200, blasts = 0;
+    re4::Vec3 PlayerPlace() override { return player; }
+    float PlayerFacing() override { return 0; }
+    int PlayerLife() override { return life; }
+    bool PlayerHurtNow() override { return false; }
+    bool PlayerRunning() override { return false; }
+    bool LineClear(const re4::Vec3&, const re4::Vec3&) override { return true; }
+    std::uint32_t Random() override { return 1; }
+    int GameLevel() override { return 5; }
+    bool OtherGanadoNear(const re4::Ganado&, float) override { return false; }
+    bool OtherGanadoFinding(const re4::Ganado&) override { return false; }
+    const re4::Motion* MotionOf(int) override { return nullptr; }
+    const re4::Sequence* SequenceOf(int) override { return nullptr; }
+    void HoldPlayer(HeldMotion) override {}
+    void MovePlayer(const re4::Vec3&, float) override {}
+    void ReleasePlayer() override {}
+    void BreakHold() override {}
+    bool PlayerHeld() override { return false; }
+    bool PlayerIsAda() override { return false; }
+    int MashCount() override { return 0; }
+    void HurtPlayer(int points) override { life -= points; }
+    void SetPlayerLife(int points) override { life = points; }
+    void PlayerHeadLost() override {}
+    std::uint32_t Sound(int, int, const re4::Vec3*) override { return 0; }
+    void StopSound(std::uint32_t) override {}
+    int Doors(re4::GanadoDoor*, int) override { return 0; }
+    int Windows(re4::GanadoWindow*, int) override { return 0; }
+    void OpenDoor(int, const re4::Vec3&) override {}
+    void ShockDoor(int, const re4::Vec3&) override {}
+    bool FloorHeight(const re4::Vec3&, float& height) override
+    {
+        height = 0;
+        return true;
+    }
+    bool OtherGanadoBashing(const re4::Ganado&) override { return false; }
+    void ThroughWindow(int) override {}
+    int GroupWaitLeft(GroupWait) override { return 0; }
+    void SetGroupWait(GroupWait, int) override {}
+    void Effect(int, const re4::Vec3&) override {}
+    void EffectOn(int, bool) override {}
+    void Release(const re4::Thrown&) override {}
+    void Blast(const re4::Vec3&) override { blasts++; }
+};
+
+re4::effects::Mtx HeldAt(float x, float y, float z)
+{
+    re4::effects::Mtx m = re4::effects::Identity();
+    m[0][3] = x, m[1][3] = y, m[2][3] = z;
+    return m;
+}
+
+void Thrown()
+{
+    // a hatchet thrown along +z at 1500 mm up, 350 a frame, falling 15 a frame: it reaches the player 3 m off and hurts him 380
+    {
+        Room room;
+        room.player = {0, 0, 3000};
+        re4::Thrown t = re4::ThrowOf(2, HeldAt(0, 1500, 0), {0, 75, 350}, 15.0f);
+        for (int f = 0; f < 30 && t.kind == re4::Thrown::Kind::Throw; f++)
+            re4::Step(t, room);
+        Check(room.life == 1200 - 380, "a thrown hatchet meeting the player takes 380 of his life (rank 5)");
+        Check(t.kind == re4::Thrown::Kind::Fall, "and drops");
+    }
+    // the same with nobody in its way: it comes down on the floor, lies there, fades and is gone
+    {
+        Room room;
+        room.player = {5000, 0, 0};
+        re4::Thrown t = re4::ThrowOf(2, HeldAt(0, 1500, 0), {0, 75, 350}, 15.0f);
+        int frames = 0;
+        while (re4::Step(t, room) && frames < 1000)
+            frames++;
+        Check(room.life == 1200, "a throw meeting nobody hurts nobody");
+        Check(t.kind == re4::Thrown::Kind::Gone && frames > 90 && frames < 300, "it lands, lies its 90 frames, fades and is gone");
+    }
+    // a stick of dynamite: it bounces, goes off when its fuse is out, and hurts the player within 2.5 m (1200, leaving him 1
+    // when he had 501 or more)
+    {
+        Room room;
+        room.player = {0, 0, 1500};
+        re4::Thrown t = re4::BombOf(HeldAt(0, 1500, 0), {0, 50, 60}, 50);
+        int frames = 0;
+        while (re4::Step(t, room))
+            frames++;
+        Check(frames == 49 && room.blasts == 1, "the dynamite goes off as its 50-frame fuse runs out, its blast once");
+        Check(room.life == 1, "its blast near the player leaves him 1 of his 1200");
+    }
+    {
+        Room room;
+        room.player = {6000, 0, 0};
+        re4::Thrown t = re4::BombOf(HeldAt(0, 1500, 0), {0, 50, 0}, 10);
+        while (re4::Step(t, room))
+        {
+        }
+        Check(room.life == 1200, "6 m off, the blast doesn't hurt him");
+    }
+}
+
 }  // namespace
 
 int main()
@@ -88,6 +190,7 @@ int main()
     DoorBlows();
     Windows();
     PlayerSweep();
+    Thrown();
     if (g_failures)
     {
         std::printf("%d failed\n", g_failures);

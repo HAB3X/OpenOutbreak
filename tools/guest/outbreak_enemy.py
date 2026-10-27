@@ -67,9 +67,14 @@ def re4_motion_joint(bones, i):
 
 
 def node_places(layout, bones):
-    """each node's place in the bind pose (centimetres)"""
+    """each node's place in the bind pose (centimetres); a "weapon" node (what a hand holds, re4_as_enemy.enemy_nodes) at its
+    parent's"""
     places = bind_places(bones)
-    return [np.zeros(3) if bone is None else places[0] if bone == "hips" else places[bone] for bone, _, _ in layout]
+    out = []
+    for bone, parent, _ in layout:
+        out.append(np.zeros(3) if bone is None else places[0] if bone == "hips" else out[parent] if bone == "weapon"
+                   else places[bone])
+    return out
 
 
 def skeleton_chunk(layout, bones):
@@ -83,7 +88,7 @@ def skeleton_chunk(layout, bones):
         siblings = children.get(parent, []) if parent >= 0 else [i]
         after = siblings[siblings.index(i) + 1] if siblings.index(i) + 1 < len(siblings) else -1
         offset = places[i] - (places[parent] if parent >= 0 else 0)
-        weighted = isinstance(bone, int)
+        weighted = isinstance(bone, int) or bone == "weapon"
         body = struct.pack("<4i", i, parent, kids[0] if kids else -1, after)
         body += struct.pack("<4f", 1, 1, 1, 1) + struct.pack("<4f", 0, 0, 0, 1) + struct.pack("<4f", *offset, 1)
         body += struct.pack("<ii", -1, group)
@@ -95,7 +100,7 @@ def skeleton_chunk(layout, bones):
 
 def weights(layout, part_weights):
     """RE4 weights [(bone, 0..1)] as the layout's [(node, percent)] (17, the legs' root, on the pelvis)"""
-    node_of = {bone: i for i, (bone, _, _) in enumerate(layout) if isinstance(bone, int)}
+    node_of = {bone: i for i, (bone, _, _) in enumerate(layout) if isinstance(bone, int) or bone == "weapon"}
     out = {}
     for bone, amount in part_weights:
         node = node_of[bone]
@@ -137,7 +142,7 @@ def motions(layout, bones, motion, step=2, length=None, whole=False, upper_track
             m = np.eye(4)
             if bone == "hips":
                 m[:3, 3] = world[0][:3, 3] / 10
-            elif bone is not None:
+            elif isinstance(bone, int):
                 m[:3, :3] = world[bone][:3, :3]
                 m[:3, 3] = world[bone][:3, 3] / 10
             node_world.append(m)
@@ -168,7 +173,7 @@ def motions(layout, bones, motion, step=2, length=None, whole=False, upper_track
             return [channel(256, ahead, as_whole)]
         if bone == "hips":
             return [channel(bit, [h[a] for h in hips], as_whole) for a, bit in enumerate((64, 128, 256))]
-        if bone is None:
+        if not isinstance(bone, int):
             return []
         return [channel(bit, [t[a] for t in turns[i]], as_whole) for a, bit in enumerate((8, 16, 32))]
 

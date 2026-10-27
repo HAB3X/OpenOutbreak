@@ -109,11 +109,14 @@ public:
     // Loads folder/NAME.eff, .tex and .efm as the effect owner `owner` (RE4's ESP_OWNER: EFF_EM10 16, EFF_CORE 0); false and a
     // reason in `error` when they can't be read
     bool Load(const std::filesystem::path& folder, const std::string& name, int owner, std::string& error);
+    // Loads a model file of re4_effects.py's models_bytes alone (its models only); false and a reason when it can't be read
+    bool LoadModels(const std::filesystem::path& file, std::string& error);
     const Set* FindSet(int owner, int id) const;
     const Texture* FindTexture(int id) const;
     const Model* FindModel(int id) const;
 
 private:
+    bool ReadModels(const std::vector<std::uint8_t>& efm, const std::string& name, std::string& error);
     std::map<std::pair<int, int>, Set> sets_;
     std::map<int, Texture> textures_;
     std::map<int, Model> models_;

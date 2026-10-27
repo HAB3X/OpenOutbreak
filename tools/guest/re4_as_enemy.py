@@ -72,7 +72,7 @@ def weapon_words(weapon):
 
 def write_pack(folder, bones, layout, module_data, entries, weapon=None):
     """The runtime's pack of this enemy: bones.txt (a line a bone: its parent and rest offset, millimetres), nodes.txt (a line
-    a model node: its RE4 bone, -1 none, -2 the hips' place; then its parent node) and motions/NNN.fcv (each FCV of the module,
+    a model node: its RE4 bone, -1 none, -2 the hips' place, -3 the weapon in hand; then its parent node) and motions/NNN.fcv (each FCV of the module,
     by its entry)"""
     folder = Path(folder)
     (folder / "motions").mkdir(parents=True, exist_ok=True)
@@ -82,14 +82,38 @@ def write_pack(folder, bones, layout, module_data, entries, weapon=None):
     elif (folder / "weapon.txt").exists():
         (folder / "weapon.txt").unlink()
     (folder / "bones.txt").write_text("".join(f"{b[1]} {b[2][0]!r} {b[2][1]!r} {b[2][2]!r}\n" for b in bones))
-    (folder / "nodes.txt").write_text("".join(f"{-1 if bone is None else -2 if bone == 'hips' else bone} {parent}\n"
-                                              for bone, parent, _ in layout))
+    code = {None: -1, "hips": -2, "weapon": -3}
+    (folder / "nodes.txt").write_text("".join(f"{code.get(bone, bone)} {parent}\n" for bone, parent, _ in layout))
     tags = re4_catalog.pack_tags(module_data)
     fcvs = [i for i, tag in enumerate(tags) if tag == "FCV"]
     for i, tag in enumerate(tags):
         if tag in ("FCV", "SEQ"):
             (folder / "motions" / f"{i:03d}.{tag.lower()}").write_bytes(entries[i])
     return len(fcvs)
+
+
+def enemy_nodes(bones):
+    """An RE4 body's model nodes: outbreak_enemy's layout, then one for the weapon in hand (on the right hand's node, part 0xA
+    as em10WeaponSet hangs every village weapon), which the runtime shows, or hides once the weapon is out of the hand"""
+    layout = outbreak_enemy.nodes(bones)
+    hand = next(i for i, (bone, _, _) in enumerate(layout) if bone == WEAPON_HAND)
+    return layout + [("weapon", hand, 2)]
+
+
+WEAPON_HAND = 0xA
+
+
+def weapons_written(packs, folder):
+    """em10/weapons.efm in the pack `folder`: every weapon of re4_costumes.WEAPONS (re4_effects.models_bytes), its id
+    WEAPON_MODEL_BASE + its wep_type, for the runtime to draw one out of the hand"""
+    import re4_effects
+
+    entries = packs.entries("em10.dat")
+    shift = catalogue()["em10"]["shift"]
+    models = [(re4_costumes.WEAPON_MODEL_BASE + w["wep_type"], entries[w["model"] + shift], entries[w["texture"] + shift])
+              for w in re4_costumes.WEAPONS.values()]
+    (Path(folder) / "em10" / "weapons.efm").write_bytes(re4_effects.models_bytes(models, rigid=True))
+    return len(models)
 
 
 # The pack's skeleton and motions are em10's (the village Ganado's, type 0): every RE4 body is posed by them. Every type of
@@ -122,7 +146,7 @@ def body_parts(packs, catalog, which):
     body = next(m["entry"] for m in models if m["role"] == "body")
     every = re4_bin.read(packs_entries[body])[0]
     bones = every[:34]
-    layout = outbreak_enemy.nodes(bones)
+    layout = enemy_nodes(bones)
     chunk = outbreak_enemy.skeleton_chunk(layout, bones)
 
     def laid_out(bone):
@@ -134,10 +158,12 @@ def body_parts(packs, catalog, which):
               [outbreak_enemy.weights(layout, [(laid_out(b), w) for b, w in vertex]) for vertex in weights])
              for positions, normals, uvs, strips, image, weights in re4_enemies.by_texture(packs, module, models, with_weights=True)]
     if look and look.get("weapon"):
-        # the weapon as the look holds it (re4_costumes: em10.cpp's grip), hanging whole on the node of its hand bone
+        # the weapon as the look holds it (re4_costumes: em10.cpp's grip), hanging whole on the weapon's node (on its hand's)
         weapon = re4_costumes.WEAPONS[look["weapon"]]
+        if weapon["bone"] != WEAPON_HAND:
+            raise ValueError(f"{look['weapon']}: held on part {weapon['bone']:#x}, the weapon's node is on {WEAPON_HAND:#x}")
         shift = catalog[module]["shift"]
-        hand = [(weapon["bone"], 1.0)]
+        hand = [("weapon", 1.0)]
         for positions, normals, uvs, strips, image, _ in re4_enemies.held(packs, module, weapon["model"] + shift,
                                                                           weapon["texture"] + shift, body, weapon["bone"],
                                                                           weapon["offset"], weapon["ang"]):
@@ -163,7 +189,8 @@ def pack_written(packs, folder, weapon=None):
     body = next(m["entry"] for m in catalog[module]["types"][number] if m["role"] == "body")
     bones = re4_bin.read(packs.entries(f"{module}.dat")[body])[0][:34]
     data = next(node for name, node in packs.members if name == "em10.dat" and node.size).read()
-    count = write_pack(Path(folder) / "em10", bones, outbreak_enemy.nodes(bones), data, packs.entries("em10.dat"), weapon)
+    count = write_pack(Path(folder) / "em10", bones, enemy_nodes(bones), data, packs.entries("em10.dat"), weapon)
+    weapons_written(packs, folder)
     re4_sound.write_pack(packs, folder, ["em10.snd", "r101.snd"])
     return count
 
@@ -180,7 +207,7 @@ def main(argv):
     module, number = look["type"] if look else which.split(":")
     body = next(m["entry"] for m in catalog[module]["types"][number] if m["role"] == "body")
     bones = re4_bin.read(packs.entries(f"{module}.dat")[body])[0][:34]
-    layout = outbreak_enemy.nodes(bones)
+    layout = enemy_nodes(bones)
     motions = packs.entries("em10.dat")       # the Ganados' motions are em10's
     if len(argv) == 5:
         weapon = re4_costumes.WEAPONS[look["weapon"]] if look and look.get("weapon") else None

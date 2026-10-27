@@ -21,6 +21,8 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original);
 // The game's skeleton walk of a model (a0 a node, a1 its parent's world matrix): an RE4 enemy's nodes' local matrices written
 // before its root is walked
 void SkeletonWalk(Ps2Cpu* c, Ps2Function original);
+// Once a game frame, before RE4's effects step: the Ganados' weapons out of their hands (thrown, dropped) moved and shown
+void ThrownFrame(Ps2Cpu* c);
 // An enemy's damage taken off (game 0x60F0C0: a0 the enemy, a1 the attacker; `next` the rest of the chain): a hit on a
 // Ganado noted for its reaction (where it landed, who made it)
 void EnemyDamage(Ps2Cpu* c, Ps2Function next);
