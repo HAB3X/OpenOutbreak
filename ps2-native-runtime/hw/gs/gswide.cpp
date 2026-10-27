@@ -90,7 +90,7 @@ bool Gs::SqueezeForWidescreen(DrawState& state, const Vertex* vertexes, u32 coun
         NoteWidescreenTarget(state.fbp, true);
     }
     // The 2D: the EE's packets drawn into a buffer the PCRTC shows (double buffered: the one drawn isn't shown yet)
-    if (sourcePath == 0 || !state.frameWritten || state.fbw != shown.fbw ||
+    if (sourcePath == 0 || host3d || !state.frameWritten || state.fbw != shown.fbw ||
         std::find(shownBuffers_.begin(), shownBuffers_.end(), state.fbp) == shownBuffers_.end())
     {
         return false;

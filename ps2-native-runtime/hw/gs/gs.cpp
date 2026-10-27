@@ -348,6 +348,9 @@ void Gs::WriteRegister(u32 address, u64 value)
             eventHook(address, value);
         }
         break;
+    case HOST_3D:
+        host3d = (value & 1) != 0;
+        break;
     default:
         break;
     }

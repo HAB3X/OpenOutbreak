@@ -96,6 +96,10 @@ enum Register : u32
     SIGNAL = 0x60,
     FINISH = 0x61,
     LABEL = 0x62,
+    // Not a GS register (the GS ignores the number): the runtime's own. A game's native code that draws 3D through the EE's
+    // packets (path 2, which widescreen otherwise takes for the 2D: gswide.cpp) writes 1 before its primitives and 0 after them,
+    // so they're drawn as the 3D is. Nothing the PS2's own code sends writes it
+    HOST_3D = 0x7F,
 };
 
 union RegPrim
@@ -535,6 +539,8 @@ public:
     bool widescreen() const { return widescreen_; }
     // The GIF path the data being taken comes on (0-2: paths 1-3), set by the GIF
     u32 sourcePath = 2;
+    // HOST_3D's: the primitives now are the 3D whatever their path
+    bool host3d = false;
 
     // The privileged registers (the PCRTC's: PMODE, SMODE2, DISPFB1/2, DISPLAY1/2, BGCOLOR)
     RegPmode pmode = {};
