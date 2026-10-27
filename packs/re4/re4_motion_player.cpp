@@ -112,8 +112,11 @@ bool Sequence::Parse(std::span<const std::uint8_t> d, std::string& error)
     }
     flag = d[2];
     keys.resize(n);
+    // the PS2's key is the decomp's SEQUENCE_DATA (u16 Frame, u8 Se, u8 Free) as one little-endian word: the free bits first,
+    // then the sound, then the frame (em10.dat's 0x87, the grab: Free 2 on its catch frames, 14 to 24; its walk's 9: a footstep
+    // sound at keys 14, 37, 60 and 86; every key's frame its own number, 64ths)
     for (std::size_t k = 0; k < n; k++)
-        keys[k] = {U16(d, 4 + 4 * k), d[6 + 4 * k], d[7 + 4 * k]};
+        keys[k] = {U16(d, 6 + 4 * k), d[5 + 4 * k], d[4 + 4 * k]};
     return true;
 }
 
