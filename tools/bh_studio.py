@@ -125,7 +125,7 @@ class Studio:
         except ValueError as error:
             return {"error": str(error), "objects": []}
         return {"objects": [{"name": i["name"], "label": i["label"], "size": [round(v / 10) for v in i["size_mm"]], "triangles": i["triangles"],
-                             **({"lift": WINDOW_SILL} if i.get("behaviour", {}).get("kind") == "window" else {})} for i in items]}
+                             **({"kind": i["behaviour"]["kind"]} if "behaviour" in i else {}), **_re4_lift(i)} for i in items]}
 
     def re4_model(self, name):
         """An RE4 object as the 3D view takes a model (model_json's form): one mesh on one bone, a group of triangles per texture, whose pictures are named
@@ -497,6 +497,17 @@ WINDOW_SAMPLE_STEP = 5
 RACK_MARK = 0x52453452          # "RE4R"
 RACK_SAMPLE_STEP = 6
 
+# A Resident Evil 4 crank (re4_objects.CRANK) gets a trigger area of the same kind over r202's own (its AEV area 2, turned and
+# moved with the crank): field 12 this mark, 13 the crank's object number, 14 Kevin's crank motion
+# (re4_player_motion.KEVIN_CRANK_MOTION), 15 the motion's last frame, 16 the frames between the crank's turn samples, 17 their
+# count, 18 the game's flag set once it's turned all the way (0 none; the Studio's flag n is the game's 200 + n - 1, rules.js's
+# FLAG_BASE), 19 how far it raises (mm, r202's wall), 20 and 21 where the player stands (crank-local x and z mm, floats), 22 his
+# turn against the crank's (radians, a float), 23 and 24 the eight speeds (frames a game frame, in quarters, a byte each), 25 the
+# point in front of the player the area tests (mm), and from 26 the crank's turn samples (radians, floats)
+CRANK_MARK = 0x5245344B         # "RE4K"
+CRANK_SAMPLE_STEP = 12
+FLAG_BASE = 200
+
 
 def re4_object_areas(game, scenario, edits):
     """The edits with trigger areas and walls added for the Resident Evil 4 doors and windows among the rooms' new objects, where
@@ -508,7 +519,7 @@ def re4_object_areas(game, scenario, edits):
     rooms = {}
     for file, spec in edits.get("rooms", {}).items():
         made = [(k, m, _re4_behaviour(m)) for k, m in enumerate(spec.get("new_objects", []))]
-        made = [(k, m, b) for k, m, b in made if b.get("kind") in ("door", "window", "rack")]
+        made = [(k, m, b) for k, m, b in made if b.get("kind") in ("door", "window", "rack", "crank")]
         if not made:
             continue
         base = len(bh_model.Model(_room_model(archive.Archive(game), scenario, file.replace(".rdt", ".nbd"))).meshes())
@@ -520,7 +531,10 @@ def re4_object_areas(game, scenario, edits):
             if change is None:
                 raise ValueError(f"{file}: the RE4 {behaviour['kind']} (object {number}) has no place")
             place = (change["offset"], change.get("rotation", [0, 0, 0])[1])
-            areas, own = {"door": _door_area, "window": _window_areas, "rack": _rack_area}[behaviour["kind"]](m["re4"]["object"], number, place, template)
+            if behaviour["kind"] == "crank":
+                areas, own = _crank_area(m["re4"], number, place, template)
+            else:
+                areas, own = {"door": _door_area, "window": _window_areas, "rack": _rack_area}[behaviour["kind"]](m["re4"]["object"], number, place, template)
             for area in areas:
                 area["fields"]["41"] = len(walls)        # the start, from the front for now
             new_areas += areas
@@ -634,6 +648,34 @@ def _rack_area(name, number, place, template):
     return [area], walls
 
 
+def _crank_area(made, number, place, template):
+    """([the crank's trigger area], no walls); `made` the new object's re4 entry: {"object", "flag"?: the Studio's flag it sets}"""
+    import struct as _struct
+
+    import re4_objects
+    import re4_player_motion
+
+    (ox, oy, oz), turn = place
+    behaviour = _re4_item(made["object"])["behaviour"]
+    crank = re4_objects.CRANK
+    last, turns = _re4_crank_turn()
+    if 26 + len(turns) > 41:
+        raise ValueError(f"the crank's turn takes {len(turns)} fields, more than an area holds")
+    as_field = lambda f: _struct.unpack("<i", _struct.pack("<f", f))[0]
+    quarters = [round(v * 4) for v in behaviour["speeds"]]
+    flag = made.get("flag")
+    fields = {"12": CRANK_MARK, "13": number, "14": re4_player_motion.KEVIN_CRANK_MOTION, "15": last, "16": CRANK_SAMPLE_STEP,
+              "17": len(turns), "18": FLAG_BASE + flag - 1 if flag else 0, "19": round(crank["rise_mm"]),
+              "20": as_field(crank["stand_mm"][0]), "21": as_field(crank["stand_mm"][1]), "22": as_field(crank["turn"]),
+              "23": _packed([quarters[0] | quarters[1] << 8, quarters[2] | quarters[3] << 8])[0],
+              "24": _packed([quarters[4] | quarters[5] << 8, quarters[6] | quarters[7] << 8])[0], "25": round(crank["front_mm"])}
+    fields.update({str(26 + i): as_field(t) for i, t in enumerate(turns)})
+    fields.update({str(i): 0 for i in range(26 + len(turns), 42)})
+    floor = oy - behaviour["axle_mm"] / 10
+    quad = [_turned((ox, oy, oz), turn, x / 10, z / 10) for x, z in behaviour["trigger_mm"]]
+    return [{"like": template, "quad": quad, "height": [round(floor), round(floor) + 220], "fields": fields}], []
+
+
 def _plane_walls(a, b, y):
     """the 4 wall triangles ({"flags", "p"}) of an upright wall from a to b ((x, z)) between the heights y, facing both ways (a
     wall stops people on the side its normal points to: rdt-format.md)"""
@@ -693,6 +735,18 @@ def _area_template(game, scenario, tag):
     return found
 
 
+def _re4_lift(item):
+    """{"lift": centimetres} for an object that stands over the floor it's put on (the Library puts its lowest point that far up):
+    a window's origin WINDOW_SILL up, a crank's axle its catalogue's axle_mm up"""
+    kind = item.get("behaviour", {}).get("kind")
+    if kind == "window":
+        return {"lift": WINDOW_SILL}
+    if kind == "crank":
+        lowest = min(p[1] for p in re4_geometry(item["name"])["positions"])
+        return {"lift": round(item["behaviour"]["axle_mm"] / 10 + lowest, 1)}
+    return {}
+
+
 def _re4_item(name):
     re4_geometry(name)
     return _re4["catalog"][name]
@@ -724,6 +778,16 @@ def _re4_push_travels():
             raise ValueError("the rack's push motion doesn't travel straight ahead as far as Leon's does")
         _re4["push"] = out
     return _re4["push"]
+
+
+def _re4_crank_turn():
+    """(last frame, [the crank's turn, radians]) of its motion (re4_objects.crank_turn), every CRANK_SAMPLE_STEP frames"""
+    if "crank" not in _re4:
+        import re4_enemies
+        import re4_objects
+        rooms = re4_objects.Rooms(re4_enemies.Packs(re4_disc()))
+        _re4["crank"] = re4_objects.crank_turn(rooms.entries(re4_objects.CRANK["room"])[re4_objects.CRANK["crank_motion"]][1], CRANK_SAMPLE_STEP)
+    return _re4["crank"]
 
 
 def _re4_door_swing():

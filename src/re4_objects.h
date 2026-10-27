@@ -34,6 +34,7 @@ struct Layout
     uint32_t facing;          // u16 in a character's record: its facing (65536 a turn; 0 faces +z, 16384 +x)
     uint32_t id;              // u8 in a character's record: which character (0 Kevin)
     uint32_t motionIds;       // s16 in a character's record: the lower body's motion id, the upper's 32 bytes on
+    uint32_t motionFrame;     // float in a character's record: the lower body's motion's frame, the upper's 32 bytes on
     uint32_t motionBanks;     // u32s in a character's record: the motion banks (the action table's bank picks one)
     uint32_t startMotion;     // the game's motion start (the record, a bank, the motion id, the half; f12, f13)
     uint32_t blendScale;      // u8 at gp + this: the set-action code's blend scale (f13 = 10 x it)
@@ -41,6 +42,8 @@ struct Layout
     uint32_t held;            // u32 in that record: the buttons held
     uint32_t sticks;          // in that record: the left and right sticks, 8 bytes each (u16 push, u16 angle, then x and y)
     uint32_t actionButton;    // the action key's bit in them
+    uint32_t cancelButton;    // the cancel key's bit in them
+    uint32_t flags;           // the scripts' first flag bank (FlagOp's and IfFlagAB's): a bit a flag, flag n in the word n >> 5
 };
 
 extern const Layout File1;

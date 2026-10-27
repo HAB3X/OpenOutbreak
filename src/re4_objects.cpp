@@ -19,8 +19,10 @@ namespace Re4Objects
 // the room being played (src/partner_ai.cpp, src/partner_ai_world.cpp), a character's motion ids, banks and the motion start
 // (game_00578250 sets an action so: the action table's entry gives the bank and the ids, then game_0055b6d0 with the record,
 // the record's +0x514 + 4 x bank, the id and the half, and the id written to +498 + 32 x half; game_00678e60, the characters'
-// set-action, calls it with f12 0 and f13 10 x the byte at gp - 23796), the walls file (0x23BD50 held the address of the bar's
-// w0010100.bin as loaded, 9400 bytes from its 'HITS', in every RAM dump taken)
+// set-action, calls it with f12 0 and f13 10 x the byte at gp - 23796) and its frame (+484, a float: Kevin's standing motion went
+// 16 to 40 in 12 game frames), the walls file (0x23BD50 held the address of the bar's w0010100.bin as loaded, 9400 bytes from its
+// 'HITS', in every RAM dump taken), the cancel key (src/partner_ai_pad.h: cross, run and cancel) and the flag bank (measured: a
+// rule FlagOp 0 200 1 set bit 8 of 0x48ADA8, FlagOp 0 203 1 bit 11; with flag 201 poked there, a rule IfFlagAB 201 set 202)
 const Layout File1 = {.playMode = 0x3065C2,
                       .areaList = 0x23BD90,
                       .objectMatrices = 0x470BB0,
@@ -40,13 +42,16 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .facing = 0x92,
                       .id = 0x3,
                       .motionIds = 498,
+                      .motionFrame = 484,
                       .motionBanks = 0x514,
                       .startMotion = 0x55B6D0,
                       .blendScale = static_cast<uint32_t>(-23796),
                       .pressed = 0xF78,
                       .held = 0xF80,
                       .sticks = 0xF98,
-                      .actionButton = 0x20};
+                      .actionButton = 0x20,
+                      .cancelButton = 0x10,
+                      .flags = 0x48AD90};
 
 namespace
 {
@@ -60,7 +65,8 @@ constexpr uint32_t WallsMagic = 0x53544948, Triangle = 56;
 
 const Layout* g_layout = nullptr;
 uint32_t g_room = 0;          // the area list's head the objects are of (a new room: all as they were made)
-uint32_t g_held = 0;          // the player's held buttons as his pad had them this frame, before ControlStep took them away
+uint32_t g_held = 0;          // the player's held and new buttons as his pad had them this frame, before ControlStep took them away
+uint32_t g_pressed = 0;
 
 // A walls file's triangles: (its triangles' first address, their count), or count 0 when there's no walls file
 std::pair<uint32_t, int32_t> Triangles()
@@ -79,7 +85,13 @@ namespace Parts
 {
 const Layout& Game() { return *g_layout; }
 
-bool AnyHolding() { return Doors::Holding() || Windows::Holding() || Racks::Holding(); }
+bool AnyHolding() { return Doors::Holding() || Windows::Holding() || Racks::Holding() || Cranks::Holding(); }
+
+void SetFlag(int flag)
+{
+    uint32_t word = g_layout->flags + 4 * static_cast<uint32_t>(flag >> 5);
+    wr32(word, rd32(word) | (1u << (flag & 31)));
+}
 
 bool Logging()
 {
@@ -278,6 +290,14 @@ void LeonMotion::Start(Ps2Cpu* c, uint32_t record, uint16_t motion)
 
 bool LeonMotion::Still(uint32_t record) const { return playing && rd16(record + g_layout->motionIds) == id; }
 
+void LeonMotion::SetFrame(uint32_t record, float frame) const
+{
+    for (uint32_t half = 0; half < 2; half++)
+    {
+        WriteFloat(record + g_layout->motionFrame + 32 * half, frame);
+    }
+}
+
 void LeonMotion::Finish(Ps2Cpu* c, uint32_t record)
 {
     if (Still(record))
@@ -296,6 +316,7 @@ void ControlStep(Ps2Cpu* c, Ps2Function original)
     if (g_layout != nullptr && record == g_layout->player)
     {
         g_held = rd32(record + g_layout->held);
+        g_pressed = rd32(record + g_layout->pressed);
     }
     if (g_layout != nullptr && record == g_layout->player && rd8(g_layout->playMode) == 0 && Parts::AnyHolding())
     {
@@ -324,14 +345,17 @@ void Frame(Ps2Cpu* c)
         Doors::Reset();
         Windows::Reset();
         Racks::Reset();
+        Cranks::Reset();
         g_room = head;
     }
     uint32_t player = g_layout->player;
     const Parts::Input input = {.player = player,
                                 .x = Parts::ReadFloat(player + g_layout->playerX),
                                 .z = Parts::ReadFloat(player + g_layout->playerZ),
-                                .action = (rd32(player + g_layout->pressed) & g_layout->actionButton) != 0,
-                                .actionHeld = (g_held & g_layout->actionButton) != 0};
+                                .action = (g_pressed & g_layout->actionButton) != 0,
+                                .actionHeld = (g_held & g_layout->actionButton) != 0,
+                                .cancel = (g_pressed & g_layout->cancelButton) != 0};
+    g_pressed = 0;      // (a new press is seen once)
     int guard = 0;
     for (uint32_t area = head; area != 0 && guard < 512; area = rd32(area + AreaNext), guard++)
     {
@@ -349,6 +373,9 @@ void Frame(Ps2Cpu* c)
             break;
         case Racks::Mark:
             Racks::Area(c, area, input);
+            break;
+        case Cranks::Mark:
+            Cranks::Area(c, area, input);
             break;
         default:
             break;

@@ -43,14 +43,14 @@ export function attach(renderer, file) {
 // a Resident Evil 4 object (tools/guest/re4_objects.json) stands in the page as a Library object of a model of its own, kept under "re4:NAME" (the viewport's
 // loadRe4Model); the edits name it as {re4: {object}}, which the build makes from the RE4 disc
 export const re4Source = (name) => ({ room: "re4:" + name, mesh: 0 });
-const re4Name = (lib) => (lib && lib.room.startsWith("re4:") ? lib.room.slice(4) : null);
+export const re4Name = (lib) => (lib && lib.room.startsWith("re4:") ? lib.room.slice(4) : null);
 
 // the copies made of objects come first (they are new entries), then the changes to each object
 export function applyEdits(room, spec) {
   if (!room.scenery) return;
   (spec.new_objects || []).forEach((n) => {
     const like = (room.scenery || []).find((x) => x.i === n.like && !x.isNew);
-    if (n.re4) standIn(room, re4Source(n.re4.object));
+    if (n.re4) { const c = standIn(room, re4Source(n.re4.object)); if (n.re4.flag) c.re4flag = n.re4.flag; }
     else if (n.library) standIn(room, n.library);
     else if (like) { const c = duplicate(room, like, { i: nextNumber(room), silent: true }); if (n.geometry) giveGeometry(c, n.geometry); }
   });
@@ -102,7 +102,7 @@ export function addModel(room, g, renderer, target) {
   return c;
 }
 
-export const newObjects = (room) => copies(room).map((c) => (re4Name(c.library) ? { like: c.like, re4: { object: re4Name(c.library) } } : c.library ? { like: c.like, library: c.library } : c.geometry ? { like: c.like, geometry: c.geometry } : { like: c.like }));
+export const newObjects = (room) => copies(room).map((c) => (re4Name(c.library) ? { like: c.like, re4: { object: re4Name(c.library), ...(c.re4flag ? { flag: c.re4flag } : {}) } } : c.library ? { like: c.like, library: c.library } : c.geometry ? { like: c.like, geometry: c.geometry } : { like: c.like }));
 
 // an object of another room's model (`lib` is {room, mesh}), standing plain on a bone of its own; the file grows by it
 function standIn(room, lib) {

@@ -11,6 +11,8 @@ const Layout& Game();
 bool Logging();
 // Whether the player is using an object of any kind (held still)
 bool AnyHolding();
+// Sets the scripts' flag `flag` (the Studio's rules test it)
+void SetFlag(int flag);
 
 constexpr float TwoPi = 6.28318531f;
 constexpr int MaxObjects = 256;
@@ -90,6 +92,8 @@ struct LeonMotion
     void Start(Ps2Cpu* c, uint32_t record, uint16_t motion);
     // Whether it's still his motion (he can be made to move, or be hit)
     bool Still(uint32_t record) const;
+    // Its frame set (Outbreak's frames), both halves of his body: played at a speed of one's own
+    void SetFrame(uint32_t record, float frame) const;
     void Finish(Ps2Cpu* c, uint32_t record);
 };
 
@@ -101,6 +105,7 @@ struct Input
     float x, z;
     bool action;
     bool actionHeld;
+    bool cancel;
 };
 }
 
@@ -116,6 +121,14 @@ bool Holding();
 namespace Re4Objects::Racks
 {
 constexpr uint32_t Mark = 0x52453452;     // tools/bh_studio.py's RACK_MARK
+void Reset();
+void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
+bool Holding();
+}
+
+namespace Re4Objects::Cranks
+{
+constexpr uint32_t Mark = 0x5245344B;     // tools/bh_studio.py's CRANK_MARK
 void Reset();
 void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
 bool Holding();

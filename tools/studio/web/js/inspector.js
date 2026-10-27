@@ -2,7 +2,8 @@
 import { store, on, emit, objectOf, roomOf, commit, startRoomId, describe, centre, translate, select, clone, AREA_TAGS } from "./scene.js";
 import { icon } from "./icons.js";
 import { section_ as rulesSection } from "./rules.js";
-import { isDoor, duplicate, removeCopy, setPose, emptyRoom } from "./scenery.js";
+import { isDoor, duplicate, removeCopy, setPose, emptyRoom, re4Name } from "./scenery.js";
+import { api } from "./api.js";
 import { el, number, vec3, select as selectBox, chips, dial, colour, field, section, range, hex, unhex, toast } from "./ui.js";
 
 const host = () => document.getElementById("inspector");
@@ -158,6 +159,22 @@ function pictures(room, current, pick) {
   return wrap;
 }
 
+// Resident Evil 4's objects' kinds by name (/api/re4/objects), asked for once: a crank sets one of the rules' flags (rules.js) once it's turned all the way
+let re4Kinds = null;
+function re4Flag(ref, o) {
+  const name = re4Name(o.library);
+  if (!name) return null;
+  if (!re4Kinds) {
+    re4Kinds = {};
+    api.re4Objects().then((r) => { for (const x of r.objects || []) re4Kinds[x.name] = x.kind; render(); }).catch((e) => console.error("the RE4 objects' kinds couldn't be read", e));
+    return null;
+  }
+  if (re4Kinds[name] !== "crank") return null;
+  const flag = set(ref, "Set the crank's flag", (obj, v) => { obj.re4flag = v || undefined; });
+  return section("When it's turned all the way",
+    field("Sets flag", number(o.re4flag || 0, flag.live, flag.done, { step: 1, min: 0, max: 32 }), "A rule's flag (1 to 32; 0 sets none): lock or unlock things by it in the room's Rules"));
+}
+
 const FORMS = {
   scenery(ref, o) {
     const orig = o.geometry ? { scale: [1, 1, 1] } : store.orig.rooms.find((r) => r.file === ref.file).scenery.find((x) => x.i === (o.isNew ? o.like : o.i));
@@ -180,6 +197,7 @@ const FORMS = {
         field("Each way", vec3(pct, stretch.live, stretch.done, { step: 5, min: 1 }), "Percent of its own size: stretch a block into a wall or a floor"),
         isDoor(roomOf(ref.file), o) ? el("div", { class: "note" }, "This is part of a door, so it can't be hidden.")
           : field("Shown", chips([{ value: 1, label: "Shown" }, { value: 0, label: "Hidden" }], (v) => (v === 1) !== hid, (v) => { show.live(v); show.done(); render(); }))),
+      re4Flag(ref, o),
       section("", el("div", { class: "note" }, "This is one of the room's own objects, and the room has a fixed number of them: hide the ones you don't want and use them as building blocks. Changes are written into the room's model.")),
     ];
   },

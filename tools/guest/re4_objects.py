@@ -282,6 +282,94 @@ def racks(decomp):
     return out
 
 
+# A crank the player turns (st2/r202.cpp r202_operateCrank: the castle wall's; r208's, r20d's and r225's cranks are turned the
+# same way): a room object of r202's own pack (ROOM_ARC_PTR 0x2A its BIN, 0x2B its TPL; a room pack's entries are the decomp's
+# numbers less 4, as the enemy packs' are: r202.dat's entries 0x26 and 0x27 are a BIN and a TPL). The player is put at
+# (516.5, 0, -500) mm of the crank, facing its turn less pi/2, and plays the room's motion 0x21 while the crank plays 0x2C (one
+# part, turned about z), both looped through one of eight sequences by speed (0x22-0x29 and 0x2D-0x34: frames 0 to 150 at 1,
+# 1.25 ... 2.75 a game frame). Each game frame `accel` counts up to 8, after which `spd` falls by 5 (not below 0); the action
+# key pressed adds `accel` to `spd` (at most 159) and starts `accel` again; the speed's level is spd / 20 (at most 7), and the
+# wall rises (level + 1) x 3 mm a game frame until it's back up its 7539 mm. The cancel key leaves it, the wall where it got to.
+# It's started by r202's scenario area 2 (SceAtDataSet_exec(2, ...)): the room's AEV record numbered 2, a quad round the crank
+# fired by the action key (trg_type 8) with the point 550 mm in front of the player in it (hit_type bit 0: sce_at.cpp's
+# front); the crank stands at r202_crankPos, (19974, 11555, -21476), unturned.
+CRANK = {"name": "r202_crank", "label": "Crank", "room": "r202.dat", "bin": 0x2A - 4, "tpl": 0x2B - 4, "player_motion": 0x21 - 4,
+         "crank_motion": 0x2C - 4, "player_speeds": [0x22 - 4 + k for k in range(8)], "crank_speeds": [0x2D - 4 + k for k in range(8)],
+         "stand_mm": [516.5, -500.0], "turn": -math.pi / 2, "rise_mm": 7539.0, "pos_mm": [19974.0, 11555.0, -21476.0], "area": 2,
+         "front_mm": 550.0, "evidence": "src/st2/r202.cpp:526"}
+
+
+def scenario_areas(data):
+    """{number: {"floor", "height", "quad": [(x, z)] * 4, "trigger"}} of a room's AEV entry's quad areas (the decomp's SCE_AT_DATA,
+    0xA0 bytes each on the PS2 after a 16 byte head: the magic 'AEV', u16 0x104 and the u16 count: the area (be, type, floor, height, radius,
+    four x and z) from +4, the number at +0x36, the trigger bits at +0x38; read so on r202.dat's 26)"""
+    if data[:3] != b"AEV":
+        raise ValueError("not an AEV")
+    count = struct.unpack_from("<H", data, 6)[0]
+    out = {}
+    for i in range(count):
+        r = 0x10 + 0xA0 * i
+        if data[r + 5] != 1:      # an xz4 area (type 1); others (cylinders) aren't read here
+            continue
+        floor, height = struct.unpack_from("<2f", data, r + 8)
+        points = struct.unpack_from("<8f", data, r + 20)
+        out[data[r + 0x36]] = {"floor": floor, "height": height, "quad": [(points[2 * k], points[2 * k + 1]) for k in range(4)],
+                               "trigger": data[r + 0x38]}
+    return out
+
+
+def sequence_speed(data):
+    """the frames a game frame a SEQ steps its motion by (u16 count, then a 4 byte step each: u16 events, u16 the frame in 64ths),
+    when it steps it evenly (a ValueError when not)"""
+    count = struct.unpack_from("<H", data, 0)[0]
+    frames = [struct.unpack_from("<H", data, 4 + 4 * k + 2)[0] / 64 for k in range(count)]
+    steps = {round(b - a, 6) for a, b in zip(frames, frames[1:])}
+    if len(steps) != 1:
+        raise ValueError(f"a sequence stepping by {sorted(steps)}, not evenly")
+    return steps.pop()
+
+
+def crank_turn(data, step):
+    """(last frame, [the crank's turn about its z at frames 0, step ... and the last, radians]) of its motion (one part)"""
+    import re4_motion
+
+    motion = re4_motion.Motion(data)
+    if len(motion.joints) != 1 or motion.joints[0][2] != 0:
+        raise ValueError(f"the crank's motion drives {len(motion.joints)} joints, not its one part")
+    axes = motion.joints[0][3]
+    frames = list(range(0, motion.last, step)) + [motion.last]
+    if any(abs(axes[0].at(f)) > 1e-6 or abs(axes[1].at(f)) > 1e-6 for f in frames):
+        raise ValueError("the crank's motion turns it about x or y too")
+    return motion.last, [axes[2].at(f) for f in frames]
+
+
+def crank_item(rooms):
+    """the catalogue's item of the crank (CRANK): its model a BIN and a TPL of its room's pack"""
+    entries = rooms.entries(CRANK["room"])
+    if entries[CRANK["bin"]][0] != "BIN" or entries[CRANK["tpl"]][0] != "TPL":
+        raise ValueError(f"{CRANK['room']} entries {CRANK['bin']} and {CRANK['tpl']} aren't a BIN and a TPL")
+    speeds = [sequence_speed(entries[k][1]) for k in CRANK["player_speeds"]]
+    area = scenario_areas(next(b for tag, b in entries if tag == "AEV"))[CRANK["area"]]
+    if area["trigger"] != 8:
+        raise ValueError(f"{CRANK['room']}'s area {CRANK['area']} isn't fired by the action key (its trigger {area['trigger']})")
+    x0, y0, z0 = CRANK["pos_mm"]
+    if speeds != [sequence_speed(entries[k][1]) for k in CRANK["crank_speeds"]]:
+        raise ValueError("the crank's speeds aren't the player's")
+    item = {"name": CRANK["name"], "label": CRANK["label"], "named": "r202.cpp's crank",
+            "piece": {"room": CRANK["room"], "bin": CRANK["bin"], "tpl": CRANK["tpl"]}, "rooms": [CRANK["room"]],
+            "behaviour": {"kind": "crank", "speeds": speeds, "axle_mm": round(y0 - area["floor"], 1),
+                          "trigger_mm": [[round(x - x0, 1), round(z - z0, 1)] for x, z in area["quad"]], "evidence": CRANK["evidence"]}}
+    points = [p for positions, *_ in model(rooms, item) for p in positions]
+    item["triangles"] = sum(len(t) for *_, t, _ in model(rooms, item))
+    item["size_mm"] = [round(max(p[k] for p in points) - min(p[k] for p in points)) for k in range(3)]
+    return item
+
+
+def leon_bones(packs):
+    """Leon's bones (re4_bin.read's), pl00.dat's first entry"""
+    return re4_bin.read(pack_entries(next(node for n, node in packs.members if n == "pl00.dat" and node.size).read())[0][1])[0]
+
+
 def id_names(decomp):
     """{etc id: its ETCMODEL_ID name}"""
     text = (decomp / "include" / "etc_model.h").read_text()
@@ -366,6 +454,7 @@ def catalog(packs, decomp):
         item["triangles"] = sum(len(t) for *_, t, _ in model(rooms, item))
         item["size_mm"] = [round(max(p[k] for p in points) - min(p[k] for p in points)) for k in range(3)]
         out.append(item)
+    out.append(crank_item(rooms))
     return out
 
 
@@ -380,7 +469,12 @@ def model(rooms, item):
     y up; the uvs as the texture's width and height, so 0..1 across it and beyond where it repeats). A part's texture is its
     part record's second byte, as the enemies' are (re4_enemies._parts). A scenery piece is its BIN at the scale its work gives it
     (not turned or moved: where it goes is the Studio's to say), textured by its work's TPL of the room's SMD"""
-    if "scenery" in item:
+    if "piece" in item:
+        entries = rooms.entries(item["piece"]["room"])
+        tpl = entries[item["piece"]["tpl"]][1]
+        images = [re4_tpl.image(tpl, t) for t in re4_tpl.textures(tpl)]
+        b, scale = entries[item["piece"]["bin"]][1], (1.0, 1.0, 1.0)
+    elif "scenery" in item:
         piece = item["scenery"]
         smd = rooms.scenery(piece["room"])
         tpl = smd["tpls"][piece["tpl"]]
@@ -425,9 +519,9 @@ def room_geometry(rooms, item):
         textures.append(image)
     lo = [min(p[k] for p in positions) for k in range(3)]
     hi = [max(p[k] for p in positions) for k in range(3)]
-    # a door keeps RE4's origin, its hinge (every door model runs from x 0 to -1299 or so): it turns about it
-    door = item.get("behaviour", {}).get("kind") == "door"
-    centre = (0.0, 0.0, 0.0) if door else ((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)
+    # a door keeps RE4's origin, its hinge (every door model runs from x 0 to -1299 or so), and a crank its axle: each turns about it
+    turns = item.get("behaviour", {}).get("kind") in ("door", "crank")
+    centre = (0.0, 0.0, 0.0) if turns else ((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)
     return {"positions": [tuple((p[k] - centre[k]) / MM_PER_UNIT for k in range(3)) for p in positions], "uvs": uvs,
             "triangles": triangles, "textures": textures, "triangle_textures": owners}
 

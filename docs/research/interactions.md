@@ -310,3 +310,58 @@ Measured in J's Bar (File 1, headless, scratch folder; a Shelf 00, et0400, at (8
 - Turned 90 degrees in the Studio and pushed from x 8105 (its half depth 30 + 50 from its middle), the shelf went along +x from
   8185 to 8572.9. Walking into it then stopped him at 8492.9, 80 short of its middle.
 
+## The scripts' flag bank in File 1 (measured)
+
+The Studio's rules set flags with `FlagOp 0, n, 1` and test them with `IfFlagAB` (script-ops.md, File 2). In File 1 that bank is
+at 0x48AD90: flag n is bit n & 31 of the word 0x48AD90 + 4 × (n >> 5).
+- A room whose rules were `FlagOp 0 200 1` left bit 8 of 0x48ADA8 set; with `FlagOp 0 203 1` it was bit 11.
+- The one other word that differed the same way, 0x7246C8, isn't the bank the rules read: with flag 201 poked into 0x48ADA8,
+  a rule `IfFlagAB 201` + `FlagOp 0 202 1` set flag 202 (the word went from 0 to 0x600).
+
+## RE4's crank in Outbreak (built and measured)
+
+How RE4 does it (the decomp and r202.dat, reference only):
+- **The crank.** r202.cpp's castle-wall crank (`r202_operateCrank`). r208's, r20d's and r225's cranks are turned the same way.
+  - Its model is r202.dat's own BIN and TPL (`ROOM_ARC_PTR` 0x2A and 0x2B; a room pack's entries are the decomp's numbers less
+    4, as an enemy pack's are: entries 38 and 39 are a BIN and a TPL).
+  - Its axle is its origin. The model is a 340 mm arm and a 940 mm shaft, turned about its z by its motion 0x2C, three turns in
+    151 frames.
+- **Starting it.** It is started from r202's scenario area 2 (`SceAtDataSet_exec(2, ...)`). That is the AEV entry's record 2
+  (read here: 0xA0-byte records after a 16-byte head of 'AEV', 0x104 and the count). Its quad runs about 3.2 by 2.2 m round
+  the crank at `r202_crankPos` (19974, 11555, −21476). It fires on the action key (`trg_type` 8) with the point 550 mm in front
+  of the player inside it (`hit_type` bit 0, sce_at.cpp's front). Its floor is 10596, so the axle stands 959 mm over the floor
+  the player stands on.
+- **Turning it:**
+  - The player is put at (516.5, 0, −500) mm of the crank, facing its turn less π/2. He plays the room's motion 0x21 while the
+    crank plays 0x2C. Both are looped through one of eight sequences by speed (0x22–0x29 and 0x2D–0x34). Read from r202.dat,
+    each steps frames 0 to 150 evenly, at 1, 1.25 … 2.75 frames a game frame.
+  - Each game frame, `accel` counts up to 8, after which `spd` falls by 5. The action key pressed adds `accel` to `spd` (at most
+    159) and starts `accel` again. The level is spd / 20 (at most 7).
+  - The wall rises (level + 1) × 3 mm a game frame until it has risen its 7539 mm. The cancel key leaves it where it got to.
+    Once the wall is all the way up, the area stays off.
+  - Sounds play at frames 0, 50 and 100.
+
+What the port does:
+- **The catalogue** has it as "Crank" (`r202_crank`, behaviour `crank`): its speeds, its axle height and its trigger quad,
+  crank-local. The Studio keeps its origin, and puts it with its axle 95.9 cm over the floor clicked.
+- **Kevin's motion:** 0x21 as id 132. The runtime sets Kevin's motion frame itself each game frame (the record's +484 and +516),
+  at the speed the level gives, as RE4's sequences step it. Measured: with the action key mashed, the frame went up about 5.5 a
+  game frame, which is 2.75 RE4 frames at level 7, doubled for Outbreak's rate.
+- **The flag.** What RE4's crank raises is r202's wall. Here a crank sets one of the Studio's rule flags once it has risen its
+  7539 mm (the inspector's "Sets flag", 1–32; the game's flag 200 + n − 1). The room's Rules then lock, unlock, show or hide
+  things by it.
+- **The build** gives it a script zone over RE4's area, turned and moved with the crank. Its fields are listed in
+  `tools/bh_studio.py` (`CRANK_MARK`).
+- **The runtime** (`src/re4_cranks.cpp`) follows `r202_operateCrank`: the place, the facing, `accel`/`spd`, the levels, the rise
+  and the cancel key. It turns the crank's matrix about its z by its motion's turn at the frame reached, and holds the player
+  still. The action and cancel keys are read as his pad had them before the hold took them away.
+- **Not done:** the sounds, and RE4's camera cut (`CamCtrl.CutCall(3)`).
+
+Measured in J's Bar (File 1, headless, scratch folder; a crank at (8185, 95.9, 13450) unturned, Sets flag 1, and a rule
+`IfFlagAB 200` → `FlagOp 0 205 1`):
+- Kevin at (8200, 13280) facing 0 pressed the action key. The log said "the player turning it (0 of 7539 mm), Kevin playing the
+  crank". He was put at (8236.7, 13400) facing 49152, +498 read 132, and the crank's matrix turned.
+- Pressed about every 4 game frames, it was turned all the way within about 13 seconds. The log said "turned all the way, flag
+  200 set". The flag word read 0x2100: flag 200, and 205 from the rule. +498 read 100 again.
+- Pressed only every 15 game frames, `spd` fell back to 0 between presses, so it stayed at level 0, as RE4's rule has it.
+

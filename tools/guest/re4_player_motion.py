@@ -36,7 +36,6 @@ import re4_motion  # noqa: E402
 import re4_objects  # noqa: E402
 
 LEON_PACK = "pl00.dat"
-LEON_MODEL = 0
 # emdoor.cpp plemDoorOpen: Leon plays the player archive's motion 0x1E while the door plays 0x1F; the PS2 pack's entries are
 # the decomp's numbers less 4 (re4_objects.DOOR_MOTION)
 DOOR_OPEN = 0x1E - 4
@@ -46,7 +45,7 @@ DOOR_OPEN = 0x1E - 4
 GANADO_PACK = "em10.dat"
 GRAB_ORDER = ("strangled", "thrown", "kick_off", "held_behind", "free_behind")
 GRABS = {name: 0x297 + i - 4 for i, name in enumerate(GRAB_ORDER)}
-# Kevin's motion ids for Leon's motions (each a pack's entry), table * 100 + group: table 1's groups 20 and 22-31, -1 in
+# Kevin's motion ids for Leon's motions (each a pack's entry), table * 100 + group: table 1's groups 20 and 22-32, -1 in
 # pl00_tbl.bin and all 21 pl00_pc_NNN.bin banks (their table 1 has 200 entries, 40 groups) and named by none of the 580 entries
 # of Kevin's action table (0x6DE230-0x6DFD60, read from the bar's memory: it names 100-109, 115, 121 and 150-186 of table 1)
 KEVIN_DOOR_MOTION = 120
@@ -56,9 +55,12 @@ KEVIN_PUSH_MOTIONS = 123
 PUSH_ORDER = ("hold", "push", "release", "stuck")
 # a Ganado's grabs, from this id on in GRAB_ORDER
 KEVIN_GRAB_MOTIONS = 127
+# turning a crank (re4_objects.CRANK: r202.dat's own motion)
+KEVIN_CRANK_MOTION = 132
 KEVIN_MOTIONS = {KEVIN_DOOR_MOTION: (LEON_PACK, DOOR_OPEN), KEVIN_JUMP_OVER_MOTION: (LEON_PACK, re4_objects.JUMP_OVER["motion"][1]),
                  **{KEVIN_PUSH_MOTIONS + i: (LEON_PACK, re4_objects.PUSH["motions"][name]) for i, name in enumerate(PUSH_ORDER)},
-                 **{KEVIN_GRAB_MOTIONS + i: (GANADO_PACK, GRABS[name]) for i, name in enumerate(GRAB_ORDER)}}
+                 **{KEVIN_GRAB_MOTIONS + i: (GANADO_PACK, GRABS[name]) for i, name in enumerate(GRAB_ORDER)},
+                 KEVIN_CRANK_MOTION: (re4_objects.CRANK["room"], re4_objects.CRANK["player_motion"])}
 GROUP = 5                   # a player bank's entries per motion id: lower body, upper body, face, two hands
 # Outbreak plays a player's motion 2 of its frames a game frame (measured in the bar: Kevin's standing motion went from frame 16 to
 # 40 in 12 game frames, the counter at 0x23BA98; the record's +484 is the frame, +488 the motion's length); RE4 plays its motions
@@ -81,8 +83,7 @@ def pack_entries(packs, pack):
 
 def leon(packs):
     """Leon's bones (re4_bin.read's) and his pack's entries"""
-    entries = pack_entries(packs, LEON_PACK)
-    return re4_bin.read(entries[LEON_MODEL][1])[0], entries
+    return re4_objects.leon_bones(packs), pack_entries(packs, LEON_PACK)
 
 
 def leon_motion(packs, entry, pack=LEON_PACK):
