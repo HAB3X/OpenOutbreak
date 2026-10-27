@@ -54,6 +54,11 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original);
 // Rounds loaded from an ammunition item (a1) into a weapon (a0), a2 at most: an RE4 weapon takes as many as it has room for
 void LoadRounds(Ps2Cpu* c, Ps2Function original);
 
+// RE4's weapon number (its dmWep, the index of em10.cpp's Em10DmSetWep_tbl) of the hit `attacker` (a character's record)
+// makes with what it holds: an RE4 weapon's own; an Outbreak weapon's the nearest RE4 kind's; 0 bare-handed (a tackle, a
+// partner's shove); -1 when it can't be told (not a character, a weapon RE4 has nothing like)
+int Re4WeaponOf(uint32_t attacker);
+
 // The item icons beyond the game's 117 (whose count is an immediate in its code): itemicon.img may carry more after its
 // palettes, behind a 0x40 byte head ("RE4I", their count). IconSetup (the icon file's setup, a1 the file loaded) notes them
 // and returns the end past them, so the file loaded next (file.img) goes after; IconAddress (a0 a table, a1 an icon) gives

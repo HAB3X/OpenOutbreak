@@ -50,24 +50,88 @@ struct Rules
     uint16_t reloadFrames;   // 0: never reloaded (the rocket launcher)
     bool automatic;          // fires while the attack is held (RE4's TMP and Chicago Typewriter); the others a shot a press
     Head head;
+    uint8_t re4;             // RE4's weapon number (WEP_INFO's, its item's in tools/guest/re4_weapons.json): an enemy's dmWep
 };
 constexpr std::array<Rules, 16> Weapons = {{
-    {8, 16, 71, false, Head::Handgun},     // the Red9 (RE4 item 0x25, weapon 3)
-    {0x13, 46, 91, false, Head::Shotgun},  // the Shotgun (0x2C, weapon 7)
-    {0xE, 21, 110, false, Head::Handgun},  // the Broken Butterfly (0x29, weapon 5)
-    {0x11, 14, 52, false, Head::Handgun},  // the Matilda (0x03, weapon 0x11; a press fires its burst)
-    {0x15, 3, 71, true, Head::Handgun},    // the TMP (0x30, weapon 0xB)
-    {0x12, 14, 51, false, Head::Handgun},  // the Punisher (0x21, weapon 1)
-    {0x10, 21, 55, false, Head::Handgun},  // the Killer7 (0x2A, weapon 6)
-    {0x17, 72, 0, false, Head::Plain},     // the Rocket Launcher (0x35, weapon 0xD: RE4's is fired once, never reloaded)
-    {0x19, 82, 120, false, Head::Rifle},   // the Rifle (0x2E, weapon 9)
-    {0xA, 14, 51, false, Head::Handgun},   // the Blacktail (0x27, weapon 4; item kind 9 of its own)
-    {3, 33, 90, false, Head::Shotgun},     // the Striker (0x2D, weapon 8; kind 0xC)
-    {6, 46, 91, false, Head::Shotgun},     // the Riot Gun (0x94, weapon 0x21; kind 0xF)
-    {0xD, 55, 70, false, Head::Rifle},     // the semi-auto Rifle (0x2F, weapon 0xA; kind 0x10)
-    {0x26, 35, 110, false, Head::Handgun}, // the Handcannon (0x37, weapon 0xF; kind 0x11)
-    {0x28, 3, 85, true, Head::Handgun},    // the Chicago Typewriter (0x34, weapon 0xC; kind 0x12)
-    {0x2D, 31, 0, false, Head::Plain},     // the Combat Knife (0x38, weapon 0x10; melee kind 120)
+    {8, 16, 71, false, Head::Handgun, 0x3},     // the Red9 (RE4 item 0x25, weapon 3)
+    {0x13, 46, 91, false, Head::Shotgun, 0x7},  // the Shotgun (0x2C, weapon 7)
+    {0xE, 21, 110, false, Head::Handgun, 0x5},  // the Broken Butterfly (0x29, weapon 5)
+    {0x11, 14, 52, false, Head::Handgun, 0x11},  // the Matilda (0x03, weapon 0x11; a press fires its burst)
+    {0x15, 3, 71, true, Head::Handgun, 0xb},    // the TMP (0x30, weapon 0xB)
+    {0x12, 14, 51, false, Head::Handgun, 0x1},  // the Punisher (0x21, weapon 1)
+    {0x10, 21, 55, false, Head::Handgun, 0x6},  // the Killer7 (0x2A, weapon 6)
+    {0x17, 72, 0, false, Head::Plain, 0xd},     // the Rocket Launcher (0x35, weapon 0xD: RE4's is fired once, never reloaded)
+    {0x19, 82, 120, false, Head::Rifle, 0x9},   // the Rifle (0x2E, weapon 9)
+    {0xA, 14, 51, false, Head::Handgun, 0x4},   // the Blacktail (0x27, weapon 4; item kind 9 of its own)
+    {3, 33, 90, false, Head::Shotgun, 0x8},     // the Striker (0x2D, weapon 8; kind 0xC)
+    {6, 46, 91, false, Head::Shotgun, 0x21},     // the Riot Gun (0x94, weapon 0x21; kind 0xF)
+    {0xD, 55, 70, false, Head::Rifle, 0xa},     // the semi-auto Rifle (0x2F, weapon 0xA; kind 0x10)
+    {0x26, 35, 110, false, Head::Handgun, 0xf}, // the Handcannon (0x37, weapon 0xF; kind 0x11)
+    {0x28, 3, 85, true, Head::Handgun, 0xc},    // the Chicago Typewriter (0x34, weapon 0xC; kind 0x12)
+    {0x2D, 31, 0, false, Head::Plain, 0x10},     // the Combat Knife (0x38, weapon 0x10; melee kind 120)
+}};
+
+// Outbreak's own weapons as the nearest RE4 kind, by the weapon number a character holds (+0xCA8: the class's +0xE for the
+// player, its +0xF for a partner; File 1's classes of every scenario and the attack records' +0x12 type, 0x6E7C90: 3 a
+// firearm, 1 melee, 6 an explosion, 0 a push). RE4's numbers: WEP_INFO's (tools/guest/re4_weapons.json's weapon_number:
+// Punisher 1, Handgun 2, Red9 3, Blacktail 4, Broken Butterfly 5, Killer7 6, Shotgun 7, Striker 8, Rifle 9, semi-auto
+// Rifle 0xA, TMP 0xB, Chicago Typewriter 0xC, Rocket Launcher 0xD, Handcannon 0xF, Knife 0x10, Matilda 0x11, Hand Grenade
+// 0x13, Incendiary Grenade 0x16, Flash Grenade 0x17, Riot Gun 0x21); the decomp's em10.cpp names the others: 0, 0x14 and
+// 0x22-0x25 the hand-to-hand blows (em10DmSetWep00, 0x25 the palm strike), 0x12/0x13 the grenade blasts and 0x2D the mine
+// (the heavy weapons' reaction, em10.cpp:1644), 0x17 the flash (em10.cpp:1843)
+struct OutbreakWeapon
+{
+    uint16_t number;
+    int8_t re4;
+};
+constexpr std::array<OutbreakWeapon, 36> OutbreakWeapons = {{
+    {0x01, 0x02},  // the HANDGUN (Beretta-like, 140 a hit): RE4's Handgun
+    {0x33, 0x02},  // Mark's handgun as a partner holds it
+    {0x02, 0x02},  // the Handgun SG: a 9 mm handgun
+    {0x07, 0x03},  // Kevin's .45 (450 a hit, three times the HANDGUN): the strongest of RE4's 1-4, the Red9
+    {0x09, 0x11},  // the Burst Handgun: RE4's burst handgun, the Matilda
+    {0x04, 0x06},  // the Magnum Handgun (an automatic magnum): the Killer7
+    {0x05, 0x05},  // the Magnum Revolver: the Broken Butterfly
+    {0x0B, 0x0B},  // the submachine gun: the TMP
+    {0x0C, 0x07},  // the Shotgun
+    {0x0F, 0x0A},  // the Assault Rifle: the nearest of RE4's rifles to an automatic one, the semi-auto Rifle
+    {0x14, 0x0D},  // the Rocket Launcher (attack type 6)
+    {0x16, 0x13},  // the grenade launcher's explosive round (type 6): a grenade's blast
+    {0x18, 0x13},  // its acid round (type 6): a blast
+    {0x1A, 0x17},  // its gas round (type 6): it stuns, as the flash does
+    {0x1D, 0x16},  // the Molotov Cocktail (type 6): the Incendiary Grenade
+    {0x1C, 0x16},  // the Flame Spray: fire, the Incendiary Grenade's
+    {0x1E, 0x02},  // the Nail Gun (a firearm, light): a handgun's hit
+    {0x1F, 0x10},  // the knives (Survival, Folding, Kitchen) as the player holds them: the Knife
+    {0x20, 0x10},  // the Folding Knife as a partner holds it
+    {0x21, 0x10},  // the Kitchen Knife as a partner holds it (0x21 is also the player's poles: below, by +0xE)
+    {0x22, 0x14},  // the Iron Pipe (a partner's): a blunt blow, RE4's 0x14
+    {0x23, 0x14},  // the Bent Iron Pipe (a partner's)
+    {0x24, 0x14},  // the Broken Iron Pipe (a partner's)
+    {0x25, 0x14},  // the Long Pole (a partner's)
+    {0x29, 0x14},  // the Deck Brush (a partner's)
+    {0x2A, 0x14},  // the Wooden Pole (a partner's)
+    {0x2B, 0x14},  // the Stick (a partner's)
+    {0x2C, 0x10},  // the Spear (a partner's): a blade, the Knife's
+    {0x32, 0x14},  // the Spanner (a partner's)
+    {0x35, 0x24},  // the Hammer (a partner's): the heaviest blow of 0x22-0x25 short of the palm strike's flight, 0x24
+    {0x36, 0x14},  // the Crutches (a partner's)
+    {0x37, 0x14},  // the Stun Rod (a partner's)
+    {0x38, 0x24},  // the Concrete Chunk (a partner's)
+    {0x3E, 0x14},  // the Broken Crutch (a partner's)
+    {0x27, 0x14},  // the Spanner (the player's)
+    {0x2A, 0x14},  // the Stun Rod (the player's)
+}};
+// The player's numbers (+0xE) that are also partners' numbers (+0xF) of other weapons: told apart by the character being
+// the player (slot 0)
+constexpr std::array<OutbreakWeapon, 7> PlayerMelee = {{
+    {0x20, 0x14},  // the Iron Pipes
+    {0x21, 0x14},  // the Long Pole, the Crutches
+    {0x23, 0x14},  // the Deck Brush, Wooden Pole, Stick
+    {0x24, 0x10},  // the Spear: a blade
+    {0x29, 0x24},  // the Hammer and the Concrete Chunk: the heaviest blow of 0x22-0x25 short of the palm strike's flight
+    {0x2B, 0x13},  // the Medicine Bottle (Gray), thrown: an explosive liquid, a grenade's blast
+    {0x2C, -1},    // the Medicine Bottle (Yellow), thrown: acid, nothing like it in RE4
 }};
 
 // An enemy's hit spheres: a table of 20 byte entries (offset x, y, z and radius floats, then the bone) at +0x1D8, their
@@ -237,10 +301,11 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
     int slot = Single() ? Slot(attacker) : -1;
     const Rules* rules = slot >= 0 ? Held(attacker) : nullptr;
     int16_t damage = static_cast<int16_t>(rd16(enemy + Damage));
-    if (rules != nullptr && Logging())
+    if (slot >= 0 && Logging())
     {
-        Ps2::Log("guest weapons: character %d, weapon %u: hit enemy kind %u (sphere %u), damage %d", slot, rules->number,
-                 rd8(enemy + Kind), rd8(enemy + HitSphere), damage);
+        Ps2::Log("guest weapons: character %d, weapon %u (RE4's %d): hit enemy kind %u (sphere %u), damage %d", slot,
+                 rd16(attacker + g_layout->field.number), Re4WeaponOf(attacker), rd8(enemy + Kind), rd8(enemy + HitSphere),
+                 damage);
     }
     if (rules == nullptr || damage <= 0 || rd8(enemy + Kind) != ZombieKind)
     {
@@ -373,5 +438,45 @@ void IconAddress(Ps2Cpu* c, Ps2Function original)
         return;
     }
     c->r[2].ud[0] = g_moreIcons + (icon - count) * rd32(table + 0x10);
+}
+
+int Re4WeaponOf(uint32_t attacker)
+{
+    if (g_layout == nullptr)
+    {
+        return -1;
+    }
+    int slot = Slot(attacker);
+    if (slot < 0)
+    {
+        return -1;
+    }
+    if (rd8(attacker + g_layout->field.inHand) == 0)
+    {
+        return 0;   // nothing in hand: a tackle, a partner's shove
+    }
+    uint16_t number = rd16(attacker + g_layout->field.number);
+    if (const Rules* rules = RulesFor(number))
+    {
+        return rules->re4;
+    }
+    if (slot == 0)
+    {
+        for (const OutbreakWeapon& w : PlayerMelee)
+        {
+            if (w.number == number)
+            {
+                return w.re4;
+            }
+        }
+    }
+    for (const OutbreakWeapon& w : OutbreakWeapons)
+    {
+        if (w.number == number)
+        {
+            return w.re4;
+        }
+    }
+    return -1;
 }
 }
