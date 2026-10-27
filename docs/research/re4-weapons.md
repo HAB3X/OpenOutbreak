@@ -374,5 +374,12 @@ percentage of the shotgun's rows they copy (Outbreak's per-enemy rates, kept by 
 the table. The damage checks used test items placed in the bar and, for weapons without an item
 there, the weapon number poked into the Blacktail's class; a hit by an RE4 weapon is logged with BH_WEAPONS_LOG=1.
 
+**In the Studio**: the Library's "RE4 weapons" lists the weapons an item of the scenario can be (tools/bh_studio.py
+`/api/re4/weapons`, re4_weapons_outbreak.placeable: those made in it), each with a picture drawn from the RE4 disc; one picked
+is put down loaded by clicking in a room (an item with "re4", the weapon's number). A build with such an item makes the
+weapons (re4_weapons_outbreak.made) and the scenario's item changes inside the item files they grow, without the items laid
+beside the like kinds. Seen: a Blacktail and a Combat Knife put in the bar by the Studio's build, picked up by Kevin
+(Blacktail, Ammo 15, on the status screen), with an item changed in the same build.
+
 Not done: the **Mine Thrower** (its damage is its mine's, a timed explosive Outbreak has no weapon for), and icons
 (itemicon.img: each new entry copies its like kind's first three bytes, so it shows the like kind's icon).

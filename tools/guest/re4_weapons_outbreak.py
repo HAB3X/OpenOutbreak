@@ -361,9 +361,49 @@ def weapon_into_objects(objs, kind, parts, hold="grip"):
     return model.to_bytes()
 
 
-def build(iso, out, bases, weapons=WEAPONS):
+def _catalog():
     import json
-    catalog = {w["item"]: w for w in json.loads((Path(__file__).parent / "re4_weapons.json").read_text())}
+    return {w["item"]: w for w in json.loads((Path(__file__).parent / "re4_weapons.json").read_text())}
+
+
+def placeable(game, scenario, weapons=WEAPONS):
+    """the RE4 weapons an item of `scenario` can be, [{"item", "name", "kind", "quantity"}] (the kind its items take, a full
+    magazine): the ones made in it (made() gives a weapon only to the scenarios that have the Outbreak weapon it is made
+    from: its class and its model are copies of that one's). None for File 2 (not done yet)"""
+    if game != "file1":
+        return None
+    catalog = _catalog()
+    arc = archive.Archive(game)
+    members = dict(arc.open(f"/NETBIO00.DAT/r{scenario:03d}.afs").members())
+    dat = members[f"item{scenario:03d}.dat"].read()
+    out = []
+    for spec in weapons:
+        new_kind = spec.get("new_kind")
+        like = spec["like_kind"] if new_kind is not None else spec["kind"]
+        if scenario in SCENARIOS and class_of(dat, like, spec["like_number"]) is not None:
+            weapon = catalog[spec["re4_item"]]
+            out.append({"item": spec["re4_item"], "name": weapon["name"], "kind": like if new_kind is None else new_kind,
+                        "quantity": weapon["levels"]["capacity"][0]})
+    return out
+
+
+def build(iso, out, bases, weapons=WEAPONS):
+    """OUT: the base patches and the weapons, one patch; the report's lines"""
+    ranges, new_members, report = made(iso, bases, weapons)
+    own = str(out) + ".data"
+    patchfile.write_patch(own, ranges)
+    report += bh_studio_build.compose("file1", {}, str(out), list(bases) + [own], members=new_members)
+    Path(own).unlink()
+    return report
+
+
+def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
+    """(patch ranges [(disc offset, bytes, variant)], whole members {(pack, name): bytes}, report lines) of the weapons over
+    the base patches. `items` {scenario: {"edits": {item number: change}, "new": [item]}} are a scenario's own item changes
+    (the Studio's, as bh_items takes them), made in the same item files as the new kinds' classes; `beside`: an item of each
+    new kind laid beside its like kind's first (a way to get them without the Studio)"""
+    items = items or {}
+    catalog = _catalog()
     packs = re4_enemies.Packs(iso)
     game = "file1"
     arc = archive.Archive(game)
@@ -417,8 +457,9 @@ def build(iso, out, bases, weapons=WEAPONS):
     for pack, scenario, dat_name, kind, new_kind, capacity, number in pending:
         by_pack.setdefault((pack, scenario, dat_name), []).append((kind, new_kind, capacity, number))
     for (pack, scenario, dat_name), wanted in by_pack.items():
-        grown = kinds.placed_items(game, scenario, [(like, kind, quantity) for like, kind, quantity, _ in wanted],
-                                   base_ranges + ranges)
+        own = items.get(scenario, {})
+        grown = kinds.placed_items(game, scenario, [(like, kind, quantity) for like, kind, quantity, _ in wanted] if beside else [],
+                                   base_ranges + ranges, new=own.get("new", ()), edits=own.get("edits"))
         for like, kind, quantity, number in wanted:
             grown[dat_name], _ = kinds.with_class(grown[dat_name], like, kind, quantity, number)
         new_members.update({(pack, name): data for name, data in grown.items()})
@@ -448,11 +489,11 @@ def build(iso, out, bases, weapons=WEAPONS):
         if own not in sounds or like not in sounds:
             raise ValueError(f"no {own} or {like} in adxsnd.afs to give the weapon its sounds")
         new_members[("adxsnd.afs", own)] = sounds[like].read()
-    own = str(out) + ".data"
-    patchfile.write_patch(own, ranges)
-    report += bh_studio_build.compose(game, {}, str(out), list(bases) + [own], members=new_members)
-    Path(own).unlink()
-    return report
+    for scenario in sorted(set(items) - {scenario for _, scenario, _ in by_pack}):      # (a scenario with no new kind)
+        own = items[scenario]
+        grown = kinds.placed_items(game, scenario, [], base_ranges + ranges, new=own.get("new", ()), edits=own.get("edits"))
+        new_members.update({(f"r{scenario:03d}.afs", name): data for name, data in grown.items()})
+    return ranges, new_members, report
 
 
 def main(argv):

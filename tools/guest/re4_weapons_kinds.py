@@ -201,15 +201,15 @@ class _Patched:
         return self.data
 
 
-def placed_items(game, scenario, kinds, patches, offset=(50.0, 0.0, 0.0)):
+def placed_items(game, scenario, kinds, patches, offset=(50.0, 0.0, 0.0), new=(), edits=None):
     """{member: bytes} of the scenario's item files (as `patches`, [(disc offset, bytes, variant)], leave them) with, for each
     (like kind, kind, quantity) of `kinds`, one item of the kind laid beside the first placed item of the like kind (in its
     room, its place moved by `offset`), in every variant's table; a kind whose like kind isn't placed in the scenario gets
-    none"""
+    none. `new` and `edits` are more items and changes to the scenario's own, as bh_items.grown takes them (the Studio's)"""
     items = bh_items.Items(game, scenario)
     items.dat = _Patched(items.dat, patches)
     items.tbls = {name: _Patched(node, patches) for name, node in items.tbls.items()}
-    new, beside = [], {}
+    new, beside = list(new), {}
     for like_kind, kind, quantity in kinds:
         like = next((item for item in items.items if like_kind in {k for k, _ in item.kinds.values()}), None)
         if like is not None:
@@ -217,4 +217,4 @@ def placed_items(game, scenario, kinds, patches, offset=(50.0, 0.0, 0.0)):
             x, y, z = like.position
             new.append({"room": like.room, "position": [x + k * offset[0], y + k * offset[1], z + k * offset[2]],
                         "kind": kind, "quantity": quantity, "like": like.number})
-    return bh_items.grown(items, new)
+    return bh_items.grown(items, new, edits)

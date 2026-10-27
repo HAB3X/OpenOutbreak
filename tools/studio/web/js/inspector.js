@@ -276,7 +276,7 @@ const FORMS = {
     const q = set(ref, "Change quantity", (obj, v) => { obj.qty = v; });
     const p = set(ref, "Move item", (obj, v) => { obj.pos = v; });
     return [
-      section("Item", field("Kind", number(o.kind, k.live, k.done, { step: 1, min: 0 }), `${itemKind(o.kind)} · 0x${o.kind.toString(16).toUpperCase()}`),
+      section("Item", field("Kind", number(o.kind, k.live, k.done, { step: 1, min: 0 }), `${o.re4 ? "Resident Evil 4 weapon " + o.re4 : itemKind(o.kind)} · 0x${o.kind.toString(16).toUpperCase()}`),
         field("Quantity", number(o.qty, q.live, q.done, { step: 1, min: 0, max: 255 }), "Rounds for ammunition, uses for others."),
         field("Position", vec3(o.pos, p.live, p.done, { step: 10 }))),
       section("", el("div", { class: "note" }, "Item numbers: herbs 300–317, ammunition 250–262, weapons 400+, files 309+. The kind and quantity are written to every difficulty's table.")),

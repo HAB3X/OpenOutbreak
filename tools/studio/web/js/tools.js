@@ -31,6 +31,7 @@ export const THINGS = [
   { id: "item", label: "Item", icon: "item", key: "I", hint: "Click to put an item on the floor. Pick what it is and how many in the panel." },
   { id: "enemy", label: "Enemy", icon: "enemy", key: "N", hint: "Click to put an enemy. It faces the way you set in the panel; pick its health there too." },
   { id: "recipe", label: "Piece", icon: "cube", key: "", hint: "Click where it goes." },
+  { id: "weapon", label: "RE4 weapon", icon: "item", key: "", hint: "Click to put the Resident Evil 4 weapon you picked in the Library, loaded. Click again for another." },
   { id: "library", label: "Library object", icon: "cube", key: "", hint: "Click to put the object you picked from the Library. Click again for another; pick a different one in the Library." },
   { id: "spawn", label: "Player start", icon: "spawn", key: "S", hint: "Click to move the player's start spot in this room (the partners follow the other start spots)." },
 ];
@@ -100,6 +101,14 @@ export function place(tool, at) {
     commit("Add " + (store.libraryPick.name || "object"));
     select([{ c: "scenery", file: room.file, i: c.i }]);
     return c;
+  }
+  if (tool.id === "weapon") {
+    const pick = store.weaponPick;      // the RE4 weapon picked in the Library: {item, name, kind, quantity}
+    if (!pick) return null;
+    const o = addItem(room, { position: [x, y, z], kind: pick.kind, quantity: pick.quantity, re4: pick.item });
+    commit("Add " + pick.name);
+    select([{ c: "items", file: room.file, i: o.i }]);
+    return o;
   }
   if (tool.id === "item") {
     const o = addItem(room, { position: [x, y, z] });

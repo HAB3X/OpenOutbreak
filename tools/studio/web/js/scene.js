@@ -103,7 +103,7 @@ export function diffs(scene, orig) {
       return { like: a.like, quad: a.quad, height: a.h, fields: f };
     });
     const newCameras = r.cameras.filter((c) => c.isNew).map((c) => ({ like: c.like, eye: c.eye, target: c.target, fov: c.fov, box: c.box }));
-    const newItems = r.items.filter((x) => x.isNew).map((x) => ({ like: x.like, position: x.pos, kind: x.kind, quantity: x.qty }));
+    const newItems = r.items.filter((x) => x.isNew).map((x) => ({ like: x.like, position: x.pos, kind: x.kind, quantity: x.qty, ...(x.re4 ? { re4: x.re4 } : {}) }));
     const newEnemies = r.enemies.filter((x) => x.isNew).map((x) => ({ like: x.like, variant: x.variant, position: x.pos, facing: x.facing, id: x.id, class: x.cls, modes: x.modes, hp_tier: x.hp }));
     if (newItems.length) out.new_items = newItems;
     if (newEnemies.length) out.new_enemies = newEnemies;
@@ -243,6 +243,7 @@ export function addItem(room, spec = {}) {
   const all = store.scene ? store.scene.rooms : [room];
   const next = Math.max(0, ...all.flatMap((r) => r.items.map((x) => x.i))) + 1;
   const o = { i: next, kind: spec.kind ?? 300, qty: spec.quantity ?? 1, pos: clone(spec.position || [0, 0, 0]), isNew: true, like };
+  if (spec.re4) o.re4 = spec.re4;      // a Resident Evil 4 weapon (its number in tools/guest/re4_weapons.json): the build makes the weapons with it
   room.items.push(o);
   return o;
 }

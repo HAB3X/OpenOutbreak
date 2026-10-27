@@ -6,7 +6,7 @@ import { modelKey } from "./gl.js";
 import { re4Source } from "./scenery.js";
 
 const SHELL = 3500;      // wider than this is a room's own floor and walls
-const KINDS = [["all", "All"], ["enemies", "Enemies"], ["re4", "Resident Evil 4"], ["recent", "Recent"], ["furniture", "Furniture"], ["boxes", "Boxes"], ["bottles", "Bottles"], ["containers", "Containers"], ["decor", "Decor"], ["other", "Other"]];
+const KINDS = [["all", "All"], ["enemies", "Enemies"], ["re4", "Resident Evil 4"], ["weapons", "RE4 weapons"], ["recent", "Recent"], ["furniture", "Furniture"], ["boxes", "Boxes"], ["bottles", "Bottles"], ["containers", "Containers"], ["decor", "Decor"], ["other", "Other"]];
 // what a name says the object is, for the filter chips
 const KIND_WORDS = [["furniture", /chair|armchair|bench|table|stool|shelf|cabinet|post|rail|staircase|sink|basin|urinal|tap|beer/i], ["boxes", /box|crate|carton|stack|cube|slab|poster/i], ["bottles", /bottle|decanter|vase|jar|glass/i], ["containers", /barrel|bin|bucket|basket|drum|tank|sack|tube|roller/i], ["decor", /statue|figure|picture|lamp|magazine|coat|cloth|helmet|paper|mop|rod|pipe|hook|handle|baluster|corrugated|panel|plank|sheet/i]];
 const kindOf = (name) => (KIND_WORDS.find(([, re]) => re.test(name)) || ["other"])[0];
@@ -16,6 +16,7 @@ let levels = null;      // every scenario of both games (/api/levels), asked for
 let catalogue = [], built = "";
 let enemyModels = null;      // every enemy model on the disc ([{id, cls, file}], /api/characters), asked for once
 const ENEMY_NAMES = { 1: "Zombie" };     // the kinds named so far; the rest go by number and picture
+let weapons = null;      // the RE4 weapons an item of this scenario can be ({key: "game:scenario", weapons: [{item, name, kind, quantity}]} or {key, error}, /api/re4/weapons)
 let re4 = null;      // Resident Evil 4's room objects ({objects: [{name, label, size, triangles, lift?}]} or {error}, /api/re4/objects), asked for once
 
 // the enemies the Library offers: every model on the disc, placeable when some scenario of this game has that kind (the game has AI only for those:
@@ -130,6 +131,7 @@ function fill() {
   grid.innerHTML = "";
   if (state.kind === "enemies") return fillEnemies();
   if (state.kind === "re4") return fillRe4();
+  if (state.kind === "weapons") return fillWeapons();
   const list = shown();
   count.textContent = `${list.length} object${list.length === 1 ? "" : "s"}`;
   if (!list.length) grid.append(el("div", { class: "libempty" }, state.where === "here" ? "Nothing like that in this room. Try “Whole scenario”." : "Nothing matches."));
@@ -195,7 +197,32 @@ function fillRe4() {
   }
 }
 
+// Resident Evil 4's weapons (tools/guest/re4_weapons_outbreak.py) this scenario can have: pick one and click in the room to put a loaded one
+// down; the build makes the weapons (their models, magazines, damage and RE4's rules) with them
+function fillWeapons() {
+  const here = `${store.game}:${store.scenario}`;
+  if (!weapons || weapons.key !== here) { count.textContent = ""; grid.append(el("div", { class: "libempty" }, "Loading Resident Evil 4's weapons…")); return; }
+  if (weapons.error) { count.textContent = ""; grid.append(el("div", { class: "libempty" }, weapons.error)); return; }
+  const t = state.text.trim().toLowerCase(), list = weapons.weapons.filter((w) => !t || w.name.toLowerCase().includes(t));
+  count.textContent = `${list.length} weapon${list.length === 1 ? "" : "s"}`;
+  if (!weapons.weapons.length) grid.append(el("div", { class: "libempty" }, "None of RE4's weapons is made for this scenario: each is made from an Outbreak weapon the scenario has."));
+  for (const w of list) {
+    const card = el("button", { class: "libcard", title: `${w.name} (RE4 item ${w.item})\nitem kind 0x${w.kind.toString(16).toUpperCase()} · ${w.quantity} rounds` });
+    card.append(el("img", { alt: "", src: "/api/re4/weapon/picture?item=" + encodeURIComponent(w.item) }), el("span", {}, w.name));
+    if (store.weaponPick && store.weaponPick.item === w.item) card.classList.add("on");
+    card.addEventListener("click", () => {
+      store.weaponPick = { item: w.item, name: w.name, kind: w.kind, quantity: w.quantity };
+      setTool("weapon");
+      panel.classList.remove("on");
+      document.getElementById("libbtn")?.classList.add("on");
+    });
+    grid.append(card);
+  }
+}
+
 async function open() {
+  const here = `${store.game}:${store.scenario}`;
+  if (!weapons || weapons.key !== here) api.re4Weapons().then((r) => { weapons = { key: here, ...r }; if (panel && state.kind === "weapons") fill(); }).catch((e) => { weapons = { key: here, error: "Resident Evil 4's weapons couldn't be listed: " + e.message }; if (panel && state.kind === "weapons") fill(); });
   if (!re4) api.re4Objects().then((r) => { re4 = r; if (panel && state.kind === "re4") fill(); }).catch((e) => { re4 = { error: "Resident Evil 4's objects couldn't be listed: " + e.message }; if (panel && state.kind === "re4") fill(); });
   if (!enemyModels) api.characters().then((list) => { enemyModels = list; if (panel && state.kind === "enemies") fill(); }).catch((e) => console.error("the enemy models couldn't be listed", e));
   await loadNames();

@@ -159,6 +159,41 @@ class Studio:
                 self.cache[key] = out.getvalue()
             return self.cache[key]
 
+    # ---- Resident Evil 4's weapons (tools/guest/re4_weapons_outbreak.py), for the Library's Weapons
+    def re4_weapons(self):
+        """{"weapons": [{"item", "name", "kind", "quantity"}]} an item of this scenario can be, or {"error"} (no RE4 disc named,
+        or a game the weapons aren't made for yet)"""
+        import re4_weapons_outbreak
+
+        try:
+            re4_disc()
+        except ValueError as error:
+            return {"error": str(error), "weapons": []}
+        with self.lock:
+            key = ("re4 weapons", self.game, self.scenario)
+            if key not in self.cache:
+                self.cache[key] = re4_weapons_outbreak.placeable(self.game, self.scenario)
+            weapons = self.cache[key]
+        if weapons is None:
+            return {"error": "Resident Evil 4's weapons are made for File 1 so far", "weapons": []}
+        return {"weapons": weapons}
+
+    def re4_weapon_picture(self, item):
+        """a PNG of RE4 weapon `item` (its number in re4_weapons.json, "0x27"), drawn from the RE4 disc once and kept in work/studio"""
+        import re4_enemies
+        import re4_weapons
+        import re4_weapons_outbreak
+
+        weapon = re4_weapons_outbreak._catalog().get(item)
+        if weapon is None or not weapon["model"]:
+            raise ValueError(f"{item}: not an RE4 weapon with a model")
+        path = ROOT / "work" / "studio" / "re4_weapons" / f"{item}.png"
+        with self.lock:
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                re4_weapons.render(re4_enemies.Packs(re4_disc()), weapon, path)
+        return path.read_bytes()
+
     def messages(self):
         with self.lock:
             key = ("msg", self.game, self.scenario)
@@ -200,12 +235,18 @@ class Studio:
         out.parent.mkdir(parents=True, exist_ok=True)
         base = [str(self.english_patch())] if english and self.english_patch() else []
         started = time.time()
+        edits, weapon_items = re4_weapon_items(edits)
+        weapon_members, weapon_report = {}, []
+        if weapon_items is not None:
+            base, weapon_members, weapon_report = re4_weapons_made(self.game, self.scenario, weapon_items, base, out)
         models, pictures = grown_models(self.game, self.scenario, edits)
         models.update(re4_player_motions(self.game, edits))
         edits = re4_object_areas(self.game, self.scenario, edits)
         report = studio_build.compose(self.game, scenery_as_models(self.game, self.scenario, edits), str(out), base,
-                                      members={**models, **repainted(self.game, self.scenario, edits), **moved_start(self.game, self.scenario, edits)},
+                                      members={**weapon_members, **models, **repainted(self.game, self.scenario, edits),
+                                               **moved_start(self.game, self.scenario, edits)},
                                       pictures={f"r{self.scenario:03d}.afs": pictures} if pictures else None)
+        report = weapon_report + report
         return {"patch": str(out), "report": report, "seconds": round(time.time() - started, 2), "bytes": out.stat().st_size}
 
     def play(self, patch, hops=None, at=None):
@@ -228,6 +269,44 @@ class Studio:
         if self.process and self.process.poll() is None:
             self.process.terminate()
         self.process = None
+
+
+def re4_weapon_items(edits):
+    """(the edits, the scenario's items for the weapons' build): when an item of the edits is an RE4 weapon (an item with
+    "re4", the weapon's number, as the Library's Weapons put one), every item change of the scenario is taken out of the
+    rooms' edits and given as {"edits", "new"} (bh_items' forms, a new item's room from its room's name) to
+    re4_weapons_outbreak.made, which makes them in the item files it grows with the new kinds' classes (two builds of one
+    item file can't both be laid); else (the edits, None)"""
+    import copy
+    import re
+
+    rooms = edits.get("rooms", {})
+    if not any(item.get("re4") for spec in rooms.values() for item in [*spec.get("new_items", []), *spec.get("items", {}).values()]):
+        return edits, None
+    edits = copy.deepcopy(edits)
+    out = {"edits": {}, "new": []}
+    for member, spec in list(edits["rooms"].items()):
+        out["edits"].update({number: {k: v for k, v in change.items() if k != "re4"} for number, change in spec.pop("items", {}).items()})
+        room = int(re.fullmatch(r"r\d{3}(\d\d)\d\d\.rdt", member.lower()).group(1))
+        out["new"] += [{**{k: v for k, v in item.items() if k != "re4"}, "room": item.get("room", room)} for item in spec.pop("new_items", [])]
+        if not spec:
+            del edits["rooms"][member]
+    return edits, out
+
+
+def re4_weapons_made(game, scenario, items, base, out):
+    """(the base patches with the weapons' own ranges after them, the weapons' members, report lines): RE4's weapons made over
+    `base` (tools/guest/re4_weapons_outbreak.made), the scenario's `items` in their item files; the ranges are written beside
+    OUT (OUT.weapons)"""
+    import bh_patchfile
+    import re4_weapons_outbreak
+
+    if game != "file1":
+        raise ValueError("Resident Evil 4's weapons are made for File 1 so far")
+    ranges, members, report = re4_weapons_outbreak.made(re4_disc(), base, items={scenario: items}, beside=False)
+    own = Path(str(out) + ".weapons")
+    bh_patchfile.write_patch(str(own), ranges)
+    return base + [str(own)], members, report
 
 
 def start_records(game, scenario):
@@ -823,6 +902,10 @@ def make_handler(studio):
                     self.send(200, json.dumps(studio.re4_model(query["name"][0])))
                 elif url.path == "/api/re4/tex":
                     self.send(200, studio.re4_texture(query["name"][0], int(query["k"][0])), "image/png")
+                elif url.path == "/api/re4/weapons":
+                    self.send(200, json.dumps(studio.re4_weapons()))
+                elif url.path == "/api/re4/weapon/picture":
+                    self.send(200, studio.re4_weapon_picture(query["item"][0]), "image/png")
                 elif url.path == "/api/messages":
                     self.send(200, json.dumps(studio.messages()))
                 elif url.path.startswith("/api/"):
