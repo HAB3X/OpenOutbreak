@@ -108,8 +108,9 @@ def eff(data):
 #   rest place from its parent, millimetres), u16 its textures (each as a texture's pattern: 8-bit with its palette), u32 its triangles (each u8
 #   its bone, u8 its texture, u16 0, then three corners of 3 floats place on the bone, millimetres, and 2 floats uv)
 TEXTURES_MAGIC, MODELS_MAGIC = b"RE4T", b"RE4M"
-# The packs whose effects the runtime plays: the Ganado's (EFF_EM10) and the common ones (EFF_CORE, whose textures em10's use too)
-PLAYED_PACKS = ("em10.dat", "Core.dat")
+# The packs whose effects the runtime plays: the Ganado's (EFF_EM10), the common ones (EFF_CORE, whose textures em10's use too)
+# and the Plaga's (EFF_EM25)
+PLAYED_PACKS = ("em10.dat", "Core.dat", "em25.dat")
 
 
 def _indexed(image):
@@ -144,11 +145,13 @@ def models_file(data, e):
                           data[m["tpl"]:next(x for x in starts if x > m["tpl"])]) for mid, m in sorted(e["models"].items())])
 
 
-def models_bytes(models, rigid=False):
+def models_bytes(models, rigid=False, bind_space=False):
     """a .efm file's bytes of [(id, model BIN, its TPL)]: each BIN (re4_bin) as rigid triangles on its bones (a vertex on its
     heaviest bone; the vertices are the bone's own, at its rest place), its TPL's pictures, a part's texture its part record's
     second byte as re4_objects.model reads it. `rigid`: each model one bone at its origin, every triangle on it (a model whose
-    vertices are all in its own frame, as the Ganados' weapons' are: the bucket's second bone's at their place in the bucket)"""
+    vertices are all in its own frame, as the Ganados' weapons' are: the bucket's second bone's at their place in the bucket).
+    `bind_space`: the BIN's vertices are in the model's bind pose (a skinned body's, as em25's Plaga): each is written on its
+    bone, moved by that bone's bind place, so a runtime posing the bones (src/re4_effects_game.h's ShowPosed) draws it"""
     import re4_bin
     import re4_tpl
 
@@ -157,6 +160,7 @@ def models_bytes(models, rigid=False):
         bones, parts = re4_bin.read(b)[:2]
         if rigid:
             bones = [(0, -1, (0.0, 0.0, 0.0))]
+        binds = [re4_bin.joint(bones, i) for i in range(len(bones))] if bind_space else None
         pictures = [re4_tpl.image(tpl, k) for k in re4_tpl.textures(tpl)]
         records = struct.unpack_from("<I", b, 0x0C)[0]
         tris = []
@@ -167,7 +171,9 @@ def models_bytes(models, rigid=False):
             heaviest = [max(w, key=lambda bw: bw[1])[0] if w else 0 for w in part["weights"]] if part["weights"] else [0] * len(part["verts"])
             for t in part["tris"]:
                 bone = 0 if rigid else heaviest[t[0]]
-                corners = b"".join(struct.pack("<5f", *part["verts"][k][0], part["verts"][k][2][0] / 256, part["verts"][k][2][1] / 256) for k in t)
+                at = (lambda v: tuple(c - j for c, j in zip(v, binds[bone]))) if bind_space else (lambda v: v)
+                corners = b"".join(struct.pack("<5f", *at(part["verts"][k][0]), part["verts"][k][2][0] / 256, part["verts"][k][2][1] / 256)
+                                   for k in t)
                 tris.append(struct.pack("<BBH", bone, texture, 0) + corners)
         out += struct.pack("<HH", mid, len(bones)) + b"".join(struct.pack("<hH3f", parent, 0, *rest) for _, parent, rest in bones)
         out += struct.pack("<H", len(pictures)) + b"".join(_indexed(p) for p in pictures)

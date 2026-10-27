@@ -127,6 +127,9 @@ public:
     void EffectOn(int, bool) override {}
     void Release(const re4::Thrown&) override {}
     void Blast(const re4::Vec3&) override { blasts++; }
+    void EffectOf(int, int, const re4::Vec3&) override {}
+    re4::Plaga* GrowParasite(const re4::Enemy&) override { return nullptr; }
+    int ParasitesGrown() override { return 0; }
 };
 
 re4::effects::Mtx HeldAt(float x, float y, float z)

@@ -9,7 +9,9 @@
 
 namespace re4
 {
+class Enemy;
 class Ganado;
+class Plaga;
 struct Thrown;
 
 // An RE4 door as em10 sees one (cEmDoor): its hinge (pos; the leaf runs from it along the closed door's -x), the closed door's
@@ -111,12 +113,19 @@ public:
     virtual void SetGroupWait(GroupWait wait, int frames) = 0;
     // EstSet of the Ganado's effects (EFF_EM10): set `set` at a place, or on the Ganado's or the player's own parts
     virtual void Effect(int set, const Vec3& at) = 0;
+    // EstSet of another module's effects: owner `owner` (RE4's EFF_*: em10's 16, em25's 29), set `set` at a place
+    virtual void EffectOf(int owner, int set, const Vec3& at) = 0;
     virtual void EffectOn(int set, bool onPlayer) = 0;
     // A weapon out of the Ganado's hand (thrown, dropped: re4_thrown.h), for the game to move and draw from now on
     virtual void Release(const Thrown& thrown) = 0;
     // A blast at `at` (PlWepHitCheck2 of the grenade's 0x13, 2000 mm against enemies) on the room's Ganados; the player's side is
     // BombHitsPlayer's
     virtual void Blast(const Vec3& at) = 0;
+    // em10SearchParasite: an em25 Plaga come out of `host`'s neck (its part 3), the game moving and drawing it from now on; null
+    // when there's none to give (no em25 pack)
+    virtual Plaga* GrowParasite(const Enemy& host) = 0;
+    // CTRL12_ID_CNT_PARASITE: how many parasites have come out in this room
+    virtual int ParasitesGrown() = 0;
 };
 
 // LifeDownSet2 on the player: `power` by RE4's rank (x0.1 a rank over 0.5) off his life; left 1 when it would kill him if

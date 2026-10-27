@@ -76,14 +76,15 @@ def choice(change):
     return body, brain, deaths
 
 
-def brains_line(cls, brain, deaths, weapon=None, module="em10"):
+def brains_line(cls, brain, deaths, weapon=None, module="em10", parasite=None):
     """The runtime's brains.txt line of a class (src/re4_enemy_packs.h): its brain (Outbreak's, em10's Ganado's, or another
-    module's, by `module`, the brain's), how it dies, what its RE4 body holds"""
+    module's, by `module`, the brain's), how it dies, what its RE4 body holds, the module of the parasite it carries"""
     import re4_as_enemy
 
     word = brain if brain == "outbreak" or module == "em10" else module
     return (f"{cls} {word}" + (" no-re4-deaths" if deaths == "outbreak" else "")
-            + (f" weapon {re4_as_enemy.weapon_words(weapon)}" if weapon else "") + "\n")
+            + (f" weapon {re4_as_enemy.weapon_words(weapon)}" if weapon else "") + (f" parasite {parasite}" if parasite else "")
+            + "\n")
 
 
 def made(game, scenario, edits, re4_disc):
@@ -168,8 +169,11 @@ def made(game, scenario, edits, re4_disc):
         if module != "em10" and brain == "outbreak":
             raise ValueError(f"{body}: Outbreak's brain runs RE4's Ganados' bodies only (its motions are mapped to em10's)")
         modules.add(module)
+        parasite = look.get("parasite") if look and brain != "outbreak" else None
+        if parasite:
+            modules.add(parasite)
         brains += brains_line(cls, brain, deaths, re4_costumes.WEAPONS[look["weapon"]] if look and look.get("weapon") else None,
-                              module)
+                              module, parasite)
         report.append(f"RE4 bodies and brains: class {cls}: {what}, "
                       f"{'the Ganado' if brain == 'ganado' else 'Outbreak'}'s brain"
                       + (", dies as Outbreak's zombies do" if deaths == "outbreak" else ""))

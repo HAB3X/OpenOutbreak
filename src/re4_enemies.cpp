@@ -368,7 +368,15 @@ public:
     // (r101.snd's block 6 has the chainsaw's 0x3D, 0x4F, 0x50, 0x54; r100's leaves them out), heard by r101's distance curves
     std::uint32_t Sound(int block, int number, const re4::Vec3* at) override
     {
-        static const Re4Sound::Bank Own{"em10.snd", 8}, Room{"r101.snd", 6, "r101.stb"};
+        // block 8 its module's own bank (emNN.snd; em10's when it has no pack: a weapon out of the hand)
+        static const Re4Sound::Bank Room{"r101.snd", 6, "r101.stb"};
+        static std::map<std::string, std::string> files;     // (the banks' names kept: a Bank holds the name's characters)
+        std::string& file = files[m_pack ? m_pack->module : "em10"];
+        if (file.empty())
+        {
+            file = (m_pack ? m_pack->module : std::string("em10")) + ".snd";
+        }
+        const Re4Sound::Bank Own{file.c_str(), 8};
         float place[3];
         if (at)
         {
@@ -487,6 +495,14 @@ public:
         Re4Effects::Spawn(Em10Effects, set, 0, -1, place, nullptr);
     }
     void Release(const re4::Thrown& thrown) override;
+    void EffectOf(int owner, int set, const re4::Vec3& at) override
+    {
+        float place[3] = {at[0] / 10.0f, at[1] / 10.0f, at[2] / 10.0f};
+        Re4Effects::Spawn(owner, set, 0, -1, place, nullptr);
+    }
+    // (no Plaga's brain yet: none comes out)
+    re4::Plaga* GrowParasite(const re4::Enemy&) override { return nullptr; }
+    int ParasitesGrown() override { return 0; }
     void Blast(const re4::Vec3& at) override;
     void EffectOn(int set, bool onPlayer) override
     {
@@ -1015,10 +1031,12 @@ void ThrownFrame(Ps2Cpu*)
         return;
     }
     g_outFrame = frame;
-    OutbreakWorld world(-1, nullptr);
     for (size_t i = 0; i < g_out.size();)
     {
         Out& out = g_out[i];
+        char module[8];
+        snprintf(module, sizeof(module), "em%02x", out.thrown.module);
+        OutbreakWorld world(-1, PackOf(module));
         if (!re4::Step(out.thrown, world))
         {
             g_out.erase(g_out.begin() + static_cast<std::ptrdiff_t>(i));
@@ -1032,7 +1050,10 @@ void ThrownFrame(Ps2Cpu*)
                 m[r][k] = out.thrown.matrix[static_cast<size_t>(r)][static_cast<size_t>(k)];
             }
         }
-        Re4Effects::ShowModel(out.key, WeaponModelBase + out.thrown.type, m, out.thrown.fade);
+        if (out.thrown.type != re4::Spat)
+        {
+            Re4Effects::ShowModel(out.key, WeaponModelBase + out.thrown.type, m, out.thrown.fade);
+        }
         i++;
     }
 }

@@ -39,15 +39,17 @@ Pack* PackOf(const std::string& module);
 bool AnyPack();
 
 // brains.txt (the Studio's build: Re4Pack::Folder()/brains.txt, or em10/brains.txt as builds before modules wrote it): a line a
-// class, "CLASS BRAIN [no-re4-deaths] [weapon ...]". BRAIN is "outbreak" (Outbreak's own; an RE4 body is em10's), "ganado"
-// (em10's Ganado) or a module ("em25": its brain on its body); "no-re4-deaths" for Outbreak's brain: it dies as Outbreak's zombie
-// does; "weapon" what its em10 body holds, as weapon.txt writes it
+// class, "CLASS BRAIN [no-re4-deaths] [weapon ...] [parasite MODULE]". BRAIN is "outbreak" (Outbreak's own; an RE4 body is
+// em10's), "ganado" (em10's Ganado) or a module ("em25": its brain on its body); "no-re4-deaths" for Outbreak's brain: it dies
+// as Outbreak's zombie does; "weapon" what its em10 body holds, as weapon.txt writes it; "parasite em25" a Ganado carrying a
+// Plaga (em->flag 0x100000: a killing hit may bring it out of its neck)
 struct ClassChoice
 {
     bool re4Brain = false;     // the module's brain, not Outbreak's
     std::string module = "em10";
     bool re4Deaths = true;
     re4::GanadoWeapon weapon;
+    std::string parasite;      // the module of the parasite it carries ("em25"), none when empty
 };
 // The class's choice; null when brains.txt names it not
 const ClassChoice* ChoiceOf(int cls);

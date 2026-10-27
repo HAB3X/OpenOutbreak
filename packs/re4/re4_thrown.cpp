@@ -111,6 +111,21 @@ Thrown FallOf(int type, const fx::Mtx& held)
     return t;
 }
 
+Thrown SpitOf(const Vec3& from, const Vec3& speed)
+{
+    Thrown t;
+    t.kind = Thrown::Kind::Spit;
+    t.type = Spat;
+    t.module = 0x25;
+    t.place = t.before = from;
+    t.speed = speed;
+    t.gravity = 10.0f;
+    t.timer = 30;
+    t.matrix = fx::Identity();
+    Placed(t.matrix, t.place);
+    return t;
+}
+
 bool BombHitsPlayer(World& world, const Vec3& at, float radius)
 {
     if (world.PlayerLife() <= 0 || world.PlayerHurtNow())
@@ -233,6 +248,39 @@ bool Step(Thrown& t, World& world)
             t.kind = Thrown::Kind::Gone;       // no floor under it: lost
         Placed(t.matrix, t.place);
         return t.kind != Thrown::Kind::Gone;
+    }
+    case Thrown::Kind::Spit:
+    {
+        // obj08: its life out (the break set, em25's 8), the room struck (on a floor the landing set 7, else 8), or the player
+        // (em25_poison_atk: 500 mm round, 800; the hit set 9 and the impact sound 8/0x1F)
+        constexpr int Em25 = 29;
+        if (t.timer == 0 || --t.timer == 0)
+        {
+            world.EffectOf(Em25, 8, t.place);
+            return false;
+        }
+        t.before = t.place;
+        t.speed[1] -= t.gravity;
+        for (int k = 0; k < 3; k++)
+            t.place[k] += t.speed[k];
+        float floor;
+        if (Below(world, t, floor) || !world.LineClear(t.before, t.place))
+        {
+            world.EffectOf(Em25, Below(world, t, floor) ? 7 : 8, t.before);
+            world.Sound(8, 0x1F, &t.before);
+            return false;
+        }
+        Vec3 player = world.PlayerPlace();
+        if (world.PlayerLife() > 0 && !world.PlayerHurtNow() && PlayerInSweep(t.before, t.place, 500.0f, player) &&
+            world.LineClear({player[0], player[1] + 1000.0f, player[2]}, t.place))
+        {
+            LifeDown(world, 800, false);
+            world.EffectOf(Em25, 9, t.place);
+            world.Sound(8, 0x1F, &t.place);
+            return false;
+        }
+        Placed(t.matrix, t.place);
+        return true;
     }
     case Thrown::Kind::Rest:
         if (t.timer)

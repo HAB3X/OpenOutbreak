@@ -629,10 +629,24 @@ fx::Player* Player()
         }
         g_state.player = std::make_unique<fx::Player>(g_state.library);
         // the Ganados' weapons out of the hand (ShowModel), written with the enemy pack (tools/guest/re4_as_enemy.py's
-        // weapons_written): none drawn without them, the effects play on
+        // weapons_written), and the bodies the enemies draw themselves (ShowPosed: its DRAWN_MODELS, emNN/model.efm): none drawn
+        // without them, the effects play on
         if (!g_state.library.LoadModels(Re4Pack::Folder() / "em10" / "weapons.efm", error))
         {
             fprintf(stderr, "re4 effects: no weapon models (%s)\n", error.c_str());
+        }
+        for (const char* module : {"em25"})
+        {
+            std::filesystem::path drawn = Re4Pack::Folder() / module / "model.efm";
+            if (std::filesystem::exists(drawn) && !g_state.library.LoadModels(drawn, error))
+            {
+                fprintf(stderr, "re4 effects: %s\n", error.c_str());
+            }
+        }
+        // the Plaga's own effects (EFF_EM25), when its pack's are written
+        if (!g_state.library.Load(folder, "em25", 29, error))
+        {
+            fprintf(stderr, "re4 effects: none of em25's (%s)\n", error.c_str());
         }
     }
     return g_state.player.get();
@@ -1149,6 +1163,43 @@ void ShowModel(std::uint32_t key, int model, const float worldMm[3][4], float fa
         for (int r = 0; r < 3; r++)
         {
             at[r][3] = moved[r];
+        }
+        shown.draw.bones.push_back(at);
+    }
+    shown.draw.before = shown.draw.bones;
+    for (const auto& last : g_state.shown)
+    {
+        if (last.key == key && last.draw.model == model)
+        {
+            shown.draw.before = last.draw.bones;
+        }
+    }
+    g_state.shownNext.push_back(std::move(shown));
+}
+
+void ShowPosed(std::uint32_t key, int model, const float (*bonesMm)[3][4], int count, float fade)
+{
+    if (Mods::Original() || Player() == nullptr)
+    {
+        return;
+    }
+    const fx::Model* m = g_state.library.FindModel(model);
+    if (m == nullptr || static_cast<std::size_t>(count) != m->bones.size())
+    {
+        return;
+    }
+    State::Shown shown{key, {}};
+    shown.draw.model = model;
+    shown.draw.fade = fade;
+    for (int b = 0; b < count; b++)
+    {
+        fx::Mtx at;
+        for (int r = 0; r < 3; r++)
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                at[r][k] = bonesMm[b][r][k];
+            }
         }
         shown.draw.bones.push_back(at);
     }

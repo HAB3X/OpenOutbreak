@@ -158,6 +158,14 @@ void ReadChoices()
             {
                 choice.re4Deaths = false;
             }
+            else if (word == "parasite")
+            {
+                ok = static_cast<bool>(words >> choice.parasite);
+                if (!ok)
+                {
+                    fprintf(stderr, "re4 enemies: brains.txt: class %d: \"parasite\" names no module, line left out\n", cls);
+                }
+            }
             else if (word != "weapon" || !(words >> choice.weapon))
             {
                 fprintf(stderr, "re4 enemies: brains.txt: class %d: \"%s\" is not a choice, line left out\n", cls, word.c_str());

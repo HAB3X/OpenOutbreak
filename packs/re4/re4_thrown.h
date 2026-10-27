@@ -20,10 +20,12 @@ struct Thrown
         Bomb,      // emWep_R1_BombThrow
         Fall,      // setFall: dropped (not RE4's three-node rope: it falls straight, lies flat where it lands)
         Rest,      // LostWait: lying still, then fading
+        Spit,      // obj08 with em25's poison: flying straight under its gravity for its life
         Gone
     };
     Kind kind = Kind::Gone;
     int type = 0;                  // em10's Wep_type
+    int module = 0x10;             // the module whose sounds and effects it plays (em10's; em25's poison)
     effects::Mtx matrix{};         // its frame in the room (pEm->mat)
     Vec3 place{}, before{};        // pos, pos_old
     Vec3 speed{};                  // throw_v
@@ -33,6 +35,7 @@ struct Thrown
     bool bounced = false;          // the dynamite's first bounce heard (TmpU32)
     float fade = 1.0f;
 };
+constexpr int Spat = -1;           // a Thrown's type for the Plaga's poison: no model drawn
 
 // cEmWep::setThrow: the weapon in its frame `held` (its hand's) thrown at `speed` (millimetres a frame) under `gravity`
 Thrown ThrowOf(int type, const effects::Mtx& held, const Vec3& speed, float gravity);
@@ -40,6 +43,9 @@ Thrown ThrowOf(int type, const effects::Mtx& held, const Vec3& speed, float grav
 Thrown BombOf(const effects::Mtx& held, const Vec3& speed, int fuse);
 // cEmWep::setFall: the weapon let fall from its hand
 Thrown FallOf(int type, const effects::Mtx& held);
+
+// em25SetPoison: the Plaga's poison spat from `from` at `speed` (SetObj08Spd: 10 a frame of gravity, 30 frames of life)
+Thrown SpitOf(const Vec3& from, const Vec3& speed);
 
 // A frame of it; false once it's gone (blown up, faded)
 bool Step(Thrown& thrown, World& world);

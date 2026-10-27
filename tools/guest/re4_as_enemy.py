@@ -124,8 +124,19 @@ GANADO_MODULES = ("em10", "em11", "em12", "em13", "em14", "em15", "em16", "em17"
                   "em1f", "em20")
 # Every other module's pack: its skeleton's type, and its model nodes' layout (a function of its bones, as enemy_nodes is the
 # Ganados'); a module ported adds both (docs/research/re4-enemy-roster.md)
-MODULE_TYPES = {}
-MODULE_LAYOUTS = {}
+def bone_nodes(bones):
+    """a layout of a skeleton without a body model of its own (its pack's nodes.txt): two roots, then a node a bone"""
+    return [(None, -1, 0), (None, 0, 0)] + [(i, 1 if parent < 0 else parent + 2, 2) for i, (_, parent, _) in enumerate(bones)]
+
+
+# em25, the Plaga (its body 0x004, PS2 entry 0: 36 bones): drawn by the runtime as RE4's own model (em25/model.efm), not built
+# into an Outbreak enemy's model, so its nodes are its bones'
+MODULE_TYPES = {"em25": 0}
+MODULE_LAYOUTS = {"em25": bone_nodes}
+# Modules whose body the runtime draws itself: the model's PS2 entry and its textures', written as emNN/model.efm with the id
+# DRAWN_MODEL_BASE + the module's number (em25's 0x2525: src/re4_enemies.cpp's)
+DRAWN_MODELS = {"em25": (0, 1)}
+DRAWN_MODEL_BASE = 0x2500
 
 
 def brain_module(module):
@@ -226,6 +237,14 @@ def pack_written(packs, folder, weapon=None, module="em10"):
         re4_sound.write_pack(packs, folder, ["em10.snd", "r101.snd"])
     else:
         re4_sound.write_pack(packs, folder, [f"{module}.snd"])
+    if module in DRAWN_MODELS:
+        import re4_effects
+
+        model, texture = DRAWN_MODELS[module]
+        entries = packs.entries(f"{module}.dat")
+        mid = DRAWN_MODEL_BASE + int(module[2:], 16)
+        (Path(folder) / module / "model.efm").write_bytes(re4_effects.models_bytes([(mid, entries[model], entries[texture])],
+                                                                                   bind_space=True))
     return count
 
 
