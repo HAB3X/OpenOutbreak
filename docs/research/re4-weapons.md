@@ -302,3 +302,36 @@ Tested with the scenario's items 1-3 put at Kevin's start (Hellfire's start room
 room 80 at 4770, 0, 8766) as the weapons and Handgun Rounds. No enemy was in reach, so their damage per hit (135, 3750,
 9999, 600 as set in GAME.BIN) wasn't seen; the models in the hand weren't seen clearly (dark rooms, Kevin turned away).
 In Hellfire the player's record is still the first (the character select's first, Kevin).
+
+## New item kinds (research, File 1)
+
+The owner wants every RE4 weapon, so new item kinds rather than only replacements. What a kind is tabled by, each found
+in the running game:
+
+- **Kinds are numbered by category**: GAME.BIN's table at 0x6FE4E0 has (first kind, count) per category, u16 pairs:
+  firearms 0 (33 kinds: 0-32), melee 100 (20), 150 (10: thrown), magazines 200 (12), rounds 250 (14), ... (9 categories;
+  the herbs 300, the characters' own items 400 and the event items 10000 on). The status screen (0x6ADFA0 on) finds an
+  item's category by it and keeps the kind's number in it.
+- **Item messages** (romdata.afs's itmsg.dat): a u32 count (116) and 128 four-byte entries from +4, then the names, 0x40
+  bytes each from 0x204, and each name's description 0x80 records later. The status screen (0x6AE040's loop) searches the
+  entries of the item's category, entry indexes from the byte table at 0x6FE508 (firearms 0-23, melee 24-43, 44-47, 48-59,
+  60-73, 74-92, 93-110, 111-126), for the one whose 4th byte is the kind's number in its category; the entry's index i is
+  the name record (0x204 + 0x40 i). Seen: Kevin's .45 (kind 400: category 6, number 0) is entry 93, its name read from
+  0xB9AB04 (the trace's find on that record while the status screen showed it). Entries 116-127 are unused; every
+  firearm entry (0-23) is used.
+- **Firearm kinds no message names** (so no class, model or item of any scenario can be one): 9, 0xC, 0xF, 0x10, 0x11,
+  0x12, 0x15, 0x16, 0x1E. They're the room for new RE4 firearms (Blacktail, Chicago Typewriter, Handcannon, Riot Gun,
+  Mine Thrower, Striker, the semi-auto rifle...), 9 of them; the melee category has 20 kinds for the knife.
+- **Item classes**: the scenario's item0NN.dat holds [3, the class count, ...] at 0x18 with the sub-tables' offsets, the
+  class rows from 0x38. The loader (0x561E40) copies the rows into GAME.BIN's 0x716980 and a 4-byte per-class table into
+  0x716770 (memcpy of count x 0x18 and count x 4); the start-up (0x561698, 0x5616AC) clears 0x716980 for 3096 bytes and
+  0x716770 for 516: room for 129 classes, where the scenarios have 0x3E-0x49. So a scenario's classes can grow by about 60:
+  the item file grows (bh_vdisc, as bh_items.grown grows its items; Decisions, Decisions' own item file is 11,360 bytes
+  where the bar's is 6,848, so the size isn't a limit there).
+- **The model** is an object of the scenario's OBJSnn.NBD whose root bone's id is the kind: a new kind's model is a new
+  object (bh_model.Model.add_object, as the Studio adds objects to rooms) with its root bone's id set to it.
+
+So a new RE4 firearm needs: a class row (copied from the weapon it plays like, its kind, magazine and weapon number), its
+OBJS object, a message entry and records in the firearm range (the range table at 0x6FE508 moved on by one for every later
+category, every later entry and record moved down: itmsg.dat rewritten), its icon (itemicon.img: not read yet) and items
+of it placed. Not built yet.
