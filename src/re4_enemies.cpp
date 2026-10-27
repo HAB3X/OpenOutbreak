@@ -3,6 +3,7 @@
 
 #include "re4_ganado.h"
 #include "re4_objects_parts.h"
+#include "re4_pack.h"
 
 #include <bit>
 #include <cmath>
@@ -37,7 +38,8 @@ constexpr uint8_t StageMade = 0, StageScene = 5;
 constexpr uint32_t NodeLocal = 0x40, NodeCount = 0xC0, NodeIndex = 0xC4;
 constexpr int Hips = -2;
 // The character's hit points (the same offsets as an enemy's) and RE4's: Leon has 1200
-constexpr uint32_t CharacterHp = 0x544, CharacterHpMax = 0x546;
+constexpr uint32_t CharacterHp = 0x544, CharacterHpMax = 0x546, CharacterStage = 8, CharacterDoing = 9;
+constexpr uint8_t StagePlaying = 1, StageHit = 3, StageHeld = 5, DoingRun = 6;
 constexpr float Re4Life = 1200.0f;
 // Kevin's banks' Leon's sides of the grabs (tools/guest/re4_player_motion.py's KEVIN_GRAB_MOTIONS: strangled, thrown, the
 // kick off, held from behind, breaking free)
@@ -108,13 +110,13 @@ Pack* LoadPack()
         return g_pack;
     }
     tried = true;
-    const char* folder = std::getenv("BH_RE4_PACK");
-    if (folder == nullptr)
+    if (Re4Pack::Folder().empty())
     {
         return nullptr;
     }
     auto pack = std::make_unique<Pack>();
-    pack->folder = folder;
+    pack->folder = Re4Pack::Folder() / "em10";
+    std::string folder = pack->folder.string();
     std::ifstream bones(pack->folder / "bones.txt"), nodes(pack->folder / "nodes.txt");
     re4::Bone b;
     while (bones >> b.parent >> b.rest[0] >> b.rest[1] >> b.rest[2])
@@ -129,11 +131,11 @@ Pack* LoadPack()
     }
     if (pack->bones.empty() || pack->nodeBone.empty())
     {
-        fprintf(stderr, "re4 enemies: %s has no bones.txt or nodes.txt (tools/guest/re4_as_enemy.py writes them)\n", folder);
+        fprintf(stderr, "re4 enemies: %s has no bones.txt or nodes.txt (tools/guest/re4_as_enemy.py writes them)\n", folder.c_str());
         return nullptr;
     }
     pack->flip = FlipTable(pack->bones);
-    fprintf(stderr, "re4 enemies: %zu bones, %zu nodes from %s\n", pack->bones.size(), pack->nodeBone.size(), folder);
+    fprintf(stderr, "re4 enemies: %zu bones, %zu nodes from %s\n", pack->bones.size(), pack->nodeBone.size(), folder.c_str());
     g_pack = pack.release();
     return g_pack;
 }
@@ -253,9 +255,19 @@ public:
         int hp = static_cast<int16_t>(rd16(Player() + CharacterHp)), max = std::max<int>(1, rd16(Player() + CharacterHpMax));
         return static_cast<int>(std::lround(hp * Re4Life / static_cast<float>(max)));
     }
-    bool PlayerHurtNow() override { return false; }    // not yet: Outbreak's damage reaction isn't read
-    bool PlayerRunning() override { return false; }    // not yet: Outbreak's run isn't read
-    bool LineClear(const re4::Vec3&, const re4::Vec3&) override { return true; }   // not yet: the room's walls between
+    // A character's stage at +8 and what it does at +9 (measured on Kevin in the bar: 1 and 0 standing, 1 and 3 walking, 1 and 6
+    // running; stage 3 hit, 5 held and bitten by a zombie)
+    bool PlayerHurtNow() override
+    {
+        uint8_t stage = rd8(Player() + CharacterStage);
+        return stage == StageHit || stage == StageHeld;
+    }
+    bool PlayerRunning() override { return rd8(Player() + CharacterStage) == StagePlaying && rd8(Player() + CharacterDoing) == DoingRun; }
+    // nothing of the room's walls between (the walls file's triangles crossed at the height of `from`)
+    bool LineClear(const re4::Vec3& from, const re4::Vec3& to) override
+    {
+        return !Parts::WallBetween(from[0] / 10.0f, from[2] / 10.0f, to[0] / 10.0f, to[2] / 10.0f, from[1] / 10.0f, 0, 0);
+    }
     std::uint32_t Random() override
     {
         m_seed = m_seed * 1103515245u + 12345u;
@@ -335,7 +347,8 @@ public:
             }
         }
     }
-    bool PlayerHeld() override { return g_hold.by >= 0; }
+    // by a Ganado, or by one of Outbreak's zombies (RE4's STA_PL_CATCHED: one hold at a time)
+    bool PlayerHeld() override { return g_hold.by >= 0 || g_hold.playing || rd8(Player() + CharacterStage) == StageHeld; }
     int MashCount() override { return g_hold.mash; }
     void HurtPlayer(int points) override
     {

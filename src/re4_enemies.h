@@ -3,8 +3,8 @@
 // skeleton is posed each frame by RE4's motions as RE4 plays them (packs/re4/re4_motion_player.h). Outbreak keeps what the
 // game around it needs: its record, its hit points and the hits it takes, its collision with the room.
 //
-// The pack it reads (tools/guest/re4_as_enemy.py's PACK folder: the skeleton, the model's nodes, em10's motions and sequences) is
-// found by $BH_RE4_PACK. A Ganado that grabs the player holds him as RE4 holds Leon: Kevin plays Leon's side of the grab (his
+// The pack it reads is the RE4 pack's em10/ (src/re4_pack.h; tools/guest/re4_as_enemy.py's PACK folder writes it: the skeleton,
+// the model's nodes, em10's motions and sequences). A Ganado that grabs the player holds him as RE4 holds Leon: Kevin plays Leon's side of the grab (his
 // motion banks' 127-131, tools/guest/re4_player_motion.py), held still, his presses counted as RE4's button mash.
 // Single play, File 1 only.
 #pragma once

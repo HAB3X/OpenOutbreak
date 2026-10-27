@@ -111,7 +111,7 @@ def main(argv):
     motions = packs.entries("em10.dat")       # the Ganados' motions are em10's
     if len(argv) == 5:
         data = next(node for name, node in packs.members if name == "em10.dat" and node.size).read()
-        print(f"{write_pack(argv[4], bones, layout, data, motions)} motions -> {argv[4]}")
+        print(f"{write_pack(Path(argv[4]) / 'em10', bones, layout, data, motions)} motions -> {argv[4]}/em10")
 
     baked = {}
 
