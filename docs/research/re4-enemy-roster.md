@@ -68,7 +68,11 @@ yet (route finding, the player aiming at it), and what isn't done yet.
   - File 1's own models use at most 32 (E07_00); most use 24 or fewer.
   - With its back plates (31-34) weighted to their parents, the dog uses 30 and draws. Those are the plates em22OpenBack opens
     for the parasites.
-  - A module with a bigger palette must merge bones, or the limit must be found and lifted in the runtime.
+  - The rule for later modules:
+    - Weighting a bone to its parent is fine for small parts (the dog's plates).
+    - A body that really needs more than 32 matrices is split into several meshes by bone groups, each of 32 or fewer. That
+      covers the bosses, with 85-201 bones.
+    - Bones are never weighted away to make a body fit.
 - **Player motions.** The player's side of its attacks is em22.dat's own player motions (0x35-0x38, 0x4D), laid as table 6's
   616-620. They map to World::HeldMotion's DogPinned to DogLashed.
 - **Kind 1 or kind 2.** It is hosted as kind 1, the zombie, like the Ganado.
