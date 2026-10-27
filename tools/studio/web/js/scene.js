@@ -196,7 +196,7 @@ export function diffs(scene, orig) {
     const strip = (w) => JSON.stringify(w.map(({ a, b, y, flags, n }) => ({ a, b, y, flags, n })));
     if (strip(r.walls) !== strip(o.walls)) out.collision = { wall_segments: JSON.parse(strip(r.walls)) };
     if (r.groundCleared) out.collision = { ...out.collision, clear_ground: true };
-    if (r.floors.length) out.collision = { ...out.collision, ground_boxes: r.floors.map((f) => ({ min: f.min, max: f.max, y: -f.y })) };   // the ground file's heights are the player's, negated (measured)
+    if (r.floors.length) out.collision = { ...out.collision, ground_boxes: r.floors.map((f) => ({ min: f.min, max: f.max, height: f.y })) };   // the height people stand at (the build writes it as each game's ground file has it: bh_room_patch.ground_y)
     if (Object.keys(out).length) edits[r.file] = out;
   });
   const out = { rooms: edits };
@@ -283,7 +283,8 @@ export function applyEdits(scene, edits) {
     for (const [i, d] of Object.entries(spec.lights || {})) { const l = r.lights.find((x) => x.i === +i); if (l) { if (d.position) l.pos = d.position; if (d.attenuation !== undefined) l.att = d.attenuation; if (d.range !== undefined) l.range = d.range; if (d.colour) l.col = d.colour; if (d.colour2) l.col2 = d.colour2; } }
     for (const [i, d] of Object.entries(spec.sound_points || {})) { const p = r.points.find((x) => x.i === +i); if (p) { if (d.position) p.pos = d.position; if (d.kind !== undefined) p.kind = d.kind; } }
     if (spec.collision && spec.collision.clear_ground) r.groundCleared = true;
-    if (spec.collision && spec.collision.ground_boxes) r.floors = spec.collision.ground_boxes.map((b, i) => ({ i, min: clone(b.min), max: clone(b.max), y: -b.y }));
+    // (a project saved before boxes had a height wrote `y` as the height negated, whatever the game)
+    if (spec.collision && spec.collision.ground_boxes) r.floors = spec.collision.ground_boxes.map((b, i) => ({ i, min: clone(b.min), max: clone(b.max), y: b.height ?? -b.y }));
     if (spec.collision && spec.collision.wall_segments) r.walls = spec.collision.wall_segments.map((w, i) => ({ ...clone(w), i }));
     for (const n of spec.new_items || []) addItem(r, n);
     for (const n of spec.new_enemies || []) addEnemy(r, n);

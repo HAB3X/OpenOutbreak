@@ -14,6 +14,7 @@ EDITS.json (the room editor writes it):
         "script_words": {"67": 123},   (the script's words by number, in place)
         "start_spots": {"0": {"x": 11500, "z": 11300, "facing": 0}},   (the characters' start spots, section 7: the first is the player's)
         "lights": {"0": {"position": [x, y, z], "range": 600, "attenuation": 0.001, "colour": [r, g, b], "colour2": [r, g, b]}},
+        "collision": {"ground_boxes": [{"min": [x, z], "max": [x, z], "height": 100}]},   (floors people stand on at that height: ground_y)
         "sound_zones": {"2": {"box": [[x, y, z] x8], "sound": 8}}, "sound_points": {"0": {"position": [x, y, z]}},
         "new_cameras": [{"like": 0, "eye": [x, y, z], "target": [x, y, z], "fov": [h, v], "box": [[x, y, z] x8]}],
         "new_areas": [{"like": 0, "quad": [[x, z] x4], "height": [low, high], "fields": {"13": 3}}]}}}
@@ -207,6 +208,24 @@ def _area_record(game, member, index):
     raise SystemExit(f"{member}: no such room")
 
 
+def ground_y(game, height):
+    """The y a ground file (gNNNNNN00.bin) gives triangles that people stand on at `height`: File 1's people stand at the
+    triangles' y itself (measured in the bar: its raised floor behind the counter is +20 and Kevin stands at 20), File 2's at
+    their y negated (measured in its room 3: a floor at -60 put the player at +60): docs/research/rdt-format.md"""
+    if game == "file1":
+        return height
+    if game == "file2":
+        return -height
+    raise ValueError(f"no ground rule for {game}")
+
+
+def ground_box(game, box):
+    """A floor box of the edits ({"min", "max", "height"}: the height people stand at; or "y", the ground file's own) as
+    bh_collision's floor_triangles takes it ({"min", "max", "y"}: the ground file's)"""
+    y = ground_y(game, box["height"]) if "height" in box else box["y"]
+    return {"min": box["min"], "max": box["max"], "y": y}
+
+
 def build(game, edits, replacements=None):
     """([(disc offset, bytes, 0)], a line per room changed) for the edits of a loaded EDITS.json. With `replacements` (a dict) rooms may grow past their
     sectors: a room whose size changed is put there as {(pack, member): its new bytes} for tools/bh_vdisc.py to lay, instead of being patched in place"""
@@ -278,6 +297,7 @@ def build(game, edits, replacements=None):
                 if spec["collision"].get("clear_ground"):
                     original.triangles = []          # no ground at all: the floors laid below are all there is
                 for box in spec["collision"].get("ground_boxes", []):
+                    box = ground_box(game, box)
                     original.triangles = [piece for tr in original.triangles for piece in bh_collision.without_box(tr, box)] + bh_collision.floor_triangles(box)
                 # ground of the runtime's own (src/re4_floor_switches.cpp): the quads' old ground cut away and its triangles laid last,
                 # where the runtime finds them counted from the file's end

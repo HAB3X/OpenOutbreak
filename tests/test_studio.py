@@ -400,5 +400,34 @@ class Motions(unittest.TestCase):
             self.assertEqual(m.encode(), data[m.at:m.at + m.size])
 
 
+
+class GroundBoxes(unittest.TestCase):
+    """The Floor tool's boxes: the edits give the height people stand at, the build writes each game's ground file's y (File 1
+    its own: Kevin stood at 100 on a box of height 100 in the bar; File 2 negated: its room 3)"""
+
+    BOX = {"min": [8096, 12856], "max": [8696, 13456]}
+
+    def ground(self, game, room, box):
+        import bh_room_patch
+
+        replacements = {}
+        bh_room_patch.build(game, {"rooms": {room: {"collision": {"ground_boxes": [box]}}}}, replacements)
+        (data,) = replacements.values()
+        return bh_collision.Collision(data)
+
+    def test_file1_stands_at_the_triangles_y(self):
+        ground = self.ground("file1", "r0010100.rdt", {**self.BOX, "height": 100})
+        inside = [t for t in ground.triangles if all(8096 <= p[0] <= 8696 and 12856 <= p[2] <= 13456 for p in t.p)]
+        self.assertTrue(inside)
+        self.assertTrue(all(p[1] == 100 for t in inside for p in t.p))
+
+    def test_file2_is_as_it_was(self):
+        # a height of 60 writes what the Studio wrote before heights (its y, -60), byte for byte
+        box = {"min": [11000, 11000], "max": [11600, 11600]}
+        new = self.ground("file2", "r0400300.rdt", {**box, "height": 60})
+        old = self.ground("file2", "r0400300.rdt", {**box, "y": -60})
+        self.assertEqual(new.tobytes(), old.tobytes())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
