@@ -223,6 +223,17 @@ bool Single() { return g_layout != nullptr && rd8(g_layout->playMode) == 0; }
 
 uint32_t Record(uint32_t n) { return g_layout->characters + n * g_layout->characterSize; }
 
+// The frame the player last fired (a shot made by the fire code, or his grenade or mine going off: RE4's STA_PL_FIRE, set by
+// the player's shot and by the blasts of objSubWep.cpp and emmine.cpp)
+uint32_t g_playerFiredFrame = 0xFFFFFFFF;
+void NoteFired(uint32_t character)
+{
+    if (character == Record(0))
+    {
+        g_playerFiredFrame = rd32(g_layout->frame);
+    }
+}
+
 const Rules* RulesFor(uint16_t number)
 {
     for (const Rules& r : Weapons)
@@ -838,6 +849,7 @@ void Blast(Ps2Cpu* c, uint32_t shot)
 {
     g_blastFrame = rd32(g_layout->frame);
     g_blastOwner = rd32(shot + ShotOwner);
+    NoteFired(g_blastOwner);
     CallGame(c, g_layout->makeAttack, shot, g_layout->mineBlast, 0);
     CallGame(c, g_layout->blastEffect, shot + ShotPlace);
     CallGame(c, g_layout->shotSound, shot, BlastSound);
@@ -1074,6 +1086,7 @@ void GrenadeAttack(Ps2Cpu* c, const Grenade& g)
     g_grenadeBlastFrame = rd32(g_layout->frame);
     g_grenadeBlastOwner = rd32(g.shot + ShotOwner);
     g_grenadeBlastWeapon = RuleOf(g).re4Weapon;
+    NoteFired(g_grenadeBlastOwner);
     CallGame(c, g_layout->makeAttack, g.shot, g_layout->grenades[static_cast<size_t>(g.type)].blast, 0);
 }
 
@@ -1451,6 +1464,26 @@ void Heal(Ps2Cpu* c, Ps2Function original)
         Ps2::Log("guest weapons: character %d used RE4's kind %#x: life %u of %u (began %u, raised %d)", slot, kind,
                  rd16(character + g_layout->hitPoints), rd16(character + g_layout->hitPointsMax), life.base, life.raised);
     }
+}
+
+void Fire(Ps2Cpu* c, Ps2Function original)
+{
+    NoteFired(c->r[4].uw[0]);
+    if (Logging() && c->r[4].uw[0] == Record(0))
+    {
+        Ps2::Log("guest weapons: the player fired, frame %u", rd32(g_layout->frame));
+    }
+    original(c);
+}
+
+bool PlayerFiredThisFrame()
+{
+    if (g_layout == nullptr)
+    {
+        return false;
+    }
+    const int32_t since = Since(g_playerFiredFrame, rd32(g_layout->frame));
+    return since >= 0 && since <= 1;
 }
 
 void Sweep(Ps2Cpu* c, Ps2Function original)

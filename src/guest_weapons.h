@@ -132,6 +132,13 @@ void TextureTake(Ps2Cpu* c, Ps2Function original);
 // laid where the game reads it for the call and put back
 void Heal(Ps2Cpu* c, Ps2Function original);
 
+// A character's weapon fired (0x5521B0: a0 the character; it makes the shot): the player's noted
+void Fire(Ps2Cpu* c, Ps2Function original);
+// Whether the player fired this frame (RE4's STA_PL_FIRE: what startles RE4's crows): a shot of his, or his grenade or mine
+// going off, on this frame or the one before (so a caller early or late in the frame sees it whatever its place in the frame);
+// false in the original game
+bool PlayerFiredThisFrame();
+
 // An attack's sweep over a target (0x5AA9B0, from the attacks' step 0x5A9DB0 for a shape of spheres: a0 the attack, a2 its
 // shape): a grenade's blast reaches as far as RE4's (6 m the hand grenade's, 2.5 m the incendiary's fire, 15 m the flash);
 // every other attack's sweep is the game's

@@ -117,7 +117,10 @@ MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_0058ec70)
 MOD_OVERRIDE(game_camera_rail_cut, ModernCamera::RailCut, game_0058ed80)
 MOD_OVERRIDE(game_camera_spline_cut, ModernCamera::RailCut, game_0058f230)
 MOD_OVERRIDE(game_camera_follow, ModernCamera::Follow, game_005a9080)
-MOD_OVERRIDE(game_gun_elevation, ModernCamera::GunElevation, game_00556800)
+// (the gun's elevation: ModernCamera's free aim over RE4's boxes' over the game's)
+extern "C" void game_00556800(Ps2Cpu* c);
+static void BoxGunElevation(Ps2Cpu* c) { Re4Enemies::GunElevation(c, game_00556800); }
+extern "C" void game_gun_elevation(Ps2Cpu* c) { Mods::Original() ? game_00556800(c) : ModernCamera::GunElevation(c, BoxGunElevation); }
 // J's Bar's restroom mirrors while the Modern or first-person camera drives (src/restroom_mirrors.h)
 MOD_OVERRIDE(room_group_draw, RestroomMirrors::RoomGroup, game_00680ab0)
 // The cheats (src/cheats.cpp): the functions whose code the cheats' codes patched, as recompiled
@@ -157,6 +160,8 @@ MOD_OVERRIDE(guest_icon_setup, GuestWeapons::IconSetup, game_006a5cb0)
 MOD_OVERRIDE(guest_icon_address, GuestWeapons::IconAddress, game_006a71b0)
 // (the shots' frames: the Mine Thrower's dart runs RE4's mine)
 MOD_OVERRIDE(guest_shot_frame, GuestWeapons::ShotFrame, game_00552940)
+// (a character's weapon fired: the player's noted, GuestWeapons::PlayerFiredThisFrame)
+MOD_OVERRIDE(guest_fire, GuestWeapons::Fire, game_005521b0)
 // (an item used: RE4's healing items give RE4's life back)
 MOD_OVERRIDE(guest_heal, GuestWeapons::Heal, game_00581ce0)
 // (an attack's sweep: RE4's grenades' blasts reach as far as RE4's)
