@@ -4,6 +4,8 @@
 #include "ps2/iop.h"
 
 #include <array>
+#include <bit>
+#include <random>
 #include <cstdlib>
 
 namespace GuestWeapons
@@ -28,24 +30,46 @@ namespace
 // An RE4 weapon's rules, by the Outbreak weapon number tools/guest/re4_weapons_outbreak.py gives it (its WEAPON_NUMBER), in
 // frames at 30 a second: the fire motion's shot frame and the reload's frames at the weapon's first level, the PS2's own
 // tables (tools/guest/re4_weapons.json: PlShotFrameTbl at 0x3BF7D8, PlReloadSpeedTbl at 0x3BF338 of SLUS_211.34)
+// A head hit's rules (decomp em10.cpp:25919-25978, em10SetDmVal; the GameCube code, the PS2's not compared): x1.2, the
+// rifles x5; then a 1 in 12 chance of x10 for every weapon but the knife, mine thrower and grenades; the shotguns within 6 m
+// a 1 in 3 chance of x10 instead
+enum class Head : uint8_t
+{
+    Handgun,     // x1.2, 1 in 12 x10
+    Rifle,       // x5, 1 in 12 x10
+    Shotgun,     // x1.2, 1 in 12 x10; within 6 m 1 in 3 x10
+    Plain,       // x1.2 (the rocket: no critical rule applies to a blast, but its 9999 kills anyway)
+};
+
 struct Rules
 {
     uint16_t number;
     uint16_t shotFrames;
     uint16_t reloadFrames;   // 0: never reloaded (the rocket launcher)
     bool automatic;          // fires while the attack is held (RE4's TMP and Chicago Typewriter); the others a shot a press
+    Head head;
 };
 constexpr std::array<Rules, 9> Weapons = {{
-    {8, 16, 71, false},     // the Red9 (RE4 item 0x25, weapon 3)
-    {0x13, 46, 91, false},  // the Shotgun (0x2C, weapon 7)
-    {0xE, 21, 110, false},  // the Broken Butterfly (0x29, weapon 5)
-    {0x11, 14, 52, false},  // the Matilda (0x03, weapon 0x11; a press fires its burst)
-    {0x15, 3, 71, true},    // the TMP (0x30, weapon 0xB)
-    {0x12, 14, 51, false},  // the Punisher (0x21, weapon 1)
-    {0x10, 21, 55, false},  // the Killer7 (0x2A, weapon 6)
-    {0x17, 72, 0, false},   // the Rocket Launcher (0x35, weapon 0xD: RE4's is fired once, never reloaded)
-    {0x19, 82, 120, false}, // the Rifle (0x2E, weapon 9)
+    {8, 16, 71, false, Head::Handgun},     // the Red9 (RE4 item 0x25, weapon 3)
+    {0x13, 46, 91, false, Head::Shotgun},  // the Shotgun (0x2C, weapon 7)
+    {0xE, 21, 110, false, Head::Handgun},  // the Broken Butterfly (0x29, weapon 5)
+    {0x11, 14, 52, false, Head::Handgun},  // the Matilda (0x03, weapon 0x11; a press fires its burst)
+    {0x15, 3, 71, true, Head::Handgun},    // the TMP (0x30, weapon 0xB)
+    {0x12, 14, 51, false, Head::Handgun},  // the Punisher (0x21, weapon 1)
+    {0x10, 21, 55, false, Head::Handgun},  // the Killer7 (0x2A, weapon 6)
+    {0x17, 72, 0, false, Head::Plain},     // the Rocket Launcher (0x35, weapon 0xD: RE4's is fired once, never reloaded)
+    {0x19, 82, 120, false, Head::Rifle},   // the Rifle (0x2E, weapon 9)
 }};
+
+// An enemy's hit spheres: a table of 20 byte entries (offset x, y, z and radius floats, then the bone) at +0x1D8, their
+// count at +0x1E0; the hit routines (0x54A040's loop and its copies) keep the sphere hit nearest the shot and store its
+// number at +0x13E; the damage (+0x138, s16) is taken off the hit points later in the enemy's update (0x60F0C0, the
+// attacker in a1). A zombie's (kind 1) three spheres: on bone 0x15 (radius 25, 137 up: the head), 10 (the chest) and 3 (the
+// legs)
+constexpr uint32_t Spheres = 0x1D8, SphereCount = 0x1E0, SphereSize = 20, SphereBone = 16, HitSphere = 0x13E, Damage = 0x138;
+constexpr uint32_t Position = 0x38, Kind = 3;
+constexpr uint8_t ZombieKind = 1, ZombieHead = 0x15;
+constexpr float SixMetres = 600.0f;   // Outbreak's units are centimetres (0x578300's distance bands: 200, 600)
 
 const Layout* g_layout = nullptr;
 
@@ -194,6 +218,61 @@ void ControlStep(Ps2Cpu* c, Ps2Function original)
     {
         wr32(record + g_layout->field.pressed, pressed & ~bit);
         wr32(record + g_layout->field.held, held & ~bit);
+    }
+    original(c);
+}
+
+void EnemyDamage(Ps2Cpu* c, Ps2Function original)
+{
+    uint32_t enemy = c->r[4].uw[0], attacker = c->r[5].uw[0];
+    int slot = Single() ? Slot(attacker) : -1;
+    const Rules* rules = slot >= 0 ? Held(attacker) : nullptr;
+    int16_t damage = static_cast<int16_t>(rd16(enemy + Damage));
+    if (rules == nullptr || damage <= 0 || rd8(enemy + Kind) != ZombieKind)
+    {
+        original(c);
+        return;
+    }
+    uint8_t sphere = rd8(enemy + HitSphere);
+    uint32_t table = rd32(enemy + Spheres);
+    if (table == 0 || sphere >= rd8(enemy + SphereCount) || rd8(table + SphereSize * sphere + SphereBone) != ZombieHead)
+    {
+        original(c);
+        return;
+    }
+    // RE4's head hit in place of the damage the game worked out for the body's rate
+    float rate = rules->head == Head::Rifle ? 5.0f : 1.2f;
+    static std::mt19937 random(1);   // its own, seeded: runs stay the same for the same input
+    auto chance = [](int in) { return std::uniform_int_distribution<int>(0, in - 1)(random) == 0; };
+    bool critical = false;
+    if (rules->head != Head::Plain)
+    {
+        critical = chance(12);
+        if (rules->head == Head::Shotgun)
+        {
+            float d = 0;
+            for (uint32_t k = 0; k < 3; k++)
+            {
+                float a = std::bit_cast<float>(rd32(enemy + Position + 4 * k)),
+                      b = std::bit_cast<float>(rd32(attacker + Position + 4 * k));
+                d += (a - b) * (a - b);
+            }
+            if (d < SixMetres * SixMetres && chance(3))
+            {
+                critical = true;
+            }
+        }
+    }
+    if (critical)
+    {
+        rate = 10.0f;
+    }
+    int32_t head = static_cast<int32_t>(static_cast<float>(damage) * rate);
+    wr16(enemy + Damage, static_cast<uint16_t>(head > 0x7FFF ? 0x7FFF : head));
+    if (Logging())
+    {
+        Ps2::Log("guest weapons: character %d, weapon %u: head hit, %d becomes %d%s", slot, rules->number, damage,
+                 static_cast<int>(rd16(enemy + Damage)), critical ? " (critical)" : "");
     }
     original(c);
 }

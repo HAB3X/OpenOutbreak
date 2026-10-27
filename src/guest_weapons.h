@@ -8,6 +8,7 @@
 //   automatic weapon (an Outbreak automatic made an RE4 rifle fire while held);
 // - the reload: the first round loaded loads the whole magazine (RE4 loads a magazine; Outbreak a round each 10 frames
 //   while the reload is held), and no shot is let through until RE4's reload frames after the reload began.
+// - a head hit: RE4's head rate and critical chance in place of the body's damage (zombies only so far).
 // Single play only: in network play the game's own functions run unchanged.
 #pragma once
 
@@ -47,6 +48,8 @@ void CharactersUpdate(Ps2Cpu* c, Ps2Function original);
 // A character's control step (a0), right after its pad is copied in: the attack held back while an RE4 weapon's gate is
 // shut, and held only for an automatic one
 void ControlStep(Ps2Cpu* c, Ps2Function original);
+// An enemy's damage taken off (a0 the enemy, a1 the attacker): a head hit by an RE4 weapon gets RE4's head rules
+void EnemyDamage(Ps2Cpu* c, Ps2Function original);
 // Rounds loaded from an ammunition item (a1) into a weapon (a0), a2 at most: an RE4 weapon takes as many as it has room for
 void LoadRounds(Ps2Cpu* c, Ps2Function original);
 }

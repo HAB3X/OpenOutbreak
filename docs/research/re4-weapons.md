@@ -220,10 +220,21 @@ the PS2's PlShotFrameTbl and PlReloadSpeedTbl at level 1) and only in single pla
 - With the gate in the control step: the Red9 tapped every 1.5 frames fires every 18 frames (the taps reach the game every
   3); the rifle every 82.5 (its 82).
 
+- **Head hits**: an enemy's hit spheres are a table of 20 byte entries at its +0x1D8 (offset x, y, z, radius, then the
+  bone byte at +16), their count at +0x1E0, their places this frame at +0x1DC (12 bytes each). The hit routines (0x54A040's
+  loop and its copies) keep the sphere nearest the shot (its number on the stack at +0xCC) and store it at the enemy's
+  +0x13E after adding the damage to +0x138; the enemy's update takes +0x138 off its hit points later (0x60F0C0, a0 the
+  enemy, a1 the attacker). A zombie's (kind 1) three spheres: bone 0x15 (radius 25, about 137 up: the head), 10 (radius 32,
+  the chest), 3 (radius 30, the legs). So the override of 0x60F0C0 (chained before the one-hit cheat's in src/file1.cpp)
+  gives an RE4 weapon's hit on a zombie's head sphere RE4's head rule: x1.2 (rifles x5), a 1 in 12 chance of x10, the
+  shotguns within 6 m (600 centimetres) a 1 in 3 chance of x10 too (em10SetDmVal, em10.cpp:25919-25978). Seen with the
+  Red9, 36 shots aimed high at zombies kept alive (their hit points put back each shot): 21 head hits, 19 of 240 made 288
+  and 2 criticals of 2400 (expected 1.75); body hits stayed 240. The random numbers are the override's own (a seeded
+  mt19937: runs stay the same for the same input).
+
 Not done:
-- RE4's head rules (x1.2, a 1 in 12 critical x10, the rifles x5): Outbreak's damage isn't told where a hit landed. Its hit
-  routines (0x54A040 and five copies) test the target's part spheres (a count at the enemy's +0x1E0) and keep the nearest,
-  but the part isn't passed on to the damage; which part is a head is next to find;
+- head rules for enemies other than zombies (their head spheres' bones not read yet), RE4's other enemy-dependent rules
+  (the Ganado variants and armour have no Outbreak counterpart);
 - penetration (1 for the Red9, as Outbreak's HANDGUN seems to hit one enemy: not checked), aim sway (Outbreak's aim locks
   on), RE4's reload can be cancelled (Left Shift) after its magazine is in, where RE4's can't;
 - the icon is still the HANDGUN's; the sound is weapon08.snd (Outbreak's, not RE4's: RE4's banks aren't

@@ -96,7 +96,10 @@ MOD_OVERRIDE(cheat_ammo, Cheats::Ammo, game_00581a00)
 MOD_OVERRIDE(cheat_item_use, Cheats::ItemUse, game_00581b30)
 MOD_OVERRIDE(cheat_gauge_over_time, Cheats::GaugeOverTime, game_006359d0)
 MOD_OVERRIDE(cheat_gauge_bite, Cheats::GaugeBite, game_0062e6a0)
-MOD_OVERRIDE(cheat_enemy_damage, Cheats::EnemyDamage, game_0060f0c0)
+// (an enemy's damage taken off: RE4's head rules first, src/guest_weapons.cpp, then the one-hit cheat)
+extern "C" void game_0060f0c0(Ps2Cpu* c);
+static void CheatEnemyDamage(Ps2Cpu* c) { Cheats::EnemyDamage(c, game_0060f0c0); }
+extern "C" void cheat_enemy_damage(Ps2Cpu* c) { GuestWeapons::EnemyDamage(c, CheatEnemyDamage); }
 MOD_OVERRIDE(cheat_player_damage, Cheats::PlayerDamage, game_0062f130)
 MOD_OVERRIDE(cheat_death_check, Cheats::DeathCheck, game_0062ee10)
 MOD_OVERRIDE(cheat_movement, Cheats::Movement, game_0062ca30)
