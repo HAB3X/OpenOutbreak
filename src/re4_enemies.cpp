@@ -1302,6 +1302,8 @@ bool InFire(uint32_t record)
     re4::Ganado* ganado = slot.brain ? slot.brain->AsGanado() : nullptr;
     if (ganado == nullptr || slot.pack == nullptr || !(slot.re4Death || Re4Brain(record, slot.body)))
         return false;
+    // the fire's own hit, noted on its way here by EnemyDamage, is this fire: not a weapon's hit as well
+    slot.hit.noted = false;
     // its life the record's (as its frame takes it), the fire's taken off it there
     ganado->hp = static_cast<int16_t>(rd16(record + Hp));
     OutbreakWorld world(static_cast<int>(n), slot.pack);
