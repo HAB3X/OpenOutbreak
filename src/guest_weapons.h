@@ -43,6 +43,7 @@ struct Layout
     uint16_t mineNumber;
     uint16_t mineBlast;
     Ps2Function makeAttack;  // an attack (0x5A9960: a0 its owner, a1 its number, a2 0)
+    Ps2Function newShot;     // a shot from the pool (0x551E30: a0 1; cleared, linked)
     Ps2Function blastEffect; // the rocket's explosion effect (0x680260: a0 the place)
     Ps2Function shotSound;   // a shot's hit (0x1B8C60: a0 the shot, a1 its sound)
     // The dart drawn: an object as a floor item's (0x560E80 makes one: a0 the item kind, its model the OBJS object of that

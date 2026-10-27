@@ -104,7 +104,10 @@ WEAPONS = [
     # the Combat Knife (0x38) as melee kind 120 (the melee category made 21 kinds), like the Kitchen Knife (kind 102, its
     # player's weapon 0x1F); RE4 keeps the knife standing up in Leon's hand, Outbreak lays it along -x like a gun: "blade"
     {"re4_item": "0x38", "new_kind": 120, "like_kind": 102, "like_number": 0x1F, "number": 0x2D, "hold": "blade"},
-    # the Mine Thrower (0x36) as kind 0x15, like each scenario's grenade launcher (Decisions, Decisions' explosive rounds'
+    # the Mine Thrower (0x36) as kind 0x15 (held and fired as the shotgun is: its class's +0xC, +0xD and +0x10 the shotgun
+    # class's 1, 1, 2 where the launchers' are 1, 9, 3: a launcher fires once and then lowers and reloads, ~260 frames before
+    # the next shot, both Outbreak's own and the mine on it, where RE4's fires every 40; held as the shotgun, the mine fires
+    # every ~46 frames and two mines can be out at once), like each scenario's grenade launcher (Decisions, Decisions' explosive rounds'
     # kind 0x17, weapon 0x16; the bar's gas rounds' 0x1B, weapon 0x1A; Hellfire's... the second's acid 0x19, weapon 0x18): its
     # shot one of the launchers' rounds (0x5521B0, kind 0xF), flown and stuck by src/guest_weapons.cpp as RE4's mine; its blast
     # 0x6C a copy of the explosive round's (0x64: Outbreak's grenade blast, the attack shape 0x14, reach 200, RE4's 2000 at the
@@ -114,7 +117,8 @@ WEAPONS = [
     # loads a whole magazine, as RE4 does). Seen in the bar: 1 -> 5 by R, 0 -> 5 by Combine (the launchers' 0x16 swaps their
     # kinds of rounds, which the dart has no others of)
     {"re4_item": "0x36", "new_kind": 0x15, "likes": [(0x17, 0x16), (0x19, 0x18), (0x1B, 0x1A)], "like_kind": 0x17,
-     "like_number": 0x16, "number": 0x2F, "blast": (0x6C, 0x64, 2500), "combos": [(0x108, 0x15, 1)], "own_sounds": True},
+     "like_number": 0x16, "number": 0x2F, "blast": (0x6C, 0x64, 2500), "combos": [(0x108, 0x15, 1)], "own_sounds": True,
+     "fields": {0xC: 1, 0xD: 1, 0x10: 2}},
     # Mine-Darts (RE4's item 0x46: its ammunition) as rounds kind 0x108 (the rounds category's 14, 250-263, made 15), like each
     # scenario's launcher rounds (0x101 explosive, 0x103 acid, 0x105 gas); its model RE4's dart (Leon's pack pl00.dat, the
     # decomp's 0x72/0x73: objMine.cpp's setBullet, the PS2's 4 lower), five a box (one magazine). Its combinations as
@@ -513,7 +517,7 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
                 new_members[(pack, objs_name)] = weapon_into_objects(kinds.clone_object(objs, kind, new_kind), new_kind, parts,
                                                                        spec.get("hold", "grip"))
                 pending.append((pack, scenario, dat_name, kind, new_kind, capacity, quantity, spec.get("number"),
-                                spec.get("combos"), not ammo))
+                                spec.get("combos"), not ammo, spec.get("fields")))
             made.append(scenario)
         kind = likes[0][0]
         what = f"new kind {new_kind:#x}, made like kind {kind:#x}," if new_kind is not None else f"kind {kind:#x}'s class is"
@@ -529,8 +533,9 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
         own = items.get(scenario, {})
         grown = kinds.placed_items(game, scenario, [(like, kind, quantity) for like, kind, _, quantity, *_ in wanted] if beside
                                    else [], base_ranges + ranges, new=own.get("new", ()), edits=own.get("edits"))
-        for like, kind, capacity, _, number, combos, is_weapon in wanted:
-            grown[dat_name], _ = kinds.with_class(grown[dat_name], like, kind, capacity, number, combos, weapon=is_weapon)
+        for like, kind, capacity, _, number, combos, is_weapon, fields in wanted:
+            grown[dat_name], _ = kinds.with_class(grown[dat_name], like, kind, capacity, number, combos, weapon=is_weapon,
+                                                  fields=fields)
         new_members.update({(pack, name): data for name, data in grown.items()})
     if new_kinds:
         categories = kinds.read_categories(game_bin.read())

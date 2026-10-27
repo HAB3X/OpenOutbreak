@@ -467,7 +467,23 @@ Seen in the bar (evidence: mine_wall, mine_floor, mine_zombie, mine_dart_stuck, 
 - the dart drawn stuck; Mine-Darts on the floor; the status screen's names, ammunition and descriptions; reload by R and by
   Combine.
 
-Not seen: a mine set off by the death of the zombie it rides on, and one mine setting off another.
+Two limits of Outbreak's lifted after (2026-10-27):
+- **Several mines out at once.** A stuck mine first kept its shot alive, and the launcher made no new shot while its last was
+  alive (an attack let through 76 frames after a mine stuck made none). A mine is now ours alone once it sticks: a copy of
+  its shot kept, the shot given back (its routine's state 3), our mines stepped each frame from the characters' update; when
+  it goes off a fresh shot from the pool (0x551E30, a0 1: cleared, linked) is made of the copy at its place to make the
+  blast.
+- **RE4's fire rate.** A launcher fires once and then lowers and reloads, about 260 frames before the next shot (Outbreak's own
+  gas launcher the same: one shot in 300 frames of trying), where RE4's Mine Thrower fires every 40. Its class is held and
+  fired as the shotgun's (+0xC, +0xD, +0x10 the shotgun class's 1, 1, 2 where the launchers' are 1, 9, 3), its weapon data
+  still the launcher's (the parameters' flag 0x100000 makes its shot a launcher round): it fires every 46 frames or so.
+
+Then seen in the bar:
+- a mine on a zombie went off 34 frames after it stuck, half a second after the zombie's hit points were set to 0;
+- two mines stuck 139 frames apart went off on the same frame, when the first's fuse ran out (the chain).
+
+While a scene plays the characters' update stops and so do the mines (RE4 removes its mines when an event starts).
+
 
 
 ## File 2 (started 2026-10-27)

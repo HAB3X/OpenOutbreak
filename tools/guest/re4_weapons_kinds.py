@@ -103,7 +103,7 @@ SECTION, ROW = 0x18, 0x18
 COMBOS_ROOM = 0x1C0      # halfwords: 0x7177A0 to 0x717B20, where other data starts (the bar's 234 in use)
 
 
-def with_class(item_dat, like_kind, kind, capacity=None, number=None, combos=None, weapon=True):
+def with_class(item_dat, like_kind, kind, capacity=None, number=None, combos=None, weapon=True, fields=None):
     """(item0NN.dat bytes, the new class's number): a class for `kind`, a copy of the like kind's class (a weapon's when
     `weapon`) with this kind, and the magazine and weapon number when given, appended to the classes (its per-class float a
     copy of the like one's). `combos` [(the other kind, the result, the action)]: the class's own combinations, appended to
@@ -129,6 +129,8 @@ def with_class(item_dat, like_kind, kind, capacity=None, number=None, combos=Non
         struct.pack_into("<H", row, 8, capacity)
     if number is not None:
         row[0xE] = row[0xF] = number
+    for at, value in (fields or {}).items():
+        row[at] = value          # (bytes of the row set as another class's: the way it's held and fired)
     added = b""
     if combos is not None:
         struct.pack_into("<hh", row, 4, count, len(combos))
