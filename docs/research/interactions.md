@@ -474,7 +474,9 @@ What the port does:
   - After the action key: the log said "pulled down" then "down, flag 204 set", the handle's y row read (0, 0.208, 0.978)
     (78° toward +z), and flag 204 was set.
   - After the action key again: "pushed up", then "up", the row was (0, 1, 0) and the flag clear.
-  - Not seen yet: the pictures of that run were cut short (the disk filled up).
+  - In the pictures (snaps 3 s apart: a snap asked for while the one before is still being written comes back with the old
+    picture), the handle's grip stands over the plate when up, is pulled out and down toward Kevin when down, and is back up
+    after the second press.
 - **Not done:** the lever has no collision (RE4's atari box isn't read here). Shooting it doesn't toggle it (`emSwitchDmCk`).
   RE4's "open only" mode (Mode 1) and its links to gates (`setBarred`) and to other levers (`setConnectSwitch`) aren't there;
   a room's Rules do that work with the flag.
