@@ -34,8 +34,8 @@ public:
     bool IgnoresHits() const override { return m_noHits; }
     bool Airborne() const override { return m_airborne; }
     int HitSpheres() const override { return 2; }
-    // EM_STATUS_LOCKOFF (em23_R0_Init): not one the partners go for
-    bool SetAside() const override { return true; }
+    // (RE4's EM_STATUS_LOCKOFF, em23_R0_Init, isn't Enemy::SetAside: the aim skips a set-aside record too, and a ready-forward shot
+    // flies over a snake and under a crow, so set aside nobody could shoot it)
     float Scale() const override { return m_scale; }
     // set 1 its folded wings (em23SetWing(1), ARC 7), set 2 its spread ones (ARC 6)
     bool SetShown(int set) const override { return set == 1 ? m_wing == 1 : set == 2 ? m_wing == 0 : true; }

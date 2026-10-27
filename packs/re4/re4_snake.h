@@ -35,8 +35,8 @@ public:
     // in box mode (checkAir, not the floor), or dead (cEm24::move holds only a living snake to the floor: it sinks)
     bool Airborne() const override { return m_inBox || hp <= 0; }
     int HitSpheres() const override { return 2; }
-    // EM_STATUS_LOCKOFF (em24_R0_Init): not one the partners go for
-    bool SetAside() const override { return true; }
+    // (RE4's EM_STATUS_LOCKOFF, em24_R0_Init, isn't Enemy::SetAside: the aim skips a set-aside record too, and a ready-forward shot
+    // flies over a snake and under a crow, so set aside nobody could shoot it)
     bool Hidden() const override { return m_visible <= 0.0f; }
     float Scale() const override { return m_scale; }
     // Its box opened (cEm::flag bit 0, which RE4's room code sets as the box breaks): a snake in a box springs out
