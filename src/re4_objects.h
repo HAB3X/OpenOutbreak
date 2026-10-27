@@ -8,8 +8,10 @@
 //   moving door's matrix is written every frame (docs/research/interactions.md has the evidence).
 // - A window (re4_windows.cpp) is gone through as RE4's ExeWindowEvent does: the player put at the window and moved by Leon's
 //   motion's travel to the other side.
-// Kevin plays Leon's own motions for them, put in his motion banks by the build (tools/guest/re4_player_motion.py). The player is
-// held still while he uses one, as RE4 holds Leon until his motion ends: no moving, aiming or attacking.
+// Every character plays RE4's own motions for them, the men Leon's and the women Ada's, put in each one's motion banks by the
+// build (tools/guest/re4_player_motion.py); a window and a rack have an area for each body, as Leon and Ada go over a window and
+// push differently far. The player is held still while using one, as RE4 holds Leon until his motion ends: no moving, aiming or
+// attacking.
 // Single play only.
 #pragma once
 
@@ -32,7 +34,8 @@ struct Layout
     uint32_t active, room;    // in either record: u8 in use, s16 the room it is in
     uint32_t currentRoom;     // s16: the room being played
     uint32_t facing;          // u16 in a character's record: its facing (65536 a turn; 0 faces +z, 16384 +x)
-    uint32_t id;              // u8 in a character's record: which character (0 Kevin)
+    uint32_t id;              // u8 in a character's record: its slot (0 the player's, then the partners')
+    uint32_t character;       // u8 in a character's record: which character (0 Kevin ... 7 Cindy, Parts::Characters)
     uint32_t motionIds;       // s16 in a character's record: the lower body's motion id, the upper's 32 bytes on
     uint32_t motionFrame;     // float in a character's record: the lower body's motion's frame, the upper's 32 bytes on
     uint32_t motionBanks;     // u32s in a character's record: the motion banks (the action table's bank picks one)

@@ -241,9 +241,10 @@ def windows(decomp):
 # events the sounds), moved by the motion's travel from a motion base (cMotBase) set at PlFancePos, 400 mm out from the window
 # on his side (windowCheck: the window's place plus 400 x ChkWindow's normal, which points to the side he's on), facing across
 # it; he's eased onto the base over its first 10 frames (cMotBase::move: a 1/n of the way a frame, turned by up to pi/n), then
-# moved by the travel himself. From frame 30 a move key ends it (Leon's pl_type 0). The PS2 pack's entries are the decomp's
-# numbers less 4 (DOOR_MOTION).
-JUMP_OVER = {"motion": ("pl00.dat", 0x55 - 4), "base_mm": 400.0, "ease_frames": 10, "free_from": 30,
+# moved by the travel himself. From frame 30 a move key ends it (Leon's pl_type 0; Ada's, pl_type 2, 60). Ada (and Ashley and
+# Krauser: pl_type 1, 2, 4) plays 0x53 with 0x54, the wide climb, whatever the window. The motions are the decomp's numbers of
+# the player's own pack (re4_player_motion.BODIES has where each is on the PS2).
+JUMP_OVER = {"motion": {"leon": 0x55, "ada": 0x53}, "base_mm": 400.0, "ease_frames": 10, "free_from": {"leon": 30, "ada": 60},
              "evidence": "src/game/player.cpp:1221",
              # its feet's sounds (SndCall's block 5 of the room's bank: footSeCheck adds the floor's sound set, here the first)
              "sounds": [{"block": 5, "number": 0xE, "frame": 28}, {"block": 5, "number": 0xD, "frame": 30}]}
@@ -270,8 +271,9 @@ def travel(data, step):
 # turned toward the pushed side by up to pi/12 a frame: plAdjust), then pushes (0x21, again each time it ends) while the rack
 # plays 0x59 turned to the push (pushTarget), both moved by their motions' travel; it stops when the rack is blocked (a wall
 # across its front or along a side, scrHitCheck, or an enemy within its half depth and 800 mm ahead, emSandCheck: Leon plays
-# 0x31) and he lets go (0x22) when the key is let go. The PS2 pack's entries are the decomp's numbers less 4 (DOOR_MOTION).
-PUSH = {"motions": {"hold": 0x20 - 4, "push": 0x21 - 4, "release": 0x22 - 4, "stuck": 0x31 - 4}, "rack_motion": 0x59 - 4,
+# 0x31) and he lets go (0x22) when the key is let go. The motions are the decomp's numbers of the player's own pack (the rack's
+# too: PL_ARC_PTR(pG->pPlayer, 0x59)); re4_player_motion.BODIES has where each is on the PS2.
+PUSH = {"motions": {"hold": 0x20, "push": 0x21, "release": 0x22, "stuck": 0x31}, "rack_motion": 0x59,
         "reach_mm": 300.0, "sand_mm": 800.0, "evidence": "src/game/player.cpp:1157",
         # the push's sound each time it starts (SndCall(6, 0x55): block 6 of the room's bank)
         "sound": {"block": 6, "number": 0x55}}
@@ -412,11 +414,6 @@ def crank_item(rooms):
     item["triangles"] = sum(len(t) for *_, t, _ in model(rooms, item))
     item["size_mm"] = [round(max(p[k] for p in points) - min(p[k] for p in points)) for k in range(3)]
     return item
-
-
-def leon_bones(packs):
-    """Leon's bones (re4_bin.read's), pl00.dat's first entry"""
-    return re4_bin.read(pack_entries(next(node for n, node in packs.members if n == "pl00.dat" and node.size).read())[0][1])[0]
 
 
 def id_names(decomp):

@@ -43,6 +43,7 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .currentRoom = 0x3065AC,
                       .facing = 0x92,
                       .id = 0x3,
+                      .character = 0xB98,       // (docs/research/partner-ai.md; measured as the player: George 3, Yoko 6)
                       .motionIds = 498,
                       .motionFrame = 484,
                       .motionBanks = 0x514,
@@ -300,7 +301,7 @@ static void StartMotions(Ps2Cpu* c, uint32_t record, const uint16_t (&motions)[2
     for (uint32_t half = 0; half < 2; half++)
     {
         c->r[4].sd[0] = static_cast<int32_t>(record);
-        c->r[5].sd[0] = static_cast<int32_t>(rd32(record + g_layout->motionBanks + 4 * KevinMotionBank));
+        c->r[5].sd[0] = static_cast<int32_t>(rd32(record + g_layout->motionBanks + 4 * MotionBank));
         c->r[6].sd[0] = static_cast<int32_t>(motions[half]);
         c->r[7].sd[0] = static_cast<int32_t>(half);
         c->f[12].f = 0.0f;
@@ -310,7 +311,21 @@ static void StartMotions(Ps2Cpu* c, uint32_t record, const uint16_t (&motions)[2
     }
 }
 
-void LeonMotion::Start(Ps2Cpu* c, uint32_t record, uint16_t motion)
+uint32_t Character(uint32_t record) { return rd8(record + g_layout->character); }
+
+uint16_t HeldMotionId(uint32_t character, int which)
+{
+    constexpr uint16_t GrabMotions = 127;     // re4_player_motion.py's GRAB_MOTIONS
+    constexpr int Grabs = 5;
+    return HasMotions(character) && which >= 0 && which < Grabs ? static_cast<uint16_t>(GrabMotions + which) : 0;
+}
+
+bool ForPlayersBody(uint32_t area, uint32_t womanMark, uint32_t player)
+{
+    return (static_cast<uint32_t>(Field(area, 12)) == womanMark) == IsWoman(Character(player));
+}
+
+void PlayerMotion::Start(Ps2Cpu* c, uint32_t record, uint16_t motion)
 {
     for (uint32_t half = 0; half < 2; half++)
     {
@@ -321,9 +336,9 @@ void LeonMotion::Start(Ps2Cpu* c, uint32_t record, uint16_t motion)
     StartMotions(c, record, {motion, motion});
 }
 
-bool LeonMotion::Still(uint32_t record) const { return playing && rd16(record + g_layout->motionIds) == id; }
+bool PlayerMotion::Still(uint32_t record) const { return playing && rd16(record + g_layout->motionIds) == id; }
 
-void LeonMotion::SetFrame(uint32_t record, float frame) const
+void PlayerMotion::SetFrame(uint32_t record, float frame) const
 {
     for (uint32_t half = 0; half < 2; half++)
     {
@@ -331,7 +346,7 @@ void LeonMotion::SetFrame(uint32_t record, float frame) const
     }
 }
 
-void LeonMotion::Finish(Ps2Cpu* c, uint32_t record)
+void PlayerMotion::Finish(Ps2Cpu* c, uint32_t record)
 {
     if (Still(record))
     {
@@ -414,9 +429,11 @@ void Frame(Ps2Cpu* c)
             Doors::Area(c, area, input);
             break;
         case Windows::Mark:
+        case Windows::WomanMark:
             Windows::Area(c, area, input);
             break;
         case Racks::Mark:
+        case Racks::WomanMark:
             Racks::Area(c, area, input);
             break;
         case Cranks::Mark:

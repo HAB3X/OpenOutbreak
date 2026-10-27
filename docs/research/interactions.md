@@ -142,7 +142,7 @@ RE4's door models (et0300, et0d00 and the others) have their origin at the hinge
     names.** `pl00_pc_000.bin`'s ids are exactly 100 to 107, 300 to 302 and 370 to 379, the set Kevin has loaded in the bar
     (904 to 906 come from another file). So patching the action table doesn't load anything.
 
-  So the build (tools/guest/re4_player_motion.py) adds Leon's motion as a new id, 120, to all 22 of Kevin's banks. 120 is −1 in
+  So the build (tools/guest/re4_player_motion.py) adds Leon's motion as a new id, 120, to all 22 of Kevin's banks (now every character's: see "Every character's RE4 motions"). 120 is −1 in
   every bank and named by none of the 580 entries of Kevin's action table. Its lower and upper body motions go at the end of
   each bank, word aligned as the banks' motions are, and the face and hand entries stay −1. Nothing else in a bank moves.
   The motion is Leon's on Kevin's skeleton, node for node: both rest poses are T-poses with no rest turns (a motion of all
@@ -172,7 +172,6 @@ RE4's door models (et0300, et0d00 and the others) have their origin at the hinge
   A whole-number motion turn is 1/16384 of a turn (bh_motion.TURN). Measured with this door: raw ±4096 on the upper arms
   hung them straight down.
 - **Not done:**
-  - Mark, Cindy and the other characters don't play Leon's motion (only Kevin's banks have it); they open the door without it.
   - The door's locks and chains do nothing.
   - Partners and enemies don't open doors themselves (they do keep an open door from closing).
   - Only File 1 is supported (no File 2 layout).
@@ -207,7 +206,7 @@ How RE4 does it (the decomp, reference only):
   - plays the foot sounds at frames 27.7 and 29.7.
 
 What the port does:
-- **Kevin's motion.** Entry 81 is retargeted as the door motion is, as id 122 (`re4_player_motion.KEVIN_JUMP_OVER_MOTION`).
+- **Kevin's motion.** Entry 81 is retargeted as the door motion is, as id 122 (`re4_player_motion.JUMP_OVER_MOTION`).
   Id 121 is named by Kevin's action table (read from the bar's memory: it names 100–109, 115, 121 and 150–186 of table 1),
   so it isn't used. Node 1's travel is left out of all of Leon's motions, because RE4 moves Leon by the null joint and the
   runtime does that. Leon (`re4_motion.posed`) and Kevin with the baked motion were drawn side by side for frames 0–48. They
@@ -233,7 +232,7 @@ What the port does:
   - The action key starts it when `windowCheck`'s conditions hold. The player is held still until frame 30, and the
     window's wall is parked.
   - The base and the easing follow `cMotBase`, and the travel `MotionAddSpeed`.
-  - Kevin plays the motion; other characters go over without it.
+  - The player plays the motion: Leon's for the men, Ada's for the women (see below).
   - At the motion's end his own motion plays again and the wall comes back. If he moves after frame 30, his motion changes
     and it ends there.
 - **Not done:** the dive through unbroken glass (no glass is drawn, so every window is placed broken), the sounds, the jump
@@ -309,6 +308,55 @@ Measured in J's Bar (File 1, headless, scratch folder; a Shelf 00, et0400, at (8
 - Walking into the moved shelf stopped him at 13538.7, its back side (13588.7) less 50: its walls moved with it.
 - Turned 90 degrees in the Studio and pushed from x 8105 (its half depth 30 + 50 from its middle), the shelf went along +x from
   8185 to 8572.9. Walking into it then stopped him at 8492.9, 80 short of its middle.
+
+## Every character's RE4 motions: Leon's for the men, Ada's for the women (built and measured)
+
+Every RE4 action (the door, the jump over, the push, the crank, a Ganado's holds) is played by whoever acts: Kevin, Mark, Jim,
+George and David with Leon's motions, Alyssa, Yoko and Cindy with Ada's (`re4_player_motion.CHARACTERS`).
+
+- **Ada's motions.** Ada is `pl02.dat`. Its entries are the decomp's numbers less 3 (Leon's `pl00.dat` less 4: the decomp's 0x1E door is
+  Leon's entry 26 and Ada's 27). Ada's first 26 bones are laid out as Leon's, so she is retargeted the same way. Her
+  pelvis is 1127 mm over the floor; it is scaled to the characters' 110 cm hips (`re4_player_motion.HIPS`).
+  - The door: her own 0x1E (`emdoor.cpp` has no player type's own stand place, so she stands where Leon does).
+  - The jump over: Ada (`pl_type` 2) plays 0x53 with sequence 0x54, the wide climb, whatever the window (`player.cpp`'s
+    `pl_R1_Fance`). 38 frames, 1725 mm forward. A move key ends it from frame 60, not 30 (`JUMP_OVER["free_from"]`).
+  - The push: her own 0x20, 0x21, 0x22, 0x31, and the rack's 0x59 from her pack (`PL_ARC_PTR(pG->pPlayer, 0x59)`). Her
+    push is 24 frames and 400 mm; Leon's is 30 and 1050.
+  - The crank: Ada has none in RE4 (it is r202's, a Leon room), so the women turn it with Leon's crank motion on their bones.
+  - The holds: `em10.cpp`'s `plem10_NeckHang` and `plem10_Backhold` play the same motions from the Ganado's pack (0x297 on)
+    for every player type, so the women play the same ones on their bones. Only the Ganado's hold places differ for Ada
+    (`EmCatchPLSet`, `pl_type` 2): strangled at (-172.81, 0, 428.66) instead of (-180, 0, 470.18), set again at
+    (-280.09, 0, 364.05) for the kick off (`r_no_2` 4), held from behind at x 178.53 instead of 178.63.
+- **The characters' skeletons.** All eight costumes (`P0N_00.nbd`) have the same 22-node layout, hips at 110 cm and no rest
+  turns; the women's limbs are slightly shorter. Each body's motions are baked once and written into every bank of the
+  body's characters (`pl0N_tbl.bin`, `pl0N_pc_NNN.bin`: 176 files) under the same ids as Kevin's: 120 the door, 122 the jump
+  over, 123 to 126 the push, 127 to 131 the holds, 132 the crank. Every one of those ids was −1 in every bank (the build
+  stops on a taken one). Some banks' table 1 holds fewer than 200 entries; it is laid out again at the bank's end, filled with
+  −1, with the head's count and place moved to it (`_room_for`).
+- **Which character.** A record's +3 is its slot (0 the player's, whoever it is), not the character. The character is the
+  byte at +0xB98 (measured as the player: George 3, Yoko 6, Cindy 7; Kevin's partners Mark 1 and Cindy 7). The runtime
+  (`Parts::Character`, `IsWoman`, `HeldMotionId`) reads it there.
+- **One area a body.** A window's and a rack's areas hold their travel, which differs by body, so each gets two: "RE4W"
+  and "RE4w" (0x52453477), "RE4R" and "RE4r" (0x52453472). The runtime runs the one for the player's body
+  (`Parts::ForPlayersBody`). A window's enemy view is the same from either area.
+- **The rack's own travel.** Leon's push moves frame by frame with the rack's 0x59, so the rack moves by the push's z. Ada's
+  ends where the rack's does (400 mm) but sways on the way: her z reads 403 at frame 12 and 378 at frame 15, while the rack's
+  stays at 400. So for a body whose push isn't the rack's, the area also carries the rack's own z samples (field 17's second
+  byte their count, after the player's samples, two to a field). To fit before the sound's field 40, Ada's area samples every
+  8 frames instead of 6 (field 17's low byte).
+- **Measured in the bar** (character chosen with Right on the character select):
+  - The window at (8185, 100, 13300). George played 122 (length 96, Leon's 48 frames doubled) and ended at z 13449.6
+    (189.6 cm past the 400 mm base). Cindy played 122 (length 76, Ada's 38) and ended at z 13432.5 (172.5 cm). In the
+    pictures, Cindy puts one hand on the sill and swings over, as Ada does.
+  - The door at (8250, 0, 13300). George and Cindy both played 120, stepped to (8184.9, 13255.9) facing it.
+  - The rack (`et0400`, turned a quarter, at (8185, 0, 13300)). Cindy played 124 and 125. The rack went 8185 → 8384.4 in
+    40 cm strokes, never moving back, with her 85 cm behind it; Kevin, on Leon's, went 8185 → 8572.9. Walking into it after
+    stopped both.
+  - The bar's zombies on the Ganado's brain (the pack's `brains.txt`). George and Cindy were each strangled (127) and thrown
+    (128) on their own skeletons. Other ids seen in the same runs (Cindy's 131 of 120 frames, 132 of 104) are her own motions
+    from her other banks, which share the id numbers; ours there are 128 and 302 frames long.
+- **Not done:** the partners don't use RE4's objects themselves. Yoko starts in the bar's restroom, so she wasn't checked
+  with these placements.
 
 ## The scripts' flag bank in File 1 (measured)
 

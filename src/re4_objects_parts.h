@@ -11,6 +11,8 @@ const Layout& Game();
 bool Logging();
 // Whether the player is using an object of any kind (held still)
 bool AnyHolding();
+// Whether an area of a kind with one area a body (WomanMark's) is the one for the player's body
+bool ForPlayersBody(uint32_t area, uint32_t womanMark, uint32_t player);
 // Sets the scripts' flag `flag` (the Studio's rules test it)
 void SetFlag(int flag);
 // Plays an RE4 sound named by an area's word (tools/guest/re4_sound.py's sound_word: its bank's code, the block << 12 and 0xFFF
@@ -22,9 +24,21 @@ inline int SoundFrame(int32_t word) { return static_cast<int>(static_cast<uint32
 
 constexpr float TwoPi = 6.28318531f;
 constexpr int MaxObjects = 256;
-// Kevin's record +3, and the bank of his action table's motions (bank 2) that Leon's are put in
-constexpr uint8_t Kevin = 0;
-constexpr uint32_t KevinMotionBank = 2;
+// The characters, a character's record +0xB98 (Layout's character): 0 Kevin, 1 Mark, 2 Jim, 3 George, 4 David, 5 Alyssa, 6 Yoko, 7 Cindy.
+// The men play Leon's RE4 motions and the women Ada's, put by the build in each one's own banks under the same ids
+// (tools/guest/re4_player_motion.py's CHARACTERS), in the bank of their action table's motions (bank 2)
+constexpr uint8_t Kevin = 0;      // (as a slot, Layout's id: 0 is the player's, whoever it is)
+constexpr uint32_t Characters = 8;
+constexpr uint32_t MotionBank = 2;
+uint32_t Character(uint32_t record);
+// Whether the character has RE4's motions in its banks (one of the eight)
+inline bool HasMotions(uint32_t character) { return character < Characters; }
+// Whether the character plays Ada's motions (Alyssa, Yoko, Cindy) rather than Leon's
+inline bool IsWoman(uint32_t character) { return character >= 5 && character < Characters; }
+// The character's motion id of its side of a Ganado's hold (re4_player_motion.py's GRAB_MOTIONS, in GRAB_ORDER): `which` 0
+// strangled, 1 thrown, 2 kicking it off, 3 held from behind, 4 breaking free; 0 for none (no such hold, or no RE4 motions).
+// Every character has them under the same ids: RE4 plays the same em10 motions for Leon and Ada (plem10_NeckHang, Backhold)
+uint16_t HeldMotionId(uint32_t character, int which);
 // where a wall that isn't there stands (its y, tools/bh_studio.py's DOOR_PARKED), out of everyone's way
 constexpr float Parked = -10000.0f;
 
@@ -91,9 +105,9 @@ template <typename Visit> void EachBody(Visit visit)
 float Facing(uint32_t record);
 void SetFacing(uint32_t record, float radians);
 
-// One of Leon's motions in Kevin's banks played by a character: his own motions saved before and started again after (the
-// game doesn't start them again itself)
-struct LeonMotion
+// One of the RE4 motions in a character's banks played by the character: its own motions saved before and started again after
+// (the game doesn't start them again itself)
+struct PlayerMotion
 {
     bool playing = false;
     uint16_t id = 0;
@@ -105,6 +119,7 @@ struct LeonMotion
     void SetFrame(uint32_t record, float frame) const;
     void Finish(Ps2Cpu* c, uint32_t record);
 };
+using LeonMotion = PlayerMotion;      // (its name before the women had Ada's: src/re4_enemies.cpp's until it's moved over)
 
 // The player and his presses this frame: the action key newly pressed, and held (as his pad had it before ControlStep took it
 // away from him while he uses an object)
@@ -131,7 +146,8 @@ bool Holding();
 
 namespace Re4Objects::Racks
 {
-constexpr uint32_t Mark = 0x52453452;     // tools/bh_studio.py's RACK_MARK
+constexpr uint32_t Mark = 0x52453452;     // tools/bh_studio.py's RACK_MARKS: the men's area (Leon's push)
+constexpr uint32_t WomanMark = 0x52453472; // and the women's (Ada's): each rack has both, the player's body's is run
 void Reset();
 void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
 bool Holding();
@@ -149,7 +165,8 @@ bool Holding();
 
 namespace Re4Objects::Windows
 {
-constexpr uint32_t Mark = 0x52453457;     // tools/bh_studio.py's WINDOW_MARK
+constexpr uint32_t Mark = 0x52453457;     // tools/bh_studio.py's WINDOW_MARKS: the men's area (Leon's jump)
+constexpr uint32_t WomanMark = 0x52453477; // and the women's (Ada's): each window has both, the player's body's is run
 void Reset();
 void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
 bool Holding();

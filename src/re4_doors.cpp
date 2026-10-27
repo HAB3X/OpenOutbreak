@@ -39,7 +39,7 @@ constexpr int KickShakeFrames = 2;
 struct Door
 {
     State state = State::Closed;
-    LeonMotion kevin;         // Kevin opened it: he plays Leon's motion, stepped to the door while it opens
+    PlayerMotion played;      // the player's motion while it opens (Leon's or Ada's), stepped to the door
     float standX = 0, standZ = 0, standFacing = 0;
     int frame = 0;
     float sign = 1.0f;
@@ -60,8 +60,8 @@ constexpr int CloseFrames = 20;
 
 // Leon opening a door by hand (emdoor.cpp plemDoorOpen): his motion 0x1E, he's moved a tenth of the way a frame to
 // (-638.54, 0, +-440.4) mm of the door's closed matrix (the middle of RE4's 1277 mm door, in front on his side) and turned
-// toward facing it by up to a sixteenth of a half turn a frame. Kevin's banks have it as motion 120 (tools/guest/
-// re4_player_motion.py's KEVIN_DOOR_MOTION)
+// toward facing it by up to a sixteenth of a half turn a frame; Ada the same (emdoor.cpp has no player type's own). Every
+// character's banks have it, Leon's or Ada's, as motion 120 (tools/guest/re4_player_motion.py's DOOR_MOTION)
 constexpr uint16_t DoorMotion = 120;
 constexpr float StandFront = 44.04f;       // 440.4 mm
 constexpr float StepRate = 0.1f;
@@ -272,8 +272,8 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         StartOpening(door, area, input.x, input.z);
         float side = door.sign;
         door.state = State::Opening;
-        // Kevin plays Leon's motion, standing where Leon would: the middle of the leaf, StandFront on his side, facing it
-        if (rd8(player + Game().id) == Kevin)
+        // the player plays the door's motion, standing where Leon would: the middle of the leaf, StandFront on his side, facing it
+        if (HasMotions(Character(player)))
         {
             float width = LeafWidth(area);
             float front = door.sign * StandFront;
@@ -281,12 +281,12 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
             door.standZ = door.closed[14] - 0.5f * width * door.closed[2] + front * door.closed[10];
             // facing (sin, cos) of it over x and z: toward the door, against the side's z axis
             door.standFacing = std::atan2(-door.sign * door.closed[8], -door.sign * door.closed[10]);
-            door.kevin.Start(c, player, DoorMotion);
+            door.played.Start(c, player, DoorMotion);
         }
         if (Logging())
         {
             fprintf(stderr, "re4 doors: object %d opening, the player on its %s side%s\n", object, side >= 0 ? "+z" : "-z",
-                    door.kevin.playing ? ", Kevin playing the door motion" : "");
+                    door.played.playing ? ", playing the door motion" : "");
         }
     }
     switch (door.state)
@@ -294,9 +294,9 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
     case State::Closed:
         break;
     case State::Opening:
-        // Kevin is let go when his motion is no longer the door's (he was hit)
-        door.kevin.playing = door.kevin.Still(player);
-        if (door.kevin.playing)
+        // the player is let go when the motion is no longer the door's (hit)
+        door.played.playing = door.played.Still(player);
+        if (door.played.playing)
         {
             StepToDoor(player, door);
         }
@@ -309,7 +309,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         if (door.frame >= Field(area, 14))
         {
             door.state = State::Open;
-            door.kevin.Finish(c, player);
+            door.played.Finish(c, player);
         }
         door.frame++;
         break;

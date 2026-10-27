@@ -14,7 +14,8 @@ namespace
 {
 using namespace Parts;
 
-// A window's area (tools/bh_studio.py's WINDOW_MARK and the fields after it): 13 the object, 14 Kevin's motion, 15 its last frame,
+// A window's area (tools/bh_studio.py's WINDOW_MARKS, one a body, and the fields after it): 13 the object, 14 the player's motion
+// (Leon's or Ada's), 15 its last frame,
 // 16 the frames between the travel's samples, 17 their count, 18 how far out from the window the motion base is set (mm), 19 the
 // frames he's eased onto it, 20 the frame from which he may move again, from 22 the travel (x and z mm, 16 bits each), 39 and 40
 // his feet's sounds (sound words), 41 the window's walls (4 triangles). The area's quad is RE4's scenario field round the window (cEmWindow::init)
@@ -35,7 +36,7 @@ struct Window
     int freeFrom = 0;         // the frame from which he may move again
     float baseX = 0, baseZ = 0, baseFacing = 0;
     float travelX = 0, travelZ = 0;   // the travel at the frame before (mm)
-    LeonMotion kevin;
+    PlayerMotion played;
 };
 
 std::array<Window, MaxObjects> g_windows;
@@ -78,7 +79,7 @@ float Side(uint32_t area, const Axes& w, const Input& input)
 
 void End(Ps2Cpu* c, Window& window, uint32_t player, int32_t walls)
 {
-    window.kevin.Finish(c, player);
+    window.played.Finish(c, player);
     MoveWalls(walls, 0, -Parked);
     window.going = false;
 }
@@ -125,6 +126,10 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
     }
     Window& window = g_windows[static_cast<size_t>(object)];
     window.area = area;
+    if (!ForPlayersBody(area, WomanMark, input.player))
+    {
+        return;     // (the other body's area: the same window, its view for the enemies all the same)
+    }
     const Layout& game = Game();
     uint32_t player = input.player;
     int32_t walls = Field(area, 41);
@@ -149,14 +154,14 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
                         .travelX = Travel(area, 0, 0),
                         .travelZ = Travel(area, 0, 1)};
         MoveWalls(walls, 0, Parked);      // the window's wall out of his way while he's over it
-        if (rd8(player + game.id) == Kevin)
+        if (HasMotions(Character(player)))
         {
-            window.kevin.Start(c, player, static_cast<uint16_t>(Field(area, 14)));
+            window.played.Start(c, player, static_cast<uint16_t>(Field(area, 14)));
         }
         if (Logging())
         {
             fprintf(stderr, "re4 windows: object %d, the player jumping over it from its %s side%s\n", object, side > 0 ? "+z" : "-z",
-                    window.kevin.playing ? ", Kevin playing the jump" : "");
+                    window.played.playing ? ", playing the jump" : "");
         }
         return;
     }
@@ -164,10 +169,10 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
     {
         return;
     }
-    // Once he may move again, moving ends it (the game starts his own motion: Kevin's is no longer the jump's)
-    if (window.kevin.playing && !window.kevin.Still(player))
+    // Once he may move again, moving ends it (the game starts the player's own motion: it's no longer the jump's)
+    if (window.played.playing && !window.played.Still(player))
     {
-        window.kevin.playing = false;
+        window.played.playing = false;
         End(c, window, player, walls);
         return;
     }

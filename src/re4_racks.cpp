@@ -14,10 +14,11 @@ namespace
 {
 using namespace Parts;
 
-// A rack's area (tools/bh_studio.py's RACK_MARK and the fields after it): 13 the object, 14 Kevin's first push motion (then the
-// others in Motion's order), 15 and 16 its half width and depth (mm), 17 the frames between travel samples, 18 the four motions'
-// last frames (a byte each), 19 the reach and the enemy check's length (mm, 16 bits each), from 20 the four motions' travel
-// samples one after another (x and z mm, 16 bits each), 40 the push's sound (a sound word), 41 its 8 wall triangles (its box's sides, in every cell of the grid)
+// A rack's area (tools/bh_studio.py's RACK_MARKS, one a body, and the fields after it): 13 the object, 14 the player's first push
+// motion (Leon's or Ada's, then the others in Motion's order), 15 and 16 its half width and depth (mm), 17 the frames between
+// travel samples (its low byte) and the count of the rack's own samples (the next), 18 the four motions' last frames (a byte
+// each), 19 the reach and the enemy check's length (mm, 16 bits each), from 20 the four motions' travel samples one after
+// another (x and z mm, 16 bits each), then the rack's own z while it's pushed (mm, 16 bits each; none: the push's z), 40 the push's sound (a sound word), 41 its 8 wall triangles (its box's sides, in every cell of the grid)
 enum Motion
 {
     Hold,
@@ -27,7 +28,7 @@ enum Motion
     Motions
 };
 constexpr int WallCount = 8;
-constexpr int MaxSamples = 21;
+constexpr int MaxSamples = 20;       // fields 20 to 39 (the sound in 40)
 
 // How near a character comes to a wall in Outbreak, which RE4's catchCheck has as Leon's own collision box against the rack's
 // (At_em_rect_rect_ck): measured in the bar, Kevin walking into a shelf's side at z 13270 stopped at 13220
@@ -58,16 +59,19 @@ struct Rack
     int frame = 0;
     float pushFacing = 0;      // the facing the rack is pushed toward (and the player turned to)
     float travelX = 0, travelZ = 0;   // the player's motion's travel at the frame before (mm)
-    LeonMotion kevin;
+    PlayerMotion played;
 };
 
 std::array<Rack, MaxObjects> g_racks;
 
 int Last(uint32_t area, int motion) { return (static_cast<uint32_t>(Field(area, 18)) >> (8 * motion)) & 0xFF; }
 
+int Step(uint32_t area) { return Field(area, 17) & 0xFF; }
+int RackCount(uint32_t area) { return (Field(area, 17) >> 8) & 0xFF; }
+
 int Count(uint32_t area, int motion)
 {
-    int step = Field(area, 17);
+    int step = Step(area);
     return (Last(area, motion) + step - 1) / step + 1;    // frames 0, step, ... below the last, and the last
 }
 
@@ -79,8 +83,25 @@ float Travel(uint32_t area, int motion, int frame, int axis)
     {
         first += Count(area, k);
     }
-    return Sampled(frame, Last(area, motion), Field(area, 17), Count(area, motion),
+    return Sampled(frame, Last(area, motion), Step(area), Count(area, motion),
                    [&](int i) { return static_cast<float>(Half(area, 20, 2 * (first + i) + axis)); });
+}
+
+// The rack's own travel ahead (mm) at `frame` of the push: pl_R1_ObjPush plays the rack's motion with the player's, each moved
+// by its own; Leon's push goes with the rack's frame by frame (its z is the rack's), Ada's sways back and forth on the way
+float RackTravel(uint32_t area, int frame)
+{
+    int count = RackCount(area);
+    if (count == 0)
+    {
+        return Travel(area, Push, frame, 1);
+    }
+    int players = 0;
+    for (int k = 0; k < Motions; k++)
+    {
+        players += Count(area, k);
+    }
+    return Sampled(frame, Last(area, Push), Step(area), count, [&](int i) { return static_cast<float>(Half(area, 20, 2 * players + i)); });
 }
 
 // The rack's facing (radians, of its z axis) and its place
@@ -207,22 +228,22 @@ void Play(Ps2Cpu* c, uint32_t area, Rack& rack, uint32_t player, int motion, Pha
     rack.frame = 0;
     rack.travelX = Travel(area, motion, 0, 0);
     rack.travelZ = Travel(area, motion, 0, 1);
-    if (rd8(player + Game().id) == Kevin)
+    if (HasMotions(Character(player)))
     {
-        uint16_t saved[2] = {rack.kevin.saved[0], rack.kevin.saved[1]};
-        bool playing = rack.kevin.playing;
-        rack.kevin.Start(c, player, static_cast<uint16_t>(Field(area, 14) + motion));
+        uint16_t saved[2] = {rack.played.saved[0], rack.played.saved[1]};
+        bool playing = rack.played.playing;
+        rack.played.Start(c, player, static_cast<uint16_t>(Field(area, 14) + motion));
         if (playing)
         {
-            rack.kevin.saved[0] = saved[0];     // his own motions, from before the first of the push's
-            rack.kevin.saved[1] = saved[1];
+            rack.played.saved[0] = saved[0];     // his own motions, from before the first of the push's
+            rack.played.saved[1] = saved[1];
         }
     }
 }
 
 void Done(Ps2Cpu* c, Rack& rack, uint32_t player)
 {
-    rack.kevin.Finish(c, player);
+    rack.played.Finish(c, player);
     rack.phase = Phase::Idle;
 }
 }
@@ -236,12 +257,12 @@ bool Holding()
 
 void Area(Ps2Cpu* c, uint32_t area, const Input& input)
 {
-    int object = Field(area, 13), step = Field(area, 17);
-    if (object < 0 || object >= MaxObjects || step < 1)
+    int object = Field(area, 13);
+    if (object < 0 || object >= MaxObjects || Step(area) < 1 || !ForPlayersBody(area, WomanMark, input.player))
     {
         return;
     }
-    int samples = 0;
+    int samples = (RackCount(area) + 1) / 2;
     for (int k = 0; k < Motions; k++)
     {
         samples += Last(area, k) > 0 ? Count(area, k) : MaxSamples + 1;
@@ -274,7 +295,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         if (Logging())
         {
             fprintf(stderr, "re4 racks: object %d, the player taking hold on its side %d%s\n", object, side,
-                    rack.kevin.playing ? ", Kevin playing the push" : "");
+                    rack.played.playing ? ", playing the push" : "");
         }
         break;
     }
@@ -302,9 +323,8 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
             Play(c, area, rack, player, Release, Phase::Release);
             break;
         }
-        // the rack's motion: the push's travel straight ahead (the rack's own motion has none across)
-        float before = Travel(area, Push, rack.frame, 1);
-        float ahead = (Travel(area, Push, rack.frame + 1, 1) - before) / 10.0f;
+        // the rack's motion: its travel straight ahead (it has none across)
+        float ahead = (RackTravel(area, rack.frame + 1) - RackTravel(area, rack.frame)) / 10.0f;
         float dx = ahead * std::sin(rack.pushFacing), dz = ahead * std::cos(rack.pushFacing);
         if (Blocked(area, rack, dx, dz, walls))
         {

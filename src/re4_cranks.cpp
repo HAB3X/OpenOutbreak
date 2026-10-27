@@ -18,7 +18,7 @@ namespace
 {
 using namespace Parts;
 
-// A crank's area (tools/bh_studio.py's CRANK_MARK and the fields after it): 13 the object, 14 Kevin's crank motion, 15 its last
+// A crank's area (tools/bh_studio.py's CRANK_MARK and the fields after it): 13 the object, 14 the player's crank motion, 15 its last
 // frame, 16 the frames between the crank's turn samples, 17 their count, 18 the flag set once it's turned all the way (0 none), 19
 // how far it raises (mm), 20 and 21 where the player stands (crank-local x and z mm, floats), 22 his turn against the crank's (a
 // float), 23 and 24 the eight speeds (frames a game frame, in quarters, a byte each), 25 the point in front of the player the area
@@ -32,7 +32,7 @@ constexpr int Levels = 8;
 // game frame
 constexpr int AccelMost = 8, SpeedFall = 5, SpeedMost = 159, SpeedPerLevel = 20;
 constexpr float RisePerLevel = 3.0f;
-// Kevin's motions are Leon's stretched to two of Outbreak's frames a game frame (tools/guest/re4_player_motion.py)
+// the characters' RE4 motions are stretched to two of Outbreak's frames a game frame (tools/guest/re4_player_motion.py)
 constexpr float OutbreakFrames = 2.0f;
 // how far short of a wall the camera's eye is kept when it's pulled in (cm)
 constexpr float EyeShortOfWall = 15.0f;
@@ -49,7 +49,7 @@ struct Crank
     float risen = 0;            // mm
     int frames = 0;             // game frames it's been turned for (the camera's time)
     uint32_t camera = 0;        // its camera's area (tools/bh_studio.py's CRANK_CAMERA_MARK), 0 none
-    LeonMotion kevin;
+    PlayerMotion played;
 };
 
 std::array<Crank, MaxObjects> g_cranks;
@@ -137,7 +137,7 @@ void HoldCamera(const Crank& crank)
 
 void End(Ps2Cpu* c, Crank& crank, uint32_t player)
 {
-    crank.kevin.Finish(c, player);
+    crank.played.Finish(c, player);
     crank.turning = false;
     if (crank.camera != 0)
     {
@@ -203,14 +203,14 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         crank.phase = 0;
         crank.speed = 0;
         crank.accel = 0;
-        if (rd8(player + game.id) == Kevin)
+        if (HasMotions(Character(player)))
         {
-            crank.kevin.Start(c, player, static_cast<uint16_t>(Field(area, 14)));
+            crank.played.Start(c, player, static_cast<uint16_t>(Field(area, 14)));
         }
         if (Logging())
         {
             fprintf(stderr, "re4 cranks: object %d, the player turning it (%.0f of %d mm)%s\n", object, crank.risen, Field(area, 19),
-                    crank.kevin.playing ? ", Kevin playing the crank" : "");
+                    crank.played.playing ? ", playing the crank" : "");
         }
         return;
     }
@@ -243,10 +243,10 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         }
         crank.risen += static_cast<float>(level + 1) * RisePerLevel;
         crank.moved = true;
-        crank.kevin.playing = crank.kevin.Still(player);
-        if (crank.kevin.playing)
+        crank.played.playing = crank.played.Still(player);
+        if (crank.played.playing)
         {
-            crank.kevin.SetFrame(player, crank.phase * OutbreakFrames);
+            crank.played.SetFrame(player, crank.phase * OutbreakFrames);
         }
         if (crank.risen >= static_cast<float>(Field(area, 19)))
         {
