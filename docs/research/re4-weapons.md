@@ -550,6 +550,53 @@ leaves the rest in the magazine; seen in Decisions, Decisions: the semi-auto Rif
 The Studio's Library section is "RE4 weapons & ammo": the scenario's RE4 weapons and the boxes, each drawn from the RE4 disc
 (re4_weapons_outbreak.picture), put down full.
 
+### RE4's grenades (src/guest_weapons.cpp; tools/guest/re4_weapons_outbreak.py, 2026-10-28)
+
+RE4's rules (decomp wep/pl_grenade.cpp, game/objSubWep.cpp; RE4's millimetres a tenth of Outbreak's centimetres, both 30
+frames a second):
+- thrown at (0, 30, 283.5) a frame turned up 15 degrees (setThrowSpeed's level throw) and by the thrower's facing, with a
+  random 15 sideways; gravity 20 a frame; a floor or wall hit reflects the speed at half (bounce);
+- the Hand Grenade goes off 45 frames after the throw: core effect 0x0D (the scorch 0x1A on a floor), SndCall(1, 0x14), hit
+  type 0x13 within 6000 (2500 to a Ganado);
+- the Incendiary and the Flash go off on their first floor hit faster than 10, or vanish after 300 frames. The incendiary:
+  0x0B (0x26 burning the floor within 200), SndCall(1, 0x22), a fire area of 2500 (1500 high) for 75 frames: em10DmCk burns
+  a plain Ganado to death, the others lose 500, at most once in 120 frames. The flash: the screen flash 0x3F and 0x0C,
+  SndCall(1, 0x13), hit type 0x17 within 15000: em10DmSetWep23 kills a Ganado whose parasite is out, stuns the others;
+- the grenade meets the room only (EatMgr): it flies through enemies.
+
+Built: item kinds 0x21 (Hand Grenade, RE4 item 0x01), 0x22 (Incendiary, 0x02), 0x23 (Flash, 0x0E): the firearm category
+made 36 (its 33 kinds were all named). A copy of each scenario's grenade launcher's class held as the shotgun (as the Mine
+Thrower), one grenade an item, nothing loading it; RE4's model (pl00.dat 0x66, textures 0x67 / 0x69 / 0x6B), icon, name and
+description (RE4 has none for the hand grenade). The three share weapon 0x30 (no File 1 class names it; the parameters a
+copy of the explosive round launcher's, its own hit 0): its shot is a launcher's round that `GrenadeShotFrame` takes over:
+- made: flying from the muzzle without the round's trail (0x553FD0's state 0 starts its smoke and glow through 0x5AE5E0:
+  done by us instead, without it), RE4's throw from the grenade in the thrower's hand; the item given up when it was the last
+  (0x5815C0: RE4's hand ends empty);
+- flying: the round's routine leaves it standing (speed 0) and we move it; the floor is the room's ground
+  (Re4Objects::GroundHeight), else the thrower's; Outbreak's hit flag on a wall bounces it back the way it came at half its
+  speed (the round gives no wall normal); on an enemy the flag is cleared and it flies on, the touch doing nothing
+  (EnemyDamage);
+- going off: RE4's effects (Re4Effects::Spawn of the core sets) and sounds (pl00.snd block 1, the RE4 pack's), and the
+  blast: an attack of the grenade's own number made by its shot: 0x6D (a copy of the explosive round's 0x64, 2500), 0x6E
+  (500, made again each 15 frames of the fire's 75, an enemy caught once), 0x6F (0).
+
+**The blasts' reach.** An attack's spheres come from its shape (the table at 0x6EBFA0: a type, 2 a sphere, and a pointer to
+16-byte spheres), and the sweep 0x5AA9B0 (from the attacks' step 0x5A9DB0) reads only the first: +0 its offset (three
+floats), +0xC its radius (a halfword), +0xE the bone it rides (-1 the attack's place). Outbreak's blast (shape 0x14) reaches
+200. `Sweep` (an override of 0x5AA9B0) lays RE4's sphere there for the call of an attack numbered 0x6D-0x6F and puts the
+game's back: 600 the hand grenade's, 250 the fire's (RE4's is a cylinder 1500 high: a sphere here), 1500 the flash's. No
+guest memory is taken; every other attack's sweep is the game's.
+
+A hit by a blast the frame it's made or the next, by its thrower, reads as RE4's 0x13 (hand) or 0x17 (flash) through
+`Re4WeaponOf`, so the Ganado's own reactions apply (the flash's stun and parasite kill are em10DmSetWep23, a weapon hit); the
+fire as -1, its reaction asked of src/re4_enemies.h (`Re4InFire`, a stub until `Re4Enemies::InFire` is there).
+
+Seen in the bar: the hand grenade's blast 2500 to four zombies (RE4's 19), passed to the Ganado; the incendiary's burst and
+burning floor, 500 to three zombies; the flash's light and smoke, four zombies hit by 0x17 with no damage; the item gone after
+its throw (evidence: grenade_status, grenade_incendiary_seq, grenade_incendiary_fire, grenade_flash_seq). Not done: RE4's
+throw motion (the launcher's aim and fire), the launcher's muzzle flash on the throw frame, RE4's bounce sound (a room bank
+the pack doesn't have); the grenade's model in flight not yet seen clearly (the bar's fixed cameras).
+
 
 
 ## File 2 (started 2026-10-27)

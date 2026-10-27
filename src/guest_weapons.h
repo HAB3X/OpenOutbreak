@@ -14,6 +14,7 @@
 
 #include "ps2/recomp.h"
 
+#include <array>
 #include <cstdint>
 
 namespace GuestWeapons
@@ -63,6 +64,16 @@ struct Layout
     // The files' load buffer: the start of the room the game takes for loading (u32 at 0x3065D8, 0x5C0000 bytes from it)
     // and the buffer a model file is read into (u32 at 0x3065DC, 0x240000 into that room); a file's textures are unpacked
     // one at a time 0x180000 into the buffer
+    // RE4's grenades: their shots' weapon number (one for the three: a copy of the explosive round launcher's), each kind
+    // and its blast's attack number (hand, incendiary, flash)
+    uint16_t grenadeNumber;
+    struct Grenade
+    {
+        uint16_t kind;
+        uint8_t blast;
+    };
+    std::array<Grenade, 3> grenades;
+    Ps2Function dropItem;    // an item given up (0x5815C0: a0 the item's number; out of its carrier's hands and pack)
     uint32_t loadRoomAt;
     uint32_t loadRoomSize;
     uint32_t loadBufferAt;
@@ -100,6 +111,11 @@ void ReloadSlot(Ps2Cpu* c, Ps2Function original);
 void FileRead(Ps2Cpu* c, Ps2Function original);
 void TextureUnpack(Ps2Cpu* c, Ps2Function original);
 void TextureTake(Ps2Cpu* c, Ps2Function original);
+
+// An attack's sweep over a target (0x5AA9B0, from the attacks' step 0x5A9DB0 for a shape of spheres: a0 the attack, a2 its
+// shape): a grenade's blast reaches as far as RE4's (6 m the hand grenade's, 2.5 m the incendiary's fire, 15 m the flash);
+// every other attack's sweep is the game's
+void Sweep(Ps2Cpu* c, Ps2Function original);
 
 // A shot's frame (the shots' dispatcher 0x552940, a0 the shot): the Mine Thrower's dart runs RE4's mine (game/emmine.cpp):
 // it flies, sticks where it hits (the room, or an enemy it then rides on), beeps ever faster and goes off 150 frames later,

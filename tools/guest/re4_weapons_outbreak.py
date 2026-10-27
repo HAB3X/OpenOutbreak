@@ -119,6 +119,27 @@ WEAPONS = [
     {"re4_item": "0x36", "new_kind": 0x15, "likes": [(0x17, 0x16), (0x19, 0x18), (0x1B, 0x1A)], "like_kind": 0x17,
      "like_number": 0x16, "number": 0x2F, "blast": (0x6C, 0x64, 2500), "combos": [(0x108, 0x15, 1)], "own_sounds": True,
      "fields": {0xC: 1, 0xD: 1, 0x10: 2}},
+    # RE4's grenades (pl_grenade.cpp, objSubWep.cpp) as firearm kinds 0x21-0x23 (the firearm category made 36: its 33 kinds,
+    # 0-32, are all named), held and fired as the Mine Thrower is (a copy of each scenario's grenade launcher's class, held
+    # as the shotgun), one grenade an item (RE4's capacity 1, nothing loads it). They share weapon 0x30 (no File 1 class
+    # names it; a copy of the explosive round launcher's 0x16, its own hit 0: RE4's grenade hurts by its blast only): its
+    # shot one of the launchers' rounds, thrown, bounced and set off by src/guest_weapons.cpp as RE4's grenade of the kind
+    # in its thrower's hand. Their blasts are attacks of their own, copies of the explosive round's (0x64): the hand
+    # grenade's 0x6D with RE4's 2500 (Dmg_tbl_em10 for its damage type 0x13), the incendiary's 0x6E with 500 (LifeDownSet in
+    # em10DmCk's fire branch, a Ganado that doesn't burn to death), the flash's 0x6F with none (RE4's flash stuns, em10's
+    # damage check for the hit type 0x17). Their reach is RE4's, given by src/guest_weapons.cpp's sweep (Sweep). Their
+    # model RE4's grenade (pl00.dat 0x66, its texture 0x67 / 0x69 / 0x6B: objSubWep.cpp's init, the PS2's 4 lower);
+    # their names RE4's and the incendiary's and flash's descriptions (RE4 has none for the hand grenade: its entry in
+    # ss_item.dat is empty)
+    {"re4_item": "0x01", "new_kind": 0x21, "likes": [(0x17, 0x16), (0x19, 0x18), (0x1B, 0x1A)], "like_kind": 0x17,
+     "like_number": 0x16, "number": 0x30, "hit_damage": 0, "blast": (0x6d, 0x64, 2500), "combos": [], "table": 2,
+     "own_sounds": True, "fields": {0xC: 1, 0xD: 1, 0x10: 2}},
+    {"re4_item": "0x02", "new_kind": 0x22, "likes": [(0x17, 0x16), (0x19, 0x18), (0x1B, 0x1A)], "like_kind": 0x17,
+     "like_number": 0x16, "number": 0x30, "hit_damage": 0, "blast": (0x6e, 0x64, 500), "combos": [], "table": 2,
+     "own_sounds": True, "fields": {0xC: 1, 0xD: 1, 0x10: 2}},
+    {"re4_item": "0x0e", "new_kind": 0x23, "likes": [(0x17, 0x16), (0x19, 0x18), (0x1B, 0x1A)], "like_kind": 0x17,
+     "like_number": 0x16, "number": 0x30, "hit_damage": 0, "blast": (0x6f, 0x64, 0), "combos": [], "table": 2,
+     "own_sounds": True, "fields": {0xC: 1, 0xD: 1, 0x10: 2}},
     # Mine-Darts (RE4's item 0x46: its ammunition) as rounds kind 0x108 (the rounds category's 14, 250-263, made 15), like each
     # scenario's launcher rounds (0x101 explosive, 0x103 acid, 0x105 gas); its model RE4's dart (Leon's pack pl00.dat, the
     # decomp's 0x72/0x73: objMine.cpp's setBullet, the PS2's 4 lower), one a pick-up (RE4's defNum, game/item.cpp). Its combinations as
@@ -276,7 +297,10 @@ def _wrapped(text):
 def fitted(description):
     """RE4's description in Outbreak's 60 byte field and its panel (LINES lines of LINE_WIDTH): whole when it fits, its own
     lines wrapped or else its words flowed anew (the Punisher's); else its whole lines that do when they end a sentence (the
-    Shotgun's first); else as many words as fit with "..." (the Striker's and the knife's)"""
+    Shotgun's first); else as many words as fit with "..." (the Striker's and the knife's). None (RE4 has none: the hand
+    grenade's) is none"""
+    if description is None:
+        return ""
     for text in (description, " ".join(description.split())):    # its own lines, else its words flowed anew
         lines = _wrapped(text)
         if len(lines) <= LINES and len("\n".join(lines)) < MESSAGE_TEXT:
@@ -591,7 +615,7 @@ def made(iso, bases, weapons=None, items=None, beside=True):
     game_bin = arc.open(GAME_BIN)
     report, ranges, new_members = [], [], {}
     messages = messages_with(arc, bases, None, None, None)
-    new_kinds, pending, ammo_specs = [], [], []
+    new_kinds, pending, ammo_specs, numbers_made = [], [], [], set()
     names = descriptions = None
     for spec in weapons:
         if "re4_ammo" in spec:
@@ -606,12 +630,13 @@ def made(iso, bases, weapons=None, items=None, beside=True):
         ammo = spec.get("ammo", False)
         capacity = None if ammo else weapon["levels"]["capacity"][0]
         quantity = spec.get("quantity", capacity)
-        damage = 0 if ammo else weapon["damage_vs_ganado"][0]
+        damage = 0 if ammo else spec.get("hit_damage", weapon["damage_vs_ganado"][0])
         model = weapon["model"]
         parts = re4_enemies.by_texture(packs, model["pack"][:-4], [{"entry": model["bin"], "texture": model["tpl"]}])
         far = weapon["beyond_6m_firepower"][0] / weapon["levels"]["firepower"][0] if "beyond_6m_firepower" in weapon else None
-        if not ammo:
+        if not ammo and spec["number"] not in numbers_made:
             ranges += game_bin_ranges(arc, spec["number"], spec["like_number"], damage, far)
+            numbers_made.add(spec["number"])         # (the grenades share one)
         if "blast" in spec:
             blast, blast_like, blast_damage = spec["blast"]
             ranges += game_bin_ranges(arc, blast, blast_like, blast_damage, None, attack_only=True)
@@ -710,9 +735,11 @@ def made(iso, bases, weapons=None, items=None, beside=True):
     # the sound bank loaded with the weapon in hand is weaponNN.snd of its number (0x1D6EF0): each RE4 weapon's is made a copy
     # of the Outbreak weapon's it replaces (RE4's own banks aren't decoded), so it sounds as that one did
     sounds = dict(arc.open("/NETBIO01.DAT/adxsnd.afs").members())
+    banks_made = set()
     for spec in weapons:
-        if spec.get("ammo"):
+        if spec.get("ammo") or spec["number"] in banks_made:
             continue
+        banks_made.add(spec["number"])          # (the grenades share one)
         own, like = f"weapon{spec['number']:02d}.snd", f"weapon{spec['like_number']:02d}.snd"
         if own not in sounds and spec.get("own_sounds"):
             report.append(f"{catalog[spec['re4_item']]['name']}: no {own} (the banks stop at weapon46.snd): its sounds are "

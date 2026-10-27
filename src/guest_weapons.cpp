@@ -3,6 +3,7 @@
 
 #include "re4_effects_game.h"
 #include "re4_enemies.h"
+#include "re4_objects.h"
 #include "re4_sound.h"
 
 #include "ps2/iop.h"
@@ -27,6 +28,7 @@ extern "C" void f_001b8c60(Ps2Cpu* c);
 extern "C" void game_00560e80(Ps2Cpu* c);
 extern "C" void game_005609f0(Ps2Cpu* c);
 extern "C" void game_00555f80(Ps2Cpu* c);
+extern "C" void game_005815c0(Ps2Cpu* c);
 
 const Layout File1 = {.playMode = 0x3065C2,
                       .frame = 0x23BA98,
@@ -54,10 +56,24 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .messagesFromGp = -0x5CB0,
                       .categories = 0x6FE4E0,
                       .entryRanges = 0x6FE508,
+                      .grenadeNumber = 0x30,
+                      .grenades = {{{0x21, 0x6D}, {0x22, 0x6E}, {0x23, 0x6F}}},
+                      .dropItem = game_005815c0,
                       .loadRoomAt = 0x3065D8,
                       .loadRoomSize = 0x5C0000,
                       .loadBufferAt = 0x3065DC,
                       .textureScratch = 0x180000};
+
+namespace
+{
+struct Grenade;
+// RE4's fire reaction of an enemy the Ganado runs (em10DmCk's fire branch: a plain Ganado burns to death, the others lose
+// 500), asked of src/re4_enemies.h as Re4Enemies::InFire(record): until it's there, the fire's own hit (500) is all
+void Re4InFire(uint32_t) {}
+// (src below: RE4's grenades)
+bool GrenadeBlast(uint32_t attacker, int& re4Weapon, Grenade*& grenade);
+bool CatchFire(Grenade& g, uint32_t enemy);
+}
 
 namespace
 {
@@ -348,6 +364,27 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
                  slot, slot >= 0 ? rd16(attacker + g_layout->field.number) : 0, Re4WeaponOf(attacker, enemy), enemy, rd8(enemy + Kind),
                  rd8(enemy + HitSphere), damage);
     }
+    int grenade = -1;
+    Grenade* fire = nullptr;
+    const bool blast = Single() && GrenadeBlast(attacker, grenade, fire);
+    if (!blast && slot >= 0 && g_layout->grenadeNumber != 0 && rd16(attacker + g_layout->field.number) == g_layout->grenadeNumber)
+    {
+        return;      // a thrown grenade touching an enemy: nothing (RE4's flies through)
+    }
+    if (blast)
+    {
+        // a grenade's blast hits no part (no head rule); an incendiary's fire catches an enemy once
+        if (fire != nullptr && !CatchFire(*fire, enemy))
+        {
+            wr16(enemy + Damage, 0);
+        }
+        else if (fire != nullptr)
+        {
+            Re4InFire(enemy);
+        }
+        original(c);
+        return;
+    }
     // (a mine's blast has no head rule: RE4's blast, PlWepHitCheck2, hits no part)
     if (rules == nullptr || damage <= 0 || rd8(enemy + Kind) != ZombieKind || MineBlastOf(attacker, enemy) >= 0)
     {
@@ -552,6 +589,12 @@ int Re4WeaponOf(uint32_t attacker, uint32_t enemy)
     {
         return blast;
     }
+    int grenade = -1;
+    Grenade* thrown = nullptr;
+    if (GrenadeBlast(attacker, grenade, thrown))
+    {
+        return grenade;
+    }
     if (rd8(attacker + g_layout->field.inHand) == 0)
     {
         return 0;   // nothing in hand: a tackle, a partner's shove
@@ -591,6 +634,8 @@ namespace
 constexpr uint32_t ShotNumber = 5, ShotState = 8, ShotFlight = 0xC, ShotLife = 0x12, ShotOwner = 0x28, ShotPlace = 0x38,
                    ShotBefore = 0x44, ShotSpeed = 0xF0, ShotHit = 0x114, ShotHitFlag = 0x116;
 constexpr uint8_t Flying = 1, Hit = 2, Over = 3;
+// An attack (0x5A9960's): +0xD its number, +0x10 its shape (a type, 2 spheres, and a pointer to the spheres: 16 bytes each)
+constexpr uint32_t AttackNumber = 0xD, SphereBytes = 16, SphereRadius = 0xC;
 // RE4's numbers (emmine.cpp; RE4's millimetres are a tenth of Outbreak's centimetres): 1500 a frame in flight (150 here); in
 // flight it goes off after 210 frames (emMine_R1_Shot's Bomb_wait), stuck after 150 (R1_Set / R1_Parent); it beeps first a
 // frame after sticking, then each 17 frames, one less each time, 5 at least. A blast sets off the other mines in its reach
@@ -689,19 +734,20 @@ Dart* DartOf(uint32_t key)
     return nullptr;
 }
 
-// The dart `key` at `place`, its tip along `heading` (from +z toward +x) and `pitch` (up): the model's +z (RE4's dart lies
-// along it, its tip at +z) turned so: the matrix Ry(heading) Rx(pitch) as the floor items keep theirs
-void PlaceDart(Ps2Cpu* c, uint32_t key, const float* place, float heading, float pitch)
+// The object `key` drawn as a floor item of `kind` (a dart, a grenade) at `place`, its model's +z (RE4's dart lies along it,
+// its tip at +z) along `heading` (from +z toward +x) and `pitch` (up): the matrix Ry(heading) Rx(pitch) as the floor items
+// keep theirs
+void PlaceObject(Ps2Cpu* c, uint32_t key, uint16_t kind, const float* place, float heading, float pitch)
 {
     Dart* d = DartOf(key);
     if (d == nullptr)
     {
         d = DartOf(0);
-        if (d == nullptr || g_layout->dartKind == 0)
+        if (d == nullptr || kind == 0)
         {
             return;
         }
-        uint32_t object = CallGame(c, g_layout->makeObject, g_layout->dartKind, 0);
+        uint32_t object = CallGame(c, g_layout->makeObject, kind, 0);
         if (object == 0)
         {
             return;     // (the objects' pool is full)
@@ -721,7 +767,7 @@ void PlaceDart(Ps2Cpu* c, uint32_t key, const float* place, float heading, float
     }
 }
 
-void DropDart(Ps2Cpu* c, uint32_t key)
+void DropObject(Ps2Cpu* c, uint32_t key)
 {
     if (Dart* d = DartOf(key))
     {
@@ -796,7 +842,7 @@ void Blast(Ps2Cpu* c, uint32_t shot)
 // A stuck mine goes off: a shot made of its copy, at its place, blasts
 void Explode(Ps2Cpu* c, Mine& m)
 {
-    DropDart(c, m.id);
+    DropObject(c, m.id);
     Mine was = m;
     m = Mine{};
     uint32_t shot = CallGame(c, g_layout->newShot, 1);
@@ -921,7 +967,7 @@ void StuckFrame(Ps2Cpu* c, Mine& m)
         m.place[1] = F(m.enemy + ShotPlace + 4) + m.offset[1];
         m.place[2] = F(m.enemy + ShotPlace + 8) - m.offset[0] * std::sin(a) + m.offset[2] * std::cos(a);
     }
-    PlaceDart(c, m.id, m.place, m.heading + (m.enemy != 0 ? Turn(rd16(m.enemy + EnemyFacing)) : 0.0f), m.pitch);
+    PlaceObject(c, m.id, g_layout->dartKind, m.place, m.heading + (m.enemy != 0 ? Turn(rd16(m.enemy + EnemyFacing)) : 0.0f), m.pitch);
     if (--m.fuse <= 0)
     {
         Explode(c, m);
@@ -933,6 +979,317 @@ void StuckFrame(Ps2Cpu* c, Mine& m)
         m.interval = std::max(m.interval - 1, BeepLeast);
         Re4Sound::Play(MineBeep, 5, m.place);
     }
+}
+
+// ---- RE4's grenades (objSubWep.cpp, pl_grenade.cpp; RE4's millimetres a tenth of Outbreak's centimetres, both 30 frames a
+// second). Thrown: (0, 30, 283.5) a frame turned up by 15 degrees (setThrowSpeed's level throw, h_ang) and by the thrower's
+// facing, a random 15 sideways; 20 a frame less upward each frame (cSubWep's gravity); on the floor or a wall the speed
+// reflected at half (bounce: Outbreak's round finds the walls, its hit flag, the room's ground the floor). The hand grenade
+// goes off 45 frames after the throw (moveNormal: scrAdjust not done); the incendiary and the flash on their first floor hit
+// faster than 10 (bounce, Flag 1), or vanish after 300 frames. The blasts (explode): the hand grenade's core effect 0x0D (the
+// scorch 0x1A on a floor) and SndCall(1, 0x14), hit type 0x13 within 6000; the incendiary's 0x0B (0x26 burning the floor
+// within 200 of it) and SndCall(1, 0x22), a fire area of 2500 for 75 frames (DmgMgr type 1, 1500 high); the flash's screen
+// flash 0x3F and 0x0C and SndCall(1, 0x13), hit type 0x17 within 15000
+enum class GrenadeType : uint8_t
+{
+    Hand,
+    Fire,
+    Flash
+};
+struct GrenadeRule
+{
+    int fuse;              // frames from the throw until it goes off (Hand) or vanishes
+    float reach;           // its blast's reach (centimetres)
+    int effect;            // its core effect set
+    int floorEffect;       // and the one on the floor under it (-1 none)
+    uint16_t sound;        // its blast's sound, pl00.snd block 1
+    int re4Weapon;         // the hit's type to a Ganado (Re4WeaponOf), -1 none
+};
+constexpr std::array<GrenadeRule, 3> GrenadeRules = {{
+    {45, 600.0f, 0x0D, 0x1A, 0x14, 0x13},
+    {300, 250.0f, 0x0B, 0x26, 0x22, -1},
+    {300, 1500.0f, 0x0C, -1, 0x13, 0x17},
+}};
+constexpr float ThrowForward = 28.35f, ThrowUp = 3.0f, ThrowTilt = -0.2617994f, ThrowSideways = 1.5f, Gravity = 2.0f;
+constexpr uint8_t EnemyHit = 2;   // +0x114's +3 when the round hit an enemy
+constexpr float BounceRate = 0.5f, BlowSpeed = 1.0f, FireFloor = 20.0f;
+constexpr int FireFrames = 75, FireEvery = 15, FlashEffect = 0x3F;
+constexpr uint8_t CoreEffects = 0;
+const Re4Sound::Bank GrenadeSounds{"pl00.snd", 1};
+constexpr uint16_t ThrowSound = 1;
+
+struct Grenade
+{
+    uint32_t shot = 0;           // its shot (a launcher's round, flown by us); 0 a free entry
+    GrenadeType type = GrenadeType::Hand;
+    uint16_t kind = 0;           // the item kind thrown (its model)
+    float speed[3] = {};
+    float floor = 0;             // its thrower's floor (where the room's ground isn't known)
+    float spin = 0;
+    int fuse = 0;
+    int fire = 0;                // frames of its fire left (an incendiary gone off)
+    std::array<uint32_t, 16> burned{};   // the enemies its fire has caught (RE4's Eff_timer: once in 120 frames)
+};
+std::array<Grenade, 8> g_grenades;
+uint32_t g_grenadeBlastFrame = 0xFFFFFFFF, g_grenadeBlastOwner = 0;
+int g_grenadeBlastWeapon = -1;
+
+Grenade* GrenadeOf(uint32_t shot)
+{
+    for (Grenade& g : g_grenades)
+    {
+        if (g.shot == shot)
+        {
+            return &g;
+        }
+    }
+    return nullptr;
+}
+
+const GrenadeRule& RuleOf(const Grenade& g) { return GrenadeRules[static_cast<size_t>(g.type)]; }
+
+// The ground under `place` (centimetres): the room's, else the thrower's floor
+float GroundUnder(const Grenade& g, const float* place)
+{
+    float height = 0;
+    return Re4Objects::GroundHeight(place[0], place[1], place[2], 50.0f, height) ? height : g.floor;
+}
+
+// The blast's attack made by its shot (alive at the blast's place): Outbreak's explosion of the grenade's attack number, its
+// reach RE4's (Sweep)
+void GrenadeAttack(Ps2Cpu* c, const Grenade& g)
+{
+    g_grenadeBlastFrame = rd32(g_layout->frame);
+    g_grenadeBlastOwner = rd32(g.shot + ShotOwner);
+    g_grenadeBlastWeapon = RuleOf(g).re4Weapon;
+    CallGame(c, g_layout->makeAttack, g.shot, g_layout->grenades[static_cast<size_t>(g.type)].blast, 0);
+}
+
+// It goes off where it is: RE4's effects and sound, its blast; the hand grenade's and the flash's shot given back, the
+// incendiary's kept for its fire
+void GoOff(Ps2Cpu* c, Grenade& g)
+{
+    const GrenadeRule& rule = RuleOf(g);
+    float place[3];
+    ShotPlaceOf(g.shot, place);
+    DropObject(c, g.shot);
+    if (g.type == GrenadeType::Flash)
+    {
+        Re4Effects::Spawn(CoreEffects, FlashEffect, 0, -1, nullptr, nullptr);
+    }
+    Re4Effects::Spawn(CoreEffects, rule.effect, 0, -1, place, nullptr);
+    if (rule.floorEffect >= 0 && place[1] - GroundUnder(g, place) < FireFloor)
+    {
+        Re4Effects::Spawn(CoreEffects, rule.floorEffect, 0, -1, place, nullptr);
+    }
+    Re4Sound::Play(GrenadeSounds, rule.sound, place);
+    GrenadeAttack(c, g);
+    if (Logging())
+    {
+        Ps2::Log("guest weapons: grenade %08x (kind %#x) goes off at %.0f %.0f %.0f, frame %u", g.shot, g.kind, place[0], place[1],
+                 place[2], rd32(g_layout->frame));
+    }
+    if (g.type == GrenadeType::Fire)
+    {
+        g.fire = FireFrames;
+        return;
+    }
+    wr8(g.shot + ShotState, Over);
+    g = Grenade{};
+}
+
+// Just thrown (its shot made by the fire code, flying from the launcher's muzzle): RE4's throw from its thrower's facing
+void Throw(Ps2Cpu* c, uint32_t shot)
+{
+    Grenade* g = GrenadeOf(0);
+    uint32_t owner = rd32(shot + ShotOwner);
+    uint8_t item = rd8(owner + g_layout->field.inHand);
+    uint16_t kind = item != 0 ? rd16(g_layout->items + 0x3Cu * item + 6) : 0;
+    size_t type = 0;
+    while (type < g_layout->grenades.size() && g_layout->grenades[type].kind != kind)
+    {
+        type++;
+    }
+    if (g == nullptr || type == g_layout->grenades.size())
+    {
+        wr8(shot + ShotState, Over);      // (eight grenades out at once, or not thrown from a grenade: nothing)
+        return;
+    }
+    static std::minstd_rand random(1);
+    std::uniform_real_distribution<float> sideways(-ThrowSideways, ThrowSideways);
+    *g = Grenade{};
+    g->shot = shot;
+    g->type = static_cast<GrenadeType>(type);
+    g->kind = kind;
+    g->fuse = RuleOf(*g).fuse;
+    g->floor = F(owner + ShotPlace + 4);
+    float up = ThrowUp * std::cos(ThrowTilt) - ThrowForward * std::sin(ThrowTilt);
+    float forward = ThrowUp * std::sin(ThrowTilt) + ThrowForward * std::cos(ThrowTilt);
+    float side = sideways(random), facing = Turn(rd16(owner + EnemyFacing));
+    g->speed[0] = forward * std::sin(facing) + side * std::cos(facing);
+    g->speed[1] = up;
+    g->speed[2] = forward * std::cos(facing) - side * std::sin(facing);
+    if (static_cast<int16_t>(rd16(g_layout->items + 0x3Cu * item + 0x24)) <= 0)
+    {
+        CallGame(c, g_layout->dropItem, item);   // (the last thrown: RE4's hand ends empty, the item gone)
+    }
+    SetF(shot + ShotSpeed, 0.0f);         // (moved by us: the round's routine leaves it where it is)
+    wr16(shot + ShotFlight, 0x7FFF);
+    float place[3];
+    ShotPlaceOf(shot, place);
+    Re4Sound::Play(GrenadeSounds, ThrowSound, place);
+    if (Logging())
+    {
+        Ps2::Log("guest weapons: grenade %08x (kind %#x) thrown from %.0f %.0f %.0f, speed %.1f %.1f %.1f", shot, kind, place[0],
+                 place[1], place[2], g->speed[0], g->speed[1], g->speed[2]);
+    }
+}
+
+// A thrown grenade's frame, after its round's routine (which leaves it where it is): RE4's flight and bounces
+void GrenadeFlight(Ps2Cpu* c, Grenade& g)
+{
+    float place[3], next[3];
+    ShotPlaceOf(g.shot, place);
+    if (g.fire > 0)
+    {
+        if (--g.fire % FireEvery == 0)
+        {
+            GrenadeAttack(c, g);
+        }
+        if (g.fire == 0)
+        {
+            wr8(g.shot + ShotState, Over);
+            g = Grenade{};
+        }
+        return;
+    }
+    if (--g.fuse <= 0)
+    {
+        if (g.type == GrenadeType::Hand)
+        {
+            GoOff(c, g);
+            return;
+        }
+        DropObject(c, g.shot);
+        wr8(g.shot + ShotState, Over);
+        g = Grenade{};
+        return;
+    }
+    g.speed[1] -= Gravity;
+    for (uint32_t k = 0; k < 3; k++)
+    {
+        next[k] = place[k] + g.speed[k];
+    }
+    float ground = GroundUnder(g, next);
+    if (next[1] <= ground)
+    {
+        next[1] = ground;
+        if (std::fabs(g.speed[1]) > BlowSpeed && g.type != GrenadeType::Hand)
+        {
+            for (uint32_t k = 0; k < 3; k++)
+            {
+                SetF(g.shot + ShotPlace + 4 * k, next[k]);
+            }
+            GoOff(c, g);
+            return;
+        }
+        g.speed[0] *= BounceRate;
+        g.speed[1] *= -BounceRate;
+        g.speed[2] *= BounceRate;
+    }
+    for (uint32_t k = 0; k < 3; k++)
+    {
+        SetF(g.shot + ShotBefore + 4 * k, place[k]);
+        SetF(g.shot + ShotPlace + 4 * k, next[k]);
+    }
+    g.spin += 0.3f;
+    PlaceObject(c, g.shot, g.kind, next, std::atan2(g.speed[0], g.speed[2]), g.spin);
+}
+
+// A grenade's shot's frame (the dispatcher's): its round's routine runs it, standing (speed 0), but for a hit: on a wall it
+// bounces back the way it came at half its speed (RE4's reflection, without the wall's normal); an enemy it flies through
+// (RE4's grenade meets the room only: cSubWep's EatMgr collision)
+void GrenadeShotFrame(Ps2Cpu* c, Ps2Function original, uint32_t shot)
+{
+    uint8_t state = rd8(shot + ShotState);
+    Grenade* g = GrenadeOf(shot);
+    if (g != nullptr && g->fire == 0 && state == Flying && rd8(shot + ShotHitFlag) != 0)
+    {
+        if (rd8(shot + ShotHit + 3) != EnemyHit)
+        {
+            g->speed[0] *= -BounceRate;
+            g->speed[2] *= -BounceRate;
+            for (uint32_t k = 0; k < 12; k += 4)
+            {
+                SetF(shot + ShotPlace + k, F(shot + ShotBefore + k));
+            }
+        }
+        wr8(shot + ShotHitFlag, 0);
+        wr8(shot + ShotHit + 3, 0);
+    }
+    if (state == 0)
+    {
+        // made: flying, as the round's routine sets it going, without the round's trail (0x553FD0's state 0 starts its
+        // smoke and glow, 0x5AE5E0): a grenade has none
+        for (uint32_t k = 0; k < 12; k += 4)
+        {
+            SetF(shot + ShotBefore + k, F(shot + ShotPlace + k));
+        }
+        wr8(shot + ShotState, Flying);
+        Throw(c, shot);
+        return;
+    }
+    original(c);
+    g = GrenadeOf(shot);
+    if (g != nullptr && rd8(shot + ShotState) == Flying)
+    {
+        GrenadeFlight(c, *g);
+    }
+    else if (g != nullptr)
+    {
+        DropObject(c, shot);
+        *g = Grenade{};        // (its routine ended it: a scene's start)
+    }
+}
+
+// A hit by a grenade's blast (the frame it's made or the next, by its thrower): true, with its hit type to a Ganado (-1 none,
+// the incendiary's fire) and the grenade (null when it's gone: the hand grenade's and the flash's shots are given back)
+bool GrenadeBlast(uint32_t attacker, int& re4Weapon, Grenade*& grenade)
+{
+    uint32_t now = rd32(g_layout->frame);
+    if (attacker != g_grenadeBlastOwner || Since(g_grenadeBlastFrame, now) < 0 || Since(g_grenadeBlastFrame, now) > 1)
+    {
+        return false;
+    }
+    re4Weapon = g_grenadeBlastWeapon;
+    grenade = nullptr;
+    for (Grenade& g : g_grenades)
+    {
+        if (g.shot != 0 && g.fire > 0 && rd32(g.shot + ShotOwner) == attacker)
+        {
+            grenade = &g;
+        }
+    }
+    return true;
+}
+
+// Its fire catches `enemy` once (RE4's em10DmCk: a fire's hit then none for 120 frames, longer than the fire's 75): false
+// when it has caught it already
+bool CatchFire(Grenade& g, uint32_t enemy)
+{
+    for (uint32_t& e : g.burned)
+    {
+        if (e == enemy)
+        {
+            return false;
+        }
+        if (e == 0)
+        {
+            e = enemy;
+            return true;
+        }
+    }
+    return false;
 }
 }
 
@@ -1032,9 +1389,50 @@ void TextureTake(Ps2Cpu* c, Ps2Function original)
     original(c);
 }
 
+void Sweep(Ps2Cpu* c, Ps2Function original)
+{
+    const uint32_t attack = c->r[4].uw[0], shape = c->r[6].uw[0];
+    const uint8_t number = rd8(attack + AttackNumber);
+    size_t type = 0;
+    while (type < g_layout->grenades.size() && g_layout->grenades[type].blast != number)
+    {
+        type++;
+    }
+    if (g_layout->grenadeNumber == 0 || type == g_layout->grenades.size())
+    {
+        original(c);
+        return;
+    }
+    // the sweep reads its sphere (the attack's shape's first: +0 its offset, three floats; +0xC its radius, a halfword;
+    // +0xE the bone it rides, -1 the attack's place) where the shape points: RE4's reach is laid there for the call and the
+    // game's sphere put back
+    const uint32_t sphere = rd32(shape + 4);
+    std::array<uint8_t, SphereBytes> kept{};
+    for (uint32_t k = 0; k < SphereBytes; k++)
+    {
+        kept[k] = rd8(sphere + k);
+    }
+    for (uint32_t k = 0; k < 12; k += 4)
+    {
+        wr32(sphere + k, 0);
+    }
+    wr16(sphere + SphereRadius, static_cast<uint16_t>(GrenadeRules[type].reach));
+    wr16(sphere + SphereRadius + 2, 0xFFFF);
+    original(c);
+    for (uint32_t k = 0; k < SphereBytes; k++)
+    {
+        wr8(sphere + k, kept[k]);
+    }
+}
+
 void ShotFrame(Ps2Cpu* c, Ps2Function original)
 {
     uint32_t shot = c->r[4].uw[0];
+    if (g_layout != nullptr && g_layout->grenadeNumber != 0 && rd8(shot + ShotNumber) == g_layout->grenadeNumber)
+    {
+        GrenadeShotFrame(c, original, shot);
+        return;
+    }
     if (g_layout == nullptr || g_layout->mineNumber == 0 || rd8(shot + ShotNumber) != g_layout->mineNumber)
     {
         original(c);
@@ -1053,7 +1451,7 @@ void ShotFrame(Ps2Cpu* c, Ps2Function original)
         float heading = 0, pitch = 0, place[3];
         FlightWay(shot, heading, pitch);
         ShotPlaceOf(shot, place);
-        PlaceDart(c, shot, place, heading, pitch);
+        PlaceObject(c, shot, g_layout->dartKind, place, heading, pitch);
         Flight* f = FlightOf(shot);
         float y = F(shot + ShotPlace + 4), was = F(shot + ShotBefore + 4);
         if (f != nullptr && y < f->floor && was >= f->floor)
@@ -1092,7 +1490,7 @@ void ShotFrame(Ps2Cpu* c, Ps2Function original)
         {
             f->shot = 0;
         }
-        DropDart(c, shot);
+        DropObject(c, shot);
         Blast(c, shot);
     }
 }
