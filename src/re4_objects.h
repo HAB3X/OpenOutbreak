@@ -1,15 +1,15 @@
-// Resident Evil 4's doors in Outbreak: a door the Studio put in a room (an RE4 door model as one of the room model's objects)
-// swings open as RE4's does when the player presses the action key beside it.
-//
-// The Studio's build gives each such door a trigger area (tools/bh_studio.py, re4_door_areas): a script zone (tag 12) whose
-// field 12 is a mark, field 13 the door's object number and the fields after it RE4's door-open motion as turns about the
-// door's hinge, and field 41 where the door's wall triangles are (counted from the end of the room's walls file: closed, open
-// one way, open the other; the open ones stand parked below the room). Outbreak has no part that swings a new object, so this does: once a frame it looks through the room's trigger
-// areas for those marks and, for a door being opened or open, writes the object's matrix every frame (the game draws each room
-// object with its matrix from a table, and writes it again only now and then: docs/research/interactions.md has the evidence).
-// Kevin opening one plays Leon's door-open motion, put in his motion banks by the build (tools/guest/re4_player_motion.py),
-// stepping to the door and turning to it as Leon does. The player is held still while a door opens, as RE4's plemDoorOpen
-// holds Leon until his motion ends: no moving, aiming or attacking.
+// Resident Evil 4's room objects in Outbreak, used as RE4 has them used: an object the Studio put in a room (an RE4 model as one
+// of the room model's objects) gets trigger areas from the Studio's build (tools/bh_studio.py, re4_object_areas): script zones
+// (tag 12) whose field 12 is a mark, field 13 the object's number, the fields after it what RE4 does with it, and field 41 where
+// its wall triangles are (counted from the end of the room's walls file). Outbreak has no part that runs them, so this does:
+// once a frame it looks through the room's trigger areas for those marks.
+// - A door (re4_doors.cpp) swings open as RE4's does when the player presses the action key beside it, and shut again when
+//   nobody is near. The game draws each room object with its matrix from a table and writes it again only now and then, so a
+//   moving door's matrix is written every frame (docs/research/interactions.md has the evidence).
+// - A window (re4_windows.cpp) is gone through as RE4's ExeWindowEvent does: the player put at the window and moved by Leon's
+//   motion's travel to the other side.
+// Kevin plays Leon's own motions for them, put in his motion banks by the build (tools/guest/re4_player_motion.py). The player is
+// held still while he uses one, as RE4 holds Leon until his motion ends: no moving, aiming or attacking.
 // Single play only.
 #pragma once
 
@@ -17,7 +17,7 @@
 
 #include <cstdint>
 
-namespace Re4Doors
+namespace Re4Objects
 {
 struct Layout
 {
@@ -48,7 +48,7 @@ extern const Layout File1;
 void Use(const Layout& layout);
 // Once a frame, after the game's frame
 void Frame(Ps2Cpu* c);
-// A character's control step (a0 its record), right after its pad is copied in: the player's buttons taken away while a door
-// he opened is opening, then `original`
+// A character's control step (a0 its record), right after its pad is copied in: the player's buttons taken away while he uses
+// an object, then `original`
 void ControlStep(Ps2Cpu* c, Ps2Function original);
 }

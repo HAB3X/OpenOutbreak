@@ -124,8 +124,8 @@ class Studio:
             re4_disc()
         except ValueError as error:
             return {"error": str(error), "objects": []}
-        return {"objects": [{"name": i["name"], "label": i["label"], "size": [round(v / 10) for v in i["size_mm"]], "triangles": i["triangles"]}
-                            for i in items]}
+        return {"objects": [{"name": i["name"], "label": i["label"], "size": [round(v / 10) for v in i["size_mm"]], "triangles": i["triangles"],
+                             **({"lift": WINDOW_SILL} if i.get("behaviour", {}).get("kind") == "window" else {})} for i in items]}
 
     def re4_model(self, name):
         """An RE4 object as the 3D view takes a model (model_json's form): one mesh on one bone, a group of triangles per texture, whose pictures are named
@@ -201,8 +201,8 @@ class Studio:
         base = [str(self.english_patch())] if english and self.english_patch() else []
         started = time.time()
         models, pictures = grown_models(self.game, self.scenario, edits)
-        models.update(re4_door_motions(self.game, edits))
-        edits = re4_door_areas(self.game, self.scenario, edits)
+        models.update(re4_player_motions(self.game, edits))
+        edits = re4_object_areas(self.game, self.scenario, edits)
         report = studio_build.compose(self.game, scenery_as_models(self.game, self.scenario, edits), str(out), base,
                                       members={**models, **repainted(self.game, self.scenario, edits), **moved_start(self.game, self.scenario, edits)},
                                       pictures={f"r{self.scenario:03d}.afs": pictures} if pictures else None)
@@ -386,7 +386,7 @@ def grown_models(game, scenario, edits):
 
 _re4 = {}
 
-# A Resident Evil 4 door put in a room gets a trigger area the runtime's src/re4_doors.cpp looks for: a script zone (tag 12, which
+# A Resident Evil 4 door put in a room gets a trigger area the runtime's src/re4_objects.cpp looks for: a script zone (tag 12, which
 # the game itself only switches on for the script ops 0x157 and 0x167, and only with field 12 at 0 or 1: rdt-format.md) with
 # field 12 this mark, 13 the door's object number, 14 its motion's last frame, 15 the frames between samples, 16 their count,
 # and from 17 the samples of its turn (1/65536ths of a turn, two to a field, the low half first): RE4's hand-opened door; field 41 how
@@ -398,61 +398,143 @@ DOOR_PARKED = -10000            # where a wall that isn't there yet stands (its 
 DOOR_REACH = 100                # how far in front of and behind the door the action key opens it (room units, centimetres)
 DOOR_SAMPLE_STEP = 2
 
+# A Resident Evil 4 window the player goes through (src/re4_objects.cpp, re4_objects.VAULTS) gets a trigger area of the same kind on
+# each side, both over RE4's scenario field round it: field 12 this mark, 13 the window's object number, 14 Kevin's motion for that
+# side (re4_player_motion.VAULT_MOTIONS), 15 its last frame, 16 the frames between travel samples, 17 their count, 18 and 19 where
+# the player is put (window-local x and z, millimetres), 20 his turn against the window's (1/65536ths of a turn), from 22 the
+# travel samples (x and z millimetres, 16 bits each, x the low half; 21 is 0), and 41 as a door's: where its 4 wall triangles start
+WINDOW_MARK = 0x52453457        # "RE4W"
+WINDOW_SILL = 100               # a window's origin over the floor the player stands on (ExeWindowEvent puts him at y -1000 mm)
+WINDOW_SAMPLE_STEP = 5
 
-def re4_door_areas(game, scenario, edits):
-    """The edits with a trigger area added for every Resident Evil 4 door among the rooms' new objects, where its object stands (the
-    scenery change of its number: the room model's own objects first, then the copies in order, as grown_models adds them)"""
-    import math
 
+def re4_object_areas(game, scenario, edits):
+    """The edits with trigger areas and walls added for the Resident Evil 4 doors and windows among the rooms' new objects, where
+    each object stands (the scenery change of its number: the room model's own objects first, then the copies in order, as
+    grown_models adds them). Each object's field 41 is where its wall triangles start, counted from the end of the room's walls
+    file, so it's set once all of the room's walls are known"""
     import bh_model
 
     rooms = {}
     for file, spec in edits.get("rooms", {}).items():
-        doors = [(k, made) for k, made in enumerate(spec.get("new_objects", [])) if made.get("re4") and _re4_item(made["re4"]["object"]).get("behaviour", {}).get("kind") == "door"]
-        if not doors:
+        made = [(k, m, _re4_behaviour(m)) for k, m in enumerate(spec.get("new_objects", []))]
+        made = [(k, m, b) for k, m, b in made if b.get("kind") in ("door", "window")]
+        if not made:
             continue
         base = len(bh_model.Model(_room_model(archive.Archive(game), scenario, file.replace(".rdt", ".nbd"))).meshes())
         template = _area_template(game, scenario, 12)
-        last, swing = _re4_door_swing()
-        turns = [round(a / (2 * math.pi) * 65536) for a in swing]
-        packed = [(turns[i] & 0xFFFF) | ((turns[i + 1] & 0xFFFF) << 16 if i + 1 < len(turns) else 0) for i in range(0, len(turns), 2)]
-        if 17 + len(packed) > 42:
-            raise ValueError(f"the door's motion takes {len(packed)} fields, more than an area holds")
-        new_areas = list(spec.get("new_areas", []))
-        walls = []
-        for k, made in doors:
+        new_areas, walls = [], []
+        for k, m, behaviour in made:
             number = base + k
             change = spec.get("scenery", {}).get(str(number))
             if change is None:
-                raise ValueError(f"{file}: the RE4 door (object {number}) has no place")
-            g = re4_geometry(made["re4"]["object"])
-            width = -min(p[0] for p in g["positions"])
-            turn = change.get("rotation", [0, 0, 0])[1]
-            ox, oy, oz = change["offset"]
-            # the area round the door's leaf (from its hinge, x 0, to -width) and DOOR_REACH either side, turned as bh_nbd turns a bone (y: x cos + z sin, -x sin + z cos)
-            corners = [(-width, -DOOR_REACH), (-width, DOOR_REACH), (0, DOOR_REACH), (0, -DOOR_REACH)]
-            quad = [[round(ox + x * math.cos(turn) + z * math.sin(turn)), round(oz - x * math.sin(turn) + z * math.cos(turn))] for x, z in corners]
-            fields = {"12": DOOR_MARK, "13": number, "14": last, "15": DOOR_SAMPLE_STEP, "16": len(turns)}
-            fields.update({str(17 + i): v - (1 << 32) if v >= 1 << 31 else v for i, v in enumerate(packed)})
-            fields.update({str(17 + len(packed) + i): 0 for i in range(41 - 17 - len(packed))})
-            fields["41"] = 12 * (len(doors) - len(walls) // 12)
-            new_areas.append({"like": template, "quad": quad, "height": [round(oy), round(oy) + 220], "fields": fields})
-            walls += _door_walls((ox, oy, oz), turn, width, swing[-1])
+                raise ValueError(f"{file}: the RE4 {behaviour['kind']} (object {number}) has no place")
+            place = (change["offset"], change.get("rotation", [0, 0, 0])[1])
+            areas, own = (_door_area if behaviour["kind"] == "door" else _window_areas)(m["re4"]["object"], number, place, template)
+            for area in areas:
+                area["fields"]["41"] = len(walls)        # the start, from the front for now
+            new_areas += areas
+            walls += own
+        for area in new_areas:
+            area["fields"]["41"] = len(walls) - area["fields"]["41"]
         collision = {**spec.get("collision", {}), "walls_after": spec.get("collision", {}).get("walls_after", []) + walls}
-        rooms[file] = {**spec, "new_areas": new_areas, "collision": collision}
+        rooms[file] = {**spec, "new_areas": list(spec.get("new_areas", [])) + new_areas, "collision": collision}
     return {**edits, "rooms": {**edits.get("rooms", {}), **rooms}}
 
 
-def re4_door_motions(game, edits):
-    """{(pack, member): bytes} of Kevin's motion banks with Leon's door-open motion in them, when a room has an RE4 door: the
-    runtime (src/re4_doors.cpp) plays it as Kevin opens one (tools/guest/re4_player_motion.py)"""
-    if not any(made.get("re4") and _re4_item(made["re4"]["object"]).get("behaviour", {}).get("kind") == "door"
-               for spec in edits.get("rooms", {}).values() for made in spec.get("new_objects", [])):
+def _re4_behaviour(made):
+    return _re4_item(made["re4"]["object"]).get("behaviour", {}) if made.get("re4") else {}
+
+
+def _turned(origin, turn, x, z):
+    """the room's (x, z) of the object-local (x, z): turned as bh_nbd turns a bone about y (x cos + z sin, -x sin + z cos)"""
+    import math
+
+    ox, _, oz = origin
+    return [round(ox + x * math.cos(turn) + z * math.sin(turn)), round(oz - x * math.sin(turn) + z * math.cos(turn))]
+
+
+def _packed(values):
+    """16-bit values two to a field, the low half first, as signed 32-bit fields"""
+    words = [(values[i] & 0xFFFF) | ((values[i + 1] & 0xFFFF) << 16 if i + 1 < len(values) else 0) for i in range(0, len(values), 2)]
+    return [w - (1 << 32) if w >= 1 << 31 else w for w in words]
+
+
+def _door_area(name, number, place, template):
+    """([the door's trigger area], its 12 wall triangles)"""
+    import math
+
+    (ox, oy, oz), turn = place
+    last, swing = _re4_door_swing()
+    packed = _packed([round(a / (2 * math.pi) * 65536) for a in swing])
+    if 17 + len(packed) > 41:
+        raise ValueError(f"the door's motion takes {len(packed)} fields, more than an area holds")
+    width = -min(p[0] for p in re4_geometry(name)["positions"])
+    # the area round the door's leaf (from its hinge, x 0, to -width) and DOOR_REACH either side
+    corners = [(-width, -DOOR_REACH), (-width, DOOR_REACH), (0, DOOR_REACH), (0, -DOOR_REACH)]
+    fields = {"12": DOOR_MARK, "13": number, "14": last, "15": DOOR_SAMPLE_STEP, "16": len(swing)}
+    fields.update({str(17 + i): v for i, v in enumerate(packed)})
+    fields.update({str(i): 0 for i in range(17 + len(packed), 41)})
+    area = {"like": template, "quad": [_turned((ox, oy, oz), turn, x, z) for x, z in corners], "height": [round(oy), round(oy) + 220],
+            "fields": fields}
+    return [area], _door_walls((ox, oy, oz), turn, width, swing[-1])
+
+
+def _window_areas(name, number, place, template):
+    """([the window's two trigger areas, one a side], its 4 wall triangles)"""
+    import math
+
+    import re4_objects
+    import re4_player_motion
+
+    (ox, oy, oz), turn = place
+    behaviour = _re4_item(name)["behaviour"]
+    floor = oy - WINDOW_SILL
+    # RE4's scenario field round the window (cEmWindow::init): x +-500 by z +-1000 mm
+    corners = [(x * re4_objects.WINDOW_FIELD_X / 10, z * re4_objects.WINDOW_FIELD_Z / 10) for x, z in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
+    quad = [_turned((ox, oy, oz), turn, x, z) for x, z in corners]
+    areas = []
+    for side, vault in re4_objects.VAULTS.items():
+        last, travel = _re4_vault_travel(vault["motion"])
+        if len(travel) > 41 - 22:
+            raise ValueError(f"the window's {side} travel takes {len(travel)} fields, more than an area holds")
+        fields = {"12": WINDOW_MARK, "13": number, "14": re4_player_motion.VAULT_MOTIONS[side], "15": last, "16": WINDOW_SAMPLE_STEP,
+                  "17": len(travel), "18": round(vault["place_mm"][0]), "19": round(vault["place_mm"][2]),
+                  "20": round(vault["turn"] / (2 * math.pi) * 65536) & 0xFFFF, "21": 0}
+        fields.update({str(22 + i): _packed([round(x), round(z)])[0] for i, (x, z) in enumerate(travel)})
+        fields.update({str(i): 0 for i in range(22 + len(travel), 41)})
+        areas.append({"like": template, "quad": quad, "height": [round(floor), round(floor) + 220], "fields": fields})
+    # the window's wall: RE4's collision box across it (cEmWindow::init: half of sizeX plus the frame each way), from the floor to
+    # the model's top (the wall under its sill is the room's in RE4; here the window stands on its own)
+    half = (behaviour["size_mm"][0] / 2 + behaviour["frame_mm"]) / 10
+    top = oy + max(p[1] for p in re4_geometry(name)["positions"])
+    return areas, _plane_walls(_turned((ox, oy, oz), turn, -half, 0), _turned((ox, oy, oz), turn, half, 0), [floor, top])
+
+
+def _plane_walls(a, b, y):
+    """the 4 wall triangles ({"flags", "p"}) of an upright wall from a to b ((x, z)) between the heights y, facing both ways (a
+    wall stops people on the side its normal points to: rdt-format.md)"""
+    import math
+
+    import bh_collision
+
+    length = math.hypot(b[0] - a[0], b[1] - a[1])
+    normal = (-(b[1] - a[1]) / length, (b[0] - a[0]) / length)
+    out = []
+    for n in (normal, (-normal[0], -normal[1])):
+        out += [{"flags": t.flags, "p": t.p} for t in bh_collision.wall_triangles({"a": tuple(a), "b": tuple(b), "y": y, "flags": 0x2F0000, "n": n})]
+    return out
+
+
+def re4_player_motions(game, edits):
+    """{(pack, member): bytes} of Kevin's motion banks with Leon's motions in them (re4_player_motion.KEVIN_MOTIONS), when a room
+    has an RE4 door or window: the runtime (src/re4_objects.cpp) plays them as Kevin uses one"""
+    if not any(_re4_behaviour(m).get("kind") in ("door", "window") for spec in edits.get("rooms", {}).values() for m in spec.get("new_objects", [])):
         return {}
     if "kevin banks" not in _re4:
         import re4_enemies
         import re4_player_motion
-        _re4["kevin banks"] = re4_player_motion.kevin_banks(game, re4_enemies.Packs(re4_disc()), re4_player_motion.DOOR_OPEN)
+        _re4["kevin banks"] = re4_player_motion.kevin_banks(game, re4_enemies.Packs(re4_disc()))
     return _re4["kevin banks"]
 
 
@@ -462,8 +544,6 @@ def _door_walls(hinge, turn, width, last_turn):
     along the door's -x; the open leaf is turned as src/re4_doors.cpp turns it (the motion's last turn, mirrored for the +z side)"""
     import math
 
-    import bh_collision
-
     hx, hy, hz = hinge
     row0 = (math.cos(turn), -math.sin(turn))      # the door's x and z axes in the room (bh_nbd turns a bone so about y)
     row2 = (math.sin(turn), math.cos(turn))
@@ -472,9 +552,7 @@ def _door_walls(hinge, turn, width, last_turn):
         x_axis = (math.cos(a) * row0[0] - math.sin(a) * row2[0], math.cos(a) * row0[1] - math.sin(a) * row2[1])
         end = (hx - width * x_axis[0], hz - width * x_axis[1])
         y = [DOOR_PARKED, DOOR_PARKED + DOOR_HEIGHT] if parked else [hy, hy + DOOR_HEIGHT]
-        normal = (-x_axis[1], x_axis[0])
-        for n in (normal, (-normal[0], -normal[1])):
-            out += [{"flags": t.flags, "p": t.p} for t in bh_collision.wall_triangles({"a": (hx, hz), "b": end, "y": y, "flags": 0x2F0000, "n": n})]
+        out += _plane_walls((hx, hz), end, y)
     return out
 
 
@@ -495,6 +573,17 @@ def _area_template(game, scenario, tag):
 def _re4_item(name):
     re4_geometry(name)
     return _re4["catalog"][name]
+
+
+def _re4_vault_travel(motion):
+    """(last frame, [(x, z) mm]) of a window's travel (re4_objects.vault_travel), every WINDOW_SAMPLE_STEP frames"""
+    key = ("vault", motion)
+    if key not in _re4:
+        import re4_enemies
+        import re4_objects
+        rooms = re4_objects.Rooms(re4_enemies.Packs(re4_disc()))
+        _re4[key] = re4_objects.vault_travel(re4_objects.vault_motion(rooms, motion), WINDOW_SAMPLE_STEP)
+    return _re4[key]
 
 
 def _re4_door_swing():

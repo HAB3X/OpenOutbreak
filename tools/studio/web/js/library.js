@@ -16,7 +16,7 @@ let levels = null;      // every scenario of both games (/api/levels), asked for
 let catalogue = [], built = "";
 let enemyModels = null;      // every enemy model on the disc ([{id, cls, file}], /api/characters), asked for once
 const ENEMY_NAMES = { 1: "Zombie" };     // the kinds named so far; the rest go by number and picture
-let re4 = null;      // Resident Evil 4's room objects ({objects: [{name, label, size, triangles}]} or {error}, /api/re4/objects), asked for once
+let re4 = null;      // Resident Evil 4's room objects ({objects: [{name, label, size, triangles, lift?}]} or {error}, /api/re4/objects), asked for once
 
 // the enemies the Library offers: every model on the disc, placeable when some scenario of this game has that kind (the game has AI only for those:
 // bh_enemies.kinds_of); the patch builder makes one from that kind's own record (bh_enemies._of_kind_here; measured in File 1, a giant wasp of another
@@ -185,7 +185,7 @@ function fillRe4() {
     card.append(el("img", { alt: "" }), el("span", {}, o.label));
     if (store.libraryPick && store.libraryPick.room === src.room) card.classList.add("on");
     card.addEventListener("click", () => {
-      store.libraryPick = { ...src, name: o.label };
+      store.libraryPick = { ...src, name: o.label, ...(o.lift ? { lift: o.lift } : {}) };    // (a window stands over the floor: its lift)
       setTool("library");
       panel.classList.remove("on");
       document.getElementById("libbtn")?.classList.add("on");

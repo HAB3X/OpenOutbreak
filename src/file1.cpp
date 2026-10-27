@@ -9,7 +9,7 @@
 #include "network.h"
 #include "partner_ai.h"
 #include "pointer.h"
-#include "re4_doors.h"
+#include "re4_objects.h"
 #include "text_map.h"
 #include "transplant.h"
 #include "ps2/runtime.h"
@@ -72,13 +72,13 @@ extern "C" void f_001b5fb0(Ps2Cpu* c);
 extern "C" void text_draw(Ps2Cpu* c) { TextMap::Draw(c, f_001b43c0); }
 extern "C" void text_draw_net(Ps2Cpu* c) { TextMap::Draw(c, f_001b5fb0); }
 
-// The main loop's frame, then the menus' sounds the pointer owes them (src/pointer.h) and Resident Evil 4's doors swung (src/re4_doors.h)
+// The main loop's frame, then the menus' sounds the pointer owes them (src/pointer.h) and Resident Evil 4's room objects used (src/re4_objects.h)
 extern "C" void f_001b9070(Ps2Cpu* c);
 extern "C" void game_frame(Ps2Cpu* c)
 {
     f_001b9070(c);
     Pointer::Frame(c);
-    Re4Doors::Frame(c);
+    Re4Objects::Frame(c);
 }
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
@@ -106,11 +106,11 @@ MOD_OVERRIDE(cheat_movement, Cheats::Movement, game_0062ca30)
 MOD_OVERRIDE(cheat_timers, Cheats::Timers, game_0065a8c0)
 MOD_OVERRIDE(cheat_collision, Cheats::Collision, game_00631ca0)
 // Resident Evil 4's weapons' own rules (src/guest_weapons.cpp): the characters' update, a character's control step (after
-// RE4's doors have held the player still while one opens, src/re4_doors.cpp), the rounds loaded
+// RE4's room objects have held the player still while he uses one, src/re4_objects.cpp), the rounds loaded
 MOD_OVERRIDE(guest_characters_update, GuestWeapons::CharactersUpdate, game_006383e0)
 extern "C" void game_00637c60(Ps2Cpu* c);
 static void WeaponsControlStep(Ps2Cpu* c) { GuestWeapons::ControlStep(c, game_00637c60); }
-extern "C" void guest_control_step(Ps2Cpu* c) { Re4Doors::ControlStep(c, WeaponsControlStep); }
+extern "C" void guest_control_step(Ps2Cpu* c) { Re4Objects::ControlStep(c, WeaponsControlStep); }
 MOD_OVERRIDE(guest_load_rounds, GuestWeapons::LoadRounds, game_00583450)
 // File 2's enemies (src/transplant.cpp): the enemies' stand-in routine, as recompiled
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)
@@ -164,7 +164,7 @@ int main(int argc, char** argv)
     Intro::AddSettings();
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);
     GuestWeapons::Use(GuestWeapons::File1);
-    Re4Doors::Use(Re4Doors::File1);
+    Re4Objects::Use(Re4Objects::File1);
     Tsnd::Register();
     Network::RegisterLoadHigh();
     Network::RegisterUsbSearcher();

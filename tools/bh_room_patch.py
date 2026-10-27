@@ -260,7 +260,7 @@ def build(game, edits, replacements=None):
                         triangles += bh_collision.wall_triangles({"a": tuple(seg["a"]), "b": tuple(seg["b"]), "y": seg["y"], "flags": seg.get("flags", 0x2F0000), "n": tuple(seg["n"])})
                 else:
                     triangles = list(original.triangles)
-                # triangles that must be the file's last, in this order (a runtime part finds them by their place from the end: src/re4_doors.cpp)
+                # triangles that must be the file's last, in this order (a runtime part finds them by their place from the end: src/re4_objects.cpp)
                 triangles += [bh_collision.Triangle(tr.get("flags", 0x2F0000), tr["p"]) for tr in spec["collision"].get("walls_after", [])]
                 original.triangles = triangles
                 bounds = original.bounds()

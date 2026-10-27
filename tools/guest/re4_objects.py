@@ -191,6 +191,67 @@ def door_swing(packs, step=2):
     return motion.last, [axes[1].at(f) for f in frames]
 
 
+# A window the player goes through (emwindow.cpp): WindowData's rows (cModel::type) whose `field` is 1 make a scenario field
+# on each side (cEmWindow::init: SceAtCreateFieldAt, the quad x +-500 by z +-1000 mm round the window, facing 0 and -pi with
+# 1.3962635 either way), which the player's windowCheck (pl_class.cpp) looks for 1000 mm ahead of him; the rows with field 0
+# can't be gone through (init's SetEnableFence(0, 0)). A row's BIN is the window broken (its unbroken model is a placeholder
+# of one degenerate triangle, left out of the catalogue: its glass is drawn otherwise), so the BINs of those rows are the
+# windows that can be placed and gone through. WINDOW07's player can't go through it until it's broken (ChkWindow), as its
+# BIN is.
+WINDOW_FIELD_X, WINDOW_FIELD_Z = 500.0, 1000.0
+WINDOW_FACING_RANGE = 1.3962635
+
+
+def windows(decomp):
+    """{BIN name: {"type", "size_mm", "frame_mm", "evidence"}} of the windows the player goes through: WindowData's rows with
+    `field` 1 (their type, sizeX and sizeY, and the 200 mm frame round the glass where the row's `frame` is 1)"""
+    src = (decomp / "src" / "game" / "emwindow.cpp").read_text()
+    start = src.index("WindowDataRow WindowData[")
+    rows = re.findall(r'\{ (\d+), (\d+), (\d+), (\d+), "([\w.]*)", "([\w.]*)", ([\d.]+)f, ([\d.]+)f, ([\d.]+)f, (\d+), (\d+), (\d+), '
+                      r'(\d+), (\d+) \}', src[start:src.index("};", start)])
+    line = src.count("\n", 0, start) + 2
+    out = {}
+    for row, r in enumerate(rows):
+        if r[0] == "1":
+            out[r[4]] = {"type": row, "size_mm": [float(r[6]), float(r[7])], "frame_mm": 200.0 if r[11] == "1" else 0.0,
+                         "evidence": f"src/game/emwindow.cpp:{line + row}"}
+    if len(rows) != 29:
+        raise ValueError(f"emwindow.cpp: {len(rows)} WindowData rows read, not its 29")
+    return out
+
+
+# Going through a window (cEmWindow::ExeWindowEvent): the player is put at a place of the window's (its matrix times it) and
+# turned by its turn plus the window's, then plays a motion of the room's etc archive, moved by the motion's travel (MotionSetCore
+# with flag 1: MotionAddSpeed, the null joint's travel turned by his facing) until it ends. From behind the window (ChkBreakDir
+# 0): pl00537.fcv at (90, -1000, -1610) mm, turned 0; from in front (1): pl00538.fcv at (-210, -1000, 1990) mm, turned pi.
+# (Direction 2, a jump down where the floor behind drops over 3000 mm, pl00536.fcv, isn't made: CalFloor's floor test.)
+VAULTS = {"back": {"motion": "pl00537.fcv", "place_mm": [90.0, -1000.0, -1610.0], "turn": 0.0,
+                   "evidence": "src/game/emwindow.cpp:489"},
+          "front": {"motion": "pl00538.fcv", "place_mm": [-210.0, -1000.0, 1990.0], "turn": math.pi,
+                    "evidence": "src/game/emwindow.cpp:498"}}
+
+
+def vault_motion(rooms, name):
+    """the FCV `name` of the room etc archives (the same bytes in every room that has it)"""
+    found = {rooms.etc(room)[name] for room in rooms.names if name in rooms.etc(room)}
+    if len(found) != 1:
+        raise ValueError(f"{name}: {len(found)} different files of this name in the room packs")
+    return found.pop()
+
+
+def vault_travel(data, step):
+    """(last frame, [(x, z) mm] of the motion's travel at frames 0, step, 2 step ... and the last): its null joint's place (the
+    joint of kind 1, motion.cpp's Null_pos, which MotionGetSpeed takes the travel from)"""
+    import re4_motion
+
+    motion = re4_motion.Motion(data)
+    nulls = [axes for kind, channel, part, axes in motion.joints if kind == 1]
+    if len(nulls) != 1:
+        raise ValueError(f"a motion of {len(nulls)} null joints, not one")
+    frames = list(range(0, motion.last, step)) + [motion.last]
+    return motion.last, [(nulls[0][0].at(f), nulls[0][2].at(f)) for f in frames]
+
+
 def id_names(decomp):
     """{etc id: its ETCMODEL_ID name}"""
     text = (decomp / "include" / "etc_model.h").read_text()
@@ -211,7 +272,7 @@ def label(name):
 
 def catalog(packs, decomp):
     rooms = Rooms(packs)
-    sources, names, door_bins = texture_sources(decomp), id_names(decomp), doors(decomp)
+    sources, names, door_bins, window_bins = texture_sources(decomp), id_names(decomp), doors(decomp), windows(decomp)
     found = {}
     for room in rooms.names:
         for name, data in rooms.etc(room).items():
@@ -259,6 +320,8 @@ def catalog(packs, decomp):
         # swung open: emdoor.cpp's type 2 "falling door ... opened by kicking")
         if name in door_bins and name.startswith("et") and "DOWN" not in (kind or ""):
             out[-1]["behaviour"] = {"kind": "door", "evidence": door_bins[name]}
+        if name in window_bins:
+            out[-1]["behaviour"] = {"kind": "window", **window_bins[name]}
     for room, number, name in SCENERY:
         smd = rooms.scenery(room)
         work = next((i for i, w in enumerate(smd["works"]) if w["bin"] == number), None)

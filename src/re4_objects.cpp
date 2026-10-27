@@ -1,0 +1,263 @@
+// Resident Evil 4's room objects in Outbreak (re4_objects.h): the frame, the player's hold and what the kinds share
+#include "re4_objects.h"
+#include "re4_objects_parts.h"
+
+#include "ps2/recomp.h"
+
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+
+namespace Re4Objects
+{
+// File 1 (SLPM-65428), each found in the running game (docs/research/interactions.md): the area list's head (0x23BD90 held the
+// first area of File 1's bar in every RAM dump taken; the runtime areas as File 2's are, script-ops.md), the object matrices
+// (game_005d3f50 draws an object's matrix from 0x470090 + 2848 + 64 * its number; the bar's objects' and an added RE4 crate's
+// matrices are there, and a matrix written there turned the object on screen), the player's record and its pad (src/
+// guest_weapons.cpp, src/partner_ai_pad.h: bit 5 the action; the sticks measured), the characters' and enemies' records and
+// the room being played (src/partner_ai.cpp, src/partner_ai_world.cpp), a character's motion ids, banks and the motion start
+// (game_00578250 sets an action so: the action table's entry gives the bank and the ids, then game_0055b6d0 with the record,
+// the record's +0x514 + 4 x bank, the id and the half, and the id written to +498 + 32 x half; game_00678e60, the characters'
+// set-action, calls it with f12 0 and f13 10 x the byte at gp - 23796), the walls file (0x23BD50 held the address of the bar's
+// w0010100.bin as loaded, 9400 bytes from its 'HITS', in every RAM dump taken)
+const Layout File1 = {.playMode = 0x3065C2,
+                      .areaList = 0x23BD90,
+                      .objectMatrices = 0x470BB0,
+                      .walls = 0x23BD50,
+                      .player = 0x476DD0,
+                      .playerX = 0x38,
+                      .playerZ = 0x40,
+                      .characters = 0x476DD0,
+                      .characterSize = 0x10E0,
+                      .characterCount = 4,
+                      .enemies = 0x3FFCA0,
+                      .enemySize = 0xD90,
+                      .enemyCount = 50,
+                      .active = 0x0,
+                      .room = 0x1E2,
+                      .currentRoom = 0x3065AC,
+                      .facing = 0x92,
+                      .id = 0x3,
+                      .motionIds = 498,
+                      .motionBanks = 0x514,
+                      .startMotion = 0x55B6D0,
+                      .blendScale = static_cast<uint32_t>(-23796),
+                      .pressed = 0xF78,
+                      .held = 0xF80,
+                      .sticks = 0xF98,
+                      .actionButton = 0x20};
+
+namespace
+{
+// The runtime trigger area (script-ops.md: the loader copies the record's quad and heights to +0, its tag to +48, its fields to
+// +64; +40 the next)
+constexpr uint32_t AreaNext = 40, AreaTag = 48, AreaFields = 64;
+constexpr uint8_t ScriptZone = 12;
+// the walls file (tools/bh_collision.py): its magic, its size at +4, where the triangles' -1, -1 begin at +36; 56 byte
+// triangles, each a flag word and three corners (x, y, z floats) from +4
+constexpr uint32_t WallsMagic = 0x53544948, Triangle = 56;
+
+const Layout* g_layout = nullptr;
+uint32_t g_room = 0;          // the area list's head the objects are of (a new room: all as they were made)
+}
+
+namespace Parts
+{
+const Layout& Game() { return *g_layout; }
+
+bool Logging()
+{
+    static const bool on = std::getenv("BH_RE4_OBJECTS_LOG") != nullptr;
+    return on;
+}
+
+float ReadFloat(uint32_t at)
+{
+    uint32_t w = rd32(at);
+    float f;
+    std::memcpy(&f, &w, 4);
+    return f;
+}
+
+void WriteFloat(uint32_t at, float f)
+{
+    uint32_t w;
+    std::memcpy(&w, &f, 4);
+    wr32(at, w);
+}
+
+int32_t Field(uint32_t area, int number) { return static_cast<int32_t>(rd32(area + AreaFields + 4 * (number - 12))); }
+
+int16_t Half(uint32_t area, int first, int i)
+{
+    uint32_t word = static_cast<uint32_t>(Field(area, first + i / 2));
+    return static_cast<int16_t>(i % 2 ? word >> 16 : word & 0xFFFF);
+}
+
+bool Inside(uint32_t area, float x, float z)
+{
+    float px[4], pz[4];
+    for (int i = 0; i < 4; i++)
+    {
+        px[i] = static_cast<float>(static_cast<int32_t>(rd32(area + 8 * i)));
+        pz[i] = static_cast<float>(static_cast<int32_t>(rd32(area + 8 * i + 4)));
+    }
+    int positive = 0, negative = 0;     // the corners in order, either way round
+    for (int i = 0; i < 4; i++)
+    {
+        int j = (i + 1) % 4;
+        float cross = (px[j] - px[i]) * (z - pz[i]) - (pz[j] - pz[i]) * (x - px[i]);
+        positive += cross > 0;
+        negative += cross < 0;
+    }
+    return positive == 0 || negative == 0;
+}
+
+void ReadMatrix(uint32_t object, float (&m)[16])
+{
+    uint32_t at = g_layout->objectMatrices + 64 * object;
+    for (int k = 0; k < 16; k++)
+    {
+        m[k] = ReadFloat(at + 4 * k);
+    }
+}
+
+void WriteMatrix(uint32_t object, const float (&m)[16])
+{
+    uint32_t at = g_layout->objectMatrices + 64 * object;
+    for (int k = 0; k < 16; k++)
+    {
+        WriteFloat(at + 4 * k, m[k]);
+    }
+}
+
+void MoveWalls(int32_t first, int set, float by)
+{
+    uint32_t walls = rd32(g_layout->walls);
+    if (walls == 0 || rd32(walls) != WallsMagic)
+    {
+        return;
+    }
+    uint32_t size = rd32(walls + 4), data = rd32(walls + 36);
+    int32_t count = static_cast<int32_t>((size - data - 8) / Triangle);
+    int32_t at = count - first + 4 * set;
+    if (first < 4 || at < 0 || at + 4 > count)
+    {
+        return;
+    }
+    for (int t = 0; t < 4; t++)
+    {
+        uint32_t tri = walls + data + 8 + Triangle * static_cast<uint32_t>(at + t);
+        for (int v = 0; v < 3; v++)
+        {
+            WriteFloat(tri + 4 + 12 * v + 4, ReadFloat(tri + 4 + 12 * v + 4) + by);
+        }
+    }
+}
+
+float Facing(uint32_t record) { return static_cast<float>(rd16(record + g_layout->facing)) * (TwoPi / 65536.0f); }
+
+void SetFacing(uint32_t record, float radians)
+{
+    wr16(record + g_layout->facing, static_cast<uint16_t>(static_cast<int32_t>(std::lround(radians * 65536.0f / TwoPi)) & 0xFFFF));
+}
+
+// The game's motion start for both halves of the character's body (game_00578250's call, game_00678e60's floats)
+static void StartMotions(Ps2Cpu* c, uint32_t record, const uint16_t (&motions)[2])
+{
+    float blend = 10.0f * static_cast<float>(rd8(c->r[28].uw[0] + g_layout->blendScale));
+    for (uint32_t half = 0; half < 2; half++)
+    {
+        c->r[4].sd[0] = static_cast<int32_t>(record);
+        c->r[5].sd[0] = static_cast<int32_t>(rd32(record + g_layout->motionBanks + 4 * KevinMotionBank));
+        c->r[6].sd[0] = static_cast<int32_t>(motions[half]);
+        c->r[7].sd[0] = static_cast<int32_t>(half);
+        c->f[12].f = 0.0f;
+        c->f[13].f = blend;
+        ps2_call(c, g_layout->startMotion);
+        wr16(record + g_layout->motionIds + 32 * half, motions[half]);
+    }
+}
+
+void LeonMotion::Start(Ps2Cpu* c, uint32_t record, uint16_t motion)
+{
+    for (uint32_t half = 0; half < 2; half++)
+    {
+        saved[half] = rd16(record + g_layout->motionIds + 32 * half);
+    }
+    id = motion;
+    playing = true;
+    StartMotions(c, record, {motion, motion});
+}
+
+bool LeonMotion::Still(uint32_t record) const { return playing && rd16(record + g_layout->motionIds) == id; }
+
+void LeonMotion::Finish(Ps2Cpu* c, uint32_t record)
+{
+    if (Still(record))
+    {
+        StartMotions(c, record, saved);
+    }
+    playing = false;
+}
+}
+
+void Use(const Layout& layout) { g_layout = &layout; }
+
+void ControlStep(Ps2Cpu* c, Ps2Function original)
+{
+    uint32_t record = c->r[4].uw[0];
+    if (g_layout != nullptr && record == g_layout->player && rd8(g_layout->playMode) == 0 && (Doors::Holding() || Windows::Holding()))
+    {
+        // the pad taken away, its sticks centred as the game has them with none pushed (measured: 0xC0000000 then 0; the
+        // keyboard's walk pushes the left one)
+        wr32(record + g_layout->pressed, 0);
+        wr32(record + g_layout->held, 0);
+        for (uint32_t stick = 0; stick < 2; stick++)
+        {
+            wr32(record + g_layout->sticks + 8 * stick, 0xC0000000u);
+            wr32(record + g_layout->sticks + 8 * stick + 4, 0);
+        }
+    }
+    original(c);
+}
+
+void Frame(Ps2Cpu* c)
+{
+    if (g_layout == nullptr || rd8(g_layout->playMode) != 0)
+    {
+        return;
+    }
+    uint32_t head = rd32(g_layout->areaList);
+    if (head != g_room)
+    {
+        Doors::Reset();
+        Windows::Reset();
+        g_room = head;
+    }
+    uint32_t player = g_layout->player;
+    const Parts::Input input = {.player = player,
+                                .x = Parts::ReadFloat(player + g_layout->playerX),
+                                .z = Parts::ReadFloat(player + g_layout->playerZ),
+                                .action = (rd32(player + g_layout->pressed) & g_layout->actionButton) != 0};
+    int guard = 0;
+    for (uint32_t area = head; area != 0 && guard < 512; area = rd32(area + AreaNext), guard++)
+    {
+        if ((rd8(area + AreaTag) & 0x7F) != ScriptZone)
+        {
+            continue;
+        }
+        switch (static_cast<uint32_t>(Parts::Field(area, 12)))
+        {
+        case Doors::Mark:
+            Doors::Area(c, area, input);
+            break;
+        case Windows::Mark:
+            Windows::Area(c, area, input);
+            break;
+        default:
+            break;
+        }
+    }
+}
+}

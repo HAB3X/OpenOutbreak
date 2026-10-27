@@ -37,7 +37,17 @@
    "r530.dat",
    "r533.dat"
   ],
-  "sha1": "8707b68c4c1da1666ede74cb623b1381b08d2f7f"
+  "sha1": "8707b68c4c1da1666ede74cb623b1381b08d2f7f",
+  "behaviour": {
+   "kind": "window",
+   "type": 0,
+   "size_mm": [
+    1300.0,
+    1400.0
+   ],
+   "frame_mm": 200.0,
+   "evidence": "src/game/emwindow.cpp:48"
+  }
  },
  {
   "name": "et0100",
@@ -336,7 +346,17 @@
    "r504.dat",
    "r509.dat"
   ],
-  "sha1": "69e91613b63f22d7ceaca10d8a99a3c7a545a65e"
+  "sha1": "69e91613b63f22d7ceaca10d8a99a3c7a545a65e",
+  "behaviour": {
+   "kind": "window",
+   "type": 1,
+   "size_mm": [
+    1300.0,
+    1400.0
+   ],
+   "frame_mm": 200.0,
+   "evidence": "src/game/emwindow.cpp:49"
+  }
  },
  {
   "name": "et0800",
@@ -1214,7 +1234,17 @@
    "r10f.dat",
    "r508.dat"
   ],
-  "sha1": "b630ffe5b8bbb4e178d2c347ff219de535afa5d1"
+  "sha1": "b630ffe5b8bbb4e178d2c347ff219de535afa5d1",
+  "behaviour": {
+   "kind": "window",
+   "type": 4,
+   "size_mm": [
+    2800.0,
+    1400.0
+   ],
+   "frame_mm": 200.0,
+   "evidence": "src/game/emwindow.cpp:52"
+  }
  },
  {
   "name": "et2a00",
@@ -2156,7 +2186,17 @@
    "r307.dat",
    "r40b.dat"
   ],
-  "sha1": "79ebaec725d9822a97e79869ecf74ecc40b680fd"
+  "sha1": "79ebaec725d9822a97e79869ecf74ecc40b680fd",
+  "behaviour": {
+   "kind": "window",
+   "type": 10,
+   "size_mm": [
+    2800.0,
+    1400.0
+   ],
+   "frame_mm": 200.0,
+   "evidence": "src/game/emwindow.cpp:58"
+  }
  },
  {
   "name": "et4b00",
