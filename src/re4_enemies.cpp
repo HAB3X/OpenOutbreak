@@ -3,6 +3,7 @@
 
 #include "guest_weapons.h"
 #include "re4_effects_game.h"
+#include "re4_enemy_packs.h"
 #include "re4_ganado.h"
 #include "re4_objects_parts.h"
 #include "re4_pack.h"
@@ -73,180 +74,6 @@ bool Logging()
 float ReadFloat(uint32_t at) { return std::bit_cast<float>(rd32(at)); }
 void WriteFloat(uint32_t at, float f) { wr32(at, std::bit_cast<uint32_t>(f)); }
 
-// An enemy's pack (tools/guest/re4_as_enemy.py's write_pack): its RE4 skeleton, the bone each of its model's nodes is (and the
-// node's parent), its module's motions and sequences by their number in the module's archive (the decomp's: entry + 4)
-struct Pack
-{
-    std::filesystem::path folder;
-    std::vector<re4::Bone> bones;
-    std::vector<int> flip;     // each bone's partner on the other side (-1 itself), for mirrored motions
-    std::vector<int> nodeBone, nodeParent;
-    std::map<int, std::unique_ptr<re4::Motion>> motions;
-    std::map<int, std::unique_ptr<re4::Sequence>> sequences;
-    std::map<int, bool> ganadoBrain;   // brains.txt: an enemy class's brain, RE4's Ganado's (true) or Outbreak's own (false)
-    std::map<int, bool> re4Deaths;     // ... and for Outbreak's brain whether it dies as RE4's Ganado does (on unless "no-re4-deaths")
-    std::map<int, re4::GanadoWeapon> classWeapon;   // ... and what an RE4 body of that class holds (none unless "weapon ...")
-    re4::GanadoWeapon weapon;          // weapon.txt: what an RE4 body of a class brains.txt leaves out holds
-};
-
-// A weapon as weapon.txt and brains.txt write it: its type (em10's Wep_type), its hand bone, its offset and its turn
-std::istream& operator>>(std::istream& in, re4::GanadoWeapon& weapon)
-{
-    return in >> weapon.type >> weapon.bone >> weapon.offset[0] >> weapon.offset[1] >> weapon.offset[2] >> weapon.turn[0] >>
-           weapon.turn[1] >> weapon.turn[2];
-}
-
-Pack* g_pack = nullptr;
-
-// Each bone's partner on the other side of the body: the bone whose bind place is its own mirrored in x
-std::vector<int> FlipTable(const std::vector<re4::Bone>& bones)
-{
-    size_t count = bones.size();
-    std::vector<re4::Vec3> bind(count, re4::Vec3{});
-    for (size_t i = 0; i < count; i++)
-    {
-        for (int b = static_cast<int>(i); b >= 0; b = bones[static_cast<size_t>(b)].parent)
-        {
-            for (int k = 0; k < 3; k++)
-            {
-                bind[i][k] += bones[static_cast<size_t>(b)].rest[k];
-            }
-        }
-    }
-    std::vector<int> flip(count, -1);
-    for (size_t i = 0; i < count; i++)
-    {
-        if (std::fabs(bind[i][0]) < 1.0f)
-        {
-            continue;
-        }
-        for (size_t j = 0; j < count; j++)
-        {
-            if (j != i && std::fabs(bind[j][0] + bind[i][0]) < 1.0f && std::fabs(bind[j][1] - bind[i][1]) < 1.0f &&
-                std::fabs(bind[j][2] - bind[i][2]) < 1.0f)
-            {
-                flip[i] = static_cast<int>(j);
-            }
-        }
-    }
-    return flip;
-}
-
-Pack* LoadPack()
-{
-    static bool tried = false;
-    if (tried)
-    {
-        return g_pack;
-    }
-    tried = true;
-    if (Re4Pack::Folder().empty())
-    {
-        return nullptr;
-    }
-    auto pack = std::make_unique<Pack>();
-    pack->folder = Re4Pack::Folder() / "em10";
-    std::string folder = pack->folder.string();
-    std::ifstream bones(pack->folder / "bones.txt"), nodes(pack->folder / "nodes.txt");
-    re4::Bone b;
-    while (bones >> b.parent >> b.rest[0] >> b.rest[1] >> b.rest[2])
-    {
-        pack->bones.push_back(b);
-    }
-    int bone, parent;
-    while (nodes >> bone >> parent)
-    {
-        pack->nodeBone.push_back(bone);
-        pack->nodeParent.push_back(parent);
-    }
-    if (pack->bones.empty() || pack->nodeBone.empty())
-    {
-        fprintf(stderr, "re4 enemies: %s has no bones.txt or nodes.txt (tools/guest/re4_as_enemy.py writes them)\n", folder.c_str());
-        return nullptr;
-    }
-    pack->flip = FlipTable(pack->bones);
-    std::ifstream weapon(pack->folder / "weapon.txt");
-    weapon >> pack->weapon;
-    // brains.txt (written by the Studio's build): a line a class, "CLASS ganado" or "CLASS outbreak", then optionally
-    // "no-re4-deaths" (for Outbreak's brain: it dies as Outbreak's zombie does, not as RE4's Ganado) and "weapon ..." (what its
-    // RE4 body holds, as weapon.txt writes it)
-    std::ifstream brains(pack->folder / "brains.txt");
-    std::string line;
-    while (std::getline(brains, line))
-    {
-        std::istringstream words(line);
-        int cls;
-        std::string brain;
-        if (words >> cls >> brain)
-        {
-            pack->ganadoBrain[cls] = brain == "ganado";
-            pack->re4Deaths[cls] = true;
-            re4::GanadoWeapon& held = pack->classWeapon[cls];
-            std::string word;
-            while (words >> word)
-            {
-                if (word == "no-re4-deaths")
-                {
-                    pack->re4Deaths[cls] = false;
-                }
-                else if (word != "weapon" || !(words >> held))
-                {
-                    fprintf(stderr, "re4 enemies: brains.txt: class %d: \"%s\" is not a choice, line left out\n", cls, word.c_str());
-                    pack->ganadoBrain.erase(cls), pack->re4Deaths.erase(cls), pack->classWeapon.erase(cls);
-                    break;
-                }
-            }
-        }
-    }
-    fprintf(stderr, "re4 enemies: %zu bones, %zu nodes from %s\n", pack->bones.size(), pack->nodeBone.size(), folder.c_str());
-    g_pack = pack.release();
-    return g_pack;
-}
-
-std::vector<std::uint8_t> ReadEntry(const Pack& pack, int number, const char* extension)
-{
-    char name[24];
-    snprintf(name, sizeof(name), "%03d.%s", number - 4, extension);
-    std::ifstream in(pack.folder / "motions" / name, std::ios::binary);
-    return {std::istreambuf_iterator<char>(in), {}};
-}
-
-const re4::Motion* MotionOf(Pack& pack, int number)
-{
-    auto& slot = pack.motions[number];
-    if (slot == nullptr)
-    {
-        auto bytes = ReadEntry(pack, number, "fcv");
-        auto motion = std::make_unique<re4::Motion>();
-        std::string error;
-        if (bytes.empty() || !motion->Parse(bytes, error))
-        {
-            fprintf(stderr, "re4 enemies: motion %#x: %s\n", number, bytes.empty() ? "not in the pack" : error.c_str());
-            return nullptr;
-        }
-        slot = std::move(motion);
-    }
-    return slot.get();
-}
-
-const re4::Sequence* SequenceOf(Pack& pack, int number)
-{
-    auto& slot = pack.sequences[number];
-    if (slot == nullptr)
-    {
-        auto bytes = ReadEntry(pack, number, "seq");
-        auto sequence = std::make_unique<re4::Sequence>();
-        std::string error;
-        if (bytes.empty() || !sequence->Parse(bytes, error))
-        {
-            fprintf(stderr, "re4 enemies: sequence %#x: %s\n", number, bytes.empty() ? "not in the pack" : error.c_str());
-            return nullptr;
-        }
-        slot = std::move(sequence);
-    }
-    return slot.get();
-}
-
 // A hit noted at the damage (0x60F0C0) for the Ganado's next frame
 struct PendingHit
 {
@@ -271,7 +98,8 @@ struct Slot
     Body body = Body::None;
     bool re4Death = false;     // on Outbreak's brain, killed and handed to the Ganado's death routines
     uint32_t model = 0;
-    std::unique_ptr<re4::Ganado> ganado;
+    Pack* pack = nullptr;              // its module's (the body's)
+    std::unique_ptr<re4::Enemy> brain;
     std::vector<re4::Mat4> world;
     re4::MotionPlayer scene;   // in a scene's hands: the RE4 motion for what Outbreak has it doing
     int sceneMotion = -1;
@@ -372,7 +200,8 @@ GroupWaits g_groupWaits;
 class OutbreakWorld : public re4::World
 {
 public:
-    explicit OutbreakWorld(int self) : m_self(self) {}
+    // the world of enemy `self` (-1 none: the weapons out of the hands), its module's pack `pack` (its motions)
+    OutbreakWorld(int self, Pack* pack) : m_self(self), m_pack(pack) {}
 
     re4::Vec3 PlayerPlace() override
     {
@@ -408,9 +237,9 @@ public:
     {
         for (const Slot& s : g_slots)
         {
-            if (s.ganado && s.ganado.get() != &self && s.ganado->hp > 0)
+            if (s.brain && s.brain->AsGanado() && s.brain.get() != &self && s.brain->hp > 0)
             {
-                float dx = s.ganado->place[0] - self.place[0], dy = s.ganado->place[1] - self.place[1], dz = s.ganado->place[2] - self.place[2];
+                float dx = s.brain->place[0] - self.place[0], dy = s.brain->place[1] - self.place[1], dz = s.brain->place[2] - self.place[2];
                 if (dx * dx + dy * dy + dz * dz < distance * distance)
                 {
                     return true;
@@ -425,9 +254,9 @@ public:
         int count = 0;
         for (const Slot& s : g_slots)
         {
-            if (s.ganado && s.ganado.get() != &self && s.ganado->hp > 0)
+            if (s.brain && s.brain->AsGanado() && s.brain.get() != &self && s.brain->hp > 0)
             {
-                float dx = s.ganado->place[0] - player[0], dz = s.ganado->place[2] - player[2];
+                float dx = s.brain->place[0] - player[0], dz = s.brain->place[2] - player[2];
                 count += dx * dx + dz * dz < distance * distance;
             }
         }
@@ -437,15 +266,15 @@ public:
     {
         for (const Slot& s : g_slots)
         {
-            if (s.ganado && s.ganado.get() != &self && s.ganado->hp > 0 && s.ganado->routine == 0x0D)
+            if (s.brain && s.brain->AsGanado() && s.brain.get() != &self && s.brain->hp > 0 && s.brain->routine == 0x0D)
             {
                 return true;
             }
         }
         return false;
     }
-    const re4::Motion* MotionOf(int number) override { return Re4Enemies::MotionOf(*g_pack, number); }
-    const re4::Sequence* SequenceOf(int number) override { return Re4Enemies::SequenceOf(*g_pack, number); }
+    const re4::Motion* MotionOf(int number) override { return m_pack ? m_pack->MotionOf(number) : nullptr; }
+    const re4::Sequence* SequenceOf(int number) override { return m_pack ? m_pack->SequenceOf(number) : nullptr; }
     void HoldPlayer(HeldMotion motion) override
     {
         uint32_t player = Player();
@@ -474,7 +303,8 @@ public:
         static const int SawSides[] = {0x101, 0x102, 0x103, 0};
         int side = motion <= HeldMotion::BreakFree ? LeonsSides + static_cast<int>(motion)
                                                    : SawSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle)];
-        g_hold.side.Set(side ? Re4Enemies::MotionOf(*g_pack, side) : nullptr, nullptr, 0, re4::MoveByRoot, 0);
+        Pack* em10 = PackOf("em10");      // Leon's sides are em10's motions
+        g_hold.side.Set(side && em10 ? em10->MotionOf(side) : nullptr, nullptr, 0, re4::MoveByRoot, 0);
         g_hold.playing = true;
         g_hold.counter = rd32(FrameCounter);
         if (rd8(player + Parts::Game().id) == Parts::Kevin)    // the player's slot (whoever he is: every character's banks hold the holds)
@@ -616,8 +446,8 @@ public:
         constexpr int DoorAttack = 0x3D, WindowAttack = 0x3F;
         for (const Slot& s : g_slots)
         {
-            if (s.ganado && s.ganado.get() != &self && s.ganado->hp > 0 && s.ganado->group == 1 &&
-                (s.ganado->routine == DoorAttack || s.ganado->routine == WindowAttack))
+            if (s.brain && s.brain->AsGanado() && s.brain.get() != &self && s.brain->hp > 0 && s.brain->group == 1 &&
+                (s.brain->routine == DoorAttack || s.brain->routine == WindowAttack))
             {
                 return true;
             }
@@ -680,6 +510,7 @@ private:
         }
     }
     int m_self;
+    Pack* m_pack;
     static inline std::uint32_t m_seed = 0x12345678u;
 };
 
@@ -716,7 +547,7 @@ void OutbreakWorld::Blast(const re4::Vec3& at)
     {
         Slot& slot = g_slots[n];
         uint32_t e = Enemies + EnemySize * n;
-        if (slot.ganado == nullptr || !rd8(e) || slot.ganado->hp <= 0)
+        if (slot.brain == nullptr || slot.brain->AsGanado() == nullptr || !rd8(e) || slot.brain->hp <= 0)
         {
             continue;
         }
@@ -780,7 +611,7 @@ void MoveLeonsSide(Ps2Cpu* c)
 
 // The RE4 hit of a noted one: the RE4 part of the sphere hit (the sphere's node's RE4 bone + 1: RE4's YARARE part numbers are
 // its bones' + 1, the head 5), where it came from and how far
-re4::Hit HitOf(uint32_t enemy, const PendingHit& noted, re4::World& world)
+re4::Hit HitOf(uint32_t enemy, const PendingHit& noted, const Pack& pack, re4::World& world)
 {
     re4::Hit hit;
     // RE4's weapon id of what the attacker holds (src/guest_weapons.h; 0 bare hands: a tackle, a partner's shove); a bullet
@@ -791,7 +622,7 @@ re4::Hit HitOf(uint32_t enemy, const PendingHit& noted, re4::World& world)
     if (table && noted.sphere < rd8(enemy + SphereCount))
     {
         uint8_t node = rd8(table + SphereSize * noted.sphere + SphereNode);
-        int bone = node < g_pack->nodeBone.size() ? g_pack->nodeBone[node] : -1;
+        int bone = node < pack.nodeBone.size() ? pack.nodeBone[node] : -1;
         // the zombie's three spheres are the head (RE4's 4), the chest (1) and the hips (0): a hit on the hips is taken as a
         // thigh's, either side (RE4 tells them apart by its own parts, which an Outbreak model doesn't have yet)
         hit.part = bone == 0 ? ((world.Random() & 1) ? 0x13 : 0x17) : bone >= 0 ? bone + 1 : 0;
@@ -811,10 +642,16 @@ re4::Hit HitOf(uint32_t enemy, const PendingHit& noted, re4::World& world)
     return hit;
 }
 
-// The record's body: one of the pack's RE4 models (its node count the pack's), a zombie's own, or neither
-Body BodyOf(uint32_t record)
+// The module whose body and brain the record's class has (brains.txt; em10's when it names the class not)
+std::string ModuleOf(uint32_t record)
 {
-    Pack* pack = LoadPack();
+    const ClassChoice* chosen = ChoiceOf(rd8(record + Class));
+    return chosen ? chosen->module : "em10";
+}
+
+// The record's body: one of its module's RE4 models (its node count the module pack's), a zombie's own, or neither
+Body BodyOf(uint32_t record, Pack* pack)
+{
     uint32_t model = rd32(record + Model);
     uint32_t table = model ? rd32(model) : 0;
     uint32_t root = table ? rd32(table) : 0;
@@ -835,14 +672,14 @@ Body BodyOf(uint32_t record)
 // head shot off, blown down, collapsing as RE4's do): as the Studio's build chose for its class, else so
 bool Re4Deaths(uint32_t record)
 {
-    auto chosen = g_pack->re4Deaths.find(rd8(record + Class));
-    return chosen != g_pack->re4Deaths.end() ? chosen->second : true;
+    const ClassChoice* chosen = ChoiceOf(rd8(record + Class));
+    return chosen ? chosen->re4Deaths : true;
 }
 
-bool GanadoBrain(uint32_t record, Body body)
+bool Re4Brain(uint32_t record, Body body)
 {
-    auto chosen = g_pack->ganadoBrain.find(rd8(record + Class));
-    return chosen != g_pack->ganadoBrain.end() ? chosen->second : body == Body::Re4;
+    const ClassChoice* chosen = ChoiceOf(rd8(record + Class));
+    return chosen ? chosen->re4Brain : body == Body::Re4;
 }
 
 void Call(Ps2Cpu* c, uint32_t at, uint32_t a0, uint32_t a1 = 0, uint32_t a2 = 0)
@@ -1022,18 +859,22 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     uint32_t n = (e - Enemies) / EnemySize;
     Slot* taken = n < EnemyCount && (e - Enemies) % EnemySize == 0 ? &g_slots[n] : nullptr;
     uint8_t stage = rd8(e + Stage);
-    Body body = taken && rd8(Parts::Game().playMode) == 0 ? BodyOf(e) : Body::None;
+    bool single = taken && rd8(Parts::Game().playMode) == 0;
+    std::string module = single ? ModuleOf(e) : std::string();
+    Pack* pack = single ? PackOf(module) : nullptr;
+    Body body = pack ? BodyOf(e, pack) : Body::None;
     if (body == Body::None)
     {
         original(c);
         return;
     }
     taken->body = body;
-    if (taken->ganado == nullptr || taken->model != rd32(e + Model))
+    taken->pack = pack;
+    if (taken->brain == nullptr || taken->model != rd32(e + Model))
     {
         taken->re4Death = false;
     }
-    if (!taken->re4Death && (!GanadoBrain(e, body) || (taken->ganado == nullptr && (stage == StageMade || stage == StageScene))))
+    if (!taken->re4Death && (!Re4Brain(e, body) || (taken->brain == nullptr && (stage == StageMade || stage == StageScene))))
     {
         // Outbreak's brain (its own, or a scene's for now): Outbreak runs it; an RE4 body shows the RE4 motion for what it does
         original(c);
@@ -1042,13 +883,13 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
             // killed: from now on it dies as RE4's Ganado does (the hit is its reaction's, on the frame after)
             taken->re4Death = true;
             taken->model = rd32(e + Model);
-            taken->ganado = std::make_unique<re4::Ganado>(0, static_cast<int16_t>(rd16(e + Hp)), n);
-            taken->ganado->facing = Parts::Facing(e);
+            taken->brain = std::make_unique<re4::Ganado>(0, static_cast<int16_t>(rd16(e + Hp)), n);
+            taken->brain->facing = Parts::Facing(e);
             if (taken->world.empty() || body == Body::Zombie)
             {
                 // posed by the Ganado from here: start its motion blend from the zombie's own pose (RE4's MotionSetCore
                 // blends from the pose there is) by a still frame of the idle
-                taken->ganado->motion.Set(MotionOf(*g_pack, 5), nullptr, 0, 0, 0);
+                taken->brain->motion.Set(pack->MotionOf(5), nullptr, 0, 0, 0);
             }
             if (Logging())
             {
@@ -1063,37 +904,55 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
             ActionMotion wanted = ActionMotionFor(e);
             if (wanted.motion != taken->sceneMotion)
             {
-                taken->scene.Set(MotionOf(*g_pack, wanted.motion), nullptr, 10, wanted.flags, 0);
+                taken->scene.Set(pack->MotionOf(wanted.motion), nullptr, 10, wanted.flags, 0);
                 taken->sceneMotion = wanted.motion;
             }
             re4::Vec3 travel;
             float turn;
             taken->scene.Move(travel, turn);
             taken->model = rd32(e + Model);
-            taken->scene.Pose(g_pack->bones, g_pack->flip, taken->world);
+            taken->scene.Pose(pack->bones, pack->flip, taken->world);
         }
         return;
     }
     Slot& slot = g_slots[n];
     uint32_t model = rd32(e + Model);
-    if ((slot.model != model || slot.ganado == nullptr) && !slot.re4Death)
+    if ((slot.model != model || slot.brain == nullptr) && !slot.re4Death)
     {
+        slot.brain = re4::MakeEnemy(module, 0, static_cast<int16_t>(rd16(e + Hp)), n);
+        if (slot.brain == nullptr)
+        {
+            static bool told = false;
+            if (!told)
+            {
+                fprintf(stderr, "re4 enemies: %s has no brain here yet: its enemies stay Outbreak's\n", module.c_str());
+                told = true;
+            }
+            original(c);
+            return;
+        }
         slot.model = model;
-        slot.ganado = std::make_unique<re4::Ganado>(0, static_cast<int16_t>(rd16(e + Hp)), n);
-        slot.ganado->facing = Parts::Facing(e);
-        if (body == Body::Re4)
+        slot.brain->facing = Parts::Facing(e);
+        if (re4::Ganado* ganado = slot.brain->AsGanado(); ganado && body == Body::Re4)
         {
             // an RE4 body holds its class's weapon, or the pack's for a class brains.txt leaves out (a zombie's body holds none)
-            auto chosen = g_pack->classWeapon.find(rd8(e + Class));
-            slot.ganado->weapon = chosen != g_pack->classWeapon.end() ? chosen->second : g_pack->weapon;
+            const ClassChoice* chosen = ChoiceOf(rd8(e + Class));
+            ganado->weapon = chosen ? chosen->weapon : pack->weapon;
         }
         if (Logging())
         {
-            fprintf(stderr, "re4 enemies: enemy %u is a Ganado (%s body, class %u)\n", n, body == Body::Re4 ? "an RE4" : "a zombie's",
-                    rd8(e + Class));
+            if (slot.brain->AsGanado())
+            {
+                fprintf(stderr, "re4 enemies: enemy %u is a Ganado (%s body, class %u)\n", n, body == Body::Re4 ? "an RE4" : "a zombie's",
+                        rd8(e + Class));
+            }
+            else
+            {
+                fprintf(stderr, "re4 enemies: enemy %u is RE4's %s (class %u)\n", n, module.c_str(), rd8(e + Class));
+            }
         }
     }
-    re4::Ganado& ganado = *slot.ganado;
+    re4::Enemy& ganado = *slot.brain;
     g_cpu = c;
     FrameBefore(c, e);
     // the Ganado's frame: from where Outbreak has it (after its collision last frame) and with the hit points it has
@@ -1101,12 +960,12 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     int hpBefore = static_cast<int16_t>(rd16(e + Hp));
     ganado.hp = hpBefore;
     int routine = ganado.routine, group = ganado.group;
-    OutbreakWorld world(static_cast<int>(n));
+    OutbreakWorld world(static_cast<int>(n), pack);
     if (slot.hit.noted)
     {
         slot.hit.noted = false;
         bool hadHead = !ganado.headLost;
-        re4::Hit hit = HitOf(e, slot.hit, world);
+        re4::Hit hit = HitOf(e, slot.hit, *pack, world);
         ganado.Hit(world, hit);
         // RE4's effects of the hit, as em10DmCk leaves them: em10LostHead's bursts when this hit took the head, else
         // em10BloodSet's blood where it landed (PlaysHitEffects: these hits' effects are played here, not by the weapons)
@@ -1129,7 +988,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         WriteFloat(e + Velocity + 4 * k, 0.0f);
     }
     Parts::SetFacing(e, ganado.facing);
-    ganado.motion.Pose(g_pack->bones, g_pack->flip, slot.world);
+    ganado.motion.Pose(pack->bones, pack->flip, slot.world);
     ganado.pose = slot.world;
     MoveLeonsSide(c);
     if (Logging() && (ganado.routine != routine || ganado.group != group))
@@ -1141,7 +1000,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
 
 void ThrownFrame(Ps2Cpu*)
 {
-    if (g_pack == nullptr)
+    if (!AnyPack())
     {
         return;
     }
@@ -1156,7 +1015,7 @@ void ThrownFrame(Ps2Cpu*)
         return;
     }
     g_outFrame = frame;
-    OutbreakWorld world(-1);
+    OutbreakWorld world(-1, nullptr);
     for (size_t i = 0; i < g_out.size();)
     {
         Out& out = g_out[i];
@@ -1207,17 +1066,17 @@ void SkeletonWalk(Ps2Cpu* c, Ps2Function original)
             }
         }
     }
-    if ((rd32(root + NodeIndex) & 0xFFFF) == 0 && g_pack != nullptr)
+    if ((rd32(root + NodeIndex) & 0xFFFF) == 0 && AnyPack())
     {
         for (uint32_t n = 0; n < EnemyCount; n++)
         {
             Slot& slot = g_slots[n];
             uint32_t record = Enemies + EnemySize * n;
-            if (!slot.world.empty() && rd8(record) && rd32(record + Model) == slot.model && slot.model &&
+            if (!slot.world.empty() && slot.pack && rd8(record) && rd32(record + Model) == slot.model && slot.model &&
                 rd32(rd32(slot.model)) == root)
             {
-                WriteLocals(*g_pack, rd32(slot.model), slot.world, slot.ganado && slot.ganado->headLost,
-                            slot.ganado == nullptr || slot.ganado->weapon.type != 0, slot.body);
+                WriteLocals(*slot.pack, rd32(slot.model), slot.world, slot.brain && slot.brain->headLost,
+                            slot.brain == nullptr || slot.brain->WeaponShown(), slot.body);
                 break;
             }
         }
@@ -1259,13 +1118,13 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function next)
 bool PlaysHitEffects(uint32_t record, bool killing)
 {
     uint32_t n = (record - Enemies) / EnemySize;
-    if (g_pack == nullptr || record < Enemies || n >= EnemyCount || (record - Enemies) % EnemySize != 0)
+    if (!AnyPack() || record < Enemies || n >= EnemyCount || (record - Enemies) % EnemySize != 0)
         return false;
     const Slot& slot = g_slots[n];
     if (slot.body == Body::None)
         return false;
     // run by the Ganado (its brain, or dying as it does), or about to be: a killing hit on Outbreak's brain with RE4's deaths
-    return slot.re4Death || GanadoBrain(record, slot.body) || (killing && Re4Deaths(record));
+    return slot.re4Death || Re4Brain(record, slot.body) || (killing && Re4Deaths(record));
 }
 
 bool PartWorld(uint32_t record, int bone, float world[3][4])

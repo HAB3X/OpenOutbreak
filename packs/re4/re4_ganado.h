@@ -20,6 +20,7 @@
 // his burning motion), voices.
 #pragma once
 
+#include "re4_enemy.h"
 #include "re4_motion_player.h"
 #include "re4_thrown.h"
 
@@ -174,26 +175,19 @@ struct GanadoWeapon
     Vec3 offset{}, turn{};
 };
 
-class Ganado
+class Ganado : public Enemy
 {
 public:
     // Its type (em10's types: 0 the village Ganado), hit points
-    Ganado(int type, int hp, std::uint32_t setNumber) : type(type), hp(hp), m_setNumber(setNumber), m_walkStyle(setNumber % 5) {}
-    // A game frame: the routine of the moment (its branch check, then its move). `travel` is how far it moved in the room
-    // (millimetres) and `facing` where it faces now
-    void Step(World& world, Vec3& travel);
-    // A hit this frame (before Step): its hit points are already the hit's (hp), this picks the reaction (em10DmCk)
-    void Hit(World& world, const re4::Hit& hit);
-    bool headLost = false; // its head shot off (em10LostHead): the game hides it
-    GanadoWeapon weapon;   // what it holds
-    std::vector<Mat4> pose;// its bones' world matrices as last posed (model space, millimetres): where its weapon is
-
-    Vec3 place{};          // in the room (the game moves it by `travel`, keeping it out of walls, and gives it back)
-    float facing = 0;      // em->ang.y
-    int type = 0, hp = 0;
-    MotionPlayer motion;
-    int group = 1;                         // r_no_0: 1 its moves, 2 being hit, 3 dying
-    int routine = 0, step = 0, sub = 0;    // r_no_1, r_no_2, r_no_3
+    Ganado(int type, int hp, std::uint32_t setNumber) : Enemy(type, hp), m_setNumber(setNumber), m_walkStyle(setNumber % 5) {}
+    // A game frame: the routine of the moment (its branch check, then its move)
+    void Step(World& world, Vec3& travel) override;
+    // A hit this frame: the reaction (em10DmCk); headLost when it takes the head (em10LostHead)
+    void Hit(World& world, const re4::Hit& hit) override;
+    bool WeaponShown() const override { return weapon.type != 0; }
+    Ganado* AsGanado() override { return this; }
+    const Ganado* AsGanado() const override { return this; }
+    GanadoWeapon weapon;   // what it holds (pose: where its hand is)
 
 private:
     void Set(int newRoutine, int newStep = 0, int newSub = 0) { SetIn(1, newRoutine, newStep, newSub); }

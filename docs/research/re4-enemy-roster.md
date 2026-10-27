@@ -47,5 +47,8 @@ em10's layout) and em71 (68-78 bones, El Gigante's). They are bodies for ported 
 3. Its body built into an Outbreak enemy model (outbreak_enemy.nodes lays out em10's 34 bones; other skeletons need their own
    layout). Skeletons past an Outbreak zombie's node budget (the Ganado's 37 nodes already exceed the zombie's 23 and play)
    must be checked against the game's limits and the limits lifted in the runtime where they bite (the bosses: 85-201 bones).
-4. Re4Enemies dispatching by module: today it holds one pack (em10) and one brain (re4::Ganado).
+4. Re4Enemies dispatching by module: done. A brain is a re4::Enemy (packs/re4/re4_enemy.h) made by re4::MakeEnemy(module);
+   each module's pack is Re4Pack::Folder()/emNN, loaded on first use (src/re4_enemy_packs.h); brains.txt, at the pack's top,
+   names a class's module ("CLASS em25"; "ganado" is em10's). A module ported adds its brain to MakeEnemy and its skeleton's
+   type and node layout to tools/guest/re4_as_enemy.py's MODULE_TYPES and MODULE_LAYOUTS.
 5. Bosses need their arenas' objects (El Gigante's houses, Del Lago's boat and lake, U-3's containers, Mendez's beams).

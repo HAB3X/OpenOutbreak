@@ -116,9 +116,38 @@ def weapons_written(packs, folder):
     return len(models)
 
 
-# The pack's skeleton and motions are em10's (the village Ganado's, type 0): every RE4 body is posed by them. Every type of
-# the catalogue shares em10's first 34 bones' parents, their rest places within 26.3 mm (measured over all 70 types)
+# The Ganados' modules (re4_enemies.json's: em10-em20, every area's Ganados): their bodies are run by em10's brain and posed by
+# em10's pack, whose skeleton and motions are the village Ganado's (type 0). Every type of the catalogue shares em10's first 34
+# bones' parents, their rest places within 26.3 mm (measured over all 70 types)
 PACK_TYPE = ("em10", "0")
+GANADO_MODULES = ("em10", "em11", "em12", "em13", "em14", "em15", "em16", "em17", "em19", "em1a", "em1b", "em1c", "em1d", "em1e",
+                  "em1f", "em20")
+# Every other module's pack: its skeleton's type, and its model nodes' layout (a function of its bones, as enemy_nodes is the
+# Ganados'); a module ported adds both (docs/research/re4-enemy-roster.md)
+MODULE_TYPES = {}
+MODULE_LAYOUTS = {}
+
+
+def brain_module(module):
+    """the module whose brain and pack run a body of `module`: em10's for a Ganado's, else its own"""
+    return "em10" if module in GANADO_MODULES else module
+
+
+def body_module(which):
+    """the module of a body (a choices key: "em10:0", a look)"""
+    look = re4_costumes.LOOKS.get(which)
+    return look["type"][0] if look else which.split(":")[0]
+
+
+def skeleton(packs, catalog, module, body):
+    """(every bone of the body model `body` of `module`, the bones laid out, their nodes' layout)"""
+    every = re4_bin.read(packs.entries(f"{module}.dat")[body])[0]
+    if module in GANADO_MODULES:
+        bones = every[:34]
+        return every, bones, enemy_nodes(bones)
+    if module not in MODULE_LAYOUTS:
+        raise ValueError(f"{module}: no node layout for its bodies yet (re4_as_enemy.MODULE_LAYOUTS)")
+    return every, every, MODULE_LAYOUTS[module](every)
 
 
 def catalogue():
@@ -142,15 +171,12 @@ def body_parts(packs, catalog, which):
     module, number = look["type"] if look else which.split(":")
     roles = look["roles"] if look else None
     models = [m for m in catalog[module]["types"][number] if (m["role"] in roles if roles else not m["optional"])]
-    packs_entries = packs.entries(f"{module}.dat")
     body = next(m["entry"] for m in models if m["role"] == "body")
-    every = re4_bin.read(packs_entries[body])[0]
-    bones = every[:34]
-    layout = enemy_nodes(bones)
+    every, bones, layout = skeleton(packs, catalog, module, body)
     chunk = outbreak_enemy.skeleton_chunk(layout, bones)
 
     def laid_out(bone):
-        while bone >= 34:
+        while bone >= len(bones):
             bone = every[bone][1]
         return bone
 
@@ -180,18 +206,26 @@ def body_model(packs, catalog, which, template):
     return outbreak_character.build(template, parts, skeleton=chunk, pages=pages)
 
 
-def pack_written(packs, folder, weapon=None):
-    """The pack's em10/ written in `folder` (write_pack, PACK_TYPE's skeleton and em10's motions, `weapon` as weapon.txt) and
-    its sound/ (the Ganado's own bank and the village room's that has the chainsaw's: src/re4_enemies.cpp's Sound); the
-    motions' count"""
+def pack_written(packs, folder, weapon=None, module="em10"):
+    """The pack of a brain's module written in `folder`: its emNN/ (write_pack: its type's skeleton and the module's motions;
+    em10's `weapon` as weapon.txt, and the weapons' models) and its sound/ (the module's own bank; for em10 also the village
+    room's that has the chainsaw's: src/re4_enemies.cpp's Sound); the motions' count"""
     catalog = catalogue()
-    module, number = PACK_TYPE
-    body = next(m["entry"] for m in catalog[module]["types"][number] if m["role"] == "body")
-    bones = re4_bin.read(packs.entries(f"{module}.dat")[body])[0][:34]
-    data = next(node for name, node in packs.members if name == "em10.dat" and node.size).read()
-    count = write_pack(Path(folder) / "em10", bones, enemy_nodes(bones), data, packs.entries("em10.dat"), weapon)
-    weapons_written(packs, folder)
-    re4_sound.write_pack(packs, folder, ["em10.snd", "r101.snd"])
+    if module == "em10":
+        _, number = PACK_TYPE
+        body = next(m["entry"] for m in catalog[module]["types"][number] if m["role"] == "body")
+    elif module in MODULE_TYPES:
+        body = MODULE_TYPES[module]
+    else:
+        raise ValueError(f"{module}: no pack for it yet (re4_as_enemy.MODULE_TYPES)")
+    _, bones, layout = skeleton(packs, catalog, module, body)
+    data = next(node for name, node in packs.members if name == f"{module}.dat" and node.size).read()
+    count = write_pack(Path(folder) / module, bones, layout, data, packs.entries(f"{module}.dat"), weapon if module == "em10" else None)
+    if module == "em10":
+        weapons_written(packs, folder)
+        re4_sound.write_pack(packs, folder, ["em10.snd", "r101.snd"])
+    else:
+        re4_sound.write_pack(packs, folder, [f"{module}.snd"])
     return count
 
 

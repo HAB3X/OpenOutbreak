@@ -464,7 +464,8 @@ class EnemyBrains(unittest.TestCase):
                 edits, members, report = bh_enemy_brains.made("file1", 1, self.EDITS, bh_studio.re4_disc)
             finally:
                 del os.environ["BH_RE4_PACK"]
-            brains = (Path(folder) / "em10" / "brains.txt").read_text()
+            # brains.txt at the pack's top (it names each class's module: src/re4_enemy_packs.h), em10's pack in em10/
+            brains = (Path(folder) / "brains.txt").read_text()
             self.assertTrue((Path(folder) / "em10" / "bones.txt").exists())
         room = edits["rooms"]["r0010100.rdt"]
         # the two enemies given the Ganado's brain on their own body (class 9 both) share a class; "own" alone is the game's own

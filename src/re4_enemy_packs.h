@@ -1,0 +1,54 @@
+// The RE4 enemies' packs (src/re4_enemies.h): a folder a module in the RE4 pack (Re4Pack::Folder()/emNN, written by
+// tools/guest/re4_as_enemy.py) with the module's skeleton, its model's nodes and its motions, loaded on first use; and the
+// Studio build's choice of brain for each enemy class (brains.txt)
+#pragma once
+
+#include "re4_ganado.h"
+
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace Re4Enemies
+{
+// A module's pack: its RE4 skeleton, the bone each of its model's nodes is (and the node's parent: nodes.txt, -1 none, -2 the
+// hips' place, -3 the weapon in hand), its motions and sequences by their number in the module's archive (the decomp's: the
+// PS2 entry + 4)
+struct Pack
+{
+    std::string module;
+    std::filesystem::path folder;
+    std::vector<re4::Bone> bones;
+    std::vector<int> flip;     // each bone's partner on the other side (-1 itself), for mirrored motions
+    std::vector<int> nodeBone, nodeParent;
+    re4::GanadoWeapon weapon;  // weapon.txt (em10's): what an RE4 body of a class brains.txt leaves out holds
+    // its motion and sequence `number` (null, logged once, when the pack has none)
+    const re4::Motion* MotionOf(int number);
+    const re4::Sequence* SequenceOf(int number);
+
+private:
+    std::map<int, std::unique_ptr<re4::Motion>> m_motions;
+    std::map<int, std::unique_ptr<re4::Sequence>> m_sequences;
+};
+
+// The pack of `module` ("em10"), loaded on first use; null (logged once) when there's no RE4 pack or it has no such module
+Pack* PackOf(const std::string& module);
+// Whether any module's pack has been loaded
+bool AnyPack();
+
+// brains.txt (the Studio's build: Re4Pack::Folder()/brains.txt, or em10/brains.txt as builds before modules wrote it): a line a
+// class, "CLASS BRAIN [no-re4-deaths] [weapon ...]". BRAIN is "outbreak" (Outbreak's own; an RE4 body is em10's), "ganado"
+// (em10's Ganado) or a module ("em25": its brain on its body); "no-re4-deaths" for Outbreak's brain: it dies as Outbreak's zombie
+// does; "weapon" what its em10 body holds, as weapon.txt writes it
+struct ClassChoice
+{
+    bool re4Brain = false;     // the module's brain, not Outbreak's
+    std::string module = "em10";
+    bool re4Deaths = true;
+    re4::GanadoWeapon weapon;
+};
+// The class's choice; null when brains.txt names it not
+const ClassChoice* ChoiceOf(int cls);
+}  // namespace Re4Enemies
