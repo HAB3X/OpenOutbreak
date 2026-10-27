@@ -16,6 +16,15 @@ namespace Re4Effects
 // record (0 none) at its RE4 part `part` (-1 the set's own), at `placeCm` (the room's centimetres; null the set's own place) turned
 // `turn` (radians; null the set's own); false when there's no such set or no RE4 pack
 bool Spawn(int owner, int set, std::uint32_t record, int part, const float* placeCm, const float* turn);
+// RE4's effects of an RE4 weapon's hit on an enemy (em10's damage check), nothing in the original game. Its head shot off
+// (`headLost`, em10LostHead): the burst on its head and neck; else blood where it was hit (em10BloodSet), on its hit sphere `sphere`
+// (Outbreak's, the enemy's +0x13E) on the side facing `fromMm` (where the shot came from, the room's millimetres: re4::Hit's from).
+// `near` is a shotgun's within 6 m (the Ganado's own test). The enemy's record is 0x3FFCA0 + 0xD90 n.
+void EnemyHit(std::uint32_t record, int sphere, int weapon, const float fromMm[3], bool near, bool headLost);
+// An RE4 head shot that kills an enemy whose head stays on (em10LostHead where em10LostHeadCk says no): RE4's burst for that
+void HeadKept(std::uint32_t record);
+// The enemy blown apart (em10_R1_Die_Bomb as its timer runs out): its gibs, or seen from afar its burst; the caller hides the body
+void BlownApart(std::uint32_t record);
 // Once a game step, after its logic: the effects stepped
 void Step(Ps2Cpu* c);
 // Everything stopped and the GS pages kept for the effects given back (the original game, Mods::Original)

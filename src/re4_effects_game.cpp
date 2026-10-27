@@ -1,6 +1,7 @@
 // Resident Evil 4's effects in Outbreak (re4_effects_game.h)
 #include "re4_effects_game.h"
 
+#include "mods.h"
 #include "re4_effects.h"
 #include "re4_enemies.h"
 #include "re4_objects.h"
@@ -423,6 +424,55 @@ std::uint64_t Tex0(const Placed& p)
 constexpr float MillimetresPerUnit = 10.0f;
 constexpr std::uint32_t PlayerRecord = 0x476DD0;
 constexpr std::uint32_t PlaceX = 0x38, PlaceY = 0x3C, PlaceZ = 0x40, Facing = 0x92;
+constexpr std::uint32_t Enemies = 0x3FFCA0, EnemySize = 0xD90, EnemyCount = 50;
+
+// An enemy's hit spheres (docs/research/re4-weapons.md): a table of 20 byte entries at +0x1D8 (offset x, y, z, the radius at +12,
+// the bone at +16), their count at +0x1E0, their places this frame at +0x1DC (12 bytes each, the room's centimetres)
+constexpr std::uint32_t Spheres = 0x1D8, SpherePlaces = 0x1DC, SphereCount = 0x1E0, SphereSize = 20, SphereRadius = 12, SphereBone = 16;
+
+bool IsEnemy(std::uint32_t record)
+{
+    return record >= Enemies && record < Enemies + EnemySize * EnemyCount && (record - Enemies) % EnemySize == 0;
+}
+
+float Turn(std::uint32_t record) { return static_cast<float>(rd16(record + Facing)) * (6.28318531f / 65536.0f); }
+
+// The sphere's centre this frame and its radius (millimetres); false when the enemy has no such sphere
+bool Sphere(std::uint32_t record, int sphere, fx::Vec3& centre, float& radius)
+{
+    std::uint32_t table = rd32(record + Spheres), places = rd32(record + SpherePlaces);
+    if (table == 0 || places == 0 || sphere < 0 || sphere >= rd8(record + SphereCount))
+    {
+        return false;
+    }
+    std::uint32_t at = places + 12 * static_cast<std::uint32_t>(sphere);
+    centre = {ReadF(at) * MillimetresPerUnit, ReadF(at + 4) * MillimetresPerUnit, ReadF(at + 8) * MillimetresPerUnit};
+    radius = ReadF(table + SphereSize * static_cast<std::uint32_t>(sphere) + SphereRadius) * MillimetresPerUnit;
+    return true;
+}
+
+// An enemy without RE4 bones (a plain zombie): RE4's hips (0), chest (3) and head (4) taken as its hit spheres on the same places
+// (a zombie's three: bones 3, 10 and 0x15), turned by its facing; false for any other part
+bool SpherePart(std::uint32_t record, int part, fx::Mtx& world)
+{
+    int bone = part == 0 ? 3 : part == 3 ? 10 : part == 4 ? 0x15 : -1;
+    std::uint32_t table = rd32(record + Spheres);
+    for (int k = 0; bone >= 0 && table != 0 && k < rd8(record + SphereCount); k++)
+    {
+        fx::Vec3 centre;
+        float radius;
+        if (rd8(table + SphereSize * static_cast<std::uint32_t>(k) + SphereBone) == bone && Sphere(record, k, centre, radius))
+        {
+            world = fx::RotMatrix({0, Turn(record), 0});
+            for (int r = 0; r < 3; r++)
+            {
+                world[r][3] = centre[r];
+            }
+            return true;
+        }
+    }
+    return false;
+}
 
 class OutbreakHost final : public fx::Host
 {
@@ -448,6 +498,10 @@ public:
             }
             return true;
         }
+        if (IsEnemy(record))
+        {
+            return SpherePart(record, part, world);
+        }
         if (record != PlayerRecord || std::getenv("BH_RE4_EFFECTS_TEST") == nullptr)
         {
             return false;
@@ -462,8 +516,7 @@ public:
     int PartCount(const void* owner) const override { return owner != nullptr ? 34 : 0; }
     fx::Vec3 OwnerTurn(const void* owner) const override
     {
-        std::uint32_t record = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(owner));
-        return {0.0f, static_cast<float>(rd16(record + Facing)) * (6.28318531f / 65536.0f), 0.0f};
+        return {0.0f, Turn(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(owner))), 0.0f};
     }
     float Floor(const fx::Vec3& place) const override
     {
@@ -494,6 +547,9 @@ struct State
     bool tried = false;
     std::uint32_t room = 0;
     int quietSteps = 0;
+    // the room's CTRL12_ID_BIGEFF (ctrl12.cpp: one per room, counted down each frame): steps left in which a big burst plays the
+    // smaller one instead
+    int bigBurst = 0;
 };
 
 State g_state;
@@ -774,15 +830,165 @@ bool Spawn(int owner, int set, std::uint32_t record, int part, const float* plac
     return p->Spawn(owner, set, model, part, placeCm != nullptr ? &place : nullptr, turn != nullptr ? &rot : nullptr);
 }
 
+namespace
+{
+constexpr int Em10 = 16;            // EFF_EM10
+constexpr int BigBurstSteps = 0x2D;  // Ctrl12Set(.., CTRL12_ID_BIGEFF, 0x2D)
+
+fx::Vec3 CameraPlace() { return {ReadF(CameraEyeAt) * MillimetresPerUnit, ReadF(CameraEyeAt + 4) * MillimetresPerUnit, ReadF(CameraEyeAt + 8) * MillimetresPerUnit}; }
+
+float Distance2(const fx::Vec3& a, const fx::Vec3& b)
+{
+    float d = 0;
+    for (int k = 0; k < 3; k++)
+    {
+        d += (a[k] - b[k]) * (a[k] - b[k]);
+    }
+    return d;
+}
+
+// GetXZAngle (sub2.cpp): the turn about y from one place toward another
+float XZAngle(const fx::Vec3& from, const fx::Vec3& to) { return std::atan2(to[0] - from[0], to[2] - from[2]); }
+
+// An owner's part 0 in the world (getPartsPtr(0)->world), or its place when it has none
+fx::Vec3 Root(std::uint32_t record)
+{
+    fx::Mtx m;
+    if (g_state.host.Part(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(record)), 0, m))
+    {
+        return {m[0][3], m[1][3], m[2][3]};
+    }
+    return {ReadF(record + PlaceX) * MillimetresPerUnit, ReadF(record + PlaceY) * MillimetresPerUnit, ReadF(record + PlaceZ) * MillimetresPerUnit};
+}
+
+bool SpawnAt(int set, const fx::Vec3& placeMm, float turnY)
+{
+    float place[3] = {placeMm[0] / MillimetresPerUnit, placeMm[1] / MillimetresPerUnit, placeMm[2] / MillimetresPerUnit};
+    float turn[3] = {0.0f, turnY, 0.0f};
+    return Spawn(Em10, set, 0, -1, place, turn);
+}
+
+// em10BloodSet's set for an unarmoured Ganado (em10.cpp: its m_Wep switch), 0 for none. No room of Outbreak's is RE4's water
+// (ChkWaterEffectEnable), so the dry sets
+int BloodSetOf(int weapon, bool near, float cameraDistance2)
+{
+    switch (weapon)
+    {
+    case 1: case 2: case 3: case 4: case 0x11: case 0x19: case 0x1C: case 0x1F: case 0x20: case 0x26: case 0x2B:
+        return 1;
+    case 0x10: case 0x1A:
+        return 0x29;
+    case 0xB: case 0xC: case 0x1B: case 0x1D: case 0x27:
+        return 0xC;
+    case 7: case 8: case 0x21:
+        if (!near)
+        {
+            return 1;
+        }
+        if (g_state.bigBurst > 0)
+        {
+            return cameraDistance2 < 16000000.0f ? 0x37 : 0x35;
+        }
+        g_state.bigBurst = BigBurstSteps;
+        return cameraDistance2 < 16000000.0f ? 0x36 : 2;
+    case 9: case 0xA: case 0x28:
+        return 0x87;
+    default:
+        return 0;
+    }
+}
+}
+
+void EnemyHit(std::uint32_t record, int sphere, int weapon, const float fromMm[3], bool near, bool headLost)
+{
+    if (Mods::Original() || Player() == nullptr)
+    {
+        return;
+    }
+    if (headLost)
+    {
+        // em10LostHead(em, 0 or 1, 0) where the head can go (em10LostHeadCk: every country but Japan): the big burst, or the smaller
+        // one within 45 steps of another, then the neck's
+        bool big = g_state.bigBurst == 0;
+        if (big)
+        {
+            g_state.bigBurst = BigBurstSteps;
+        }
+        Spawn(Em10, big ? 3 : 0x34, record, -1, nullptr, nullptr);
+        Spawn(Em10, 6, record, -1, nullptr, nullptr);
+        return;
+    }
+    // em10BloodSet -> EmDmBloodSet2(em, EFF_EM10, set): at the damage place, turned toward where the shot came from (EmGetDmPos with
+    // the struck sphere as its part: an upright capsule of no height, so the place is on the sphere's side facing the shooter)
+    fx::Vec3 centre;
+    float radius;
+    if (!Sphere(record, sphere, centre, radius))
+    {
+        return;
+    }
+    fx::Vec3 from = {fromMm[0], fromMm[1], fromMm[2]};
+    int set = BloodSetOf(weapon, near, Distance2(CameraPlace(), Root(record)));
+    if (set == 0)
+    {
+        return;
+    }
+    float dx = from[0] - centre[0], dz = from[2] - centre[2], length = std::sqrt(dx * dx + dz * dz);
+    if (length == 0.0f)
+    {
+        dx = 1.0f, dz = 0.0f, length = 1.0f;
+    }
+    fx::Vec3 place = {centre[0] + radius * dx / length, centre[1], centre[2] + radius * dz / length};
+    float turn = XZAngle(centre, from);
+    SpawnAt(set, place, turn);
+    static std::uint32_t seed = 0x2545F491u;    // RE4's Rnd() & 3: one rifle hit in four also throws the chunk
+    seed = seed * 0x19660D + 0x3C6EF35F;
+    if (set == 0xC && ((seed >> 16) & 3) == 0)
+    {
+        float place3[3] = {place[0] / MillimetresPerUnit, place[1] / MillimetresPerUnit, place[2] / MillimetresPerUnit};
+        Spawn(Em10, 0xD, 0, -1, place3, nullptr);
+    }
+}
+
+void HeadKept(std::uint32_t record)
+{
+    if (Mods::Original() || Player() == nullptr)
+    {
+        return;
+    }
+    // em10LostHead(em, 0 or 1, 0) where the head can't go (em10LostHeadCk false): set 0xA0 on the head, the head left on
+    Spawn(Em10, 0xA0, record, -1, nullptr, nullptr);
+}
+
+void BlownApart(std::uint32_t record)
+{
+    if (Mods::Original() || Player() == nullptr)
+    {
+        return;
+    }
+    // em10_R1_Die_Bomb as its timer runs out (r_no_3 0): seen from within 2 m, the gibs (0x47) at its feet turned from its hips toward
+    // the camera; else the far burst (0x30) on its body
+    fx::Vec3 root = Root(record), camera = CameraPlace();
+    if (Distance2(camera, root) < 4000000.0f)
+    {
+        fx::Vec3 feet = {ReadF(record + PlaceX) * MillimetresPerUnit, ReadF(record + PlaceY) * MillimetresPerUnit, ReadF(record + PlaceZ) * MillimetresPerUnit};
+        SpawnAt(0x47, feet, XZAngle(root, camera));
+    }
+    else
+    {
+        Spawn(Em10, 0x30, record, -1, nullptr, nullptr);
+    }
+}
+
 void Step(Ps2Cpu*)
 {
     g_timing.Step();
     fx::Player* p = g_state.player.get();
     if (std::getenv("BH_RE4_EFFECTS_TEST"))
     {
-        // test: the set "OWNER SET [STEPS [enemy|at]]" played every STEPS game steps (90: 3 seconds) on the player, with "enemy" on
-        // the first enemy of the room that has RE4 bones, with "at" at the player's place and facing (as RE4 starts an enemy's death
-        // sets: EstSet(0, -1, &em->pos, &rot, ...))
+        // test: the set "OWNER SET [STEPS [enemy|at|head|kept|blood|bomb]]" played every STEPS game steps (90: 3 seconds) on the
+        // player, with "enemy" on the first enemy of the room that has RE4 bones, with "at" at the player's place and facing (as RE4
+        // starts an enemy's death sets: EstSet(0, -1, &em->pos, &rot, ...)); "head", "kept", "blood" (SET the RE4 weapon, shot from
+        // the player at the enemy's first sphere) and "bomb" call EnemyHit, HeadKept and BlownApart on the room's first enemy
         static int n = 0;
         int owner = 16, set = 0xA0, period = 90;
         char who[16] = "";
@@ -790,10 +996,65 @@ void Step(Ps2Cpu*)
         if (n++ % std::max(period, 1) == 0)
         {
             std::uint32_t on = PlayerRecord;
-            if (std::strcmp(who, "enemy") == 0)
+            std::string mode = who;
+            if (mode == "head" || mode == "kept" || mode == "blood" || mode == "bomb")
+            {
+                // the enemy nearest the player whose first sphere is placed this frame
+                std::uint32_t e = 0;
+                float best = 1e30f;
+                fx::Vec3 me = {ReadF(PlayerRecord + PlaceX), 0, ReadF(PlayerRecord + PlaceZ)};
+                for (std::uint32_t k = 0; k < EnemyCount; k++)
+                {
+                    std::uint32_t r = Enemies + EnemySize * k;
+                    fx::Vec3 c;
+                    float radius;
+                    if (rd8(r) == 0 || !Sphere(r, 0, c, radius) || (c[0] == 0 && c[1] == 0 && c[2] == 0))
+                    {
+                        continue;
+                    }
+                    if (Logging() && n == 1)
+                    {
+                        fprintf(stderr, "re4 effects test: enemy %#x at %.0f %.0f %.0f, its sphere 0 at %.0f %.0f %.0f mm\n", r, ReadF(r + PlaceX),
+                                ReadF(r + PlaceY), ReadF(r + PlaceZ), c[0], c[1], c[2]);
+                    }
+                    float d = Distance2({ReadF(r + PlaceX), 0, ReadF(r + PlaceZ)}, me);
+                    if (d < best)
+                    {
+                        best = d, e = r;
+                    }
+                }
+                if (e != 0)
+                {
+                    float from[3] = {ReadF(PlayerRecord + PlaceX) * MillimetresPerUnit, ReadF(PlayerRecord + PlaceY) * MillimetresPerUnit + 1400.0f,
+                                     ReadF(PlayerRecord + PlaceZ) * MillimetresPerUnit};
+                    if (mode == "head")
+                        EnemyHit(e, 0, 3, from, false, true);
+                    else if (mode == "kept")
+                        HeadKept(e);
+                    else if (mode == "blood")
+                        EnemyHit(e, 0, set, from, true, false);
+                    else
+                        BlownApart(e);
+                    if (Logging())
+                    {
+                        fprintf(stderr, "re4 effects test: %s on %#x (feet y %.0f mm); its spheres (bone: centre mm, radius):", who, e,
+                                ReadF(e + PlaceY) * MillimetresPerUnit);
+                        std::uint32_t table = rd32(e + Spheres);
+                        for (int n = 0; table != 0 && n < rd8(e + SphereCount); n++)
+                        {
+                            fx::Vec3 c;
+                            float r;
+                            if (Sphere(e, n, c, r))
+                                fprintf(stderr, " %#x: %.0f %.0f %.0f r%.0f", rd8(table + SphereSize * n + SphereBone), c[0], c[1], c[2], r);
+                        }
+                        fprintf(stderr, "\n");
+                    }
+                }
+                on = 0;
+            }
+            else if (std::strcmp(who, "enemy") == 0)
             {
                 on = 0;
-                constexpr std::uint32_t Enemies = 0x3FFCA0, EnemySize = 0xD90, EnemyCount = 50;
                 for (std::uint32_t k = 0; k < EnemyCount && on == 0; k++)
                 {
                     float w[3][4];
@@ -806,7 +1067,7 @@ void Step(Ps2Cpu*)
             }
             bool at = std::strcmp(who, "at") == 0;
             float place[3] = {ReadF(on + PlaceX), ReadF(on + PlaceY), ReadF(on + PlaceZ)};
-            float turn[3] = {0.0f, static_cast<float>(rd16(on + Facing)) * (6.28318531f / 65536.0f), 0.0f};
+            float turn[3] = {0.0f, Turn(on), 0.0f};
             if (on != 0 && Spawn(owner, set, at ? 0 : on, -1, at ? place : nullptr, at ? turn : nullptr) && Logging())
             {
                 fprintf(stderr, "re4 effects test: set %#x started on %#x; its parts' heights over its feet (mm):", set, on);
@@ -832,6 +1093,11 @@ void Step(Ps2Cpu*)
     {
         p->Clear();
         g_state.room = room;
+        g_state.bigBurst = 0;
+    }
+    if (g_state.bigBurst > 0)
+    {
+        g_state.bigBurst--;
     }
     p->Step(g_state.host);
 }
