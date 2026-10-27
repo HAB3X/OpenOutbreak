@@ -11,6 +11,8 @@
 
 #include "ps2/recomp.h"
 
+#include <cstdint>
+
 namespace Re4Enemies
 {
 // The zombies' frame routine (game 0x664290, the enemy in a0; `original` as recompiled): an RE4 enemy's frame with RE4's
@@ -25,4 +27,8 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function next);
 // A character's control step (a0 the character; `next` the rest of the chain): the player held by a Ganado has his pad taken
 // away, his presses counted as the mash
 void ControlStep(Ps2Cpu* c, Ps2Function next);
+// An RE4 enemy's bone (its pack skeleton's, as posed last frame) in the room: rows the bone's axes, the last column its place,
+// in RE4's millimetres (Outbreak's centimetres x 10); false when the record isn't an RE4 enemy or the bone isn't posed. For
+// RE4's effects on its parts (src/re4_effects_game.h)
+bool PartWorld(uint32_t record, int bone, float world[3][4]);
 }

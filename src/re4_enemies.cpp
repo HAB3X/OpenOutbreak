@@ -1013,4 +1013,27 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function next)
     }
     next(c);
 }
+
+bool PartWorld(uint32_t record, int bone, float world[3][4])
+{
+    uint32_t n = (record - Enemies) / EnemySize;
+    if (record < Enemies || n >= EnemyCount || (record - Enemies) % EnemySize != 0)
+        return false;
+    const Slot& slot = g_slots[n];
+    if (slot.body == Body::None || bone < 0 || static_cast<std::size_t>(bone) >= slot.world.size())
+        return false;
+    // the bone's model-space matrix turned by the enemy's facing (re4_ganado's Turned: RotMatrix of ang.y) and moved to its place
+    const re4::Mat4& m = slot.world[static_cast<std::size_t>(bone)];
+    float facing = Parts::Facing(record), c = std::cos(facing), s = std::sin(facing);
+    float place[3] = {ReadFloat(record + Place) * 10.0f, ReadFloat(record + Place + 4) * 10.0f, ReadFloat(record + Place + 8) * 10.0f};
+    for (int col = 0; col < 4; col++)
+    {
+        world[0][col] = c * m[0][col] + s * m[2][col];
+        world[1][col] = m[1][col];
+        world[2][col] = -s * m[0][col] + c * m[2][col];
+    }
+    for (int row = 0; row < 3; row++)
+        world[row][3] += place[row];
+    return true;
+}
 }
