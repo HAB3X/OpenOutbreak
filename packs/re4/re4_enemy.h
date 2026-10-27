@@ -42,6 +42,10 @@ public:
     // Whether its body's model of set `set` is drawn (a set's copies of bones: tools/guest/outbreak_enemy.py's SetBone), as
     // em23SetWing shows the folded or the spread wings
     virtual bool SetShown(int set) const { (void)set; return true; }
+    // Whether it is drawn at all (RE4's invisible_factor faded to nothing: a bat between its death and its coming back), and
+    // its model's size (cEm::scale: em29's 1.5)
+    virtual bool Hidden() const { return false; }
+    virtual float Scale() const { return 1.0f; }
     virtual Ganado* AsGanado() { return nullptr; }
     virtual const Ganado* AsGanado() const { return nullptr; }
 

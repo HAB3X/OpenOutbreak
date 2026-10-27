@@ -865,9 +865,12 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
         // ... and a set's copies while its model isn't shown
         int set = i < pack.nodeSet.size() ? pack.nodeSet[i] : 0;
         float size = (headLost && bone >= 0 && onHead(bone)) || (bone == WeaponNode && !weaponShown) ||
-                             (set != 0 && brain && !brain->SetShown(set))
+                             (set != 0 && brain && !brain->SetShown(set)) || (brain && brain->Hidden())
                          ? 0.001f
                          : 1.0f;
+        // its size (cEm::scale) on the hips' node, so on everything under it
+        const float scale = bone == Hips && brain ? brain->Scale() : 1.0f;
+        size *= scale;
         for (int row = 0; row < 3; row++)
         {
             for (int k = 0; k < 3; k++)
@@ -881,7 +884,7 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
         }
         for (int k = 0; k < 3; k++)
         {
-            wr32(at + 0x30 + 4 * k, std::bit_cast<uint32_t>(t[k]));
+            wr32(at + 0x30 + 4 * k, std::bit_cast<uint32_t>(t[k] * scale));
         }
     }
 }
