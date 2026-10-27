@@ -18,7 +18,8 @@ little shorter). Node 1's travel is left out: RE4 moves the player by a motion's
 by the feet, and the runtime does that.
 
 Where RE4 has no motion of Ada's for an action, Leon's is played on her skeleton: the Ganado's grabs (em10.cpp plays em10.dat's
-0x297-0x29B for whoever it holds: every Ganado pack has the same five) and the crank (r202.cpp's, a room of Leon's).
+0x297-0x29B for whoever it holds: every Ganado pack has the same five), the chainsaw's (0x101-0x103 the same way) and the crank
+(r202.cpp's, a room of Leon's). The chainsaw's failed mash is each body's own (its pack's 0x4C).
 
 Each character's motion banks are romdata.afs's plNN_tbl.bin and plNN_pc_NNN.bin (22 of them), NN the character (0 Kevin, 1
 Mark, 2 Jim, 3 George, 4 David, 5 Alyssa, 6 Yoko, 7 Cindy: the record's +3; the bar's partners read 1 and 2). A player bank
@@ -27,9 +28,9 @@ and its id-to-index halfwords step by 5), id = table * 100 + group, and the game
 handle for every entry that isn't -1, whatever an action table names: pl00_pc_000.bin's ids are exactly the 100-107, 300-302
 and 370-379 Kevin has in the bar. So each motion goes in as a new id (MOTIONS), the same in every character's banks: its lower
 and upper body motions added at the end of each bank (word aligned, as the banks' motions are), the id's group naming them and
-its face and hands left -1, as groups 100-102 are on the disc. The ids are free in all 176 banks; where a bank's table 1 holds
-fewer than their groups (100 entries in some of Jim's, George's and the women's), it's laid out again at the bank's end with
-the rest -1 and its head's place moved to it (200 entries, as Kevin's have). Nothing else in a bank moves.
+its face and hands left -1, as groups 100-102 are on the disc. The ids (table 6's, DOOR_MOTION on) are free in all 176 banks
+and named by no action table; where a bank's table 6 holds fewer than their groups, it's laid out again at the bank's end with
+the rest -1 and its head's place moved to it. Nothing else in a bank moves.
 """
 import struct
 import sys
@@ -57,18 +58,28 @@ DOOR_OPEN = 0x1E
 GANADO_PACK = "em10.dat"
 GRAB_ORDER = ("strangled", "thrown", "kick_off", "held_behind", "free_behind")
 GRABS = {name: 0x297 + i - 4 for i, name in enumerate(GRAB_ORDER)}
-# The motion ids, table * 100 + group: table 1's groups 20 and 22-32, -1 in every character's banks (their table 1 ids are
-# 100-107, 110, 115, 117, 118 and 138, 139) and named by none of the 580 entries of Kevin's action table (0x6DE230-0x6DFD60,
-# read from the bar's memory: it names 100-109, 115, 121 and 150-186 of table 1)
-DOOR_MOTION = 120
-JUMP_OVER_MOTION = 122
+# A chainsaw Ganado's kills as the player plays them (em10.cpp): struggling with the saw at the neck (plem10_C_SawHit case 0,
+# em10's 0x101), breaking free (case 2, 0x102), the overhead critical's decapitation (plem10_C_SawCriHit, 0x103), and the death
+# when the mash fails (case 4: the player's own pack's 0x4C with its sequence 0x4D, a frame a game frame: Leon's pl00 and Ada's
+# pl02 each have one)
+CHAINSAW_ORDER = ("struggling", "free", "decapitated", "died")
+CHAINSAW_GANADO = {"struggling": 0x101 - 4, "free": 0x102 - 4, "decapitated": 0x103 - 4}
+CHAINSAW_DEATH = 0x4C
+# The motion ids, table * 100 + group: table 6, which no action table names and no bank holds but for 688 (the bar's memory:
+# the 12 action tables at 0x6F4B70's pointers, 541 entries, picked by the record's +3, the slot; the partners' name table 1's
+# 110-123, 130-136 and 140-147, so ids there would be played by a partner's action that finds nothing on the disc: partners
+# were seen asking for 133 and 134, which no bank holds). Every bank has tables 0-7; table 6 is laid out again where it's short
+DOOR_MOTION = 600
+JUMP_OVER_MOTION = 601
 # pushing a rack: taking hold, pushing, letting go and blocked, from this id on in PUSH_ORDER
-PUSH_MOTIONS = 123
+PUSH_MOTIONS = 602
 PUSH_ORDER = ("hold", "push", "release", "stuck")
 # a Ganado's grabs, from this id on in GRAB_ORDER
-GRAB_MOTIONS = 127
+GRAB_MOTIONS = 606
 # turning a crank (re4_objects.CRANK: r202.dat's own motion)
-CRANK_MOTION = 132
+CRANK_MOTION = 611
+# a chainsaw Ganado's kills, from this id on in CHAINSAW_ORDER
+CHAINSAW_MOTIONS = 612
 GROUP = 5                   # a player bank's entries per motion id: lower body, upper body, face, two hands
 # Outbreak plays a player's motion 2 of its frames a game frame (measured in the bar: Kevin's standing motion went from frame 16 to
 # 40 in 12 game frames, the counter at 0x23BA98; the record's +484 is the frame, +488 the motion's length); RE4 plays its motions
@@ -84,7 +95,9 @@ def motions(body):
     return {DOOR_MOTION: own(DOOR_OPEN), JUMP_OVER_MOTION: own(re4_objects.JUMP_OVER["motion"][body]),
             **{PUSH_MOTIONS + i: own(re4_objects.PUSH["motions"][name]) for i, name in enumerate(PUSH_ORDER)},
             **{GRAB_MOTIONS + i: (GANADO_PACK, GRABS[name]) for i, name in enumerate(GRAB_ORDER)},
-            CRANK_MOTION: (re4_objects.CRANK["room"], re4_objects.CRANK["player_motion"])}
+            CRANK_MOTION: (re4_objects.CRANK["room"], re4_objects.CRANK["player_motion"]),
+            **{CHAINSAW_MOTIONS + i: (GANADO_PACK, CHAINSAW_GANADO[name]) for i, name in enumerate(CHAINSAW_ORDER[:3])},
+            CHAINSAW_MOTIONS + 3: own(CHAINSAW_DEATH)}
 
 
 _entries = {}
@@ -175,7 +188,7 @@ def character_banks(game, packs):
         data = bytearray(node.read())
         for motion_id, (lower, upper) in baked[CHARACTERS[character][1]].items():
             table, group = divmod(motion_id, 100)
-            _room_for(data, table, 200 if table == 1 else GROUP * (group + 1))
+            _room_for(data, table, GROUP * (group + 1))
             at, count = bh_motion.tables(data)[table]
             first = at + 4 * GROUP * group
             if any(o != -1 for o in struct.unpack_from(f"<{GROUP}i", data, first)):

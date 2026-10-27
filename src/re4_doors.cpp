@@ -62,7 +62,7 @@ constexpr int CloseFrames = 20;
 // (-638.54, 0, +-440.4) mm of the door's closed matrix (the middle of RE4's 1277 mm door, in front on his side) and turned
 // toward facing it by up to a sixteenth of a half turn a frame; Ada the same (emdoor.cpp has no player type's own). Every
 // character's banks have it, Leon's or Ada's, as motion 120 (tools/guest/re4_player_motion.py's DOOR_MOTION)
-constexpr uint16_t DoorMotion = 120;
+constexpr uint16_t DoorMotion = 600;
 constexpr float StandFront = 44.04f;       // 440.4 mm
 constexpr float StepRate = 0.1f;
 constexpr float TurnStep = TwoPi / 32.0f;

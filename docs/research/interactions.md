@@ -329,10 +329,27 @@ George and David with Leon's motions, Alyssa, Yoko and Cindy with Ada's (`re4_pl
     (-280.09, 0, 364.05) for the kick off (`r_no_2` 4), held from behind at x 178.53 instead of 178.63.
 - **The characters' skeletons.** All eight costumes (`P0N_00.nbd`) have the same 22-node layout, hips at 110 cm and no rest
   turns; the women's limbs are slightly shorter. Each body's motions are baked once and written into every bank of the
-  body's characters (`pl0N_tbl.bin`, `pl0N_pc_NNN.bin`: 176 files) under the same ids as Kevin's: 120 the door, 122 the jump
-  over, 123 to 126 the push, 127 to 131 the holds, 132 the crank. Every one of those ids was −1 in every bank (the build
-  stops on a taken one). Some banks' table 1 holds fewer than 200 entries; it is laid out again at the bank's end, filled with
-  −1, with the head's count and place moved to it (`_room_for`).
+  body's characters (`pl0N_tbl.bin`, `pl0N_pc_NNN.bin`: 176 files), under the same ids in every bank (see "The ids", below).
+- **The ids (moved to table 6, 2026-10-27).** These motions first went in as table 1's 120 and 122 to 132. Those were −1 in
+  every bank, but that isn't enough:
+  - The game picks a character's action table through the pointers at 0x6F4B70 by the record's +3, its slot. In the bar the
+    player's is 0x6DE230, and the partners' slots point at 0x6DFD60 and 0x6DDF50.
+  - The 12 tables (541 entries, every one naming bank 2) name table 1's 110 to 123, 126, 128 to 136 and 140 to 147, among
+    others. A partner left on its own in the bar for four minutes asked for 133 and 134.
+  - A motion id that bank 2 doesn't have plays nothing: the id is written, and the length left is the motion before's. Those
+    10 to 14 frame "lengths" were stale. So any of our motions at an id a table names would be played by that action instead.
+  - Table 6 is named by no table and held by no bank but for 688. So the motions are now 600 the door, 601 the jump over,
+    602 to 605 the push, 606 to 610 the holds, 611 the crank and 612 to 615 the chainsaw's (`re4_player_motion`'s
+    constants; the runtime's `HeldMotionId` and `ChainsawMotionId`). Where a bank's table 6 is shorter, it is laid out again
+    at the bank's end, filled with −1, with its head's count and place moved to it (`_room_for`).
+  - Measured in the bar: Kevin's loaded bank 2 has indices 1105 to 1180 for 600 to 615 and Cindy's 1045 to 1120. Both played
+    600 on opening the door, as 120 before.
+  - The sections above and the measurements below keep the ids of their time.
+- **The chainsaw kills** (`plem10_C_SawHit`, `plem10_C_SawCriHit`): the player plays em10's 0x101 struggling with the saw at
+  the neck (case 0), 0x102 breaking free (case 2) and 0x103 the overhead critical's decapitation, all from the Ganado's pack
+  for every player type. The failed mash's death (case 4) is the player's own pack's 0x4C with its sequence 0x4D (a frame a
+  game frame): Leon's (87 frames) and Ada's own (82). Drawn on Cindy's skeleton beside RE4's own pose, the struggle and Ada's
+  death match it frame for frame (the hands up at the saw, the collapse to the floor).
 - **Which character.** A record's +3 is its slot (0 the player's, whoever it is), not the character. The character is the
   byte at +0xB98 (measured as the player: George 3, Yoko 6, Cindy 7; Kevin's partners Mark 1 and Cindy 7). The runtime
   (`Parts::Character`, `IsWoman`, `HeldMotionId`) reads it there.
@@ -353,8 +370,9 @@ George and David with Leon's motions, Alyssa, Yoko and Cindy with Ada's (`re4_pl
     40 cm strokes, never moving back, with her 85 cm behind it; Kevin, on Leon's, went 8185 → 8572.9. Walking into it after
     stopped both.
   - The bar's zombies on the Ganado's brain (the pack's `brains.txt`). George and Cindy were each strangled (127) and thrown
-    (128) on their own skeletons. Other ids seen in the same runs (Cindy's 131 of 120 frames, 132 of 104) are her own motions
-    from her other banks, which share the id numbers; ours there are 128 and 302 frames long.
+    (128) on their own skeletons. Other ids seen in the same runs (Cindy's 131 "of 120 frames", 132 "of 104") were the game's
+    own actions asking for ids bank 2 didn't have then, with the length left from the motion before: the reason the ids
+    moved to table 6.
 - **Not done:** the partners don't use RE4's objects themselves. Yoko starts in the bar's restroom, so she wasn't checked
   with these placements.
 

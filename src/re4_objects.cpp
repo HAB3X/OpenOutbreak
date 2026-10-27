@@ -386,9 +386,16 @@ uint32_t Character(uint32_t record) { return rd8(record + g_layout->character); 
 
 uint16_t HeldMotionId(uint32_t character, int which)
 {
-    constexpr uint16_t GrabMotions = 127;     // re4_player_motion.py's GRAB_MOTIONS
+    constexpr uint16_t GrabMotions = 606;     // re4_player_motion.py's GRAB_MOTIONS
     constexpr int Grabs = 5;
     return HasMotions(character) && which >= 0 && which < Grabs ? static_cast<uint16_t>(GrabMotions + which) : 0;
+}
+
+uint16_t ChainsawMotionId(uint32_t character, int which)
+{
+    constexpr uint16_t ChainsawMotions = 612;     // re4_player_motion.py's CHAINSAW_MOTIONS
+    constexpr int Kills = 4;
+    return HasMotions(character) && which >= 0 && which < Kills ? static_cast<uint16_t>(ChainsawMotions + which) : 0;
 }
 
 bool ForPlayersBody(uint32_t area, uint32_t womanMark, uint32_t player)

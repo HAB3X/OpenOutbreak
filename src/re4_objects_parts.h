@@ -40,6 +40,10 @@ inline bool IsWoman(uint32_t character) { return character >= 5 && character < C
 // strangled, 1 thrown, 2 kicking it off, 3 held from behind, 4 breaking free; 0 for none (no such hold, or no RE4 motions).
 // Every character has them under the same ids: RE4 plays the same em10 motions for Leon and Ada (plem10_NeckHang, Backhold)
 uint16_t HeldMotionId(uint32_t character, int which);
+// The character's motion id of its side of a chainsaw Ganado's kills (re4_player_motion.py's CHAINSAW_MOTIONS, CHAINSAW_ORDER):
+// `which` 0 struggling with the saw at the neck (em10's 0x101), 1 breaking free (0x102), 2 the overhead critical's decapitation
+// (0x103), 3 the death when the mash fails (the body's own pack's 0x4C: Leon's or Ada's); 0 for none
+uint16_t ChainsawMotionId(uint32_t character, int which);
 // where a wall that isn't there stands (its y, tools/bh_studio.py's DOOR_PARKED), out of everyone's way
 constexpr float Parked = -10000.0f;
 
