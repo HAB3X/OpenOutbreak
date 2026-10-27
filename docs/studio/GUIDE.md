@@ -51,7 +51,8 @@ Everything is undoable (⌘Z) and saved as you go (`work/studio/`).
 - **RE4's wooden boxes and barrels** (Library > Resident Evil 4) break as RE4's do: shots and the knife, no kick. The build makes
   each an enemy where you put it.
   - Shoot a barrel ready forward (R2 / Q): the aim never picks one.
-  - A wooden box is lower than ready-forward shots fly, so the aim can pick it, and so can the partners.
+  - A wooden box is lower than ready-forward shots fly. The aim picks one only when there's no enemy to aim at, and the
+    partners leave boxes (and the snakes in them) alone.
   - A snake put in a box (an enemy with the Snake body and RE4 set 0, at the box's place) springs out when the box breaks.
   - Each may drop an RE4 item (the object's "item": RE4's item id and count; 0x1001 RE4's random drop). It's named in the log
     until the game can be given RE4 items.

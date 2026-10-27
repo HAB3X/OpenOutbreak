@@ -36,7 +36,10 @@ public:
     bool Airborne() const override { return m_inBox || hp <= 0; }
     int HitSpheres() const override { return 2; }
     // (RE4's EM_STATUS_LOCKOFF, em24_R0_Init, isn't Enemy::SetAside: the aim skips a set-aside record too, and a ready-forward shot
-    // flies over a snake and under a crow, so set aside nobody could shoot it)
+    // flies over a snake, so set aside nobody could shoot it.) But in its closed box it's out of sight: no one's to aim at or
+    // fight, as the box in front would take the shots
+    bool SetAside() const override { return InClosedBox(); }
+    bool Untargetable() const override { return InClosedBox(); }
     bool Hidden() const override { return m_visible <= 0.0f; }
     float Scale() const override { return m_scale; }
     // Its box opened (cEm::flag bit 0, which RE4's room code sets as the box breaks): a snake in a box springs out
@@ -49,6 +52,7 @@ public:
     };
 
 private:
+    bool InClosedBox() const { return group == 1 && routine == RBoxWait && !(flag & 1); }
     void Set(int newRoutine, int newStep = 0, int newSub = 0)
     {
         group = 1;

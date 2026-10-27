@@ -245,7 +245,16 @@ its body, each etc id a module (et01, et02, et11, et1e).
     height, over a small box (seven shots, none hit);
   - the aim's target finder skips untargetable records and set-aside ones (0x100), as the partners skip set-aside ones.
   - So a barrel is untargetable and set aside: shot with R2, never picked over a zombie.
-  - A wooden box is neither: the aim can pick it, and so can the partners (they broke four in seconds).
+  - A wooden box is neither, but:
+    - the partners leave it alone (PartnerAi::SetIgnored with Re4Enemies::PartnersLeave), and the snake in its closed box too,
+      from the room's first frame (the class's choice before the brain's first frame: unflagged, a partner went for the boxed
+      snake and broke the boxes round it);
+    - the player's aim picks a box only when no enemy would do (Re4Enemies::AimTarget, an override of the target finder
+      0x62D6A0, which the aim step 0x555210 calls; it writes the target at +0x24). Measured: with no zombie about, the aim locked
+      on a box; with zombies come in, on them (classes 13 and 11), and on the box again with none in range.
+  - Not solved: Kevin's aim is level (Outbreak's gun elevation follows the aim stick, src/modern_camera.cpp's GunElevation), so
+    his shots go over a small box he's locked on. An aimed shot at one with the stick held down didn't lower it in Classic in
+    the headless test. An elevation toward a box being aimed at would be the next step.
 - **Broken.** It has no hit spheres (shots fly past; one standing broken in the way caught Kevin's), and it's hidden. Its life is
   its record's (0 broken), as the game moves enemies between records.
 - **Measured in the bar:**

@@ -17,6 +17,8 @@ constexpr uint32_t Room = 0x1E2;
 // The enemies' flag the game's AI lists leave out (File 1's 0x6A3B60, File 2's 0x6B3800, which make the per-character lists)
 constexpr uint32_t SetAside = 0x100;
 
+bool (*g_ignored)(uint32_t record) = nullptr;
+
 float F32(uint32_t address)
 {
     uint32_t bits = rd32(address);
@@ -69,6 +71,8 @@ uint32_t ItemClassFlags(const Layout& layout, uint8_t id)
     const uint8_t itemClass = rd8(at + ItemClass);
     return id == 0 || rd8(at + ItemThere) == 0 || itemClass == NoClass ? 0 : rd32(layout.itemClasses + ItemClassSize * itemClass);
 }
+
+void SetIgnored(bool (*ignored)(uint32_t record)) { g_ignored = ignored; }
 
 World ReadWorld(const Layout& layout)
 {
@@ -125,7 +129,7 @@ World ReadWorld(const Layout& layout)
         e.hp = S16(at + layout.hp);
         e.hpMax = S16(at + layout.hp + 2);
         e.target = rd32(at + Target);
-        e.setAside = (rd32(at + layout.enemyFlags) & SetAside) != 0;
+        e.setAside = (rd32(at + layout.enemyFlags) & SetAside) != 0 || (g_ignored && g_ignored(at));
     }
     return world;
 }

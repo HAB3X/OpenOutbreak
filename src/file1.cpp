@@ -104,6 +104,8 @@ static void ZombieFrame(Ps2Cpu* c) { Re4Objects::ZombieFrame(c, game_00664290); 
 extern "C" void re4_enemy_frame(Ps2Cpu* c) { Mods::Original() ? game_00664290(c) : Re4Enemies::EnemyFrame(c, ZombieFrame); }
 // an enemy's hit spheres placed for the frame: an RE4 brain's count kept
 MOD_OVERRIDE(re4_enemy_spheres, Re4Enemies::EnemySpheres, game_005ab840)
+// the aim's target finder: an RE4 box only when no enemy would do
+MOD_OVERRIDE(re4_aim_target, Re4Enemies::AimTarget, game_0062d6a0)
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
 extern "C" void f_0019ecb0(Ps2Cpu* c);
@@ -252,6 +254,7 @@ int main(int argc, char** argv)
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);
     GuestWeapons::Use(GuestWeapons::File1);
     Re4Objects::Use(Re4Objects::File1);
+    PartnerAi::SetIgnored(Re4Enemies::PartnersLeave);   // (the partners leave RE4's boxes and the snakes in them alone)
     Tsnd::Register();
     Network::RegisterLoadHigh();
     Network::RegisterUsbSearcher();

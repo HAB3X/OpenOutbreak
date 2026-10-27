@@ -70,6 +70,9 @@ void Perceive(Ps2Cpu* c, const Layout& layout, Ps2Function original);
 // item's object goes, the result nonzero when one was picked: the item check then starts the pick-up plan): the game's, and with
 // this module's AI an item that isn't a consumable (a key, an event item, a file) is left for the player
 void PickItem(Ps2Cpu* c, const Layout& layout, Ps2Function original);
+// Enemies the AI leaves alone besides the ones the game sets aside: `ignored` asked of each enemy record once a frame (File 1's
+// RE4 boxes: src/re4_enemies.h's IsBox); none by default
+void SetIgnored(bool (*ignored)(uint32_t record));
 
 // The PC menus' Gameplay setting: the partners' AI, this module's (the default) or the game's own
 extern const Ps2GameSetting Settings[];

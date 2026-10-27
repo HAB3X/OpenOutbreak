@@ -21,6 +21,15 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original);
 // An enemy's hit spheres placed for the frame (game 0x5AB840, the enemy in a0: each sphere of its table on its model node, the
 // count of them set, as each frame): an RE4 brain's count kept to its own (re4::Enemy::HitSpheres)
 void EnemySpheres(Ps2Cpu* c, Ps2Function original);
+// Whether an enemy record is an RE4 box standing (re4::Box)
+bool IsBox(uint32_t record);
+// Whether the partners leave an enemy record alone (PartnerAi::SetIgnored): a box, or one its brain sets aside (a snake in its
+// closed box), from the room's first frame (before its brain's, by its class's choice)
+bool PartnersLeave(uint32_t record);
+// The aim's target finder (game 0x62D6A0, a0 the character; it writes the target at +0x24): an RE4 box only when no enemy would
+// do, as RE4's crates are shot when the coast is clear, and only the player's. The boxes are untargetable for a first call; with
+// no target, the player's call is made again as the game has them
+void AimTarget(Ps2Cpu* c, Ps2Function original);
 // The game's skeleton walk of a model (a0 a node, a1 its parent's world matrix): an RE4 enemy's nodes' local matrices written
 // before its root is walked
 void SkeletonWalk(Ps2Cpu* c, Ps2Function original);

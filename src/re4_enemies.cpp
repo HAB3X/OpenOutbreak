@@ -4,6 +4,7 @@
 #include "guest_weapons.h"
 #include "re4_effects_game.h"
 #include "re4_enemy_packs.h"
+#include "re4_box.h"
 #include "re4_ganado.h"
 #include "re4_plaga.h"
 #include "re4_objects_parts.h"
@@ -1195,6 +1196,72 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         fprintf(stderr, "re4 enemies: enemy %u routine %d %#x -> %d %#x\n", n, group, routine, ganado.group, ganado.routine);
     }
     FrameAfter(c, e);
+}
+
+bool IsBox(uint32_t record)
+{
+    uint32_t n = (record - Enemies) / EnemySize;
+    if (record < Enemies || n >= EnemyCount || (record - Enemies) % EnemySize != 0)
+    {
+        return false;
+    }
+    const Slot& slot = g_slots[n];
+    return slot.brain && slot.model == rd32(record + Model) && slot.brain->hp > 0 && dynamic_cast<const re4::Box*>(slot.brain.get());
+}
+
+bool PartnersLeave(uint32_t record)
+{
+    uint32_t n = (record - Enemies) / EnemySize;
+    if (record < Enemies || n >= EnemyCount || (record - Enemies) % EnemySize != 0)
+    {
+        return false;
+    }
+    const Slot& slot = g_slots[n];
+    if (slot.brain && slot.model == rd32(record + Model))
+    {
+        return IsBox(record) || slot.brain->SetAside();
+    }
+    // before its brain's first frame (the partners look from the room's first): by its class's choice, a box or a snake in its
+    // closed box (em24's set 0, its flag's bit 0 clear)
+    const ClassChoice* chosen = ChoiceOf(rd8(record + Class));
+    return chosen && chosen->re4Brain &&
+           (chosen->module.rfind("et", 0) == 0 || (chosen->module == "em24" && chosen->set == 0 && !(chosen->flag & 1)));
+}
+
+void AimTarget(Ps2Cpu* c, Ps2Function original)
+{
+    constexpr uint32_t AimTargetAt = 0x24;
+    const uint32_t character = c->r[4].uw[0];
+    uint32_t hidden[EnemyCount];
+    int count = 0;
+    for (uint32_t n = 0; n < EnemyCount; n++)
+    {
+        uint32_t e = Enemies + EnemySize * n;
+        if (rd8(e) && IsBox(e) && !(rd32(e + EnemyFlags) & UntargetableFlag))
+        {
+            wr32(e + EnemyFlags, rd32(e + EnemyFlags) | UntargetableFlag);
+            hidden[count++] = e;
+        }
+    }
+    if (count == 0)
+    {
+        original(c);
+        return;
+    }
+    const uint64_t args[4] = {c->r[4].ud[0], c->r[5].ud[0], c->r[6].ud[0], c->r[7].ud[0]};
+    original(c);
+    for (int i = 0; i < count; i++)
+    {
+        wr32(hidden[i] + EnemyFlags, rd32(hidden[i] + EnemyFlags) & ~UntargetableFlag);
+    }
+    if (rd32(character + AimTargetAt) == 0 && character == Player())     // (the partners never aim at a box)
+    {
+        for (int k = 0; k < 4; k++)
+        {
+            c->r[4 + k].ud[0] = args[k];
+        }
+        original(c);
+    }
 }
 
 void EnemySpheres(Ps2Cpu* c, Ps2Function original)
