@@ -193,7 +193,8 @@ public:
 
     void ShowAllObjects() const;
     // The walls and pictures a fixed camera leaves out kept drawn while the camera drives (every cut's mask also holds what
-    // the cuts that look at an object draw); restored puts the game's masks back (not a new room's: those are the game's)
+    // the cuts that look at an object draw), and in File 1 J's Bar's restroom mirrors shown (src/restroom_mirrors.h); restored
+    // puts the game's masks back (not a new room's: those are the game's)
     void KeepArtwork();
     void RestoreArtwork();
     void SetNearHideScale(float scale); // the near-camera hide radii scaled from the game's, never above them
@@ -249,6 +250,7 @@ private:
     bool m_artOn = false;
     uint32_t m_artCuts = 0, m_artWords = 0;
     uint32_t m_artAdd[MaskWords] = {};
+    uint32_t m_artDrop[MaskWords] = {};  // what no cut draws while it drives
     uint32_t m_artOriginal[MaxCuts][MaskWords] = {};
     CutCamera m_artCamera[MaxCuts];
 };

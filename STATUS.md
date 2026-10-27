@@ -204,8 +204,8 @@ Ports of Snippy's Outbreak ModernCam and RaccoonRecomp's REO-ModernCam, REO-Firs
   collision leaves floors and ceilings out; tests/modern_camera_rig_test.cpp). The stairs fix isn't yet seen on real stairs.
 - **Left**: cheats not yet seen in play: zombies don't move,
   escape time (no timer running in the runs), walk through walls, items, virus never up, L1+Select, zombie after death,
-  collection opened, partners, Player 1 modifiers; item slot codes and Number Of Players not ported; ModernCam's restroom mirrors
-  not ported (its reload is the game's own L1); the camera is not gated for network play (only the cheats are).
+  collection opened, partners, Player 1 modifiers; item slot codes and Number Of Players not ported (ModernCam's reload is the
+  game's own L1); J's Bar's restroom mirrors reflect the room in Modern and First person (docs/mods.md); the camera is not gated for network play (only the cheats are).
   The runtime build's VU1 translation step sometimes fails on a fresh build dir (its output folder made by another job): rerun.
 
 ## Widescreen, 2026-10-22
@@ -230,7 +230,7 @@ Added to match RaccoonRecomp's Resident Evil Outbreak Recompiled:
 - Character mods in the games (tools/bh_character_patch.py, a second --patch made at each start): the model over the
   costume's member of romdata.afs. Seen: Kevin as the Hello Kitty mod in File 2's zoo. A model bigger than the costume is left
   out: changing the AFS table's size crashes File 2's boot at 2 s (open).
-- Not done: the restroom mirrors, ultrawide and HUD placement, the launcher's background video.
+- Not done: ultrawide and HUD placement, the launcher's background video.
 
 ## The Mac apps
 

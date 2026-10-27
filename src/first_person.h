@@ -5,7 +5,7 @@
 // handlers are held by the same overrides as the Modern camera's (src/modern_camera.cpp), which drives this one.
 //
 // Adapted from REO-FirstPerson 2.6.8 by RaccoonRecomp (MIT): its first_person.c, every measure and rule kept; the mouse added
-// as a look like the right stick's; the restroom mirrors and the On / Off key left out (docs/mods.md).
+// as a look like the right stick's; J's Bar's restroom mirrors are src/restroom_mirrors.h's (both cameras).
 #pragma once
 
 #include "modern_camera_game.h"

@@ -12,6 +12,7 @@
 #include "re4_objects.h"
 #include "re4_effects_game.h"
 #include "re4_enemies.h"
+#include "restroom_mirrors.h"
 #include "sixty_fps.h"
 #include "text_map.h"
 #include "transplant.h"
@@ -112,6 +113,8 @@ MOD_OVERRIDE(game_camera_rail_cut, ModernCamera::RailCut, game_0058ed80)
 MOD_OVERRIDE(game_camera_spline_cut, ModernCamera::RailCut, game_0058f230)
 MOD_OVERRIDE(game_camera_follow, ModernCamera::Follow, game_005a9080)
 MOD_OVERRIDE(game_gun_elevation, ModernCamera::GunElevation, game_00556800)
+// J's Bar's restroom mirrors while the Modern or first-person camera drives (src/restroom_mirrors.h)
+MOD_OVERRIDE(room_group_draw, RestroomMirrors::RoomGroup, game_00680ab0)
 // The cheats (src/cheats.cpp): the functions whose code the cheats' codes patched, as recompiled
 MOD_OVERRIDE(cheat_single_play, Cheats::SinglePlay, f_001af4d0)
 MOD_OVERRIDE(cheat_ammo, Cheats::Ammo, game_00581a00)

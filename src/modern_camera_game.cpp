@@ -4,6 +4,8 @@
 // collision.c's wall reader. Widths, offsets and write order are the originals'.
 #include "modern_camera_game.h"
 
+#include "restroom_mirrors.h"
+
 #include "ps2/recomp.h"
 
 #include <algorithm>
@@ -383,8 +385,12 @@ void Game::ShowAllObjects() const
 // room (the wall it looks through, the pictures on it, a bulb by the lens), and the game still picks its cut from where she
 // stands while this camera drives, so those walls went missing from the view. Every cut's mask also gets the objects the cuts
 // that look at them draw; one every cut that looks at it leaves out stays out (the bar restroom's vent grille), as do objects
-// no cut draws and an event's hide (bit 7)
-uint32_t Game::ArtMask(uint32_t cut, uint32_t word) const { return m_artOriginal[cut][word] | m_artAdd[word]; }
+// no cut draws and an event's hide (bit 7). Some objects no cut draws while it drives (the drop: J's Bar's restroom's mirrored
+// copy, src/restroom_mirrors.h)
+uint32_t Game::ArtMask(uint32_t cut, uint32_t word) const
+{
+    return (m_artOriginal[cut][word] | m_artAdd[word]) & ~m_artDrop[word];
+}
 
 static uint32_t ArtMaskAddress(const Layout& l, uint32_t cut, uint32_t word)
 {
@@ -451,8 +457,22 @@ void Game::ArtWrite() const
 
 void Game::ArtKeep()
 {
+    uint32_t drop[MaskWords] = {};
+    static_assert(MaskWords == RestroomMirrors::MaskWords);
+    if (&m_layout == &File1)
+    {
+        RestroomMirrors::Drop(drop);
+    }
     if (m_artOn && ArtOurs())
     {
+        if (!std::equal(std::begin(drop), std::end(drop), m_artDrop))
+        {
+            // the same room, another drop: the current cut's objects back as the game's, then the new masks
+            ArtCurrent(false);
+            std::copy(std::begin(drop), std::end(drop), m_artDrop);
+            ArtWrite();
+            ArtCurrent(true);
+        }
         return;
     }
     m_artOn = false;
@@ -526,15 +546,30 @@ void Game::ArtKeep()
             m_artAdd[i >> 5] |= 1u << (i & 31);
         }
     }
+    std::copy(std::begin(drop), std::end(drop), m_artDrop);
     ArtWrite();
     m_artOn = true;
     ArtCurrent(true); // the current cut was set with the game's mask
 }
 
-void Game::KeepArtwork() { ArtKeep(); }
+void Game::KeepArtwork()
+{
+    ArtKeep();
+    if (&m_layout == &File1)
+    {
+        if (m_artOn)
+            RestroomMirrors::Frame();
+        else
+            RestroomMirrors::Stop();
+    }
+}
 
 void Game::RestoreArtwork()
 {
+    if (&m_layout == &File1)
+    {
+        RestroomMirrors::Stop();
+    }
     if (!m_artOn)
     {
         return;

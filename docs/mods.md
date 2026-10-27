@@ -96,9 +96,22 @@ code was used):
 
 **Not ported** (the reasons): the camera's own Aim, Shoot, Reload, Sprint and Special buttons (the game's controls here already
 aim with R1, fire, reload with L1 and run); its reload call (the game's L1 reloads); the reveal camera and Watch next
-player (the last needs online play); the J's Bar restroom mirrors and light-bar
-glow cards (drawn by calling the game's drawing functions from inside the room's draw loop, a mark mid-function that has no
-override here); the swap of shoulder written back into the settings (it lasts the session).
+player (the last needs online play); the swap of shoulder written back into the settings (it lasts the session).
+
+**J's Bar's restroom mirrors** (Modern and First person, File 1; `src/restroom_mirrors.cpp`, adapted from both mods' `mirror_*`
+and `glow_*` code). The mirrors are grimy glass (object 46) in front of a mirrored copy of the room (objects 14 and 15) built
+for the sinks' fixed camera only; from any other eye the glass was black with two posters floating in it. While either camera
+drives there the copy is dropped from every cut (the artwork keeper's drop) and, before each object group's objects, the
+group is drawn again mirrored about the glass (z = 13025) with the game's own functions, clipped to the panes on the screen;
+the light bars' glow cards stop writing depth when seen from their left. The mods used a mark the US build put inside the room's
+draw loop; here the loop's call before each group's objects is overridden (GAME 0x680AB0, recognised by its return to SUBMAIN
+0x342244). The US addresses matched in this disc's code: the loop SUBMAIN 0x3421D0 (US 0x372284's), its data 0x470090;
+set-slot 0x1AE9C0 (US 0x1AF780), render states 0x344960 (US 0x374B20), model draw 0x18BC50 (US 0x18C170), scissor 0x196C20
+(US 0x197490, its value kept at 0x2821F8), the model records' pointer 0x23BA2C (the draw's gp - 0x6244, gp 0x241C70), the
+materials 0x4BEEF0, the frame's size 0x23BAA0 / 0x23BA9C; the panes are projected with the frame's own projection (scratchpad
+0x70003F00), so widescreen is right. Seen with Yoko in first person and in Modern (widescreen on): the tiled wall, the stall
+doors, the arch and their notices reflected from several angles, the glass's grime over them; Classic and the Original game
+unchanged (the same pictures as before, no mirror drawn). Characters aren't reflected (the game's own mirror never did).
 
 **Added since:** Recenter (L3, C: the camera swings behind her over 0.3 s, the port's `recenterTimer`) and the Alt view (L3
 and R3 at once, V: the Alt rig's distance, height and field of view, each the main one's unless set, in the main rig's place
@@ -116,7 +129,7 @@ camera in as it turns; 30 frames a second throughout (60 s with the zombies in).
 `src/first_person.cpp`, adapted from REO-FirstPerson 2.6.8 by RaccoonRecomp (MIT): View: First person. The same overrides hold
 the game's camera; the mouse (or a gamepad's right stick) turns the view. F7 in play switches it (or Modern) off and on
 again, as its On / Off key did (a "port" control: the runtime's ps2_take_control_presses); network play always keeps the
-game's own camera. Its restroom mirrors aren't ported yet.
+game's own camera. J's Bar's restroom mirrors reflect the room (above, under the Modern camera).
 Checked: the bar from Kevin's eyes, the mouse turning the view, walking, aiming along the 45 Auto's sights.
 
 ## The cheats (File 1)
