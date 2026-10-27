@@ -165,6 +165,9 @@ ActionMotion ActionMotionFor(uint32_t record)
 }
 
 Slot g_slots[EnemyCount];
+// the room's ctrl11 sound slots (World::RoomSound): the game frame each may play again from
+constexpr int RoomSoundSlots = 16;
+uint32_t g_roomSoundFrom[RoomSoundSlots] = {};
 
 // The player held by a Ganado. Leon's side of the hold plays on Kevin (baked into his banks) and, as RE4's player routines
 // (plem10_NeckHang, plem10_Backhold) move Leon by it, its root travel moves him; he is let go when it ends, after the Ganado has
@@ -375,6 +378,17 @@ public:
     }
     // RE4's banks in the pack's sound/ folder: the Ganado's own (em10.snd, block 8) and a village room's for the chainsaw
     // (r101.snd's block 6 has the chainsaw's 0x3D, 0x4F, 0x50, 0x54; r100's leaves them out), heard by r101's distance curves
+    std::uint32_t RoomSound(int slot, int wait, int number, const re4::Vec3* at) override
+    {
+        // the room's ctrl11 slots: the game frame each may play again from (reset with the room)
+        uint32_t frame = rd32(FrameCounter);
+        if (slot < 0 || slot >= RoomSoundSlots || static_cast<int32_t>(frame - g_roomSoundFrom[slot]) < 0)
+        {
+            return 0;
+        }
+        g_roomSoundFrom[slot] = frame + static_cast<uint32_t>(std::max(wait, 0));
+        return Sound(8, number, at);
+    }
     std::uint32_t Sound(int block, int number, const re4::Vec3* at) override
     {
         // block 8 its module's own bank (emNN.snd; em10's when it has no pack: a weapon out of the hand)
@@ -1219,6 +1233,10 @@ void ThrownFrame(Ps2Cpu*)
         for (int& count : g_roomCounts)
         {
             count = 0;
+        }
+        for (uint32_t& from : g_roomSoundFrom)
+        {
+            from = 0;
         }
         g_outRoom = room;
     }

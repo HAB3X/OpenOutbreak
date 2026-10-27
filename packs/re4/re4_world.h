@@ -92,6 +92,9 @@ public:
     // with `at` null); its ID for StopSound, 0 when none
     virtual std::uint32_t Sound(int block, int number, const Vec3* at) = 0;
     virtual void StopSound(std::uint32_t id) = 0;
+    // Ctrl11SetSe: its module's sound `number` (block 8) at `at`, unless the room's slot `slot` (0-15) is still waiting from the
+    // last one played through it; that slot then waits `wait` frames. Its ID, 0 when not played
+    virtual std::uint32_t RoomSound(int slot, int wait, int number, const Vec3* at) = 0;
     // The room's RE4 doors and windows: up to `most` into `out`, how many
     virtual int Doors(GanadoDoor* out, int most) = 0;
     virtual int Windows(GanadoWindow* out, int most) = 0;

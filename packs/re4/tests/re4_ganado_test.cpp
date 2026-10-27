@@ -110,6 +110,7 @@ public:
     void PlayerHeadLost() override {}
     std::uint32_t Sound(int, int, const re4::Vec3*) override { return 0; }
     void StopSound(std::uint32_t) override {}
+    std::uint32_t RoomSound(int, int, int, const re4::Vec3*) override { return 0; }
     int Doors(re4::GanadoDoor*, int) override { return 0; }
     int Windows(re4::GanadoWindow*, int) override { return 0; }
     void OpenDoor(int, const re4::Vec3&) override {}
