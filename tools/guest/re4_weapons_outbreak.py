@@ -172,8 +172,10 @@ for _ammo in AMMO:
 
 # RE4's healing items (item.cpp: cItemMgr::use, combination_info): each a recovery kind of its own after Outbreak's 19
 # (0x12C-0x13E; the category made 29), made like the Outbreak herb nearest it (its class, object and icon), one an item.
-# RE4's model (its loose itmNN pick-up model) where RE4 has one: the Green Herb, Red Herb and First Aid Spray; the Yellow
-# Herb and the mixes have none on the disc (RE4 shows them in its inventory only), so they keep their Outbreak like kind's.
+# RE4's model (its itmNN pick-up model, LoosePacks) where RE4 has one: the Green Herb, Red Herb and First Aid Spray (loose
+# on the disc, as enemies drop them) and the Yellow Herb (only in the room packs' ITM blocks: the Green Herb's model with a
+# yellow texture); the mixes have none in any room pack (RE4 shows them in its inventory only), so they keep their Outbreak
+# like kind's.
 # The names are RE4's (ss_item.dat, as shown_name writes them; made() reads them from the disc, placeable() has them here).
 # What each does when used is RE4's (src/guest_weapons.cpp, Heal): the Red, Yellow and R+Y can't be used alone (class +0xA
 # 0: no recovery); the green ones and the spray keep the Outbreak herb's +0xA (3: heals, stops bleeding). Mixed with the
@@ -181,7 +183,7 @@ for _ammo in AMMO:
 HEALING = [
     {"re4_ammo": "0x06", "name": "Green Herb", "new_kind": 0x13F, "like_kind": 0x12C, "flags": 3, "model": "itm06.dat"},   # Green Herb
     {"re4_ammo": "0x19", "name": "Red Herb", "new_kind": 0x140, "like_kind": 0x12E, "flags": 0, "model": "itm19.dat"},   # Red Herb
-    {"re4_ammo": "0x1c", "name": "Yellow Herb", "new_kind": 0x141, "like_kind": 0x12D, "flags": 0, "model": None},          # Yellow Herb
+    {"re4_ammo": "0x1c", "name": "Yellow Herb", "new_kind": 0x141, "like_kind": 0x12D, "flags": 0, "model": "itm1c.dat"},   # Yellow Herb
     {"re4_ammo": "0x12", "name": "Green Herb (X2)", "new_kind": 0x142, "like_kind": 0x12F, "flags": 3, "model": None},          # Green Herb (X2)
     {"re4_ammo": "0x13", "name": "Green Herb (X3)", "new_kind": 0x143, "like_kind": 0x130, "flags": 3, "model": None},          # Green Herb (X3)
     {"re4_ammo": "0x14", "name": "Mixed Herbs (G+R)", "new_kind": 0x144, "like_kind": 0x131, "flags": 3, "model": None},          # Mixed Herbs (G+R)
@@ -200,7 +202,9 @@ for _heal in HEALING:
                   "model": {"pack": _heal["model"], "bin": 0, "tpl": 1} if _heal["model"] else None})
 
 class LoosePacks:
-    """re4_enemies.Packs with the disc's loose item models too: "itmNN.dat" read as [itmNN.bin, itmNN.tpl]"""
+    """re4_enemies.Packs with RE4's item pick-up models too: "itmNN.dat" read as [bin, tpl] of item id NN, the disc's loose
+    itmNN.bin and itmNN.tpl (the enemies' drops, SS/cmn) or, for an item only placed in rooms, the first room pack (rNNN.dat)
+    whose ITM block holds it (game.cpp's room init hands the block to ItemModelDataLoad, item_model.cpp)"""
 
     def __init__(self, packs):
         self.packs, self.members, self.loose = packs, packs.members, {}
@@ -210,8 +214,37 @@ class LoosePacks:
             return self.packs.entries(name)
         if name not in self.loose:
             files = dict((n, node) for n, node in self.members if node.size)
-            self.loose[name] = [files[name[:-4] + ext].read() for ext in (".bin", ".tpl")]
+            if all(name[:-4] + ext in files for ext in (".bin", ".tpl")):
+                self.loose[name] = [files[name[:-4] + ext].read() for ext in (".bin", ".tpl")]
+            else:
+                self.loose[name] = self._room_model(int(name[3:-4], 16))
         return self.loose[name]
+
+    def _room_model(self, item):
+        """[bin, tpl] of `item` from the first room pack's ITM block that holds it: the block is three offsets (item ids,
+        models, textures) after a count; the ids are 8 bytes each, the model and texture tables a count then offsets from
+        the table, each file running to the next one or the block's end"""
+        for name in sorted(n for n, node in self.members if node.size and re.fullmatch(r"r[0-9a-f]{3}\.dat", n)):
+            data = next(node for n, node in self.members if n == name and node.size).read()
+            count = struct.unpack_from("<I", data, 0)[0]
+            starts = list(struct.unpack_from(f"<{count}I", data, 0x10)) + [len(data)]
+            tags = [data[0x10 + 4 * count + 4 * i:0x10 + 4 * count + 4 * i + 3] for i in range(count)]
+            if b"ITM" not in tags:
+                continue
+            i = tags.index(b"ITM")
+            block = data[starts[i]:starts[i + 1]]
+            ids_at, bins_at, tpls_at = struct.unpack_from("<3I", block, 4)
+            items = struct.unpack_from("<I", block, ids_at)[0]
+            ids = [struct.unpack_from("<H", block, ids_at + 4 + 8 * k)[0] for k in range(items)]
+            if item not in ids:
+                continue
+            k = ids.index(item)
+            files = []
+            for table, end in ((bins_at, tpls_at), (tpls_at, len(block))):
+                offsets = [table + o for o in struct.unpack_from(f"<{items}I", block, table + 4)] + [end]
+                files.append(block[offsets[k]:min(o for o in offsets[k + 1:] + [end] if o > offsets[k])])
+            return files
+        raise ValueError(f"itm{item:02x}: no loose model and no room pack holds it")
 
 
 def game_bin_ranges(arc, number, like, damage, far, attack_only=False):
@@ -602,7 +635,7 @@ def picture(iso, item, path):
     packs = LoosePacks(re4_enemies.Packs(iso))
     spec = next((a for a in WEAPONS + AMMO + HEALING if a.get("re4_ammo") == item), None)
     if spec is not None and spec["model"] is None:
-        raise ValueError(f"{item}: RE4 has no model of it (a mix, the yellow herb)")
+        raise ValueError(f"{item}: RE4 has no model of it (a mix)")
     if spec is not None:
         (render_box if spec.get("hold") == "box" else re4_weapons.render)(packs, {"model": spec["model"]}, path)
         return

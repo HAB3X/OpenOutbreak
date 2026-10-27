@@ -606,9 +606,13 @@ most); the Red Herb (0x19), Yellow Herb (0x1C) and Mixed Herbs (R+Y) (0xA8) are 
 R+Y, GR+Y, GY+R, RY+G.
 
 Built: recovery kinds 0x13F-0x148 after Outbreak's 19 (the category made 29), each a copy of the Outbreak herb nearest it
-(its class, object and icon), one an item. RE4's model where it has one (the loose pick-up models itm06, itm19, itm05: the
-Green Herb, Red Herb and First Aid Spray, their icons renders of them); the Yellow Herb and the mixes have none on the disc
-(RE4 shows them in its inventory only) and keep the Outbreak herb's. RE4's names (the mixes' count glyph written "(X2)") and
+(its class, object and icon), one an item. RE4's model where it has one, its icon a render of it: the loose pick-up models
+itm06, itm19, itm05 (the Green Herb, Red Herb and First Aid Spray, under SS/cmn, as enemies drop them) and the Yellow Herb's,
+found only in the room packs: each rNNN.dat (165, uncompressed on the PS2 disc) is a GetDataExt archive whose "ITM" block
+(game.cpp hands it to ItemModelDataLoad, item_model.cpp) is a count, then offsets to an id table (8 bytes an id), a model
+table and a texture table; 0x1C is in 58 rooms (the first r101.dat), its model the Green Herb's itm06.bin byte for byte
+with a yellow texture (the same block's 0x06 matches the loose itm06 exactly). The mixes (0x12-0x16, 0xA8) are in no room's
+block (RE4 shows them in its inventory only) and keep the Outbreak herb's model. RE4's names (the mixes' count glyph written "(X2)") and
 descriptions in itmsg.dat's second table. The class's +0xA (what using it does): the Outbreak herb's 3 (heals, stops
 bleeding) for the ones RE4 lets you use, 0 for the Red, Yellow and R+Y. Mixed with the status screen's Combine (Outbreak's
 herbs' action 4).

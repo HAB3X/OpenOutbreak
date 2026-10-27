@@ -233,7 +233,7 @@ function fillWeapons() {
   if (!weapons.weapons.length) grid.append(el("div", { class: "libempty" }, "None of RE4's weapons is made for this scenario: each is made from an Outbreak weapon the scenario has."));
   for (const w of list) {
     const card = el("button", { class: "libcard", title: `${w.name} (RE4 item ${w.item})\nitem kind 0x${w.kind.toString(16).toUpperCase()} · ${w.recovery ? "healing" : `${w.quantity} rounds${w.ammo ? " a box" : " loaded"}`}` });
-    // (a mix or the yellow herb: RE4 has no model of it, its item keeps the Outbreak herb's)
+    // (a mix: RE4 has no model of it, its item keeps the Outbreak herb's)
     card.append(w.picture === false ? el("div", { class: "libnopic" }, "no RE4 model") : el("img", { alt: "", src: "/api/re4/weapon/picture?item=" + encodeURIComponent(w.item) }), el("span", {}, w.name));
     if (store.weaponPick && store.weaponPick.item === w.item) card.classList.add("on");
     card.addEventListener("click", () => {
