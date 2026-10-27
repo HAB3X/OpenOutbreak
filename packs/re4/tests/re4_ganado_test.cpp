@@ -198,6 +198,15 @@ void FlashStuns()
     Check(killed.group == 3, "a flash on a killed one: it dies");
 }
 
+void FireBurns()
+{
+    // em10DmCk's fire: a standing Ganado burns (Dm_Frame, 0xB); not again for 120 frames; a downed one loses 500
+    Room room;
+    re4::Ganado standing(0, 700, 0);
+    Check(standing.InFire(room) && standing.group == 2 && standing.routine == 0xB, "in a fire: Dm_Frame");
+    Check(!standing.InFire(room), "and not again at once");
+}
+
 void PlagaOnHost()
 {
     // em25 grown out of a host: coming out (P_Appear 8) and able to attack only once out; the host gone, it is back out of play
@@ -224,6 +233,7 @@ int main()
     Thrown();
     PlagaOnHost();
     FlashStuns();
+    FireBurns();
     if (g_failures)
     {
         std::printf("%d failed\n", g_failures);

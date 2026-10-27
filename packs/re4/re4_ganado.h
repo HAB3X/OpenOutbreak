@@ -70,6 +70,8 @@ public:
     // A hit this frame: the reaction (em10DmCk); headLost when it takes the head (em10LostHead)
     void Hit(World& world, const re4::Hit& hit) override;
     bool WeaponShown() const override { return weapon.type != 0; }
+    // em10DmCk's fire branch: standing in a fire (an incendiary's): true when it took (not dying, 120 frames since its last)
+    bool InFire(World& world);
     Ganado* AsGanado() override { return this; }
     const Ganado* AsGanado() const override { return this; }
     GanadoWeapon weapon;   // what it holds (pose: where its hand is)
@@ -132,6 +134,7 @@ private:
     void KneeDown(World& world);     // Dm_KneeDown
     void DownHit(World& world);      // Dm_Down
     void Flash(World& world);        // Dm_Flash
+    void Burn(World& world);         // Dm_Frame
     void DieCramp(World& world);     // Die_Cramp: dead, lying still
     void DieDown(World& world);      // Die_Down
     void DieNormal(World& world);    // Die_Normal
@@ -178,6 +181,7 @@ private:
     std::uint32_t m_setNumber = 0;       // emset_no
     int m_parasite = 0;                  // pParasite: the em25 out of its neck (the game's key: World::GrowParasite)
     int m_parasiteWait = 0, m_poisonWait = 0;   // Parasite_wait, Poison_wait
+    int m_fireWait = 0;                  // Eff_timer: frames before a fire burns it again
     bool m_started = false;              // its waits set (em10's init, on its first frame)
     int m_dashWait = 0;                  // Dash_wait: frames before it may run at the player again
     int m_jumpCatchWait = 0;             // Jcatch_wait: frames before it may try the running grab again

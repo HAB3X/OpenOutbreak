@@ -37,4 +37,8 @@ bool PartWorld(uint32_t record, int bone, float world[3][4]);
 // the Ganado's own reaction decides them (the head lost or not): an enemy the Ganado runs or will run, its death RE4's. The
 // weapons (src/guest_weapons.cpp) play the effects of every other RE4 weapon hit
 bool PlaysHitEffects(uint32_t record, bool killing);
+// RE4's fire on an enemy standing in it (an incendiary's flames: src/guest_weapons.h), for the enemy's brain to take by RE4's rules
+// (the Ganado's em10DmCk fire: burning, 500 and 10 a frame, or 500 down; not again for 120 frames); false when the record isn't run
+// by an RE4 Ganado's brain (the fire's own damage is then the caller's)
+bool InFire(uint32_t record);
 }

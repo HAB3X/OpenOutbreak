@@ -19,6 +19,7 @@ enum DamageRoutine
     DBlow = 4,
     DKneeDown = 8,
     DDown = 0xA,
+    DFire = 0xB,
     DFlash = 0xD,
 };
 enum DieRoutine
@@ -201,6 +202,8 @@ void Ganado::Step(World& world, Vec3& travel)
     if (m_jumpCatchWait)
         m_jumpCatchWait--;
     m_flags &= ~0x40u;
+    if (m_fireWait)
+        m_fireWait--;
     if (m_poisonWait)
         m_poisonWait--;
     if (m_parasiteWait && --m_parasiteWait == 0)
@@ -1461,6 +1464,9 @@ void Ganado::Damage(World& world)
     case DFlash:
         Flash(world);
         break;
+    case DFire:
+        Burn(world);
+        break;
     default:
         Flinch(world);
         break;
@@ -1802,6 +1808,70 @@ void Ganado::DownHit(World& world)
         m_flags |= 0x10 | 0x1000000;
         if (Move())
             Set(RDownWake);
+        break;
+    }
+}
+
+bool Ganado::InFire(World& world)
+{
+    // em10DmCk's fire (DmgMgr's fire volumes: an incendiary's, a torch's): alive and not dying, 120 frames since its last burn: its
+    // set 0x1E; down, 500 of its life (dying where it lies, else woken by it); else on fire (Dm_Frame). Not yet: the special
+    // states' (carrying Ashley, on a ladder, a roof, a fence)
+    if (hp <= 0 || group == 3 || m_fireWait)
+        return false;
+    m_fireWait = 120;
+    world.EffectOn(0x1E, false);
+    if (m_flags & 0x10)
+    {
+        hp -= 500;
+        if (hp <= 0)
+            SetIn(3, XDown);
+        else
+        {
+            m_wakeTimer = 0;
+            SetIn(2, DDown);
+        }
+        return true;
+    }
+    SetIn(2, DFire, 0, 1);
+    return true;
+}
+
+void Ganado::Burn(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        // em10_R1_Dm_Frame: burning (0x65 from one of its first five frames; its sounds 8/0x8E, 8/0x90), 500 of its life then 10 a
+        // frame for 50 frames; dying (Die_Cramp) or lying to get up. (RE4's flame set 0x24 is the torch's: sub 0; the room's fire
+        // has played its own.) Not yet: its voice, the burnt corpse darkened
+        SetMotion(world, 0x65, 0x66, 3, Plain, static_cast<int>(world.Random() % 5));
+        hp -= 500;
+        if (sub == 0)
+            world.EffectOn(0x24, false);
+        world.Sound(8, 0x8E, &place);
+        world.Sound(8, 0x90, &place);
+        m_timer = 50;
+        m_flags &= ~0x20u;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (motion.keyOld.free & 0x80)
+            m_flags |= 0x10 | 0x1000000;
+        else
+            m_flags &= ~8u;
+        if (m_timer)
+        {
+            m_timer--;
+            hp -= 10;
+        }
+        if (Move())
+        {
+            if (hp <= 0)
+                SetIn(3, XCramp, 0, 1);
+            else
+                Set(RDownWakeWait);
+        }
         break;
     }
 }

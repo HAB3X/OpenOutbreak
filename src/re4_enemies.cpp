@@ -1279,6 +1279,27 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function next)
     next(c);
 }
 
+bool InFire(uint32_t record)
+{
+    uint32_t n = (record - Enemies) / EnemySize;
+    if (!AnyPack() || record < Enemies || n >= EnemyCount || (record - Enemies) % EnemySize != 0)
+        return false;
+    Slot& slot = g_slots[n];
+    re4::Ganado* ganado = slot.brain ? slot.brain->AsGanado() : nullptr;
+    if (ganado == nullptr || slot.pack == nullptr || !(slot.re4Death || Re4Brain(record, slot.body)))
+        return false;
+    // its life the record's (as its frame takes it), the fire's taken off it there
+    ganado->hp = static_cast<int16_t>(rd16(record + Hp));
+    OutbreakWorld world(static_cast<int>(n), slot.pack);
+    bool took = ganado->InFire(world);
+    wr16(record + Hp, static_cast<uint16_t>(std::max(ganado->hp, -1)));
+    if (Logging() && took)
+    {
+        fprintf(stderr, "re4 enemies: enemy %u in fire -> %d %#x (hp %d)\n", n, ganado->group, ganado->routine, ganado->hp);
+    }
+    return true;
+}
+
 bool PlaysHitEffects(uint32_t record, bool killing)
 {
     uint32_t n = (record - Enemies) / EnemySize;
