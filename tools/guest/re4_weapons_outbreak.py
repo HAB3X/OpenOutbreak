@@ -22,6 +22,7 @@ changes nothing else. Its record, parameters and percentages are copied from the
 is held and hurts each enemy kind as that one does), and RE4's numbers are put in where Outbreak has a place for them.
 """
 import math
+import re
 import struct
 import sys
 from pathlib import Path
@@ -168,6 +169,35 @@ for _ammo in AMMO:
     _ammo.update({"ammo": True, "likes": [(0xFA, None)], "like_kind": 0xFA, "hold": "box", "table": 2,
                   "model": {"pack": f"itm{int(_ammo['re4_ammo'], 16):02x}.dat", "bin": 0, "tpl": 1}})
 
+
+# RE4's healing items (item.cpp: cItemMgr::use, combination_info): each a recovery kind of its own after Outbreak's 19
+# (0x12C-0x13E; the category made 29), made like the Outbreak herb nearest it (its class, object and icon), one an item.
+# RE4's model (its loose itmNN pick-up model) where RE4 has one: the Green Herb, Red Herb and First Aid Spray; the Yellow
+# Herb and the mixes have none on the disc (RE4 shows them in its inventory only), so they keep their Outbreak like kind's.
+# The names are RE4's (ss_item.dat, as shown_name writes them; made() reads them from the disc, placeable() has them here).
+# What each does when used is RE4's (src/guest_weapons.cpp, Heal): the Red, Yellow and R+Y can't be used alone (class +0xA
+# 0: no recovery); the green ones and the spray keep the Outbreak herb's +0xA (3: heals, stops bleeding). Mixed with the
+# status screen's Combine as RE4 mixes them (action 4, Outbreak's herbs' mixing): G+G, G2+G, G+R, G+Y, R+Y, GR+Y, GY+R, RY+G
+HEALING = [
+    {"re4_ammo": "0x06", "name": "Green Herb", "new_kind": 0x13F, "like_kind": 0x12C, "flags": 3, "model": "itm06.dat"},   # Green Herb
+    {"re4_ammo": "0x19", "name": "Red Herb", "new_kind": 0x140, "like_kind": 0x12E, "flags": 0, "model": "itm19.dat"},   # Red Herb
+    {"re4_ammo": "0x1c", "name": "Yellow Herb", "new_kind": 0x141, "like_kind": 0x12D, "flags": 0, "model": None},          # Yellow Herb
+    {"re4_ammo": "0x12", "name": "Green Herb (X2)", "new_kind": 0x142, "like_kind": 0x12F, "flags": 3, "model": None},          # Green Herb (X2)
+    {"re4_ammo": "0x13", "name": "Green Herb (X3)", "new_kind": 0x143, "like_kind": 0x130, "flags": 3, "model": None},          # Green Herb (X3)
+    {"re4_ammo": "0x14", "name": "Mixed Herbs (G+R)", "new_kind": 0x144, "like_kind": 0x131, "flags": 3, "model": None},          # Mixed Herbs (G+R)
+    {"re4_ammo": "0x16", "name": "Mixed Herbs (G+Y)", "new_kind": 0x145, "like_kind": 0x132, "flags": 3, "model": None},          # Mixed Herbs (G+Y)
+    {"re4_ammo": "0xa8", "name": "Mixed Herbs (R+Y)", "new_kind": 0x146, "like_kind": 0x139, "flags": 0, "model": None},          # Mixed Herbs (R+Y)
+    {"re4_ammo": "0x15", "name": "Mixed Herbs (G+R+Y)", "new_kind": 0x147, "like_kind": 0x134, "flags": 3, "model": None},          # Mixed Herbs (G+R+Y)
+    {"re4_ammo": "0x05", "name": "First Aid Spray", "new_kind": 0x148, "like_kind": 0x135, "flags": None, "model": "itm05.dat"},  # First Aid Spray
+]
+_MIXES = [(0x13F, 0x13F, 0x142), (0x142, 0x13F, 0x143), (0x13F, 0x140, 0x144), (0x13F, 0x141, 0x145),
+          (0x140, 0x141, 0x146), (0x144, 0x141, 0x147), (0x145, 0x140, 0x147), (0x146, 0x13F, 0x147)]
+for _heal in HEALING:
+    k = _heal["new_kind"]
+    mixes = [(b, r, 4) for a, b, r in _MIXES if a == k] + [(a, r, 4) for a, b, r in _MIXES if b == k and a != b]
+    _heal.update({"ammo": True, "recovery": True, "likes": [(_heal["like_kind"], None)], "quantity": 1, "table": 2,
+                  "combos": mixes, "fields": {0xA: _heal["flags"]} if _heal["flags"] is not None else None, "hold": "box",
+                  "model": {"pack": _heal["model"], "bin": 0, "tpl": 1} if _heal["model"] else None})
 
 class LoosePacks:
     """re4_enemies.Packs with the disc's loose item models too: "itmNN.dat" read as [itmNN.bin, itmNN.tpl]"""
@@ -491,7 +521,7 @@ def placeable(game, scenario, weapons=None):
     Outbreak item it is made from: its class and its model are copies of that one's). None for File 2 (not done yet)"""
     if game != "file1":
         return None
-    weapons = WEAPONS + AMMO if weapons is None else weapons
+    weapons = WEAPONS + AMMO + HEALING if weapons is None else weapons
     catalog = _catalog()
     ammo_names = {w["ammo"]["item"]: w["ammo"]["name"] for w in catalog.values() if w["ammo"]}
     arc = archive.Archive(game)
@@ -507,7 +537,10 @@ def placeable(game, scenario, weapons=None):
         found = next((k for k, n in likes if class_of(dat, k, n, weapon=not ammo) is not None), None)
         if found is None:
             continue
-        if ammo:
+        if spec.get("recovery"):
+            out.append({"item": spec["re4_ammo"], "name": spec["name"], "kind": new_kind, "quantity": spec["quantity"],
+                        "ammo": False, "recovery": True, "picture": spec["model"] is not None})
+        elif ammo:
             out.append({"item": spec["re4_ammo"], "name": ammo_names[spec["re4_ammo"]], "kind": new_kind,
                         "quantity": spec["quantity"], "ammo": True})
         else:
@@ -539,6 +572,8 @@ def weapon_icons(arc, packs, catalog, tables, patches):
                 at = kinds.ENTRIES_AT + 4 * entry
                 palette, had = data[at], data[at + 1]
                 path = Path(folder) / f"{item}.png"
+                if not catalog[item]["model"]:
+                    continue            # (no RE4 model: the like kind's icon kept)
                 if catalog[item].get("box"):
                     render_box(packs, catalog[item], path)
                 else:
@@ -553,12 +588,21 @@ def weapon_icons(arc, packs, catalog, tables, patches):
     return out, img
 
 
+def shown_name(name):
+    """RE4's item name as Outbreak shows it: RE4's count glyph in a mix's name ("Green Herb (%2)", ss_item.dat's code read
+    as %2) written as the inventory shows it: "Green Herb (X2)"
+    """
+    return re.sub(r"%(\d)", r"X\1", name) if name else name
+
+
 def picture(iso, item, path):
     """a PNG at `path` of the RE4 weapon or ammunition `item` ("0x27", its RE4 item number) placeable() lists: a weapon from
     its side, an ammunition box as its icon shows it"""
     import re4_weapons
     packs = LoosePacks(re4_enemies.Packs(iso))
-    spec = next((a for a in WEAPONS + AMMO if a.get("re4_ammo") == item), None)
+    spec = next((a for a in WEAPONS + AMMO + HEALING if a.get("re4_ammo") == item), None)
+    if spec is not None and spec["model"] is None:
+        raise ValueError(f"{item}: RE4 has no model of it (a mix, the yellow herb)")
     if spec is not None:
         (render_box if spec.get("hold") == "box" else re4_weapons.render)(packs, {"model": spec["model"]}, path)
         return
@@ -594,13 +638,57 @@ def build(iso, out, bases, weapons=None):
     return report
 
 
-def made(iso, bases, weapons=None, items=None, beside=True):
+# What an RE4 drop source (an RE4 enemy or crate: em_sub.cpp's RandomItemCk) can drop that needs a kind of ours: the First
+# Aid Spray (5), the Green Herb (6) and the Red Herb (0x19); its ammunition is for the guns the player can hold there (the
+# placed ones). Its pesetas (0x78) have no kind
+DROP_KINDS = (0x148, 0x13F, 0x140)
+
+
+def kinds_needed(game, scenario, weapons, catalog, items, beside, drops):
+    """the new kinds whose objects `scenario`'s OBJS file gets: the ones placed in it (its item tables as the Studio's `items`
+    leave them; with `beside`, each new kind whose like kind is placed), the RE4 ammunition of the RE4 guns placed, the
+    healing items its RE4 drop sources can drop (`drops`), and every mix of the healing items it has. The models' heap
+    (0xE00000 at start-up) holds the scenario's objects: every RE4 item in every scenario filled the bar's to 47 KB of free
+    room and its first cutscene hung rebuilding the characters' models. Nothing carries over between scenarios in single
+    play, so this is complete"""
+    import bh_items
+    own = items.get(scenario, {})
+    table = bh_items.Items(game, scenario)
+    edited = {number: change.get("kind") for number, change in (own.get("edits") or {}).items()}
+    placed = set()
+    for item in table.items:
+        kinds = {k for k, _ in item.kinds.values()}
+        placed |= {edited[item.number]} if edited.get(item.number) is not None else kinds
+    placed |= {item["kind"] for item in own.get("new", ())}
+    if beside:
+        placed |= {spec["new_kind"] for spec in weapons if spec.get("new_kind") is not None
+                   and any(k in placed for k, _ in spec.get("likes", [(spec.get("like_kind"), None)]))}
+    if drops:
+        placed |= set(DROP_KINDS)
+    ammo_of = {spec["re4_ammo"]: spec["new_kind"] for spec in weapons if "re4_ammo" in spec}
+    for spec in weapons:
+        if "re4_item" in spec and spec.get("new_kind", spec.get("kind")) in placed:
+            ammo = (catalog[spec["re4_item"]]["ammo"] or {}).get("item")
+            if ammo in ammo_of:
+                placed.add(ammo_of[ammo])
+    grown = True
+    while grown:
+        grown = False
+        for a, b, mix in _MIXES:
+            if a in placed and b in placed and mix not in placed:
+                placed.add(mix)
+                grown = True
+    return placed
+
+
+def made(iso, bases, weapons=None, items=None, beside=True, drops=()):
     """(patch ranges [(disc offset, bytes, variant)], whole members {(pack, name): bytes}, report lines) of the weapons over
     the base patches. `items` {scenario: {"edits": {item number: change}, "new": [item]}} are a scenario's own item changes
     (the Studio's, as bh_items takes them), made in the same item files as the new kinds' classes; `beside`: an item of each
-    new kind laid beside its like kind's first (a way to get them without the Studio)"""
+    new kind laid beside its like kind's first (a way to get them without the Studio); `drops`: the scenarios with RE4 drop
+    sources (their healing items' kinds made too). A scenario's OBJS file gets only the new kinds it can show (kinds_needed)"""
     items = items or {}
-    weapons = WEAPONS + AMMO if weapons is None else weapons
+    weapons = WEAPONS + AMMO + HEALING if weapons is None else weapons
     catalog = _catalog()
     # the guns each RE4 ammunition kind loads: {its kind: [the gun kinds]}
     ammo_kinds = {spec["re4_ammo"]: spec["new_kind"] for spec in weapons if "re4_ammo" in spec and "combos" not in spec}
@@ -614,6 +702,8 @@ def made(iso, bases, weapons=None, items=None, beside=True):
     arc = archive.Archive(game)
     game_bin = arc.open(GAME_BIN)
     report, ranges, new_members = [], [], {}
+    needed = {scenario: kinds_needed(game, scenario, weapons, catalog, items, beside, scenario in drops)
+              for scenario in SCENARIOS}
     messages = messages_with(arc, bases, None, None, None)
     new_kinds, pending, ammo_specs, numbers_made = [], [], [], set()
     names = descriptions = None
@@ -623,16 +713,18 @@ def made(iso, bases, weapons=None, items=None, beside=True):
                 import re4_weapons
                 names, descriptions = re4_weapons.item_names(packs), re4_weapons.item_descriptions(packs)
             number = int(spec["re4_ammo"], 16)
-            spec = {**spec, "item": {"item": spec["re4_ammo"], "name": names[number], "description": descriptions[number],
-                                     "model": spec["model"], "box": spec.get("hold") == "box"}}
+            spec = {**spec, "item": {"item": spec["re4_ammo"], "name": shown_name(names[number]),
+                                     "description": descriptions[number], "model": spec.get("model"),
+                                     "box": spec.get("hold") == "box"}}
             ammo_specs.append(spec)
         weapon = catalog[spec["re4_item"]] if "item" not in spec else spec["item"]
         ammo = spec.get("ammo", False)
         capacity = None if ammo else weapon["levels"]["capacity"][0]
         quantity = spec.get("quantity", capacity)
         damage = 0 if ammo else spec.get("hit_damage", weapon["damage_vs_ganado"][0])
-        model = weapon["model"]
-        parts = re4_enemies.by_texture(packs, model["pack"][:-4], [{"entry": model["bin"], "texture": model["tpl"]}])
+        model = weapon["model"]          # (none: an item RE4 has no model of its own for keeps its like kind's)
+        parts = re4_enemies.by_texture(packs, model["pack"][:-4], [{"entry": model["bin"], "texture": model["tpl"]}]) \
+            if model else None
         far = weapon["beyond_6m_firepower"][0] / weapon["levels"]["firepower"][0] if "beyond_6m_firepower" in weapon else None
         if not ammo and spec["number"] not in numbers_made:
             ranges += game_bin_ranges(arc, spec["number"], spec["like_number"], damage, far)
@@ -654,8 +746,8 @@ def made(iso, bases, weapons=None, items=None, beside=True):
             dat = members[dat_name]
             found = next(((k, n, at) for k, n in likes
                           for at in [class_of(dat.read(), k, n, weapon=not ammo)] if at is not None), None)
-            if found is None:
-                continue                     # the scenario has no such weapon
+            if found is None or (new_kind is not None and new_kind not in needed[scenario]):
+                continue                     # the scenario has no such weapon, or can't show this new kind
             kind, _, at = found
             objs_name = next(n for n in members if n.upper() == f"OBJS{scenario:02d}.NBD")
             objs = new_members.get((pack, objs_name)) or members[objs_name].read()
@@ -665,8 +757,9 @@ def made(iso, bases, weapons=None, items=None, beside=True):
                            (dat.offset + at + 0xE, bytes([spec["number"]] * 2), 0)]
                 ranges += loaded_rounds(game, scenario, kind, capacity)
             else:
-                new_members[(pack, objs_name)] = weapon_into_objects(kinds.clone_object(objs, kind, new_kind), new_kind, parts,
-                                                                       spec.get("hold", "grip"))
+                cloned = kinds.clone_object(objs, kind, new_kind)
+                new_members[(pack, objs_name)] = weapon_into_objects(cloned, new_kind, parts, spec.get("hold", "grip")) \
+                    if parts else cloned
                 pending.append((pack, scenario, dat_name, kind, new_kind, capacity, quantity, spec.get("number"),
                                 spec.get("combos"), not ammo, spec.get("fields")))
             made.append(scenario)

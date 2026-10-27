@@ -597,6 +597,48 @@ its throw (evidence: grenade_status, grenade_incendiary_seq, grenade_incendiary_
 throw motion (the launcher's aim and fire), the launcher's muzzle flash on the throw frame, RE4's bounce sound (a room bank
 the pack doesn't have); the grenade's model in flight not yet seen clearly (the bar's fixed cameras).
 
+### RE4's healing items (src/guest_weapons.cpp Heal; tools/guest/re4_weapons_outbreak.py HEALING, 2026-10-28)
+
+RE4's (decomp item.cpp, cItemMgr::use and combination_info; life of the 1200 a life starts at): the Green Herb (0x06) 600,
+Green Herb (X2) (0x12) 1300, Green Herb (X3) (0x13), Mixed Herbs (G+R) (0x14) and the First Aid Spray (0x05) 2400 (all of
+it); Mixed Herbs (G+Y) (0x16) 600 and Mixed Herbs (G+R+Y) (0x15) 2400, both raising the maximum by 60 first (20 times at
+most); the Red Herb (0x19), Yellow Herb (0x1C) and Mixed Herbs (R+Y) (0xA8) are only mixed. Mixes: G+G, G2+G, G+R, G+Y,
+R+Y, GR+Y, GY+R, RY+G.
+
+Built: recovery kinds 0x13F-0x148 after Outbreak's 19 (the category made 29), each a copy of the Outbreak herb nearest it
+(its class, object and icon), one an item. RE4's model where it has one (the loose pick-up models itm06, itm19, itm05: the
+Green Herb, Red Herb and First Aid Spray, their icons renders of them); the Yellow Herb and the mixes have none on the disc
+(RE4 shows them in its inventory only) and keep the Outbreak herb's. RE4's names (the mixes' count glyph written "(X2)") and
+descriptions in itmsg.dat's second table. The class's +0xA (what using it does): the Outbreak herb's 3 (heals, stops
+bleeding) for the ones RE4 lets you use, 0 for the Red, Yellow and R+Y. Mixed with the status screen's Combine (Outbreak's
+herbs' action 4).
+
+**How much a use gives.** Outbreak heals by a table of s16 amounts by item kind (0x6D62B8, read by 0x581CE0, the item used
+on a character: a0 the item, a1 the character), which ends at its last kind (0x13E). `Heal` (an override of 0x581CE0) lays
+RE4's amount for the call where the game reads it and puts the table back: RE4's life over 1200 times the character's
+maximum as the scenario began, so a Green Herb gives Kevin (2300) 1150; a yellow herb's mix first raises the maximum by a
+twentieth of that (20 times at most). Outbreak's virus gauge is left as Outbreak's.
+
+Seen in the bar: Kevin at 500 of 2300 used a Green Herb: 1650; two Green Herbs combined into Green Herb (X2) (kind 0x142);
+a Red and a Yellow Herb into Mixed Herbs (R+Y) (0x146); Mixed Herbs (G+R+Y) used: the maximum 2300 to 2415, life full.
+
+### The models' heap: each scenario gets only the RE4 kinds it can show
+
+The game takes a models' heap of 0xE00000 bytes at start-up (0x19EA50, from the top of its 22 MB heap by 0x18D6B0; its
+header at 0x292290) and builds the scenario's OBJS item models into it, the characters' models too when a cutscene rebuilds
+them. Every RE4 item in every scenario took the bar's free room from 1487 KB (unmodded) to 86 KB (every new kind placed),
+and the bar's first cutscene then hung rebuilding the characters' models (0x639650 walking Kevin's node tree; the VIF1
+fatal at times, with fewer items). Three more herb objects (27 KB) were the difference between a pass and a hang, and a
+models' heap made 384 KB larger passed: the room, not the herbs.
+
+So a scenario's OBJS file gets the objects of only the new kinds it can show (`kinds_needed`): the ones placed in it (the
+Studio's item edits and new items; the test build's items beside their like kinds), the RE4 ammunition of the RE4 guns
+placed, the healing items RE4's drop sources can drop (RandomItemCk: the spray, Green and Red Herbs) where it has RE4
+enemies or crates, and every mix of its healing items. Nothing carries over between scenarios in single play. The classes
+and messages stay in every scenario. Measured in the bar: the Blacktail, Handgun Ammo and a Green Herb placed, with the drop
+kinds: OBJS01 1.27 MB, 773 KB of the models' heap free, the cutscene passed. Every new kind in one room still overflows
+(86 KB free, the cutscene hung): a larger models' heap needs more guest memory (planned).
+
 
 
 ## File 2 (started 2026-10-27)

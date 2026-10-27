@@ -59,6 +59,19 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .grenadeNumber = 0x30,
                       .grenades = {{{0x21, 0x6D}, {0x22, 0x6E}, {0x23, 0x6F}}},
                       .dropItem = game_005815c0,
+                      .healing = {{{0x13F, 600, false},     // Green Herb (item.cpp's use: 0x06)
+                                   {0x140, 0, false},       // Red Herb (0x19: mixed only)
+                                   {0x141, 0, false},       // Yellow Herb (0x1C: mixed only)
+                                   {0x142, 1300, false},    // Green Herb (X2) (0x12)
+                                   {0x143, 2400, false},    // Green Herb (X3) (0x13)
+                                   {0x144, 2400, false},    // Mixed Herbs (G+R) (0x14)
+                                   {0x145, 600, true},      // Mixed Herbs (G+Y) (0x16)
+                                   {0x146, 0, false},       // Mixed Herbs (R+Y) (0xA8: mixed only)
+                                   {0x147, 2400, true},     // Mixed Herbs (G+R+Y) (0x15)
+                                   {0x148, 2400, false}}},  // First Aid Spray (0x05)
+                      .healAmounts = 0x6D62B8,
+                      .hitPoints = 0x544,
+                      .hitPointsMax = 0x546,
                       .loadRoomAt = 0x3065D8,
                       .loadRoomSize = 0x5C0000,
                       .loadBufferAt = 0x3065DC,
@@ -1386,6 +1399,58 @@ void TextureTake(Ps2Cpu* c, Ps2Function original)
 {
     c->r[4].ud[0] = TexturePlace(c->r[4].uw[0]);
     original(c);
+}
+
+// ---- RE4's healing items (item.cpp's cItemMgr::use: life of the 1200 a life starts at; a yellow herb's mix raises the
+// maximum by 60, 20 times at most)
+namespace
+{
+constexpr int Re4Life = 1200, Re4Steps = 20;
+struct Life
+{
+    uint32_t record = 0;
+    uint16_t base = 0;     // the maximum the character began with
+    int raised = 0;        // the times a yellow herb's mix raised it
+};
+std::array<Life, 4> g_lives;
+
+uint16_t Raised(const Life& l) { return static_cast<uint16_t>(l.base + (l.base * l.raised + Re4Steps / 2) / Re4Steps); }
+}
+
+void Heal(Ps2Cpu* c, Ps2Function original)
+{
+    const uint32_t item = c->r[4].uw[0], character = c->r[5].uw[0];
+    const uint16_t kind = rd16(item + 6);
+    const auto* healing = std::find_if(g_layout->healing.begin(), g_layout->healing.end(),
+                                       [kind](const Layout::Healing& h) { return h.kind == kind; });
+    const int slot = Slot(character);
+    if (healing == g_layout->healing.end() || slot < 0)
+    {
+        original(c);
+        return;
+    }
+    // the character's maximum as it began: a maximum that isn't what we raised it to is a new one (a new scenario)
+    Life& life = g_lives[static_cast<size_t>(slot)];
+    const uint16_t max = rd16(character + g_layout->hitPointsMax);
+    if (life.record != character || life.base == 0 || max != Raised(life))
+    {
+        life = Life{character, max, 0};
+    }
+    if (healing->raises && life.raised < Re4Steps)
+    {
+        life.raised++;
+        wr16(character + g_layout->hitPointsMax, Raised(life));
+    }
+    const uint32_t at = g_layout->healAmounts + 2u * kind;
+    const uint16_t kept = rd16(at);
+    wr16(at, static_cast<uint16_t>(std::min(healing->life * life.base / Re4Life, 0x7FFF)));
+    original(c);
+    wr16(at, kept);
+    if (Logging())
+    {
+        Ps2::Log("guest weapons: character %d used RE4's kind %#x: life %u of %u (began %u, raised %d)", slot, kind,
+                 rd16(character + g_layout->hitPoints), rd16(character + g_layout->hitPointsMax), life.base, life.raised);
+    }
 }
 
 void Sweep(Ps2Cpu* c, Ps2Function original)

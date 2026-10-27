@@ -267,8 +267,11 @@ class Studio:
         edits, enemy_members, enemy_report = bh_enemy_brains.made(self.game, self.scenario, edits, re4_disc)
         edits, weapon_items = re4_weapon_items(edits)
         weapon_members, weapon_report = {}, []
-        if weapon_items is not None:
-            base, weapon_members, weapon_report = re4_weapons_made(self.game, self.scenario, weapon_items, base, out)
+        # (RE4's enemies and crates drop RE4's healing items and ammunition: their kinds made even with no RE4 item placed)
+        drops = bool(enemy_members)
+        if weapon_items is not None or drops:
+            base, weapon_members, weapon_report = re4_weapons_made(self.game, self.scenario, weapon_items or {"edits": {}, "new": []},
+                                                                   base, out, drops)
         models, pictures = grown_models(self.game, self.scenario, edits)
         models.update(re4_player_motions(self.game, edits, bool(enemy_members)))
         edits = re4_object_areas(self.game, self.scenario, edits)
@@ -326,16 +329,17 @@ def re4_weapon_items(edits):
     return edits, out
 
 
-def re4_weapons_made(game, scenario, items, base, out):
+def re4_weapons_made(game, scenario, items, base, out, drops=False):
     """(the base patches with the weapons' own ranges after them, the weapons' members, report lines): RE4's weapons made over
-    `base` (tools/guest/re4_weapons_outbreak.made), the scenario's `items` in their item files; the ranges are written beside
-    OUT (OUT.weapons)"""
+    `base` (tools/guest/re4_weapons_outbreak.made), the scenario's `items` in their item files; `drops`: the scenario has RE4
+    drop sources; the ranges are written beside OUT (OUT.weapons)"""
     import bh_patchfile
     import re4_weapons_outbreak
 
     if game != "file1":
         raise ValueError("Resident Evil 4's weapons are made for File 1 so far")
-    ranges, members, report = re4_weapons_outbreak.made(re4_disc(), base, items={scenario: items}, beside=False)
+    ranges, members, report = re4_weapons_outbreak.made(re4_disc(), base, items={scenario: items}, beside=False,
+                                                        drops={scenario} if drops else ())
     own = Path(str(out) + ".weapons")
     bh_patchfile.write_patch(str(own), ranges)
     return base + [str(own)], members, report

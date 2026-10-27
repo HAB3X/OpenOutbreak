@@ -225,6 +225,7 @@ button.ghost:hover { color: var(--text); background: var(--raised); }
 .libcard.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 .libcard.off { opacity: .45; }
 .libcard img { width: 100%; aspect-ratio: 1; border-radius: 5px; background: #1a1c24; object-fit: cover; }
+.libnopic { width: 100%; aspect-ratio: 1; border-radius: 5px; background: #1a1c24; display: grid; place-items: center; color: var(--faint); font-size: 11px; }
 .libempty { grid-column: 1 / -1; color: var(--faint); padding: 18px 6px; text-align: center; }
 
 /* ---- the tour */

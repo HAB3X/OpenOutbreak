@@ -74,6 +74,19 @@ struct Layout
     };
     std::array<Grenade, 3> grenades;
     Ps2Function dropItem;    // an item given up (0x5815C0: a0 the item's number; out of its carrier's hands and pack)
+    // RE4's healing items: each kind, RE4's life it gives back (of its 1200 a life starts with) and whether it raises the
+    // maximum (a yellow herb's mix); the game's heal amounts by item kind (s16, 0x6D62B8: its kinds up to 0x13E) and a
+    // character's hit points and maximum (u16 +0x544, +0x546)
+    struct Healing
+    {
+        uint16_t kind;
+        int16_t life;
+        bool raises;
+    };
+    std::array<Healing, 10> healing;
+    uint32_t healAmounts;
+    uint32_t hitPoints;
+    uint32_t hitPointsMax;
     uint32_t loadRoomAt;
     uint32_t loadRoomSize;
     uint32_t loadBufferAt;
@@ -111,6 +124,13 @@ void ReloadSlot(Ps2Cpu* c, Ps2Function original);
 void FileRead(Ps2Cpu* c, Ps2Function original);
 void TextureUnpack(Ps2Cpu* c, Ps2Function original);
 void TextureTake(Ps2Cpu* c, Ps2Function original);
+
+// An item used on a character (0x581CE0: a0 the item, a1 the character; its class's +0xA what it does, 1 heal by the
+// game's amount for its kind): an RE4 healing item gives RE4's life back, in the character's own life: RE4's amount over
+// the 1200 RE4's life starts at, times the character's maximum as the scenario began; a yellow herb's mix raises the maximum
+// first by RE4's step (60 of 1200: a twentieth, 20 times at most). The game's amounts end at its last kind, so the amount is
+// laid where the game reads it for the call and put back
+void Heal(Ps2Cpu* c, Ps2Function original);
 
 // An attack's sweep over a target (0x5AA9B0, from the attacks' step 0x5A9DB0 for a shape of spheres: a0 the attack, a2 its
 // shape): a grenade's blast reaches as far as RE4's (6 m the hand grenade's, 2.5 m the incendiary's fire, 15 m the flash);

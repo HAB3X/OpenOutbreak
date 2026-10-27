@@ -6,7 +6,7 @@ import { modelKey } from "./gl.js";
 import { re4Source } from "./scenery.js";
 
 const SHELL = 3500;      // wider than this is a room's own floor and walls
-const KINDS = [["all", "All"], ["enemies", "Enemies"], ["re4", "Resident Evil 4"], ["weapons", "RE4 weapons & ammo"], ["recent", "Recent"], ["furniture", "Furniture"], ["boxes", "Boxes"], ["bottles", "Bottles"], ["containers", "Containers"], ["decor", "Decor"], ["other", "Other"]];
+const KINDS = [["all", "All"], ["enemies", "Enemies"], ["re4", "Resident Evil 4"], ["weapons", "RE4 items"], ["recent", "Recent"], ["furniture", "Furniture"], ["boxes", "Boxes"], ["bottles", "Bottles"], ["containers", "Containers"], ["decor", "Decor"], ["other", "Other"]];
 // what a name says the object is, for the filter chips
 const KIND_WORDS = [["furniture", /chair|armchair|bench|table|stool|shelf|cabinet|post|rail|staircase|sink|basin|urinal|tap|beer/i], ["boxes", /box|crate|carton|stack|cube|slab|poster/i], ["bottles", /bottle|decanter|vase|jar|glass/i], ["containers", /barrel|bin|bucket|basket|drum|tank|sack|tube|roller/i], ["decor", /statue|figure|picture|lamp|magazine|coat|cloth|helmet|paper|mop|rod|pipe|hook|handle|baluster|corrugated|panel|plank|sheet/i]];
 const kindOf = (name) => (KIND_WORDS.find(([, re]) => re.test(name)) || ["other"])[0];
@@ -228,12 +228,13 @@ function fillWeapons() {
   if (!weapons || weapons.key !== here) { count.textContent = ""; grid.append(el("div", { class: "libempty" }, "Loading Resident Evil 4's weapons…")); return; }
   if (weapons.error) { count.textContent = ""; grid.append(el("div", { class: "libempty" }, weapons.error)); return; }
   const t = state.text.trim().toLowerCase(), list = weapons.weapons.filter((w) => !t || w.name.toLowerCase().includes(t));
-  const boxes = list.filter((w) => w.ammo).length, guns = list.length - boxes;
-  count.textContent = `${guns} weapon${guns === 1 ? "" : "s"} · ${boxes} ammunition`;
+  const boxes = list.filter((w) => w.ammo).length, healing = list.filter((w) => w.recovery).length, guns = list.length - boxes - healing;
+  count.textContent = `${guns} weapon${guns === 1 ? "" : "s"} · ${boxes} ammunition · ${healing} healing`;
   if (!weapons.weapons.length) grid.append(el("div", { class: "libempty" }, "None of RE4's weapons is made for this scenario: each is made from an Outbreak weapon the scenario has."));
   for (const w of list) {
-    const card = el("button", { class: "libcard", title: `${w.name} (RE4 item ${w.item})\nitem kind 0x${w.kind.toString(16).toUpperCase()} · ${w.quantity} rounds${w.ammo ? " a box" : " loaded"}` });
-    card.append(el("img", { alt: "", src: "/api/re4/weapon/picture?item=" + encodeURIComponent(w.item) }), el("span", {}, w.name));
+    const card = el("button", { class: "libcard", title: `${w.name} (RE4 item ${w.item})\nitem kind 0x${w.kind.toString(16).toUpperCase()} · ${w.recovery ? "healing" : `${w.quantity} rounds${w.ammo ? " a box" : " loaded"}`}` });
+    // (a mix or the yellow herb: RE4 has no model of it, its item keeps the Outbreak herb's)
+    card.append(w.picture === false ? el("div", { class: "libnopic" }, "no RE4 model") : el("img", { alt: "", src: "/api/re4/weapon/picture?item=" + encodeURIComponent(w.item) }), el("span", {}, w.name));
     if (store.weaponPick && store.weaponPick.item === w.item) card.classList.add("on");
     card.addEventListener("click", () => {
       store.weaponPick = { item: w.item, name: w.name, kind: w.kind, quantity: w.quantity };
