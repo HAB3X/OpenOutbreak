@@ -30,8 +30,8 @@ void BlownApart(std::uint32_t record);
 // from another for the halfway picture. Called each step it should be seen, before Step
 void ShowModel(std::uint32_t key, int model, const float worldMm[3][4], float fade);
 // The same for a posed model (an enemy the runtime draws itself: src/re4_enemies.h): `bonesMm` each of its `count` bones' matrix in
-// the room (its bind pose's frame moved to its pose), the model's bone count
-void ShowPosed(std::uint32_t key, int model, const float (*bonesMm)[3][4], int count, float fade);
+// the room (its bind pose's frame moved to its pose: 12 floats a bone, its rows), the model's bone count
+void ShowPosed(std::uint32_t key, int model, const float* bonesMm, int count, float fade);
 // Once a game step, after its logic: the effects stepped
 void Step(Ps2Cpu* c);
 // Everything stopped and the GS pages kept for the effects given back (the original game, Mods::Original)

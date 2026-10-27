@@ -282,6 +282,7 @@ bool Library::Load(const std::filesystem::path& folder, const std::string& name,
         for (std::uint16_t k = 0; k < count; k++)
         {
             set.records.push_back(ReadRecord(eff, at + 0x30 + 0x12C * k));
+            set.records.back().owner = owner;
         }
         sets_.emplace(std::make_pair(owner, id), std::move(set));
     }
@@ -321,9 +322,9 @@ bool Library::Load(const std::filesystem::path& folder, const std::string& name,
                     " patterns";
             return false;
         }
-        textures_.emplace(id, std::move(t));
+        textures_.emplace(owner << 16 | id, std::move(t));
     }
-    return ReadModels(efm, name + ".efm", error);
+    return ReadModels(efm, name + ".efm", owner, error);
 }
 
 bool Library::LoadModels(const std::filesystem::path& file, std::string& error)
@@ -334,10 +335,10 @@ bool Library::LoadModels(const std::filesystem::path& file, std::string& error)
         error = file.string() + " can't be read";
         return false;
     }
-    return ReadModels(efm, file.filename().string(), error);
+    return ReadModels(efm, file.filename().string(), 0, error);
 }
 
-bool Library::ReadModels(const std::vector<std::uint8_t>& efm, const std::string& name, std::string& error)
+bool Library::ReadModels(const std::vector<std::uint8_t>& efm, const std::string& name, int owner, std::string& error)
 {
     // "RE4M", the count, each model's id, bones, textures and triangles
     if (efm.size() < 8 || std::memcmp(efm.data(), "RE4M", 4) != 0)
@@ -376,7 +377,9 @@ bool Library::ReadModels(const std::vector<std::uint8_t>& efm, const std::string
             }
             m.triangles.push_back(t);
         }
-        models_.emplace(id, std::move(m));
+        // drawn a texture at a time (each one placed in the GS once a model): its triangles in their textures' order
+        std::stable_sort(m.triangles.begin(), m.triangles.end(), [](const Model::Triangle& a, const Model::Triangle& b) { return a.texture < b.texture; });
+        models_.emplace(owner << 16 | id, std::move(m));
     }
     return true;
 }
@@ -385,6 +388,16 @@ const Set* Library::FindSet(int owner, int id) const
 {
     auto it = sets_.find({owner, id});
     return it == sets_.end() ? nullptr : &it->second;
+}
+
+int Library::TextureKey(int owner, int id) const
+{
+    return textures_.count(owner << 16 | id) ? owner << 16 | id : textures_.count(id) ? id : -1;
+}
+
+int Library::ModelKey(int owner, int id) const
+{
+    return models_.count(owner << 16 | id) ? owner << 16 | id : models_.count(id) ? id : -1;
 }
 
 const Texture* Library::FindTexture(int id) const
@@ -554,7 +567,8 @@ bool Player::Put(const Record& r, const void* model, const Mtx& matrix, std::uin
         unplayed_[r.Id]++;
         return false;
     }
-    if (library_.FindTexture(r.Tex_id) == nullptr)
+    int texture = library_.TextureKey(r.owner, r.Tex_id);
+    if (texture < 0)
     {
         unplayed_[0x1000 | r.Tex_id]++;     // (a texture not loaded: "TEX_ID not initialized")
         return false;
@@ -562,7 +576,7 @@ bool Player::Put(const Record& r, const void* model, const Mtx& matrix, std::uin
     auto e = std::make_unique<Particle>();
     e->record = &r;
     e->id = r.Id;
-    e->tex = r.Tex_id;
+    e->tex = texture;
     e->partsNo = r.Parts_no;
     e->tool = r.Tool_flg;
     if (e->tool & 8)
@@ -745,7 +759,8 @@ bool Player::Put(const Record& r, const void* model, const Mtx& matrix, std::uin
 // EfmSeqSet / EfmSetObj05 (esp_efm.cpp): an effect model put out (Id 0xFE: its parts burst away, obj05)
 bool Player::PutModel(const Record& r, const void* model, const Mtx& matrix, std::uint32_t& seed, const Host& host)
 {
-    const Model* m = library_.FindModel(r.Tex_id);
+    int key = library_.ModelKey(r.owner, r.Tex_id);
+    const Model* m = key < 0 ? nullptr : library_.FindModel(key);
     if (r.Id != 0xFE || m == nullptr)
     {
         unplayed_[r.Id == 0xFE ? 0x2000 | r.Tex_id : r.Id]++;
@@ -753,7 +768,7 @@ bool Player::PutModel(const Record& r, const void* model, const Mtx& matrix, std
     }
     auto b = std::make_unique<Burst>();
     b->model = m;
-    b->modelId = r.Tex_id;
+    b->modelId = key;
     b->tool = r.Tool_flg;
     b->seed = seed;
     b->pos = r.Pos;

@@ -217,15 +217,25 @@ class Packet
 public:
     void AD(std::uint8_t reg, std::uint64_t value)
     {
-        if (chunks_.empty() || chunks_.back().image)
+        if (chunks_.empty() || chunks_.back().kind != Kind::Packed)
         {
-            chunks_.push_back({false, {}});
+            chunks_.push_back({Kind::Packed, 0, {}});
         }
         chunks_.back().qwords.push_back({value, reg});
     }
+    // two registers in one quadword (GIF REGLIST): a vertex's UV and XYZ2, a third of the PACKED stream's size
+    void Pair(std::uint8_t first, std::uint64_t a, std::uint8_t second, std::uint64_t b)
+    {
+        std::uint8_t regs = static_cast<std::uint8_t>(first | second << 4);
+        if (chunks_.empty() || chunks_.back().kind != Kind::RegList || chunks_.back().regs != regs)
+        {
+            chunks_.push_back({Kind::RegList, regs, {}});
+        }
+        chunks_.back().qwords.push_back({a, b});
+    }
     void Image(const std::uint8_t* data, std::size_t bytes)
     {
-        Chunk chunk{true, {}};
+        Chunk chunk{Kind::Image, 0, {}};
         for (std::size_t at = 0; at < bytes; at += 16)
         {
             std::uint64_t lo = 0, hi = 0;
@@ -238,58 +248,92 @@ public:
         chunks_.push_back(std::move(chunk));
     }
     bool Empty() const { return chunks_.empty(); }
-    // copied into the game's packet space and added to the picture's chain
+    // copied into the game's packet space and added to the picture's chain: in packets of at most PacketMost quadwords, each its GIF
+    // tags of at most that many (a tag's NLOOP holds 15 bits, a DMA tag's and VIF DIRECT's count 16: a bigger frame, as a posed
+    // enemy's model of thousands of triangles, wrapped them and drew garbage), the last tag of each packet its EOP
     void Send(Ps2Cpu* c)
     {
-        std::uint32_t qwc = 0;
+        constexpr std::size_t PacketMost = 0x7000;
+        struct Piece
+        {
+            Kind kind;
+            std::uint8_t regs;
+            const std::pair<std::uint64_t, std::uint64_t>* qwords;
+            std::size_t count;
+        };
+        std::vector<Piece> pieces;
         for (const auto& chunk : chunks_)
         {
-            qwc += 1 + static_cast<std::uint32_t>(chunk.qwords.size());
+            for (std::size_t from = 0; from < chunk.qwords.size(); from += PacketMost - 1)
+            {
+                pieces.push_back({chunk.kind, chunk.regs, chunk.qwords.data() + from, std::min(PacketMost - 1, chunk.qwords.size() - from)});
+            }
         }
-        if (qwc == 0)
+        for (std::size_t first = 0; first < pieces.size();)
         {
-            return;
+            std::size_t last = first, qwc = 1 + pieces[first].count;
+            while (last + 1 < pieces.size() && qwc + 1 + pieces[last + 1].count <= PacketMost)
+            {
+                qwc += 1 + pieces[++last].count;
+            }
+            CallGame(c, TakePacket, static_cast<std::uint32_t>((qwc + 1) * 16), 16);
+            std::uint32_t at = c->r[2].uw[0];
+            if (at == 0)
+            {
+                fprintf(stderr, "re4 effects: no packet space for %zu quadwords: the rest of this picture's effects not drawn\n", qwc);
+                break;
+            }
+            wr32(at, 0xF0000000u | static_cast<std::uint32_t>(qwc));
+            wr32(at + 4, 0);
+            wr32(at + 8, 0);
+            wr32(at + 12, 0x51000000u | static_cast<std::uint32_t>(qwc));
+            std::uint32_t q = at + 16;
+            auto put = [&](std::uint64_t lo, std::uint64_t hi) {
+                wr32(q, static_cast<std::uint32_t>(lo));
+                wr32(q + 4, static_cast<std::uint32_t>(lo >> 32));
+                wr32(q + 8, static_cast<std::uint32_t>(hi));
+                wr32(q + 12, static_cast<std::uint32_t>(hi >> 32));
+                q += 16;
+            };
+            for (std::size_t i = first; i <= last; i++)
+            {
+                const Piece& piece = pieces[i];
+                std::uint64_t eop = i == last ? 1ull << 15 : 0;
+                std::uint64_t nloop = piece.count;
+                if (piece.kind == Kind::Image)
+                {
+                    put(nloop | eop | (2ull << 58), 0);                       // IMAGE
+                }
+                else if (piece.kind == Kind::RegList)
+                {
+                    put(nloop | eop | (1ull << 58) | (2ull << 60), piece.regs);   // REGLIST, two registers
+                }
+                else
+                {
+                    put(nloop | eop | (1ull << 60), 0xE);                     // PACKED, one register: A+D
+                }
+                for (std::size_t k = 0; k < piece.count; k++)
+                {
+                    put(piece.qwords[k].first, piece.qwords[k].second);
+                }
+            }
+            CallGame(c, AddPacket, 0, at & 0x0FFFFFFF, at, ChainList);
+            first = last + 1;
         }
-        CallGame(c, TakePacket, (qwc + 1) * 16, 16);
-        std::uint32_t at = c->r[2].uw[0];
-        wr32(at, 0xF0000000u | qwc);
-        wr32(at + 4, 0);
-        wr32(at + 8, 0);
-        wr32(at + 12, 0x51000000u | qwc);
-        std::uint32_t q = at + 16;
-        auto put = [&](std::uint64_t lo, std::uint64_t hi) {
-            wr32(q, static_cast<std::uint32_t>(lo));
-            wr32(q + 4, static_cast<std::uint32_t>(lo >> 32));
-            wr32(q + 8, static_cast<std::uint32_t>(hi));
-            wr32(q + 12, static_cast<std::uint32_t>(hi >> 32));
-            q += 16;
-        };
-        for (std::size_t i = 0; i < chunks_.size(); i++)
-        {
-            const Chunk& chunk = chunks_[i];
-            std::uint64_t eop = i + 1 == chunks_.size() ? 1ull << 15 : 0;
-            std::uint64_t nloop = chunk.qwords.size() & 0x7FFF;
-            if (chunk.image)
-            {
-                put(nloop | eop | (2ull << 58), 0);                       // IMAGE
-            }
-            else
-            {
-                put(nloop | eop | (1ull << 60), 0xE);                     // PACKED, one register: A+D
-            }
-            for (const auto& [lo, hi] : chunk.qwords)
-            {
-                put(lo, hi);
-            }
-        }
-        CallGame(c, AddPacket, 0, at & 0x0FFFFFFF, at, ChainList);
         chunks_.clear();
     }
 
 private:
+    enum class Kind
+    {
+        Packed,
+        Image,
+        RegList
+    };
     struct Chunk
     {
-        bool image;
+        Kind kind;
+        std::uint8_t regs;
         std::vector<std::pair<std::uint64_t, std::uint64_t>> qwords;
     };
     std::vector<Chunk> chunks_;
@@ -730,13 +774,14 @@ void DrawFrame(Ps2Cpu* c, const fx::Frame& frame, const fx::Library& lib)
                 packet.AD(TEX0_1, Tex0(placed));
                 packet.AD(ALPHA_1, Alpha(0));
                 texture = tri.texture;
+                // a list of textured, blended triangles (UV in texels), one colour for the model: each three vertices one
+                packet.AD(PRIM, 3 | (1 << 4) | (1 << 6) | (1 << 8));
+                packet.AD(RGBAQ, rgbaq);
             }
-            packet.AD(PRIM, 3 | (1 << 4) | (1 << 6) | (1 << 8));       // a textured, blended triangle, UV in texels
             for (int k = 0; k < 3; k++)
             {
-                packet.AD(RGBAQ, rgbaq);
-                packet.AD(UV, Uv(tri.corners[k].u * static_cast<float>(pic.width), tri.corners[k].v * static_cast<float>(pic.height)));
-                packet.AD(XYZ2, Xyz(x[k], y[k], z[k]));
+                packet.Pair(UV, Uv(tri.corners[k].u * static_cast<float>(pic.width), tri.corners[k].v * static_cast<float>(pic.height)),
+                            XYZ2, Xyz(x[k], y[k], z[k]));
             }
         }
     }
@@ -1177,7 +1222,7 @@ void ShowModel(std::uint32_t key, int model, const float worldMm[3][4], float fa
     g_state.shownNext.push_back(std::move(shown));
 }
 
-void ShowPosed(std::uint32_t key, int model, const float (*bonesMm)[3][4], int count, float fade)
+void ShowPosed(std::uint32_t key, int model, const float* bonesMm, int count, float fade)
 {
     if (Mods::Original() || Player() == nullptr)
     {
@@ -1198,7 +1243,7 @@ void ShowPosed(std::uint32_t key, int model, const float (*bonesMm)[3][4], int c
         {
             for (int k = 0; k < 4; k++)
             {
-                at[r][k] = bonesMm[b][r][k];
+                at[r][k] = bonesMm[12 * b + 4 * r + k];
             }
         }
         shown.draw.bones.push_back(at);

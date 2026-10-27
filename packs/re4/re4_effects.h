@@ -71,6 +71,7 @@ struct Model
 // A record of an effect set (cEspSeqTbl, 0x12C bytes)
 struct Record
 {
+    int owner = 0;                 // the effects' owner it was loaded as (Library::Load): its Tex_id names that owner's texture or model
     std::uint8_t Id = 0, Tex_id = 0, Type = 0, Parent_no = 0, Parts_no = 0;
     std::uint16_t Set_time = 0;
     std::uint32_t Tool_flg = 0;
@@ -101,8 +102,10 @@ struct Set
     std::vector<Record> records;
 };
 
-// The effects of one or more of the pack's files: sets by owner and id, textures and models by id (the first one loaded with an id
-// keeps it, as espTexRegist and efmRegist refuse a taken one)
+// The effects of one or more of the pack's files: sets, textures and models by owner and id. RE4 registers every pack's textures and
+// models by id alone (espTexRegist, efmRegist refuse a taken one), but never has two packs with the same ids loaded at once (em10's
+// and em25's share ids 54-64, 5-7); here several are, so each keeps its own: a record's texture or model is its owner's, else
+// Core's (owner 0, the textures em10's sets borrow)
 class Library
 {
 public:
@@ -112,11 +115,15 @@ public:
     // Loads a model file of re4_effects.py's models_bytes alone (its models only); false and a reason when it can't be read
     bool LoadModels(const std::filesystem::path& file, std::string& error);
     const Set* FindSet(int owner, int id) const;
-    const Texture* FindTexture(int id) const;
-    const Model* FindModel(int id) const;
+    // The key of owner `owner`'s texture or model `id` (its own, else Core's); -1 when neither has one
+    int TextureKey(int owner, int id) const;
+    int ModelKey(int owner, int id) const;
+    // By key; a model loaded alone (LoadModels) is Core's: its key its id
+    const Texture* FindTexture(int key) const;
+    const Model* FindModel(int key) const;
 
 private:
-    bool ReadModels(const std::vector<std::uint8_t>& efm, const std::string& name, std::string& error);
+    bool ReadModels(const std::vector<std::uint8_t>& efm, const std::string& name, int owner, std::string& error);
     std::map<std::pair<int, int>, Set> sets_;
     std::map<int, Texture> textures_;
     std::map<int, Model> models_;
