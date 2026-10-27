@@ -237,6 +237,31 @@ void PlagaOnHost()
     plaga.HostGone();
     Check(plaga.group == 1 && plaga.routine == 0 && plaga.Host() == nullptr, "its host gone: back out of play (Hide)");
 }
+
+void DashWaitIsRe4s()
+{
+    // em10's init: Dash_wait = Rnd() % 450 + 150, Rnd a byte (rnd.cpp's u8): at most 405 frames, not the 599 a wider random gives.
+    // Every draw 0x7FFF (its byte 255): it runs at the player (5 m off, facing it, him looking at it) 405 frames on (its motions
+    // a frame long, so its walk checks for the dash every frame)
+    struct Draws : Room
+    {
+        re4::Motion frame;
+        std::uint32_t Random() override { return 0x7FFF; }
+        const re4::Motion* MotionOf(int) override { return &frame; }
+    } room;
+    room.frame.last = 1;
+    re4::Ganado ganado(0, 300, 0);
+    ganado.place = {0, 0, 5000};
+    ganado.facing = Pi;
+    re4::Vec3 travel;
+    int frame = 0;
+    while (frame < 700 && ganado.routine != 0x11)
+    {
+        ganado.Step(room, travel);
+        frame++;
+    }
+    Check(frame >= 400 && frame <= 410, "it waits RE4's 405 frames before it runs");
+}
 }  // namespace
 
 int main()
@@ -251,6 +276,7 @@ int main()
     FlashStuns();
     FireBurns();
     HitsIgnored();
+    DashWaitIsRe4s();
     if (g_failures)
     {
         std::printf("%d failed\n", g_failures);

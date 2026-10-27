@@ -191,8 +191,8 @@ void Ganado::Step(World& world, Vec3& travel)
     {
         // em10's init: a while before it may run (150 to 599 frames) or try the running grab (up to 149)
         m_started = true;
-        m_dashWait = static_cast<int>(world.Random() % 450) + 150;
-        m_jumpCatchWait = static_cast<int>(world.Random() % 150);
+        m_dashWait = static_cast<int>(Rnd(world.Random()) % 450) + 150;
+        m_jumpCatchWait = static_cast<int>(Rnd(world.Random()) % 150);
     }
     // cEm10::move: the waits counted down (Dash_wait faster at the higher ranks), the dash's flag (Be_flg 0x40) cleared each
     // frame (the dash sets it again)
@@ -527,12 +527,12 @@ bool Ganado::CatchStartCheck(World& world)
     {
         // the running grab (DashCatch) half the time from 2 to 3.5 m, him facing it within 30 degrees; else not for 300 to 599
         // frames
-        if ((world.Random() & 1) == 0)
+        if ((Rnd(world.Random()) & 1) == 0)
         {
             Set(RDashCatch);
             return true;
         }
-        m_jumpCatchWait = static_cast<int>(world.Random() % 300) + 300;
+        m_jumpCatchWait = static_cast<int>(Rnd(world.Random()) % 300) + 300;
     }
     if (m_toPlayer2 > 1210000.0f && (!world.PlayerRunning() || m_toPlayer2 > 4000000.0f))
         return false;
@@ -573,7 +573,7 @@ void Ganado::Wait(World& world)
         int number = WaitMotion();
         const Motion* idle = world.MotionOf(number);
         int frames = idle ? std::max<int>(1, idle->last) : 1;
-        SetMotion(world, number, NoSequence, 10, Looping, static_cast<int>(world.Random() % static_cast<std::uint32_t>(frames)));
+        SetMotion(world, number, NoSequence, 10, Looping, static_cast<int>(Rnd(world.Random()) % static_cast<std::uint32_t>(frames)));
         step = 1;
         [[fallthrough]];
     }
@@ -626,7 +626,7 @@ void Ganado::Walk(World& world)
             SetMotion(world, 0xD8, 0xD9 + static_cast<int>(m_walkStyle), 7, Looping);
         else
             SetMotion(world, 8, 9 + static_cast<int>(m_walkStyle), 7, Looping);
-        m_timer = static_cast<int>(world.Random() % 2);
+        m_timer = static_cast<int>(Rnd(world.Random()) % 2);
         m_timer2 = 0;
         m_timer3 = 15;
         m_tmpF2 = 0.0f;
@@ -1066,7 +1066,7 @@ void Ganado::NeckHang(World& world)
             world.HoldPlayer(World::HeldMotion::KickOff);
         int damage = 100;
         int mash = world.MashCount();
-        if (mash > 0x1E || (mash > 0x14 && (world.Random() & 1)))
+        if (mash > 0x1E || (mash > 0x14 && (Rnd(world.Random()) & 1)))
             damage = 9999;
         hp -= damage;
         m_flags |= 0x20;
@@ -1118,7 +1118,7 @@ void Ganado::Backhold(World& world)
         world.HoldPlayer(World::HeldMotion::BreakFree);
         int damage = 100;
         int mash = world.MashCount();
-        if (mash > 0x28 || (mash > 0x1E && (world.Random() & 1)))
+        if (mash > 0x28 || (mash > 0x1E && (Rnd(world.Random()) & 1)))
             damage = 9999;
         hp -= damage;
         step = 3;
@@ -1155,7 +1155,7 @@ void Ganado::DownWakeWait(World& world)
     switch (step)
     {
     case 0:
-        m_wakeTimer = static_cast<int>(world.Random() % 60) + 60;
+        m_wakeTimer = static_cast<int>(Rnd(world.Random()) % 60) + 60;
         step = 1;
         [[fallthrough]];
     case 1:
@@ -1393,7 +1393,7 @@ void Ganado::HitByBullet(World& world, const re4::Hit& hit, bool react)
             SetIn(2, DBlow);
             return;
         }
-        if ((hit.part == 8 || hit.part == 0xE) && world.Random() % 3 != 0)
+        if ((hit.part == 8 || hit.part == 0xE) && Rnd(world.Random()) % 3 != 0)
         {
             SetIn(2, DBlow);
             return;
@@ -1421,7 +1421,7 @@ void Ganado::HitByBullet(World& world, const re4::Hit& hit, bool react)
             m_sawGuard--;
             return;
         }
-        m_sawGuard = static_cast<int>(world.Random() % 3) + 2;
+        m_sawGuard = static_cast<int>(Rnd(world.Random()) % 3) + 2;
     }
     if (hit.part == Head)
     {
@@ -1435,7 +1435,7 @@ void Ganado::HitByBullet(World& world, const re4::Hit& hit, bool react)
             SetIn(2, Leg(hit.part) ? 3 : 2);
         return;
     }
-    if (hit.weapon == Knife && world.Random() % 3 == 0)
+    if (hit.weapon == Knife && Rnd(world.Random()) % 3 == 0)
         return;
     if (react)
         SetIn(2, DSmall);
@@ -1551,7 +1551,7 @@ void Ganado::Flinch(World& world)
         {
         default:
         case 0:
-            if (world.Random() % 3 != 0)
+            if (Rnd(world.Random()) % 3 != 0)
                 m0 = 0x28, m1 = 0x29;
             if (weapon.type == Pitchfork)
                 m0 = 0x159, m1 = 0x15A, flags = Plain;
@@ -1559,28 +1559,28 @@ void Ganado::Flinch(World& world)
                 m0 = 0xF7, m1 = 0xF8, flags = Plain;
             break;
         case 1:
-            pick2(0x28, 0x29, 0x33, 0x34, world.Random() & 1);
+            pick2(0x28, 0x29, 0x33, 0x34, Rnd(world.Random()) & 1);
             flags = Plain;
             break;
         case 2:
-            pick2(0x32, NoSequence, 0x33, 0x34, world.Random() & 1);
+            pick2(0x32, NoSequence, 0x33, 0x34, Rnd(world.Random()) & 1);
             flags = Plain;
             break;
         case 3:
         {
-            bool b = world.Random() & 1;
+            bool b = Rnd(world.Random()) & 1;
             pick2(0x2A, 0x2B, 0x33, 0x34, b);
             flags = b ? MirroredPlain : Plain;
             break;
         }
         case 4:
-            pick2(0x32, NoSequence, 0x33, 0x34, world.Random() & 1);
+            pick2(0x32, NoSequence, 0x33, 0x34, Rnd(world.Random()) & 1);
             flags = MirroredPlain;
             break;
         case 5:
         case 6:
         {
-            std::uint32_t r = world.Random() % 3;
+            std::uint32_t r = Rnd(world.Random()) % 3;
             if (r == 0)
                 m0 = 0x35, m1 = 0x36;
             else if (r == 1)
@@ -1602,7 +1602,7 @@ void Ganado::Flinch(World& world)
             break;
         case 8:
         case 9:
-            if (world.Random() % 3 != 2)
+            if (Rnd(world.Random()) % 3 != 2)
             {
                 m0 = 0x39, m1 = 0x3A;      // stunned: RE4 offers Leon's kick here (not yet)
                 m_timer = 10;
@@ -1669,11 +1669,11 @@ void Ganado::HeadHit(World& world)
         int m = 0x2C;
         if (std::fabs(Muku(m_hit.from, facing, Pi)) < HalfPi)
         {
-            std::uint32_t r = world.Random() % 3;
+            std::uint32_t r = Rnd(world.Random()) % 3;
             m = r == 1 ? 0x2E : r == 2 ? 0x30 : 0x2C;
         }
         else
-            m = (world.Random() & 1) ? 0x2E : 0x2C;
+            m = (Rnd(world.Random()) & 1) ? 0x2E : 0x2C;
         SetMotion(world, m, m + 1, 6, flags);
         m_timer = 15;
         step = 1;
@@ -1700,15 +1700,15 @@ void Ganado::Blow(World& world)
         // weapon dropped
         WeaponFall(world);
         m_timer = sub ? 1 : 0;
-        sub = world.Random() & 1;
+        sub = Rnd(world.Random()) & 1;
         std::uint32_t flags = sub ? Plain : MirroredPlain;
         float ang = std::fabs(Muku(m_hit.from, facing, Pi));
         m_travelScale = 1.0f;
-        if ((world.Random() % 10) > 6 || hp > 0)
+        if ((Rnd(world.Random()) % 10) > 6 || hp > 0)
         {
             if (ang < HalfPi)
             {
-                bool back = (world.Random() & 1) != 0;
+                bool back = (Rnd(world.Random()) & 1) != 0;
                 SetMotion(world, back ? 0x43 : 0x3F, back ? 0x44 : 0x40, 3, flags);
                 facing = Limit(facing + Muku(m_hit.from, facing, Pi));
                 if (back)
@@ -1718,7 +1718,7 @@ void Ganado::Blow(World& world)
             }
             else
             {
-                bool first = (world.Random() & 1) != 0;
+                bool first = (Rnd(world.Random()) & 1) != 0;
                 SetMotion(world, first ? 0x4B : 0x4D, first ? 0x4C : 0x4E, 3, flags);
                 // facing away from where the hit came from
                 facing = Limit(facing + Clamp(Limit(std::atan2(place[0] - m_hit.from[0], place[2] - m_hit.from[2]) - facing), Pi));
@@ -1730,7 +1730,7 @@ void Ganado::Blow(World& world)
         }
         else
         {
-            if (ang < HalfPi && (world.Random() % 10) > 6)
+            if (ang < HalfPi && (Rnd(world.Random()) % 10) > 6)
             {
                 SetMotion(world, 0x41, 0x42, 3, flags);
                 m_flags &= ~0x20u;
@@ -1770,7 +1770,7 @@ void Ganado::KneeDown(World& world)
     case 0:
     {
         std::uint32_t flags = (motion.flags & Mirrored) ? MirroredPlain : Plain;
-        sub = world.Random() & 1;
+        sub = Rnd(world.Random()) & 1;
         if (std::fabs(Muku(m_hit.from, facing, Pi)) < HalfPi)
         {
             SetMotion(world, 0x3D, 0x3E, 15, flags);
@@ -1850,7 +1850,7 @@ void Ganado::Burn(World& world)
         // em10_R1_Dm_Frame: burning (0x65 from one of its first five frames; its sounds 8/0x8E, 8/0x90), 500 of its life then 10 a
         // frame for 50 frames; dying (Die_Cramp) or lying to get up. (RE4's flame set 0x24 is the torch's: sub 0; the room's fire
         // has played its own.) Not yet: its voice, the burnt corpse darkened
-        SetMotion(world, 0x65, 0x66, 3, Plain, static_cast<int>(world.Random() % 5));
+        SetMotion(world, 0x65, 0x66, 3, Plain, static_cast<int>(Rnd(world.Random()) % 5));
         hp -= 500;
         if (sub == 0)
             world.EffectOn(0x24, false);
@@ -1888,7 +1888,7 @@ void Ganado::Flash(World& world)
     case 0:
         // em10_R1_Dm_Flash: blinded (0x2AE from one of its first five frames, for 15 frames out of reach of other hits), reeling
         // (0x2B0) 5 to 9 runs of it, recovering (0x2B2), then the walk. Not yet: its voice, the kick prompt
-        SetMotion(world, 0x2AE, 0x2AF, 6, Plain, static_cast<int>(world.Random() % 5));
+        SetMotion(world, 0x2AE, 0x2AF, 6, Plain, static_cast<int>(Rnd(world.Random()) % 5));
         m_timer = 15;
         step = 1;
         [[fallthrough]];
@@ -1902,7 +1902,7 @@ void Ganado::Flash(World& world)
         break;
     case 2:
         SetMotion(world, 0x2B0, 0x2B1, 6, Looping);
-        m_timer = static_cast<int>(world.Random() % 5) + 5;
+        m_timer = static_cast<int>(Rnd(world.Random()) % 5) + 5;
         step = 3;
         [[fallthrough]];
     case 3:
@@ -2206,7 +2206,7 @@ bool Ganado::ThrowAxeCheck(World& world)
     Vec3 player = world.PlayerPlace();
     if (std::fabs(Limit(std::atan2(place[0] - player[0], place[2] - player[2]) - world.PlayerFacing())) > 0.3926991f)
         return false;
-    if (world.Random() & 1)
+    if (Rnd(world.Random()) & 1)
         return false;
     Vec3 a = place, b = player;
     a[1] += 1500.0f;
@@ -2356,12 +2356,12 @@ void Ganado::ThrowBomb(World& world)
             // em10BombThrow: farther the farther he is (at least 4 m: speed forward a 45th of it, a 55th and a longer fuse when he
             // is over 1 m below, a 65th over 3 m), up 50, 20 to the side; its fuse 50 to 59 frames (60-74, 70-84)
             float d = std::max(4000.0f, std::sqrt(m_toPlayer2));
-            int fuse = static_cast<int>(world.Random() % 10) + 50;
+            int fuse = static_cast<int>(Rnd(world.Random()) % 10) + 50;
             float below = place[1] - world.PlayerPlace()[1];
             if (below > 3000.0f)
-                d *= 0.015384615f, fuse = static_cast<int>(world.Random() % 15) + 70;
+                d *= 0.015384615f, fuse = static_cast<int>(Rnd(world.Random()) % 15) + 70;
             else if (below > 1000.0f)
-                d *= 0.018181818f, fuse = static_cast<int>(world.Random() % 15) + 60;
+                d *= 0.018181818f, fuse = static_cast<int>(Rnd(world.Random()) % 15) + 60;
             else
                 d *= 0.022222223f;
             Vec3 speed{Rand11(world) * 5.0f + 20.0f, Rand11(world) * 5.0f + 50.0f, Rand11(world) * 5.0f + d};
@@ -2384,13 +2384,13 @@ bool Ganado::ParasiteChange(World& world)
     // (not with the chainsaw: its head goes as a plain kill's)
     if (!parasiteCarrier || hp > 0 || (m_flags & 0x80) || world.ParasitesGrown() >= 2)
         return false;
-    if (type != 8 && world.Random() % 10 > 4)
+    if (type != 8 && Rnd(world.Random()) % 10 > 4)
         return false;
     if (weapon.type == Chainsaw)
         return false;
     world.Sound(8, 7, &place);
     m_flags |= 0x80;
-    m_parasiteWait = static_cast<int>(world.Random() % 3) * 30 + 1;
+    m_parasiteWait = static_cast<int>(Rnd(world.Random()) % 3) * 30 + 1;
     hp = 3000;
     headLost = true;
     m_headSound = true;
@@ -2445,7 +2445,7 @@ void Ganado::ParasiteAttack(World& world)
             else
             {
                 plaga->SetPoison();
-                m_poisonWait = static_cast<int>(world.Random() % 300) + 300;
+                m_poisonWait = static_cast<int>(Rnd(world.Random()) % 300) + 300;
             }
         }
         SetMotion(world, 0x28E, NoSequence, 10, Plain, world.ParasiteOf(m_parasite) ? 0x1E : 0);
@@ -2516,8 +2516,8 @@ void Ganado::Dash(World& world)
         // 0xDE, else 0xAE), one of five sequences after each by its set number
         int base = weapon.type == Chainsaw ? 0xF1 : weapon.type == Pitchfork ? 0x151 : (weapon.type == Torch || weapon.type == Dynamite) ? 0xDE : 0xAE;
         SetMotion(world, base, base + 1 + static_cast<int>(m_walkStyle), 5, Looping);
-        m_timer = static_cast<int>(world.Random() % 3) + 5;
-        m_dashWait = static_cast<int>(world.Random() % 150) + 150;
+        m_timer = static_cast<int>(Rnd(world.Random()) % 3) + 5;
+        m_dashWait = static_cast<int>(Rnd(world.Random()) % 150) + 150;
         step = 1;
         [[fallthrough]];
     }
@@ -2568,7 +2568,7 @@ void Ganado::DashCatch(World& world)
         }
         if (Move())
         {
-            m_jumpCatchWait = static_cast<int>(world.Random() % 300) + 300;
+            m_jumpCatchWait = static_cast<int>(Rnd(world.Random()) % 300) + 300;
             WalkSet(world);
         }
         break;
@@ -2628,7 +2628,7 @@ bool Ganado::SawAttackCheck(World& world)
     b[1] += 1500.0f;
     if (!world.LineClear(a, b))
         return false;
-    Set(world.Random() % 100 <= 29 ? RSawAttack : RSawCriticalAttack);
+    Set(Rnd(world.Random()) % 100 <= 29 ? RSawAttack : RSawCriticalAttack);
     return true;
 }
 

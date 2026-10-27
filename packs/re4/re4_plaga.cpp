@@ -250,8 +250,8 @@ void Plaga::Hit(World& world, const re4::Hit& hit)
         return;
     if (mode == 1)
         SetIn(2, DAttached);
-    else if (!(world.Random() & 1))
-        SetIn(2, (world.Random() & 3) ? DSmall : DBig);
+    else if (!(Rnd(world.Random()) & 1))
+        SetIn(2, (Rnd(world.Random()) & 3) ? DSmall : DBig);
 }
 
 void Plaga::OnParent(World& world)
@@ -379,7 +379,7 @@ void Plaga::Wait(World& world)
         // leap within 2 m and 30 degrees, the run from 5 m, else the crawl
         SetMotion(world, 0x019, NoSequence, 5, Looping);
         if (m_attackWait <= 29)
-            m_attackWait = static_cast<int>(world.Random() % 30) + 30;
+            m_attackWait = static_cast<int>(Rnd(world.Random()) % 30) + 30;
         step = 1;
         [[fallthrough]];
     case 1:
@@ -414,7 +414,7 @@ void Plaga::Crawl(World& world, bool run)
             SetMotion(world, 0x01C, 0x01D, 5, Looping);
         else
             SetMotion(world, 0x01A, 0x01B, 5, Looping);
-        m_timer = static_cast<int>(world.Random() % (run ? 3 : 5)) + (run ? 2 : 5);
+        m_timer = static_cast<int>(Rnd(world.Random()) % (run ? 3 : 5)) + (run ? 2 : 5);
         step = 1;
         [[fallthrough]];
     case 1:
@@ -497,7 +497,7 @@ void Plaga::Bite(World& world)
         world.Sound(8, 0x12, &place);
         m_timer = 50;
         m_timer2 = 10;
-        sub = static_cast<int>(world.Random() & 3);
+        sub = static_cast<int>(Rnd(world.Random()) & 3);
         m_biteSound = 0;
         step = 1;
         [[fallthrough]];
@@ -711,7 +711,7 @@ void Plaga::DamageAttached(World& world)
     {
     case 0:
         // recoiling with its host (0x0E or 0x0F, its sound 8/5), not attacking for 30 frames
-        SetMotion(world, (world.Random() & 1) ? 0x00E : 0x00F, NoSequence, 5, OnHostLooping);
+        SetMotion(world, (Rnd(world.Random()) & 1) ? 0x00E : 0x00F, NoSequence, 5, OnHostLooping);
         world.Sound(8, 5, &place);
         m_timer = 30;
         step = 1;
