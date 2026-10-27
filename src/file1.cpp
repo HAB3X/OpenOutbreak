@@ -10,6 +10,7 @@
 #include "partner_ai.h"
 #include "pointer.h"
 #include "re4_objects.h"
+#include "re4_enemies.h"
 #include "text_map.h"
 #include "transplant.h"
 #include "ps2/runtime.h"
@@ -80,6 +81,9 @@ extern "C" void game_frame(Ps2Cpu* c)
     Pointer::Frame(c);
     Re4Objects::Frame(c);
 }
+
+// RE4's enemies posed by RE4's motions (src/re4_enemies.h): a model's skeleton walk, as recompiled
+MOD_OVERRIDE(re4_skeleton_walk, Re4Enemies::SkeletonWalk, f_00192c00)
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
 MOD_OVERRIDE(mods_frame_end, Mods::FrameEnd, f_0019ecb0)

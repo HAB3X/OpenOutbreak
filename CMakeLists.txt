@@ -71,11 +71,11 @@ if(FILE1_DISC)
                   FILES 64 ${FILE1_GENERATED})
     add_executable(biohazard-file1 src/file1.cpp ${CONTROL_SOURCES} src/tsnd.cpp src/network.cpp src/loadhigh.cpp src/usbsrch.cpp
                    src/avewrap.cpp src/lobbytrace.cpp src/typing.cpp ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp
-                   src/transplant.cpp src/guest_weapons.cpp src/re4_objects.cpp src/re4_doors.cpp src/re4_windows.cpp ${FILE1_TRANSPLANT})
+                   src/transplant.cpp src/guest_weapons.cpp src/re4_objects.cpp src/re4_doors.cpp src/re4_windows.cpp src/re4_enemies.cpp ${FILE1_TRANSPLANT})
     if(FILE1_TRANSPLANT)
         target_compile_definitions(biohazard-file1 PRIVATE TRANSPLANT=1)
     endif()
-    target_link_libraries(biohazard-file1 PRIVATE file1_code ps2runtime)
+    target_link_libraries(biohazard-file1 PRIVATE file1_code ps2runtime re4_pack)
 endif()
 
 if(FILE2_DISC)

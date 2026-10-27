@@ -2,8 +2,10 @@
 """An RE4 enemy in the place of File 1's zombies: its model on its own RE4 skeleton in the zombies' models (E01_nn.NBD) and
 RE4's motions in the zombies' motion banks (e01_nnn.bin), as one patch (a second --patch for the game).
 
-    re4_as_enemy.py RE4_ISO WHICH OUT.patch       WHICH a type as re4_enemies.json names it (em10:0, the village Ganado)
-                                                  or a look of re4_costumes.py (salvador: Dr Salvador and his chainsaw)
+    re4_as_enemy.py RE4_ISO WHICH OUT.patch [PACK]   WHICH a type as re4_enemies.json names it (em10:0, the village Ganado)
+                                                     or a look of re4_costumes.py (salvador: Dr Salvador and his chainsaw);
+                                                     PACK a folder for the RE4 pack's runtime (src/re4_enemies.h): its
+                                                     skeleton, the model's nodes' bones and its module's motions
 
 Each zombie action's motion pair gets the RE4 motion of its kind (ACTIONS below), stretched to the pair's own length (the
 game times its actions by them), in whole-number keys where they fit; the RE4 skeleton's upper body motion is cut to 13
@@ -34,6 +36,7 @@ import outbreak_enemy  # noqa: E402
 import re4_bin  # noqa: E402
 import re4_enemies  # noqa: E402
 import re4_costumes  # noqa: E402
+import re4_catalog  # noqa: E402
 import re4_motion  # noqa: E402
 
 # RE4's em10.dat motions (PS2 entries), named by the decomp's em10.cpp routines that set them (reference only), each looked
@@ -59,11 +62,26 @@ def re4_motion_for(motion_id):
     return IDLE
 
 
+def write_pack(folder, bones, layout, module_data, entries):
+    """The runtime's pack of this enemy: bones.txt (a line a bone: its parent and rest offset, millimetres), nodes.txt (a line
+    a model node: its RE4 bone, -1 none, -2 the hips' place; then its parent node) and motions/NNN.fcv (each FCV of the module,
+    by its entry)"""
+    folder = Path(folder)
+    (folder / "motions").mkdir(parents=True, exist_ok=True)
+    (folder / "bones.txt").write_text("".join(f"{b[1]} {b[2][0]!r} {b[2][1]!r} {b[2][2]!r}\n" for b in bones))
+    (folder / "nodes.txt").write_text("".join(f"{-1 if bone is None else -2 if bone == 'hips' else bone} {parent}\n"
+                                              for bone, parent, _ in layout))
+    fcvs = [i for i, tag in enumerate(re4_catalog.pack_tags(module_data)) if tag == "FCV"]
+    for i in fcvs:
+        (folder / "motions" / f"{i:03d}.fcv").write_bytes(entries[i])
+    return len(fcvs)
+
+
 def main(argv):
-    if len(argv) != 4:
+    if len(argv) not in (4, 5):
         print(__doc__)
         return 1
-    iso, which, out = argv[1:]
+    iso, which, out = argv[1:4]
     catalog = json.loads((Path(__file__).parent / "re4_enemies.json").read_text())
     look = re4_costumes.LOOKS.get(which)
     module, number = look["type"] if look else which.split(":")
@@ -89,6 +107,9 @@ def main(argv):
             parts.append(([tuple(np.array(p) / 10) for p in positions], normals, uvs, strips, image, None,
                           [outbreak_enemy.weights(layout, hand)] * len(positions)))
     motions = packs.entries("em10.dat")       # the Ganados' motions are em10's
+    if len(argv) == 5:
+        data = next(node for name, node in packs.members if name == "em10.dat" and node.size).read()
+        print(f"{write_pack(argv[4], bones, layout, data, motions)} motions -> {argv[4]}")
 
     baked = {}
 

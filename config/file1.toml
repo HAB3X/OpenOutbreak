@@ -44,6 +44,9 @@ not = []
 "0x1af4d0" = "cheat_single_play"
 # The 3D's projection (SetPerspective): its aspect widescreen's while the picture is (src/widescreen.cpp)
 "0x18f0e0" = "widescreen_set_projection"
+# A model's skeleton walk (a0 a node, a1 its parent's world matrix): each node's world matrix made from its local one and its
+# parent's, then its first child and its next sibling walked; RE4's enemies' local matrices are written first (src/re4_enemies.h)
+"0x192c00" = "re4_skeleton_walk"
 
 # The code overlays: PROG/*.BIN, each a 0x40 byte "MWo3" header (its number, load address, code size, data size, bss size)
 # then its code and data, loaded whole at its load address. The code runs from the header's end for the code size the header
