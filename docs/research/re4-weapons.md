@@ -658,6 +658,23 @@ Handgun Ammo (25), Green Herb and Hand Grenade (2) carried gave num(4) 25, total
 total(0x18) 0, life 1200; the Blacktail equipped (in hand and still in pack slot 0) num(0x27) 1, and 1150 of 2300 hit
 points life 600.
 
+### RE4's drops: DropItem (src/guest_weapons.h, 2026-10-28)
+
+GuestWeapons::DropItem(re4Item, count, x, y, z) lays an RE4 item on the floor of the room shown, by RE4's item id: the
+First Aid Spray (5), Green Herb (6), Red Herb (0x19) and every RE4 ammunition (count its rounds). It makes a free item
+record (one not in use, never number 0: the packs' empty slot) the item as a scenario lays its items: in use, the room
+shown (s16 0x3065AC), its own number, laid (+3 1), kind, place (+8, and +0x30 as laid), flags 1 (lying, to be picked up),
+rounds (+0x24), class (the scenario's class whose +0x12 is the kind); its object is made at the characters' next update by
+the game's own 0x561270, the routine the room's setup (0x561570) runs for each item lying in the room shown (the object, its
+place, turn and flags, and the pick-up's +0x20); leaving and coming back, the room's setup should make it again as any item
+(it walks all 256 records; not yet seen). The pick-up (0x581230) takes it as a scenario's. False, with a log line: RE4's money (0x78, "RE4 money dropped: no kind yet"),
+an item with no RE4 kind (the eggs 8, 9, 0xA: their models are in the room packs' ITM blocks, no kind is made of them yet),
+a kind the scenario's patch didn't make (made() builds the drop kinds only for a scenario with RE4 enemies), more than one
+of an item that isn't rounds, no free record; and in the original game and network play. Seen in the bar: the money, an
+egg and two Green Herbs at once refused with their lines; Shotgun Shells (10), a Green Herb, Handgun Ammo (15), a Red Herb
+and a First Aid Spray laid by Kevin, drawn with their RE4 models, and the Handgun Ammo and Red Herb picked up into his pack
+(15 rounds, the RE4 names and icons).
+
 ## File 2 (started 2026-10-27)
 
 File 2's game code is BIN/2.DAT, loaded at 0x543000 (File 1's GAME.BIN at 0x540000), and its scenarios keep File 1's

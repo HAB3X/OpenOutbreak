@@ -31,6 +31,7 @@ extern "C" void game_00560e80(Ps2Cpu* c);
 extern "C" void game_005609f0(Ps2Cpu* c);
 extern "C" void game_00555f80(Ps2Cpu* c);
 extern "C" void game_005815c0(Ps2Cpu* c);
+extern "C" void game_00561270(Ps2Cpu* c);
 
 const Layout File1 = {.playMode = 0x3065C2,
                       .frame = 0x23BA98,
@@ -61,6 +62,9 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .grenadeNumber = 0x30,
                       .grenades = {{{0x21, 0x6D, 0x01}, {0x22, 0x6E, 0x02}, {0x23, 0x6F, 0x0E}}},
                       .dropItem = game_005815c0,
+                      .itemCount = 256,
+                      .currentRoom = 0x3065AC,
+                      .showItem = game_00561270,
                       .healing = {{{0x13F, 600, false, 0x06},     // Green Herb (item.cpp's use)
                                    {0x140, 0, false, 0x19},       // Red Herb (mixed only)
                                    {0x141, 0, false, 0x1C},       // Yellow Herb (mixed only)
@@ -93,6 +97,8 @@ struct Grenade;
 // (src below: RE4's grenades)
 bool GrenadeBlast(uint32_t attacker, int& re4Weapon, Grenade*& grenade);
 bool CatchFire(Grenade& g, uint32_t enemy);
+// (src below: RE4's drops)
+void ShowDropped(Ps2Cpu* c);
 }
 
 namespace
@@ -305,6 +311,7 @@ void CharactersUpdate(Ps2Cpu* c, Ps2Function original)
     {
         return;
     }
+    ShowDropped(c);
     uint32_t now = rd32(g_layout->frame);
     for (uint32_t n = 0; n < g_layout->characterCount; n++)
     {
@@ -1609,6 +1616,144 @@ int Re4PlayerLife()
     const uint32_t player = Record(0);
     const Life& life = LifeOf(0, player);
     return life.base != 0 ? rd16(player + g_layout->hitPoints) * Re4Life / life.base : 0;
+}
+
+namespace
+{
+// The item record's fields a lying item has (the room setup's 0x561570 and 0x561270 read them; 0x581230, the pick-up,
+// clears them): +0 in use, +1 its room, +2 its own number, +3 laid (1: placed as the scenario's are), +6 its kind, +8 its
+// place, +0x18 its flags (1: lying where it can be picked up), +0x1C its object, +0x24 its rounds, +0x28 its carrier (0
+// none), +0x2B its class, +0x30 the place it was laid at
+constexpr uint32_t ItemSize = 0x3C, ItemRoom = 1, ItemNumber = 2, ItemLaid = 3, ItemKind = 6, ItemPlace = 8, ItemFlags = 0x18,
+                   ItemObject = 0x1C, ItemRounds = 0x24, ItemCarrier = 0x28, ItemClass = 0x2B, ItemLaidAt = 0x30;
+constexpr uint32_t Lying = 1;
+constexpr int Re4Money = 0x78;
+
+// The scenario's class of `kind` (its +0x12), -1 when the scenario's patch didn't make the kind
+int ClassOf(uint16_t kind)
+{
+    for (uint32_t n = 0; n < 128; n++)
+    {
+        if (rd16(g_layout->classes + 0x18u * n + 0x12) == kind)
+        {
+            return static_cast<int>(n);
+        }
+    }
+    return -1;
+}
+
+// The kind of RE4's item `re4Item` (0 none) and whether it stacks (rounds)
+struct DropKind
+{
+    uint16_t kind = 0;
+    bool rounds = false;
+};
+DropKind DropKindOf(int re4Item)
+{
+    for (const Layout::Ammunition& a : g_layout->ammunition)
+    {
+        if (a.item == re4Item)
+        {
+            return {a.kind, true};
+        }
+    }
+    for (const Layout::Healing& h : g_layout->healing)
+    {
+        if (h.item == re4Item)
+        {
+            return {h.kind, false};
+        }
+    }
+    return {};
+}
+
+std::array<uint8_t, 16> g_dropped{};   // the items dropped whose objects the next update makes (0 none)
+}
+
+bool DropItem(int re4Item, int count, float x, float y, float z)
+{
+    if (Mods::Original() || !Single())
+    {
+        return false;
+    }
+    if (re4Item == Re4Money)
+    {
+        Ps2::Log("RE4 money dropped: no kind yet");
+        return false;
+    }
+    const DropKind drop = DropKindOf(re4Item);
+    if (drop.kind == 0)
+    {
+        Ps2::Log("guest weapons: RE4 item %#x dropped: it has no RE4 kind", re4Item);
+        return false;
+    }
+    const int cls = ClassOf(drop.kind);
+    if (cls < 0)
+    {
+        Ps2::Log("guest weapons: RE4 item %#x dropped: its kind %#x isn't made in this scenario", re4Item, drop.kind);
+        return false;
+    }
+    if (count < 1 || (!drop.rounds && count != 1))
+    {
+        Ps2::Log("guest weapons: RE4 item %#x dropped %d at once: one, or rounds of ammunition, only", re4Item, count);
+        return false;
+    }
+    auto pending = std::find(g_dropped.begin(), g_dropped.end(), 0);
+    uint32_t n = 1;   // (number 0 is no item: the packs' empty slot)
+    while (n < g_layout->itemCount && rd8(g_layout->items + ItemSize * n) != 0)
+    {
+        n++;
+    }
+    if (n == g_layout->itemCount || pending == g_dropped.end())
+    {
+        Ps2::Log("guest weapons: RE4 item %#x dropped: no item record free", re4Item);
+        return false;
+    }
+    const uint32_t item = g_layout->items + ItemSize * n;
+    for (uint32_t k = 0; k < ItemSize; k += 4)
+    {
+        wr32(item + k, 0);
+    }
+    wr8(item, 1);
+    wr8(item + ItemRoom, static_cast<uint8_t>(rd16(g_layout->currentRoom)));
+    wr8(item + ItemNumber, static_cast<uint8_t>(n));
+    wr8(item + ItemLaid, 1);
+    wr16(item + ItemKind, drop.kind);
+    const float place[3] = {x, y, z};
+    for (uint32_t k = 0; k < 3; k++)
+    {
+        SetF(item + ItemPlace + 4 * k, place[k]);
+        SetF(item + ItemLaidAt + 4 * k, place[k]);
+    }
+    wr32(item + ItemFlags, Lying);
+    wr16(item + ItemRounds, static_cast<uint16_t>(count));
+    wr8(item + ItemClass, static_cast<uint8_t>(cls));
+    *pending = static_cast<uint8_t>(n);
+    Ps2::Log("guest weapons: RE4 item %#x dropped as item %u (kind %#x, %d) at %.0f %.0f %.0f in room %d", re4Item, n, drop.kind,
+             count, x, y, z, static_cast<int16_t>(rd16(g_layout->currentRoom)));
+    return true;
+}
+
+namespace
+{
+// The dropped items' objects, made as the room's setup makes a lying item's (when it still lies in the room shown)
+void ShowDropped(Ps2Cpu* c)
+{
+    for (uint8_t& n : g_dropped)
+    {
+        if (n == 0)
+        {
+            continue;
+        }
+        const uint32_t item = g_layout->items + ItemSize * n;
+        if (rd8(item) != 0 && rd32(item + ItemObject) == 0 && rd16(item + ItemCarrier) == 0 &&
+            rd8(item + ItemRoom) == static_cast<uint8_t>(rd16(g_layout->currentRoom)))
+        {
+            CallGame(c, g_layout->showItem, item);
+        }
+        n = 0;
+    }
+}
 }
 
 void Sweep(Ps2Cpu* c, Ps2Function original)

@@ -76,6 +76,12 @@ struct Layout
     };
     std::array<Grenade, 3> grenades;
     Ps2Function dropItem;    // an item given up (0x5815C0: a0 the item's number; out of its carrier's hands and pack)
+    // Floor items made at run time: the item records' count (256, the room setup's 0x561570 walks them all), the room shown
+    // (s16, 0x3065AC) and the routine that makes a lying item's object (0x561270: a0 the item's record; as the room's
+    // setup does for each item lying in it)
+    uint32_t itemCount;
+    uint32_t currentRoom;
+    Ps2Function showItem;
     // RE4's healing items: each kind, RE4's life it gives back (of its 1200 a life starts with) and whether it raises the
     // maximum (a yellow herb's mix); the game's heal amounts by item kind (s16, 0x6D62B8: its kinds up to 0x13E) and a
     // character's hit points and maximum (u16 +0x544, +0x546)
@@ -159,6 +165,16 @@ int Re4BulletNumTotal(int re4Ammo);
 // Re4PlayerLife: the player's life on RE4's scale (pl_life: 1200 a life starts with): his hit points over the maximum he began
 // the scenario with (Heal's), times 1200
 int Re4PlayerLife();
+
+// An RE4 item dropped (RandomItemCk's drops, em_sub.cpp) where the game's places put it (x, y, z: Outbreak's world, as a
+// character's +0x38), by RE4's item id: a First Aid Spray (5), Green Herb (6), Red Herb (0x19) or any RE4 ammunition, as a
+// floor item of its RE4 kind in the room shown, picked up as a scenario's item is; `count` the rounds of ammunition (the
+// others 1). An item record that wasn't in use is made the item (lying, as a scenario lays its items: room, place, kind,
+// class, rounds), its object made at the characters' next update as the room's setup makes it. False, with a log line, for
+// what can't be dropped: RE4's money (0x78, no kind yet), an item with no RE4 kind (the eggs), a kind the scenario's
+// patch didn't make (made() builds a scenario's drop kinds only when it has RE4 enemies), no free item record; and in the
+// original game and network play
+bool DropItem(int re4Item, int count, float x, float y, float z);
 
 // An attack's sweep over a target (0x5AA9B0, from the attacks' step 0x5A9DB0 for a shape of spheres: a0 the attack, a2 its
 // shape): a grenade's blast reaches as far as RE4's (6 m the hand grenade's, 2.5 m the incendiary's fire, 15 m the flash);
