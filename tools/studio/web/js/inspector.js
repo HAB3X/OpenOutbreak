@@ -366,6 +366,7 @@ const FORMS = {
     const id = set(ref, "Change enemy kind", (obj, v) => { obj.id = v; });
     const cl = set(ref, "Change enemy class", (obj, v) => { obj.cls = v; });
     const md = set(ref, "Change modes", (obj, v) => { obj.modes = v; });
+    const mind = (key, label) => set(ref, label, (obj, v) => { obj[key] = v; });
     const hpLabel = el("span", { class: "note" }, hpText(o.id, o.hp));
     const slider = range(Math.min(o.hp, 8), 0, 8, 1, (v) => { hp.live(v); hpLabel.textContent = hpText(o.id, v); }, hp.done);
     return [
@@ -373,6 +374,7 @@ const FORMS = {
         field("Class", number(o.cls, cl.live, cl.done, { step: 1, min: 0, max: 255 }), "Picks its model and animations."),
         field("Facing", dial(o.facing, f.live, f.done)),
         field("Position", vec3(o.pos, p.live, p.done, { step: 10 }))),
+      ...(o.id === 1 ? [mindSection(o, mind)] : []),
       section("Health", field("Tier", slider), el("div", { style: "margin:-2px 0 4px 106px" }, hpLabel),
         el("div", { class: "note" }, "Health is a step in the kind's table; 8 makes it unkillable.")),
       section("Appears in", chips(MODES, (m) => (o.modes >> m) & 1, (m) => { md.live(o.modes ^ (1 << m)); md.done(); }),
@@ -380,6 +382,26 @@ const FORMS = {
     ];
   },
 };
+
+// a zombie's body and brain (tools/bh_enemy_brains.py): the RE4 bodies are asked for once
+let re4Bodies = null;
+function mindSection(o, mind) {
+  if (!re4Bodies) { re4Bodies = { bodies: [], loading: true }; api.re4Enemies().then((r) => { re4Bodies = r; render(); }).catch((e) => { re4Bodies = { error: e.message, bodies: [] }; render(); }); }
+  const body = o.body || "own", own = body === "own";
+  const brain = o.brain || (own ? "outbreak" : "ganado"), deaths = o.deaths || "re4";
+  const pick = (key, label) => (v) => { const s = mind(key, label); s.live(v); s.done(); render(); };
+  const bodies = [{ value: "own", label: `Its own (class ${o.cls})` }, ...re4Bodies.bodies.map((b) => ({ value: b.key, label: b.name }))];
+  const kids = [
+    field("Body", selectBox(body, bodies, pick("body", "Change enemy body")),
+      re4Bodies.error ? "RE4's bodies: " + re4Bodies.error : re4Bodies.loading ? "Loading RE4's bodies…" : "Its own model, or one of Resident Evil 4's (made by the build from your RE4 disc)."),
+    field("Brain", selectBox(brain, [{ value: "outbreak", label: "Outbreak's zombie" }, { value: "ganado", label: "RE4's Ganado" }], pick("brain", "Change enemy brain")),
+      "What it does: Outbreak's zombie AI, or RE4's Ganado's (it walks at you, grabs and holds as in RE4)."),
+  ];
+  if (brain === "outbreak") kids.push(field("Dies as", selectBox(deaths, [{ value: "re4", label: "RE4's Ganados" }, { value: "outbreak", label: "Outbreak's zombies" }], pick("deaths", "Change how it dies"))));
+  if (!own) kids.push(el("img", { alt: "", style: "width:128px;height:128px;display:block;margin:4px 0 0 106px", src: "/api/re4/enemy/picture?key=" + encodeURIComponent(body) }),
+    el("div", { class: "note" }, "Drawn here as its class's zombie; in the game it has this body. The build gives each body and brain a class of its own."));
+  return section("Body and brain", ...kids);
+}
 
 function advancedFields(ref, o) {
   const box = el("div", { style: "display:none" });

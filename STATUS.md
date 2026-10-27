@@ -289,6 +289,16 @@ measurements in docs/research/sixty-fps.md).
 - Known issues: particles, blood, muzzle flashes and the 2D still move 30 times a second; File 2 not done; scene cuts and a
   window not checked by eye.
 
+## Any brain on any body: the Studio's RE4 enemies (File 1), 2026-10-27
+
+The Studio's Library lists RE4's Ganados (29 distinct bodies of re4_enemies.json's 70 types, plus Dr Salvador) beside Outbreak's enemies, and any
+zombie's inspector chooses its body (its own or an RE4 one) and its brain (Outbreak's or the Ganado's; on Outbreak's, how it dies). The build gives
+each choice a free zombie class (`tools/bh_enemy_brains.py`: a class with a model slot of its own in the submain overlay's class table that no
+scenario places), builds the body into its E01 model from your RE4 disc, points the placements at it and writes brains.txt and the em10 pack to the
+RE4 pack folder, which the runtime now finds without $BH_RE4_PACK (`src/re4_pack.cpp`: the launcher's Packs/re4). Checked in the bar through the
+Studio: an em10 villager (class 19, an RE4 body) and a bar zombie on the Ganado's brain (class 21) came in and grabbed and held Kevin. Not checked
+in the game: Outbreak's brain on an RE4 body, the "dies as" choice, File 2 (not made for it).
+
 ## In progress
 
 - Speed (2026-10-17): zoo 6 to 15 fps, Training Ground 24-26, loads 3 to 14+; fixes in the runtime (EFU in the VU1 translation, pixel-overlap batching); details in docs/TEST_REPORT.md. 30 in the 3D scenes still needs fewer destination copies (Metal renderer).

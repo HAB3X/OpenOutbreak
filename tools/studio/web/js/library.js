@@ -17,6 +17,7 @@ let catalogue = [], built = "";
 let enemyModels = null;      // every enemy model on the disc ([{id, cls, file}], /api/characters), asked for once
 const ENEMY_NAMES = { 1: "Zombie" };     // the kinds named so far; the rest go by number and picture
 let weapons = null;      // the RE4 weapons an item of this scenario can be ({key: "game:scenario", weapons: [{item, name, kind, quantity}]} or {key, error}, /api/re4/weapons)
+let re4Bodies = null;      // Resident Evil 4's enemies' bodies ({bodies: [{key, name}]} or {error}, /api/re4/enemies), asked for once
 let re4 = null;      // Resident Evil 4's room objects ({objects: [{name, label, size, triangles, lift?}]} or {error}, /api/re4/objects), asked for once
 
 // the enemies the Library offers: every model on the disc, placeable when some scenario of this game has that kind (the game has AI only for those:
@@ -161,7 +162,7 @@ function fillEnemies() {
     card._item = it;
     card.append(el("img", { alt: "" }), el("span", {}, it.placeable ? it.name : it.name + " (no AI in this game)"));
     const pick = store.enemyPick;
-    if (pick && pick.id === it.enemy.id && pick.cls === it.enemy.cls) card.classList.add("on");
+    if (pick && !pick.body && pick.id === it.enemy.id && pick.cls === it.enemy.cls) card.classList.add("on");
     card.addEventListener("click", () => {
       if (!it.placeable) { emit("note", "This game has no AI for that kind of enemy"); return; }
       store.enemyPick = { id: it.enemy.id, cls: it.enemy.cls, name: it.name };
@@ -171,6 +172,29 @@ function fillEnemies() {
     });
     grid.append(card);
     watcher.observe(card);
+  }
+  fillRe4Enemies(t);
+}
+
+// Resident Evil 4's enemies after Outbreak's: a zombie with an RE4 body and RE4's Ganado for a brain (the inspector changes either); the build
+// makes the body from your RE4 disc (tools/bh_enemy_brains.py)
+function fillRe4Enemies(t) {
+  if (!re4Bodies) { grid.append(el("div", { class: "libempty" }, "Loading Resident Evil 4's enemies…")); return; }
+  if (re4Bodies.error) { grid.append(el("div", { class: "libempty" }, "Resident Evil 4's enemies: " + re4Bodies.error)); return; }
+  const list = re4Bodies.bodies.filter((b) => !t || b.name.toLowerCase().includes(t) || "resident evil 4 ganado".includes(t));
+  count.textContent += ` · ${list.length} from RE4`;
+  for (const b of list) {
+    const card = el("button", { class: "libcard", title: `${b.name}\nA zombie with this RE4 body and RE4's Ganado for a brain (change either in the inspector)` });
+    card.append(el("img", { alt: "", loading: "lazy", src: "/api/re4/enemy/picture?key=" + encodeURIComponent(b.key) }), el("span", {}, b.name));
+    const pick = store.enemyPick;
+    if (pick && pick.body === b.key) card.classList.add("on");
+    card.addEventListener("click", () => {
+      store.enemyPick = { id: 1, body: b.key, brain: "ganado", name: b.name };
+      setTool("enemy");
+      panel.classList.remove("on");
+      document.getElementById("libbtn")?.classList.add("on");
+    });
+    grid.append(card);
   }
 }
 
@@ -224,6 +248,7 @@ async function open() {
   const here = `${store.game}:${store.scenario}`;
   if (!weapons || weapons.key !== here) api.re4Weapons().then((r) => { weapons = { key: here, ...r }; if (panel && state.kind === "weapons") fill(); }).catch((e) => { weapons = { key: here, error: "Resident Evil 4's weapons couldn't be listed: " + e.message }; if (panel && state.kind === "weapons") fill(); });
   if (!re4) api.re4Objects().then((r) => { re4 = r; if (panel && state.kind === "re4") fill(); }).catch((e) => { re4 = { error: "Resident Evil 4's objects couldn't be listed: " + e.message }; if (panel && state.kind === "re4") fill(); });
+  if (!re4Bodies) api.re4Enemies().then((r) => { re4Bodies = r; if (panel && state.kind === "enemies") fill(); }).catch((e) => { re4Bodies = { error: e.message }; if (panel && state.kind === "enemies") fill(); });
   if (!enemyModels) api.characters().then((list) => { enemyModels = list; if (panel && state.kind === "enemies") fill(); }).catch((e) => console.error("the enemy models couldn't be listed", e));
   await loadNames();
   if (!panel) {

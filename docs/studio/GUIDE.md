@@ -39,3 +39,11 @@ Everything is undoable (⌘Z) and saved as you go (`work/studio/`).
   usual, and the one you put down brings its pictures into this scenario when you Play or Build.
 - **Library → Enemies**: every enemy model on the disc. Any kind can be put in any scenario: the new enemy takes its kind's own settings from a scenario
   that has one. Kinds that wait in their own scenarios (the dogs) wait here too. Kinds marked "events only" never stand in a level, so they can't be made.
+- **Library → Enemies, after Outbreak's: Resident Evil 4's** (File 1, with your RE4 disc named in local.json): RE4's Ganados, each kind once, and Dr
+  Salvador. One goes down as a zombie with that body and RE4's Ganado for a brain. Any zombie's inspector has **Body and brain**: its own model or an
+  RE4 body, Outbreak's zombie or RE4's Ganado for a brain, and on Outbreak's brain whether it dies as RE4's Ganados do. The build gives each different
+  choice a zombie class nobody else uses (one with a model slot of its own: the classes the game shares a model between can't carry one), makes the RE4
+  body into that class's model, and writes the brains and RE4's motions to the RE4 pack folder (~/Library/Application Support/Biohazard Outbreak
+  Launcher/Packs/re4, or $BH_RE4_PACK), where the game reads them; the build's report names each class. Measured in the bar: an em10 villager and a
+  zombie of the bar's own given the Ganado's brain both came in with the others, walked at Kevin and grabbed and held him as RE4's Ganados do. In the
+  editor an RE4 body is still drawn as its class's zombie. tools/bh_enemy_brains.py has the details.

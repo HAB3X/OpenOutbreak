@@ -194,6 +194,37 @@ class Studio:
                 re4_weapons.render(re4_enemies.Packs(re4_disc()), weapon, path)
         return path.read_bytes()
 
+    # ---- Resident Evil 4's enemies' bodies (tools/bh_enemy_brains.py), for the Library's Enemies and the inspector's Body
+    def re4_enemies(self):
+        """{"bodies": [{"key", "name"}]} the RE4 bodies an enemy can have, or {"error"} (no RE4 disc named, or not File 1)"""
+        import bh_enemy_brains
+        import re4_enemies
+
+        if self.game != "file1":
+            return {"error": "RE4's bodies and brains are made for File 1 so far", "bodies": []}
+        try:
+            iso = re4_disc()
+        except ValueError as error:
+            return {"error": str(error), "bodies": []}
+        with self.lock:
+            if ("re4 bodies",) not in self.cache:
+                self.cache[("re4 bodies",)] = bh_enemy_brains.bodies(re4_enemies.Packs(iso))
+            return {"bodies": self.cache[("re4 bodies",)]}
+
+    def re4_enemy_picture(self, key):
+        """a PNG of RE4 body `key` ("em10:0", "salvador"), drawn from the RE4 disc once and kept in work/studio"""
+        import bh_enemy_brains
+        import re4_enemies
+
+        if key not in {b["key"] for b in self.re4_enemies()["bodies"]}:
+            raise ValueError(f"{key}: not an RE4 body")
+        path = ROOT / "work" / "studio" / "re4_enemies" / f"{key.replace(':', '_')}.png"
+        with self.lock:
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                bh_enemy_brains.picture(re4_enemies.Packs(re4_disc()), key, path)
+        return path.read_bytes()
+
     def messages(self):
         with self.lock:
             key = ("msg", self.game, self.scenario)
@@ -235,6 +266,8 @@ class Studio:
         out.parent.mkdir(parents=True, exist_ok=True)
         base = [str(self.english_patch())] if english and self.english_patch() else []
         started = time.time()
+        import bh_enemy_brains
+        edits, enemy_members, enemy_report = bh_enemy_brains.made(self.game, self.scenario, edits, re4_disc)
         edits, weapon_items = re4_weapon_items(edits)
         weapon_members, weapon_report = {}, []
         if weapon_items is not None:
@@ -244,10 +277,10 @@ class Studio:
         edits = re4_object_areas(self.game, self.scenario, edits)
         sound_report = re4_sounds_written(edits)
         report = studio_build.compose(self.game, scenery_as_models(self.game, self.scenario, edits), str(out), base,
-                                      members={**weapon_members, **models, **repainted(self.game, self.scenario, edits),
+                                      members={**enemy_members, **weapon_members, **models, **repainted(self.game, self.scenario, edits),
                                                **moved_start(self.game, self.scenario, edits)},
                                       pictures={f"r{self.scenario:03d}.afs": pictures} if pictures else None)
-        report = weapon_report + sound_report + report
+        report = enemy_report + weapon_report + sound_report + report
         return {"patch": str(out), "report": report, "seconds": round(time.time() - started, 2), "bytes": out.stat().st_size}
 
     def play(self, patch, hops=None, at=None):
@@ -713,15 +746,15 @@ def re4_sound_files(edits):
 
 
 def re4_sounds_written(edits):
-    """[a report line] once the rooms' RE4 objects' sound banks are written to the RE4 pack's sound folder ($BH_RE4_PACK, which
-    the runtime reads them from: src/re4_pack.h)"""
+    """[a report line] once the rooms' RE4 objects' sound banks are written to the RE4 pack's sound folder (bh_enemy_brains.pack_folder,
+    which the runtime reads them from: src/re4_pack.h)"""
     files = re4_sound_files(edits)
     if not files:
         return []
-    folder = os.environ.get("BH_RE4_PACK")
-    if not folder:
-        return [f"RE4 sounds: no RE4 pack folder (BH_RE4_PACK) to write {', '.join(sorted(files))} to: the objects play no sound"]
+    import bh_enemy_brains
     import re4_enemies
+
+    folder = bh_enemy_brains.pack_folder()
     import re4_sound
 
     re4_sound.write_pack(re4_enemies.Packs(re4_disc()), folder, files)
@@ -1263,6 +1296,10 @@ def make_handler(studio):
                     self.send(200, json.dumps(studio.re4_weapons()))
                 elif url.path == "/api/re4/weapon/picture":
                     self.send(200, studio.re4_weapon_picture(query["item"][0]), "image/png")
+                elif url.path == "/api/re4/enemies":
+                    self.send(200, json.dumps(studio.re4_enemies()))
+                elif url.path == "/api/re4/enemy/picture":
+                    self.send(200, studio.re4_enemy_picture(query["key"][0]), "image/png")
                 elif url.path == "/api/messages":
                     self.send(200, json.dumps(studio.messages()))
                 elif url.path.startswith("/api/"):

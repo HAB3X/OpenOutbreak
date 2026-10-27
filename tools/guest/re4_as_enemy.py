@@ -4,8 +4,9 @@ RE4's motions in the zombies' motion banks (e01_nnn.bin), as one patch (a second
 
     re4_as_enemy.py RE4_ISO WHICH OUT.patch [PACK]   WHICH a type as re4_enemies.json names it (em10:0, the village Ganado)
                                                      or a look of re4_costumes.py (salvador: Dr Salvador and his chainsaw);
-                                                     PACK a folder for the RE4 pack's runtime (src/re4_enemies.h): its
-                                                     skeleton, the model's nodes' bones and its module's motions
+                                                     PACK a folder for the RE4 pack's runtime (src/re4_enemies.h): em10
+                                                     type 0's skeleton (PACK_TYPE, every body's), the nodes' bones and
+                                                     em10's motions
 
 Each zombie action's motion pair gets the RE4 motion of its kind (ACTIONS below), stretched to the pair's own length (the
 game times its actions by them), in whole-number keys where they fit; the RE4 skeleton's upper body motion is cut to 13
@@ -38,6 +39,7 @@ import re4_enemies  # noqa: E402
 import re4_costumes  # noqa: E402
 import re4_catalog  # noqa: E402
 import re4_motion  # noqa: E402
+import re4_sound  # noqa: E402
 
 # RE4's em10.dat motions (PS2 entries), named by the decomp's em10.cpp routines that set them (reference only), each looked
 # at: the idle, the walk, Catch (the grab), Dm_Small, Dm_Blow (knocked back onto the floor), Die_Down, DownWake
@@ -85,24 +87,46 @@ def write_pack(folder, bones, layout, module_data, entries, weapon=None):
     return len(fcvs)
 
 
-def main(argv):
-    if len(argv) not in (4, 5):
-        print(__doc__)
-        return 1
-    iso, which, out = argv[1:4]
-    catalog = json.loads((Path(__file__).parent / "re4_enemies.json").read_text())
+# The pack's skeleton and motions are em10's (the village Ganado's, type 0): every RE4 body is posed by them. Every type of
+# the catalogue shares em10's first 34 bones' parents, their rest places within 26.3 mm (measured over all 70 types)
+PACK_TYPE = ("em10", "0")
+
+
+def catalogue():
+    return json.loads((Path(__file__).parent / "re4_enemies.json").read_text())
+
+
+def choices(catalog):
+    """[{"key", "name"}] of every body there is: each type of the catalogue that has a body ("em10:0"), then each look of
+    re4_costumes.py ("salvador")"""
+    out = [{"key": f"{module}:{number}", "name": f"RE4 {module} type {number}"}
+           for module, info in catalog.items() for number, models in info["types"].items()
+           if any(m["role"] == "body" and not m["optional"] for m in models)]
+    return out + [{"key": key, "name": look["name"]} for key, look in re4_costumes.LOOKS.items()]
+
+
+def body_parts(packs, catalog, which):
+    """(parts as outbreak_character.build takes them, each with its weights; the AHI chunk of its skeleton) of a body
+    (`which` a choices key): its models on its own first 34 bones laid out as an Outbreak enemy's nodes; a bone past
+    those (a robe's, a sack's) is weighted to its nearest of them"""
     look = re4_costumes.LOOKS.get(which)
     module, number = look["type"] if look else which.split(":")
     roles = look["roles"] if look else None
     models = [m for m in catalog[module]["types"][number] if (m["role"] in roles if roles else not m["optional"])]
-    packs = re4_enemies.Packs(iso)
-    entries = packs.entries(f"{module}.dat")
+    packs_entries = packs.entries(f"{module}.dat")
     body = next(m["entry"] for m in models if m["role"] == "body")
-    bones = re4_bin.read(entries[body])[0][:34]
+    every = re4_bin.read(packs_entries[body])[0]
+    bones = every[:34]
     layout = outbreak_enemy.nodes(bones)
     chunk = outbreak_enemy.skeleton_chunk(layout, bones)
+
+    def laid_out(bone):
+        while bone >= 34:
+            bone = every[bone][1]
+        return bone
+
     parts = [([tuple(np.array(p) / 10) for p in positions], normals, uvs, strips, image, None,
-              [outbreak_enemy.weights(layout, w) for w in weights])
+              [outbreak_enemy.weights(layout, [(laid_out(b), w) for b, w in vertex]) for vertex in weights])
              for positions, normals, uvs, strips, image, weights in re4_enemies.by_texture(packs, module, models, with_weights=True)]
     if look and look.get("weapon"):
         # the weapon as the look holds it (re4_costumes: em10.cpp's grip), hanging whole on the node of its hand bone
@@ -114,14 +138,48 @@ def main(argv):
                                                                           weapon["offset"], weapon["ang"]):
             parts.append(([tuple(np.array(p) / 10) for p in positions], normals, uvs, strips, image, None,
                           [outbreak_enemy.weights(layout, hand)] * len(positions)))
+    return parts, chunk
+
+
+def body_model(packs, catalog, which, template):
+    """An enemy model (.nbd) of a body (`which` a choices key) in the place of a zombie's (`template`, an E01_nn.NBD: its
+    formats, and its pages as the cap on the textures)"""
+    parts, chunk = body_parts(packs, catalog, which)
+    pages = {c[0]: c for c in bh_nbd.chunks(template)}["TEX"][3]
+    return outbreak_character.build(template, parts, skeleton=chunk, pages=pages)
+
+
+def pack_written(packs, folder, weapon=None):
+    """The pack's em10/ written in `folder` (write_pack, PACK_TYPE's skeleton and em10's motions, `weapon` as weapon.txt) and
+    its sound/ (the Ganado's own bank and the village room's that has the chainsaw's: src/re4_enemies.cpp's Sound); the
+    motions' count"""
+    catalog = catalogue()
+    module, number = PACK_TYPE
+    body = next(m["entry"] for m in catalog[module]["types"][number] if m["role"] == "body")
+    bones = re4_bin.read(packs.entries(f"{module}.dat")[body])[0][:34]
+    data = next(node for name, node in packs.members if name == "em10.dat" and node.size).read()
+    count = write_pack(Path(folder) / "em10", bones, outbreak_enemy.nodes(bones), data, packs.entries("em10.dat"), weapon)
+    re4_sound.write_pack(packs, folder, ["em10.snd", "r101.snd"])
+    return count
+
+
+def main(argv):
+    if len(argv) not in (4, 5):
+        print(__doc__)
+        return 1
+    iso, which, out = argv[1:4]
+    catalog = catalogue()
+    packs = re4_enemies.Packs(iso)
+    parts, chunk = body_parts(packs, catalog, which)
+    look = re4_costumes.LOOKS.get(which)
+    module, number = look["type"] if look else which.split(":")
+    body = next(m["entry"] for m in catalog[module]["types"][number] if m["role"] == "body")
+    bones = re4_bin.read(packs.entries(f"{module}.dat")[body])[0][:34]
+    layout = outbreak_enemy.nodes(bones)
     motions = packs.entries("em10.dat")       # the Ganados' motions are em10's
     if len(argv) == 5:
-        data = next(node for name, node in packs.members if name == "em10.dat" and node.size).read()
         weapon = re4_costumes.WEAPONS[look["weapon"]] if look and look.get("weapon") else None
-        print(f"{write_pack(Path(argv[4]) / 'em10', bones, layout, data, motions, weapon)} motions -> {argv[4]}/em10")
-        # its sounds: the Ganado's own bank and the village room's that has the chainsaw's (src/re4_enemies.cpp's Sound)
-        import re4_sound
-        re4_sound.write_pack(packs, argv[4], ["em10.snd", "r101.snd"])
+        print(f"{pack_written(packs, argv[4], weapon)} motions -> {argv[4]}/em10")
 
     baked = {}
 
