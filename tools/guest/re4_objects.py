@@ -220,28 +220,22 @@ def windows(decomp):
     return out
 
 
-# Going through a window (cEmWindow::ExeWindowEvent): the player is put at a place of the window's (its matrix times it) and
-# turned by its turn plus the window's, then plays a motion of the room's etc archive, moved by the motion's travel (MotionSetCore
-# with flag 1: MotionAddSpeed, the null joint's travel turned by his facing) until it ends. From behind the window (ChkBreakDir
-# 0): pl00537.fcv at (90, -1000, -1610) mm, turned 0; from in front (1): pl00538.fcv at (-210, -1000, 1990) mm, turned pi.
-# (Direction 2, a jump down where the floor behind drops over 3000 mm, pl00536.fcv, isn't made: CalFloor's floor test.)
-VAULTS = {"back": {"motion": "pl00537.fcv", "place_mm": [90.0, -1000.0, -1610.0], "turn": 0.0,
-                   "evidence": "src/game/emwindow.cpp:489"},
-          "front": {"motion": "pl00538.fcv", "place_mm": [-210.0, -1000.0, 1990.0], "turn": math.pi,
-                    "evidence": "src/game/emwindow.cpp:498"}}
+# Going through a broken window: pl_class.cpp's actionSelect offers, for a window windowCheck finds broken (ChkStatus bit 0, as
+# every window placed here is), the jump over (ACT_JUMP_OVER, fanceOn), not ExeWindowEvent's dive through the glass (for an
+# unbroken one). fanceOn (windowCheck left m_Work0 0) sets routine 0xC, sub 5, and PlFanceFlag; pl_R1_Fance (player.cpp) then
+# plays Leon's motion 0x55 with its sequence 0x56 (sub bit 4: the narrow climb; the sequence steps it a frame at a time, its
+# events the sounds), moved by the motion's travel from a motion base (cMotBase) set at PlFancePos, 400 mm out from the window
+# on his side (windowCheck: the window's place plus 400 x ChkWindow's normal, which points to the side he's on), facing across
+# it; he's eased onto the base over its first 10 frames (cMotBase::move: a 1/n of the way a frame, turned by up to pi/n), then
+# moved by the travel himself. From frame 30 a move key ends it (Leon's pl_type 0). The PS2 pack's entries are the decomp's
+# numbers less 4 (DOOR_MOTION).
+JUMP_OVER = {"motion": ("pl00.dat", 0x55 - 4), "base_mm": 400.0, "ease_frames": 10, "free_from": 30,
+             "evidence": "src/game/player.cpp:1221"}
 
 
-def vault_motion(rooms, name):
-    """the FCV `name` of the room etc archives (the same bytes in every room that has it)"""
-    found = {rooms.etc(room)[name] for room in rooms.names if name in rooms.etc(room)}
-    if len(found) != 1:
-        raise ValueError(f"{name}: {len(found)} different files of this name in the room packs")
-    return found.pop()
-
-
-def vault_travel(data, step):
-    """(last frame, [(x, z) mm] of the motion's travel at frames 0, step, 2 step ... and the last): its null joint's place (the
-    joint of kind 1, motion.cpp's Null_pos, which MotionGetSpeed takes the travel from)"""
+def travel(data, step):
+    """(last frame, [(x, z) mm] of an FCV's travel at frames 0, step, 2 step ... and the last): its null joint's place (the joint
+    of kind 1, motion.cpp's Null_pos, which MotionGetSpeed takes the travel from)"""
     import re4_motion
 
     motion = re4_motion.Motion(data)

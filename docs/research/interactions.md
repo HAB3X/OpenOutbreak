@@ -172,60 +172,70 @@ RE4's door models (et0300, et0d00 and the others) have their origin at the hinge
 
 How RE4 does it (the decomp, reference only):
 - **Which windows.** `emwindow.cpp`'s WindowData has a row per window kind. Rows whose `field` is 1 get a scenario field on
-  each side (`cEmWindow::init`: `SceAtCreateFieldAt`, a quad x ±500 by z ±1000 mm round the window, facing 0 and −π, with
-  1.3962635 either way). Rows with `field` 0 can't be gone through (`SetEnableFence(0, 0)`). The rows with field 1 are 0, 1, 4
-  and 10: et0001, et0701, et2901 and et4a01, 1300 or 2800 by 1400 mm with a 200 mm frame.
+  each side (`cEmWindow::init`: `SceAtCreateFieldAt`, a quad x ±500 by z ±1000 mm round the window, with 1.3962635 either way
+  of its facing). Rows with `field` 0 can't be gone through (`SetEnableFence(0, 0)`). The rows with field 1 are 0, 1, 4 and
+  10: et0001, et0701, et2901 and et4a01, 1300 or 2800 by 1400 mm with a 200 mm frame.
   - A row's BIN is the window broken. Its unbroken model is a placeholder of one or two degenerate triangles (the glass is drawn
     otherwise), which the catalogue leaves out. So the windows that can be placed are the broken ones.
   - `tools/guest/re4_objects.py` (`windows`) marks those four as behaviour `window`, with their type, size and frame.
-- **When the player goes through.** `pl_class.cpp`'s `windowCheck` looks 1000 mm ahead of the player (p1). `ChkWindow` takes
+- **When the player can go over.** `pl_class.cpp`'s `windowCheck` looks 1000 mm ahead of the player (p1). `ChkWindow` takes
   the window when the field holds p1, and the player and p1 are on either side of the window (`Front_check`, a quarter turn
-  of its facing).
-- **What happens** (`cEmWindow::ExeWindowEvent`):
-  - From behind (`ChkBreakDir` 0): the player is put at (90, −1000, −1610) mm of the window, turned 0, and plays pl00537.fcv.
-  - From in front (1): he is put at (−210, −1000, 1990) mm, turned π, and plays pl00538.fcv.
-  - Direction 2 (a jump down, where the floor behind drops more than 3000 mm, pl00536.fcv) isn't made here.
-  - The motions are in the rooms' etc archives (23 rooms, the same bytes in each). The motion is started with flag 1, so
-    `MotionAddSpeed` moves him by the travel of the motion's null joint (kind 1, part 0), turned by his facing. The travel
-    is 5427 mm (537) and 5442 mm (538) forward. It's a dive: head first through the window, a roll, then up.
-  - Sounds play at set frames, and the glass breaks at frame 15 or 16 when the window isn't broken yet.
+  of its facing). Its normal points to the player's side.
+- **What the action does depends on the glass** (`actionSelect`):
+  - An unbroken window offers the jump through (`windowOn`, `ExeWindowEvent`): a head-first dive through the glass,
+    pl00537.fcv or pl00538.fcv from the room's etc archive, the glass broken at frame 15 or 16.
+  - A broken one (`ChkStatus` bit 0) offers the jump over (`ACT_JUMP_OVER`, `fanceOn`). That is what the windows placed here
+    do, as they are the broken models.
+- **The jump over.** `fanceOn` sets routine 0xC, sub 5, and `PlFanceFlag`. `pl_R1_Fance` (player.cpp) then:
+  - plays Leon's motion 0x55 with its sequence 0x56 (sub bit 4: the narrow climb). That is pl00.dat entries 81 and 82 (the
+    pack's entries are the decomp's numbers less 4). The sequence steps the motion one frame at a time (49 steps for its 48
+    frames); its events are the sounds;
+  - sets a motion base (`cMotBase`) at `PlFancePos`, 400 mm out from the window on his side, facing across it;
+  - each frame, moves the base by the motion's travel (the null joint's, kind 1, turned by his facing). He is eased onto the
+    base over 10 frames (`cMotBase::move`: 1/n of the way a frame, turned by up to π/n), then moved by the travel himself.
+    The travel is 1896 mm forward over 48 frames;
+  - from frame 30, a move key ends it (Leon's `pl_type` 0);
+  - plays the foot sounds at frames 27.7 and 29.7.
 
 What the port does:
-- **Kevin's motions.** pl00537 and pl00538 are retargeted as the door motion is, as ids 122 and 123
-  (`re4_player_motion.VAULT_MOTIONS`). Id 121 is named by Kevin's action table (read from the bar's memory: it names 100–109,
-  115, 121 and 150–186 of table 1), so it isn't used. Node 1's travel is left out of all of Leon's motions, because RE4 moves
-  Leon by the null joint and the runtime does that.
-- **The build.** `re4_object_areas` gives each window two script zones over RE4's field, one for each side:
+- **Kevin's motion.** Entry 81 is retargeted as the door motion is, as id 122 (`re4_player_motion.KEVIN_JUMP_OVER_MOTION`).
+  Id 121 is named by Kevin's action table (read from the bar's memory: it names 100–109, 115, 121 and 150–186 of table 1),
+  so it isn't used. Node 1's travel is left out of all of Leon's motions, because RE4 moves Leon by the null joint and the
+  runtime does that. Leon (`re4_motion.posed`) and Kevin with the baked motion were drawn side by side for frames 0–48. They
+  match: the leg raised and the hand on the sill, then over and down.
+- **The build.** `re4_object_areas` gives each window a script zone over RE4's field:
   - 12: the mark 0x52453457;
   - 13: the object number;
-  - 14: Kevin's motion for that side;
+  - 14: Kevin's motion;
   - 15: its last frame;
   - 16: the frames between travel samples (5);
   - 17: their count;
-  - 18 and 19: where the player is put (window-local x and z, mm);
-  - 20: his turn against the window's (1/65536ths of a turn);
+  - 18: the base's distance out (400 mm);
+  - 19: the easing frames (10);
+  - 20: the frame he may move again from (30);
   - 22 on: the travel samples (x and z mm, 16 bits each);
   - 41: where its 4 wall triangles start.
 
   The wall stands across the window, half of sizeX plus the frame each way, from the floor to the model's top. In RE4 the wall
   under the sill is the room's; here the window stands on its own.
-- **The Studio** puts a window's origin 100 cm over the floor that was clicked (`lift`, from the y −1000 mm above).
+- **The Studio** puts a window's origin 100 cm over the floor that was clicked (`lift`). `ExeWindowEvent` puts Leon 1000 mm
+  under a window's origin.
 - **The runtime** (`src/re4_windows.cpp`):
-  - When the action key is pressed, the player is held still. He is put at the side's place and facing, and his wall is
-    parked.
-  - Each frame he is moved by the travel since the frame before, turned by his facing.
-  - Kevin plays the side's motion. Other characters go through without it.
-  - At the motion's last frame his own motion plays again and the wall comes back.
-- **Not done:** the glass (the windows are placed broken), the sounds, the jump down (direction 2), and RE4's enemies going
-  through windows.
+  - The action key starts it when `windowCheck`'s conditions hold. The player is held still until frame 30, and the
+    window's wall is parked.
+  - The base and the easing follow `cMotBase`, and the travel `MotionAddSpeed`.
+  - Kevin plays the motion; other characters go over without it.
+  - At the motion's end his own motion plays again and the wall comes back. If he moves after frame 30, his motion changes
+    and it ends there.
+- **Not done:** the dive through unbroken glass (no glass is drawn, so every window is placed broken), the sounds, the jump
+  down (`ExeWindowEvent` direction 2), and enemies going through windows (the coordinator's enemy AI).
 
 Measured in J's Bar (File 1, headless, scratch folder; a Window 00, et0001, at (8185, 100, 13300) unturned):
-- From behind: Kevin at (8185, 13200) facing 0 pressed the action key. The log said "the player going through from behind,
-  Kevin playing the window motion". He dived head first through the frame, rolled and stood up. He ended at (8189.7, 13600):
-  the travel would have taken him to about 13680, but the room's wall at z 13600 stopped him (where he stops walking there too).
-  +498 read 122 during the dive and 100 after.
-- Holding S through it changed nothing: he ended at (8189.7, 13600) again.
-- From in front: at (8185, 13390) facing 32768 he dived through toward −z, rolled and stood at (8122.4, 13001.3). That is about 70 cm
-  to the side of the travel's line, which wasn't looked into (other characters stood near that line).
-- Walking afterwards worked both times.
-
+- From its −z side, at (8185, 13240) facing 0: the log said "the player jumping over it from its −z side, Kevin playing the
+  jump". He raised a leg onto the sill and went over, then stood. He ended at (8170.3, 13449.6). The rule predicts the base
+  at (8185, 13260) plus the travel (−147, 1896) mm, which is (8170.3, 13449.6).
+- From its +z side, at (8185, 13360) facing 32768: he went over toward −z and ended at (8199.7, 13150.4), as predicted
+  ((8185, 13340) minus the travel turned by π).
+- After both, +498 read 100 and walking worked.
+- An earlier version used the dive for these broken windows. Its run from the +z side ended about 70 cm to the side; that
+  version is gone (RE4 doesn't dive through a broken window), and the jump over lands where the rules say.

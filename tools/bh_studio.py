@@ -398,11 +398,12 @@ DOOR_PARKED = -10000            # where a wall that isn't there yet stands (its 
 DOOR_REACH = 100                # how far in front of and behind the door the action key opens it (room units, centimetres)
 DOOR_SAMPLE_STEP = 2
 
-# A Resident Evil 4 window the player goes through (src/re4_objects.cpp, re4_objects.VAULTS) gets a trigger area of the same kind on
-# each side, both over RE4's scenario field round it: field 12 this mark, 13 the window's object number, 14 Kevin's motion for that
-# side (re4_player_motion.VAULT_MOTIONS), 15 its last frame, 16 the frames between travel samples, 17 their count, 18 and 19 where
-# the player is put (window-local x and z, millimetres), 20 his turn against the window's (1/65536ths of a turn), from 22 the
-# travel samples (x and z millimetres, 16 bits each, x the low half; 21 is 0), and 41 as a door's: where its 4 wall triangles start
+# A Resident Evil 4 window the player goes through (src/re4_windows.cpp, re4_objects.JUMP_OVER: a broken window is jumped over)
+# gets a trigger area of the same kind over RE4's scenario field round it: field 12 this mark, 13 the window's object number, 14
+# Kevin's motion (re4_player_motion.KEVIN_JUMP_OVER_MOTION), 15 its last frame, 16 the frames between travel samples, 17 their
+# count, 18 how far out from the window the motion base is set (mm), 19 the frames the player is eased onto it, 20 the frame from
+# which he may move again, 21 0, from 22 the travel samples (x and z millimetres, 16 bits each, x the low half), and 41 as a
+# door's: where its 4 wall triangles start
 WINDOW_MARK = 0x52453457        # "RE4W"
 WINDOW_SILL = 100               # a window's origin over the floor the player stands on (ExeWindowEvent puts him at y -1000 mm)
 WINDOW_SAMPLE_STEP = 5
@@ -481,9 +482,7 @@ def _door_area(name, number, place, template):
 
 
 def _window_areas(name, number, place, template):
-    """([the window's two trigger areas, one a side], its 4 wall triangles)"""
-    import math
-
+    """([the window's trigger area], its 4 wall triangles)"""
     import re4_objects
     import re4_player_motion
 
@@ -492,23 +491,21 @@ def _window_areas(name, number, place, template):
     floor = oy - WINDOW_SILL
     # RE4's scenario field round the window (cEmWindow::init): x +-500 by z +-1000 mm
     corners = [(x * re4_objects.WINDOW_FIELD_X / 10, z * re4_objects.WINDOW_FIELD_Z / 10) for x, z in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
-    quad = [_turned((ox, oy, oz), turn, x, z) for x, z in corners]
-    areas = []
-    for side, vault in re4_objects.VAULTS.items():
-        last, travel = _re4_vault_travel(vault["motion"])
-        if len(travel) > 41 - 22:
-            raise ValueError(f"the window's {side} travel takes {len(travel)} fields, more than an area holds")
-        fields = {"12": WINDOW_MARK, "13": number, "14": re4_player_motion.VAULT_MOTIONS[side], "15": last, "16": WINDOW_SAMPLE_STEP,
-                  "17": len(travel), "18": round(vault["place_mm"][0]), "19": round(vault["place_mm"][2]),
-                  "20": round(vault["turn"] / (2 * math.pi) * 65536) & 0xFFFF, "21": 0}
-        fields.update({str(22 + i): _packed([round(x), round(z)])[0] for i, (x, z) in enumerate(travel)})
-        fields.update({str(i): 0 for i in range(22 + len(travel), 41)})
-        areas.append({"like": template, "quad": quad, "height": [round(floor), round(floor) + 220], "fields": fields})
+    jump = re4_objects.JUMP_OVER
+    last, travel = _re4_jump_over_travel()
+    if len(travel) > 41 - 22:
+        raise ValueError(f"the jump over's travel takes {len(travel)} fields, more than an area holds")
+    fields = {"12": WINDOW_MARK, "13": number, "14": re4_player_motion.KEVIN_JUMP_OVER_MOTION, "15": last, "16": WINDOW_SAMPLE_STEP,
+              "17": len(travel), "18": round(jump["base_mm"]), "19": jump["ease_frames"], "20": jump["free_from"], "21": 0}
+    fields.update({str(22 + i): _packed([round(x), round(z)])[0] for i, (x, z) in enumerate(travel)})
+    fields.update({str(i): 0 for i in range(22 + len(travel), 41)})
+    area = {"like": template, "quad": [_turned((ox, oy, oz), turn, x, z) for x, z in corners], "height": [round(floor), round(floor) + 220],
+            "fields": fields}
     # the window's wall: RE4's collision box across it (cEmWindow::init: half of sizeX plus the frame each way), from the floor to
     # the model's top (the wall under its sill is the room's in RE4; here the window stands on its own)
     half = (behaviour["size_mm"][0] / 2 + behaviour["frame_mm"]) / 10
     top = oy + max(p[1] for p in re4_geometry(name)["positions"])
-    return areas, _plane_walls(_turned((ox, oy, oz), turn, -half, 0), _turned((ox, oy, oz), turn, half, 0), [floor, top])
+    return [area], _plane_walls(_turned((ox, oy, oz), turn, -half, 0), _turned((ox, oy, oz), turn, half, 0), [floor, top])
 
 
 def _plane_walls(a, b, y):
@@ -575,15 +572,15 @@ def _re4_item(name):
     return _re4["catalog"][name]
 
 
-def _re4_vault_travel(motion):
-    """(last frame, [(x, z) mm]) of a window's travel (re4_objects.vault_travel), every WINDOW_SAMPLE_STEP frames"""
-    key = ("vault", motion)
-    if key not in _re4:
+def _re4_jump_over_travel():
+    """(last frame, [(x, z) mm]) of Leon's jump over a window (re4_objects.JUMP_OVER, travel), every WINDOW_SAMPLE_STEP frames"""
+    if "jump over" not in _re4:
         import re4_enemies
         import re4_objects
-        rooms = re4_objects.Rooms(re4_enemies.Packs(re4_disc()))
-        _re4[key] = re4_objects.vault_travel(re4_objects.vault_motion(rooms, motion), WINDOW_SAMPLE_STEP)
-    return _re4[key]
+        import re4_player_motion
+        packs = re4_enemies.Packs(re4_disc())
+        _re4["jump over"] = re4_objects.travel(re4_player_motion.leon_motion(packs, re4_objects.JUMP_OVER["motion"][1]), WINDOW_SAMPLE_STEP)
+    return _re4["jump over"]
 
 
 def _re4_door_swing():

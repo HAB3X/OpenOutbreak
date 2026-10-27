@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Leon's motions (Resident Evil 4: his pack, pl00.dat, and the rooms' etc archives) on Outbreak's player characters, put in
-Kevin's motion banks.
+"""Leon's motions (Resident Evil 4's pl00.dat) on Outbreak's player characters, put in Kevin's motion banks.
 
     re4_player_motion.py RE4_ISO OUT_DIR      each motion baked for Kevin (ID_lower.bin, ID_upper.bin)
 
@@ -41,15 +40,12 @@ LEON_MODEL = 0
 # emdoor.cpp plemDoorOpen: Leon plays the player archive's motion 0x1E while the door plays 0x1F; the PS2 pack's entries are
 # the decomp's numbers less 4 (re4_objects.DOOR_MOTION)
 DOOR_OPEN = 0x1E - 4
-# Kevin's motion ids for them, table * 100 + group: table 1's groups 20, 22 and 23, -1 in pl00_tbl.bin and all 21 pl00_pc_NNN.bin
-# banks (their table 1 has 200 entries, 40 groups) and named by none of the 580 entries of Kevin's action table (0x6DE230-
-# 0x6DFD60, read from the bar's memory: it names 100-109, 115, 121 and 150-186 of table 1). Each: where Leon's motion is, a
-# pack's entry or a room etc archive's file
+# Kevin's motion ids for Leon's motions (each pl00.dat's entry), table * 100 + group: table 1's groups 20 and 22, -1 in
+# pl00_tbl.bin and all 21 pl00_pc_NNN.bin banks (their table 1 has 200 entries, 40 groups) and named by none of the 580 entries
+# of Kevin's action table (0x6DE230-0x6DFD60, read from the bar's memory: it names 100-109, 115, 121 and 150-186 of table 1)
 KEVIN_DOOR_MOTION = 120
-KEVIN_MOTIONS = {KEVIN_DOOR_MOTION: ("pack", DOOR_OPEN),
-                 122: ("etc", re4_objects.VAULTS["back"]["motion"]),
-                 123: ("etc", re4_objects.VAULTS["front"]["motion"])}
-VAULT_MOTIONS = {"back": 122, "front": 123}
+KEVIN_JUMP_OVER_MOTION = 122
+KEVIN_MOTIONS = {KEVIN_DOOR_MOTION: DOOR_OPEN, KEVIN_JUMP_OVER_MOTION: re4_objects.JUMP_OVER["motion"][1]}
 GROUP = 5                   # a player bank's entries per motion id: lower body, upper body, face, two hands
 KEVIN_HIPS = 110.0          # P00_00.nbd node 2's height (cm)
 UPPER_TRACKS = 12           # a player's upper body motion: nodes 10-21 (Kevin's banks)
@@ -61,14 +57,11 @@ def leon(packs):
     return re4_bin.read(entries[LEON_MODEL][1])[0], entries
 
 
-def leon_motion(packs, source):
-    """the FCV of Leon's motion at `source` (KEVIN_MOTIONS')"""
-    kind, where = source
-    if kind == "etc":
-        return re4_objects.vault_motion(re4_objects.Rooms(packs), where)
-    tag, data = leon(packs)[1][where]
+def leon_motion(packs, entry):
+    """the FCV of Leon's pack's entry `entry`"""
+    tag, data = leon(packs)[1][entry]
     if tag != "FCV":
-        raise ValueError(f"{LEON_PACK} entry {where} is a {tag}, not a motion")
+        raise ValueError(f"{LEON_PACK} entry {entry} is a {tag}, not a motion")
     return data
 
 
@@ -98,7 +91,7 @@ def _for_kevin_lower(motion, ratio):
 
 def kevin_motions(packs):
     """{motion id: (lower, upper) bh_motion.Motion} of KEVIN_MOTIONS"""
-    return {motion_id: for_kevin(packs, leon_motion(packs, source)) for motion_id, source in KEVIN_MOTIONS.items()}
+    return {motion_id: for_kevin(packs, leon_motion(packs, entry)) for motion_id, entry in KEVIN_MOTIONS.items()}
 
 
 def kevin_banks(game, packs):
@@ -135,7 +128,7 @@ def main(argv):
     out = Path(argv[2])
     out.mkdir(parents=True, exist_ok=True)
     for motion_id, (lower, upper) in kevin_motions(packs).items():
-        print(f"{motion_id} ({KEVIN_MOTIONS[motion_id]}): {len(lower.tracks)} + {len(upper.tracks)} tracks, {lower.size} + {upper.size} "
+        print(f"{motion_id} (entry {KEVIN_MOTIONS[motion_id]}): {len(lower.tracks)} + {len(upper.tracks)} tracks, {lower.size} + {upper.size} "
               f"bytes, {max(lower.last, upper.last)} frames")
         (out / f"{motion_id}_lower.bin").write_bytes(lower.encode())
         (out / f"{motion_id}_upper.bin").write_bytes(upper.encode())
