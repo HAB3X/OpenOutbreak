@@ -1,6 +1,8 @@
 // Resident Evil 4's weapons' own rules in Outbreak (guest_weapons.h)
 #include "guest_weapons.h"
 
+#include "mods.h"
+
 #include "re4_effects_game.h"
 #include "re4_enemies.h"
 #include "re4_objects.h"
@@ -39,7 +41,7 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .classes = 0x716980,
                       .combinations = 0x7177A0,
                       .packSlotOf = game_00555f80,
-                      .field = {.inHand = 0xC7C, .number = 0xCA8, .motion = 0x54F, .pressed = 0xF78, .held = 0xF80},
+                      .field = {.inHand = 0xC7C, .pack = 0xC84, .number = 0xCA8, .motion = 0x54F, .pressed = 0xF78, .held = 0xF80},
                       .attackButton = 0x20,
                       .reloadMotion = 0x1C,
                       .icons = 0x720AA0,
@@ -57,18 +59,26 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .categories = 0x6FE4E0,
                       .entryRanges = 0x6FE508,
                       .grenadeNumber = 0x30,
-                      .grenades = {{{0x21, 0x6D}, {0x22, 0x6E}, {0x23, 0x6F}}},
+                      .grenades = {{{0x21, 0x6D, 0x01}, {0x22, 0x6E, 0x02}, {0x23, 0x6F, 0x0E}}},
                       .dropItem = game_005815c0,
-                      .healing = {{{0x13F, 600, false},     // Green Herb (item.cpp's use: 0x06)
-                                   {0x140, 0, false},       // Red Herb (0x19: mixed only)
-                                   {0x141, 0, false},       // Yellow Herb (0x1C: mixed only)
-                                   {0x142, 1300, false},    // Green Herb (X2) (0x12)
-                                   {0x143, 2400, false},    // Green Herb (X3) (0x13)
-                                   {0x144, 2400, false},    // Mixed Herbs (G+R) (0x14)
-                                   {0x145, 600, true},      // Mixed Herbs (G+Y) (0x16)
-                                   {0x146, 0, false},       // Mixed Herbs (R+Y) (0xA8: mixed only)
-                                   {0x147, 2400, true},     // Mixed Herbs (G+R+Y) (0x15)
-                                   {0x148, 2400, false}}},  // First Aid Spray (0x05)
+                      .healing = {{{0x13F, 600, false, 0x06},     // Green Herb (item.cpp's use)
+                                   {0x140, 0, false, 0x19},       // Red Herb (mixed only)
+                                   {0x141, 0, false, 0x1C},       // Yellow Herb (mixed only)
+                                   {0x142, 1300, false, 0x12},    // Green Herb (X2)
+                                   {0x143, 2400, false, 0x13},    // Green Herb (X3)
+                                   {0x144, 2400, false, 0x14},    // Mixed Herbs (G+R)
+                                   {0x145, 600, true, 0x16},      // Mixed Herbs (G+Y)
+                                   {0x146, 0, false, 0xA8},       // Mixed Herbs (R+Y) (mixed only)
+                                   {0x147, 2400, true, 0x15},     // Mixed Herbs (G+R+Y)
+                                   {0x148, 2400, false, 0x05}}},  // First Aid Spray
+                      .ammunition = {{{0x108, 0x46},     // Mine-Darts
+                                      {0x109, 0x04},     // Handgun Ammo
+                                      {0x10A, 0x18},     // Shotgun Shells
+                                      {0x10B, 0x07},     // Rifle Ammo
+                                      {0x10C, 0x20},     // TMP Ammo
+                                      {0x10D, 0x00},     // Magnum Ammo
+                                      {0x10E, 0x1A},     // Handcannon Ammo
+                                      {0x10F, 0x6A}}},   // Chicago Typewriter Ammo
                       .healAmounts = 0x6D62B8,
                       .hitPoints = 0x544,
                       .hitPointsMax = 0x546,
@@ -109,25 +119,28 @@ struct Rules
     bool automatic;          // fires while the attack is held (RE4's TMP and Chicago Typewriter); the others a shot a press
     Head head;
     uint8_t re4;             // RE4's weapon number (WEP_INFO's, its item's in tools/guest/re4_weapons.json): an enemy's dmWep
+    uint8_t item;            // RE4's item id (item.cpp's)
+    uint8_t ammo;            // its rounds' RE4 item id (WEP_INFO's bullet_id), NoAmmo none
 };
+constexpr uint8_t NoAmmo = 0xFF;
 constexpr std::array<Rules, 17> Weapons = {{
-    {8, 16, 71, false, Head::Handgun, 0x3},     // the Red9 (RE4 item 0x25, weapon 3)
-    {0x13, 46, 91, false, Head::Shotgun, 0x7},  // the Shotgun (0x2C, weapon 7)
-    {0xE, 21, 110, false, Head::Handgun, 0x5},  // the Broken Butterfly (0x29, weapon 5)
-    {0x11, 14, 52, false, Head::Handgun, 0x11},  // the Matilda (0x03, weapon 0x11; a press fires its burst)
-    {0x15, 3, 71, true, Head::Handgun, 0xb},    // the TMP (0x30, weapon 0xB)
-    {0x12, 14, 51, false, Head::Handgun, 0x1},  // the Punisher (0x21, weapon 1)
-    {0x10, 21, 55, false, Head::Handgun, 0x6},  // the Killer7 (0x2A, weapon 6)
-    {0x17, 72, 0, false, Head::Plain, 0xd},     // the Rocket Launcher (0x35, weapon 0xD: RE4's is fired once, never reloaded)
-    {0x19, 82, 120, false, Head::Rifle, 0x9},   // the Rifle (0x2E, weapon 9)
-    {0xA, 14, 51, false, Head::Handgun, 0x4},   // the Blacktail (0x27, weapon 4; item kind 9 of its own)
-    {3, 33, 90, false, Head::Shotgun, 0x8},     // the Striker (0x2D, weapon 8; kind 0xC)
-    {6, 46, 91, false, Head::Shotgun, 0x21},     // the Riot Gun (0x94, weapon 0x21; kind 0xF)
-    {0xD, 55, 70, false, Head::Rifle, 0xa},     // the semi-auto Rifle (0x2F, weapon 0xA; kind 0x10)
-    {0x26, 35, 110, false, Head::Handgun, 0xf}, // the Handcannon (0x37, weapon 0xF; kind 0x11)
-    {0x28, 3, 85, true, Head::Handgun, 0xc},    // the Chicago Typewriter (0x34, weapon 0xC; kind 0x12)
-    {0x2D, 31, 0, false, Head::Plain, 0x10},     // the Combat Knife (0x38, weapon 0x10; melee kind 120)
-    {0x2F, 40, 103, false, Head::Plain, 0xE},     // the Mine Thrower (0x36, weapon 0xE; its dart's hit, its blast 0x2D)
+    {8, 16, 71, false, Head::Handgun, 0x3, 0x25, 0x04},     // the Red9 (RE4 item 0x25, weapon 3)
+    {0x13, 46, 91, false, Head::Shotgun, 0x7, 0x2C, 0x18},  // the Shotgun (0x2C, weapon 7)
+    {0xE, 21, 110, false, Head::Handgun, 0x5, 0x29, 0x00},  // the Broken Butterfly (0x29, weapon 5)
+    {0x11, 14, 52, false, Head::Handgun, 0x11, 0x03, 0x04},  // the Matilda (0x03, weapon 0x11; a press fires its burst)
+    {0x15, 3, 71, true, Head::Handgun, 0xb, 0x30, 0x20},    // the TMP (0x30, weapon 0xB)
+    {0x12, 14, 51, false, Head::Handgun, 0x1, 0x21, 0x04},  // the Punisher (0x21, weapon 1)
+    {0x10, 21, 55, false, Head::Handgun, 0x6, 0x2A, 0x00},  // the Killer7 (0x2A, weapon 6)
+    {0x17, 72, 0, false, Head::Plain, 0xd, 0x35, NoAmmo},     // the Rocket Launcher (0x35, weapon 0xD: RE4's is fired once, never reloaded)
+    {0x19, 82, 120, false, Head::Rifle, 0x9, 0x2E, 0x07},   // the Rifle (0x2E, weapon 9)
+    {0xA, 14, 51, false, Head::Handgun, 0x4, 0x27, 0x04},   // the Blacktail (0x27, weapon 4; item kind 9 of its own)
+    {3, 33, 90, false, Head::Shotgun, 0x8, 0x2D, 0x18},     // the Striker (0x2D, weapon 8; kind 0xC)
+    {6, 46, 91, false, Head::Shotgun, 0x21, 0x94, 0x18},     // the Riot Gun (0x94, weapon 0x21; kind 0xF)
+    {0xD, 55, 70, false, Head::Rifle, 0xa, 0x2F, 0x07},     // the semi-auto Rifle (0x2F, weapon 0xA; kind 0x10)
+    {0x26, 35, 110, false, Head::Handgun, 0xf, 0x37, 0x1A}, // the Handcannon (0x37, weapon 0xF; kind 0x11)
+    {0x28, 3, 85, true, Head::Handgun, 0xc, 0x34, 0x6A},    // the Chicago Typewriter (0x34, weapon 0xC; kind 0x12)
+    {0x2D, 31, 0, false, Head::Plain, 0x10, 0x38, NoAmmo},     // the Combat Knife (0x38, weapon 0x10; melee kind 120)
+    {0x2F, 40, 103, false, Head::Plain, 0xE, 0x36, 0x46},     // the Mine Thrower (0x36, weapon 0xE; its dart's hit, its blast 0x2D)
 }};
 
 // Outbreak's own weapons as the nearest RE4 kind, by the weapon number a character holds (+0xCA8: the class's +0xE for the
@@ -1428,6 +1441,18 @@ struct Life
 std::array<Life, 4> g_lives;
 
 uint16_t Raised(const Life& l) { return static_cast<uint16_t>(l.base + (l.base * l.raised + Re4Steps / 2) / Re4Steps); }
+
+// The life kept for the character in `slot`: started again at its maximum when it isn't what we raised it to (a new scenario)
+Life& LifeOf(int slot, uint32_t character)
+{
+    Life& life = g_lives[static_cast<size_t>(slot)];
+    const uint16_t max = rd16(character + g_layout->hitPointsMax);
+    if (life.record != character || life.base == 0 || max != Raised(life))
+    {
+        life = Life{character, max, 0};
+    }
+    return life;
+}
 }
 
 void Heal(Ps2Cpu* c, Ps2Function original)
@@ -1442,13 +1467,7 @@ void Heal(Ps2Cpu* c, Ps2Function original)
         original(c);
         return;
     }
-    // the character's maximum as it began: a maximum that isn't what we raised it to is a new one (a new scenario)
-    Life& life = g_lives[static_cast<size_t>(slot)];
-    const uint16_t max = rd16(character + g_layout->hitPointsMax);
-    if (life.record != character || life.base == 0 || max != Raised(life))
-    {
-        life = Life{character, max, 0};
-    }
+    Life& life = LifeOf(slot, character);
     if (healing->raises && life.raised < Re4Steps)
     {
         life.raised++;
@@ -1484,6 +1503,112 @@ bool PlayerFiredThisFrame()
     }
     const int32_t since = Since(g_playerFiredFrame, rd32(g_layout->frame));
     return since >= 0 && since <= 1;
+}
+
+namespace
+{
+// An item as RE4 counts it: its RE4 item id (-1 not one of RE4's) and how many it is (an ammunition box's or a grenade's
+// rounds, else 1)
+struct Re4Count
+{
+    int item = -1;
+    int count = 0;
+};
+Re4Count Re4CountOf(uint32_t item)
+{
+    const uint16_t kind = rd16(item + 6);
+    const int rounds = static_cast<int16_t>(rd16(item + 0x24));
+    for (const Layout::Ammunition& a : g_layout->ammunition)
+    {
+        if (a.kind == kind)
+        {
+            return {a.item, rounds};
+        }
+    }
+    for (const Layout::Grenade& g : g_layout->grenades)
+    {
+        if (g.kind == kind)
+        {
+            return {g.item, rounds};
+        }
+    }
+    for (const Layout::Healing& h : g_layout->healing)
+    {
+        if (h.kind == kind)
+        {
+            return {h.item, 1};
+        }
+    }
+    const uint8_t cls = rd8(item + 0x2B);
+    const Rules* rules = cls != 0xFF ? RulesFor(rd8(g_layout->classes + 0x18u * cls + 0xE)) : nullptr;
+    return rules != nullptr ? Re4Count{rules->item, 1} : Re4Count{};
+}
+
+// Each item the player carries (his pack's and the one in his hand, each once), its record to `use`; false when RE4's
+// questions have no answer (the original game, network play)
+template <typename Use> bool ForPlayerItems(Use use)
+{
+    if (Mods::Original() || !Single())
+    {
+        return false;
+    }
+    const uint32_t player = Record(0);
+    std::array<uint8_t, 5> carried{rd8(player + g_layout->field.inHand)};
+    for (uint32_t k = 0; k < 4; k++)
+    {
+        carried[k + 1] = rd8(player + g_layout->field.pack + k);
+    }
+    for (size_t i = 0; i < carried.size(); i++)
+    {
+        if (carried[i] != 0 && std::find(carried.begin(), carried.begin() + static_cast<std::ptrdiff_t>(i), carried[i]) ==
+                                   carried.begin() + static_cast<std::ptrdiff_t>(i))
+        {
+            use(g_layout->items + 0x3Cu * carried[i]);
+        }
+    }
+    return true;
+}
+}
+
+int Re4ItemNum(int re4Item)
+{
+    int num = 0;
+    ForPlayerItems([&](uint32_t item) {
+        const Re4Count n = Re4CountOf(item);
+        num += n.item == re4Item ? n.count : 0;
+    });
+    return num;
+}
+
+int Re4BulletNumTotal(int re4Ammo)
+{
+    int total = 0;
+    ForPlayerItems([&](uint32_t item) {
+        const Re4Count n = Re4CountOf(item);
+        if (n.item == re4Ammo)
+        {
+            total += n.count;   // (a box of it)
+            return;
+        }
+        const uint8_t cls = rd8(item + 0x2B);
+        const Rules* rules = n.item >= 0 && cls != 0xFF ? RulesFor(rd8(g_layout->classes + 0x18u * cls + 0xE)) : nullptr;
+        if (rules != nullptr && rules->ammo == re4Ammo)
+        {
+            total += static_cast<int16_t>(rd16(item + 0x24));   // (a gun of its, its rounds loaded)
+        }
+    });
+    return total;
+}
+
+int Re4PlayerLife()
+{
+    if (Mods::Original() || !Single())
+    {
+        return 0;
+    }
+    const uint32_t player = Record(0);
+    const Life& life = LifeOf(0, player);
+    return life.base != 0 ? rd16(player + g_layout->hitPoints) * Re4Life / life.base : 0;
 }
 
 void Sweep(Ps2Cpu* c, Ps2Function original)

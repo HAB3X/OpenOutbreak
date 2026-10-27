@@ -35,6 +35,7 @@ struct Layout
     struct
     {
         uint32_t inHand;     // u8: the item in hand (0 none)
+        uint32_t pack;       // u8 x 4: the items in the pack's slots (0 none)
         uint32_t number;     // u16: the weapon number in hand
         uint32_t motion;     // u8: what the character is doing
         uint32_t pressed;    // u32: this frame's newly pressed buttons
@@ -71,6 +72,7 @@ struct Layout
     {
         uint16_t kind;
         uint8_t blast;
+        uint8_t item;        // RE4's item id
     };
     std::array<Grenade, 3> grenades;
     Ps2Function dropItem;    // an item given up (0x5815C0: a0 the item's number; out of its carrier's hands and pack)
@@ -82,8 +84,16 @@ struct Layout
         uint16_t kind;
         int16_t life;
         bool raises;
+        uint8_t item;        // RE4's item id
     };
     std::array<Healing, 10> healing;
+    // RE4's ammunition: each box's kind and RE4's item id
+    struct Ammunition
+    {
+        uint16_t kind;
+        uint8_t item;
+    };
+    std::array<Ammunition, 8> ammunition;
     uint32_t healAmounts;
     uint32_t hitPoints;
     uint32_t hitPointsMax;
@@ -138,6 +148,17 @@ void Fire(Ps2Cpu* c, Ps2Function original);
 // going off, on this frame or the one before (so a caller early or late in the frame sees it whatever its place in the frame);
 // false in the original game
 bool PlayerFiredThisFrame();
+
+// What RE4's RandomItemCk (em_sub.cpp) asks of the player's items, by RE4's item ids (item.cpp's), for the player (slot 0):
+// his pack and the item in his hand; 0 in the original game and in network play.
+// Re4ItemNum: cItemMgr::num's: the rounds of an ammunition or grenade item, the count of the others (a weapon, a herb)
+int Re4ItemNum(int re4Item);
+// Re4BulletNumTotal: GetBulletPoint's bulletNumTotal: Re4ItemNum of the ammunition plus the rounds loaded in each RE4 weapon
+// carried whose rounds it is (Outbreak's own rounds, which load RE4's guns too, aren't RE4's ammunition and don't count)
+int Re4BulletNumTotal(int re4Ammo);
+// Re4PlayerLife: the player's life on RE4's scale (pl_life: 1200 a life starts with): his hit points over the maximum he began
+// the scenario with (Heal's), times 1200
+int Re4PlayerLife();
 
 // An attack's sweep over a target (0x5AA9B0, from the attacks' step 0x5A9DB0 for a shape of spheres: a0 the attack, a2 its
 // shape): a grenade's blast reaches as far as RE4's (6 m the hand grenade's, 2.5 m the incendiary's fire, 15 m the flash);

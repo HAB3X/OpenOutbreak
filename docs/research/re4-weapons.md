@@ -645,6 +645,19 @@ kinds: OBJS01 1.27 MB, 773 KB of the models' heap free, the cutscene passed. Eve
 
 
 
+### RE4's item questions for the creatures (src/guest_weapons.h, 2026-10-28)
+
+What RE4's RandomItemCk (em_sub.cpp) asks of the player's items, answered by RE4's item ids for the player (slot 0: his
+pack's four items, +0xC84, and the one in his hand, +0xC7C, counted once when it is also in a pack slot; 0 in the original
+game and in network play): Re4ItemNum (cItemMgr::num: an ammunition box's or a grenade's rounds, else 1 an item),
+Re4BulletNumTotal (GetBulletPoint's bulletNumTotal: the ammunition's rounds plus those loaded in each RE4 gun carried whose
+bullet_id it is; Outbreak's own rounds, which load RE4's guns too, aren't counted) and Re4PlayerLife (pl_life: hit points
+times 1200 over the maximum the player began with, Heal's). Each RE4 kind knows its RE4 id: the weapons' rules (item and
+ammo), the grenades, the healing items and the ammunition boxes in the layout. Seen in the bar: Blacktail (7 loaded),
+Handgun Ammo (25), Green Herb and Hand Grenade (2) carried gave num(4) 25, total(4) 32, num(0x27) 1, num(6) 1, num(1) 2,
+total(0x18) 0, life 1200; the Blacktail equipped (in hand and still in pack slot 0) num(0x27) 1, and 1150 of 2300 hit
+points life 600.
+
 ## File 2 (started 2026-10-27)
 
 File 2's game code is BIN/2.DAT, loaded at 0x543000 (File 1's GAME.BIN at 0x540000), and its scenarios keep File 1's
