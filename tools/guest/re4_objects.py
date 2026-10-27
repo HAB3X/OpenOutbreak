@@ -155,15 +155,25 @@ def texture_sources(decomp):
 
 
 def doors(decomp):
-    """{BIN name: evidence} of the etc models the decomp makes doors of: the Et*_init functions whose comment says they create a
-    door enemy (cEmDoor), which the player opens by hand with Open2 (emdoor.cpp)"""
+    """{BIN name: (evidence, door type)} of the etc models the decomp makes doors of: the Et*_init functions whose comment says
+    they create a door enemy (cEmDoor), which the player opens by hand with Open2 (emdoor.cpp); the type is SetDoor's (cModel::
+    type: which creak Open2 plays)"""
     src = (decomp / "src" / "game" / "EtcModel.cpp").read_text()
     out = {}
     for m in re.finditer(r"\n// Etc id ([0-9A-Fa-f]+): creates a door enemy \(cEmDoor\)", src):
         body = src[m.start():src.index("\n}\n", m.start())]
+        kind = re.search(r"SetDoor\(bin, tpl, &d->pos, &d->ang, (\d+), d->type\)", body)
+        if kind is None:
+            raise ValueError(f"EtcModel.cpp:{src.count(chr(10), 0, m.start() + 1) + 1}: a door function without SetDoor's type")
         for b in re.findall(r'"(\w+\.bin)"', body):
-            out.setdefault(b, f"src/game/EtcModel.cpp:{src.count(chr(10), 0, m.start() + 1) + 1}")
+            out.setdefault(b, (f"src/game/EtcModel.cpp:{src.count(chr(10), 0, m.start() + 1) + 1}", int(kind.group(1))))
     return out
+
+
+# The creak a door opened by hand makes (emdoor.cpp emDoor_R1_Open2): at its motion's frame 15, Leon's own bank's (pl00.snd,
+# SndCall's block 1) sound 0x41 for the door types 1, 2, 4, 5 and 7, 0x42 for the others
+DOOR_CREAK = {"bank": "pl00.snd", "block": 1, "frame": 15, "types": {1: 0x41, 2: 0x41, 4: 0x41, 5: 0x41, 7: 0x41}, "else": 0x42,
+              "evidence": "src/game/emdoor.cpp:1559"}
 
 
 # A door opened by hand plays the player archive's motion 0x1F on the door (emdoor.cpp emDoor_R1_Open2: MotionSetCore(...,
@@ -230,7 +240,9 @@ def windows(decomp):
 # moved by the travel himself. From frame 30 a move key ends it (Leon's pl_type 0). The PS2 pack's entries are the decomp's
 # numbers less 4 (DOOR_MOTION).
 JUMP_OVER = {"motion": ("pl00.dat", 0x55 - 4), "base_mm": 400.0, "ease_frames": 10, "free_from": 30,
-             "evidence": "src/game/player.cpp:1221"}
+             "evidence": "src/game/player.cpp:1221",
+             # its feet's sounds (SndCall's block 5 of the room's bank: footSeCheck adds the floor's sound set, here the first)
+             "sounds": [{"block": 5, "number": 0xE, "frame": 28}, {"block": 5, "number": 0xD, "frame": 30}]}
 
 
 def travel(data, step):
@@ -256,7 +268,9 @@ def travel(data, step):
 # across its front or along a side, scrHitCheck, or an enemy within its half depth and 800 mm ahead, emSandCheck: Leon plays
 # 0x31) and he lets go (0x22) when the key is let go. The PS2 pack's entries are the decomp's numbers less 4 (DOOR_MOTION).
 PUSH = {"motions": {"hold": 0x20 - 4, "push": 0x21 - 4, "release": 0x22 - 4, "stuck": 0x31 - 4}, "rack_motion": 0x59 - 4,
-        "reach_mm": 300.0, "sand_mm": 800.0, "evidence": "src/game/player.cpp:1157"}
+        "reach_mm": 300.0, "sand_mm": 800.0, "evidence": "src/game/player.cpp:1157",
+        # the push's sound each time it starts (SndCall(6, 0x55): block 6 of the room's bank)
+        "sound": {"block": 6, "number": 0x55}}
 
 
 def racks(decomp):
@@ -296,7 +310,10 @@ def racks(decomp):
 CRANK = {"name": "r202_crank", "label": "Crank", "room": "r202.dat", "bin": 0x2A - 4, "tpl": 0x2B - 4, "player_motion": 0x21 - 4,
          "crank_motion": 0x2C - 4, "player_speeds": [0x22 - 4 + k for k in range(8)], "crank_speeds": [0x2D - 4 + k for k in range(8)],
          "stand_mm": [516.5, -500.0], "turn": -math.pi / 2, "rise_mm": 7539.0, "pos_mm": [19974.0, 11555.0, -21476.0], "area": 2,
-         "front_mm": 550.0, "evidence": "src/st2/r202.cpp:526"}
+         "front_mm": 550.0, "evidence": "src/st2/r202.cpp:526",
+         # its sounds (r202.snd's block 6): 0x35 and 7 as the player's motion crosses its frames 0, 50 and 100, 8 once it's all
+         # the way round
+         "sounds": {"turn": [0x35, 7], "turn_frames": [0, 50, 100], "done": 8, "bank": "r202.snd", "block": 6}}
 
 
 def scenario_areas(data):
@@ -437,7 +454,7 @@ def catalog(packs, decomp):
         # (not the parts a door function also fetches, such as Et09's obm4c00, nor the drop doors, which are kicked down, not
         # swung open: emdoor.cpp's type 2 "falling door ... opened by kicking")
         if name in door_bins and name.startswith("et") and "DOWN" not in (kind or ""):
-            out[-1]["behaviour"] = {"kind": "door", "evidence": door_bins[name]}
+            out[-1]["behaviour"] = {"kind": "door", "evidence": door_bins[name][0], "door_type": door_bins[name][1]}
         if name in window_bins:
             out[-1]["behaviour"] = {"kind": "window", **window_bins[name]}
         if name in rack_bins:

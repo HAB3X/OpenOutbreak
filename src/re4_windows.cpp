@@ -16,8 +16,8 @@ using namespace Parts;
 
 // A window's area (tools/bh_studio.py's WINDOW_MARK and the fields after it): 13 the object, 14 Kevin's motion, 15 its last frame,
 // 16 the frames between the travel's samples, 17 their count, 18 how far out from the window the motion base is set (mm), 19 the
-// frames he's eased onto it, 20 the frame from which he may move again, from 22 the travel (x and z mm, 16 bits each), 41 the
-// window's walls (4 triangles). The area's quad is RE4's scenario field round the window (cEmWindow::init)
+// frames he's eased onto it, 20 the frame from which he may move again, from 22 the travel (x and z mm, 16 bits each), 39 and 40
+// his feet's sounds (sound words), 41 the window's walls (4 triangles). The area's quad is RE4's scenario field round the window (cEmWindow::init)
 constexpr int MaxSamples = 19;
 
 // The player's windowCheck (pl_class.cpp): the window's field has to hold the point 1000 mm ahead of him (p1), and he and that
@@ -144,6 +144,14 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         return;
     }
     window.frame++;
+    for (int field : {39, 40})
+    {
+        if (window.frame == SoundFrame(Field(area, field)))
+        {
+            float place[2] = {ReadFloat(player + game.playerX), ReadFloat(player + game.playerZ)};
+            PlaySound(Field(area, field), place);      // his feet (pl_R1_Fance, frames 27.7 and 29.7)
+        }
+    }
     float tx = Travel(area, window.frame, 0), tz = Travel(area, window.frame, 1);
     float dx = (tx - window.travelX) / 10.0f, dz = (tz - window.travelZ) / 10.0f;
     window.travelX = tx;

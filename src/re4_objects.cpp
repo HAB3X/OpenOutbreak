@@ -1,10 +1,12 @@
 // Resident Evil 4's room objects in Outbreak (re4_objects.h): the frame, the player's hold and what the kinds share
 #include "re4_objects.h"
 #include "re4_objects_parts.h"
+#include "re4_sound.h"
 
 #include "ps2/recomp.h"
 
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <utility>
@@ -86,6 +88,27 @@ namespace Parts
 const Layout& Game() { return *g_layout; }
 
 bool AnyHolding() { return Doors::Holding() || Windows::Holding() || Racks::Holding() || Cranks::Holding(); }
+
+void PlaySound(int32_t word, const float* place)
+{
+    uint32_t w = static_cast<uint32_t>(word);
+    uint32_t code = w & 0xFFFF, room = code & 0xFFF;
+    if (code == 0)
+    {
+        return;
+    }
+    char file[16];
+    if (room == 0xFFF)
+    {
+        std::snprintf(file, sizeof(file), "pl00.snd");
+    }
+    else
+    {
+        std::snprintf(file, sizeof(file), "r%03x.snd", room);
+    }
+    float position[3] = {place ? place[0] : 0.0f, 0.0f, place ? place[1] : 0.0f};
+    Re4Sound::Play({file, static_cast<int>(code >> 12)}, static_cast<uint16_t>((w >> 16) & 0xFF), place ? position : nullptr);
+}
 
 void SetFlag(int flag)
 {
@@ -349,6 +372,8 @@ void Frame(Ps2Cpu* c)
         g_room = head;
     }
     uint32_t player = g_layout->player;
+    // the RE4 sounds' pan is from where the player stands and faces
+    Re4Sound::Listener(Parts::ReadFloat(player + g_layout->playerX), 0.0f, Parts::ReadFloat(player + g_layout->playerZ), Parts::Facing(player));
     const Parts::Input input = {.player = player,
                                 .x = Parts::ReadFloat(player + g_layout->playerX),
                                 .z = Parts::ReadFloat(player + g_layout->playerZ),

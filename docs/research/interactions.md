@@ -365,3 +365,50 @@ Measured in J's Bar (File 1, headless, scratch folder; a crank at (8185, 95.9, 1
   200 set". The flag word read 0x2100: flag 200, and 205 from the rule. +498 read 100 again.
 - Pressed only every 15 game frames, `spd` fell back to 0 between presses, so it stayed at level 0, as RE4's rule has it.
 
+## RE4's sounds in Outbreak (built and measured)
+
+**RE4's banks (PS2), read from the files.** BIO4DAT.AFS holds 358 .snd banks: core.snd, pl00.snd (Leon's), the rooms' rNNN.snd,
+the enemies' emNN.snd, the weapons' and more. `tools/guest/re4_sound.py` reads them. Pieces are named after the GameCube
+decomp's sound code (snd.cpp's `SndCall`, snd_drv.h):
+- **The head:** eight words 0x20BEB6CA, then 0x20-byte records ended by 0xFFFFFFFF. Each record is: kind, size, what (0xFFF4
+  the SIT table, 0xFFF2 the HD, 0xFFF3 the samples), where, and the block (`SndCall`'s first number). r202.snd holds blocks 5
+  and 6, pl00.snd block 1, core.snd block 0.
+- **The SIT table:** 28-byte records, one per sound number. Each holds the note (HD program << 8 | key), the voices, the
+  priority, the pan and the volume (the GameCube's 24-byte `SND_SIT`, with four more bytes).
+- **The HD:** Sony's layout without SCEI's tags. 'Head' gives the HD's and BD's sizes and where the chunks are.
+  - 'Prog': each program is 8 bytes, then 14-byte tones (key range, volume, pan, sample).
+  - 'Smpl': 12 bytes each (ADSR, root key, volume, pan, VAG).
+  - 'Vagi': 16 bytes each (where, size, 0, rate).
+- **The BD:** PS-ADPCM.
+- **Checked:** r202's crank sounds, pl00's window and door sounds and r100's foot sounds decode to plausible effects: transients
+  and decays, peaks under full scale, 0.2–2.3 s at 4000–11025 Hz.
+
+**How Outbreak plays its own** (src/tsnd.cpp): Capcom's IOP driver drives 14 ports of HD/BD/TQ through the runtime's
+modhsyn and SPU2. The sound memory is nearly full, and modhsyn only takes SCEI-tagged HDs. So RE4's sounds don't go through it.
+
+**What the port does:**
+- **The runtime** (ps2-native-runtime's `ps2/sound.h`) has `SoundAddMixer`: host-side voices mixed into the SPU2's 48 kHz output
+  under the sound lock.
+- **`src/re4_sound.{h,cpp}`** (`Re4Sound::Play(bank, number, place, volume)`, `Stop`, `Playing`, `Listener`) plays a bank's
+  sound as RE4's driver picks it: the SIT entry's note, the program's tone for the key, the tone's sample, its VAG at its rate
+  shifted from its root key, and the SIT's, tone's and sample's volumes. With a place and a SIT pan below 0, the pan comes from
+  where the sound is against the listener (the player).
+- **The banks** come from the player's RE4 disc. The Studio's build writes the ones its objects use into the RE4 pack's
+  sound/ folder (`$BH_RE4_PACK`, src/re4_pack.h), and the runtime reads them from there. Nothing of RE4 goes into the patch.
+- **The objects' sounds** are words in their areas (`re4_sound.sound_word`: the bank's code, the number, the frame):
+  - the door's creak: pl00.snd block 1, 0x41 or 0x42 by its type, at frame 15 (`emDoor_R1_Open2`);
+  - the jump over's feet: its room's block 5, 0xE at frame 28 and 0xD at 30 (`pl_R1_Fance`);
+  - the push: its room's block 6, 0x55 each time it starts (`pl_R1_ObjPush`);
+  - the crank: r202.snd block 6, 0x35 and 7 at the motion's frames 0, 50 and 100, and 8 once it's all the way round
+    (`r202_operateCrank`).
+- **Not done:**
+  - RE4's distance curves (the room's STB);
+  - random pitch;
+  - ADSR;
+  - reverb;
+  - the foot sounds' floor sets (`footSeCheck` adds the floor's set number; the first set is played).
+
+**Measured (J's Bar, headless with `--audio-dump`, an iron door et0d00, type 1):** Kevin opened the door, and the dump was
+cross-correlated with pl00.snd's 0x41 decoded and resampled to 48 kHz. It matched at 62.6 s with a normalised correlation of
+0.56, under the bar's music; the best match anywhere else was 0.09.
+

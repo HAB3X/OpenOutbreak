@@ -20,8 +20,9 @@ using namespace Parts;
 // frame, 16 the frames between the crank's turn samples, 17 their count, 18 the flag set once it's turned all the way (0 none), 19
 // how far it raises (mm), 20 and 21 where the player stands (crank-local x and z mm, floats), 22 his turn against the crank's (a
 // float), 23 and 24 the eight speeds (frames a game frame, in quarters, a byte each), 25 the point in front of the player the area
-// tests (mm), from 26 the crank's turn samples (radians, floats)
-constexpr int MaxSamples = 15;
+// tests (mm), from 26 the crank's turn samples (radians, floats), 37 and 38 the sounds played as the motion crosses the three
+// frames in 39 (a byte each), 40 the sound once it's all the way round
+constexpr int MaxSamples = 11;
 constexpr int Levels = 8;
 
 // r202_operateCrank: `accel` counts up to 8 a game frame, after which `spd` falls by 5; a press of the action key adds `accel` to
@@ -151,7 +152,20 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
             crank.speed = std::max(0, crank.speed - SpeedFall);
         }
         int level = std::min(crank.speed / SpeedPerLevel, Levels - 1);
+        float before = crank.phase;
         crank.phase = std::fmod(crank.phase + Speed(area, level), static_cast<float>(last));
+        // MotionCheckCrossFrame: the turn's two sounds as the motion crosses each of the three frames
+        uint32_t frames = static_cast<uint32_t>(Field(area, 39));
+        for (int k = 0; k < 3; k++)
+        {
+            float at = static_cast<float>((frames >> (8 * k)) & 0xFF);
+            bool crossed = crank.phase >= before ? (before < at && at <= crank.phase) : (before < at || at <= crank.phase);
+            if (crossed)
+            {
+                PlaySound(Field(area, 37), nullptr);
+                PlaySound(Field(area, 38), nullptr);
+            }
+        }
         crank.risen += static_cast<float>(level + 1) * RisePerLevel;
         crank.moved = true;
         crank.kevin.playing = crank.kevin.Still(player);
@@ -162,6 +176,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         if (crank.risen >= static_cast<float>(Field(area, 19)))
         {
             crank.done = true;
+            PlaySound(Field(area, 40), nullptr);
             End(c, crank, player);
             if (Field(area, 18) > 0)
             {

@@ -192,7 +192,8 @@
   "sha1": "e15a1565f5e062f3ba49a6011b53608d4c905ba3",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:435"
+   "evidence": "src/game/EtcModel.cpp:435",
+   "door_type": 0
   }
  },
  {
@@ -434,7 +435,8 @@
   "sha1": "f6f7d6e28fa10f52fe04a4b76e838e110f585711",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:622"
+   "evidence": "src/game/EtcModel.cpp:622",
+   "door_type": 3
   }
  },
  {
@@ -551,7 +553,8 @@
   "sha1": "8bb92638ca588b25626f901d399c5096008edb58",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:721"
+   "evidence": "src/game/EtcModel.cpp:721",
+   "door_type": 1
   }
  },
  {
@@ -811,7 +814,8 @@
   "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:860"
+   "evidence": "src/game/EtcModel.cpp:860",
+   "door_type": 0
   }
  },
  {
@@ -878,7 +882,8 @@
   "sha1": "8091ff90f0a10b0fcb34d9264677466f94d3091a",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:909"
+   "evidence": "src/game/EtcModel.cpp:909",
+   "door_type": 1
   }
  },
  {
@@ -907,7 +912,8 @@
   "sha1": "8313fea2f5d0b7447e1ca546024d24463a6a9946",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:932"
+   "evidence": "src/game/EtcModel.cpp:932",
+   "door_type": 1
   }
  },
  {
@@ -1103,7 +1109,8 @@
   "sha1": "8bb92638ca588b25626f901d399c5096008edb58",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1143"
+   "evidence": "src/game/EtcModel.cpp:1143",
+   "door_type": 1
   }
  },
  {
@@ -1132,7 +1139,8 @@
   "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1166"
+   "evidence": "src/game/EtcModel.cpp:1166",
+   "door_type": 0
   }
  },
  {
@@ -1189,7 +1197,8 @@
   "sha1": "f04bd38a8a1995232ac6364bf0b21a6c0a7dc7f4",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1216"
+   "evidence": "src/game/EtcModel.cpp:1216",
+   "door_type": 1
   }
  },
  {
@@ -1240,7 +1249,8 @@
   "sha1": "95bc5ba699b8ba4bee7a5b9afa3ba4b25a6f986d",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1260"
+   "evidence": "src/game/EtcModel.cpp:1260",
+   "door_type": 6
   }
  },
  {
@@ -1299,7 +1309,8 @@
   "sha1": "8bb92638ca588b25626f901d399c5096008edb58",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1304"
+   "evidence": "src/game/EtcModel.cpp:1304",
+   "door_type": 1
   }
  },
  {
@@ -1330,7 +1341,8 @@
   "sha1": "7f5f0eeb5556dbe8dc643e37daa79bd39dbb99ed",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1327"
+   "evidence": "src/game/EtcModel.cpp:1327",
+   "door_type": 1
   }
  },
  {
@@ -1635,7 +1647,8 @@
   "sha1": "c0316b3b69c0d703b5b0607ba0c8e4ebc86748f2",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1476"
+   "evidence": "src/game/EtcModel.cpp:1476",
+   "door_type": 4
   }
  },
  {
@@ -1663,7 +1676,8 @@
   "sha1": "1eac4d9d23aa9ff8fb973ab6912ef804318ddd24",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1500"
+   "evidence": "src/game/EtcModel.cpp:1500",
+   "door_type": 1
   }
  },
  {
@@ -1693,7 +1707,8 @@
   "sha1": "aeaab258b5d0a0cd38929f59640974a09f6ce9b4",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1524"
+   "evidence": "src/game/EtcModel.cpp:1524",
+   "door_type": 1
   }
  },
  {
@@ -1811,7 +1826,8 @@
   "sha1": "bed1e431d00e3ff4ebf921d5814f07ecc503436e",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1591"
+   "evidence": "src/game/EtcModel.cpp:1591",
+   "door_type": 5
   }
  },
  {
@@ -1859,7 +1875,8 @@
   "sha1": "f42774c83babc4088ccb2979e73f9e6c567a1c70",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1635"
+   "evidence": "src/game/EtcModel.cpp:1635",
+   "door_type": 1
   }
  },
  {
@@ -1912,7 +1929,8 @@
   "sha1": "48cc877c47f0fd7605e9dcbc2fe987958fcc7d9e",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1683"
+   "evidence": "src/game/EtcModel.cpp:1683",
+   "door_type": 0
   }
  },
  {
@@ -1939,7 +1957,8 @@
   "sha1": "eaba320e2eb113d121373d80243cb6c84312ac37",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1710"
+   "evidence": "src/game/EtcModel.cpp:1710",
+   "door_type": 1
   }
  },
  {
@@ -1967,7 +1986,8 @@
   "sha1": "dd8ae4205692daa7b93f95a839b8c513dcf48633",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1733"
+   "evidence": "src/game/EtcModel.cpp:1733",
+   "door_type": 1
   }
  },
  {
@@ -1994,7 +2014,8 @@
   "sha1": "10a61bb1f98e63e92f8f772e033608569c7fd744",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1756"
+   "evidence": "src/game/EtcModel.cpp:1756",
+   "door_type": 0
   }
  },
  {
@@ -2024,7 +2045,8 @@
   "sha1": "a37bfa4ed0a9d1573eaa7fce7ce92ebcb98acb85",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1783"
+   "evidence": "src/game/EtcModel.cpp:1783",
+   "door_type": 7
   }
  },
  {
@@ -2143,7 +2165,8 @@
   "sha1": "2aba39c64cf52ca92ebc182ad6f6027e5f14f820",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1853"
+   "evidence": "src/game/EtcModel.cpp:1853",
+   "door_type": 7
   }
  },
  {
@@ -2170,7 +2193,8 @@
   "sha1": "469d48ba0e59022964b608a3cbd5e34efeab51a0",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1900"
+   "evidence": "src/game/EtcModel.cpp:1900",
+   "door_type": 7
   }
  },
  {
@@ -2202,7 +2226,8 @@
   "sha1": "3224a646f4f78454c288ed4eb73c7eae5ce8ec00",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1923"
+   "evidence": "src/game/EtcModel.cpp:1923",
+   "door_type": 1
   }
  },
  {
@@ -2311,7 +2336,8 @@
   "sha1": "d00d375ce3247c773555022d18bbd78bacc1fba1",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:1988"
+   "evidence": "src/game/EtcModel.cpp:1988",
+   "door_type": 1
   }
  },
  {
@@ -2339,7 +2365,8 @@
   "sha1": "310845031a4ac34223905002f43a9b180fec849e",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:2011"
+   "evidence": "src/game/EtcModel.cpp:2011",
+   "door_type": 5
   }
  },
  {
@@ -3106,7 +3133,8 @@
   "sha1": "33e3fa34598a5144d584a010616c772300f244cb",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:2099"
+   "evidence": "src/game/EtcModel.cpp:2099",
+   "door_type": 7
   }
  },
  {
@@ -3133,7 +3161,8 @@
   "sha1": "b33ce01e656695c006d3ba511e054062cf3f6ef6",
   "behaviour": {
    "kind": "door",
-   "evidence": "src/game/EtcModel.cpp:2122"
+   "evidence": "src/game/EtcModel.cpp:2122",
+   "door_type": 1
   }
  },
  {

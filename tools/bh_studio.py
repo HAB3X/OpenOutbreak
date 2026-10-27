@@ -242,11 +242,12 @@ class Studio:
         models, pictures = grown_models(self.game, self.scenario, edits)
         models.update(re4_player_motions(self.game, edits))
         edits = re4_object_areas(self.game, self.scenario, edits)
+        sound_report = re4_sounds_written(edits)
         report = studio_build.compose(self.game, scenery_as_models(self.game, self.scenario, edits), str(out), base,
                                       members={**weapon_members, **models, **repainted(self.game, self.scenario, edits),
                                                **moved_start(self.game, self.scenario, edits)},
                                       pictures={f"r{self.scenario:03d}.afs": pictures} if pictures else None)
-        report = weapon_report + report
+        report = weapon_report + sound_report + report
         return {"patch": str(out), "report": report, "seconds": round(time.time() - started, 2), "bytes": out.stat().st_size}
 
     def play(self, patch, hops=None, at=None):
@@ -468,7 +469,8 @@ _re4 = {}
 # A Resident Evil 4 door put in a room gets a trigger area the runtime's src/re4_objects.cpp looks for: a script zone (tag 12, which
 # the game itself only switches on for the script ops 0x157 and 0x167, and only with field 12 at 0 or 1: rdt-format.md) with
 # field 12 this mark, 13 the door's object number, 14 its motion's last frame, 15 the frames between samples, 16 their count,
-# and from 17 the samples of its turn (1/65536ths of a turn, two to a field, the low half first): RE4's hand-opened door; field 41 how
+# and from 17 the samples of its turn (1/65536ths of a turn, two to a field, the low half first): RE4's hand-opened door; 40 its
+# creak (a word of re4_sound.sound_word's, with its frame); field 41 how
 # far from the end of the room's walls file the door's 12 wall triangles start (closed, open one way, open the other: two standing
 # triangles for each face of each; the open ones stand parked below the room until the door opens: DOOR_PARKED)
 DOOR_MARK = 0x52453444          # "RE4D"
@@ -481,8 +483,8 @@ DOOR_SAMPLE_STEP = 2
 # gets a trigger area of the same kind over RE4's scenario field round it: field 12 this mark, 13 the window's object number, 14
 # Kevin's motion (re4_player_motion.KEVIN_JUMP_OVER_MOTION), 15 its last frame, 16 the frames between travel samples, 17 their
 # count, 18 how far out from the window the motion base is set (mm), 19 the frames the player is eased onto it, 20 the frame from
-# which he may move again, 21 0, from 22 the travel samples (x and z millimetres, 16 bits each, x the low half), and 41 as a
-# door's: where its 4 wall triangles start
+# which he may move again, 21 0, from 22 the travel samples (x and z millimetres, 16 bits each, x the low half), 39 and 40 its
+# feet's sounds (words of re4_sound.sound_word's, each with its frame), and 41 as a door's: where its 4 wall triangles start
 WINDOW_MARK = 0x52453457        # "RE4W"
 WINDOW_SILL = 100               # a window's origin over the floor the player stands on (ExeWindowEvent puts him at y -1000 mm)
 WINDOW_SAMPLE_STEP = 5
@@ -503,9 +505,11 @@ RACK_SAMPLE_STEP = 6
 # count, 18 the game's flag set once it's turned all the way (0 none; the Studio's flag n is the game's 200 + n - 1, rules.js's
 # FLAG_BASE), 19 how far it raises (mm, r202's wall), 20 and 21 where the player stands (crank-local x and z mm, floats), 22 his
 # turn against the crank's (radians, a float), 23 and 24 the eight speeds (frames a game frame, in quarters, a byte each), 25 the
-# point in front of the player the area tests (mm), and from 26 the crank's turn samples (radians, floats)
+# point in front of the player the area tests (mm), from 26 the crank's turn samples (radians, floats), 37 and 38 the sounds
+# played as the player's motion crosses the three frames (a byte each) in 39, 40 the sound once it's all the way round (each
+# sound a word of re4_sound.sound_word's)
 CRANK_MARK = 0x5245344B         # "RE4K"
-CRANK_SAMPLE_STEP = 12
+CRANK_SAMPLE_STEP = 16
 FLAG_BASE = 200
 
 
@@ -579,9 +583,73 @@ def _door_area(name, number, place, template):
     fields = {"12": DOOR_MARK, "13": number, "14": last, "15": DOOR_SAMPLE_STEP, "16": len(swing)}
     fields.update({str(17 + i): v for i, v in enumerate(packed)})
     fields.update({str(i): 0 for i in range(17 + len(packed), 41)})
+    if 17 + len(packed) > 40:
+        raise ValueError(f"the door's motion takes {len(packed)} fields, past the creak's field 40")
+    fields["40"] = _re4_sound(_door_creak(name))
     area = {"like": template, "quad": [_turned((ox, oy, oz), turn, x, z) for x, z in corners], "height": [round(oy), round(oy) + 220],
             "fields": fields}
     return [area], _door_walls((ox, oy, oz), turn, width, swing[-1])
+
+
+def _door_creak(name):
+    """(bank, block, number, frame) of the door's creak (re4_objects.DOOR_CREAK, by its type)"""
+    import re4_objects
+
+    creak = re4_objects.DOOR_CREAK
+    number = creak["types"].get(_re4_item(name)["behaviour"].get("door_type"), creak["else"])
+    return creak["bank"], creak["block"], number, creak["frame"]
+
+
+def _room_bank(name):
+    """the room sound bank (rNNN.snd) of an RE4 object's room: the first room it's in"""
+    return _re4_item(name)["rooms"][0].replace(".dat", ".snd")
+
+
+def _re4_sound(sound):
+    """the runtime's word of a sound (re4_sound.sound_word), the sound checked to be in its bank"""
+    import re4_enemies
+    import re4_sound
+
+    bank, block, number, frame = sound
+    if ("bank", bank) not in _re4:
+        _re4[("bank", bank)] = re4_sound.blocks(next(node for n, node in re4_enemies.Packs(re4_disc()).members if n == bank and node.size).read())
+    blocks = _re4[("bank", bank)]
+    if block not in blocks or re4_sound.sit(blocks[block], number) is None:
+        raise ValueError(f"{bank} has no sound {number:#x} in block {block}")
+    return re4_sound.sound_word(bank, block, number, frame)
+
+
+def re4_sound_files(edits):
+    """the RE4 sound banks the rooms' RE4 objects play from (their .snd files)"""
+    import re4_objects
+
+    files = set()
+    for spec in edits.get("rooms", {}).values():
+        for m in spec.get("new_objects", []):
+            kind = _re4_behaviour(m).get("kind")
+            if kind == "door":
+                files.add(re4_objects.DOOR_CREAK["bank"])
+            elif kind in ("window", "rack"):
+                files.add(_room_bank(m["re4"]["object"]))
+            elif kind == "crank":
+                files.add(re4_objects.CRANK["sounds"]["bank"])
+    return files
+
+
+def re4_sounds_written(edits):
+    """[a report line] once the rooms' RE4 objects' sound banks are written to the RE4 pack's sound folder ($BH_RE4_PACK, which
+    the runtime reads them from: src/re4_pack.h)"""
+    files = re4_sound_files(edits)
+    if not files:
+        return []
+    folder = os.environ.get("BH_RE4_PACK")
+    if not folder:
+        return [f"RE4 sounds: no RE4 pack folder (BH_RE4_PACK) to write {', '.join(sorted(files))} to: the objects play no sound"]
+    import re4_enemies
+    import re4_sound
+
+    re4_sound.write_pack(re4_enemies.Packs(re4_disc()), folder, files)
+    return [f"RE4 sounds: {', '.join(sorted(files))} written to {folder}/sound"]
 
 
 def _window_areas(name, number, place, template):
@@ -602,6 +670,10 @@ def _window_areas(name, number, place, template):
               "17": len(travel), "18": round(jump["base_mm"]), "19": jump["ease_frames"], "20": jump["free_from"], "21": 0}
     fields.update({str(22 + i): _packed([round(x), round(z)])[0] for i, (x, z) in enumerate(travel)})
     fields.update({str(i): 0 for i in range(22 + len(travel), 41)})
+    if 22 + len(travel) > 39:
+        raise ValueError(f"the jump over's travel takes {len(travel)} fields, past its sounds' fields 39 and 40")
+    for field, sound in zip(("39", "40"), jump["sounds"]):
+        fields[field] = _re4_sound((_room_bank(name), sound["block"], sound["number"], sound["frame"]))
     area = {"like": template, "quad": [_turned((ox, oy, oz), turn, x, z) for x, z in corners], "height": [round(floor), round(floor) + 220],
             "fields": fields}
     # the window's wall: RE4's collision box across it (cEmWindow::init: half of sizeX plus the frame each way), from the floor to
@@ -631,6 +703,9 @@ def _rack_area(name, number, place, template):
               "19": _packed([round(push["reach_mm"]), round(push["sand_mm"])])[0]}
     fields.update({str(20 + i): _packed([round(x), round(z)])[0] for i, (x, z) in enumerate(samples)})
     fields.update({str(i): 0 for i in range(20 + len(samples), 41)})
+    if 20 + len(samples) > 40:
+        raise ValueError(f"the push's travel takes {len(samples)} fields, past its sound's field 40")
+    fields["40"] = _re4_sound((_room_bank(name), push["sound"]["block"], push["sound"]["number"], 0))
     reach = push["reach_mm"] / 10 + half_x
     corners = [(-reach, -reach), (-reach, reach), (reach, reach), (reach, -reach)]
     area = {"like": template, "quad": [_turned((ox, oy, oz), turn, x, z) for x, z in corners], "height": [round(oy), round(oy) + 220],
@@ -671,6 +746,14 @@ def _crank_area(made, number, place, template):
               "24": _packed([quarters[4] | quarters[5] << 8, quarters[6] | quarters[7] << 8])[0], "25": round(crank["front_mm"])}
     fields.update({str(26 + i): as_field(t) for i, t in enumerate(turns)})
     fields.update({str(i): 0 for i in range(26 + len(turns), 42)})
+    if 26 + len(turns) > 37:
+        raise ValueError(f"the crank's turn takes {len(turns)} fields, past its sounds' fields 37 to 40")
+    sounds = crank["sounds"]
+    bank = (sounds["bank"], sounds["block"])
+    fields["37"] = _re4_sound((*bank, sounds["turn"][0], 0))
+    fields["38"] = _re4_sound((*bank, sounds["turn"][1], 0))
+    fields["39"] = sounds["turn_frames"][0] | sounds["turn_frames"][1] << 8 | sounds["turn_frames"][2] << 16
+    fields["40"] = _re4_sound((*bank, sounds["done"], 0))
     floor = oy - behaviour["axle_mm"] / 10
     quad = [_turned((ox, oy, oz), turn, x / 10, z / 10) for x, z in behaviour["trigger_mm"]]
     return [{"like": template, "quad": quad, "height": [round(floor), round(floor) + 220], "fields": fields}], []

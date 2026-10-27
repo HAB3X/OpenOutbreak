@@ -46,6 +46,10 @@ struct Timer
 std::map<int, Timer> g_timers;
 int g_nextTimer = 1;
 
+// The host-side voices mixed into the output (SoundAddMixer)
+std::map<int, SoundMixer> g_mixers;
+int g_nextMixer = 1;
+
 // A 16 bit stereo WAV file; its header's sizes are rewritten every half second so it's readable however the run ends
 FILE* g_wav = nullptr;
 u32 g_wavBytes = 0;
@@ -88,10 +92,12 @@ void WavWrite(const s16* samples, u32 frames)
     }
 }
 
-// Makes frames of output into out (left, right), the timer's function run in its place among them
+// Makes frames of output into out (left, right), the timer's function run in its place among them, then the mixers' voices
+// added
 void Make(s16* out, u32 frames)
 {
     std::lock_guard<std::recursive_mutex> lock(g_lock);
+    s32 mixed[StepFrames * 2];
     for (u32 i = 0; i < frames; i++)
     {
         for (auto it = g_timers.begin(); it != g_timers.end();)
@@ -106,8 +112,16 @@ void Make(s16* out, u32 frames)
             }
         }
         Spu2::Stereo s = Spu2::Tick();
-        out[i * 2] = static_cast<s16>(std::clamp(s.left, -0x8000, 0x7FFF));
-        out[i * 2 + 1] = static_cast<s16>(std::clamp(s.right, -0x8000, 0x7FFF));
+        mixed[i * 2] = s.left;
+        mixed[i * 2 + 1] = s.right;
+    }
+    for (auto& [id, mix] : g_mixers)
+    {
+        mix(mixed, frames);
+    }
+    for (u32 i = 0; i < frames * 2; i++)
+    {
+        out[i] = static_cast<s16>(std::clamp(mixed[i], -0x8000, 0x7FFF));
     }
     WavWrite(out, frames);
 }
@@ -187,6 +201,20 @@ void SoundRemoveTimer(int id)
 {
     std::lock_guard<std::recursive_mutex> lock(g_lock);
     g_timers.erase(id);
+}
+
+int SoundAddMixer(SoundMixer mix)
+{
+    std::lock_guard<std::recursive_mutex> lock(g_lock);
+    int id = g_nextMixer++;
+    g_mixers[id] = std::move(mix);
+    return id;
+}
+
+void SoundRemoveMixer(int id)
+{
+    std::lock_guard<std::recursive_mutex> lock(g_lock);
+    g_mixers.erase(id);
 }
 
 void SoundPause(bool paused)

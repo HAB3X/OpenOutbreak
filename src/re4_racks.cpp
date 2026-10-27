@@ -17,7 +17,7 @@ using namespace Parts;
 // A rack's area (tools/bh_studio.py's RACK_MARK and the fields after it): 13 the object, 14 Kevin's first push motion (then the
 // others in Motion's order), 15 and 16 its half width and depth (mm), 17 the frames between travel samples, 18 the four motions'
 // last frames (a byte each), 19 the reach and the enemy check's length (mm, 16 bits each), from 20 the four motions' travel
-// samples one after another (x and z mm, 16 bits each), 41 its 8 wall triangles (its box's sides, in every cell of the grid)
+// samples one after another (x and z mm, 16 bits each), 40 the push's sound (a sound word), 41 its 8 wall triangles (its box's sides, in every cell of the grid)
 enum Motion
 {
     Hold,
@@ -198,6 +198,11 @@ bool Blocked(uint32_t area, const Rack& rack, float dx, float dz, int32_t walls)
 
 void Play(Ps2Cpu* c, uint32_t area, Rack& rack, uint32_t player, int motion, Phase phase)
 {
+    if (motion == Push)
+    {
+        float place[2] = {rack.m[12], rack.m[14]};
+        PlaySound(Field(area, 40), place);      // the push's sound each time it starts (pl_R1_ObjPush's SE 0x55)
+    }
     rack.phase = phase;
     rack.frame = 0;
     rack.travelX = Travel(area, motion, 0, 0);

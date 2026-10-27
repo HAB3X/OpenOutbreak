@@ -13,6 +13,12 @@ bool Logging();
 bool AnyHolding();
 // Sets the scripts' flag `flag` (the Studio's rules test it)
 void SetFlag(int flag);
+// Plays an RE4 sound named by an area's word (tools/guest/re4_sound.py's sound_word: its bank's code, the block << 12 and 0xFFF
+// for pl00.snd or a room's number for its rNNN.snd, its number << 16; the frame it's played at, << 24, is the caller's), at the
+// room's (x, z) or none (null)
+void PlaySound(int32_t word, const float* place);
+// The frame an area's sound word is played at
+inline int SoundFrame(int32_t word) { return static_cast<int>(static_cast<uint32_t>(word) >> 24); }
 
 constexpr float TwoPi = 6.28318531f;
 constexpr int MaxObjects = 256;

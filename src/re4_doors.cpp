@@ -16,8 +16,8 @@ namespace
 using namespace Parts;
 
 // A door's area (tools/bh_studio.py's DOOR_MARK and the fields after it): 13 the object, 14 the motion's last frame, 15 the frames
-// between its samples, 16 their count, from 17 its turns (1/65536ths of a turn, two to a field), 41 its walls (closed, open one
-// way, open the other: 4 triangles each, the open ones parked below the room)
+// between its samples, 16 their count, from 17 its turns (1/65536ths of a turn, two to a field), 40 its creak (a sound word), 41
+// its walls (closed, open one way, open the other: 4 triangles each, the open ones parked below the room)
 constexpr int MaxSamples = 50;
 
 // A door's states, as RE4's (emdoor.cpp): closed (Set), opening by hand (Open2), open (Set with the open flag), swinging shut (Close)
@@ -177,6 +177,11 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
             StepToDoor(player, door);
         }
         door.turn = door.sign * Turn(area, door.frame);
+        if (door.frame == SoundFrame(Field(area, 40)))
+        {
+            float place[2] = {door.closed[12], door.closed[14]};
+            PlaySound(Field(area, 40), place);      // the creak (emDoor_R1_Open2, frame 15)
+        }
         if (door.frame >= Field(area, 14))
         {
             door.state = State::Open;

@@ -24,6 +24,13 @@ void SoundSetTimer(u32 samples, std::function<void()> tick);
 int SoundAddTimer(u32 samples, std::function<void()> tick);
 void SoundRemoveTimer(int id);
 
+// Host-side voices mixed into the SPU2's 48 kHz output: the function adds `frames` frames of its own (left, right, 16 bit scale)
+// into `stereo`, which holds the SPU2's samples of those frames, before they're clamped and played. It's called under the sound
+// lock, as the samples are made (a few hundred frames at a time), so it must not wait for the game. An ID to remove it by
+using SoundMixer = std::function<void(s32* stereo, u32 frames)>;
+int SoundAddMixer(SoundMixer mix);
+void SoundRemoveMixer(int id);
+
 // libsd: its calls with their arguments (libsd.h's entries: a voice's parameter is (register << 8) | (voice << 1) | core, a
 // core's is (register << 8) | core; addresses are bytes in the sound memory), done as LIBSD.IRX does them at the SPU2's
 // registers. SdInit is sceSdInit(0)
