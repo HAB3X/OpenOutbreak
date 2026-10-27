@@ -28,7 +28,7 @@ struct Layout
     uint32_t objectMatrices;  // the room objects' matrices, 64 bytes each, by object number
     uint32_t walls;           // u32: the room's walls file as loaded (w0NNMM00.bin: tools/bh_collision.py)
     uint32_t player;          // the player's character record
-    uint32_t playerX, playerZ;   // floats in that record
+    uint32_t playerX, playerY, playerZ;   // floats in that record (y up)
     uint32_t characters, characterSize, characterCount;   // the characters' records (the player's the first)
     uint32_t enemies, enemySize, enemyCount;              // the enemies' records
     uint32_t active, room;    // in either record: u8 in use, s16 the room it is in

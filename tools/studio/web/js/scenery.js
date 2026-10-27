@@ -50,7 +50,7 @@ export function applyEdits(room, spec) {
   if (!room.scenery) return;
   (spec.new_objects || []).forEach((n) => {
     const like = (room.scenery || []).find((x) => x.i === n.like && !x.isNew);
-    if (n.re4) { const c = standIn(room, re4Source(n.re4.object)); if (n.re4.flag) c.re4flag = n.re4.flag; if (n.re4.camera) c.re4camera = n.re4.camera; }
+    if (n.re4) { const c = standIn(room, re4Source(n.re4.object)); if (n.re4.flag) c.re4flag = n.re4.flag; if (n.re4.camera) c.re4camera = n.re4.camera; if (n.re4.springs) c.re4springs = true; }
     else if (n.library) standIn(room, n.library);
     else if (like) { const c = duplicate(room, like, { i: nextNumber(room), silent: true }); if (n.geometry) giveGeometry(c, n.geometry); }
   });
@@ -102,7 +102,7 @@ export function addModel(room, g, renderer, target) {
   return c;
 }
 
-export const newObjects = (room) => copies(room).map((c) => (re4Name(c.library) ? { like: c.like, re4: { object: re4Name(c.library), ...(c.re4flag ? { flag: c.re4flag } : {}), ...(c.re4camera ? { camera: c.re4camera } : {}) } } : c.library ? { like: c.like, library: c.library } : c.geometry ? { like: c.like, geometry: c.geometry } : { like: c.like }));
+export const newObjects = (room) => copies(room).map((c) => (re4Name(c.library) ? { like: c.like, re4: { object: re4Name(c.library), ...(c.re4flag ? { flag: c.re4flag } : {}), ...(c.re4camera ? { camera: c.re4camera } : {}), ...(c.re4springs ? { springs: true } : {}) } } : c.library ? { like: c.like, library: c.library } : c.geometry ? { like: c.like, geometry: c.geometry } : { like: c.like }));
 
 // an object of another room's model (`lib` is {room, mesh}), standing plain on a bone of its own; the file grows by it
 function standIn(room, lib) {

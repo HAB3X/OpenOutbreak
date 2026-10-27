@@ -31,6 +31,7 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .walls = 0x23BD50,
                       .player = 0x476DD0,
                       .playerX = 0x38,
+                      .playerY = 0x3C,
                       .playerZ = 0x40,
                       .characters = 0x476DD0,
                       .characterSize = 0x10E0,
@@ -119,6 +120,12 @@ void SetFlag(int flag)
 {
     uint32_t word = g_layout->flags + 4 * static_cast<uint32_t>(flag >> 5);
     wr32(word, rd32(word) | (1u << (flag & 31)));
+}
+
+void ClearFlag(int flag)
+{
+    uint32_t word = g_layout->flags + 4 * static_cast<uint32_t>(flag >> 5);
+    wr32(word, rd32(word) & ~(1u << (flag & 31)));
 }
 
 bool Logging()
@@ -404,6 +411,7 @@ void Frame(Ps2Cpu* c)
         Windows::Reset();
         Racks::Reset();
         Cranks::Reset();
+        Levers::Reset();
         g_room = head;
     }
     uint32_t player = g_layout->player;
@@ -441,6 +449,9 @@ void Frame(Ps2Cpu* c)
             break;
         case Cranks::CameraMark:
             Cranks::Camera(area);
+            break;
+        case Levers::Mark:
+            Levers::Area(c, area, input);
             break;
         default:
             break;

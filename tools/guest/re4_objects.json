@@ -584,7 +584,11 @@
    "r31b.dat",
    "r31c.dat"
   ],
-  "sha1": "1320f165dde8abe80541c1dc3d75281df927fb5b"
+  "sha1": "1320f165dde8abe80541c1dc3d75281df927fb5b",
+  "behaviour": {
+   "kind": "lever",
+   "evidence": "src/game/emswitch.cpp:129"
+  }
  },
  {
   "name": "et0f00",

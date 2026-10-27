@@ -429,6 +429,56 @@ Measured in J's Bar (File 1, headless, scratch folder; a crank at (8185, 95.9, 1
   200 set". The flag word read 0x2100: flag 200, and 205 from the rule. +498 read 100 again.
 - Pressed only every 15 game frames, `spd` fell back to 0 between presses, so it stayed at level 0, as RE4's rule has it.
 
+## RE4's lever switch in Outbreak (built and measured)
+
+RE4's lever (`et0e00.bin`, `cEmSwitch`: `emswitch.cpp`, made by `EtcModel.cpp`'s `Et0e_init`):
+- The model is a wall plate with a handle. Its origin is the plate's middle and its back is at z 0. The handle is bone 1's
+  vertices (52 of the 70 triangles); bone 1 sits at bone 0's place, so the handle turns about the origin.
+- It starts open (`SetEmSwitch`: Status 1, the handle up, turn 0).
+- At rest (`emSwitch_R1_Set`), `emSwitchOperationActEvtCk` offers the action key when all of these hold:
+  - the player is within 1500 mm across (`Ck_dis`);
+  - his feet + 1000 mm are within 1000 mm of the lever's height;
+  - he faces the lever within π/4 (`Muku`, the signed turn from his facing to the direction of the lever);
+  - he is in front of it, within π/2 of its facing.
+- The button's callback only calls `setClose` or `setOpen` (`act_btn.cpp` runs it). Leon plays no motion and isn't held.
+- `emSwitch_R1_Close` plays the lever's sound (`SndCall(6, 0x23)`: block 6 of the room's bank) and turns part 1's x by
+  0.17453292 (10°) a frame up to 1.3613569 (78°), then Status 2. `emSwitch_R1_Open` turns it back the same way to 0.
+- With `setAutoOpen` (Mode 3) it swings back open as soon as it is down.
+- Which way the handle goes: `math_sub.cpp`'s `RotMatrix` about x maps y to (0, cos, sin). So a positive turn tips the handle's
+  top toward the lever's +z, the side the player must stand on.
+- Where RE4 puts it: the rooms' ETS records (0x40 bytes on the PS2: ang at +0, pos at +0x10, id at +0x20, the lever 0x0E, scale
+  at +0x30) place 18 levers. 13 have an AEV area floor within 1.5 m. 11 of those stand 1314 to 2026 mm over it; r204's and one of
+  r31c's stand 4 m or more over the nearest area, which isn't their floor. The 11's median, 1653 mm (r30d's four), is where the
+  Studio lifts a lever's origin.
+
+What the port does:
+- **The build.** The lever is two room objects. Its own object is the base (everything off the handle). The handle is one more
+  object after all of the room's new objects, so the Studio's object numbers don't move (`_lever_handles`); it gets the
+  lever's scenery change. One script zone, as far out each way as the reach:
+  - 12: the mark 0x5245344C ("RE4L");
+  - 13: the base's object number;
+  - 14: the handle's object number;
+  - 15: the game's flag set while it's down (Studio flag n is game flag 200 + n − 1; 0 none);
+  - 16: the mode (0 RE4's toggle, 3 springs back);
+  - 17 and 18: the turn down and the step a frame (floats);
+  - 19 and 20: the reach and the height test (mm);
+  - 21 and 22: the facing and front ranges (floats);
+  - 40: the sound (a sound word).
+- **The inspector** gives a lever "Sets flag" (1 to 32) and "Comes back": stays down (RE4's toggle) or springs back (`setAutoOpen`).
+- **The runtime** (`src/re4_levers.cpp`) runs `emSwitch_R1_Set`, `Open` and `Close` as above. It turns the handle object's
+  matrix about its own x (the y row becomes y cos + z sin, the z row −y sin + z cos) and writes it every frame once it has
+  moved. The flag is set when the lever reaches the bottom. It is cleared when the lever is back up, unless it springs back:
+  then one pull is enough and the flag stays set.
+- **Measured in the bar** (a lever at (8185, 165, 13300) unturned, flag 5; Kevin at (8185, 13420) facing it):
+  - Before: the handle's y row was (0, 1, 0) and game flag 204 was clear.
+  - After the action key: the log said "pulled down" then "down, flag 204 set", the handle's y row read (0, 0.208, 0.978)
+    (78° toward +z), and flag 204 was set.
+  - After the action key again: "pushed up", then "up", the row was (0, 1, 0) and the flag clear.
+  - Not seen yet: the pictures of that run were cut short (the disk filled up).
+- **Not done:** the lever has no collision (RE4's atari box isn't read here). Shooting it doesn't toggle it (`emSwitchDmCk`).
+  RE4's "open only" mode (Mode 1) and its links to gates (`setBarred`) and to other levers (`setConnectSwitch`) aren't there;
+  a room's Rules do that work with the flag.
+
 ## RE4's sounds in Outbreak (built and measured)
 
 **RE4's banks (PS2), read from the files.** BIO4DAT.AFS holds 358 .snd banks: core.snd, pl00.snd (Leon's), the rooms' rNNN.snd,

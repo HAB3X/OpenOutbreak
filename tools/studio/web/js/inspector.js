@@ -159,7 +159,8 @@ function pictures(room, current, pick) {
   return wrap;
 }
 
-// Resident Evil 4's objects' kinds by name (/api/re4/objects), asked for once: a crank sets one of the rules' flags (rules.js) once it's turned all the way
+// Resident Evil 4's objects' kinds by name (/api/re4/objects), asked for once: a crank sets one of the rules' flags (rules.js) once it's turned all the way,
+// a lever while it's down
 let re4Kinds = null;
 function re4Flag(ref, o) {
   const name = re4Name(o.library);
@@ -169,6 +170,7 @@ function re4Flag(ref, o) {
     api.re4Objects().then((r) => { for (const x of r.objects || []) re4Kinds[x.name] = x.kind; render(); }).catch((e) => console.error("the RE4 objects' kinds couldn't be read", e));
     return null;
   }
+  if (re4Kinds[name] === "lever") return leverFields(ref, o);
   if (re4Kinds[name] !== "crank") return null;
   const flag = set(ref, "Set the crank's flag", (obj, v) => { obj.re4flag = v || undefined; });
   const camera = set(ref, "Choose the crank's camera", (obj, v) => { obj.re4camera = v === "room" ? "room" : undefined; });
@@ -176,6 +178,16 @@ function re4Flag(ref, o) {
     field("Sets flag", number(o.re4flag || 0, flag.live, flag.done, { step: 1, min: 0, max: 32 }), "A rule's flag (1 to 32; 0 sets none): lock or unlock things by it in the room's Rules"),
     field("Camera", chips([{ value: "re4", label: "RE4's" }, { value: "room", label: "The room's" }], (v) => v === (o.re4camera || "re4"), (v) => { camera.live(v); camera.done(); render(); }),
       "RE4's: the crank's own cut from RE4 while it's turned (its eye kept in front of the room's walls); the room's: the camera stays the room's own"));
+}
+
+// A lever (RE4's cEmSwitch): the flag it sets while it's down, and whether it swings back open once pulled (RE4's setAutoOpen: the flag stays set)
+function leverFields(ref, o) {
+  const flag = set(ref, "Set the lever's flag", (obj, v) => { obj.re4flag = v || undefined; });
+  const springs = set(ref, "Choose how the lever comes back", (obj, v) => { obj.re4springs = v === "springs" ? true : undefined; });
+  return section("When it's pulled",
+    field("Sets flag", number(o.re4flag || 0, flag.live, flag.done, { step: 1, min: 0, max: 32 }), "A rule's flag (1 to 32; 0 sets none), set while the lever is down: lock or unlock things by it in the room's Rules"),
+    field("Comes back", chips([{ value: "stays", label: "Stays down" }, { value: "springs", label: "Springs back" }], (v) => v === (o.re4springs ? "springs" : "stays"), (v) => { springs.live(v); springs.done(); render(); }),
+      "Stays down: the action key pulls it down and pushes it up again, the flag set while it's down; springs back: it swings back up on its own once pulled, the flag staying set"));
 }
 
 const FORMS = {

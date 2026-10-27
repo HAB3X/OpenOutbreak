@@ -279,6 +279,23 @@ PUSH = {"motions": {"hold": 0x20, "push": 0x21, "release": 0x22, "stuck": 0x31},
         "sound": {"block": 6, "number": 0x55}}
 
 
+# The lever switch (emswitch.cpp, cEmSwitch; EtcModel.cpp's Et0e_init makes it of et0e00.bin): its part 1, the handle (the
+# vertices on its bone 1, whose place is the model's origin), stands up open (turned 0 about its x) and is pulled down closed
+# (1.3613569 about its x), 10 degrees a frame (emSwitch_R1_Open and Close), the lever's sound (SndCall(6, 0x23): block 6 of its
+# room's bank) as it starts; the action key toggles it (emSwitchOperationActEvtCk: the player within 1500 mm across, his height
+# + 1000 within 1000 mm of the lever's, facing it within a quarter of a half turn, and in front of it within a quarter turn of
+# its facing). It starts open (SetEmSwitch: Status 1). Pulled, RE4's player plays no motion and isn't held (the action button's
+# callback, emSwitchActOpen and Close, only starts the lever: act_btn.cpp). With setAutoOpen (Mode 3) it swings back open once
+# it's down. The handle turns about the model's origin (bone 1 is at bone 0's place), a positive turn tipping its top toward
+# the lever's +z (math_sub.cpp's RotMatrix about x: y to (0, cos, sin)), the side the player stands on. The model is a wall
+# plate, its back at z 0, the origin its middle: RE4's rooms put the lever (ETS records, id 0x0E: ang at +0, pos at +0x10, id
+# at +0x20) 1314 to 2026 mm over the floors of the AEV areas round it (11 of the 13 placements with an area within 1.5 m; r204's
+# and one of r31c's are 4 m and more over theirs, not their floor); their median 1653 (r30d's four) is where the Studio puts it
+LEVER = {"bin": "et0e00.bin", "handle_bone": 1, "closed_turn": 1.3613569, "turn_step": 0.17453292, "reach_mm": 1500.0,
+         "height_mm": 1000.0, "facing_range": math.pi / 4, "front_range": math.pi / 2, "sound": {"block": 6, "number": 0x23},
+         "springs_back": 3, "lift_mm": 1653.0, "evidence": "src/game/emswitch.cpp:129"}
+
+
 def racks(decomp):
     """{BIN name: {"type", "half_mm", "height_mm", "evidence"}} of the racks the player pushes (PUSH)"""
     etc = (decomp / "src" / "game" / "EtcModel.cpp").read_text()
@@ -488,6 +505,8 @@ def catalog(packs, decomp):
             out[-1]["behaviour"] = {"kind": "window", **window_bins[name]}
         if name in rack_bins:
             out[-1]["behaviour"] = {"kind": "rack", **rack_bins[name]}
+        if name == LEVER["bin"]:
+            out[-1]["behaviour"] = {"kind": "lever", "evidence": LEVER["evidence"]}
     for room, number, name in SCENERY:
         smd = rooms.scenery(room)
         work = next((i for i, w in enumerate(smd["works"]) if w["bin"] == number), None)
@@ -510,11 +529,13 @@ def texture_set(archive, texture):
     return [re4_tpl.image(tpl, t) for t in re4_tpl.textures(tpl)]
 
 
-def model(rooms, item):
+def model(rooms, item, bone=None, without=False):
     """[(positions, normals, uvs, strips, triangles, texture image)] of a catalogued object, a texture each (RE4's millimetres,
     y up; the uvs as the texture's width and height, so 0..1 across it and beyond where it repeats). A part's texture is its
     part record's second byte, as the enemies' are (re4_enemies._parts). A scenery piece is its BIN at the scale its work gives it
-    (not turned or moved: where it goes is the Studio's to say), textured by its work's TPL of the room's SMD"""
+    (not turned or moved: where it goes is the Studio's to say), textured by its work's TPL of the room's SMD. With `bone`, only
+    the triangles whose corners all hang on that bone (their heaviest weight's), or with `without` all the others: the two
+    split a model into a part that moves on its own and the rest"""
     if "piece" in item:
         entries = rooms.entries(item["piece"]["room"])
         tpl = entries[item["piece"]["tpl"]][1]
@@ -543,20 +564,24 @@ def model(rooms, item):
         positions += [tuple(c * k for c, k in zip(v[0], scale)) for v in p["verts"]]
         normals += [v[1] for v in p["verts"]]
         uvs += [(v[2][0] / 256, v[2][1] / 256) for v in p["verts"]]
-        strips += [[base + i for i in s] for s in p["strips"]]
-        tris += [tuple(base + i for i in t) for t in p["tris"]]
+        if bone is None:
+            strips += [[base + i for i in s] for s in p["strips"]]
+            tris += [tuple(base + i for i in t) for t in p["tris"]]
+        else:
+            on = [max(w, key=lambda bw: bw[1])[0] == bone if w else bone == 0 for w in p["weights"]] if p["weights"] else [bone == 0] * len(p["verts"])
+            tris += [tuple(base + i for i in t) for t in p["tris"] if all(on[i] for i in t) != without]
     return list(groups.values())
 
 
 MM_PER_UNIT = 10      # RE4's models are in millimetres (re4_bin); Outbreak's rooms in centimetres (a person 170 tall, Studio's viewport.js)
 
 
-def room_geometry(rooms, item):
+def room_geometry(rooms, item, bone=None, without=False):
     """the object as geometry for an Outbreak room object (bh_nbd.make_mesh_node): {"positions" in centimetres, standing on
     y 0 and centred on x and z as the Studio's own models are (objimport.js), "uvs", "triangles", "textures" [PIL image],
-    "triangle_textures" (each triangle's texture's place in that list)}"""
+    "triangle_textures" (each triangle's texture's place in that list)}; `bone` and `without` as model's"""
     positions, uvs, triangles, textures, owners = [], [], [], [], []
-    for pos, _, uv, _, tris, image in model(rooms, item):
+    for pos, _, uv, _, tris, image in model(rooms, item, bone, without):
         base = len(positions)
         positions += pos
         uvs += uv
@@ -565,8 +590,9 @@ def room_geometry(rooms, item):
         textures.append(image)
     lo = [min(p[k] for p in positions) for k in range(3)]
     hi = [max(p[k] for p in positions) for k in range(3)]
-    # a door keeps RE4's origin, its hinge (every door model runs from x 0 to -1299 or so), and a crank its axle: each turns about it
-    turns = item.get("behaviour", {}).get("kind") in ("door", "crank")
+    # a door keeps RE4's origin, its hinge (every door model runs from x 0 to -1299 or so), a crank its axle and a lever its
+    # handle's pivot: each turns about it
+    turns = item.get("behaviour", {}).get("kind") in ("door", "crank", "lever")
     centre = (0.0, 0.0, 0.0) if turns else ((lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2)
     return {"positions": [tuple((p[k] - centre[k]) / MM_PER_UNIT for k in range(3)) for p in positions], "uvs": uvs,
             "triangles": triangles, "textures": textures, "triangle_textures": owners}

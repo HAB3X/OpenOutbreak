@@ -13,8 +13,9 @@ bool Logging();
 bool AnyHolding();
 // Whether an area of a kind with one area a body (WomanMark's) is the one for the player's body
 bool ForPlayersBody(uint32_t area, uint32_t womanMark, uint32_t player);
-// Sets the scripts' flag `flag` (the Studio's rules test it)
+// Sets or clears the scripts' flag `flag` (the Studio's rules test it)
 void SetFlag(int flag);
+void ClearFlag(int flag);
 // Plays an RE4 sound named by an area's word (tools/guest/re4_sound.py's sound_word: its bank's code, the block << 12 and 0xFFF
 // for pl00.snd or a room's number for its rNNN.snd, its number << 16; the frame it's played at, << 24, is the caller's), at the
 // room's (x, z) or none (null)
@@ -119,7 +120,6 @@ struct PlayerMotion
     void SetFrame(uint32_t record, float frame) const;
     void Finish(Ps2Cpu* c, uint32_t record);
 };
-using LeonMotion = PlayerMotion;      // (its name before the women had Ada's: src/re4_enemies.cpp's until it's moved over)
 
 // The player and his presses this frame: the action key newly pressed, and held (as his pad had it before ControlStep took it
 // away from him while he uses an object)
@@ -161,6 +161,13 @@ void Camera(uint32_t area);
 void Reset();
 void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
 bool Holding();
+}
+
+namespace Re4Objects::Levers
+{
+constexpr uint32_t Mark = 0x5245344C;     // tools/bh_studio.py's LEVER_MARK
+void Reset();
+void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
 }
 
 namespace Re4Objects::Windows

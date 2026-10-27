@@ -414,7 +414,8 @@ def grown_models(game, scenario, edits):
         name = file.replace(".rdt", ".nbd")
         data = _room_model(disc, scenario, name)
         sources = {}
-        for made in spec["new_objects"]:
+        handles = _lever_handles(len(bh_model.Model(data).meshes()), spec)
+        for made in spec["new_objects"] + [handle for handle, _, _ in handles]:
             if made.get("library"):          # an object of another room, of this scenario or another's (of either game), with the pictures it needs
                 lib = made["library"]
                 where = (lib.get("game", game), int(lib.get("scenario", scenario)))
@@ -439,7 +440,7 @@ def grown_models(game, scenario, edits):
                 import outbreak_object
                 if own_count is None:
                     own_count = picture_count(disc, scenario)
-                geometry = re4_geometry(made["re4"]["object"])
+                geometry = re4_geometry(made["re4"]["object"], _re4_part(made))
                 numbers = []
                 for k, image in enumerate(geometry["textures"]):
                     if ("re4", made["re4"]["object"], k) not in brought:
@@ -455,7 +456,8 @@ def grown_models(game, scenario, edits):
         ahi = next(c for c in bh_nbd.chunks(bytes(data)) if c[0] == "AHI")
         records = bh_nbd.bone_records(bytes(data), ahi[1], ahi[2])
         carriers = bh_nbd.mesh_bones(bytes(data), ahi[1], ahi[2])      # (the copies too: each copy's new bone names it)
-        for number, change in spec.get("scenery", {}).items():
+        placed = {**spec.get("scenery", {}), **{str(n): spec["scenery"][str(lever)] for _, n, lever in handles if str(lever) in spec.get("scenery", {})}}
+        for number, change in placed.items():
             bh_nbd.set_bone(data, records[carriers[int(number)]], **change)
         if len(data) > ROOM_MODEL_MOST[game]:
             raise ValueError(f"{name} would be {len(data):,} bytes with the objects added; the largest room model known to load in {game} is "
@@ -465,6 +467,22 @@ def grown_models(game, scenario, edits):
 
 
 _re4 = {}
+
+
+def _lever_handles(base, spec):
+    """[(the new object, its number, its lever's number)] of the handles of a room's RE4 levers: each its own room object, after
+    every new object of the room (the Studio's numbers stay as they are; `base` the room model's own object count), put where its
+    lever is (the scenery change of the lever's number), for the runtime to turn (src/re4_levers.cpp)"""
+    made = spec.get("new_objects", [])
+    levers = [(base + k, m) for k, m in enumerate(made) if _re4_behaviour(m).get("kind") == "lever"]
+    return [({"like": m["like"], "re4": {"object": m["re4"]["object"], "part": "handle"}}, base + len(made) + j, number)
+            for j, (number, m) in enumerate(levers)]
+
+
+def _re4_part(made):
+    """the part of an RE4 object a new object is (re4_geometry's `part`): a lever's handle as _lever_handles made it, a lever
+    itself its base, anything else whole (None)"""
+    return made["re4"].get("part") or ("base" if _re4_behaviour(made).get("kind") == "lever" else None)
 
 # A Resident Evil 4 door put in a room gets a trigger area the runtime's src/re4_objects.cpp looks for: a script zone (tag 12, which
 # the game itself only switches on for the script ops 0x157 and 0x167, and only with field 12 at 0 or 1: rdt-format.md) with
@@ -522,6 +540,14 @@ CRANK_CAMERA_MARK = 0x52453456  # "RE4V"
 CRANK_SAMPLE_STEP = 16
 FLAG_BASE = 200
 
+# A Resident Evil 4 lever (re4_objects.LEVER, cEmSwitch) gets a trigger area of the same kind round it, as far out each way as
+# RE4's reach: field 12 this mark, 13 the lever's object number (its base), 14 its handle's (_lever_handles), 15 the game's flag
+# set while it's down (0 none; FLAG_BASE as a crank's), 16 its mode (0 RE4's toggle, re4_objects.LEVER["springs_back"]: it swings
+# back open once down, the flag staying set), 17 the handle's turn down and 18 its step a frame (radians, floats), 19 the reach
+# and 20 the height test (mm: emSwitchOperationActEvtCk's Ck_dis and its 1000 over the player's feet), 21 and 22 the facing and
+# front ranges (radians, floats), 40 its sound (a sound word), 41 as a door's (no walls)
+LEVER_MARK = 0x5245344C         # "RE4L"
+
 
 def re4_object_areas(game, scenario, edits):
     """The edits with trigger areas and walls added for the Resident Evil 4 doors and windows among the rooms' new objects, where
@@ -533,10 +559,11 @@ def re4_object_areas(game, scenario, edits):
     rooms = {}
     for file, spec in edits.get("rooms", {}).items():
         made = [(k, m, _re4_behaviour(m)) for k, m in enumerate(spec.get("new_objects", []))]
-        made = [(k, m, b) for k, m, b in made if b.get("kind") in ("door", "window", "rack", "crank")]
+        made = [(k, m, b) for k, m, b in made if b.get("kind") in ("door", "window", "rack", "crank", "lever")]
         if not made:
             continue
         base = len(bh_model.Model(_room_model(archive.Archive(game), scenario, file.replace(".rdt", ".nbd"))).meshes())
+        handles = {lever: number for _, number, lever in _lever_handles(base, spec)}
         template = _area_template(game, scenario, 12)
         new_areas, walls = [], []
         for k, m, behaviour in made:
@@ -547,6 +574,8 @@ def re4_object_areas(game, scenario, edits):
             place = (change["offset"], change.get("rotation", [0, 0, 0])[1])
             if behaviour["kind"] == "crank":
                 areas, own = _crank_area(m["re4"], number, place, template)
+            elif behaviour["kind"] == "lever":
+                areas, own = _lever_area(m["re4"], number, handles[number], place, template)
             else:
                 areas, own = {"door": _door_area, "window": _window_areas, "rack": _rack_area}[behaviour["kind"]](m["re4"]["object"], number, place, template)
             for area in areas:
@@ -654,6 +683,8 @@ def re4_sound_files(edits):
                 files.add(_room_bank(m["re4"]["object"]))
             elif kind == "crank":
                 files.add(re4_objects.CRANK["sounds"]["bank"])
+            elif kind == "lever":
+                files.add(_room_bank(m["re4"]["object"]))
     return files
 
 
@@ -802,6 +833,29 @@ def _crank_area(made, number, place, template):
     return own + [{"like": template, "quad": quad, "height": height, "fields": camera}], []
 
 
+def _lever_area(made, number, handle, place, template):
+    """([the lever's trigger area], no walls); `made` the new object's re4 entry: {"object", "flag"?: the Studio's flag set while
+    it's down, "springs"?: true when it swings back open (RE4's setAutoOpen)}"""
+    import struct as _struct
+
+    import re4_objects
+
+    (ox, oy, oz), turn = place
+    lever = re4_objects.LEVER
+    as_field = lambda f: _struct.unpack("<i", _struct.pack("<f", f))[0]
+    flag = made.get("flag")
+    fields = {"12": LEVER_MARK, "13": number, "14": handle, "15": FLAG_BASE + flag - 1 if flag else 0,
+              "16": lever["springs_back"] if made.get("springs") else 0, "17": as_field(lever["closed_turn"]),
+              "18": as_field(lever["turn_step"]), "19": round(lever["reach_mm"]), "20": round(lever["height_mm"]),
+              "21": as_field(lever["facing_range"]), "22": as_field(lever["front_range"])}
+    fields.update({str(i): 0 for i in range(23, 41)})
+    fields["40"] = _re4_sound((_room_bank(made["object"]), lever["sound"]["block"], lever["sound"]["number"], 0))
+    reach = lever["reach_mm"] / 10
+    quad = [_turned((ox, oy, oz), turn, x, z) for x, z in ((-reach, -reach), (-reach, reach), (reach, reach), (reach, -reach))]
+    floor = oy - lever["lift_mm"] / 10
+    return [{"like": template, "quad": quad, "height": [round(floor), round(floor) + 220], "fields": fields}], []
+
+
 def _plane_walls(a, b, y):
     """the 4 wall triangles ({"flags", "p"}) of an upright wall from a to b ((x, z)) between the heights y, facing both ways (a
     wall stops people on the side its normal points to: rdt-format.md)"""
@@ -864,13 +918,17 @@ def _area_template(game, scenario, tag):
 
 def _re4_lift(item):
     """{"lift": centimetres} for an object that stands over the floor it's put on (the Library puts its lowest point that far up):
-    a window's origin WINDOW_SILL up, a crank's axle its catalogue's axle_mm up"""
+    a window's origin WINDOW_SILL up, a crank's axle its catalogue's axle_mm up, a lever's origin (its plate's middle) LEVER's lift_mm"""
     kind = item.get("behaviour", {}).get("kind")
     if kind == "window":
         return {"lift": WINDOW_SILL}
     if kind == "crank":
         lowest = min(p[1] for p in re4_geometry(item["name"])["positions"])
         return {"lift": round(item["behaviour"]["axle_mm"] / 10 + lowest, 1)}
+    if kind == "lever":
+        import re4_objects
+        lowest = min(p[1] for p in re4_geometry(item["name"])["positions"])
+        return {"lift": round(re4_objects.LEVER["lift_mm"] / 10 + lowest, 1)}
     return {}
 
 
@@ -947,8 +1005,15 @@ def re4_disc():
     return iso
 
 
-def re4_geometry(name):
-    """the geometry of a Resident Evil 4 room object of the catalogue (re4_objects.room_geometry), read from re4_disc()"""
+def re4_geometry(name, part=None):
+    """the geometry of a Resident Evil 4 room object of the catalogue (re4_objects.room_geometry), read from re4_disc(); for a
+    lever, `part` "handle" its handle alone or "base" the rest (each its own room object: the runtime turns the handle)"""
+    if part is not None:
+        if (name, part) not in _re4:
+            import re4_objects
+            item = _re4_item(name)
+            _re4[(name, part)] = re4_objects.room_geometry(_re4["rooms"], item, re4_objects.LEVER["handle_bone"], without=part == "base")
+        return _re4[(name, part)]
     if name not in _re4:
         if "rooms" not in _re4:
             import re4_enemies
