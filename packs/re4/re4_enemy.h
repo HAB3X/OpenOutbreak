@@ -28,6 +28,9 @@ public:
     virtual void Step(World& world, Vec3& travel) = 0;
     // A hit this frame (before Step): its hit points are already the hit's (hp), this picks the reaction
     virtual void Hit(World& world, const re4::Hit& hit) = 0;
+    // Whether a hit now is no hit at all (RE4's dmg.m_Timer running: dying, or a move that holds damage off): the game takes no
+    // life for it either
+    virtual bool IgnoresHits() const { return false; }
     // Whether the weapon its model holds (the body's weapon node: tools/guest/re4_as_enemy.py) is drawn
     virtual bool WeaponShown() const { return false; }
     // Whether it is off the floor this frame (flying, leaping, falling): the game then leaves its height as its brain has it,

@@ -198,6 +198,18 @@ void FlashStuns()
     Check(killed.group == 3, "a flash on a killed one: it dies");
 }
 
+void HitsIgnored()
+{
+    // em10DmCk's damage held off: a dying Ganado takes no hit (and the game none of its life: Re4Enemies::EnemyDamage)
+    Room room;
+    re4::Ganado ganado(0, 300, 0);
+    Check(!ganado.IgnoresHits(), "a walking Ganado takes hits");
+    ganado.Hit(room, re4::Hit{.weapon = 0x17});      // (stunned)
+    re4::Ganado dead(0, 0, 0);
+    dead.Hit(room, re4::Hit{});                      // killed: dying
+    Check(dead.group == 3 && dead.IgnoresHits(), "a dying one ignores them");
+}
+
 void FireBurns()
 {
     // em10DmCk's fire: a standing Ganado burns (Dm_Frame, 0xB); not again for 120 frames; a downed one loses 500
@@ -234,6 +246,7 @@ int main()
     PlagaOnHost();
     FlashStuns();
     FireBurns();
+    HitsIgnored();
     if (g_failures)
     {
         std::printf("%d failed\n", g_failures);

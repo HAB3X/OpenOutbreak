@@ -1274,7 +1274,21 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function next)
     if (n < EnemyCount && (enemy - Enemies) % EnemySize == 0 && g_slots[n].body != Body::None &&
         (static_cast<int16_t>(rd16(enemy + HitDamage)) > 0 || rd8(enemy + HitFlag)))
     {
-        g_slots[n].hit = {true, c->r[5].uw[0], rd8(enemy + HitSphere)};
+        Slot& slot = g_slots[n];
+        if (slot.brain && (slot.re4Death || Re4Brain(enemy, slot.body)) && slot.brain->IgnoresHits())
+        {
+            // RE4 ignores the hit outright (its damage held off): the game takes none of the life it would
+            wr16(enemy + HitDamage, 0);
+            wr8(enemy + HitFlag, 0);
+            if (Logging())
+            {
+                fprintf(stderr, "re4 enemies: enemy %u ignores a hit (%d %#x)\n", n, slot.brain->group, slot.brain->routine);
+            }
+        }
+        else
+        {
+            slot.hit = {true, c->r[5].uw[0], rd8(enemy + HitSphere)};
+        }
     }
     next(c);
 }

@@ -1230,15 +1230,20 @@ constexpr int Head = 5, Knife = 0x10;
 bool Leg(int part) { return part == 0x13 || part == 0x17 || part == 0x14 || part == 0x18; }
 }  // namespace
 
+bool Ganado::IgnoresHits() const
+{
+    // no hit taken while dying, nor while RE4 holds its damage off (dmg.m_Timer set each frame): the saw in the player (C_SawHit,
+    // C_SawCriHit) and the ends of the holds (NeckHang's throw and kick off, Backhold's throw off)
+    if (group == 3)
+        return true;
+    return group == 1 && (routine == RSawHit || routine == RSawCriticalHit || (routine == RNeckHang && step >= 2) ||
+                          (routine == RBackhold && (step == 2 || step == 3)));
+}
+
 void Ganado::Hit(World& world, const re4::Hit& hit)
 {
-    // em10DmCk: no hit taken while dying; else the reaction by the weapon's family, and the player found
-    // no hit taken while dying, nor while RE4 holds its damage off (dmg.m_Timer set each frame): the saw in the player
-    // (C_SawHit, C_SawCriHit) and the ends of the holds (NeckHang's throw and kick off, Backhold's throw off)
-    if (group == 3)
-        return;
-    if (group == 1 && (routine == RSawHit || routine == RSawCriticalHit || (routine == RNeckHang && step >= 2) ||
-                       (routine == RBackhold && (step == 2 || step == 3))))
+    // em10DmCk: the reaction by the weapon's family, and the player found (none while hits are ignored)
+    if (IgnoresHits())
         return;
     m_hit = hit;
     world.Sound(8, 0xC, &place);         // the hit (em10DmSetWep02 and the rest: SndCall(8, 0xC))

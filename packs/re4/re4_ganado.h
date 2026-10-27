@@ -71,6 +71,8 @@ public:
     // A hit this frame: the reaction (em10DmCk); headLost when it takes the head (em10LostHead)
     void Hit(World& world, const re4::Hit& hit) override;
     bool WeaponShown() const override { return weapon.type != 0; }
+    // dying, and the moves that hold its damage off: the saw in the player, the ends of the holds
+    bool IgnoresHits() const override;
     // em10DmCk's fire branch: standing in a fire (an incendiary's): true when it took (not dying, 120 frames since its last)
     bool InFire(World& world);
     Ganado* AsGanado() override { return this; }
