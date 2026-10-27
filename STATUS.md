@@ -350,6 +350,31 @@ prompt (it needs the player's side: an action button and his kick), Bombhold, th
 the hand, the player's damage reactions, the blast on Outbreak's own zombies. Packs built before this have one node fewer: rebuild through the
 Studio.
 
+## RE4's crows, bats and snake (em23, em29, em24), 2026-10-28
+
+Three small enemies on their own brains, each doing only what RE4's own code reaches (re4_crow.h, re4_bat.h, re4_snake.h):
+- **Crows** peck about on the floor, take off when the player comes within 5 m, and circle 8 to 12 m over him for good. A hit
+  shoots one down, dead or flapping back up. They never attack. Indoors they rise through the roof: Outbreak's rooms have no
+  ceilings.
+- **Bats** wait on the floor or the ceiling, fly about him and shy off within 60 cm. A handgun leaves one at 1, a second hit
+  kills it. A dead bat comes back at its start while another lives, until ten have died in the room. They never attack: RE4's
+  AtkDash and AtkRush are unreachable, in the decomp and in the PS2 module alike.
+- **Snakes** spring out of an opened box and bite (100, never his last), or slither about free. Any hit kills one.
+- **Unreachable in RE4, not ported:** the crows' corpse landing, the snakes' coiling and the bats' attacks. The evidence is in
+  docs/research/re4-enemy-roster.md.
+- **Seen in the bar** (headless; pictures in the scratchpad's evidence/crow_*.png, bat_*.png, snake_free.png): each did the
+  above, the snake's bite took Kevin from 2300 to 2108, and each died by RE4's rules. With Original game on, none of it ran.
+- **Framework added for them:**
+  - the game's own off-the-floor flag (+0xBA5) for flyers;
+  - the hit spheres kept to a brain's count by an override of 0x5AB840;
+  - node sets for swapped models (the crow's wings);
+  - the placement's set and flag (re4_set, re4_flag);
+  - World::RoomCountOf, Kin and RoomSound;
+  - Enemy::Hidden and Scale;
+  - re4::Rnd, RE4's random byte.
+- **Not yet:** their effects, the snake's dropped egg, RE4's breakable crates and barrels (which will open the snakes' boxes:
+  Snake::Release).
+
 ## RE4's Colmillos (em22), 2026-10-28
 
 The wolf-dogs run on their own brain, re4::Colmillo (packs/re4/re4_dog.h), with em22.cpp's routines.
