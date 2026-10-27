@@ -129,10 +129,41 @@ def bone_nodes(bones):
     return [(None, -1, 0), (None, 0, 0)] + [(i, 1 if parent < 0 else parent + 2, 2) for i, (_, parent, _) in enumerate(bones)]
 
 
+# em22, the Colmillos (its body 0x004, PS2 entry 0: 42 bones, +z forward): built into an Outbreak zombie's model, its bones in
+# the zombie's 22 nodes where they do the same (Outbreak's hit spheres sit on nodes 21, the head, 10 and 3): the hind legs (its
+# 22-24 and 18-20, under 17, as a Ganado's legs) in nodes 4-9, the body (1) and chest (2) in 10 and 11, the front legs (13-16
+# on +x, 9-12 on -x) in 12-19, the neck (3) and head (5) in 20 and 21; every other bone a node after those (group 2)
+DOG_LAYOUT = [(None, -1), (None, 0), ("hips", 1), (17, 2),
+              (22, 3), (23, 4), (24, 5), (18, 3), (19, 7), (20, 8),
+              (1, 2), (2, 10), (13, 11), (14, 12), (15, 13), (16, 14), (9, 11), (10, 16), (11, 17), (12, 18), (3, 11), (5, 20)]
+
+
+# its other bones that carry vertices (each a node under its nearest laid out parent), but for its back plates (31-34: em22OpenBack
+# opens them for the parasites, which aren't drawn yet), weighted to their parents: a mesh is drawn from at most 32 nodes' matrices
+# (the game's own models use up to 32, E07_00's; the dog's whole body needs 34, and with them it wasn't drawn at all), and without
+# them it uses 30
+DOG_EXTRA = [4, 6, 7, 8, 21, 25, 26, 27, 28, 29, 30]
+
+
+def dog_nodes(bones):
+    """[(RE4 bone or None or "hips", parent node, motion group)] of em22's skeleton: DOG_LAYOUT, then DOG_EXTRA"""
+    out = [(bone, parent, 0 if i < 10 else 1) for i, (bone, parent) in enumerate(DOG_LAYOUT)]
+    node_of = {bone: i for i, (bone, _, _) in enumerate(out) if isinstance(bone, int)}
+    for bone in DOG_EXTRA:
+        parent = bones[bone][1]
+        while parent >= 0 and parent not in node_of:
+            parent = bones[parent][1]
+        node_of[bone] = len(out)
+        out.append((bone, node_of[parent] if parent >= 0 else 2, 2))
+    return out
+
+
 # em25, the Plaga (its body 0x004, PS2 entry 0: 36 bones): drawn by the runtime as RE4's own model (em25/model.efm), not built
 # into an Outbreak enemy's model, so its nodes are its bones'
-MODULE_TYPES = {"em25": 0}
-MODULE_LAYOUTS = {"em25": bone_nodes}
+MODULE_TYPES = {"em25": 0, "em22": 0}
+MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes}
+# What the Studio's body picker calls a module's bodies ("RE4 emNN type N" for the rest)
+MODULE_NAMES = {"em22": "Colmillos"}
 # Modules whose body the runtime draws itself: the model's PS2 entry and its textures', written as emNN/model.efm with the id
 # DRAWN_MODEL_BASE + the module's number (em25's 0x2525: src/re4_enemies.cpp's)
 DRAWN_MODELS = {"em25": (0, 1)}
@@ -168,7 +199,7 @@ def catalogue():
 def choices(catalog):
     """[{"key", "name"}] of every body there is: each type of the catalogue that has a body ("em10:0"), then each look of
     re4_costumes.py ("salvador")"""
-    out = [{"key": f"{module}:{number}", "name": f"RE4 {module} type {number}"}
+    out = [{"key": f"{module}:{number}", "name": MODULE_NAMES.get(module, f"RE4 {module} type {number}")}
            for module, info in catalog.items() for number, models in info["types"].items()
            if any(m["role"] == "body" and not m["optional"] for m in models)]
     return out + [{"key": key, "name": look["name"]} for key, look in re4_costumes.LOOKS.items()]
@@ -186,8 +217,11 @@ def body_parts(packs, catalog, which):
     every, bones, layout = skeleton(packs, catalog, module, body)
     chunk = outbreak_enemy.skeleton_chunk(layout, bones)
 
+    laid = {bone for bone, _, _ in layout if isinstance(bone, int)}
+
     def laid_out(bone):
-        while bone >= len(bones):
+        """the bone, or its nearest parent with a node of its own"""
+        while bone not in laid:
             bone = every[bone][1]
         return bone
 

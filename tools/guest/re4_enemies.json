@@ -7543,5 +7543,20 @@
     }
    ]
   }
+ },
+ "em22": {
+  "shift": -4,
+  "types": {
+   "0": [
+    {
+     "entry": 0,
+     "texture": 1,
+     "name": "EM22_BIN_004",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    }
+   ]
+  }
  }
 }

@@ -283,9 +283,12 @@ public:
         // the holds' and the chainsaw's (Parts::ChainsawMotionId: struggling, breaking free, the overhead decapitation, the
         // failed struggle's death) in every character's banks
         uint32_t who = Parts::Character(player);
+        // a Colmillo's attacks (Parts::DogMotionId, em22.dat's player motions)
+        const bool dog = motion >= HeldMotion::DogPinned;
         uint16_t id = motion <= HeldMotion::BreakFree
                           ? Parts::HeldMotionId(who, static_cast<int>(motion))
-                          : Parts::ChainsawMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle));
+                      : dog ? Parts::DogMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::DogPinned))
+                            : Parts::ChainsawMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle));
         if (g_hold.by != m_self)
         {
             for (uint32_t half = 0; half < 2; half++)
@@ -301,10 +304,12 @@ public:
         // its travel: em10's Leon's side (0x297 on for the holds, 0x101 on for the chainsaw; the failed struggle's death is the
         // player's own pack's, not em10's: no travel taken from it)
         static const int SawSides[] = {0x101, 0x102, 0x103, 0};
+        static const int DogSides[] = {0x35, 0x36, 0x37, 0x38, 0x4D};     // em22's (plem22_JumpAtkHit, plem22_ParaAtkHit)
         int side = motion <= HeldMotion::BreakFree ? LeonsSides + static_cast<int>(motion)
-                                                   : SawSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle)];
-        Pack* em10 = PackOf("em10");      // Leon's sides are em10's motions
-        g_hold.side.Set(side && em10 ? em10->MotionOf(side) : nullptr, nullptr, 0, re4::MoveByRoot, 0);
+                   : dog ? DogSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::DogPinned)]
+                         : SawSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle)];
+        Pack* sides = PackOf(dog ? "em22" : "em10");      // Leon's sides are em10's motions, a Colmillo's attacks em22's
+        g_hold.side.Set(side && sides ? sides->MotionOf(side) : nullptr, nullptr, 0, re4::MoveByRoot, 0);
         g_hold.playing = true;
         g_hold.counter = rd32(FrameCounter);
         if (rd8(player + Parts::Game().id) == Parts::Kevin)    // the player's slot (whoever he is: every character's banks hold the holds)

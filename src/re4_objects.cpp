@@ -400,6 +400,13 @@ uint16_t ChainsawMotionId(uint32_t character, int which)
     return HasMotions(character) && which >= 0 && which < Kills ? static_cast<uint16_t>(ChainsawMotions + which) : 0;
 }
 
+uint16_t DogMotionId(uint32_t character, int which)
+{
+    constexpr uint16_t DogMotions = 616;     // re4_player_motion.py's DOG_MOTIONS
+    constexpr int Attacks = 5;
+    return HasMotions(character) && which >= 0 && which < Attacks ? static_cast<uint16_t>(DogMotions + which) : 0;
+}
+
 bool ForPlayersBody(uint32_t area, uint32_t womanMark, uint32_t player)
 {
     return (static_cast<uint32_t>(Field(area, 12)) == womanMark) == IsWoman(Character(player));

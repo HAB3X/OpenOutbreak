@@ -44,6 +44,9 @@ uint16_t HeldMotionId(uint32_t character, int which);
 // `which` 0 struggling with the saw at the neck (em10's 0x101), 1 breaking free (0x102), 2 the overhead critical's decapitation
 // (0x103), 3 the death when the mash fails (the body's own pack's 0x4C: Leon's or Ada's); 0 for none
 uint16_t ChainsawMotionId(uint32_t character, int which);
+// The character's side of a Colmillo's attack `which` (re4_player_motion.py's DOG_ORDER: pinned, bitten, throwing it off, killed,
+// lashed); 0 for one without RE4 motions
+uint16_t DogMotionId(uint32_t character, int which);
 // where a wall that isn't there stands (its y, tools/bh_studio.py's DOOR_PARKED), out of everyone's way
 constexpr float Parked = -10000.0f;
 

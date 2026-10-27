@@ -1,6 +1,7 @@
 // The RE4 modules' brains (re4_enemy.h)
 #include "re4_enemy.h"
 
+#include "re4_dog.h"
 #include "re4_ganado.h"
 #include "re4_math.h"
 
@@ -99,6 +100,8 @@ std::unique_ptr<Enemy> MakeEnemy(const std::string& module, int type, int hp, st
 {
     if (module == "em10")
         return std::make_unique<Ganado>(type, hp, setNumber);
+    if (module == "em22")
+        return std::make_unique<Colmillo>(type, hp, setNumber);
     return nullptr;
 }
 }  // namespace re4
