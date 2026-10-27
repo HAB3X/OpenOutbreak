@@ -147,8 +147,11 @@ void MotionPlayer::Set(const Motion* motion, const Sequence* sequence, int blend
             flags |= 0x1000;
     }
     shownFrame = FrameOf(key);
-    // the root's place and turn now, and how far a whole run of the motion takes it (for a loop)
+    // the root's place and turn now (none for a motion without a root key: not the motion before's left over), and how far a
+    // whole run of the motion takes it (for a loop)
     Vec3 p0{}, t0{}, p1{}, t1{};
+    m_rootPlace = {};
+    m_rootTurn = {};
     RootTravel(*m_motion, shownFrame, m_rootPlace, m_rootTurn);
     RootTravel(*m_motion, 0.0f, p0, t0);
     RootTravel(*m_motion, static_cast<float>(m_motion->last), p1, t1);

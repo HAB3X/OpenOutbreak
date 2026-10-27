@@ -262,6 +262,28 @@ void DashWaitIsRe4s()
     }
     Check(frame >= 400 && frame <= 410, "it waits RE4's 405 frames before it runs");
 }
+
+void TurnNotCarriedOver()
+{
+    // a quarter turn by its root (0x40 keys), then a motion with no root keys (em25's idle): that one turns it not at all (once it
+    // took back the turn before, the floor Plaga swinging between its idle and its quarter turn)
+    re4::Axis still{{0}, {0.0f}, {0.0f}, {0.0f}}, turning{{0, 10}, {0.0f, -HalfPi}, {0.0f, 0.0f}, {0.0f, 0.0f}};
+    re4::Motion turn, idle;
+    turn.last = 10;
+    turn.joints.push_back({0x40, 0, 0, {still, turning, still}});
+    idle.last = 10;
+    re4::MotionPlayer player;
+    re4::Vec3 travel;
+    float turnY = 0, turned = 0;
+    player.Set(&turn, nullptr, 0, re4::MoveByRoot, 0);
+    for (int i = 0; i < 12 && !(player.Move(travel, turnY) & re4::Ended); i++)
+        turned += turnY;
+    turned += turnY;
+    Check(std::fabs(turned + HalfPi) < 0.01f, "the quarter turn turns it a quarter");
+    player.Set(&idle, nullptr, 5, re4::MoveByRoot | re4::Loop, 0);
+    player.Move(travel, turnY);
+    Check(std::fabs(turnY) < 1e-4f, "the idle after it, with no root keys, turns it not at all");
+}
 }  // namespace
 
 int main()
@@ -277,6 +299,7 @@ int main()
     FireBurns();
     HitsIgnored();
     DashWaitIsRe4s();
+    TurnNotCarriedOver();
     if (g_failures)
     {
         std::printf("%d failed\n", g_failures);
