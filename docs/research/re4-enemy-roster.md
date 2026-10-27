@@ -90,7 +90,8 @@ yet (route finding, the player aiming at it), and what isn't done yet.
   - A kill blew it away (Dm_Blow) and the corpse sank (Die_Lost).
   - With Original game on, no RE4 code ran: no log lines, no bites.
 - **Not done yet:**
-  - the parasites drawn: the lash hits him unseen, and drawing them needs em25's drawn model;
+  - the parasites drawn: the lash hits him unseen (em25's model is drawn now, Re4Effects::ShowPosed: a parasite drawn on its parts
+    could use the same);
   - the runtime's scene motions before its brain takes over, which ask em22's pack for em10's ids ("em22 motion 0x5: not in
     the pack");
   - the Studio laying the player's RE4 motion banks only when RE4 objects are placed. The bar test built them itself.

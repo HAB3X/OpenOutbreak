@@ -14,9 +14,10 @@
 // attack waits), the throws (ThrowAxe: a hatchet, sickle or bucket thrown at the player; BombIgnition and ThrowBomb: the
 // dynamite lit and thrown, re4_thrown.h, or going off in its hand), the weapon dropped when it's knocked down or dies, the
 // chainsaw; the dash (em10DashCk, Dash) and the running grab (DashCatch); a carrier's Plaga (em10ChgParasiteCk: a killing hit
-// may burst its head open into em25's, re4_plaga.h: ParasiteAtk, its going out when the Ganado dies).
-// Not yet: Bombhold (the hold from behind instead), the spare weapon picked up (Pickup), a weapon
-// shot out of the hand, falls off ledges, the Ganado's own Plaga (pCore, em10's archive's), ladders, racks in the way, a door broken to pieces, an unbroken window
+// may burst its head open into em25's, re4_plaga.h: ParasiteAtk, its going out when the Ganado dies); the flash (em10DmSetWep23,
+// Dm_Flash) and fire (em10DmCk's fire branch, Dm_Frame).
+// Not yet: Bombhold (the hold from behind instead), the spare weapon picked up (Pickup), a weapon shot out of the hand, falls off
+// ledges, the Ganado's own Plaga (pCore, em10's archive's), ladders, racks in the way, a door broken to pieces, an unbroken window
 // smashed (WindowAtk: every window placed is broken), goto orders, the kick prompt, the player's damage reactions (PlSetDamage,
 // his burning motion), voices.
 #pragma once

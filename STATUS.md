@@ -316,6 +316,24 @@ byte); the objects' walls pointer (0x23BD50) held another file once an RE4 enemy
 the game's own collision state at 0x3938C0). Not yet: WindowAtk (every window placed is broken), racks in the way, ladders, a door
 broken to pieces, the voices.
 
+## RE4's enemies by module, and em25's Plaga (File 1), 2026-10-28
+
+RE4's enemies are brains by module (re4::Enemy, packs/re4/re4_enemy.h; re4::Ganado is em10's), each module's pack its own folder in the
+RE4 pack loaded on first use (src/re4_enemy_packs.h), brains.txt at the pack's top naming a class's module (an old em10/brains.txt
+still read). The first new module is em25, the Plaga (packs/re4/re4_plaga.h): grown out of a carrier's neck when it's killed, by em10's
+rules (the Studio's "Villager with a Plaga": em10ChgParasiteCk, half the time, two in a room at most), riding its host and biting from
+its shoulders or spitting poison (ParasiteAtk), and when its host dies out onto the floor, crawling, leaping and biting the player's
+face, dying by itself after 900 frames. It has no Outbreak record: the runtime moves it and draws it as RE4's own model
+(Re4Effects::ShowPosed, em25/model.efm). Seen in the bar (headless; pictures in the scratchpad's evidence/plaga_*.png): its host's head
+burst and the Plaga out of the neck, its bite from the shoulders and its spit each taking 800 of RE4's points (Kevin 2300 -> 767),
+out onto the floor when its host died, a face bite in an earlier run (500 and the drain); Original game on, nothing of it runs. Fixed
+on the way: RE4's effects keep each pack's texture and model ids (em25's sets drew em10's pictures), and big model draws go out in
+packets the game holds (the Plaga's 2450 triangles overran them and drew garbage). Also: the flash (em10DmSetWep23: Dm_Flash, and it
+kills a Ganado whose Plaga is out) and the incendiary's fire on a Ganado (Re4Enemies::InFire, em10DmCk's fire branch, Dm_Frame).
+Not yet: hits on a Plaga on the floor (it has no record: it dies by its timer), the flash killing one there, its effects on its own
+parts and its tentacles, the player's own bite motion (he plays the strangle), the Ganado's own Plaga (pCore); a Plaga on the floor
+in the bar turned to and fro (Walk and Turn90) after its host died, not reproduced offline.
+
 ## RE4's Ganado with the village's weapons, the dash and the running grab (File 1), 2026-10-27
 
 The Ganado (packs/re4/re4_ganado.h) holds em10's village weapons as em10.cpp does (em10WeaponSet's grips; the Studio's "Villager with a ..."
