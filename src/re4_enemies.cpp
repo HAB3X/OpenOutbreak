@@ -56,6 +56,10 @@ constexpr uint32_t SphereSize = 20, SphereNode = 16;
 // a character off the floor this frame (each frame routine sets it; 0 lets the floor pass after the frames, 0x606150, put it on
 // the floor under it, +0x170)
 constexpr uint32_t OffFloor = 0xBA5;
+// the enemy's flags (FrameBefore keeps them as the zombie's routine does): 0x100 set aside, the partners' AI leaves it alone
+// (src/partner_ai_world.cpp's SetAside); 1 untargetable, the aim's target finder skips it (src/modern_camera_game.cpp), but a
+// shot fired ready forward (no target) hits it (measured in the bar: Kevin's .45 broke an untargetable barrel ahead)
+constexpr uint32_t EnemyFlags = 0xC94, SetAsideFlag = 0x100, UntargetableFlag = 1;
 constexpr int Hips = -2, WeaponNode = -3;     // nodes.txt's: the hips' place, the weapon in hand
 // The character's hit points (the same offsets as an enemy's) and RE4's: Leon has 1200
 constexpr uint32_t CharacterHp = 0x544, CharacterHpMax = 0x546, CharacterStage = 8, CharacterDoing = 9;
@@ -405,7 +409,8 @@ public:
         {
             place[0] = (*at)[0] / 10.0f, place[1] = (*at)[1] / 10.0f, place[2] = (*at)[2] / 10.0f;
         }
-        std::uint32_t id = Re4Sound::Play(block == 8 ? Own : Room, static_cast<uint16_t>(number), at ? place : nullptr);
+        static const Re4Sound::Bank Player{"pl00.snd", 1};      // block 1: the player's bank (a box breaking)
+        std::uint32_t id = Re4Sound::Play(block == 8 ? Own : block == 1 ? Player : Room, static_cast<uint16_t>(number), at ? place : nullptr);
         if (Logging())
         {
             fprintf(stderr, "re4 enemies: enemy %d sound %d/%#x -> %u\n", m_self, block, number, id);
@@ -1028,7 +1033,11 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     {
         taken->re4Death = false;
     }
-    if (!taken->re4Death && (!Re4Brain(e, body) || (taken->brain == nullptr && (stage == StageMade || stage == StageScene))))
+    // (a module whose bodies have no motions isn't a scene's to run, RE4's boxes: its brain runs from the game's first frame of
+    // it on, whatever the record it was copied from: the bar's dead customers wait in their scene until they rise. That first
+    // frame is the game's own: the record isn't drawn without it)
+    const bool sceneFree = re4::SceneIdle(module) == re4::NoSceneMotion;
+    if (!taken->re4Death && (!Re4Brain(e, body) || (taken->brain == nullptr && (stage == StageMade || (stage == StageScene && !sceneFree)))))
     {
         // Outbreak's brain (its own, or a scene's for now): Outbreak runs it; an RE4 body shows the RE4 motion for what it does
         original(c);
@@ -1058,6 +1067,10 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         {
             // the motion for what Outbreak has it doing (em10's), else its module's idle
             int idle = re4::SceneIdle(ModuleOf(e));
+            if (idle == re4::NoSceneMotion)
+            {
+                return;
+            }
             ActionMotion wanted = idle < 0 ? ActionMotionFor(e) : ActionMotion{idle, re4::Loop};
             if (wanted.motion != taken->sceneMotion)
             {
@@ -1095,6 +1108,8 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         {
             slot.brain->set = chosen->set;
             slot.brain->flag = chosen->flag;
+            slot.brain->item = chosen->item;
+            slot.brain->itemCount = chosen->itemCount;
         }
         if (re4::Ganado* ganado = slot.brain->AsGanado(); ganado && body == Body::Re4)
         {
@@ -1153,7 +1168,26 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     }
     Parts::SetFacing(e, ganado.facing);
     wr8(e + OffFloor, ganado.Airborne() ? 1 : 0);
+    if (ganado.SetAside() || ganado.Untargetable())
+    {
+        wr32(e + EnemyFlags, rd32(e + EnemyFlags) | (ganado.SetAside() ? SetAsideFlag : 0u) | (ganado.Untargetable() ? UntargetableFlag : 0u));
+    }
     ganado.motion.Pose(pack->bones, pack->flip, slot.world);
+    if (slot.world.empty())
+    {
+        // a body without motions (RE4's boxes): its bones at rest
+        slot.world.assign(pack->bones.size(), re4::Mat4{});
+        for (size_t i = 0; i < pack->bones.size(); i++)
+        {
+            re4::Mat4& m = slot.world[i];
+            m[0][0] = m[1][1] = m[2][2] = m[3][3] = 1.0f;
+            const re4::Bone& b = pack->bones[i];
+            for (int r = 0; r < 3; r++)
+            {
+                m[r][3] = b.rest[r] + (b.parent >= 0 ? slot.world[static_cast<size_t>(b.parent)][r][3] : 0.0f);
+            }
+        }
+    }
     ganado.pose = slot.world;
     MoveLeonsSide(c);
     if (Logging() && (ganado.routine != routine || ganado.group != group))

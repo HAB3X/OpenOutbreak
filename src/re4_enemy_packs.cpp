@@ -149,7 +149,8 @@ void ReadChoices()
             continue;
         }
         ClassChoice choice;
-        bool module = brain.size() == 4 && brain.rfind("em", 0) == 0;
+        // a module: an enemy's (emNN) or an RE4 room object's made an enemy (etNN: a box)
+        bool module = brain.size() == 4 && (brain.rfind("em", 0) == 0 || brain.rfind("et", 0) == 0);
         if (brain != "ganado" && brain != "outbreak" && !module)
         {
             fprintf(stderr, "re4 enemies: brains.txt: class %d: \"%s\" is not a brain, line left out\n", cls, brain.c_str());
@@ -171,6 +172,14 @@ void ReadChoices()
                 if (!ok)
                 {
                     fprintf(stderr, "re4 enemies: brains.txt: class %d: \"parasite\" names no module, line left out\n", cls);
+                }
+            }
+            else if (word == "item")
+            {
+                ok = static_cast<bool>(words >> choice.item >> choice.itemCount);
+                if (!ok)
+                {
+                    fprintf(stderr, "re4 enemies: brains.txt: class %d: \"item\" names no item and count, line left out\n", cls);
                 }
             }
             else if (word == "set" || word == "flag")

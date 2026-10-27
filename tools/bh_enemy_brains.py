@@ -34,7 +34,7 @@ sys.path.append(str(Path(__file__).resolve().parent / "guest"))
 # a class's entry is 16 bytes, its first byte the model slot (f_001b7950 reads entries by kind and class)
 SUBMAIN, SUBMAIN_BASE, KIND_TABLES, CLASS_ENTRY = "/PROG/SUBMAIN.BIN", 0x340000, 0x357500, 16
 ZOMBIE = 1
-KEYS = ("body", "brain", "deaths", "re4_set", "re4_flag")
+KEYS = ("body", "brain", "deaths", "re4_set", "re4_flag", "re4_item")
 
 
 def free_classes(game):
@@ -65,9 +65,9 @@ def pack_folder():
 
 
 def choice(change):
-    """(body, brain, deaths, (set, flag)) of an enemy's edit, the defaults filled in; None when it chose nothing. The set and
-    flag are RE4's placement's own for its brain (cEm::set, cEm::flag: em23's start on a corpse, em24's in a box and its box
-    opened), 0 unless given"""
+    """(body, brain, deaths, (set, flag, item, count)) of an enemy's edit, the defaults filled in; None when it chose nothing.
+    The set and flag are RE4's placement's own for its brain (cEm::set, cEm::flag: em23's start on a corpse, em24's in a box and
+    its box opened), 0 unless given; the item what it drops (re4_item [RE4's ITEM_ID, count]: cEm::setItem's, a box's), -1 none"""
     if not any(k in change for k in KEYS):
         return None
     body = change.get("body", "own")
@@ -75,19 +75,21 @@ def choice(change):
     deaths = change.get("deaths", "re4") if brain == "outbreak" else "re4"
     if brain not in ("outbreak", "ganado") or deaths not in ("re4", "outbreak"):
         raise ValueError(f"an enemy's brain {brain!r} or deaths {deaths!r} isn't one there is")
-    return body, brain, deaths, (int(change.get("re4_set", 0)), int(change.get("re4_flag", 0)))
+    item, count = change.get("re4_item", (-1, 0))
+    return body, brain, deaths, (int(change.get("re4_set", 0)), int(change.get("re4_flag", 0)), int(item), int(count))
 
 
-def brains_line(cls, brain, deaths, weapon=None, module="em10", parasite=None, start=(0, 0)):
+def brains_line(cls, brain, deaths, weapon=None, module="em10", parasite=None, start=(0, 0, -1, 0)):
     """The runtime's brains.txt line of a class (src/re4_enemy_packs.h): its brain (Outbreak's, em10's Ganado's, or another
     module's, by `module`, the brain's), how it dies, what its RE4 body holds, the module of the parasite it carries, its
-    placement's set and flag (`start`)"""
+    placement's set, flag and item (`start`)"""
     import re4_as_enemy
 
     word = brain if brain == "outbreak" or module == "em10" else module
     return (f"{cls} {word}" + (" no-re4-deaths" if deaths == "outbreak" else "")
             + (f" weapon {re4_as_enemy.weapon_words(weapon)}" if weapon else "") + (f" parasite {parasite}" if parasite else "")
-            + (f" set {start[0]}" if start[0] else "") + (f" flag {start[1]}" if start[1] else "") + "\n")
+            + (f" set {start[0]}" if start[0] else "") + (f" flag {start[1]}" if start[1] else "")
+            + (f" item {start[2]} {start[3]}" if len(start) > 2 and start[2] >= 0 else "") + "\n")
 
 
 def made(game, scenario, edits, re4_disc):
@@ -120,7 +122,7 @@ def made(game, scenario, edits, re4_disc):
             if pick is not None:
                 chosen.append((change, change.get("id"), change.get("class"), pick))
     # the defaults on its own body are the runtime's own: nothing to make
-    chosen = [c for c in chosen if c[3] != ("own", "outbreak", "re4", (0, 0))]
+    chosen = [c for c in chosen if c[3] != ("own", "outbreak", "re4", (0, 0, -1, 0))]
     if not chosen:
         return edits, {}, []
     if game != "file1":

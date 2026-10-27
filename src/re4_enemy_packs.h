@@ -53,6 +53,7 @@ struct ClassChoice
     std::string parasite;      // the module of the parasite it carries ("em25"), none when empty
     int set = 0;               // RE4's placement's set and flag for its brain (cEm::set, cEm::flag: "set N", "flag N")
     std::uint32_t flag = 0;
+    int item = -1, itemCount = 0;  // the RE4 item it drops ("item ID COUNT": cEm::setItem's), -1 none
 };
 // The class's choice; null when brains.txt names it not
 const ClassChoice* ChoiceOf(int cls);

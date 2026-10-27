@@ -42,6 +42,10 @@ public:
     // Whether its body's model of set `set` is drawn (a set's copies of bones: tools/guest/outbreak_enemy.py's SetBone), as
     // em23SetWing shows the folded or the spread wings
     virtual bool SetShown(int set) const { (void)set; return true; }
+    // Not one the partners go for (RE4's EM_STATUS_LOCKOFF): the enemy record's set-aside flag (+0xC94's 0x100)
+    virtual bool SetAside() const { return false; }
+    // Not one the player's aim picks either (+0xC94's 1): a ready-forward shot (R2) still hits it (a box)
+    virtual bool Untargetable() const { return false; }
     // Whether it is drawn at all (RE4's invisible_factor faded to nothing: a bat between its death and its coming back), and
     // its model's size (cEm::scale: em29's 1.5)
     virtual bool Hidden() const { return false; }
@@ -57,6 +61,7 @@ public:
     bool headLost = false; // its head shot off: the game hides it
     int set = 0;                           // its placement's set and flag (cEm::set: which start; cEm::flag), its class's
     std::uint32_t flag = 0;                // (brains.txt), set before its first Step
+    int item = -1, itemCount = 0;          // the item it drops (cEm::Item_id, Item_num: RE4's ITEM_ID, -1 none), its class's
     int group = 1;                         // r_no_0: 1 its moves, 2 being hit, 3 dying
     int routine = 0, step = 0, sub = 0;    // r_no_1, r_no_2, r_no_3
 
@@ -85,4 +90,6 @@ std::unique_ptr<Enemy> MakeEnemy(const std::string& module, int type, int hp, st
 // The motion (the decomp's number) a module's body plays while a scene, not its brain, has it: its idle; -1 for em10, whose
 // bodies play the RE4 motion for what Outbreak has them doing
 int SceneIdle(const std::string& module);
+// SceneIdle's answer for a module whose bodies have no motions (RE4's boxes): a scene leaves them as they are
+constexpr int NoSceneMotion = -2;
 }  // namespace re4
