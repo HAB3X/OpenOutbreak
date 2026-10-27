@@ -71,11 +71,18 @@ std::unique_ptr<Pack> Load(const std::string& module)
     {
         pack->bones.push_back(b);
     }
-    int bone, parent;
-    while (nodes >> bone >> parent)
+    for (std::string line; std::getline(nodes, line);)
     {
+        std::istringstream words(line);
+        int bone = 0, parent = 0, set = 0;
+        if (!(words >> bone >> parent))
+        {
+            continue;
+        }
+        words >> set;
         pack->nodeBone.push_back(bone);
         pack->nodeParent.push_back(parent);
+        pack->nodeSet.push_back(set);
     }
     if (pack->bones.empty() || pack->nodeBone.empty())
     {
@@ -164,6 +171,14 @@ void ReadChoices()
                 if (!ok)
                 {
                     fprintf(stderr, "re4 enemies: brains.txt: class %d: \"parasite\" names no module, line left out\n", cls);
+                }
+            }
+            else if (word == "set" || word == "flag")
+            {
+                ok = static_cast<bool>(word == "set" ? words >> choice.set : words >> choice.flag);
+                if (!ok)
+                {
+                    fprintf(stderr, "re4 enemies: brains.txt: class %d: \"%s\" names no number, line left out\n", cls, word.c_str());
                 }
             }
             else if (word != "weapon" || !(words >> choice.weapon))

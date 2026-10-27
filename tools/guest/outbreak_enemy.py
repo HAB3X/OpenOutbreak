@@ -22,6 +22,7 @@ import math
 import struct
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
@@ -36,6 +37,18 @@ LAYOUT = [(None, -1), (None, 0), ("hips", 1), (0, 2),
           (1, 2), (2, 10), (11, 11), (13, 12), (14, 13), (15, 14), (5, 11), (7, 16), (8, 17), (9, 18), (3, 11), (4, 20)]
 EXTRA = [6, 12, 10, 16, 21, 25, 17, 26, 27, 28, 29, 30, 31, 32, 33]
 LOWER, UPPER = 10, 10   # the lower body's nodes (0-9); the upper body's motion starts at node 10
+
+
+class SetBone(NamedTuple):
+    """A node that is a copy of RE4 bone `bone` in set `set`: a model of the body that its brain swaps for another (em23's
+    folded and spread wings) hangs on its set's copies, which the runtime shrinks to nothing while that set isn't shown"""
+    bone: int
+    set: int
+
+
+def weighted(key):
+    """whether vertices hang on a node of this key (an RE4 bone, a set's copy of one, the weapon in hand)"""
+    return isinstance(key, (int, SetBone)) or key == "weapon"
 
 
 def nodes(bones):
@@ -73,7 +86,7 @@ def node_places(layout, bones):
     out = []
     for bone, parent, _ in layout:
         out.append(np.zeros(3) if bone is None else places[0] if bone == "hips" else out[parent] if bone == "weapon"
-                   else places[bone])
+                   else places[bone.bone] if isinstance(bone, SetBone) else places[bone])
     return out
 
 
@@ -88,19 +101,18 @@ def skeleton_chunk(layout, bones):
         siblings = children.get(parent, []) if parent >= 0 else [i]
         after = siblings[siblings.index(i) + 1] if siblings.index(i) + 1 < len(siblings) else -1
         offset = places[i] - (places[parent] if parent >= 0 else 0)
-        weighted = isinstance(bone, int) or bone == "weapon"
         body = struct.pack("<4i", i, parent, kids[0] if kids else -1, after)
         body += struct.pack("<4f", 1, 1, 1, 1) + struct.pack("<4f", 0, 0, 0, 1) + struct.pack("<4f", *offset, 1)
         body += struct.pack("<ii", -1, group)
         body += bytes(256 - len(body))
-        records.append(struct.pack("<III", 0x40000003 if weighted else 0x40000001, 1, 268) + body)
+        records.append(struct.pack("<III", 0x40000003 if weighted(bone) else 0x40000001, 1, 268) + body)
     payload = b"".join(records)
     return struct.pack("<III", 0xC0000000, len(records), 12 + len(payload)) + payload
 
 
 def weights(layout, part_weights):
     """RE4 weights [(bone, 0..1)] as the layout's [(node, percent)] (17, the legs' root, on the pelvis)"""
-    node_of = {bone: i for i, (bone, _, _) in enumerate(layout) if isinstance(bone, int) or bone == "weapon"}
+    node_of = {bone: i for i, (bone, _, _) in enumerate(layout) if weighted(bone)}
     out = {}
     for bone, amount in part_weights:
         node = node_of[bone]

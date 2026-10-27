@@ -18,6 +18,9 @@ namespace Re4Enemies
 // The zombies' frame routine (game 0x664290, the enemy in a0; `original` as recompiled): an RE4 enemy's frame with RE4's
 // routines in place of the zombie's
 void EnemyFrame(Ps2Cpu* c, Ps2Function original);
+// An enemy's hit spheres placed for the frame (game 0x5AB840, the enemy in a0: each sphere of its table on its model node, the
+// count of them set, as each frame): an RE4 brain's count kept to its own (re4::Enemy::HitSpheres)
+void EnemySpheres(Ps2Cpu* c, Ps2Function original);
 // The game's skeleton walk of a model (a0 a node, a1 its parent's world matrix): an RE4 enemy's nodes' local matrices written
 // before its root is walked
 void SkeletonWalk(Ps2Cpu* c, Ps2Function original);

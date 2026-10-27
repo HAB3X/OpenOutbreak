@@ -72,8 +72,8 @@ def weapon_words(weapon):
 
 def write_pack(folder, bones, layout, module_data, entries, weapon=None):
     """The runtime's pack of this enemy: bones.txt (a line a bone: its parent and rest offset, millimetres), nodes.txt (a line
-    a model node: its RE4 bone, -1 none, -2 the hips' place, -3 the weapon in hand; then its parent node) and motions/NNN.fcv (each FCV of the module,
-    by its entry)"""
+    a model node: its RE4 bone, -1 none, -2 the hips' place, -3 the weapon in hand; then its parent node; then, for a set's
+    copy of a bone (outbreak_enemy.SetBone), its set) and motions/NNN.fcv (each FCV of the module, by its entry)"""
     folder = Path(folder)
     (folder / "motions").mkdir(parents=True, exist_ok=True)
     # weapon.txt: what it holds
@@ -83,7 +83,8 @@ def write_pack(folder, bones, layout, module_data, entries, weapon=None):
         (folder / "weapon.txt").unlink()
     (folder / "bones.txt").write_text("".join(f"{b[1]} {b[2][0]!r} {b[2][1]!r} {b[2][2]!r}\n" for b in bones))
     code = {None: -1, "hips": -2, "weapon": -3}
-    (folder / "nodes.txt").write_text("".join(f"{code.get(bone, bone)} {parent}\n" for bone, parent, _ in layout))
+    (folder / "nodes.txt").write_text("".join(f"{bone.bone} {parent} {bone.set}\n" if isinstance(bone, outbreak_enemy.SetBone)
+                                              else f"{code.get(bone, bone)} {parent}\n" for bone, parent, _ in layout))
     tags = re4_catalog.pack_tags(module_data)
     fcvs = [i for i, tag in enumerate(tags) if tag == "FCV"]
     for i, tag in enumerate(tags):
@@ -158,6 +159,42 @@ def dog_nodes(bones):
     return out
 
 
+def pinned_nodes(bones, pins, sets=()):
+    """[(node key, parent node, motion group)] of a small skeleton built into a zombie's model: two roots and the hips' place
+    (node 2, standing for bone 0, which no vertex hangs on), the bones of `pins` {node: bone} at those nodes (the zombie's hit
+    spheres sit on nodes 21, the head, and 10, the body: Enemy::HitSpheres), every other bone at the first free node after its
+    parent's, nodes left free up to 21 empty; then each (set, [bones]) of `sets` as copies of those bones (outbreak_enemy.SetBone)
+    under their nearest copied or plain parent"""
+    keys = {0: None, 1: None, 2: "hips"}
+    node_of = {0: 2}
+    for node, bone in pins.items():
+        keys[node] = bone
+        node_of[bone] = node
+    for bone in range(1, len(bones)):
+        if bone in node_of:
+            continue
+        parent = node_of[bones[bone][1]]
+        node = next(n for n in range(parent + 1, 1000) if n not in keys)
+        keys[node] = bone
+        node_of[bone] = node
+    for node, bone in pins.items():
+        if node_of[bones[bone][1]] >= node:
+            raise ValueError(f"bone {bone} pinned at node {node}, before its parent's node {node_of[bones[bone][1]]}")
+    count = max(max(keys) + 1, 22)
+    layout = []
+    for node in range(count):
+        key = keys.get(node)
+        parent = -1 if node == 0 else 0 if node == 1 else 1 if not isinstance(key, int) else node_of[bones[key][1]]
+        layout.append((key, parent, 0 if node < outbreak_enemy.LOWER else 1 if node < 22 else 2))
+    for number, copied in sets:
+        copy_of = {}
+        for bone in copied:
+            parent = bones[bone][1]
+            copy_of[bone] = len(layout)
+            layout.append((outbreak_enemy.SetBone(bone, number), copy_of.get(parent, node_of[parent]), 2))
+    return layout
+
+
 # em25, the Plaga (its body 0x004, PS2 entry 0: 36 bones): drawn by the runtime as RE4's own model (em25/model.efm), not built
 # into an Outbreak enemy's model, so its nodes are its bones'
 MODULE_TYPES = {"em25": 0, "em22": 0}
@@ -218,16 +255,23 @@ def body_parts(packs, catalog, which):
     chunk = outbreak_enemy.skeleton_chunk(layout, bones)
 
     laid = {bone for bone, _, _ in layout if isinstance(bone, int)}
+    copies = {bone for bone, _, _ in layout if isinstance(bone, outbreak_enemy.SetBone)}
 
-    def laid_out(bone):
-        """the bone, or its nearest parent with a node of its own"""
-        while bone not in laid:
+    def laid_out(bone, number):
+        """the node key of a bone of a model of set `number` (0 none): its set's copy, the bone, or its nearest parent's"""
+        while True:
+            if outbreak_enemy.SetBone(bone, number) in copies:
+                return outbreak_enemy.SetBone(bone, number)
+            if bone in laid:
+                return bone
             bone = every[bone][1]
-        return bone
 
-    parts = [([tuple(np.array(p) / 10) for p in positions], normals, uvs, strips, image, None,
-              [outbreak_enemy.weights(layout, [(laid_out(b), w) for b, w in vertex]) for vertex in weights])
-             for positions, normals, uvs, strips, image, weights in re4_enemies.by_texture(packs, module, models, with_weights=True)]
+    parts = []
+    for number in sorted({m.get("set", 0) for m in models}):
+        group = [m for m in models if m.get("set", 0) == number]
+        parts += [([tuple(np.array(p) / 10) for p in positions], normals, uvs, strips, image, None,
+                   [outbreak_enemy.weights(layout, [(laid_out(b, number), w) for b, w in vertex]) for vertex in weights])
+                  for positions, normals, uvs, strips, image, weights in re4_enemies.by_texture(packs, module, group, with_weights=True)]
     if look and look.get("weapon"):
         # the weapon as the look holds it (re4_costumes: em10.cpp's grip), hanging whole on the weapon's node (on its hand's)
         weapon = re4_costumes.WEAPONS[look["weapon"]]

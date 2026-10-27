@@ -774,7 +774,8 @@ void Call(Ps2Cpu* c, uint32_t at, uint32_t a0, uint32_t a1 = 0, uint32_t a2 = 0)
 
 // The skeleton's nodes' local matrices for the pose (RE4's world matrices of its bones, model space, millimetres): a node's
 // turn and place relative to its parent node, places in Outbreak's centimetres
-void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>& world, bool headLost, bool weaponShown, Body body)
+void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>& world, bool headLost, bool weaponShown, Body body,
+                 const re4::Enemy* brain)
 {
     // A zombie's own body: its first 22 nodes are laid out as the RE4 models' (tools/guest/outbreak_enemy.py's LAYOUT, and its
     // AHI's parents read in the bar), its own bone lengths kept: only the turns are RE4's, and the hips' place RE4's scaled
@@ -840,7 +841,12 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
         uint32_t at = rd32(table + 4 * static_cast<uint32_t>(i)) + NodeLocal;
         int bone = pack.nodeBone[i];
         // a lost head (and what hangs on it), and a weapon out of the hand (thrown, dropped), drawn shrunk to nothing
-        float size = (headLost && bone >= 0 && onHead(bone)) || (bone == WeaponNode && !weaponShown) ? 0.001f : 1.0f;
+        // ... and a set's copies while its model isn't shown
+        int set = i < pack.nodeSet.size() ? pack.nodeSet[i] : 0;
+        float size = (headLost && bone >= 0 && onHead(bone)) || (bone == WeaponNode && !weaponShown) ||
+                             (set != 0 && brain && !brain->SetShown(set))
+                         ? 0.001f
+                         : 1.0f;
         for (int row = 0; row < 3; row++)
         {
             for (int k = 0; k < 3; k++)
@@ -1019,6 +1025,11 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         }
         slot.model = model;
         slot.brain->facing = Parts::Facing(e);
+        if (const ClassChoice* chosen = ChoiceOf(rd8(e + Class)))
+        {
+            slot.brain->set = chosen->set;
+            slot.brain->flag = chosen->flag;
+        }
         if (re4::Ganado* ganado = slot.brain->AsGanado(); ganado && body == Body::Re4)
         {
             // an RE4 body holds its class's weapon, or the pack's for a class brains.txt leaves out (a zombie's body holds none)
@@ -1076,7 +1087,6 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     }
     Parts::SetFacing(e, ganado.facing);
     wr8(e + OffFloor, ganado.Airborne() ? 1 : 0);
-    wr8(e + SphereCount, static_cast<uint8_t>(std::min<int>(ganado.HitSpheres(), rd8(e + SphereCount))));
     ganado.motion.Pose(pack->bones, pack->flip, slot.world);
     ganado.pose = slot.world;
     MoveLeonsSide(c);
@@ -1085,6 +1095,22 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         fprintf(stderr, "re4 enemies: enemy %u routine %d %#x -> %d %#x\n", n, group, routine, ganado.group, ganado.routine);
     }
     FrameAfter(c, e);
+}
+
+void EnemySpheres(Ps2Cpu* c, Ps2Function original)
+{
+    uint32_t e = c->r[4].uw[0];
+    original(c);
+    uint32_t n = (e - Enemies) / EnemySize;
+    if (e < Enemies || n >= EnemyCount || (e - Enemies) % EnemySize != 0)
+    {
+        return;
+    }
+    const Slot& slot = g_slots[n];
+    if (slot.brain && slot.model == rd32(e + Model) && slot.brain->HitSpheres() < rd8(e + SphereCount))
+    {
+        wr8(e + SphereCount, static_cast<uint8_t>(slot.brain->HitSpheres()));
+    }
 }
 
 // A frame of each Plaga: its routine (in its host's world: the player's hold is the host's), on the floor its travel kept out of
@@ -1240,7 +1266,7 @@ void SkeletonWalk(Ps2Cpu* c, Ps2Function original)
                 rd32(rd32(slot.model)) == root)
             {
                 WriteLocals(*slot.pack, rd32(slot.model), slot.world, slot.brain && slot.brain->headLost,
-                            slot.brain == nullptr || slot.brain->WeaponShown(), slot.body);
+                            slot.brain == nullptr || slot.brain->WeaponShown(), slot.body, slot.brain.get());
                 break;
             }
         }

@@ -39,6 +39,9 @@ public:
     // How many of the zombie's hit spheres it has (in order: the head on node 21, the body on node 10, the legs 70 cm under
     // node 3): a small creature leaves the legs' out, which would hang in the air beside it
     virtual int HitSpheres() const { return 3; }
+    // Whether its body's model of set `set` is drawn (a set's copies of bones: tools/guest/outbreak_enemy.py's SetBone), as
+    // em23SetWing shows the folded or the spread wings
+    virtual bool SetShown(int set) const { (void)set; return true; }
     virtual Ganado* AsGanado() { return nullptr; }
     virtual const Ganado* AsGanado() const { return nullptr; }
 
@@ -48,6 +51,8 @@ public:
     MotionPlayer motion;
     std::vector<Mat4> pose;// its bones' world matrices as last posed (model space, millimetres)
     bool headLost = false; // its head shot off: the game hides it
+    int set = 0;                           // its placement's set and flag (cEm::set: which start; cEm::flag), its class's
+    std::uint32_t flag = 0;                // (brains.txt), set before its first Step
     int group = 1;                         // r_no_0: 1 its moves, 2 being hit, 3 dying
     int routine = 0, step = 0, sub = 0;    // r_no_1, r_no_2, r_no_3
 

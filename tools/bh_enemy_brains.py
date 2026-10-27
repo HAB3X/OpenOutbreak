@@ -34,7 +34,7 @@ sys.path.append(str(Path(__file__).resolve().parent / "guest"))
 # a class's entry is 16 bytes, its first byte the model slot (f_001b7950 reads entries by kind and class)
 SUBMAIN, SUBMAIN_BASE, KIND_TABLES, CLASS_ENTRY = "/PROG/SUBMAIN.BIN", 0x340000, 0x357500, 16
 ZOMBIE = 1
-KEYS = ("body", "brain", "deaths")
+KEYS = ("body", "brain", "deaths", "re4_set", "re4_flag")
 
 
 def free_classes(game):
@@ -65,7 +65,9 @@ def pack_folder():
 
 
 def choice(change):
-    """(body, brain, deaths) of an enemy's edit, the defaults filled in; None when it chose nothing"""
+    """(body, brain, deaths, (set, flag)) of an enemy's edit, the defaults filled in; None when it chose nothing. The set and
+    flag are RE4's placement's own for its brain (cEm::set, cEm::flag: em23's start on a corpse, em24's in a box and its box
+    opened), 0 unless given"""
     if not any(k in change for k in KEYS):
         return None
     body = change.get("body", "own")
@@ -73,18 +75,19 @@ def choice(change):
     deaths = change.get("deaths", "re4") if brain == "outbreak" else "re4"
     if brain not in ("outbreak", "ganado") or deaths not in ("re4", "outbreak"):
         raise ValueError(f"an enemy's brain {brain!r} or deaths {deaths!r} isn't one there is")
-    return body, brain, deaths
+    return body, brain, deaths, (int(change.get("re4_set", 0)), int(change.get("re4_flag", 0)))
 
 
-def brains_line(cls, brain, deaths, weapon=None, module="em10", parasite=None):
+def brains_line(cls, brain, deaths, weapon=None, module="em10", parasite=None, start=(0, 0)):
     """The runtime's brains.txt line of a class (src/re4_enemy_packs.h): its brain (Outbreak's, em10's Ganado's, or another
-    module's, by `module`, the brain's), how it dies, what its RE4 body holds, the module of the parasite it carries"""
+    module's, by `module`, the brain's), how it dies, what its RE4 body holds, the module of the parasite it carries, its
+    placement's set and flag (`start`)"""
     import re4_as_enemy
 
     word = brain if brain == "outbreak" or module == "em10" else module
     return (f"{cls} {word}" + (" no-re4-deaths" if deaths == "outbreak" else "")
             + (f" weapon {re4_as_enemy.weapon_words(weapon)}" if weapon else "") + (f" parasite {parasite}" if parasite else "")
-            + "\n")
+            + (f" set {start[0]}" if start[0] else "") + (f" flag {start[1]}" if start[1] else "") + "\n")
 
 
 def made(game, scenario, edits, re4_disc):
@@ -117,7 +120,7 @@ def made(game, scenario, edits, re4_disc):
             if pick is not None:
                 chosen.append((change, change.get("id"), change.get("class"), pick))
     # the defaults on its own body are the runtime's own: nothing to make
-    chosen = [c for c in chosen if c[3] != ("own", "outbreak", "re4")]
+    chosen = [c for c in chosen if c[3] != ("own", "outbreak", "re4", (0, 0))]
     if not chosen:
         return edits, {}, []
     if game != "file1":
@@ -134,23 +137,23 @@ def made(game, scenario, edits, re4_disc):
     import re4_enemies
 
     combos = []
-    for _, _, cls, (body, brain, deaths) in chosen:
-        key = (body if body != "own" else f"own:{cls}", brain, deaths)
+    for _, _, cls, (body, brain, deaths, start) in chosen:
+        key = (body if body != "own" else f"own:{cls}", brain, deaths, start)
         if key not in combos:
             combos.append(key)
     free = free_classes(game)
     if len(combos) > len(free):
         raise ValueError(f"{len(combos)} different bodies and brains: there are {len(free)} free zombie classes ({free})")
     slot = dict(zip(combos, free))
-    for change, _, cls, (body, brain, deaths) in chosen:
-        change["class"] = slot[(body if body != "own" else f"own:{cls}", brain, deaths)]
+    for change, _, cls, (body, brain, deaths, start) in chosen:
+        change["class"] = slot[(body if body != "own" else f"own:{cls}", brain, deaths, start)]
 
     romdata = dict(archive.Archive(game).open("/NETBIO00.DAT/romdata.afs").members())
     packs = re4_enemies.Packs(iso)
     catalog = re4_as_enemy.catalogue()
     names = {c["key"]: c["name"] for c in re4_as_enemy.choices(catalog)}
     members, report, brains, modules = {}, [], "", {"em10"}
-    for (body, brain, deaths), cls in slot.items():
+    for (body, brain, deaths, start), cls in slot.items():
         name = f"E01_{cls:02d}.NBD"
         if body.startswith("own:"):
             own = f"E01_{int(body[4:]):02d}.NBD"
@@ -173,7 +176,7 @@ def made(game, scenario, edits, re4_disc):
         if parasite:
             modules.add(parasite)
         brains += brains_line(cls, brain, deaths, re4_costumes.WEAPONS[look["weapon"]] if look and look.get("weapon") else None,
-                              module, parasite)
+                              module, parasite, start)
         whose = "Outbreak's" if brain == "outbreak" else "the " + re4_as_enemy.MODULE_NAMES.get(module, "Ganado" if module == "em10" else module)
         whose += "" if whose.endswith("'s") else "'" if whose.endswith("s") else "'s"
         report.append(f"RE4 bodies and brains: class {cls}: {what}, {whose} brain"

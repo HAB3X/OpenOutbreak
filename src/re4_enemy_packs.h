@@ -14,8 +14,8 @@
 namespace Re4Enemies
 {
 // A module's pack: its RE4 skeleton, the bone each of its model's nodes is (and the node's parent: nodes.txt, -1 none, -2 the
-// hips' place, -3 the weapon in hand), its motions and sequences by their number in the module's archive (the decomp's: the
-// PS2 entry + 4)
+// hips' place, -3 the weapon in hand; a third word, the set the node's bone is a copy in: Enemy::SetShown), its motions and
+// sequences by their number in the module's archive (the decomp's: the PS2 entry + 4)
 struct Pack
 {
     std::string module;
@@ -23,6 +23,7 @@ struct Pack
     std::vector<re4::Bone> bones;
     std::vector<int> flip;     // each bone's partner on the other side (-1 itself), for mirrored motions
     std::vector<int> nodeBone, nodeParent;
+    std::vector<int> nodeSet;  // 0, or the set of a model of the body its brain swaps (em23's wings)
     re4::GanadoWeapon weapon;  // weapon.txt (em10's): what an RE4 body of a class brains.txt leaves out holds
     // its motion and sequence `number` (null, logged once, when the pack has none)
     const re4::Motion* MotionOf(int number);
@@ -50,6 +51,8 @@ struct ClassChoice
     bool re4Deaths = true;
     re4::GanadoWeapon weapon;
     std::string parasite;      // the module of the parasite it carries ("em25"), none when empty
+    int set = 0;               // RE4's placement's set and flag for its brain (cEm::set, cEm::flag: "set N", "flag N")
+    std::uint32_t flag = 0;
 };
 // The class's choice; null when brains.txt names it not
 const ClassChoice* ChoiceOf(int cls);

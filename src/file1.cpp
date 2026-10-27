@@ -102,6 +102,8 @@ extern "C" void re4_skeleton_walk(Ps2Cpu* c) { Mods::Original() ? f_00192c00(c) 
 extern "C" void game_00664290(Ps2Cpu* c);
 static void ZombieFrame(Ps2Cpu* c) { Re4Objects::ZombieFrame(c, game_00664290); }
 extern "C" void re4_enemy_frame(Ps2Cpu* c) { Mods::Original() ? game_00664290(c) : Re4Enemies::EnemyFrame(c, ZombieFrame); }
+// an enemy's hit spheres placed for the frame: an RE4 brain's count kept
+MOD_OVERRIDE(re4_enemy_spheres, Re4Enemies::EnemySpheres, game_005ab840)
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
 extern "C" void f_0019ecb0(Ps2Cpu* c);
