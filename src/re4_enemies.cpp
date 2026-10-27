@@ -512,6 +512,9 @@ public:
     int GrowParasite(const re4::Enemy& host) override;
     re4::Plaga* ParasiteOf(int key) override;
     int ParasitesGrown() override;
+    int RoomCountOf(RoomCount which) override;
+    void AddRoomCount(RoomCount which, int by) override;
+    int Kin(const re4::Enemy& self, const re4::Enemy** out, int most) override;
     void Blast(const re4::Vec3& at) override;
     void EffectOn(int set, bool onPlayer) override
     {
@@ -561,6 +564,7 @@ struct Out25
 };
 std::vector<Out25> g_plagas;
 int g_plagaKeys = 0, g_plagasGrown = 0;   // (CTRL12_ID_CNT_PARASITE, this room's)
+int g_roomCounts[static_cast<int>(re4::World::RoomCount::Count)] = {};   // this room's (World::RoomCountOf)
 
 // A host's brain gone (its record's enemy made anew): its Plaga, if still on it, back out of play (pEm_oya no longer alive)
 void ForgetHost(const re4::Enemy* host)
@@ -618,6 +622,23 @@ re4::Plaga* OutbreakWorld::ParasiteOf(int key)
 }
 
 int OutbreakWorld::ParasitesGrown() { return g_plagasGrown; }
+int OutbreakWorld::RoomCountOf(RoomCount which) { return g_roomCounts[static_cast<int>(which)]; }
+void OutbreakWorld::AddRoomCount(RoomCount which, int by) { g_roomCounts[static_cast<int>(which)] += by; }
+
+int OutbreakWorld::Kin(const re4::Enemy& self, const re4::Enemy** out, int most)
+{
+    int count = 0;
+    for (uint32_t n = 0; n < EnemyCount && count < most; n++)
+    {
+        const Slot& slot = g_slots[n];
+        if (slot.brain && slot.brain.get() != &self && slot.pack == m_pack && rd8(Enemies + EnemySize * n) &&
+            slot.model == rd32(Enemies + EnemySize * n + Model))
+        {
+            out[count++] = slot.brain.get();
+        }
+    }
+    return count;
+}
 
 void OutbreakWorld::Blast(const re4::Vec3& at)
 {
@@ -1192,6 +1213,10 @@ void ThrownFrame(Ps2Cpu*)
         g_out.clear();
         g_plagas.clear();
         g_plagasGrown = 0;
+        for (int& count : g_roomCounts)
+        {
+            count = 0;
+        }
         g_outRoom = room;
     }
     if (frame == g_outFrame)

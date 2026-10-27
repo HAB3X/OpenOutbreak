@@ -131,6 +131,9 @@ public:
     int GrowParasite(const re4::Enemy&) override { return 0; }
     re4::Plaga* ParasiteOf(int) override { return nullptr; }
     int ParasitesGrown() override { return 0; }
+    int RoomCountOf(RoomCount) override { return 0; }
+    void AddRoomCount(RoomCount, int) override {}
+    int Kin(const re4::Enemy&, const re4::Enemy**, int) override { return 0; }
 };
 
 re4::effects::Mtx HeldAt(float x, float y, float z)
