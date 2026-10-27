@@ -26,7 +26,11 @@ struct Layout
     uint32_t characterSize;
     uint32_t characterCount;
     uint32_t items;          // the item records, 0x3C bytes (+0x24 the rounds, +0x2B the class)
-    uint32_t classes;        // the item classes, 0x18 bytes (+8 the magazine, +0xE the weapon number)
+    uint32_t classes;        // the item classes, 0x18 bytes (+4 its first combination, +6 how many, +8 the magazine, +0xE
+                             // the weapon number)
+    uint32_t combinations;   // the combinations, s16 triples (the other kind, the result, the action: 1 load) (0x7177A0)
+    Ps2Function packSlotOf;  // a character's pack slot holding a kind (0x555F80: a0 the character, a1 0 for rounds, a2 the
+                             // kind; 0xFF none)
     struct
     {
         uint32_t inHand;     // u8: the item in hand (0 none)
@@ -56,6 +60,13 @@ struct Layout
     int32_t messagesFromGp;  // the item messages' pointer, from gp (-0x5CB0)
     uint32_t categories;     // the item kinds' categories, (first kind, count) u16 pairs, 9 (0x6FE4E0)
     uint32_t entryRanges;    // each category's first message entry, bytes, 10 (0x6FE508)
+    // The files' load buffer: the start of the room the game takes for loading (u32 at 0x3065D8, 0x5C0000 bytes from it)
+    // and the buffer a model file is read into (u32 at 0x3065DC, 0x240000 into that room); a file's textures are unpacked
+    // one at a time 0x180000 into the buffer
+    uint32_t loadRoomAt;
+    uint32_t loadRoomSize;
+    uint32_t loadBufferAt;
+    uint32_t textureScratch;
 };
 
 extern const Layout File1;
@@ -71,6 +82,20 @@ void ControlStep(Ps2Cpu* c, Ps2Function original);
 void EnemyDamage(Ps2Cpu* c, Ps2Function original);
 // Rounds loaded from an ammunition item (a1) into a weapon (a0), a2 at most: an RE4 weapon takes as many as it has room for
 void LoadRounds(Ps2Cpu* c, Ps2Function original);
+
+// The pack slot a reload takes from (0x556070: a0 the character, a1 the weapon's item, a2 the action, 1 rounds or 0xC a
+// magazine; 0xFF none): the game looks only for the kind of the weapon's first combination with that action, so a weapon
+// with several kinds of rounds (Outbreak's and RE4's) is reloaded from the next kinds in turn when the first isn't carried
+void ReloadSlot(Ps2Cpu* c, Ps2Function original);
+
+// A model file's room (OBJSnn.NBD with RE4's weapons and ammunition outgrows it): the game reads a file into its load
+// buffer (0x1A96E0: a0 the name, a1 where; v0 the bytes read), then unpacks each of its textures 0x180000 into that buffer
+// (0x1AE810: a0 the packed picture, a1 where) and takes it from there (0x1D0250: a0 the picture), its models read in the
+// file after. A file longer than 0x180000 has its end unpacked over: the textures go past the file's end instead, within the
+// load room (3.5 MB from the buffer)
+void FileRead(Ps2Cpu* c, Ps2Function original);
+void TextureUnpack(Ps2Cpu* c, Ps2Function original);
+void TextureTake(Ps2Cpu* c, Ps2Function original);
 
 // A shot's frame (the shots' dispatcher 0x552940, a0 the shot): the Mine Thrower's dart runs RE4's mine (game/emmine.cpp):
 // it flies, sticks where it hits (the room, or an enemy it then rides on), beeps ever faster and goes off 150 frames later,

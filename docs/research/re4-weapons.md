@@ -484,6 +484,63 @@ Then seen in the bar:
 
 While a scene plays the characters' update stops and so do the mines (RE4 removes its mines when an event starts).
 
+### RE4's ammunition (tools/guest/re4_weapons_outbreak.py AMMO; src/guest_weapons.cpp, 2026-10-27)
+
+Each RE4 ammunition is an item kind of its own after the Mine-Darts, made like Handgun Rounds (0xFA, which every File 1
+scenario has): its model RE4's pick-up model (the disc's loose itmNN.bin / itmNN.tpl, NN the RE4 item number), its icon a
+render of that model, its name and description RE4's, a box holding RE4's defNum (decomp game/item.cpp, itemInfo):
+
+| RE4 item | Kind | A box | Loads |
+| --- | --- | --- | --- |
+| Handgun Ammo (0x04) | 0x109 | 10 | Red9, Blacktail, Matilda, Punisher |
+| Shotgun Shells (0x18) | 0x10A | 10 | Shotgun, Striker, Riot Gun |
+| Rifle Ammo (0x07) | 0x10B | 5 | Rifle, Rifle (semi-auto) |
+| TMP Ammo (0x20) | 0x10C | 50 | TMP |
+| Magnum Ammo (0x00) | 0x10D | 5 | Broken Butterfly, Killer7 |
+| Handcannon Ammo (0x1A) | 0x10E | 10 | Handcannon |
+| Chicago Typewriter Ammo (0x6A) | 0x10F | 50 | Chicago Typewriter |
+
+A gun's class gets (box, gun, 1) after its own combinations, so Outbreak's rounds go on loading it; the box's class gets
+(gun, gun, 2) for each gun it loads and (box, box, 3). The names and descriptions are in itmsg.dat's second table (the
+first's 128 entries are full). A description is fitted to the status screen's panel: Outbreak's own are at most 2 lines of
+at most 36 characters (the English patch's longest line, "Rounds for the special hunting rifle"), and a longer line ran past
+the panel's edge (Rifle Ammo's and Magnum Ammo's, seen), so each line is wrapped at a word, or the words flowed anew when its
+own lines don't fit (the Punisher's is now whole), or cut with "..." as before.
+
+Two limits of Outbreak's lifted:
+- **A gun reloads from one kind of rounds only.** R finds the pack slot to reload from with 0x556070 (a0 the character, a1
+  the weapon's item, a2 the action, 1 rounds or 0xC a magazine; 0xFF none), which asks 0x583C90 for the first combination
+  of that action in the weapon's class and looks in the pack (0x555F80) for that one kind. The Blacktail's combinations
+  are (0xC8, 0xC), (0xFA, 1), (0x109, 1): with only Handgun Ammo carried R found nothing and the reload (0x5C4270) never
+  began; the carried flag (+0x28) was set on both. ReloadSlot (an override of 0x556070) tries each later combination of
+  action 1 in turn when the game's finds none. The rifles' first action-1 combination is the box's (their magazines are
+  action 0xC), so they reloaded without it.
+- **A model file longer than 0x180000 bytes.** OBJS01 with the seven boxes is 1,729,628 bytes and the bar crashed loading
+  it (SIGBUS in the model walk 0x1A2800 under 0x1D2720); Decisions' OBJS41 the same. The load room is 0x5C0000 bytes from
+  the u32 at 0x3065D8 (0x1AE950's, set up at 0x1B9518); a model file is read 0x240000 into it (the u32 at 0x3065DC) by
+  0x1A96E0 (a0 the name, a1 where; v0 the bytes read). 0x1A9DA0 then unpacks each of the file's TEX pictures to that buffer
+  + 0x180000 (an immediate: 0x1AE810, a0 the packed picture, a1 where) and takes it from there (0x1D0250, a0 the picture),
+  and only then reads the models (0x1D2720, a2 the AMO chunk, a3 the AHI) in the file: a longer file's models were unpacked
+  over. FileRead notes the end of the file read into the buffer, and TextureUnpack and TextureTake move that one place
+  past the file's end (64-byte aligned), still inside the room (3.5 MB from the buffer; a picture unpacked past
+  the room's end is logged).
+
+Seen (evidence: ammo_floor_bar, ammo_pickup_messages, ammo_status_bar, ammo_status_wrapped, ammo_status_tmp_ct):
+- all seven boxes on the bar's floor at once, each RE4's model; the game boots and plays with them;
+- picked up by the action: "Got Shotgun Shells", "Got Handgun Ammo";
+- the status screen's name, count and description for each (the CT's "Ammo 50");
+- reloads by R, rounds (gun, box) before and after: Blacktail (0, 10) to (10, 0) from Handgun Ammo and (0, 15) to (15, 0)
+  from Handgun Rounds; Shotgun (0, 10) to (6, 4), Striker (0, 4) to (4, 0), Riot Gun (0, 10) to (7, 3) from Shotgun Shells;
+  Broken Butterfly (0, 5) to (5, 0) from Magnum Ammo; Handcannon (0, 10) to (3, 7) from Handcannon Ammo; in Decisions,
+  Decisions the Rifle (0, 5) to (5, 0) and the semi-auto Rifle (0, 5) to (5, 0) from Rifle Ammo; in The Hive the TMP
+  (0, 50) to (30, 20) from TMP Ammo, the Chicago Typewriter (0, 50) to (20, 30) from its own ammo, the Matilda (0, 10) to
+  (10, 0) from Handgun Ammo. A box of the wrong ammunition doesn't load the Blacktail.
+- not seen: the Red9, Punisher and Killer7 reloaded from the boxes (the same combinations as the Blacktail's and the
+  Broken Butterfly's).
+
+The Studio's Library section is "RE4 weapons & ammo": the scenario's RE4 weapons and the boxes, each drawn from the RE4 disc
+(re4_weapons_outbreak.picture), put down full.
+
 
 
 ## File 2 (started 2026-10-27)

@@ -121,12 +121,46 @@ WEAPONS = [
      "fields": {0xC: 1, 0xD: 1, 0x10: 2}},
     # Mine-Darts (RE4's item 0x46: its ammunition) as rounds kind 0x108 (the rounds category's 14, 250-263, made 15), like each
     # scenario's launcher rounds (0x101 explosive, 0x103 acid, 0x105 gas); its model RE4's dart (Leon's pack pl00.dat, the
-    # decomp's 0x72/0x73: objMine.cpp's setBullet, the PS2's 4 lower), five a box (one magazine). Its combinations as
+    # decomp's 0x72/0x73: objMine.cpp's setBullet, the PS2's 4 lower), one a pick-up (RE4's defNum, game/item.cpp). Its combinations as
     # Handgun Rounds' (0xFA: (0, 0, 2), (0xFA, 0xFA, 3)): (the Mine Thrower, the Mine Thrower, 2) and (0x108, 0x108, 3)
     {"re4_ammo": "0x46", "ammo": True, "new_kind": 0x108, "likes": [(0x101, None), (0x103, None), (0x105, None)],
-     "like_kind": 0x101, "quantity": 5, "model": {"pack": "pl00.dat", "bin": 0x6E, "tpl": 0x6F},
+     "like_kind": 0x101, "quantity": 1, "model": {"pack": "pl00.dat", "bin": 0x6E, "tpl": 0x6F},
      "combos": [(0x15, 0x15, 2), (0x108, 0x108, 3)]},
 ]
+
+# RE4's own ammunition (the weapon rows' ammunition item of RE4's 0x3A99C0: tools/guest/re4_weapons.json's "ammo"), each a
+# rounds kind of its own after the Mine-Darts (the rounds category made 22), made like Handgun Rounds (0xFA: every File 1
+# scenario has its class and its object) with RE4's model (its pick-up model: the disc's loose itmNN.bin / itmNN.tpl, NN the
+# item's number), name, description and the count a box gives (defNum of itemInfo, decomp game/item.cpp: get(id, 0)). The
+# guns it loads are the RE4 weapons whose ammunition it is; Outbreak's own rounds go on loading them as before. Their message
+# entries are in itmsg.dat's second table (src/guest_weapons.cpp: the first's 128 entries are full)
+AMMO = [
+    {"re4_ammo": "0x04", "new_kind": 0x109, "quantity": 10},   # Handgun Ammo: Red9, Blacktail, Matilda, Punisher
+    {"re4_ammo": "0x18", "new_kind": 0x10A, "quantity": 10},   # Shotgun Shells: Shotgun, Striker, Riot Gun
+    {"re4_ammo": "0x07", "new_kind": 0x10B, "quantity": 5},    # Rifle Ammo: Rifle, semi-auto Rifle
+    {"re4_ammo": "0x20", "new_kind": 0x10C, "quantity": 50},   # TMP Ammo: TMP
+    {"re4_ammo": "0x00", "new_kind": 0x10D, "quantity": 5},    # Magnum Ammo: Broken Butterfly, Killer7
+    {"re4_ammo": "0x1a", "new_kind": 0x10E, "quantity": 10},   # Handcannon Ammo: Handcannon
+    {"re4_ammo": "0x6a", "new_kind": 0x10F, "quantity": 50},   # Chicago Typewriter Ammo: Chicago Typewriter
+]
+for _ammo in AMMO:
+    _ammo.update({"ammo": True, "likes": [(0xFA, None)], "like_kind": 0xFA, "hold": "box", "table": 2,
+                  "model": {"pack": f"itm{int(_ammo['re4_ammo'], 16):02x}.dat", "bin": 0, "tpl": 1}})
+
+
+class LoosePacks:
+    """re4_enemies.Packs with the disc's loose item models too: "itmNN.dat" read as [itmNN.bin, itmNN.tpl]"""
+
+    def __init__(self, packs):
+        self.packs, self.members, self.loose = packs, packs.members, {}
+
+    def entries(self, name):
+        if not (name.startswith("itm") and name.endswith(".dat")):
+            return self.packs.entries(name)
+        if name not in self.loose:
+            files = dict((n, node) for n, node in self.members if node.size)
+            self.loose[name] = [files[name[:-4] + ext].read() for ext in (".bin", ".tpl")]
+        return self.loose[name]
 
 
 def game_bin_ranges(arc, number, like, damage, far, attack_only=False):
@@ -178,6 +212,12 @@ def game_bin_ranges(arc, number, like, damage, far, attack_only=False):
     return out
 
 
+def class_kinds(item_dat):
+    """the item kinds item0NN.dat has a class of"""
+    _, rows, _, _, at_rows = struct.unpack_from("<5I", item_dat, kinds.SECTION)
+    return {struct.unpack_from("<H", item_dat, kinds.SECTION + at_rows + kinds.ROW * r + 0x12)[0] for r in range(rows)}
+
+
 def class_of(item_dat, kind, number, weapon=True):
     """the offset in item0NN.dat of the weapon class of item kind `kind`, which has weapon number `number`; None when the
     scenario has none. The class rows' section starts at 0x18 with [3, the row count, ...] and the rows 0x20 on (the bar's
@@ -216,19 +256,46 @@ DESCRIPTIONS = 0x80                               # an item's description is the
 RECORDS_BEFORE = 8                                # message entry i's name is record i + 8 (0x204 = 4 + 0x40 x 8)
 
 
+LINE_WIDTH, LINES = 36, 2     # the status screen's description: Outbreak's own are at most 2 lines of at most 36 characters
+                              # (the English patch's longest, "Rounds for the special hunting rifle"); a longer line runs
+                              # past the panel's edge
+
+
+def _wrapped(text):
+    """`text`'s lines, each longer than LINE_WIDTH broken at its last space that fits"""
+    out = []
+    for line in text.split("\n"):
+        while len(line) > LINE_WIDTH and " " in line[:LINE_WIDTH + 1]:
+            at = line.rindex(" ", 0, LINE_WIDTH + 1)
+            out.append(line[:at])
+            line = line[at + 1:]
+        out.append(line)
+    return out
+
+
 def fitted(description):
-    """RE4's description in Outbreak's 60 byte field: whole when it fits; else its whole lines that do when they end a
-    sentence (the Shotgun's first); else cut at a word with "..." (the Striker's and the knife's first lines end mid-sentence)"""
-    if len(description) < MESSAGE_TEXT:
-        return description
-    lines = description.split("\n")
-    while len(lines) > 1 and len("\n".join(lines)) >= MESSAGE_TEXT:
+    """RE4's description in Outbreak's 60 byte field and its panel (LINES lines of LINE_WIDTH): whole when it fits, its own
+    lines wrapped or else its words flowed anew (the Punisher's); else its whole lines that do when they end a sentence (the
+    Shotgun's first); else as many words as fit with "..." (the Striker's and the knife's)"""
+    for text in (description, " ".join(description.split())):    # its own lines, else its words flowed anew
+        lines = _wrapped(text)
+        if len(lines) <= LINES and len("\n".join(lines)) < MESSAGE_TEXT:
+            return "\n".join(lines)
+    lines = _wrapped(description)
+    while len(lines) > 1 and (len(lines) > LINES or len("\n".join(lines)) >= MESSAGE_TEXT):
         lines.pop()
     kept = "\n".join(lines)
-    if len(kept) < MESSAGE_TEXT and kept.rstrip().endswith((".", "!", "?")):
+    if kept.rstrip().endswith((".", "!", "?")):
         return kept
-    cut = description[:MESSAGE_TEXT - 4]
-    return cut[:cut.rfind(" ")].rstrip(" ,") + "..."
+    # as many of its words as fit with "..." after them
+    words, best = description.split(), ""
+    for n in range(1, len(words) + 1):
+        text = " ".join(words[:n]).rstrip(" ,") + "..."
+        lines = _wrapped(text)
+        if len(lines) > LINES or any(len(line) > LINE_WIDTH for line in lines) or len("\n".join(lines)) >= MESSAGE_TEXT:
+            break
+        best = "\n".join(lines)
+    return best
 
 
 def messages_with(arc, bases, record, name, description, data=None):
@@ -353,8 +420,10 @@ def weapon_into_objects(objs, kind, parts, hold="grip"):
         _, source = _blade([p for part in scaled for p in part])
     elif hold == "grip":
         target, source = grip(old_positions), grip([p for part in scaled for p in part])
+    elif hold == "box":
+        target = source = (0.0, 0.0, 0.0)     # (both games' ammunition boxes stand on y 0, centred on x and z)
     else:
-        raise ValueError(f"hold {hold!r}: not grip or blade")
+        raise ValueError(f"hold {hold!r}: not grip, blade or box")
     shift = tuple(t - s for t, s in zip(target, source))
     positions, normals, uvs, strips = [], [], [], []
     for (pos, _, uv, part_strips, image), moved, nrm in zip(parts, scaled, turned_normals):
@@ -392,32 +461,44 @@ def _catalog():
     return {w["item"]: w for w in json.loads((Path(__file__).parent / "re4_weapons.json").read_text())}
 
 
-def placeable(game, scenario, weapons=WEAPONS):
-    """the RE4 weapons an item of `scenario` can be, [{"item", "name", "kind", "quantity"}] (the kind its items take, a full
-    magazine): the ones made in it (made() gives a weapon only to the scenarios that have the Outbreak weapon it is made
-    from: its class and its model are copies of that one's). None for File 2 (not done yet)"""
+def placeable(game, scenario, weapons=None):
+    """the RE4 weapons and ammunition an item of `scenario` can be, [{"item", "name", "kind", "quantity", "ammo"}] (the kind
+    its items take, a full magazine or a box): the ones made in it (made() gives one only to the scenarios that have the
+    Outbreak item it is made from: its class and its model are copies of that one's). None for File 2 (not done yet)"""
     if game != "file1":
         return None
+    weapons = WEAPONS + AMMO if weapons is None else weapons
     catalog = _catalog()
+    ammo_names = {w["ammo"]["item"]: w["ammo"]["name"] for w in catalog.values() if w["ammo"]}
     arc = archive.Archive(game)
     members = dict(arc.open(f"/NETBIO00.DAT/r{scenario:03d}.afs").members())
     dat = members[f"item{scenario:03d}.dat"].read()
     out = []
+    if scenario not in SCENARIOS:
+        return out
     for spec in weapons:
         new_kind = spec.get("new_kind")
-        like = spec["like_kind"] if new_kind is not None else spec["kind"]
-        if scenario in SCENARIOS and class_of(dat, like, spec["like_number"]) is not None:
+        ammo = spec.get("ammo", False)
+        likes = spec.get("likes", [(spec["like_kind"] if new_kind is not None else spec["kind"], spec.get("like_number"))])
+        found = next((k for k, n in likes if class_of(dat, k, n, weapon=not ammo) is not None), None)
+        if found is None:
+            continue
+        if ammo:
+            out.append({"item": spec["re4_ammo"], "name": ammo_names[spec["re4_ammo"]], "kind": new_kind,
+                        "quantity": spec["quantity"], "ammo": True})
+        else:
             weapon = catalog[spec["re4_item"]]
-            out.append({"item": spec["re4_item"], "name": weapon["name"], "kind": like if new_kind is None else new_kind,
-                        "quantity": weapon["levels"]["capacity"][0]})
+            out.append({"item": spec["re4_item"], "name": weapon["name"], "kind": found if new_kind is None else new_kind,
+                        "quantity": weapon["levels"]["capacity"][0], "ammo": False})
     return out
 
 
-def weapon_icons(arc, packs, catalog, entries, messages, patches):
-    """(itmsg.dat bytes, itemicon.img bytes): each RE4 weapon ({its item number: its message entry}) given an icon of its
-    own after the game's (re4_weapons_icons.with_more), a render of its model from the RE4 disc (re4_weapons.render) in the
-    palette its entry names (byte 0) on the background of the icon it had, the entry's byte 1 made its number; the game's
-    own icons are left as they are"""
+def weapon_icons(arc, packs, catalog, tables, patches):
+    """([each table's itmsg bytes], itemicon.img bytes): each RE4 item of `tables` [(a message table, {its item number: its
+    entry})] given an icon of its own after the game's (re4_weapons_icons.with_more), a render of its model from the RE4 disc
+    in the palette its entry names (byte 0) on the background of the icon it had, the entry's byte 1 made its number; the
+    game's own icons left as they are. A weapon is drawn from its side (re4_weapons.render), an ammunition box from above
+    and a side, as RE4's inventory shows it"""
     import tempfile
 
     from PIL import Image
@@ -426,23 +507,60 @@ def weapon_icons(arc, packs, catalog, entries, messages, patches):
     node = dict(arc.open("/NETBIO00.DAT/romdata.afs").members())["itemicon.img"]
     img = kinds._Patched(node, patches).read()
     old, palettes = icons.split(img)
-    data = bytearray(messages)
-    more = []
+    out, more = [], []
     with tempfile.TemporaryDirectory() as folder:
-        for item, entry in entries.items():
-            at = kinds.ENTRIES_AT + 4 * entry
-            palette, had = data[at], data[at + 1]
-            path = Path(folder) / f"{item}.png"
-            re4_weapons.render(packs, catalog[item], path)
-            more.append(icons.icon_from(Image.open(path), bytes([old[had][0]]) * icons.ICON, icons.colours(palettes, palette)))
-            data[at + 1] = len(old) + len(more) - 1
+        for messages, entries in tables:
+            data = bytearray(messages)
+            for item, entry in entries.items():
+                at = kinds.ENTRIES_AT + 4 * entry
+                palette, had = data[at], data[at + 1]
+                path = Path(folder) / f"{item}.png"
+                if catalog[item].get("box"):
+                    render_box(packs, catalog[item], path)
+                else:
+                    re4_weapons.render(packs, catalog[item], path)
+                more.append(icons.icon_from(Image.open(path), bytes([old[had][0]]) * icons.ICON,
+                                            icons.colours(palettes, palette)))
+                data[at + 1] = len(old) + len(more) - 1
+            out.append(bytes(data))
     if len(old) + len(more) > 0x100:
         raise ValueError("an entry's icon number is a byte: more than 256 icons")
     img, _ = icons.with_more(img, more)
-    return bytes(data), img
+    return out, img
 
 
-def build(iso, out, bases, weapons=WEAPONS):
+def picture(iso, item, path):
+    """a PNG at `path` of the RE4 weapon or ammunition `item` ("0x27", its RE4 item number) placeable() lists: a weapon from
+    its side, an ammunition box as its icon shows it"""
+    import re4_weapons
+    packs = LoosePacks(re4_enemies.Packs(iso))
+    spec = next((a for a in WEAPONS + AMMO if a.get("re4_ammo") == item), None)
+    if spec is not None:
+        (render_box if spec.get("hold") == "box" else re4_weapons.render)(packs, {"model": spec["model"]}, path)
+        return
+    weapon = _catalog().get(item)
+    if weapon is None or not weapon["model"]:
+        raise ValueError(f"{item}: not an RE4 weapon or ammunition with a model")
+    re4_weapons.render(packs, weapon, path)
+
+
+def render_box(packs, item, path):
+    """an ammunition box's model seen from 35 degrees above and 30 to the side (y up, as RE4's pick-up models stand)"""
+    import preview
+    m = item["model"]
+    meshes = re4_enemies.meshes(packs, m["pack"][:-4], [{"entry": m["bin"], "texture": m["tpl"]}])
+    yaw, pitch = math.radians(30), math.radians(35)
+
+    def view(v):
+        x, y, z = v
+        x, z = x * math.cos(yaw) + z * math.sin(yaw), -x * math.sin(yaw) + z * math.cos(yaw)
+        y, z = y * math.cos(pitch) - z * math.sin(pitch), y * math.sin(pitch) + z * math.cos(pitch)
+        return (x, y, z)
+    preview.render([([view(v) for v in pos], uvs, tris, image) for pos, uvs, tris, image in meshes], str(path), size=320,
+                   yaw_list=(0,))
+
+
+def build(iso, out, bases, weapons=None):
     """OUT: the base patches and the weapons, one patch; the report's lines"""
     ranges, new_members, report = made(iso, bases, weapons)
     own = str(out) + ".data"
@@ -452,14 +570,22 @@ def build(iso, out, bases, weapons=WEAPONS):
     return report
 
 
-def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
+def made(iso, bases, weapons=None, items=None, beside=True):
     """(patch ranges [(disc offset, bytes, variant)], whole members {(pack, name): bytes}, report lines) of the weapons over
     the base patches. `items` {scenario: {"edits": {item number: change}, "new": [item]}} are a scenario's own item changes
     (the Studio's, as bh_items takes them), made in the same item files as the new kinds' classes; `beside`: an item of each
     new kind laid beside its like kind's first (a way to get them without the Studio)"""
     items = items or {}
+    weapons = WEAPONS + AMMO if weapons is None else weapons
     catalog = _catalog()
-    packs = re4_enemies.Packs(iso)
+    # the guns each RE4 ammunition kind loads: {its kind: [the gun kinds]}
+    ammo_kinds = {spec["re4_ammo"]: spec["new_kind"] for spec in weapons if "re4_ammo" in spec and "combos" not in spec}
+    ammo_guns = {}
+    for spec in weapons:
+        if "re4_item" in spec and (catalog[spec["re4_item"]]["ammo"] or {}).get("item") in ammo_kinds:
+            ammo = ammo_kinds[catalog[spec["re4_item"]]["ammo"]["item"]]
+            ammo_guns.setdefault(ammo, []).append(spec.get("new_kind", spec.get("kind")))
+    packs = LoosePacks(re4_enemies.Packs(iso))
     game = "file1"
     arc = archive.Archive(game)
     game_bin = arc.open(GAME_BIN)
@@ -474,7 +600,7 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
                 names, descriptions = re4_weapons.item_names(packs), re4_weapons.item_descriptions(packs)
             number = int(spec["re4_ammo"], 16)
             spec = {**spec, "item": {"item": spec["re4_ammo"], "name": names[number], "description": descriptions[number],
-                                     "model": spec["model"]}}
+                                     "model": spec["model"], "box": spec.get("hold") == "box"}}
             ammo_specs.append(spec)
         weapon = catalog[spec["re4_item"]] if "item" not in spec else spec["item"]
         ammo = spec.get("ammo", False)
@@ -494,7 +620,7 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
         if new_kind is None:
             messages = messages_with(arc, bases, spec["message"], weapon["name"], weapon["description"], messages)
         else:
-            new_kinds.append((new_kind, likes[0][0], weapon))
+            new_kinds.append((new_kind, likes[0][0], weapon, spec.get("table", 1)))
         made = []
         for scenario in SCENARIOS:
             pack = f"r{scenario:03d}.afs"
@@ -533,14 +659,25 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
         own = items.get(scenario, {})
         grown = kinds.placed_items(game, scenario, [(like, kind, quantity) for like, kind, _, quantity, *_ in wanted] if beside
                                    else [], base_ranges + ranges, new=own.get("new", ()), edits=own.get("edits"))
+        # the RE4 ammunition's combinations: a box loads each of its guns the scenario has (as Handgun Rounds load the
+        # HANDGUN: (the box, the gun, 1) on the gun's class, (the gun, the gun, 2) on the box's), two boxes put together
+        present = class_kinds(grown[dat_name]) | {kind for _, kind, *_ in wanted}
+        extra = {}
         for like, kind, capacity, _, number, combos, is_weapon, fields in wanted:
+            if kind in ammo_guns:
+                guns = [g for g in ammo_guns[kind] if g in present]
+                combos = [(g, g, 2) for g in guns] + [(kind, kind, 3)]
+                for g in guns:
+                    extra.setdefault(g, []).append((kind, g, 1))
             grown[dat_name], _ = kinds.with_class(grown[dat_name], like, kind, capacity, number, combos, weapon=is_weapon,
                                                   fields=fields)
+        if extra:
+            grown[dat_name] = kinds.with_combos(grown[dat_name], extra)
         new_members.update({(pack, name): data for name, data in grown.items()})
     if new_kinds:
         categories = kinds.read_categories(game_bin.read())
         before = list(categories)
-        for k, like, _ in new_kinds:
+        for k, like, _, _ in new_kinds:
             try:
                 kinds.category_of(categories, k)
             except ValueError:
@@ -548,20 +685,28 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
         if categories != before:
             ranges.append((game_bin.offset + kinds.CATEGORIES - GAME_BIN_ADDRESS,
                            b"".join(struct.pack("<2H", *c) for c in categories), 0))
-        messages, entry_ranges, placed = kinds.insert_messages(messages, game_bin.read(), [(k, like) for k, like, _ in new_kinds],
-                                                               categories)
+        first = [(k, like) for k, like, _, table in new_kinds if table == 1]
+        messages, entry_ranges, placed = kinds.insert_messages(messages, game_bin.read(), first, categories)
         ranges.append((game_bin.offset + kinds.ENTRY_RANGES - GAME_BIN_ADDRESS, entry_ranges, 0))
-        for k, _, weapon in new_kinds:
-            messages = messages_with(arc, bases, placed[k] + RECORDS_BEFORE, weapon["name"], weapon["description"], messages)
-            report.append(f"{weapon['name']}: message entry {placed[k]}")
+        second, second_ranges, placed2 = kinds.second_table(messages, entry_ranges,
+                                                            [(k, like) for k, like, _, table in new_kinds if table == 2],
+                                                            categories)
+        for k, _, weapon, table in new_kinds:
+            at = (placed if table == 1 else placed2)[k]
+            if table == 1:
+                messages = messages_with(arc, bases, at + RECORDS_BEFORE, weapon["name"], weapon["description"], messages)
+            else:
+                second = messages_with(arc, bases, at + RECORDS_BEFORE, weapon["name"], weapon["description"], second)
+            report.append(f"{weapon['name']}: message entry {at} of table {table}")
     entries = {spec["re4_item"]: spec["message"] - RECORDS_BEFORE for spec in weapons if spec.get("new_kind") is None}
-    entries.update({weapon["item"]: placed[k] for k, _, weapon in new_kinds})
+    entries.update({weapon["item"]: placed[k] for k, _, weapon, table in new_kinds if table == 1})
+    entries2 = {weapon["item"]: placed2[k] for k, _, weapon, table in new_kinds if table == 2}
     catalog.update({spec["item"]["item"]: spec["item"] for spec in ammo_specs})
-    messages, icon_img = weapon_icons(arc, packs, catalog, entries, messages, base_ranges)
+    (messages, second), icon_img = weapon_icons(arc, packs, catalog, [(messages, entries), (second, entries2)], base_ranges)
     new_members[("romdata.afs", "itemicon.img")] = icon_img
-    report.append("icons: " + ", ".join(f"{catalog[i]['name']} {messages[kinds.ENTRIES_AT + 4 * e + 1]}"
-                                        for i, e in entries.items()))
-    new_members[("romdata.afs", "itmsg.dat")] = messages
+    report.append("icons: " + ", ".join(f"{catalog[i]['name']} {table[kinds.ENTRIES_AT + 4 * e + 1]}"
+                                        for table, es in ((messages, entries), (second, entries2)) for i, e in es.items()))
+    new_members[("romdata.afs", "itmsg.dat")] = kinds.with_second(messages, second, second_ranges)
     # the sound bank loaded with the weapon in hand is weaponNN.snd of its number (0x1D6EF0): each RE4 weapon's is made a copy
     # of the Outbreak weapon's it replaces (RE4's own banks aren't decoded), so it sounds as that one did
     sounds = dict(arc.open("/NETBIO01.DAT/adxsnd.afs").members())

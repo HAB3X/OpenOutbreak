@@ -179,19 +179,15 @@ class Studio:
         return {"weapons": weapons}
 
     def re4_weapon_picture(self, item):
-        """a PNG of RE4 weapon `item` (its number in re4_weapons.json, "0x27"), drawn from the RE4 disc once and kept in work/studio"""
-        import re4_enemies
-        import re4_weapons
+        """a PNG of RE4 weapon or ammunition `item` (its RE4 item number, "0x27"), drawn from the RE4 disc once and kept in
+        work/studio"""
         import re4_weapons_outbreak
 
-        weapon = re4_weapons_outbreak._catalog().get(item)
-        if weapon is None or not weapon["model"]:
-            raise ValueError(f"{item}: not an RE4 weapon with a model")
         path = ROOT / "work" / "studio" / "re4_weapons" / f"{item}.png"
         with self.lock:
             if not path.exists():
                 path.parent.mkdir(parents=True, exist_ok=True)
-                re4_weapons.render(re4_enemies.Packs(re4_disc()), weapon, path)
+                re4_weapons_outbreak.picture(re4_disc(), item, path)
         return path.read_bytes()
 
     # ---- Resident Evil 4's enemies' bodies (tools/bh_enemy_brains.py), for the Library's Enemies and the inspector's Body

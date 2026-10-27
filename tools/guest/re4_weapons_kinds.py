@@ -96,6 +96,52 @@ def insert_messages(data, game_bin, new, categories):
     return bytes(data), bytes(ranges), placed
 
 
+# itmsg.dat's second table: after the game's own (its 128 entries are full: 116 the game's, the rest RE4's), a 0x40 byte head
+# ("RE4M") and a table of the same form, its own range bytes in the head (from +8); src/guest_weapons.cpp's message readers
+# look an item kind up in it, the game's loader (0x6AB5F0: the next file goes after the whole file) loading it with the first
+SECOND_MAGIC, SECOND_HEAD = b"RE4M", 0x40
+
+
+def second_table(first, first_ranges, new, categories):
+    """(the second table's bytes, its range bytes, {kind: its entry}): `new` [(kind, like kind)] each given an entry (a copy of
+    the like kind's in the first table, found in its category's range of `first_ranges`, with the kind's number), name and
+    description records (the like kind's, to be written over), in its category's range"""
+    entries = [bytes(first[ENTRIES_AT + 4 * i:ENTRIES_AT + 4 * i + 4]) for i in range(MESSAGE_SLOTS)]
+    data = bytearray(RECORDS_AT + RECORD * 2 * MESSAGE_SLOTS)
+    by_category = {}
+    for kind, like in new:
+        c, number = category_of(categories, kind)
+        if category_of(categories, like)[0] != c:
+            raise ValueError(f"kind {kind} and kind {like} aren't of one category")
+        like_number = category_of(categories, like)[1]
+        by_category.setdefault(c, []).append((kind, number, like_number))
+    placed, at, ranges = {}, 0, []
+    for c in range(CATEGORY_COUNT):
+        ranges.append(at)
+        for kind, number, like_number in by_category.get(c, []):
+            like_at = next(i for i in range(first_ranges[c], first_ranges[c + 1]) if entries[i][3] == like_number)
+            data[ENTRIES_AT + 4 * at:ENTRIES_AT + 4 * at + 4] = entries[like_at][:3] + bytes([number])
+            for record in (like_at, like_at + MESSAGE_SLOTS):
+                k = record - like_at + at
+                data[RECORDS_AT + RECORD * k:RECORDS_AT + RECORD * (k + 1)] = \
+                    first[RECORDS_AT + RECORD * record:RECORDS_AT + RECORD * (record + 1)]
+            placed[kind] = at
+            at += 1
+    ranges.append(at)
+    if at > MESSAGE_SLOTS:
+        raise ValueError("the second table's 128 entries are full")
+    data[3] = at
+    return bytes(data), bytes(ranges), placed
+
+
+def with_second(first, second, ranges):
+    """itmsg.dat: the game's table, then the head (its magic, the range bytes from +8) and the second table"""
+    head = bytearray(SECOND_HEAD)
+    head[:4] = SECOND_MAGIC
+    head[8:8 + len(ranges)] = ranges
+    return bytes(first) + bytes(head) + bytes(second)
+
+
 # item0NN.dat: the class section from 0x18 is [3, class count, combination count, 10, then the offsets (from 0x18) of the
 # class rows (0x18 bytes each), the per-class floats (4 bytes each), ten words and the combinations (3 halfwords each)], and
 # the file's head is (offset, size) of its three sections (the classes, the items, the third)
@@ -156,6 +202,44 @@ def with_class(item_dat, like_kind, kind, capacity=None, number=None, combos=Non
     head[4] += grow
     struct.pack_into("<6I", d, 0, *head)
     return bytes(d), rows
+
+
+def with_combos(item_dat, more):
+    """item0NN.dat bytes with the classes of each kind of `more` {kind: [(the other kind, the result, the action)]} given those
+    combinations too: the combinations laid again, each class's after another's (a class's +4 its first's halfword index, +6
+    how many), the ones no class names (the last: (0, 0, 0)) kept at the end; the sections after them moved on (16 byte places
+    kept)"""
+    d = bytearray(item_dat)
+    head = list(struct.unpack_from("<6I", d, 0))
+    _, rows, count, words, at_rows, at_floats, at_words, at_combos = struct.unpack_from("<8I", d, SECTION)
+    old = list(struct.unpack_from(f"<{count}h", d, SECTION + at_combos))
+    laid, used = [], set()
+    for r in range(rows):
+        row = SECTION + at_rows + ROW * r
+        st, n = struct.unpack_from("<hh", d, row + 4)
+        kind = struct.unpack_from("<H", d, row + 0x12)[0]
+        extra = [h for c in more.get(kind, []) for h in c]
+        if n <= 0 and not extra:
+            continue
+        mine = (old[st:st + 3 * n] if n > 0 else []) + extra
+        used.update(range(st, st + 3 * max(n, 0)))
+        struct.pack_into("<hh", d, row + 4, len(laid), len(mine) // 3)
+        laid += mine
+    laid += [old[i] for i in range(count) if i not in used]
+    if len(laid) > COMBOS_ROOM:
+        raise ValueError(f"the game's combinations table holds {COMBOS_ROOM} halfwords, not {len(laid)}")
+    end = SECTION + head[1]
+    start = SECTION + at_combos
+    new_block = struct.pack(f"<{len(laid)}h", *laid)
+    padding = (-(start + len(new_block) - SECTION)) % 16
+    d[start:end] = new_block + bytes(padding)
+    delta = (start + len(new_block) + padding) - end
+    struct.pack_into("<I", d, SECTION + 8, len(laid))
+    head[1] += delta
+    head[2] += delta
+    head[4] += delta
+    struct.pack_into("<6I", d, 0, *head)
+    return bytes(d)
 
 
 def clone_object(objs, like_kind, kind):

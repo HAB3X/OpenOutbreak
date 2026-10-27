@@ -141,11 +141,21 @@ static void WeaponsControlStep(Ps2Cpu* c) { GuestWeapons::ControlStep(c, game_00
 static void ObjectsControlStep(Ps2Cpu* c) { Re4Objects::ControlStep(c, WeaponsControlStep); }
 extern "C" void guest_control_step(Ps2Cpu* c) { Mods::Original() ? game_00637c60(c) : Re4Enemies::ControlStep(c, ObjectsControlStep); }
 MOD_OVERRIDE(guest_load_rounds, GuestWeapons::LoadRounds, game_00583450)
+// (the pack slot a reload takes from: each kind of rounds a weapon loads, not only its first)
+MOD_OVERRIDE(guest_reload_slot, GuestWeapons::ReloadSlot, game_00556070)
+// (a model file longer than 0x180000: its textures unpacked past its end, not over it)
+MOD_OVERRIDE(guest_file_read, GuestWeapons::FileRead, f_001a96e0)
+MOD_OVERRIDE(guest_texture_unpack, GuestWeapons::TextureUnpack, f_001ae810)
+MOD_OVERRIDE(guest_texture_take, GuestWeapons::TextureTake, f_001d0250)
 // (the item icons past the game's 117: the icon file's setup and an icon's address)
 MOD_OVERRIDE(guest_icon_setup, GuestWeapons::IconSetup, game_006a5cb0)
 MOD_OVERRIDE(guest_icon_address, GuestWeapons::IconAddress, game_006a71b0)
 // (the shots' frames: the Mine Thrower's dart runs RE4's mine)
 MOD_OVERRIDE(guest_shot_frame, GuestWeapons::ShotFrame, game_00552940)
+// (the item messages' second table: the RE4 ammunition's names and descriptions)
+MOD_OVERRIDE(guest_message_pickup, GuestWeapons::MessageByKind, game_006acbc0)
+MOD_OVERRIDE(guest_message_kind, GuestWeapons::MessageByKind, game_006ace70)
+MOD_OVERRIDE(guest_message_status, GuestWeapons::MessageByItem, game_006ade30)
 // File 2's enemies (src/transplant.cpp): the enemies' stand-in routine, as recompiled
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)
 MOD_OVERRIDE(cheat_available, Cheats::Available, demo_00554ec0)

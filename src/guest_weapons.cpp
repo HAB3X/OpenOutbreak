@@ -26,6 +26,7 @@ extern "C" void game_00680260(Ps2Cpu* c);
 extern "C" void f_001b8c60(Ps2Cpu* c);
 extern "C" void game_00560e80(Ps2Cpu* c);
 extern "C" void game_005609f0(Ps2Cpu* c);
+extern "C" void game_00555f80(Ps2Cpu* c);
 
 const Layout File1 = {.playMode = 0x3065C2,
                       .frame = 0x23BA98,
@@ -34,6 +35,8 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .characterCount = 4,
                       .items = 0x3967D0,
                       .classes = 0x716980,
+                      .combinations = 0x7177A0,
+                      .packSlotOf = game_00555f80,
                       .field = {.inHand = 0xC7C, .number = 0xCA8, .motion = 0x54F, .pressed = 0xF78, .held = 0xF80},
                       .attackButton = 0x20,
                       .reloadMotion = 0x1C,
@@ -50,7 +53,11 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .idle = 0x6A59F0,
                       .messagesFromGp = -0x5CB0,
                       .categories = 0x6FE4E0,
-                      .entryRanges = 0x6FE508};
+                      .entryRanges = 0x6FE508,
+                      .loadRoomAt = 0x3065D8,
+                      .loadRoomSize = 0x5C0000,
+                      .loadBufferAt = 0x3065DC,
+                      .textureScratch = 0x180000};
 
 namespace
 {
@@ -916,6 +923,91 @@ void MinesFrame(Ps2Cpu* c)
             StuckFrame(c, m);
         }
     }
+}
+
+void ReloadSlot(Ps2Cpu* c, Ps2Function original)
+{
+    constexpr uint32_t None = 0xFF, LoadAction = 1;
+    const uint32_t character = c->r[4].uw[0], item = c->r[5].uw[0] & 0xFF, action = c->r[6].uw[0];
+    original(c);
+    if (c->r[2].uw[0] != None || action != LoadAction)
+    {
+        return;
+    }
+    // the game's 0x583C90 took the first combination with this action; the others after it, in the class's order
+    const uint32_t cls = rd8(g_layout->items + 0x3Cu * item + 0x2B);
+    if (cls == 0xFF)
+    {
+        return;
+    }
+    const uint32_t row = g_layout->classes + 0x18u * cls;
+    const uint32_t first = g_layout->combinations + 2u * rd16(row + 4);
+    const int count = static_cast<int16_t>(rd16(row + 6));
+    bool skipped = false;
+    for (int k = 0; k < count; k++)
+    {
+        const uint32_t triple = first + 6u * static_cast<uint32_t>(k);
+        if (rd16(triple + 4) != LoadAction)
+        {
+            continue;
+        }
+        if (!skipped)
+        {
+            skipped = true;   // (the one the game looked for)
+            continue;
+        }
+        const uint32_t slot = CallGame(c, g_layout->packSlotOf, character, 0, rd16(triple)) & 0xFF;
+        if (slot != None)
+        {
+            c->r[2].ud[0] = slot;
+            return;
+        }
+    }
+}
+
+static uint32_t g_fileEnd = 0;   // the end of the file last read into the load buffer (0: none read there)
+
+void FileRead(Ps2Cpu* c, Ps2Function original)
+{
+    const uint32_t where = c->r[5].uw[0];
+    original(c);
+    if (where == rd32(g_layout->loadBufferAt))
+    {
+        const int32_t bytes = c->r[2].sw[0];
+        g_fileEnd = bytes > 0 ? where + static_cast<uint32_t>(bytes) : 0;
+    }
+}
+
+// Where a texture of the file in the load buffer is unpacked: the game's place, or past the file's end when the file reaches
+// it
+static uint32_t TexturePlace(uint32_t place)
+{
+    const uint32_t buffer = rd32(g_layout->loadBufferAt);
+    if (place != buffer + g_layout->textureScratch || g_fileEnd <= place)
+    {
+        return place;
+    }
+    return (g_fileEnd + 0x3F) & ~0x3Fu;
+}
+
+void TextureUnpack(Ps2Cpu* c, Ps2Function original)
+{
+    const uint32_t place = TexturePlace(c->r[5].uw[0]);
+    const bool moved = place != c->r[5].uw[0];
+    c->r[5].ud[0] = place;
+    original(c);
+    const uint32_t roomEnd = rd32(g_layout->loadRoomAt) + g_layout->loadRoomSize;
+    if (moved && c->r[5].uw[0] > roomEnd)
+    {
+        Ps2::Log("guest weapons: a texture unpacked past the load room's end (%08x > %08x): the model file is too big", c->r[5].uw[0],
+                 roomEnd);
+    }
+}
+
+void TextureTake(Ps2Cpu* c, Ps2Function original)
+{
+    c->r[4].ud[0] = TexturePlace(c->r[4].uw[0]);
+    original(c);
 }
 
 void ShotFrame(Ps2Cpu* c, Ps2Function original)
