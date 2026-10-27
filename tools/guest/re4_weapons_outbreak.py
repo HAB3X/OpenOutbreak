@@ -37,6 +37,7 @@ import bh_sld  # noqa: E402
 import bh_studio_build  # noqa: E402
 import outbreak_character  # noqa: E402
 import re4_enemies  # noqa: E402
+import re4_weapons_icons as icons  # noqa: E402
 import re4_weapons_kinds as kinds  # noqa: E402
 import tm2  # noqa: E402
 
@@ -387,6 +388,43 @@ def placeable(game, scenario, weapons=WEAPONS):
     return out
 
 
+def weapon_icons(arc, packs, catalog, entries, messages, patches):
+    """(itmsg.dat bytes, itemicon.img bytes): each RE4 weapon ({its item number: its message entry}, the replacements
+    first) given an icon, a render of its model from the RE4 disc (re4_weapons.render) in the palette its entry names (byte
+    0) on the background of the icon it had: that icon itself when no message but the weapons' shows it and no weapon
+    before it took it, else one no entry names (re4_weapons_icons.free_icons), the entry's byte 1 made its number"""
+    import tempfile
+
+    from PIL import Image
+
+    import re4_weapons
+    node = dict(arc.open("/NETBIO00.DAT/romdata.afs").members())["itemicon.img"]
+    img = kinds._Patched(node, patches).read()
+    old, palettes = icons.split(img)
+    data = bytearray(messages)
+    count = data[3]
+    others = [data[kinds.ENTRIES_AT + 4 * e + 1] for e in range(count) if e not in entries.values()]
+    free = icons.free_icons(old, set(others) | {data[kinds.ENTRIES_AT + 4 * e + 1] for e in entries.values()})
+    had = {item: data[kinds.ENTRIES_AT + 4 * entry + 1] for item, entry in entries.items()}
+    out, out_taken = list(old), set()
+    with tempfile.TemporaryDirectory() as folder:
+        for item, entry in entries.items():
+            at = kinds.ENTRIES_AT + 4 * entry
+            palette = data[at]
+            if had[item] not in others and had[item] not in out_taken:
+                own = had[item]              # the icon it had: no other message shows it (a new kind's entry, a copy of its
+                out_taken.add(own)           # like kind's, shows the like kind's: the replaced weapon, first, keeps it)
+            elif free:
+                own = free.pop(0)
+            else:
+                raise ValueError("no icon left that no message names")
+            path = Path(folder) / f"{item}.png"
+            re4_weapons.render(packs, catalog[item], path)
+            out[own] = icons.icon_from(Image.open(path), bytes([old[had[item]][0]]) * icons.ICON, icons.colours(palettes, palette))
+            data[at + 1] = own
+    return bytes(data), b"".join(out) + palettes
+
+
 def build(iso, out, bases, weapons=WEAPONS):
     """OUT: the base patches and the weapons, one patch; the report's lines"""
     ranges, new_members, report = made(iso, bases, weapons)
@@ -480,6 +518,14 @@ def made(iso, bases, weapons=WEAPONS, items=None, beside=True):
         for k, _, weapon in new_kinds:
             messages = messages_with(arc, bases, placed[k] + RECORDS_BEFORE, weapon["name"], weapon["description"], messages)
             report.append(f"{weapon['name']}: message entry {placed[k]}")
+    entries = {spec["re4_item"]: spec["message"] - RECORDS_BEFORE for spec in weapons if spec.get("new_kind") is None}
+    entries.update({weapon["item"]: placed[k] for k, _, weapon in new_kinds})
+    before = messages
+    messages, icon_img = weapon_icons(arc, packs, catalog, entries, messages, base_ranges)
+    new_members[("romdata.afs", "itemicon.img")] = icon_img
+    report.append("icons: " + ", ".join(f"{catalog[i]['name']} {messages[kinds.ENTRIES_AT + 4 * e + 1]}"
+                                        f"{'' if messages[kinds.ENTRIES_AT + 4 * e + 1] == before[kinds.ENTRIES_AT + 4 * e + 1] else ' (was ' + str(before[kinds.ENTRIES_AT + 4 * e + 1]) + ')'}"
+                                        for i, e in entries.items()))
     new_members[("romdata.afs", "itmsg.dat")] = messages
     # the sound bank loaded with the weapon in hand is weaponNN.snd of its number (0x1D6EF0): each RE4 weapon's is made a copy
     # of the Outbreak weapon's it replaces (RE4's own banks aren't decoded), so it sounds as that one did

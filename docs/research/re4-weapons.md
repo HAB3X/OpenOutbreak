@@ -381,5 +381,19 @@ weapons (re4_weapons_outbreak.made) and the scenario's item changes inside the i
 beside the like kinds. Seen: a Blacktail and a Combat Knife put in the bar by the Studio's build, picked up by Kevin
 (Blacktail, Ammo 15, on the status screen), with an item changed in the same build.
 
-Not done: the **Mine Thrower** (its damage is its mine's, a timed explosive Outbreak has no weapon for), and icons
-(itemicon.img: each new entry copies its like kind's first three bytes, so it shows the like kind's icon).
+### Icons (tools/guest/re4_weapons_icons.py)
+
+romdata.afs's itemicon.img is 117 icons of 48 x 48 palette indexes (rows of 48), then two palettes of 256 RGBA colours
+kept in the GS's CSM1 order (the second and third eighths of every 32 swapped: the game's icons are smoother read so,
+112,883 against 131,984 summed neighbour differences an icon). An item message's entry names its icon: byte 0 the palette
+(0 for weapons, 1 from the herbs on), byte 1 the icon. The game loads the file at its icon heap (0x306620's pointer,
+0xBB11C0 in the bar) and its setup, 0x6A5CB0, keeps the icon size (0x900), the palettes' count (2) and the icon count,
+117, an immediate at 0x6A5CEC; the palettes are read after 117 icons and file.img is loaded after them. Raising the count
+in GAME.BIN did nothing (seen: the struct at 0x720AA0 kept 0x75 and every icon went blank): the code is recompiled. So the
+file keeps its size: 11 icons no item message names (9, 10, 11, 13, 16, 27, 54, 69, 70, 115, 116; 11, 13 and 16 blank)
+take the new kinds and the Red9 and Shotgun (whose old icons other messages show too); the other replaced weapons draw
+over their own. Each icon is the RE4 model rendered from the side (re4_weapons.render), cut from its background, 44
+pixels on its longest side, on the old icon's background colour, each pixel the palette's nearest colour. Seen on the
+status screen: Blacktail, Striker, Riot Gun, Handcannon, Red9 and Combat Knife.
+
+Not done: the **Mine Thrower** (its damage is its mine's, a timed explosive Outbreak has no weapon for).
