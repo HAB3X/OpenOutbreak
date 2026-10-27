@@ -312,7 +312,7 @@ in the running game:
   firearms 0 (33 kinds: 0-32), melee 100 (20), 150 (10: thrown), magazines 200 (12), rounds 250 (14), ... (9 categories;
   the herbs 300, the characters' own items 400 and the event items 10000 on). The status screen (0x6ADFA0 on) finds an
   item's category by it and keeps the kind's number in it.
-- **Item messages** (romdata.afs's itmsg.dat): a u32 count (116) and 128 four-byte entries from +4, then the names, 0x40
+- **Item messages** (romdata.afs's itmsg.dat): four bytes, the 4th the entry count (116), and 128 four-byte entries from +4, then the names, 0x40
   bytes each from 0x204, and each name's description 0x80 records later. The status screen (0x6AE040's loop) searches the
   entries of the item's category, entry indexes from the byte table at 0x6FE508 (firearms 0-23, melee 24-43, 44-47, 48-59,
   60-73, 74-92, 93-110, 111-126), for the one whose 4th byte is the kind's number in its category; the entry's index i is
@@ -334,4 +334,45 @@ in the running game:
 So a new RE4 firearm needs: a class row (copied from the weapon it plays like, its kind, magazine and weapon number), its
 OBJS object, a message entry and records in the firearm range (the range table at 0x6FE508 moved on by one for every later
 category, every later entry and record moved down: itmsg.dat rewritten), its icon (itemicon.img: not read yet) and items
-of it placed. Not built yet.
+of it placed.
+
+### New item kinds built (tools/guest/re4_weapons_kinds.py, 2026-10-27)
+
+**Nothing reads item messages by a fixed index.** In the trace build every read of the itmsg buffer (gp-0x5CB0's pointer,
+0xB99F40 in the bar) was found while the status screen, picking up and the pick-up message ran: the readers are 0x6ACC60
+(the pick-up message), 0x6ACF70 and the status screen's 0x6ADF64, 0x6AE024 and 0x6AE0A8, each searching its category's
+range for the kind's number; the pointer itself is read by those and the loader (0x6AB5F0-0x6AB810) only. File 1 has no
+item box. Saving and loading a file weren't traced (they keep kinds, not messages, as far as the save's layout shows).
+So an entry inserted at the end of its category's range, with the later entries, records and range bytes moved on by one,
+is found by every reader: in the game the six new firearm entries are 24-29 and the knife's 50 (the melee range moved to
+30-50), the count 123.
+
+**The model needs the object list too.** A new object (a copy of the like kind's bones and mesh, root id the new kind)
+wasn't drawn until it was in the AHI's first node (flags 0x80000000: one word per object, its root bone's number): the
+game's model id list (count 0x3ACBF0, ids from 0x3ACBF4, built at 0x1D6230) takes the objects' count from that node
+(0x1A2090) and each root from it (0x1A20C0), and 0x342450 finds an item's model by searching that list. With the node
+grown the list has 63 ids in the bar (9, 0xC, 0xF, 0x11 and 0x78 the new ones), the Blacktail's floor object gets model 58
+(+0x242) and the knife's 62, and each new model is drawn on the floor and in the hand.
+
+**The knife is turned.** RE4 keeps its knife standing in Leon's hand (handle to tip along (-0.4, 0, 0.92)); Outbreak's
+Kitchen Knife lies along -x like a gun, its edge down. Both lie flat to y (Outbreak's blade 0 thick, its handle 1.4; RE4's
+1.2 and 2.1), so the RE4 knife is turned about y until handle-to-tip runs along the Kitchen Knife's, and its handle's
+quarter put on the Kitchen Knife's (`"hold": "blade"`). RE4's size is kept (47 cm against the Kitchen Knife's 33).
+
+| RE4 weapon | kind | like | weapon | scenarios | magazine | seen in the game |
+|---|---|---|---|---|---|---|
+| Blacktail | 9 | 0 (Handgun) | 0xA | 1, 2, 28, 41 | 15 | floor, hand, name, magazine; 240 a hit, head 288; reload loads the whole magazine |
+| Striker | 0xC | 11 (Shotgun) | 3 | 1, 2, 35 | 12 | hand, name/description; 1350 a hit, critical 13500 |
+| Riot Gun | 0xF | 11 | 6 | 1, 2, 35 | 7 | hand; 1125 a hit |
+| Rifle (semi-auto) | 0x10 | 14 (assault rifle) | 0xD | 41 | 10 | 1050 a body hit (weapon number on the Blacktail's class); its own scenario not entered |
+| Handcannon | 0x11 | 4 (Magnum Revolver) | 0x26 | 1, 2 | 3 | hand; 5400 a head hit |
+| Chicago Typewriter | 0x12 | 10 (submachine gun) | 0x28 | 28 | 20 | hand in The Hive (weapon 0x28); 1500 a hit, head 1800 |
+| Combat Knife | 120 (melee, the category made 21) | 102 (Kitchen Knife) | 0x2D | 1, 2, 28 | - | hand (held and ready), name, description; 240 a head hit |
+
+The Striker's 1350 and the Riot Gun's 1125 are 1.5 times RE4's 900 and 750, one factor for both: it fits the zombie
+percentage of the shotgun's rows they copy (Outbreak's per-enemy rates, kept by the owner's decision), not yet traced to
+the table. The damage checks used test items placed in the bar and, for weapons without an item
+there, the weapon number poked into the Blacktail's class; a hit by an RE4 weapon is logged with BH_WEAPONS_LOG=1.
+
+Not done: the **Mine Thrower** (its damage is its mine's, a timed explosive Outbreak has no weapon for), and icons
+(itemicon.img: each new entry copies its like kind's first three bytes, so it shows the like kind's icon).

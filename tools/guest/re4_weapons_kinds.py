@@ -1,0 +1,220 @@
+"""New item kinds for RE4 weapons in Outbreak File 1: what a kind of its own needs besides the weapon data
+re4_weapons_outbreak.py writes (docs/research/re4-weapons.md, "New item kinds", has the evidence for each table).
+
+- a message entry and its name and description records in romdata.afs's itmsg.dat, inside its category's range (the
+  status screen, the pick-up message and a third reader, 0x6ACC60, 0x6ACF70 and 0x6ADF64, all find an item's entry by
+  searching the range GAME.BIN's 0x6FE508 gives its category; nothing else reads the file: the pointer to it, gp-0x5CB0, is
+  read by those three and the loader only), so the entries after it move on by one and the range table with them;
+- an item class (a row of the scenario's item0NN.dat, copied into GAME.BIN's 0x716980, room for 129) with its 4 byte
+  per-class value (into 0x716770);
+- its model: an object of the scenario's OBJSnn.NBD whose root bone's id is the kind;
+- items of it placed (bh_items.grown).
+"""
+import struct
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import bh_items  # noqa: E402
+import bh_model  # noqa: E402
+
+# itmsg.dat: four bytes, the 4th the entry count (116), then 128 four-byte entries (the 4th byte the kind's number in its category), then the names (0x40
+# bytes each, from 0x204) and 0x80 records after each its description
+MESSAGE_SLOTS, ENTRIES_AT, RECORDS_AT, RECORD = 128, 4, 0x204, 0x40
+# GAME.BIN (loaded at 0x540000): each category's first kind and count (u16 pairs) and its message entries' first index (bytes,
+# then the end): firearms are kinds 0-32, entries 0-23
+CATEGORIES, CATEGORY_COUNT = 0x6FE4E0, 9
+ENTRY_RANGES = 0x6FE508
+GAME_BIN_ADDRESS = 0x540000
+FIREARMS = 0
+
+
+def category_of(categories, kind):
+    """(category, the kind's number in it) by the (first kind, count) pairs"""
+    for c, (first, count) in enumerate(categories):
+        if first <= kind < first + count:
+            return c, kind - first
+    raise ValueError(f"kind {kind}: in no category")
+
+
+def read_categories(game_bin):
+    return [struct.unpack_from("<2H", game_bin, CATEGORIES - GAME_BIN_ADDRESS + 4 * c) for c in range(CATEGORY_COUNT)]
+
+
+def grown_categories(categories, kind):
+    """the categories with the one `kind` follows (its first kind + count = kind, the next category's first above it)
+    counting it too: the melee category's 20 kinds (100-119) are all named, so the knife is kind 120, the melee count made
+    21 (GAME.BIN's 0x6FE4E0 is read only by the three message searches, 0x6ACC74, 0x6ACF84 and 0x6ADFE8)"""
+    out = list(categories)
+    for c, (first, count) in enumerate(out):
+        if first + count == kind and (c + 1 == len(out) or out[c + 1][0] > kind):
+            out[c] = (first, count + 1)
+            return out
+    raise ValueError(f"kind {kind} doesn't follow a category's last kind")
+
+
+def insert_messages(data, game_bin, new, categories):
+    """(itmsg.dat bytes, GAME.BIN's entry range bytes): `new` [(kind, like_kind)] each given an entry at the end of its
+    category's range, a copy of the like kind's (its first bytes: the icon's number, it seems) with the kind's number; the
+    entries, names and descriptions after it moved on by one, the range table with them. Returns also {kind: its index}"""
+    data = bytearray(data)
+    ranges = list(game_bin[ENTRY_RANGES - GAME_BIN_ADDRESS:ENTRY_RANGES - GAME_BIN_ADDRESS + CATEGORY_COUNT + 1])
+    count = data[3]
+    entries = [bytes(data[ENTRIES_AT + 4 * i:ENTRIES_AT + 4 * i + 4]) for i in range(MESSAGE_SLOTS)]
+    names = [bytes(data[RECORDS_AT + RECORD * i:RECORDS_AT + RECORD * (i + 1)]) for i in range(MESSAGE_SLOTS)]
+    texts = [bytes(data[RECORDS_AT + RECORD * (i + MESSAGE_SLOTS):RECORDS_AT + RECORD * (i + MESSAGE_SLOTS + 1)])
+             for i in range(MESSAGE_SLOTS)]
+    if RECORDS_AT + RECORD * 2 * MESSAGE_SLOTS != len(data):
+        raise ValueError(f"itmsg.dat is {len(data)} bytes, not the {RECORDS_AT + RECORD * 2 * MESSAGE_SLOTS} its layout makes")
+    placed = {}
+    for kind, like in new:
+        c, number = category_of(categories, kind)
+        lc, like_number = category_of(categories, like)
+        if c != lc:
+            raise ValueError(f"kind {kind} and kind {like} aren't of one category")
+        like_at = next(i for i in range(ranges[c], ranges[c + 1]) if entries[i][3] == like_number)
+        if any(entries[i][3] == number for i in range(ranges[c], ranges[c + 1])):
+            raise ValueError(f"kind {kind} has a message entry already")
+        if count >= ranges[CATEGORY_COUNT - 1]:
+            raise ValueError("itmsg.dat has no free entry left")
+        at = ranges[c + 1]
+        entries.insert(at, entries[like_at][:3] + bytes([number]))
+        names.insert(at, names[like_at])
+        texts.insert(at, texts[like_at])
+        del entries[MESSAGE_SLOTS], names[MESSAGE_SLOTS], texts[MESSAGE_SLOTS]      # the unused last slots
+        for k in range(c + 1, CATEGORY_COUNT - 1):
+            ranges[k] += 1                   # (the last value is the last range's end, the slots' end: kept)
+        for k in placed:
+            if placed[k] >= at:
+                placed[k] += 1
+        placed[kind] = at
+        count += 1
+    data[3] = count
+    data[ENTRIES_AT:ENTRIES_AT + 4 * MESSAGE_SLOTS] = b"".join(entries)
+    data[RECORDS_AT:] = b"".join(names) + b"".join(texts)
+    return bytes(data), bytes(ranges), placed
+
+
+# item0NN.dat: the class section from 0x18 is [3, class count, combination count, 10, then the offsets (from 0x18) of the
+# class rows (0x18 bytes each), the per-class floats (4 bytes each), ten words and the combinations (3 halfwords each)], and
+# the file's head is (offset, size) of its three sections (the classes, the items, the third)
+SECTION, ROW = 0x18, 0x18
+
+
+def with_class(item_dat, like_kind, kind, capacity, number):
+    """(item0NN.dat bytes, the new class's number): a class for `kind`, a copy of the like kind's weapon class with this kind,
+    magazine and weapon number, appended to the classes (and its per-class float a copy of the like one's); the sections
+    after it moved on by 0x20 (the row and the float and 4 bytes of padding, so every section keeps its 16 byte place)"""
+    d = bytearray(item_dat)
+    head = list(struct.unpack_from("<6I", d, 0))
+    _, rows, combos, words, at_rows, at_floats, at_words, at_combos = struct.unpack_from("<8I", d, SECTION)
+    like = next((r for r in range(rows) if struct.unpack_from("<I", d, SECTION + at_rows + ROW * r)[0] & 1 and
+                 struct.unpack_from("<H", d, SECTION + at_rows + ROW * r + 0x12)[0] == like_kind), None)
+    if like is None:
+        raise ValueError(f"no weapon class of kind {like_kind}")
+    if any(struct.unpack_from("<H", d, SECTION + at_rows + ROW * r + 0x12)[0] == kind for r in range(rows)):
+        raise ValueError(f"a class of kind {kind} is there already")
+    if rows + 1 > 129:
+        raise ValueError("the game's class table holds 129 classes")
+    row = bytearray(d[SECTION + at_rows + ROW * like:SECTION + at_rows + ROW * (like + 1)])
+    struct.pack_into("<H", row, 0x12, kind)
+    struct.pack_into("<H", row, 8, capacity)
+    row[0xE] = row[0xF] = number
+    value = d[SECTION + at_floats + 4 * like:SECTION + at_floats + 4 * like + 4]
+    end = SECTION + head[1]
+    if head[0] != SECTION or head[2] != end:
+        raise ValueError("item0NN.dat's sections aren't where its head says")
+    d[end:end] = bytes(4)                                                    # padding at the section's end
+    d[SECTION + at_words:SECTION + at_words] = value                          # the float after the last one
+    d[SECTION + at_floats:SECTION + at_floats] = row                          # the row after the last one
+    struct.pack_into("<I", d, SECTION + 4, rows + 1)
+    struct.pack_into("<3I", d, SECTION + 20, at_floats + ROW, at_words + ROW + 4, at_combos + ROW + 4)
+    head[1] += 0x20
+    head[2] += 0x20
+    head[4] += 0x20
+    struct.pack_into("<6I", d, 0, *head)
+    return bytes(d), rows
+
+
+def clone_object(objs, like_kind, kind):
+    """OBJSnn.NBD bytes with the object of `like_kind` copied as an object of `kind`: its mesh appended, its bones (the root,
+    id at +68, and the ones after it up to the next root) appended renumbered, the mesh's bones (its type 16 array) with them"""
+    model = bh_model.Model(objs)
+    body = model.bodies[model.i_ahi]
+    records = model._bones()
+    roots = [i for i, at in enumerate(records) if struct.unpack_from("<i", body, at + 4)[0] == -1]
+    ids = [struct.unpack_from("<i", body, records[i] + 68)[0] for i in roots]
+    if kind in ids:
+        raise ValueError(f"the model has an object of kind {kind} already")
+    which = ids.index(like_kind)
+    first = roots[which]
+    last = roots[which + 1] if which + 1 < len(roots) else len(records)
+    shift = len(records) - first
+    for b in range(first, last):
+        node = bytearray(body[records[b] - 12:records[b] + 256])
+        for field in (0, 4, 8, 12):          # its number, its parent, its first child, its next sibling
+            v = struct.unpack_from("<i", node, 12 + field)[0]
+            if v != -1:
+                struct.pack_into("<i", node, 12 + field, v + shift)
+        struct.pack_into("<i", node, 12 + 68, kind)
+        body += node
+    struct.pack_into("<I", body, 4, struct.unpack_from("<I", body, 4)[0] + (last - first))
+    _list_object(body, len(records))
+    struct.pack_into("<I", body, 8, len(body))
+    meshes = model.meshes()
+    mesh = bytearray(meshes[which])
+    at = 12
+    while at + 12 <= len(mesh):
+        flags, count, size = struct.unpack_from("<III", mesh, at)
+        if (flags >> 16) & 0xFF == 16:
+            for k in range(count):
+                struct.pack_into("<I", mesh, at + 12 + 4 * k, struct.unpack_from("<I", mesh, at + 12 + 4 * k)[0] + shift)
+        at += size
+    meshes.append(mesh)
+    model.kids[model._kid(2)] = bh_model._list(bh_model._u32(model.kids[model._kid(2)], 0), meshes)
+    return model.to_bytes()
+
+
+def _list_object(body, root):
+    """the AHI's first node (flags 0x80000000: the objects' root bone numbers, a word each) given one more object, the root
+    bone `root`: the game builds its model id list (0x3ACBF0 the count, 0x3ACBF4 the ids, at 0x1D6230) from this list's count
+    (0x1A2090) and entries (0x1A20C0), so an object missing from it is never drawn"""
+    flags, count, size = struct.unpack_from("<III", body, 12)
+    if flags != 0x80000000 or size != 12 + 4 * count:
+        raise ValueError(f"the AHI's first node isn't the objects' list ({flags:#x}, {count}, {size})")
+    body[12 + size:12 + size] = struct.pack("<i", root)
+    struct.pack_into("<II", body, 16, count + 1, size + 4)
+
+
+class _Patched:
+    """a member node whose read() gives its bytes with patches laid over them"""
+
+    def __init__(self, node, patches):
+        data = bytearray(node.read())
+        for offset, chunk, variant in patches:
+            if variant == 0 and node.offset <= offset < node.offset + node.size:
+                data[offset - node.offset:offset - node.offset + len(chunk)] = chunk
+        self.data, self.offset, self.size = bytes(data), node.offset, node.size
+
+    def read(self):
+        return self.data
+
+
+def placed_items(game, scenario, kinds, patches, offset=(50.0, 0.0, 0.0)):
+    """{member: bytes} of the scenario's item files (as `patches`, [(disc offset, bytes, variant)], leave them) with, for each
+    (like kind, kind, quantity) of `kinds`, one item of the kind laid beside the first placed item of the like kind (in its
+    room, its place moved by `offset`), in every variant's table; a kind whose like kind isn't placed in the scenario gets
+    none"""
+    items = bh_items.Items(game, scenario)
+    items.dat = _Patched(items.dat, patches)
+    items.tbls = {name: _Patched(node, patches) for name, node in items.tbls.items()}
+    new, beside = [], {}
+    for like_kind, kind, quantity in kinds:
+        like = next((item for item in items.items if like_kind in {k for k, _ in item.kinds.values()}), None)
+        if like is not None:
+            k = beside[like.number] = beside.get(like.number, 0) + 1     # the second beside one item further on
+            x, y, z = like.position
+            new.append({"room": like.room, "position": [x + k * offset[0], y + k * offset[1], z + k * offset[2]],
+                        "kind": kind, "quantity": quantity, "like": like.number})
+    return bh_items.grown(items, new)

@@ -21,6 +21,7 @@ The weapon number each takes (WEAPONS) is one no item class of File 1 uses, with
 changes nothing else. Its record, parameters and percentages are copied from the Outbreak weapon it replaces (so it fires,
 is held and hurts each enemy kind as that one does), and RE4's numbers are put in where Outbreak has a place for them.
 """
+import math
 import struct
 import sys
 from pathlib import Path
@@ -36,6 +37,7 @@ import bh_sld  # noqa: E402
 import bh_studio_build  # noqa: E402
 import outbreak_character  # noqa: E402
 import re4_enemies  # noqa: E402
+import re4_weapons_kinds as kinds  # noqa: E402
 import tm2  # noqa: E402
 
 GAME_BIN, GAME_BIN_ADDRESS = "/PROG/GAME.BIN", 0x540000
@@ -85,6 +87,22 @@ WEAPONS = [
     # the Rifle (0x2E) in place of the assault rifle (kind 14, class 0x25 of Decisions: object 14; weapon 0xF, messages 0x14
     # and 0x94, "Assault Rifle"); its automatic fire is held back by src/guest_weapons.cpp
     {"re4_item": "0x2e", "kind": 14, "like_number": 0xF, "message": 0x14, "number": 0x19},
+    # new kinds (re4_weapons_kinds.py): the kind of its own (one no message names), the kind it's made like (its class,
+    # model, message entry and placed items copied), the weapon number it plays like; items of it laid beside each item of
+    # the like kind. The Blacktail (0x27) as firearm kind 9, like the HANDGUN (kind 0, weapon 1)
+    {"re4_item": "0x27", "new_kind": 9, "like_kind": 0, "like_number": 1, "number": 0xA},
+    # the Striker (0x2D) and Riot Gun (0x94) as kinds 0xC and 0xF, like the Shotgun (kind 11, weapon 0xC)
+    {"re4_item": "0x2d", "new_kind": 0xC, "like_kind": 11, "like_number": 0xC, "number": 3},
+    {"re4_item": "0x94", "new_kind": 0xF, "like_kind": 11, "like_number": 0xC, "number": 6},
+    # the semi-auto Rifle (0x2F) as kind 0x10, like the assault rifle (kind 14, weapon 0xF)
+    {"re4_item": "0x2f", "new_kind": 0x10, "like_kind": 14, "like_number": 0xF, "number": 0xD},
+    # the Handcannon (0x37) as kind 0x11, like the Magnum Revolver (kind 4, weapon 5)
+    {"re4_item": "0x37", "new_kind": 0x11, "like_kind": 4, "like_number": 5, "number": 0x26},
+    # the Chicago Typewriter (0x34) as kind 0x12, like the submachine gun (kind 10, weapon 0xB)
+    {"re4_item": "0x34", "new_kind": 0x12, "like_kind": 10, "like_number": 0xB, "number": 0x28},
+    # the Combat Knife (0x38) as melee kind 120 (the melee category made 21 kinds), like the Kitchen Knife (kind 102, its
+    # player's weapon 0x1F); RE4 keeps the knife standing up in Leon's hand, Outbreak lays it along -x like a gun: "blade"
+    {"re4_item": "0x38", "new_kind": 120, "like_kind": 102, "like_number": 0x1F, "number": 0x2D, "hold": "blade"},
 ]
 
 
@@ -103,9 +121,9 @@ def game_bin_ranges(arc, number, like, damage, far):
 
     out = []
     record = bytearray(data[at(ATTACKS + ATTACK_SIZE * like):at(ATTACKS + ATTACK_SIZE * (like + 1))])
-    if record[0x13] != like or record[0x12] not in (3, 6):
-        raise ValueError(f"GAME.BIN's attack record {like} is numbered {record[0x13]}, type {record[0x12]}: not a gun's (3) or "
-                         f"an explosion's (6, the rocket launcher's)")
+    if record[0x13] != like or record[0x12] not in (1, 3, 6):
+        raise ValueError(f"GAME.BIN's attack record {like} is numbered {record[0x13]}, type {record[0x12]}: not a gun's (3), "
+                         f"an explosion's (6, the rocket launcher's) or a melee weapon's (1)")
     record[0x13] = number
     out.append((node.offset + at(ATTACKS + ATTACK_SIZE * number), bytes(record), 0))
     out.append((node.offset + at(BASE_DAMAGE + 2 * number), struct.pack("<h", damage), 0))
@@ -169,6 +187,22 @@ def loaded_rounds(arc_game, scenario, kind, rounds):
 
 MESSAGE_RECORD, MESSAGE_TEXT = 0x40, 0x3C          # itmsg.dat: a u32, then 60 bytes of text (inverted bytes, then zeros)
 DESCRIPTIONS = 0x80                               # an item's description is the record 0x80 after its name
+RECORDS_BEFORE = 8                                # message entry i's name is record i + 8 (0x204 = 4 + 0x40 x 8)
+
+
+def fitted(description):
+    """RE4's description in Outbreak's 60 byte field: whole when it fits; else its whole lines that do when they end a
+    sentence (the Shotgun's first); else cut at a word with "..." (the Striker's and the knife's first lines end mid-sentence)"""
+    if len(description) < MESSAGE_TEXT:
+        return description
+    lines = description.split("\n")
+    while len(lines) > 1 and len("\n".join(lines)) >= MESSAGE_TEXT:
+        lines.pop()
+    kept = "\n".join(lines)
+    if len(kept) < MESSAGE_TEXT and kept.rstrip().endswith((".", "!", "?")):
+        return kept
+    cut = description[:MESSAGE_TEXT - 4]
+    return cut[:cut.rfind(" ")].rstrip(" ,") + "..."
 
 
 def messages_with(arc, bases, record, name, description, data=None):
@@ -185,10 +219,9 @@ def messages_with(arc, bases, record, name, description, data=None):
                 if variant == 0 and node.offset <= offset < node.offset + node.size:
                     data[offset - node.offset:offset - node.offset + len(chunk)] = chunk
     data = bytearray(data)
-    lines = description.split("\n")
-    while len("\n".join(lines)) >= MESSAGE_TEXT and len(lines) > 1:
-        lines.pop()       # RE4's whole lines that fit Outbreak's 60 byte field (the Shotgun's second line doesn't)
-    for at, words in ((record, name), (record + DESCRIPTIONS, "\n".join(lines))):
+    if record is None:
+        return bytes(data)
+    for at, words in ((record, name), (record + DESCRIPTIONS, fitted(description))):
         raw = words.encode("ascii")
         if len(raw) >= MESSAGE_TEXT:
             raise ValueError(f"{words!r}: longer than an item message's {MESSAGE_TEXT - 1} bytes")
@@ -229,10 +262,40 @@ def grip(positions):
     return tuple(sum(p[k] for p in low) / len(low) for k in range(3))
 
 
-def weapon_into_objects(objs, kind, parts):
+def _blade(positions):
+    """(the unit vector, in x and z, from a blade's handle to its tip; the handle's quarter's middle): its long axis in the
+    x-z plane (both games' knives lie flat to y), the handle the half that is thicker in y (the blade is flat: Outbreak's
+    Kitchen Knife 0 against 1.4, RE4's Combat Knife 1.2 against 2.1)"""
+    mx = sum(p[0] for p in positions) / len(positions)
+    mz = sum(p[2] for p in positions) / len(positions)
+    cxx = sum((p[0] - mx) ** 2 for p in positions)
+    czz = sum((p[2] - mz) ** 2 for p in positions)
+    cxz = sum((p[0] - mx) * (p[2] - mz) for p in positions)
+    angle = 0.5 * math.atan2(2 * cxz, cxx - czz)
+    axis = (math.cos(angle), math.sin(angle))
+    along = [(p[0] - mx) * axis[0] + (p[2] - mz) * axis[1] for p in positions]
+    lo, hi = min(along), max(along)
+
+    def thickness(part):
+        ys = [p[1] for p, t in zip(positions, along) if part(t)]
+        return max(ys) - min(ys) if ys else 0.0
+    if thickness(lambda t: t > (lo + hi) / 2) > thickness(lambda t: t < (lo + hi) / 2):
+        axis, along, lo, hi = (-axis[0], -axis[1]), [-t for t in along], -hi, -lo     # the handle at the low end
+    handle = [p for p, t in zip(positions, along) if t <= lo + 0.25 * (hi - lo)]
+    return axis, tuple(sum(p[k] for p in handle) / len(handle) for k in range(3))
+
+
+def _turned(points, cos, sin):
+    """points (or normals) turned about y by the angle of `cos` and `sin`, in the x-z plane"""
+    return [(x * cos - z * sin, y, x * sin + z * cos) for x, y, z in points]
+
+
+def weapon_into_objects(objs, kind, parts, hold="grip"):
     """OBJS bytes with object `kind`'s mesh made the RE4 weapon `parts` ([(positions, normals, uvs, strips, image)] in RE4
-    millimetres): scaled, its grip put where the old object's was, on the old mesh's first bone (one piece), each texture a
-    new picture of the model's TEX (in the format of the picture the old mesh shows) with a material of its own"""
+    millimetres): scaled, its grip put where the old object's was (`hold` "blade": a knife turned about y first, its
+    handle-to-tip along the old one's, its handle's quarter on the old one's), on the old mesh's first bone (one piece),
+    each texture a new picture of the model's TEX (in the format of the picture the old mesh shows) with a material of its
+    own"""
     model, number = objects_model(objs, kind)
     old = model.meshes()[number]
     arrays = _mesh_arrays(old)
@@ -254,10 +317,21 @@ def weapon_into_objects(objs, kind, parts):
     side = tm2.pictures(template)[0]
 
     scaled = [[tuple(SCALE * v for v in p) for p in part[0]] for part in parts]
-    target, source = grip(old_positions), grip([p for part in scaled for p in part])
+    turned_normals = [part[1] for part in parts]
+    if hold == "blade":
+        (ox, oz), target = _blade(old_positions)
+        (nx, nz), _ = _blade([p for part in scaled for p in part])
+        cos, sin = nx * ox + nz * oz, nx * oz - nz * ox          # the turn taking (nx, nz) onto (ox, oz)
+        scaled = [_turned(part, cos, sin) for part in scaled]
+        turned_normals = [_turned(normals, cos, sin) for normals in turned_normals]
+        _, source = _blade([p for part in scaled for p in part])
+    elif hold == "grip":
+        target, source = grip(old_positions), grip([p for part in scaled for p in part])
+    else:
+        raise ValueError(f"hold {hold!r}: not grip or blade")
     shift = tuple(t - s for t, s in zip(target, source))
     positions, normals, uvs, strips = [], [], [], []
-    for (pos, nrm, uv, part_strips, image), moved in zip(parts, scaled):
+    for (pos, _, uv, part_strips, image), moved, nrm in zip(parts, scaled, turned_normals):
         name = len(entries)
         stream = bh_sld.pack(tm2.restyle(template, image))
         tex += struct.pack("<I", len(stream)) + stream
@@ -293,8 +367,10 @@ def build(iso, out, bases, weapons=WEAPONS):
     packs = re4_enemies.Packs(iso)
     game = "file1"
     arc = archive.Archive(game)
+    game_bin = arc.open(GAME_BIN)
     report, ranges, new_members = [], [], {}
-    messages = None
+    messages = messages_with(arc, bases, None, None, None)
+    new_kinds, pending = [], []
     for spec in weapons:
         weapon = catalog[spec["re4_item"]]
         capacity = weapon["levels"]["capacity"][0]
@@ -303,23 +379,66 @@ def build(iso, out, bases, weapons=WEAPONS):
         parts = re4_enemies.by_texture(packs, model["pack"][:-4], [{"entry": model["bin"], "texture": model["tpl"]}])
         far = weapon["beyond_6m_firepower"][0] / weapon["levels"]["firepower"][0] if "beyond_6m_firepower" in weapon else None
         ranges += game_bin_ranges(arc, spec["number"], spec["like_number"], damage, far)
-        messages = messages_with(arc, bases, spec["message"], weapon["name"], weapon["description"], messages)
+        new_kind = spec.get("new_kind")
+        kind = spec["like_kind"] if new_kind is not None else spec["kind"]
+        if new_kind is None:
+            messages = messages_with(arc, bases, spec["message"], weapon["name"], weapon["description"], messages)
+        else:
+            new_kinds.append((new_kind, kind, weapon))
         made = []
         for scenario in SCENARIOS:
             pack = f"r{scenario:03d}.afs"
             members = dict(arc.open(f"/NETBIO00.DAT/{pack}").members())
-            dat = members[f"item{scenario:03d}.dat"]
-            at = class_of(dat.read(), spec["kind"], spec["like_number"])
+            dat_name = f"item{scenario:03d}.dat"
+            dat = members[dat_name]
+            at = class_of(dat.read(), kind, spec["like_number"])
             if at is None:
                 continue                     # the scenario has no such weapon
             objs_name = next(n for n in members if n.upper() == f"OBJS{scenario:02d}.NBD")
             objs = new_members.get((pack, objs_name)) or members[objs_name].read()
-            new_members[(pack, objs_name)] = weapon_into_objects(objs, spec["kind"], parts)
-            ranges += [(dat.offset + at + 8, struct.pack("<H", capacity), 0), (dat.offset + at + 0xE, bytes([spec["number"]] * 2), 0)]
-            ranges += loaded_rounds(game, scenario, spec["kind"], capacity)
+            if new_kind is None:
+                new_members[(pack, objs_name)] = weapon_into_objects(objs, kind, parts)
+                ranges += [(dat.offset + at + 8, struct.pack("<H", capacity), 0),
+                           (dat.offset + at + 0xE, bytes([spec["number"]] * 2), 0)]
+                ranges += loaded_rounds(game, scenario, kind, capacity)
+            else:
+                if any(key[0] == pack and key[1].lower().startswith("item") for key in new_members):
+                    raise ValueError(f"{pack}: two new kinds in one scenario's item files isn't handled yet")
+                new_members[(pack, objs_name)] = weapon_into_objects(kinds.clone_object(objs, kind, new_kind), new_kind, parts,
+                                                                       spec.get("hold", "grip"))
+                pending.append((pack, scenario, dat_name, kind, new_kind, capacity, spec["number"]))
             made.append(scenario)
-        report.append(f"{weapon['name']}: kind {spec['kind']:#x}'s class is weapon {spec['number']:#x} in "
-                      f"scenarios {made}: magazine {capacity}, damage {damage}")
+        what = f"new kind {new_kind:#x}, made like kind {kind:#x}," if new_kind is not None else f"kind {kind:#x}'s class is"
+        report.append(f"{weapon['name']}: {what} weapon {spec['number']:#x} in scenarios {made}: magazine {capacity}, damage {damage}")
+    # the new kinds' classes and items, in the item files as every in-place change (the base patches' and the replaced
+    # weapons' magazines and rounds) leaves them, a scenario's new kinds one after another
+    base_ranges = [r for path in bases for r in patchfile.read_patch(path)]
+    by_pack = {}
+    for pack, scenario, dat_name, kind, new_kind, capacity, number in pending:
+        by_pack.setdefault((pack, scenario, dat_name), []).append((kind, new_kind, capacity, number))
+    for (pack, scenario, dat_name), wanted in by_pack.items():
+        grown = kinds.placed_items(game, scenario, [(like, kind, quantity) for like, kind, quantity, _ in wanted],
+                                   base_ranges + ranges)
+        for like, kind, quantity, number in wanted:
+            grown[dat_name], _ = kinds.with_class(grown[dat_name], like, kind, quantity, number)
+        new_members.update({(pack, name): data for name, data in grown.items()})
+    if new_kinds:
+        categories = kinds.read_categories(game_bin.read())
+        before = list(categories)
+        for k, like, _ in new_kinds:
+            try:
+                kinds.category_of(categories, k)
+            except ValueError:
+                categories = kinds.grown_categories(categories, k)
+        if categories != before:
+            ranges.append((game_bin.offset + kinds.CATEGORIES - GAME_BIN_ADDRESS,
+                           b"".join(struct.pack("<2H", *c) for c in categories), 0))
+        messages, entry_ranges, placed = kinds.insert_messages(messages, game_bin.read(), [(k, like) for k, like, _ in new_kinds],
+                                                               categories)
+        ranges.append((game_bin.offset + kinds.ENTRY_RANGES - GAME_BIN_ADDRESS, entry_ranges, 0))
+        for k, _, weapon in new_kinds:
+            messages = messages_with(arc, bases, placed[k] + RECORDS_BEFORE, weapon["name"], weapon["description"], messages)
+            report.append(f"{weapon['name']}: message entry {placed[k]}")
     new_members[("romdata.afs", "itmsg.dat")] = messages
     # the sound bank loaded with the weapon in hand is weaponNN.snd of its number (0x1D6EF0): each RE4 weapon's is made a copy
     # of the Outbreak weapon's it replaces (RE4's own banks aren't decoded), so it sounds as that one did

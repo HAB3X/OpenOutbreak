@@ -317,5 +317,8 @@ better is a playtest question, and the wall-flash that Wall probes should preven
 
 RE4's 43 weapon items read from its disc (tools/guest/re4_weapons.py, .json); Outbreak File 1's weapon data found; the Red9 in
 place of the Outbreak scenario's HANDGUN (tools/guest/re4_weapons_outbreak.py: model on the floor and in the hand, magazine 8,
-240 a hit), seen in J's Bar. RE4's reload, fire gate and head rules (native), name and icon, and the other weapons are next.
+240 a hit), seen in J's Bar. RE4's reload, fire gate and head rules are native (src/guest_weapons.cpp). Replaced: Red9, Shotgun,
+Broken Butterfly, Matilda, TMP, Punisher, Killer7, Rifle, Rocket Launcher. New item kinds of their own
+(tools/guest/re4_weapons_kinds.py): Blacktail, Striker, Riot Gun, semi-auto Rifle, Handcannon, Chicago Typewriter and the
+Combat Knife (melee), each hitting in the game and all but the semi-auto Rifle seen in the hand. Not done: Mine Thrower, icons, File 2.
 docs/research/re4-weapons.md has the evidence.

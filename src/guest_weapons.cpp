@@ -49,7 +49,7 @@ struct Rules
     bool automatic;          // fires while the attack is held (RE4's TMP and Chicago Typewriter); the others a shot a press
     Head head;
 };
-constexpr std::array<Rules, 9> Weapons = {{
+constexpr std::array<Rules, 16> Weapons = {{
     {8, 16, 71, false, Head::Handgun},     // the Red9 (RE4 item 0x25, weapon 3)
     {0x13, 46, 91, false, Head::Shotgun},  // the Shotgun (0x2C, weapon 7)
     {0xE, 21, 110, false, Head::Handgun},  // the Broken Butterfly (0x29, weapon 5)
@@ -59,6 +59,13 @@ constexpr std::array<Rules, 9> Weapons = {{
     {0x10, 21, 55, false, Head::Handgun},  // the Killer7 (0x2A, weapon 6)
     {0x17, 72, 0, false, Head::Plain},     // the Rocket Launcher (0x35, weapon 0xD: RE4's is fired once, never reloaded)
     {0x19, 82, 120, false, Head::Rifle},   // the Rifle (0x2E, weapon 9)
+    {0xA, 14, 51, false, Head::Handgun},   // the Blacktail (0x27, weapon 4; item kind 9 of its own)
+    {3, 33, 90, false, Head::Shotgun},     // the Striker (0x2D, weapon 8; kind 0xC)
+    {6, 46, 91, false, Head::Shotgun},     // the Riot Gun (0x94, weapon 0x21; kind 0xF)
+    {0xD, 55, 70, false, Head::Rifle},     // the semi-auto Rifle (0x2F, weapon 0xA; kind 0x10)
+    {0x26, 35, 110, false, Head::Handgun}, // the Handcannon (0x37, weapon 0xF; kind 0x11)
+    {0x28, 3, 85, true, Head::Handgun},    // the Chicago Typewriter (0x34, weapon 0xC; kind 0x12)
+    {0x2D, 31, 0, false, Head::Plain},     // the Combat Knife (0x38, weapon 0x10; melee kind 120)
 }};
 
 // An enemy's hit spheres: a table of 20 byte entries (offset x, y, z and radius floats, then the bone) at +0x1D8, their
@@ -228,6 +235,11 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
     int slot = Single() ? Slot(attacker) : -1;
     const Rules* rules = slot >= 0 ? Held(attacker) : nullptr;
     int16_t damage = static_cast<int16_t>(rd16(enemy + Damage));
+    if (rules != nullptr && Logging())
+    {
+        Ps2::Log("guest weapons: character %d, weapon %u: hit enemy kind %u (sphere %u), damage %d", slot, rules->number,
+                 rd8(enemy + Kind), rd8(enemy + HitSphere), damage);
+    }
     if (rules == nullptr || damage <= 0 || rd8(enemy + Kind) != ZombieKind)
     {
         original(c);
