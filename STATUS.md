@@ -316,6 +316,22 @@ byte); the objects' walls pointer (0x23BD50) held another file once an RE4 enemy
 the game's own collision state at 0x3938C0). Not yet: WindowAtk (every window placed is broken), racks in the way, ladders, a door
 broken to pieces, the voices.
 
+## RE4's Ganado with the village's weapons, the dash and the running grab (File 1), 2026-10-27
+
+The Ganado (packs/re4/re4_ganado.h) holds em10's village weapons as em10.cpp does (em10WeaponSet's grips; the Studio's "Villager with a ..."
+looks, tools/guest/re4_costumes.py): the hatchet, sickle and bucket swing (AxeAtk), the pitchfork thrusts (SukiAtk), the torch sets the player on
+fire (TorchFrame: 10 of his life a frame for 50), each with em10's attack checks, hit spheres (380, by rank) and the room's shared waits; the
+hatchet, sickle and bucket are thrown (ThrowAxe) and the dynamite lit, thrown and going off (BombIgnition, ThrowBomb, a fuse burning in the hand),
+flying as RE4's cEmWep (packs/re4/re4_thrown.h, drawn from the pack's em10/weapons.efm by Re4Effects::ShowModel; the hand's copy is on a
+weapon node of every RE4 body's model, hidden once it's out of the hand); a weapon is let fall when the Ganado is knocked down or dies. The dash
+(em10DashCk, Dash) and the running grab (DashCatch). Seen in the bar (headless; pictures in the scratchpad's evidence/ganado_*.png): the
+pitchfork's thrust and the hatchet's swing (Kevin 2300 -> 1572 a hit), the sickle's (380), the torch's burn, a hatchet thrown into Kevin
+(380), dynamite thrown at him (1200, left 1) and its blast killing a sickle Ganado, its sickle dropped, the dash and the running grab into the
+strangle; Original game on, nothing of it runs. Not em10 village's, so not made: shields and the bowgun (the zealots' modules). Not yet: the kick
+prompt (it needs the player's side: an action button and his kick), Bombhold, the spare weapon picked up, a weapon or the dynamite shot out of
+the hand, the player's damage reactions, the blast on Outbreak's own zombies. Packs built before this have one node fewer: rebuild through the
+Studio.
+
 ## In progress
 
 - Speed (2026-10-17): zoo 6 to 15 fps, Training Ground 24-26, loads 3 to 14+; fixes in the runtime (EFU in the VU1 translation, pixel-overlap batching); details in docs/TEST_REPORT.md. 30 in the 3D scenes still needs fewer destination copies (Metal renderer).
