@@ -31,7 +31,7 @@ FACE_BONES = {"P00_00.nbd": (23, 24, 25, 26)}
 # it on part 0xA (the right hand; 0x10 for a left-handed Ganado, which a chainsaw never is) moved and turned by a
 # per-weapon offset and angle.
 WEAPONS = {
-    "chainsaw": {"model": 0x104, "texture": 0x105, "bone": 0xA,      # 0x104 the real saw: only type 4 gets it
+    "chainsaw": {"model": 0x104, "texture": 0x105, "bone": 0xA, "wep_type": 4,   # 0x104 the real saw: only type 4 gets it
                  "offset": (-304.24, -17.86, -57.43), "ang": (1.4835298, 0.0, -1.5707964)},
 }
 

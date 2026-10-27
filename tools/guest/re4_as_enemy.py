@@ -62,12 +62,18 @@ def re4_motion_for(motion_id):
     return IDLE
 
 
-def write_pack(folder, bones, layout, module_data, entries):
+def write_pack(folder, bones, layout, module_data, entries, weapon=None):
     """The runtime's pack of this enemy: bones.txt (a line a bone: its parent and rest offset, millimetres), nodes.txt (a line
     a model node: its RE4 bone, -1 none, -2 the hips' place; then its parent node) and motions/NNN.fcv (each FCV of the module,
     by its entry)"""
     folder = Path(folder)
     (folder / "motions").mkdir(parents=True, exist_ok=True)
+    # weapon.txt: what it holds (em10's Wep_type), on which bone, moved and turned (re4_costumes.WEAPONS)
+    if weapon:
+        (folder / "weapon.txt").write_text(" ".join(repr(v) for v in (weapon["wep_type"], weapon["bone"], *weapon["offset"],
+                                                                        *weapon["ang"])) + "\n")
+    elif (folder / "weapon.txt").exists():
+        (folder / "weapon.txt").unlink()
     (folder / "bones.txt").write_text("".join(f"{b[1]} {b[2][0]!r} {b[2][1]!r} {b[2][2]!r}\n" for b in bones))
     (folder / "nodes.txt").write_text("".join(f"{-1 if bone is None else -2 if bone == 'hips' else bone} {parent}\n"
                                               for bone, parent, _ in layout))
@@ -111,7 +117,8 @@ def main(argv):
     motions = packs.entries("em10.dat")       # the Ganados' motions are em10's
     if len(argv) == 5:
         data = next(node for name, node in packs.members if name == "em10.dat" and node.size).read()
-        print(f"{write_pack(Path(argv[4]) / 'em10', bones, layout, data, motions)} motions -> {argv[4]}/em10")
+        weapon = re4_costumes.WEAPONS[look["weapon"]] if look and look.get("weapon") else None
+        print(f"{write_pack(Path(argv[4]) / 'em10', bones, layout, data, motions, weapon)} motions -> {argv[4]}/em10")
 
     baked = {}
 

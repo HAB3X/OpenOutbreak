@@ -38,7 +38,15 @@ enum Routine
     RCatch = 0x33,
     RNeckHang = 0x34,
     RBackhold = 0x37,
+    RStay = 0x1B,
+    RSawStart = 0x0E,
+    RSawAttack = 0x2F,
+    RSawHit = 0x30,
+    RSawCriticalAttack = 0x31,
+    RSawCriticalHit = 0x32,
 };
+constexpr int Chainsaw = 4;        // em10's Wep_type of the chainsaw
+constexpr std::uint32_t SawRunning = 0x80000000u;   // Be_flg: the chainsaw started
 
 // MotionSetCore's flags as em10 passes them (5 a looping move, 1 a move, 0x41 a mirrored one)
 constexpr std::uint32_t Plain = MoveByRoot, Looping = MoveByRoot | Loop, MirroredPlain = MoveByRoot | Mirrored;
@@ -164,10 +172,37 @@ void Ganado::Step(World& world, Vec3& travel)
         travel = m_travel;
         return;
     }
+    if ((routine == RSawAttack || routine == RSawCriticalAttack) && hp > 0 && (motion.keyOld.free & 1) && weapon.type &&
+        SawHitCheck(world))
+    {
+        // br_C_SawAtk / br_C_SawCriAtk: the saw caught him; the overhead critical takes his head unless he's above or below it
+        if (routine == RSawCriticalAttack && std::fabs(world.PlayerPlace()[1] - place[1]) <= 50.0f)
+            Set(RSawCriticalHit);
+        else
+            Set(RSawHit);
+    }
     switch (routine)
     {
     case RWait:
         Wait(world);
+        break;
+    case RStay:
+        Stay(world);
+        break;
+    case RSawStart:
+        SawStart(world);
+        break;
+    case RSawAttack:
+        SawAttack(world, false);
+        break;
+    case RSawCriticalAttack:
+        SawAttack(world, true);
+        break;
+    case RSawHit:
+        SawHit(world);
+        break;
+    case RSawCriticalHit:
+        SawCriticalHit(world);
         break;
     case RFind:
         Find(world);
@@ -226,6 +261,11 @@ void Ganado::SetFind(World& world)
     // em10SetRtnFind: the first to find him looks (Find), or walks straight at him when near or in his sight; one behind him
     // turns round first
     m_flags |= 0x100;
+    if (weapon.type == Chainsaw && !(m_flags & SawRunning))
+    {
+        Set(RSawStart);      // em10IgnitionCk: the saw started first
+        return;
+    }
     if (world.OtherGanadoFinding(*this))
     {
         WalkSet(world);
@@ -248,9 +288,14 @@ void Ganado::WalkSet(World& world)
 {
     // em10WalkRtnSet, for the plain village Ganado: turn round when the player is behind, else walk. Not yet: back off, stay,
     // the dash
+    if (weapon.type == Chainsaw && (m_flags & 0x100) && !(m_flags & SawRunning))
+    {
+        Set(RSawStart);      // em10IgnitionCk
+        return;
+    }
     if (world.PlayerLife() <= 0)
     {
-        Set(RWait);
+        Set(RStay);
         return;
     }
     if (m_goAngle > 2.7488937f)
@@ -265,7 +310,9 @@ bool Ganado::CatchStartCheck(World& world)
 {
     // em10CatchPLRtnCk: bare-handed, the player alive and not held, within 1.1 m (2 m when he runs at it), level with it and
     // nothing between. Not yet: the dash grab (DashCatch), the low ranks' staying instead
-    if (m_attackWait != 0 || world.PlayerHeld() || world.PlayerLife() <= 0 || !(m_flags & 1))
+    if (SawAttackCheck(world))
+        return true;
+    if (weapon.type != 0 || m_attackWait != 0 || world.PlayerHeld() || world.PlayerLife() <= 0 || !(m_flags & 1))
         return false;
     Vec3 player = world.PlayerPlace();
     if (std::fabs(place[1] - player[1]) > 300.0f)
@@ -324,10 +371,11 @@ void Ganado::Wait(World& world)
     {
     case 0:
     {
-        // em10SetWaitMotion: the idle (5), started at a random frame
-        const Motion* idle = world.MotionOf(5);
+        // em10SetWaitMotion: the idle (5; a chainsaw's 0xE6), started at a random frame
+        int number = weapon.type == Chainsaw ? 0xE6 : 5;
+        const Motion* idle = world.MotionOf(number);
         int frames = idle ? std::max<int>(1, idle->last) : 1;
-        SetMotion(world, 5, NoSequence, 10, Looping, static_cast<int>(world.Random() % static_cast<std::uint32_t>(frames)));
+        SetMotion(world, number, NoSequence, 10, Looping, static_cast<int>(world.Random() % static_cast<std::uint32_t>(frames)));
         step = 1;
         [[fallthrough]];
     }
@@ -370,7 +418,10 @@ void Ganado::Walk(World& world)
     {
     case 0:
         // em10SetWalkMotion for the bare-handed: the walk (8) with one of its five sequences (9..13) by the Ganado's set number
-        SetMotion(world, 8, 9 + static_cast<int>(m_walkStyle), 7, Looping);
+        if (weapon.type == Chainsaw)    // kind 5: the hunt once it has found him, else the search
+            SetMotion(world, (m_flags & 0x100) ? 0xEF : 0xED, (m_flags & 0x100) ? 0xF0 : 0xEE, 7, Looping);
+        else
+            SetMotion(world, 8, 9 + static_cast<int>(m_walkStyle), 7, Looping);
         m_timer = static_cast<int>(world.Random() % 2);
         m_timer2 = 0;
         m_timer3 = 15;
@@ -385,7 +436,7 @@ void Ganado::Walk(World& world)
         Move();
         if (world.PlayerLife() <= 0)
         {
-            Set(RWait);
+            Set(RStay);
             break;
         }
         if (CatchStartCheck(world))
@@ -731,7 +782,12 @@ bool Leg(int part) { return part == 0x13 || part == 0x17 || part == 0x14 || part
 void Ganado::Hit(World& world, const re4::Hit& hit)
 {
     // em10DmCk: no hit taken while dying; else the reaction by the weapon's family, and the player found
+    // no hit taken while dying, nor while RE4 holds its damage off (dmg.m_Timer set each frame): the saw in the player
+    // (C_SawHit, C_SawCriHit) and the ends of the holds (NeckHang's throw and kick off, Backhold's throw off)
     if (group == 3)
+        return;
+    if (group == 1 && (routine == RSawHit || routine == RSawCriticalHit || (routine == RNeckHang && step >= 2) ||
+                       (routine == RBackhold && (step == 2 || step == 3))))
         return;
     m_hit = hit;
     bool holding = (m_flags & 0x800) != 0;
@@ -868,6 +924,16 @@ void Ganado::HitByBullet(World& world, const re4::Hit& hit, bool react)
             SetIn(2, DDown);
         return;
     }
+    if (weapon.type == Chainsaw)
+    {
+        // EM10_GUARD_CK: a chainsaw Ganado shrugs off a few hits (2 to 4) before each flinch
+        if (m_sawGuard)
+        {
+            m_sawGuard--;
+            return;
+        }
+        m_sawGuard = static_cast<int>(world.Random() % 3) + 2;
+    }
     if (hit.part == Head)
     {
         if (react)
@@ -990,6 +1056,8 @@ void Ganado::Flinch(World& world)
         case 0:
             if (world.Random() % 3 != 0)
                 m0 = 0x28, m1 = 0x29;
+            if (weapon.type == Chainsaw)
+                m0 = 0xF7, m1 = 0xF8;
             break;
         case 1:
             pick2(0x28, 0x29, 0x33, 0x34, world.Random() & 1);
@@ -1029,7 +1097,7 @@ void Ganado::Flinch(World& world)
             break;
         }
         case 7:
-            m0 = 0x45, m1 = 0x46;
+            m0 = weapon.type == Chainsaw ? 0xF9 : 0x45, m1 = weapon.type == Chainsaw ? 0xFA : 0x46;
             m_timer5 = 0;
             m_timer = 10;
             break;
@@ -1284,6 +1352,254 @@ void Ganado::DieNormal(World& world)
             m_flags |= 0x10 | 0x1000000;
         if (Move())
             SetIn(3, XCramp, 0, 1);
+        break;
+    }
+}
+
+// ---- the chainsaw -----------------------------------------------------------------------------------------------------
+
+void Ganado::Stay(World& world)
+{
+    // Stay: the player dead, it stands its ground (the idle)
+    if (step == 0)
+    {
+        SetMotion(world, weapon.type == Chainsaw ? 0xE6 : 5, NoSequence, 10, Looping);
+        step = 1;
+    }
+    Move();
+}
+
+void Ganado::SawStart(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, 0xE7, 0xE8, 10, Plain);
+        m_timer = 30;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (motion.keyOld.free & 4)
+            m_flags |= SawRunning;     // the saw runs (its effect and sound: not yet)
+        if (m_timer)
+            m_timer--;
+        if (Move())
+            WalkSet(world);
+        else if ((motion.keyOld.free & 1) && m_goAngle > 1.9634955f)
+            Set(RTurn180);
+        break;
+    }
+}
+
+bool Ganado::SawAttackCheck(World& world)
+{
+    // em10CsawAtkCk: running at the player in front within 1.5 m (4 m when he runs at it), level with it, nothing between;
+    // the swing (C_SawAtk) three times in ten, else the overhead critical (C_SawCriAtk; the US disc: eff_country not 0)
+    if (weapon.type != Chainsaw || m_attackWait != 0 || !(m_flags & 1))
+        return false;
+    if (m_playerAngle > 0.7853982f || std::fabs(place[1] - world.PlayerPlace()[1]) > 500.0f)
+        return false;
+    if (m_toPlayer2 > 2250000.0f && (!world.PlayerRunning() || m_toPlayer2 > 16000000.0f))
+        return false;
+    Vec3 a = place, b = world.PlayerPlace();
+    a[1] += 1500.0f;
+    b[1] += 1500.0f;
+    if (!world.LineClear(a, b))
+        return false;
+    Set(world.Random() % 100 <= 29 ? RSawAttack : RSawCriticalAttack);
+    return true;
+}
+
+namespace
+{
+// The squared distance between segments pq and rs
+float SegmentDistance2(const Vec3& p, const Vec3& q, const Vec3& r, const Vec3& s)
+{
+    Vec3 d1{q[0] - p[0], q[1] - p[1], q[2] - p[2]}, d2{s[0] - r[0], s[1] - r[1], s[2] - r[2]}, w{p[0] - r[0], p[1] - r[1], p[2] - r[2]};
+    auto dot = [](const Vec3& a, const Vec3& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+    float a = dot(d1, d1), b = dot(d1, d2), c = dot(d2, d2), d = dot(d1, w), e = dot(d2, w);
+    float den = a * c - b * b;
+    float sc = den > 1e-6f ? (b * e - c * d) / den : 0.0f;
+    sc = sc < 0 ? 0 : sc > 1 ? 1 : sc;
+    float tc = c > 1e-6f ? (b * sc + e) / c : 0.0f;
+    if (tc < 0)
+    {
+        tc = 0;
+        sc = a > 1e-6f ? -d / a : 0;
+    }
+    else if (tc > 1)
+    {
+        tc = 1;
+        sc = a > 1e-6f ? (b - d) / a : 0;
+    }
+    sc = sc < 0 ? 0 : sc > 1 ? 1 : sc;
+    Vec3 diff{w[0] + sc * d1[0] - tc * d2[0], w[1] + sc * d1[1] - tc * d2[1], w[2] + sc * d1[2] - tc * d2[2]};
+    return dot(diff, diff);
+}
+}  // namespace
+
+bool Ganado::SawHitCheck(World& world)
+{
+    // em10CsawHitCk on the swing's hit frames: the blade (from 500 ahead of the saw's origin to 1000 behind it, then from its
+    // origin, then from 200 behind) swept by Em10AtkTbl[12]'s 500 mm sphere against the player (taken as his body from 200
+    // to 1700 mm up, 250 mm round: Outbreak's characters have no RE4 hit parts), not hurt already, nothing between; a catch
+    // leaves him 1 life (the kill is the catch's)
+    if (!(motion.keyOld.free & 1) || weapon.type == 0 || pose.size() <= static_cast<std::size_t>(weapon.bone))
+        return false;
+    if (world.PlayerHurtNow() || world.PlayerLife() <= 0)
+        return false;
+    const Mat4& hand = pose[static_cast<std::size_t>(weapon.bone)];
+    // the saw's frame: the hand's, moved and turned as em10WeaponSet hangs it (Rz * Ry * Rx)
+    float sx = std::sin(weapon.turn[0]), cx = std::cos(weapon.turn[0]), sy = std::sin(weapon.turn[1]), cy = std::cos(weapon.turn[1]);
+    float sz = std::sin(weapon.turn[2]), cz = std::cos(weapon.turn[2]);
+    float r[3][3] = {{cz * cy, cz * sx * sy - sz * cx, cz * cx * sy + sz * sx},
+                     {sz * cy, sz * sx * sy + cz * cx, sz * cx * sy - cz * sx},
+                     {-sy, cy * sx, cy * cx}};
+    auto sawPoint = [&](float z) {
+        // the point (0, 0, z) of the saw: in the hand's frame, then the model's, then the room's
+        Vec3 h{r[0][2] * z + weapon.offset[0], r[1][2] * z + weapon.offset[1], r[2][2] * z + weapon.offset[2]};
+        Vec3 m{hand[0][0] * h[0] + hand[0][1] * h[1] + hand[0][2] * h[2] + hand[0][3],
+               hand[1][0] * h[0] + hand[1][1] * h[1] + hand[1][2] * h[2] + hand[1][3],
+               hand[2][0] * h[0] + hand[2][1] * h[1] + hand[2][2] * h[2] + hand[2][3]};
+        Vec3 t = Turned(m, facing);
+        return Vec3{place[0] + t[0], place[1] + t[1], place[2] + t[2]};
+    };
+    Vec3 player = world.PlayerPlace();
+    Vec3 low{player[0], player[1] + 200.0f, player[2]}, high{player[0], player[1] + 1700.0f, player[2]};
+    constexpr float Reach = 500.0f + 250.0f;
+    for (float from : {500.0f, 0.0f, -200.0f})
+    {
+        Vec3 a = sawPoint(from), b = sawPoint(-1000.0f);
+        if (SegmentDistance2(a, b, low, high) < Reach * Reach && world.LineClear(Vec3{player[0], player[1] + 1000.0f, player[2]}, a))
+        {
+            world.SetPlayerLife(1);
+            return true;
+        }
+    }
+    return false;
+}
+
+void Ganado::SawAttack(World& world, bool critical)
+{
+    switch (step)
+    {
+    case 0:
+        // the swing (0xE9, from its frame 30) or the overhead critical (0xEB); the saw's roar (not yet)
+        if (critical)
+            SetMotion(world, 0xEB, 0xEC, 10, Plain);
+        else
+            SetMotion(world, 0xE9, 0xEA, 10, Plain, 0x1E);
+        m_timer = 5;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (m_timer)
+        {
+            m_timer--;
+            facing = Limit(facing + Muku(world.PlayerPlace(), facing, 0.09817477f));
+        }
+        if (Move())
+            WalkSet(world);
+        break;
+    }
+}
+
+void Ganado::SawHit(World& world)
+{
+    m_flags |= 0x800;
+    switch (step)
+    {
+    case 0:
+        // the saw in his neck: 19 then 41 frames to mash his way out (over 30 presses), else he dies
+        if (world.PlayerIsAda())
+            HoldPlayer(world, 0.0f, 8.56f, 520.49f, World::HeldMotion::SawStruggle);
+        else
+            HoldPlayer(world, 0.0f, -15.17f, 853.48f, World::HeldMotion::SawStruggle);
+        SetMotion(world, 0xFB, NoSequence, 5, Plain);
+        m_timer = 19;
+        m_timer2 = 41;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+    {
+        if (m_timer)
+            m_timer--;
+        else if (m_timer2)
+            m_timer2--;
+        else
+            world.SetPlayerLife(0);
+        if (world.PlayerLife() <= 0)
+        {
+            step = 4;
+            SawHit(world);
+            return;
+        }
+        if (CatchMove(world) || world.MashCount() > 30)
+            step = 2;
+        break;
+    }
+    case 2:
+        SetMotion(world, 0xFE, 0xFF, 5, Plain);
+        world.HoldPlayer(World::HeldMotion::SawBreakFree);
+        step = 3;
+        [[fallthrough]];
+    case 3:
+        m_flags &= ~0x800u;
+        if (Move())
+        {
+            world.ReleasePlayer();
+            int level = world.GameLevel();
+            m_attackWait = level <= 1 ? 90 : level <= 3 ? 45 : 15;
+            WalkSet(world);
+        }
+        break;
+    case 4:
+        // he dies: the saw through his neck, his head off 15 frames into his death
+        SetMotion(world, 0xFD, NoSequence, 5, Plain);
+        world.HoldPlayer(World::HeldMotion::SawDeath);
+        m_timer = 30;
+        m_timer3 = 15;
+        step = 5;
+        [[fallthrough]];
+    case 5:
+        if (m_timer)
+            m_timer--;
+        else
+            m_flags &= ~0x800u;
+        if (m_timer3 && --m_timer3 == 0)
+            world.PlayerHeadLost();
+        if (Move())
+        {
+            world.ReleasePlayer();
+            Set(RStay);
+        }
+        break;
+    }
+}
+
+void Ganado::SawCriticalHit(World& world)
+{
+    m_flags |= 0x800;
+    switch (step)
+    {
+    case 0:
+        // the overhead critical: his head off at once, no escape
+        SetMotion(world, 0x100, NoSequence, 5, Plain);
+        HoldPlayer(world, 0.0f, 24.27f, 805.87f, World::HeldMotion::SawDecapitated);
+        m_timer = 18;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (m_timer && --m_timer == 0)
+        {
+            world.SetPlayerLife(0);
+            world.PlayerHeadLost();
+        }
+        if (CatchMove(world))
+        {
+            world.ReleasePlayer();
+            Set(RStay);
+        }
         break;
     }
 }

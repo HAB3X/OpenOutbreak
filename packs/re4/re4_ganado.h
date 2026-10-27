@@ -14,6 +14,7 @@
 #include "re4_motion_player.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace re4
 {
@@ -44,7 +45,11 @@ public:
         Thrown,
         KickOff,
         HeldBehind,
-        BreakFree
+        BreakFree,
+        SawStruggle,       // the chainsaw in the neck (plem10_C_SawHit)
+        SawBreakFree,
+        SawDecapitated,    // the overhead critical (plem10_C_SawCriHit)
+        SawDeath           // the struggle lost (the player's own death, his head lost)
     };
     virtual void HoldPlayer(HeldMotion motion) = 0;
     virtual void MovePlayer(const Vec3& by, float facing) = 0;
@@ -54,6 +59,8 @@ public:
     virtual bool PlayerIsAda() = 0;            // the player held as RE4 holds Ada (pl_type 2), not Leon
     virtual int MashCount() = 0;               // the button presses since the hold began (PlGacha)
     virtual void HurtPlayer(int points) = 0;
+    virtual void SetPlayerLife(int points) = 0;    // pG->pl_life set (the chainsaw leaves him 1, its kill 0)
+    virtual void PlayerHeadLost() = 0;             // em10PlHeadLost: his head off
 };
 
 // A hit the Ganado took this frame (cEm::dmg: what RE4's hit code leaves for em10DmCk)
@@ -63,6 +70,14 @@ struct Hit
     int part = 0;          // the YARARE part hit (parts_no: 5 the head, 0x13 / 0x17 the thighs, 0x14 / 0x18 the knees...)
     Vec3 from{};           // where the shot came from (m_PosFrom)
     float distance2 = 0;   // the square of the distance to it (part->len)
+};
+
+// A weapon in the Ganado's hand (em10's Wep_type and where em10WeaponSet hangs it: on a bone, moved and turned)
+struct GanadoWeapon
+{
+    int type = 0;          // 0 none, 4 the chainsaw
+    int bone = 0;
+    Vec3 offset{}, turn{};
 };
 
 class Ganado
@@ -76,6 +91,8 @@ public:
     // A hit this frame (before Step): its hit points are already the hit's (hp), this picks the reaction (em10DmCk)
     void Hit(World& world, const re4::Hit& hit);
     bool headLost = false; // its head shot off (em10LostHead): the game hides it
+    GanadoWeapon weapon;   // what it holds
+    std::vector<Mat4> pose;// its bones' world matrices as last posed (model space, millimetres): where its weapon is
 
     Vec3 place{};          // in the room (the game moves it by `travel`, keeping it out of walls, and gives it back)
     float facing = 0;      // em->ang.y
@@ -128,6 +145,14 @@ private:
     void DieCramp(World& world);     // Die_Cramp: dead, lying still
     void DieDown(World& world);      // Die_Down
     void DieNormal(World& world);    // Die_Normal
+    void Stay(World& world);         // Stay: the player dead, it stands over him
+    void SawStart(World& world);     // C_SawStart
+    void SawAttack(World& world, bool critical);   // C_SawAtk / C_SawCriAtk
+    void SawHit(World& world);       // C_SawHit
+    void SawCriticalHit(World& world);   // C_SawCriHit
+    bool SawAttackCheck(World& world);   // em10CsawAtkCk
+    bool SawHitCheck(World& world);      // em10CsawHitCk
+    int m_sawGuard = 0;                  // Csaw_regist: hits a chainsaw Ganado shrugs off before it flinches
 
     Vec3 m_travel{};
     // the work (FREE_EM10) these routines use

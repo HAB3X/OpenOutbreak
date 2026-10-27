@@ -53,6 +53,9 @@ constexpr int Hips = -2;
 // The character's hit points (the same offsets as an enemy's) and RE4's: Leon has 1200
 constexpr uint32_t CharacterHp = 0x544, CharacterHpMax = 0x546, CharacterStage = 8, CharacterDoing = 9;
 constexpr uint8_t StagePlaying = 1, StageHit = 3, StageHeld = 5, DoingRun = 6;
+// A character's model (src/modern_camera_game.h's Model, +0x34 as an enemy's: its first word points at its skeleton's node table)
+// and its head's node (src/first_person.cpp's NodeHead)
+constexpr uint32_t PlayerModel = 0x34, PlayerHeadNode = 21;
 constexpr float Re4Life = 1200.0f;
 
 bool Logging()
@@ -75,7 +78,8 @@ struct Pack
     std::map<int, std::unique_ptr<re4::Motion>> motions;
     std::map<int, std::unique_ptr<re4::Sequence>> sequences;
     std::map<int, bool> ganadoBrain;   // brains.txt: an enemy class's brain, RE4's Ganado's (true) or Outbreak's own (false)
-    std::map<int, bool> re4Deaths;     // ... and for Outbreak's brain whether it dies as RE4's Ganado does (on unless "no-re4-deaths")
+    std::map<int, bool> re4Deaths;
+    re4::GanadoWeapon weapon;          // weapon.txt: what its Ganados hold     // ... and for Outbreak's brain whether it dies as RE4's Ganado does (on unless "no-re4-deaths")
 };
 
 Pack* g_pack = nullptr;
@@ -147,6 +151,9 @@ Pack* LoadPack()
         return nullptr;
     }
     pack->flip = FlipTable(pack->bones);
+    std::ifstream weapon(pack->folder / "weapon.txt");
+    weapon >> pack->weapon.type >> pack->weapon.bone >> pack->weapon.offset[0] >> pack->weapon.offset[1] >> pack->weapon.offset[2] >>
+        pack->weapon.turn[0] >> pack->weapon.turn[1] >> pack->weapon.turn[2];
     // brains.txt (written by the Studio's build): a line a class, "CLASS ganado" or "CLASS outbreak" and, for Outbreak's brain,
     // optionally "no-re4-deaths" (it dies as Outbreak's zombie does, not as RE4's Ganado)
     std::ifstream brains(pack->folder / "brains.txt");
@@ -311,6 +318,7 @@ struct Hold
     bool playing = false;
     uint32_t counter = 0;      // the game frame it was last moved on
     bool untouchable = false;  // whether the hold made him untouchable to Outbreak's enemies (and so lets it go again)
+    bool headLost = false;     // a chainsaw took his head (em10PlHeadLost): his head drawn shrunk to nothing until he lives again
 };
 // A character's "enemies can't touch you" bit (src/cheats.cpp's Enemies Can't Touch You: Outbreak's enemies neither hit nor
 // grab him while it's set): set while a Ganado holds the player, so Outbreak's zombies keep RE4's and Outbreak's one hold at a time
@@ -392,7 +400,8 @@ public:
         uint32_t player = Player();
         // the character's own side of the hold: Leon's on the men, Ada's on the women (tools/guest/re4_player_motion.py's
         // GRAB_MOTIONS, the same ids in every character's banks)
-        uint16_t id = Parts::HeldMotionId(Parts::Character(player), static_cast<int>(motion));
+        // (the chainsaw's sides of it aren't in the characters' banks yet: asked for)
+        uint16_t id = motion <= HeldMotion::BreakFree ? Parts::HeldMotionId(Parts::Character(player), static_cast<int>(motion)) : 0;
         if (g_hold.by != m_self)
         {
             for (uint32_t half = 0; half < 2; half++)
@@ -405,7 +414,12 @@ public:
             g_hold.untouchable = !(flags & Untouchable);
             wr8(player + CharacterUntouchable, flags | Untouchable);
         }
-        g_hold.side.Set(Re4Enemies::MotionOf(*g_pack, LeonsSides + static_cast<int>(motion)), nullptr, 0, re4::MoveByRoot, 0);
+        // its travel: em10's Leon's side (0x297 on for the holds, 0x101 on for the chainsaw; the failed struggle's death is the
+        // player's own pack's, not em10's: no travel taken from it)
+        static const int SawSides[] = {0x101, 0x102, 0x103, 0};
+        int side = motion <= HeldMotion::BreakFree ? LeonsSides + static_cast<int>(motion)
+                                                   : SawSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle)];
+        g_hold.side.Set(side ? Re4Enemies::MotionOf(*g_pack, side) : nullptr, nullptr, 0, re4::MoveByRoot, 0);
         g_hold.playing = true;
         g_hold.counter = rd32(FrameCounter);
         if (rd8(player + Parts::Game().id) == Parts::Kevin)    // the player's slot (whoever he is: every character's banks hold the holds)
@@ -448,6 +462,21 @@ public:
             {
                 fprintf(stderr, "re4 enemies: enemy %d was hit and let the player go\n", m_self);
             }
+        }
+    }
+    void SetPlayerLife(int points) override
+    {
+        uint32_t player = Player();
+        int max = rd16(player + CharacterHpMax);
+        int hp = points <= 0 ? 0 : std::max(1, static_cast<int>(std::lround(points * static_cast<float>(max) / Re4Life)));
+        wr16(player + CharacterHp, static_cast<uint16_t>(hp));
+    }
+    void PlayerHeadLost() override
+    {
+        g_hold.headLost = true;
+        if (Logging())
+        {
+            fprintf(stderr, "re4 enemies: enemy %d took the player's head\n", m_self);
         }
     }
     bool PlayerIsAda() override { return Parts::IsWoman(Parts::Character(Player())); }   // the women are held as RE4 holds Ada
@@ -803,6 +832,10 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         slot.model = model;
         slot.ganado = std::make_unique<re4::Ganado>(0, static_cast<int16_t>(rd16(e + Hp)), n);
         slot.ganado->facing = Parts::Facing(e);
+        if (body == Body::Re4)
+        {
+            slot.ganado->weapon = g_pack->weapon;    // an RE4 body holds the pack's weapon (a zombie's has none)
+        }
         if (Logging())
         {
             fprintf(stderr, "re4 enemies: enemy %u is a Ganado (%s body, class %u)\n", n, body == Body::Re4 ? "an RE4" : "a zombie's",
@@ -842,6 +875,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     }
     Parts::SetFacing(e, ganado.facing);
     ganado.motion.Pose(g_pack->bones, g_pack->flip, slot.world);
+    ganado.pose = slot.world;
     MoveLeonsSide(c);
     if (Logging() && (ganado.routine != routine || ganado.group != group))
     {
@@ -853,6 +887,32 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
 void SkeletonWalk(Ps2Cpu* c, Ps2Function original)
 {
     uint32_t root = c->r[4].uw[0];
+    if (g_hold.headLost && (rd32(root + NodeIndex) & 0xFFFF) == 0)
+    {
+        uint32_t player = Player();
+        if (static_cast<int16_t>(rd16(player + CharacterHp)) > 0)
+        {
+            g_hold.headLost = false;     // alive again (a new game, a continue)
+        }
+        else
+        {
+            uint32_t model = rd32(player + PlayerModel);
+            uint32_t table = model ? rd32(model) : 0;
+            if (table && rd32(table) == root)
+            {
+                // his head (node 21 of every character's skeleton: src/first_person.cpp's NodeHead) and what hangs on it
+                // shrunk to nothing, its local turn scaled before the game walks it
+                uint32_t head = rd32(table + 4 * PlayerHeadNode) + NodeLocal;
+                for (uint32_t k = 0; k < 12; k++)
+                {
+                    if (k % 4 != 3)
+                    {
+                        wr32(head + 4 * k, std::bit_cast<uint32_t>(ReadFloat(head + 4 * k) * 0.001f));
+                    }
+                }
+            }
+        }
+    }
     if ((rd32(root + NodeIndex) & 0xFFFF) == 0 && g_pack != nullptr)
     {
         for (uint32_t n = 0; n < EnemyCount; n++)
