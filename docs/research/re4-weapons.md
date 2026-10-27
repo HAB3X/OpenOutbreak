@@ -381,20 +381,38 @@ weapons (re4_weapons_outbreak.made) and the scenario's item changes inside the i
 beside the like kinds. Seen: a Blacktail and a Combat Knife put in the bar by the Studio's build, picked up by Kevin
 (Blacktail, Ammo 15, on the status screen), with an item changed in the same build.
 
-### Icons (tools/guest/re4_weapons_icons.py)
+### Icons (tools/guest/re4_weapons_icons.py, src/guest_weapons.cpp)
 
 romdata.afs's itemicon.img is 117 icons of 48 x 48 palette indexes (rows of 48), then two palettes of 256 RGBA colours
 kept in the GS's CSM1 order (the second and third eighths of every 32 swapped: the game's icons are smoother read so,
 112,883 against 131,984 summed neighbour differences an icon). An item message's entry names its icon: byte 0 the palette
-(0 for weapons, 1 from the herbs on), byte 1 the icon. The game loads the file at its icon heap (0x306620's pointer,
-0xBB11C0 in the bar) and its setup, 0x6A5CB0, keeps the icon size (0x900), the palettes' count (2) and the icon count,
-117, an immediate at 0x6A5CEC; the palettes are read after 117 icons and file.img is loaded after them. Raising the count
-in GAME.BIN did nothing (seen: the struct at 0x720AA0 kept 0x75 and every icon went blank): the code is recompiled. So the
-file keeps its size: 11 icons no item message names (9, 10, 11, 13, 16, 27, 54, 69, 70, 115, 116; 11, 13 and 16 blank)
-take the new kinds and the Red9 and Shotgun (whose old icons other messages show too); the other replaced weapons draw
-over their own. Each icon is the RE4 model rendered from the side (re4_weapons.render), cut from its background, 44
-pixels on its longest side, on the old icon's background colour, each pixel the palette's nearest colour. Seen on the
-status screen: Blacktail, Striker, Riot Gun, Handcannon, Red9 and Combat Knife.
+(0 for weapons, 1 from the herbs on), byte 1 the icon.
+
+How the game uses it (traced in File 1's bar, the status screen opened twice):
+- 0x6A5BA0 loads the file at the icon heap (0x306620's pointer, 0xBB11C0) when the status screen first opens (0x49C00C
+  then says it is loaded) and calls the setup, 0x6A5CB0 (a1 the file), each time it opens; then file.img's setup
+  (0x6A5F20) at the end the first returns.
+- The setup fills the table at 0x720AA0 (+0xC the count, +0x10 an icon's bytes 0x900, +0x18 the first icon, +0x1C the
+  palettes) with the count 117 an immediate (0x6A5CEC), so the palettes are read after 117 icons; it writes the palettes'
+  GS packets after them (0x5D00 bytes) and returns the end of those, where file.img goes.
+- An icon's bytes are found only by 0x6A71B0 (the table + 0x18 + the icon x +0x10), called by the uploader 0x6A71D0. No
+  other code reads the base, the size or the count (the code reading +0x18 elsewhere reads it of other tables).
+- The same table is used for other pictures in play (0x6A6710/0x6A69F0 set it to a 1024 x 256 picture with three palettes
+  before the status screen), so it isn't the item icons' alone.
+- Raising the count in GAME.BIN does nothing: the code is recompiled (seen: the table kept 0x75 and every icon went blank).
+
+**What was changed.** The engine now holds more icons than 117:
+- The file keeps the game's 117 icons and palettes where they were, and after the palettes come a 0x40 byte head ("RE4I",
+  the count) and the RE4 icons, numbered from 117.
+- `GuestWeapons::IconSetup` (an override of 0x6A5CB0) keeps the extra icons aside before the game's setup runs (its packets
+  would write over them), lays them at the end it returns and returns the end past them, so file.img goes after. When the
+  setup runs again without the file being loaded again, it lays the icons it kept again.
+- `GuestWeapons::IconAddress` (an override of 0x6A71B0) gives an icon from 117 on from there.
+- Every RE4 weapon has an icon of its own (117-132). The game's own icons are as they were.
+
+Seen on the status screen, opened twice: Blacktail, Striker, Riot Gun, Handcannon, then Red9 and Combat Knife; Kevin's .45
+(icon 93, palette 1) as before. Each icon is the RE4 model rendered from the side (re4_weapons.render), cut from its
+background, 44 pixels on its longest side, on the old icon's background colour, each pixel the palette's nearest colour.
 
 Not done: the **Mine Thrower** (its damage is its mine's, a timed explosive Outbreak has no weapon for).
 

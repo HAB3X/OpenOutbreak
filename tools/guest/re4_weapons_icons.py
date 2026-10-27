@@ -1,11 +1,11 @@
 """The RE4 weapons' icons in Outbreak File 1's itemicon.img (docs/research/re4-weapons.md, "Icons", has the evidence).
 
 itemicon.img (romdata.afs) is 117 icons of 48 x 48 bytes (a palette index each, rows of 48), then two palettes of 256
-RGBA colours. An item message's entry (itmsg.dat) names its icon: byte 0 the palette (0 for the weapons, 1 from the herbs
-on), byte 1 the icon. The game loads the file at its icon heap (0x306620's pointer, 0xBB11C0 in the bar); its setup
-(0x6A5CB0) has the count, 117, as an immediate (0x6A5CEC) and finds the palettes after 117 icons. That code is
-recompiled, so the count stays: the RE4 weapons take icons no item message names (11 of them in File 1, three of them
-blank) and the icons of the weapons they replace when no other message shows that icon.
+RGBA colours kept in the GS's CSM1 order. An item message's entry (itmsg.dat) names its icon: byte 0 the palette (0 for
+the weapons, 1 from the herbs on), byte 1 the icon. The game's setup (0x6A5CB0) has the count, 117, as an immediate and
+finds the palettes after 117 icons, so the game's own layout stays and more icons follow the palettes: a 0x40 byte head
+("RE4I", their count) and the icons, numbered on from 117. src/guest_weapons.cpp's IconSetup finds them (and moves the file
+loaded next past them) and IconAddress serves them where the game asks for an icon's bytes (0x6A71B0, its only way).
 """
 from PIL import Image
 
@@ -70,7 +70,11 @@ def icon_from(picture, backdrop, palette):
     return bytes(out)
 
 
-def free_icons(icons, used):
-    """the icons no message names (`used`: the icon numbers the entries name), the blank ones (one colour) first"""
-    free = [k for k in range(len(icons)) if k not in used]
-    return sorted(free, key=lambda k: (len(set(icons[k])) != 1, k))
+MAGIC, HEAD = b"RE4I", 0x40
+
+
+def with_more(img, more):
+    """itemicon.img with `more` icons (48 x 48 bytes each) after its palettes: (the bytes, the first one's number)"""
+    icons, palettes = split(img)
+    head = MAGIC + len(more).to_bytes(4, "little")
+    return b"".join(icons) + palettes + head.ljust(HEAD, b"\0") + b"".join(more), len(icons)

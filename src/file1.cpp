@@ -118,6 +118,9 @@ static void WeaponsControlStep(Ps2Cpu* c) { GuestWeapons::ControlStep(c, game_00
 static void ObjectsControlStep(Ps2Cpu* c) { Re4Objects::ControlStep(c, WeaponsControlStep); }
 extern "C" void guest_control_step(Ps2Cpu* c) { Re4Enemies::ControlStep(c, ObjectsControlStep); }
 MOD_OVERRIDE(guest_load_rounds, GuestWeapons::LoadRounds, game_00583450)
+// (the item icons past the game's 117: the icon file's setup and an icon's address)
+MOD_OVERRIDE(guest_icon_setup, GuestWeapons::IconSetup, game_006a5cb0)
+MOD_OVERRIDE(guest_icon_address, GuestWeapons::IconAddress, game_006a71b0)
 // File 2's enemies (src/transplant.cpp): the enemies' stand-in routine, as recompiled
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)
 MOD_OVERRIDE(cheat_available, Cheats::Available, demo_00554ec0)

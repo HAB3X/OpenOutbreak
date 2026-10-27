@@ -37,6 +37,7 @@ struct Layout
     } field;
     uint32_t attackButton;   // the attack's bit in `pressed`
     uint8_t reloadMotion;    // the motion byte while reloading
+    uint32_t icons;          // the item icons' table (+0xC the count, +0x10 an icon's bytes, +0x18 the first icon)
 };
 
 extern const Layout File1;
@@ -52,4 +53,11 @@ void ControlStep(Ps2Cpu* c, Ps2Function original);
 void EnemyDamage(Ps2Cpu* c, Ps2Function original);
 // Rounds loaded from an ammunition item (a1) into a weapon (a0), a2 at most: an RE4 weapon takes as many as it has room for
 void LoadRounds(Ps2Cpu* c, Ps2Function original);
+
+// The item icons beyond the game's 117 (whose count is an immediate in its code): itemicon.img may carry more after its
+// palettes, behind a 0x40 byte head ("RE4I", their count). IconSetup (the icon file's setup, a1 the file loaded) notes them
+// and returns the end past them, so the file loaded next (file.img) goes after; IconAddress (a0 a table, a1 an icon) gives
+// an icon past the game's from there
+void IconSetup(Ps2Cpu* c, Ps2Function original);
+void IconAddress(Ps2Cpu* c, Ps2Function original);
 }

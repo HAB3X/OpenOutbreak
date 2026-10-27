@@ -6,6 +6,7 @@
 #include <array>
 #include <bit>
 #include <random>
+#include <vector>
 #include <cstdlib>
 
 namespace GuestWeapons
@@ -23,7 +24,8 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .classes = 0x716980,
                       .field = {.inHand = 0xC7C, .number = 0xCA8, .motion = 0x54F, .pressed = 0xF78, .held = 0xF80},
                       .attackButton = 0x20,
-                      .reloadMotion = 0x1C};
+                      .reloadMotion = 0x1C,
+                      .icons = 0x720AA0};
 
 namespace
 {
@@ -301,5 +303,75 @@ void LoadRounds(Ps2Cpu* c, Ps2Function original)
         c->r[6].sd[0] = 0x7FFF;
     }
     original(c);
+}
+
+// The icons after the game's: where they start and how many (none until an itemicon.img with them is set up). The game's
+// setup (0x6A5CB0, a1 the file as loaded) reads its 117 icons and two palettes and writes the palettes' GS packets right
+// after them (0x5D00 bytes in the bar), returning the end of those, where file.img is loaded next: so the icons that follow
+// the palettes in the file are kept aside before it runs and laid at that end after, and the end moved past them
+static uint32_t g_moreIcons = 0, g_moreCount = 0;
+static std::vector<uint8_t> g_moreBytes;   // the icons kept aside, from the file loaded at g_moreFile
+static uint32_t g_moreFile = 0;
+constexpr uint32_t MoreIconsMagic = 0x49344552;   // "RE4I"
+constexpr uint32_t MoreIconsHead = 0x40;
+constexpr uint32_t GameIcons = 117, IconBytes = 0x900, PaletteBytes = 2 * 0x400;
+
+void IconSetup(Ps2Cpu* c, Ps2Function original)
+{
+    uint32_t file = c->r[5].uw[0];
+    uint32_t after = file + GameIcons * IconBytes + PaletteBytes;
+    if (g_layout != nullptr && rd32(after) == MoreIconsMagic)
+    {
+        uint32_t more = rd32(after + 4);
+        g_moreBytes.resize(more * IconBytes);
+        for (uint32_t i = 0; i < more * IconBytes; i++)
+        {
+            g_moreBytes[i] = rd8(after + MoreIconsHead + i);
+        }
+        g_moreFile = file;
+    }
+    else if (file != g_moreFile)
+    {
+        g_moreBytes.clear();
+    }
+    // (set up again without loading the file again, as the status screen does when opened again (0x49C00C says it is
+    // loaded): the packets the first setup wrote are where the head was, and the icons kept aside are laid again)
+    uint32_t count = static_cast<uint32_t>(g_moreBytes.size() / IconBytes);
+    original(c);
+    g_moreIcons = 0;
+    g_moreCount = 0;
+    if (count == 0)
+    {
+        return;
+    }
+    uint32_t end = (c->r[2].uw[0] + 63) & ~63u;
+    for (uint32_t i = 0; i < count * IconBytes; i++)
+    {
+        wr8(end + i, g_moreBytes[i]);
+    }
+    g_moreIcons = end;
+    g_moreCount = count;
+    c->r[2].ud[0] = (end + count * IconBytes + 63) & ~63u;
+    if (Logging())
+    {
+        Ps2::Log("guest weapons: %u more icons at %08x, the next file from %08x", count, g_moreIcons, c->r[2].uw[0]);
+    }
+}
+
+void IconAddress(Ps2Cpu* c, Ps2Function original)
+{
+    uint32_t table = c->r[4].uw[0], icon = c->r[5].uw[0];
+    if (g_layout == nullptr || table != g_layout->icons || g_moreCount == 0)
+    {
+        original(c);
+        return;
+    }
+    uint32_t count = rd32(table + 0xC);
+    if (icon < count || icon >= count + g_moreCount)
+    {
+        original(c);
+        return;
+    }
+    c->r[2].ud[0] = g_moreIcons + (icon - count) * rd32(table + 0x10);
 }
 }
