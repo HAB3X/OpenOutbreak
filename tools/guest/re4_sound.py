@@ -146,7 +146,11 @@ def sound_word(file, block, number, frame=0):
 
 
 def write_pack(packs, folder, files):
-    """the .snd `files` of the disc written into the RE4 pack's sound folder (folder/sound/NAME), as they are on the disc"""
+    """the .snd `files` of the disc written into the RE4 pack's sound folder (folder/sound/NAME), as they are on the disc, and
+    for a room's bank (rNNN.snd) that room's sound table, its pack's STB entry (snd.h's SND_INFO: the distance curves the
+    runtime hears its sounds by), as rNNN.stb"""
+    import re4_objects
+
     out = Path(folder) / "sound"
     out.mkdir(parents=True, exist_ok=True)
     nodes = {n: node for n, node in packs.members if node.size}
@@ -154,6 +158,11 @@ def write_pack(packs, folder, files):
         data = nodes[name].read()
         blocks(data)          # (an RE4 bank: read before it's written)
         (out / name).write_bytes(data)
+        if name != PLAYER_BANK:
+            room = name.replace(".snd", ".dat")
+            table = next((b for tag, b in re4_objects.pack_entries(nodes[room].read()) if tag == "STB"), None)
+            if table is not None:
+                (out / name.replace(".snd", ".stb")).write_bytes(table)
 
 
 def main(argv):

@@ -98,7 +98,8 @@ void PlaySound(int32_t word, const float* place)
     {
         return;
     }
-    char file[16];
+    // a room's bank is heard by that room's sound table (its distance curves); Leon's own by none
+    char file[16], table[16];
     if (room == 0xFFF)
     {
         std::snprintf(file, sizeof(file), "pl00.snd");
@@ -106,9 +107,11 @@ void PlaySound(int32_t word, const float* place)
     else
     {
         std::snprintf(file, sizeof(file), "r%03x.snd", room);
+        std::snprintf(table, sizeof(table), "r%03x.stb", room);
     }
     float position[3] = {place ? place[0] : 0.0f, 0.0f, place ? place[1] : 0.0f};
-    Re4Sound::Play({file, static_cast<int>(code >> 12)}, static_cast<uint16_t>((w >> 16) & 0xFF), place ? position : nullptr);
+    Re4Sound::Play({file, static_cast<int>(code >> 12), room == 0xFFF ? nullptr : table}, static_cast<uint16_t>((w >> 16) & 0xFF),
+                   place ? position : nullptr);
 }
 
 void SetFlag(int flag)

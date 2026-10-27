@@ -417,10 +417,21 @@ modhsyn and SPU2. The sound memory is nearly full, and modhsyn only takes SCEI-t
   - the push: its room's block 6, 0x55 each time it starts (`pl_R1_ObjPush`);
   - the crank: r202.snd block 6, 0x35 and 7 at the motion's frames 0, 50 and 100, and 8 once it's all the way round
     (`r202_operateCrank`).
+- **RE4's driver's rules on top:**
+  - **Random pitch:** `Snd_get_rnd_pitch` picks cents within the SIT's pitch_l..pitch_h (+10 and +12; in 1/16 steps of a range
+    over 16), added to the key's cents (`iss_ax_set_pitch`). The jump over's feet in r100.snd have −200..100.
+  - **The sample's ADSR envelope:** the Smpl entry's two words, run as Sony's SPU runs them at 48 kHz (attack, decay to the
+    sustain level, sustain, and a release when `Stop` keys it off).
+  - **The distance curves:** a room bank's sounds are heard by that room's sound table, its pack's STB entry (snd.h's
+    `SND_INFO`), written as rNNN.stb beside rNNN.snd. A placed sound with a SIT curve (+9) of 0 or more is turned down by the
+    curve's stereo volume curve (`offset_tbl`'s combination, `offset_vol`'s points, their distances times the table's
+    scale, straight lines between them, the value of 128), at its distance from the listener (`sndVolCalc`). r202's table
+    has 5 curves, e.g. 127 out to 2 m and down to 5 at 50 m.
+  - None of the doors', windows', racks' or crank's sounds uses a curve: theirs are −1, or played with no place, as RE4
+    plays the crank's. So the curves serve the enemies' sounds.
+  - Re-measured after the envelopes went in: the creak still matched the dump (0.544, the best elsewhere 0.091).
 - **Not done:**
-  - RE4's distance curves (the room's STB);
-  - random pitch;
-  - ADSR;
+  - the pitch and filter curves;
   - reverb;
   - the foot sounds' floor sets (`footSeCheck` adds the floor's set number; the first set is played).
 
