@@ -74,6 +74,17 @@ class Channel:
         return c
 
     @classmethod
+    def made11(cls, bit, keys):
+        """a channel of keys [(value, frame)] (radians, centimetres) kept as whole numbers joined by straight lines (layout
+        0x11: 1/65536ths of a turn, 1/16ths of a centimetre), half the room of floats"""
+        c = cls.__new__(cls)
+        c.bit, c.layout, c.kind = bit, 0x11, CHANNELS[bit]
+        c.unit = TURN if c.kind[0] == "turn" else PLACE if c.kind[0] == "place" else 1.0
+        c.keys = [(max(-32768, min(32767, round(v / c.unit))), int(round(f)), None, None) for v, f in keys]
+        c.last = c.keys[-1][1]
+        return c
+
+    @classmethod
     def made21(cls, bit, keys):
         """a channel of float keys [(value, frame)] joined by straight lines (layout 0x21)"""
         c = cls.made(bit, [(v, f, 0.0, 0.0) for v, f in keys])
