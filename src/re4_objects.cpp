@@ -226,10 +226,11 @@ void ShiftWalls(int32_t first, int count, float dx, float dz)
     }
 }
 
-bool WallBetween(float ax, float az, float bx, float bz, float y, int32_t skipFirst, int skipCount)
+float WallCrossing(const float (&a)[3], const float (&b)[3], int32_t skipFirst, int skipCount)
 {
     auto [triangles, total] = Triangles();
     int32_t skipAt = total - skipFirst;
+    float nearest = 2.0f;
     for (int32_t t = 0; t < total; t++)
     {
         if (t >= skipAt && t < skipAt + skipCount)
@@ -239,18 +240,18 @@ bool WallBetween(float ax, float az, float bx, float bz, float y, int32_t skipFi
         uint32_t tri = triangles + Triangle * static_cast<uint32_t>(t);
         float nx = ReadFloat(tri + TriangleNormal), ny = ReadFloat(tri + TriangleNormal + 4), nz = ReadFloat(tri + TriangleNormal + 8);
         float d = ReadFloat(tri + TrianglePlane);
-        float along = nx * (bx - ax) + nz * (bz - az);
+        float along = nx * (b[0] - a[0]) + ny * (b[1] - a[1]) + nz * (b[2] - a[2]);
         if (std::fabs(along) < 1e-6f)
         {
             continue;
         }
-        float k = (-d - nx * ax - ny * y - nz * az) / along;
-        if (k < 0.0f || k > 1.0f)
+        float k = (-d - nx * a[0] - ny * a[1] - nz * a[2]) / along;
+        if (k < 0.0f || k > 1.0f || k >= nearest)
         {
             continue;
         }
         // the crossing point inside the triangle: on the inner side of each of its edges (about the plane's normal)
-        float p[3] = {ax + k * (bx - ax), y, az + k * (bz - az)}, c[3][3];
+        float p[3] = {a[0] + k * (b[0] - a[0]), a[1] + k * (b[1] - a[1]), a[2] + k * (b[2] - a[2])}, c[3][3];
         for (int v = 0; v < 3; v++)
         {
             for (int a = 0; a < 3; a++)
@@ -271,10 +272,15 @@ bool WallBetween(float ax, float az, float bx, float bz, float y, int32_t skipFi
         }
         if (positive == 0 || negative == 0)
         {
-            return true;
+            nearest = k;
         }
     }
-    return false;
+    return nearest;
+}
+
+bool WallBetween(float ax, float az, float bx, float bz, float y, int32_t skipFirst, int skipCount)
+{
+    return WallCrossing({ax, y, az}, {bx, y, bz}, skipFirst, skipCount) <= 1.0f;
 }
 
 float Facing(uint32_t record) { return static_cast<float>(rd16(record + g_layout->facing)) * (TwoPi / 65536.0f); }

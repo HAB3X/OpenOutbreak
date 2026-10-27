@@ -364,8 +364,13 @@ What the port does:
     between the keys by game frame. It uses `ModernCamera::Hold` and `Release`, a native way into the camera that Outbreak
     Studio's mailbox already took.
   - Measured in J's Bar: with the crank turned 180 degrees, the cut showed a high, wide view of Kevin at the crank. With it
-    unturned, the eye fell 5 m behind the crank, beyond the bar's back wall, and showed the wall's back. Where the camera
-    lands depends on how the crank is placed, as with RE4's own.
+    unturned, the eye fell 5 m behind the crank, beyond the bar's back wall, and showed the wall's back.
+  - So the eye is brought in along its line to the point looked at, 15 cm inside the first wall from its own side
+    (`Parts::WallCrossing`, the room's walls file). With that, the unturned crank's cut looked down past Kevin's shoulder to
+    the bar's counter, from inside the room. Pulling it in to the first wall from the point looked at instead put the eye
+    nearly on that point (the counter's walls stand between), and the game drew nothing.
+  - The Studio's inspector gives a crank "Camera: RE4's / The room's". The room's leaves the camera alone (no camera area is
+    built).
 - **Not done:** RE4's camera interpolation between keys of other types (this cut has two keys, taken in straight lines).
 
 Measured in J's Bar (File 1, headless, scratch folder; a crank at (8185, 95.9, 13450) unturned, Sets flag 1, and a rule

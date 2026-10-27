@@ -34,6 +34,8 @@ constexpr int AccelMost = 8, SpeedFall = 5, SpeedMost = 159, SpeedPerLevel = 20;
 constexpr float RisePerLevel = 3.0f;
 // Kevin's motions are Leon's stretched to two of Outbreak's frames a game frame (tools/guest/re4_player_motion.py)
 constexpr float OutbreakFrames = 2.0f;
+// how far short of a wall the camera's eye is kept when it's pulled in (cm)
+constexpr float EyeShortOfWall = 15.0f;
 
 struct Crank
 {
@@ -118,6 +120,18 @@ void HoldCamera(const Crank& crank)
     float eye[3], look[3];
     room(at(1), at(2), at(3), eye);
     room(at(4), at(5), at(6), look);
+    // RE4's cut is r202's: placed in an Outbreak room its eye can land behind a wall, so the eye is brought in along its line to
+    // the point looked at, to just inside the first wall from its side (the room's own walls between may still stand in front)
+    float crossing = WallCrossing(eye, look);
+    if (crossing <= 1.0f)
+    {
+        float length = std::sqrt((eye[0] - look[0]) * (eye[0] - look[0]) + (eye[1] - look[1]) * (eye[1] - look[1]) + (eye[2] - look[2]) * (eye[2] - look[2]));
+        float toward = std::min(1.0f, crossing + EyeShortOfWall / std::max(length, 1.0f));
+        for (int a = 0; a < 3; a++)
+        {
+            eye[a] += (look[a] - eye[a]) * toward;
+        }
+    }
     ModernCamera::Hold(eye, look, key(k, 7) + (key(next, 7) - key(k, 7)) * t);
 }
 

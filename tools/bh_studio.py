@@ -741,7 +741,7 @@ def _rack_area(name, number, place, template):
 
 def _crank_area(made, number, place, template):
     """([the crank's trigger area, its camera's area], no walls); `made` the new object's re4 entry: {"object", "flag"?: the Studio's
-    flag it sets}"""
+    flag it sets, "camera"?: "room" for none of RE4's}"""
     import struct as _struct
 
     import re4_objects
@@ -782,8 +782,10 @@ def _crank_area(made, number, place, template):
         camera.update({str(15 + 8 * k + i): v for i, v in enumerate(values)})
     camera.update({str(i): 0 for i in range(15 + 8 * len(keys), 41)})
     height = [round(floor), round(floor) + 220]
-    return [{"like": template, "quad": quad, "height": height, "fields": fields},
-            {"like": template, "quad": quad, "height": height, "fields": camera}], []
+    own = [{"like": template, "quad": quad, "height": height, "fields": fields}]
+    if made.get("camera") == "room":          # the builder kept the room's own camera (the Studio's inspector)
+        return own, []
+    return own + [{"like": template, "quad": quad, "height": height, "fields": camera}], []
 
 
 def _plane_walls(a, b, y):

@@ -171,8 +171,11 @@ function re4Flag(ref, o) {
   }
   if (re4Kinds[name] !== "crank") return null;
   const flag = set(ref, "Set the crank's flag", (obj, v) => { obj.re4flag = v || undefined; });
+  const camera = set(ref, "Choose the crank's camera", (obj, v) => { obj.re4camera = v === "room" ? "room" : undefined; });
   return section("When it's turned all the way",
-    field("Sets flag", number(o.re4flag || 0, flag.live, flag.done, { step: 1, min: 0, max: 32 }), "A rule's flag (1 to 32; 0 sets none): lock or unlock things by it in the room's Rules"));
+    field("Sets flag", number(o.re4flag || 0, flag.live, flag.done, { step: 1, min: 0, max: 32 }), "A rule's flag (1 to 32; 0 sets none): lock or unlock things by it in the room's Rules"),
+    field("Camera", chips([{ value: "re4", label: "RE4's" }, { value: "room", label: "The room's" }], (v) => v === (o.re4camera || "re4"), (v) => { camera.live(v); camera.done(); render(); }),
+      "RE4's: the crank's own cut from RE4 while it's turned (its eye kept in front of the room's walls); the room's: the camera stays the room's own"));
 }
 
 const FORMS = {
