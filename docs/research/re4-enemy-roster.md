@@ -52,3 +52,41 @@ em10's layout) and em71 (68-78 bones, El Gigante's). They are bodies for ported 
    names a class's module ("CLASS em25"; "ganado" is em10's). A module ported adds its brain to MakeEnemy and its skeleton's
    type and node layout to tools/guest/re4_as_enemy.py's MODULE_TYPES and MODULE_LAYOUTS.
 5. Bosses need their arenas' objects (El Gigante's houses, Del Lago's boat and lake, U-3's containers, Mendez's beams).
+
+## em22, the Colmillos: ported (2026-10-28)
+
+The brain is re4::Colmillo (packs/re4/re4_dog.h). Its header lists what is ported, what stands in where the World has no answer
+yet (route finding, the player aiming at it), and what isn't done yet.
+
+- **Body.** It is built as a zombie's model by re4_as_enemy.py's dog_nodes:
+  - its bones sit in the zombie's 22 nodes where they do the same job;
+  - Outbreak's hit spheres sit on nodes 21, 10 and 3, which hold its head, chest and body;
+  - its other bones carrying vertices come after those, 33 nodes in all.
+- **Node limit (measured).** A mesh's palette of node matrices must stay at 32 or fewer.
+  - With all of its bones, the dog's mesh used 34 and the game drew nothing of it, though its brain ran, it bit and it was hit.
+  - The Ganado's body (palette 26) built through the same pipeline drew.
+  - File 1's own models use at most 32 (E07_00); most use 24 or fewer.
+  - With its back plates (31-34) weighted to their parents, the dog uses 30 and draws. Those are the plates em22OpenBack opens
+    for the parasites.
+  - A module with a bigger palette must merge bones, or the limit must be found and lifted in the runtime.
+- **Player motions.** The player's side of its attacks is em22.dat's own player motions (0x35-0x38, 0x4D), laid as table 6's
+  616-620. They map to World::HeldMotion's DogPinned to DogLashed.
+- **Kind 1 or kind 2.** It is hosted as kind 1, the zombie, like the Ganado.
+  - The kind tables are at 0x6D7040 (the routine index by kind) and 0x6D7110 (the routines).
+  - Kind 1's frame routine is 0x664290, which Re4Enemies overrides. Kind 2's (Outbreak's dog) is 0x5D4430, which nothing hooks.
+  - Re4Enemies' hit check (HitOf) reads the zombie's spheres.
+  - Kind 2 would need the framework to hook 0x5D4430 and read the dog's spheres, for no gain measured: on kind 1 it hunts,
+    bites, is hit on its head, chest and body, and dies.
+- **Measured in the bar** (headless; three dogs, File 1, BH_RE4_ENEMIES_LOG):
+  - It hunted Kevin: run about, charge, turn, growl.
+  - It leapt and pinned him (616), bit him while he mashed (617), took 200 of RE4's points for a failed mash (1179 -> 796), and
+    killed him at 1 (619).
+  - A second dog didn't leap onto him while he was held.
+  - Pistol hits made it flinch (Dm_Small), except while its parasites grew, as em22DmCk's 0x22 flags have it.
+  - A kill blew it away (Dm_Blow) and the corpse sank (Die_Lost).
+  - With Original game on, no RE4 code ran: no log lines, no bites.
+- **Not done yet:**
+  - the parasites drawn: the lash hits him unseen, and drawing them needs em25's drawn model;
+  - the runtime's scene motions before its brain takes over, which ask em22's pack for em10's ids ("em22 motion 0x5: not in
+    the pack");
+  - the Studio laying the player's RE4 motion banks only when RE4 objects are placed. The bar test built them itself.

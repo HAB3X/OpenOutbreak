@@ -332,6 +332,23 @@ prompt (it needs the player's side: an action button and his kick), Bombhold, th
 the hand, the player's damage reactions, the blast on Outbreak's own zombies. Packs built before this have one node fewer: rebuild through the
 Studio.
 
+## RE4's Colmillos (em22), 2026-10-28
+
+The wolf-dogs run on their own brain, re4::Colmillo (packs/re4/re4_dog.h), with em22.cpp's routines.
+- **Its routines:** the hunt, the leap and the bite on top of the player (his mash, a failed mash bitten harder, the kill at 1),
+  the parasites' lash, its reactions by weapon, its death.
+- **Its body:** built into a zombie's model (33 nodes; a mesh draws from 32 node matrices at most, so its back plates are
+  weighted to their parents).
+- **The Studio:** its body picker calls it "Colmillos", and the brain comes with the body.
+- **Seen in the bar (headless; pictures in the scratchpad's evidence/colmillos_*.png):**
+  - three dogs hunted Kevin;
+  - one pinned and bit him (2300 -> 1179, then 200 of RE4's points for a failed mash), and another killed him at 1;
+  - pistol hits made them flinch, and a kill blew one away and its corpse sank.
+- **Original game on:** none of it runs.
+- **Not yet:** the parasites drawn (the lash hits unseen).
+
+docs/research/re4-enemy-roster.md has the details, and why it's hosted as a zombie (kind 1) and not as Outbreak's dog.
+
 ## In progress
 
 - Speed (2026-10-17): zoo 6 to 15 fps, Training Ground 24-26, loads 3 to 14+; fixes in the runtime (EFU in the VU1 translation, pixel-overlap batching); details in docs/TEST_REPORT.md. 30 in the 3D scenes still needs fewer destination copies (Metal renderer).

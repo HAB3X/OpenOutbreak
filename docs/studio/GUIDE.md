@@ -48,3 +48,7 @@ Everything is undoable (⌘Z) and saved as you go (`work/studio/`).
   Launcher/Packs/re4, or $BH_RE4_PACK), where the game reads them; the build's report names each class. Measured in the bar: an em10 villager and a
   zombie of the bar's own given the Ganado's brain both came in with the others, walked at Kevin and grabbed and held him as RE4's Ganados do. In the
   editor an RE4 body is still drawn as its class's zombie. tools/bh_enemy_brains.py has the details.
+- **The Colmillos** (RE4's wolf-dogs) are among the Resident Evil 4 bodies (File 1).
+  - The brain comes with the body: it hunts, leaps onto the player, bites while he mashes, and lashes with its parasites, the
+    parasites not drawn yet.
+  - Measured in the bar: three dogs hunted Kevin, bit him and killed him.
