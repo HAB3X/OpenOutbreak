@@ -76,10 +76,10 @@ WEAPONS = [
     # the TMP (0x30) in place of the submachine gun (kind 10, class 0x26 of The Hive: OBJS28's object 10; weapon 0xB,
     # messages 0x11 and 0x91, "A special forces' auto rifle / Uses 9mm Parabellum rounds")
     {"re4_item": "0x30", "kind": 10, "like_number": 0xB, "message": 0x11, "number": 0x15},
-    # the Punisher (0x21) in place of the Handgun SG (kind 1, class 0x24 of Hellfire, r035: OBJS35's object 1; weapon 2,
+    # the Punisher (0x21) in place of the Handgun SG (kind 1, class 0x24 of Below Freezing Point, r035: OBJS35's object 1; weapon 2,
     # messages 9 and 0x89, "Handgun SG")
     {"re4_item": "0x21", "kind": 1, "like_number": 2, "message": 9, "number": 0x12},
-    # the Killer7 (0x2A) in place of the Magnum Handgun (kind 3, class 0x25 of Hellfire: object 3; weapon 4, messages 0xB
+    # the Killer7 (0x2A) in place of the Magnum Handgun (kind 3, class 0x25 of Below Freezing Point: object 3; weapon 4, messages 0xB
     # and 0x8B, "Magnum Handgun", ".50 AE")
     {"re4_item": "0x2a", "kind": 3, "like_number": 4, "message": 0xB, "number": 0x10},
     # the Rocket Launcher (0x35) in place of the rocket launcher (kind 20, class 0x26 of Decisions, Decisions, r041: OBJS41's

@@ -265,8 +265,8 @@ bar's items 3 and 2 given another kind in every variant's table):
 
 The Hive was tested by its own items 1-3 put at Kevin's start (room 8) as the two weapons and Handgun Rounds; no enemy came
 in reach there, so the Matilda's and TMP's damage (225 and 84, set in GAME.BIN as above) wasn't seen in a hit. The class
-of a kind is found by the item file's class count now (+0x1C of item0NN.dat: the bar 0x49, Below Freezing Point 0x3E,
-The Hive and Hellfire 0x41, Decisions, Decisions 0x43): the classes differ by scenario (The Hive's 0x25 is the burst
+of a kind is found by the item file's class count now (+0x1C of item0NN.dat: the bar 0x49, Hellfire (r002) 0x3E,
+The Hive and Below Freezing Point (r035) 0x41, Decisions, Decisions 0x43): the classes differ by scenario (The Hive's 0x25 is the burst
 handgun, the bar's the magnum revolver).
 
 - The shotguns' distances: RE4's 6 m (GetWepDmVal) is Outbreak's third distance (beyond 600), so the RE4 shotgun keeps the
@@ -289,19 +289,19 @@ handgun, the bar's the magnum revolver).
   where weapon19.snd has 32; not heard (headless).
 - The Shotgun's falloff seen: 900 a hit close up, 312 beyond 6 m (600 x 52%).
 
-### Hellfire and Decisions, Decisions (2026-10-27)
+### Below Freezing Point and Decisions, Decisions (2026-10-27)
 
 | RE4 weapon | In place of (kind, weapon) | Weapon number | Scenario | Seen |
 |---|---|---|---|---|
-| Punisher | Handgun SG (1, 2) | 0x12 | Hellfire (r035) | "Punisher", Ammo 8 after 2 shots of 10, "This 9mm handgun will blast a hole through two enemies!"; a shot a press |
-| Killer7 | Magnum Handgun (3, 4) | 0x10 | Hellfire | "Killer7", Ammo 7, "A very stable yet powerful .45 magnum."; fired 7 to 6 |
+| Punisher | Handgun SG (1, 2) | 0x12 | Below Freezing Point (r035) | "Punisher", Ammo 8 after 2 shots of 10, "This 9mm handgun will blast a hole through two enemies!"; a shot a press |
+| Killer7 | Magnum Handgun (3, 4) | 0x10 | Below Freezing Point | "Killer7", Ammo 7, "A very stable yet powerful .45 magnum."; fired 7 to 6 |
 | Rocket Launcher | rocket launcher (20, 0x14, an explosion's record) | 0x17 | Decisions, Decisions (r041) | equipped (weapon 0x17), held, fired 1 to 0 |
 | Rifle | assault rifle (14, 0xF) | 0x19 | Decisions, Decisions | equipped, a shot a press, 82.5 frames apart tapped, held fires one |
 
-Tested with the scenario's items 1-3 put at Kevin's start (Hellfire's start room 1 at 6811, -3700, 9032; Decisions'
+Tested with the scenario's items 1-3 put at Kevin's start (Below Freezing Point's start room 1 at 6811, -3700, 9032; Decisions'
 room 80 at 4770, 0, 8766) as the weapons and Handgun Rounds. No enemy was in reach, so their damage per hit (135, 3750,
 9999, 600 as set in GAME.BIN) wasn't seen; the models in the hand weren't seen clearly (dark rooms, Kevin turned away).
-In Hellfire the player's record is still the first (the character select's first, Kevin).
+In Below Freezing Point the player's record is still the first (the character select's first, Kevin).
 
 ## New item kinds (research, File 1)
 
@@ -535,8 +535,10 @@ Seen (evidence: ammo_floor_bar, ammo_pickup_messages, ammo_status_bar, ammo_stat
   Decisions the Rifle (0, 5) to (5, 0) and the semi-auto Rifle (0, 5) to (5, 0) from Rifle Ammo; in The Hive the TMP
   (0, 50) to (30, 20) from TMP Ammo, the Chicago Typewriter (0, 50) to (20, 30) from its own ammo, the Matilda (0, 10) to
   (10, 0) from Handgun Ammo. A box of the wrong ammunition doesn't load the Blacktail.
-- not seen: the Red9, Punisher and Killer7 reloaded from the boxes (the same combinations as the Blacktail's and the
-  Broken Butterfly's).
+- then: in Hellfire (r002) the Red9 (0, 10) to (8, 2) from Handgun Ammo; in Below Freezing Point (r035) the Punisher
+  (0, 10) to (10, 0) from Handgun Ammo and the Killer7 (0, 5) to (5, 0) from Magnum Ammo. (r035 is Below Freezing Point,
+  its start a subway tunnel, and r002 Hellfire: the scenario select's Hellfire loads r002's item file. This document
+  called r035 Hellfire before; corrected.)
 
 **A magazine fills an RE4 gun only to its magazine.** Outbreak's magazine reload is a swap (0x5833D0, the combination
 check 0x5838F0's result 12 in 0x583140: the weapon takes the magazine's rounds, the magazine the weapon's), right for
