@@ -1,6 +1,7 @@
 // Resident Evil 4's weapons' own rules in Outbreak (guest_weapons.h)
 #include "guest_weapons.h"
 
+#include "re4_effects_game.h"
 #include "re4_sound.h"
 
 #include "ps2/iop.h"
@@ -45,7 +46,10 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .dartKind = 0x108,
                       .makeObject = game_00560e80,
                       .freeObject = game_005609f0,
-                      .idle = 0x6A59F0};
+                      .idle = 0x6A59F0,
+                      .messagesFromGp = -0x5CB0,
+                      .categories = 0x6FE4E0,
+                      .entryRanges = 0x6FE508};
 
 namespace
 {
@@ -161,7 +165,7 @@ constexpr std::array<OutbreakWeapon, 7> PlayerMelee = {{
 // attacker in a1). A zombie's (kind 1) three spheres: on bone 0x15 (radius 25, 137 up: the head), 10 (the chest) and 3 (the
 // legs)
 constexpr uint32_t Spheres = 0x1D8, SphereCount = 0x1E0, SphereSize = 20, SphereBone = 16, HitSphere = 0x13E, Damage = 0x138;
-constexpr uint32_t Position = 0x38, Kind = 3;
+constexpr uint32_t Position = 0x38, Kind = 3, EnemyHitPoints = 0x544;
 constexpr uint8_t ZombieKind = 1, ZombieHead = 0x15;
 constexpr float SixMetres = 600.0f;   // Outbreak's units are centimetres (0x578300's distance bands: 200, 600)
 
@@ -344,8 +348,19 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
     }
     uint8_t sphere = rd8(enemy + HitSphere);
     uint32_t table = rd32(enemy + Spheres);
+    // RE4's effects of the hit (src/re4_effects_game.h: nothing in the original game): where it came from, in millimetres
+    float from[3], d2 = 0;
+    for (uint32_t k = 0; k < 3; k++)
+    {
+        float a = std::bit_cast<float>(rd32(enemy + Position + 4 * k)), b = std::bit_cast<float>(rd32(attacker + Position + 4 * k));
+        from[k] = b * 10.0f;
+        d2 += (a - b) * (a - b);
+    }
+    const int re4Weapon = Re4WeaponOf(attacker, enemy);
+    const bool near = d2 < SixMetres * SixMetres;
     if (table == 0 || sphere >= rd8(enemy + SphereCount) || rd8(table + SphereSize * sphere + SphereBone) != ZombieHead)
     {
+        Re4Effects::EnemyHit(enemy, sphere, re4Weapon, from, near, false);
         original(c);
         return;
     }
@@ -378,6 +393,18 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
     }
     int32_t head = static_cast<int32_t>(static_cast<float>(damage) * rate);
     wr16(enemy + Damage, static_cast<uint16_t>(head > 0x7FFF ? 0x7FFF : head));
+    if (static_cast<int16_t>(rd16(enemy + EnemyHitPoints)) - head <= 0)
+    {
+        Re4Effects::HeadKept(enemy);    // (killed by the head shot, its head on: RE4's burst for that)
+        if (Logging())
+        {
+            Ps2::Log("guest weapons: enemy %08x killed by a head shot: RE4's burst", enemy);
+        }
+    }
+    else
+    {
+        Re4Effects::EnemyHit(enemy, sphere, re4Weapon, from, near, false);
+    }
     if (Logging())
     {
         Ps2::Log("guest weapons: character %d, weapon %u: head hit, %d becomes %d%s", slot, rules->number, damage,
@@ -957,5 +984,88 @@ int MineBlastOf(uint32_t attacker, uint32_t enemy)
         return 0x2D;
     }
     return -1;
+}
+
+// ---- the item messages' second table
+namespace
+{
+constexpr uint32_t FirstTable = 0x4204, SecondHead = 0x40, MessageEntries = 4, RangeCount = 10, CategoryCount = 9;
+constexpr uint32_t SecondMagic = 0x4D344552;   // "RE4M"
+
+// The second table's address and range bytes when it has `kind`'s message; 0 otherwise
+uint32_t SecondFor(uint32_t messages, uint32_t kind, uint8_t* ranges)
+{
+    if (messages == 0 || rd32(messages + FirstTable) != SecondMagic)
+    {
+        return 0;
+    }
+    for (uint32_t k = 0; k < RangeCount; k++)
+    {
+        ranges[k] = rd8(messages + FirstTable + 8 + k);
+    }
+    for (uint32_t c = 0; c < CategoryCount; c++)
+    {
+        uint32_t first = rd16(g_layout->categories + 4 * c), count = rd16(g_layout->categories + 4 * c + 2);
+        if (kind < first || kind >= first + count)
+        {
+            continue;
+        }
+        uint32_t table = messages + FirstTable + SecondHead;
+        for (uint32_t i = ranges[c]; i < ranges[c + 1]; i++)
+        {
+            if (rd8(table + MessageEntries + 4 * i + 3) == kind - first)
+            {
+                return table;
+            }
+        }
+        return 0;
+    }
+    return 0;
+}
+
+void WithMessagesOf(Ps2Cpu* c, Ps2Function original, uint32_t kind)
+{
+    uint32_t pointer = c->r[28].uw[0] + static_cast<uint32_t>(g_layout->messagesFromGp);
+    uint8_t ranges[RangeCount], kept[RangeCount];
+    uint32_t messages = rd32(pointer);
+    uint32_t second = g_layout != nullptr && g_layout->categories != 0 ? SecondFor(messages, kind, ranges) : 0;
+    if (second == 0)
+    {
+        original(c);
+        return;
+    }
+    for (uint32_t k = 0; k < RangeCount; k++)
+    {
+        kept[k] = rd8(g_layout->entryRanges + k);
+        wr8(g_layout->entryRanges + k, ranges[k]);
+    }
+    wr32(pointer, second);
+    original(c);
+    wr32(pointer, messages);
+    for (uint32_t k = 0; k < RangeCount; k++)
+    {
+        wr8(g_layout->entryRanges + k, kept[k]);
+    }
+}
+}
+
+void MessageByKind(Ps2Cpu* c, Ps2Function original)
+{
+    if (g_layout == nullptr)
+    {
+        original(c);
+        return;
+    }
+    WithMessagesOf(c, original, c->r[4].uw[0] & 0xFFFF);
+}
+
+void MessageByItem(Ps2Cpu* c, Ps2Function original)
+{
+    if (g_layout == nullptr)
+    {
+        original(c);
+        return;
+    }
+    WithMessagesOf(c, original, rd16(c->r[4].uw[0] + 6));
 }
 }

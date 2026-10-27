@@ -53,6 +53,9 @@ struct Layout
     Ps2Function makeObject;
     Ps2Function freeObject;
     uint32_t idle;           // an empty routine's address (0x6A59F0: jr ra)
+    int32_t messagesFromGp;  // the item messages' pointer, from gp (-0x5CB0)
+    uint32_t categories;     // the item kinds' categories, (first kind, count) u16 pairs, 9 (0x6FE4E0)
+    uint32_t entryRanges;    // each category's first message entry, bytes, 10 (0x6FE508)
 };
 
 extern const Layout File1;
@@ -74,6 +77,13 @@ void LoadRounds(Ps2Cpu* c, Ps2Function original);
 // at once if the enemy it rides on dies, or 210 frames into a flight that hits nothing, with the rocket's explosion made
 // RE4's blast (2500, its radius by firepower level)
 void ShotFrame(Ps2Cpu* c, Ps2Function original);
+
+// The item messages' second table (tools/guest/re4_weapons_kinds.py: itmsg.dat's game table, a head "RE4M" with its range
+// bytes, a second table of the same form): the game's three readers of the messages (the pick-up message 0x6ACBC0 and
+// 0x6ACE70, a0 the item kind; the status screen's 0x6ADE30, a0 the item, its kind at +6) run with the second table in place
+// of the first (its pointer, gp-0x5CB0, and the range bytes at 0x6FE508) for a kind the second has
+void MessageByKind(Ps2Cpu* c, Ps2Function original);
+void MessageByItem(Ps2Cpu* c, Ps2Function original);
 
 // RE4's weapon number (its dmWep, the index of em10.cpp's Em10DmSetWep_tbl) of the hit `attacker` (a character's record)
 // makes with what it holds: an RE4 weapon's own; an Outbreak weapon's the nearest RE4 kind's; 0 bare-handed (a tackle, a
