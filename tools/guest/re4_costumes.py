@@ -27,19 +27,30 @@ import re4_enemies  # noqa: E402
 FACE_BONES = {"P00_00.nbd": (23, 24, 25, 26)}
 
 # Weapons as the decomp's em10.cpp gives them (numbers the decomp's, the catalog's shift puts them in the PS2 pack):
-# em10MakeWeapon takes the model and texture from the motion table (Em10WeaponSet: mot[67], mot[68]), the hold code puts
-# it on part 0xA (the right hand; 0x10 for a left-handed Ganado, which a chainsaw never is) moved and turned by a
-# per-weapon offset and angle.
+# em10MakeWeapon takes each one's model and texture from the module's weapon table (em10_set.cpp's Em10WeaponSet: mot[41..72],
+# the village module's entries), the dynamite from the archive itself (0xA2, 0xA3); em10WeaponSet puts it on part 0xA (the
+# right hand; 0x10 for a left-handed Ganado, which none of these is made) moved and turned by its type's offset and angle.
+# Each was drawn from em10.dat and looked at (a pitchfork, a hatchet, a sickle, a bucket, a torch, a stick of dynamite).
+_GRIP = {"offset": (-313.85, -21.2, 102.21), "ang": (0.0, -1.0402162, 0.0)}     # em10WeaponSet's types 2, 3, 7, 9 (and 0xA..)
 WEAPONS = {
     "chainsaw": {"model": 0x104, "texture": 0x105, "bone": 0xA, "wep_type": 4,   # 0x104 the real saw: only type 4 gets it
                  "offset": (-304.24, -17.86, -57.43), "ang": (1.4835298, 0.0, -1.5707964)},
+    "pitchfork": {"model": 0x254, "texture": 0x255, "bone": 0xA, "wep_type": 1,  # mot[41], mot[42] (the decomp's "hoe")
+                  "offset": (-843.58, 5.81, 866.87), "ang": (0.0, -0.7166758, 0.0)},
+    "hatchet": {"model": 0x26C, "texture": 0x26D, "bone": 0xA, "wep_type": 2, **_GRIP},     # mot[65], mot[66]
+    "sickle": {"model": 0x26A, "texture": 0x26B, "bone": 0xA, "wep_type": 3, **_GRIP},      # mot[63], mot[64]
+    "bucket": {"model": 0x256, "texture": 0x257, "bone": 0xA, "wep_type": 5,                # mot[43], mot[44]
+               "offset": (-80.0, -35.0, -10.0), "ang": (0.0, -2.0943952, 0.0)},
+    "torch": {"model": 0x270, "texture": 0x271, "bone": 0xA, "wep_type": 7, **_GRIP},       # mot[71], mot[72]
 }
 
 # Looks that aren't a type's default: Dr Salvador is em10's type 4 with the sack (em10SackSet puts it on a chainsaw Ganado
-# and hides his head) and the chainsaw.
+# and hides his head) and the chainsaw; the village Ganado (type 0, its default models) with each of the village's weapons
 LOOKS = {
     "salvador": {"name": "Dr Salvador (chainsaw)", "type": ("em10", "4"),
                  "roles": ("body", "sack", "right hand", "left hand"), "weapon": "chainsaw"},
+    **{f"villager-{weapon}": {"name": f"Villager with {article} {weapon}", "type": ("em10", "0"), "roles": None, "weapon": weapon}
+       for weapon, article in (("pitchfork", "a"), ("hatchet", "a"), ("sickle", "a"), ("bucket", "a"), ("torch", "a"))},
 }
 
 

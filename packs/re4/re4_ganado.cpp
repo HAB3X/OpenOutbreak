@@ -44,11 +44,15 @@ enum Routine
     RSawHit = 0x30,
     RSawCriticalAttack = 0x31,
     RSawCriticalHit = 0x32,
+    RAxeAttack = 0x26,
+    RTorchFrame = 0x28,
+    RSukiAttack = 0x29,
     RClimbOver = 0x3C,
     RDoorAttack = 0x3D,
     RJumpDown = 0x43,
 };
-constexpr int Chainsaw = 4;        // em10's Wep_type of the chainsaw
+// em10's Wep_type of each village weapon (em10WeaponInit, em10MakeWeapon)
+constexpr int Pitchfork = 1, Hatchet = 2, Sickle = 3, Chainsaw = 4, Bucket = 5, Torch = 7;
 constexpr std::uint32_t SawRunning = 0x80000000u;   // Be_flg: the chainsaw started
 
 // MotionSetCore's flags as em10 passes them (5 a looping move, 1 a move, 0x41 a mirrored one)
@@ -237,6 +241,13 @@ void Ganado::Blocked()
 
 void Ganado::Step(World& world, Vec3& travel)
 {
+    if (m_burn)
+    {
+        // plemDmFrame, the player's routine on fire, run here: 10 of his life a frame for its 50 frames (em10GetPower 1 for the
+        // village Ganado)
+        world.HurtPlayer(10);
+        m_burn--;
+    }
     Blocked();
     m_placeLast = place;
     m_travel = {};
@@ -297,6 +308,15 @@ void Ganado::Step(World& world, Vec3& travel)
         break;
     case RStay:
         Stay(world);
+        break;
+    case RAxeAttack:
+        AxeAttack(world);
+        break;
+    case RSukiAttack:
+        SukiAttack(world);
+        break;
+    case RTorchFrame:
+        TorchFrame(world);
         break;
     case RSawStart:
         SawStart(world);
@@ -415,12 +435,88 @@ void Ganado::WalkSet(World& world)
     Set(RWalk);
 }
 
+bool Ganado::AttackCheck(World& world)
+{
+    // em10AtkRtnCk: a shared attack wait running stops them all; then each attack's own check in em10's order. Not yet: the
+    // back step (em10BackCk), Esc_timer, the parasite's, the shield's, the claws', the bowgun's, rocket's and gatling's, the
+    // throws, Ashley's grab
+    if (world.GroupWaitLeft(World::GroupWait::Attack))
+        return false;
+    return AxeAttackCheck(world) || SukiAttackCheck(world) || SawAttackCheck(world) || CatchStartCheck(world);
+}
+
+bool Ganado::PlayerRunsAt(World& world)
+{
+    // em10PlRunCk: the player running (at rank 4 and over) in front of it within 45 degrees, it within 1500 mm to either side of
+    // his line
+    if (!world.PlayerRunning() || world.GameLevel() <= 3 || m_playerAngle > 0.7853982f)
+        return false;
+    Vec3 v = Turned(Minus(place, world.PlayerPlace()), -world.PlayerFacing());
+    return v[0] <= 1500.0f && v[0] >= -1500.0f;
+}
+
+void Ganado::AttackLocks(World& world)
+{
+    // the checks' Ctrl12Set: at rank 3 and under 60 frames before any of them attacks, else (RE4's village and castle, rank 9 and
+    // under) 30; and 120 before any throws
+    int level = world.GameLevel();
+    if (level <= 3)
+        world.SetGroupWait(World::GroupWait::Attack, 60);
+    else if (level <= 9)
+        world.SetGroupWait(World::GroupWait::Attack, 30);
+    world.SetGroupWait(World::GroupWait::Throw, 120);
+}
+
+bool Ganado::AxeAttackCheck(World& world)
+{
+    // em10AxeAtkCk: a hatchet, sickle, bucket or torch in hand, no wait, the player in front within 45 degrees, within 1500 mm of
+    // its height, within 1.7 m (the torch 2.5 m; 4 m when he runs at it) and nothing between; the torch's flame (TorchFrame),
+    // else the swing (AxeAtk)
+    if (weapon.type != Hatchet && weapon.type != Sickle && weapon.type != Bucket && weapon.type != Torch)
+        return false;
+    if (m_attackWait != 0 || !(m_flags & 1) || m_playerAngle > 0.7853982f)
+        return false;
+    Vec3 player = world.PlayerPlace();
+    if (std::fabs(place[1] - player[1]) > 1500.0f)
+        return false;
+    float reach = weapon.type == Torch ? 6250000.0f : 2890000.0f;
+    if (m_toPlayer2 > reach && (!PlayerRunsAt(world) || m_toPlayer2 > 16000000.0f))
+        return false;
+    Vec3 a = place, b = player;
+    a[1] += 1500.0f;
+    b[1] += 1500.0f;
+    if (!world.LineClear(a, b))
+        return false;
+    Set(weapon.type == Torch ? RTorchFrame : RAxeAttack);
+    AttackLocks(world);
+    return true;
+}
+
+bool Ganado::SukiAttackCheck(World& world)
+{
+    // EM10_WEP_ATK_CK for the pitchfork: no wait, the player in front within 45 degrees, within 1500 mm of its height, within 2 m
+    // (4.5 m when he runs at it), nothing between: SukiAtk
+    if (weapon.type != Pitchfork || m_attackWait != 0 || !(m_flags & 1) || m_playerAngle > 0.7853982f)
+        return false;
+    Vec3 player = world.PlayerPlace();
+    if (std::fabs(place[1] - player[1]) > 1500.0f)
+        return false;
+    if (m_toPlayer2 > 4000000.0f && (!PlayerRunsAt(world) || m_toPlayer2 > 20250000.0f))
+        return false;
+    Vec3 a = place, b = player;
+    a[1] += 1500.0f;
+    b[1] += 1500.0f;
+    if (!world.LineClear(a, b))
+        return false;
+    Set(RSukiAttack);
+    AttackLocks(world);
+    return true;
+}
+
 bool Ganado::CatchStartCheck(World& world)
 {
     // em10CatchPLRtnCk: bare-handed, the player alive and not held, within 1.1 m (2 m when he runs at it), level with it and
     // nothing between. Not yet: the dash grab (DashCatch), the low ranks' staying instead
-    if (SawAttackCheck(world))
-        return true;
     if (weapon.type != 0 || m_attackWait != 0 || world.PlayerHeld() || world.PlayerLife() <= 0 || !(m_flags & 1))
         return false;
     Vec3 player = world.PlayerPlace();
@@ -480,8 +576,8 @@ void Ganado::Wait(World& world)
     {
     case 0:
     {
-        // em10SetWaitMotion: the idle (5; a chainsaw's 0xE6), started at a random frame
-        int number = weapon.type == Chainsaw ? 0xE6 : 5;
+        // em10SetWaitMotion: the idle for what it holds, started at a random frame
+        int number = WaitMotion();
         const Motion* idle = world.MotionOf(number);
         int frames = idle ? std::max<int>(1, idle->last) : 1;
         SetMotion(world, number, NoSequence, 10, Looping, static_cast<int>(world.Random() % static_cast<std::uint32_t>(frames)));
@@ -526,9 +622,15 @@ void Ganado::Walk(World& world)
     switch (step)
     {
     case 0:
-        // em10SetWalkMotion for the bare-handed: the walk (8) with one of its five sequences (9..13) by the Ganado's set number
-        if (weapon.type == Chainsaw)    // kind 5: the hunt once it has found him, else the search
+        // em10SetWalkMotion: by what it holds (kind 5 the chainsaw's: the hunt once it has found him, else the search; kind 4 the
+        // pitchfork's, 0x14B; kind 3, any other weapon once it has found him, 0xD8), else the walk (8); one of the five
+        // sequences after each by the Ganado's set number
+        if (weapon.type == Chainsaw)
             SetMotion(world, (m_flags & 0x100) ? 0xEF : 0xED, (m_flags & 0x100) ? 0xF0 : 0xEE, 7, Looping);
+        else if (weapon.type == Pitchfork)
+            SetMotion(world, 0x14B, 0x14C + static_cast<int>(m_walkStyle), 7, Looping);
+        else if (weapon.type != 0 && (m_flags & 0x100))
+            SetMotion(world, 0xD8, 0xD9 + static_cast<int>(m_walkStyle), 7, Looping);
         else
             SetMotion(world, 8, 9 + static_cast<int>(m_walkStyle), 7, Looping);
         m_timer = static_cast<int>(world.Random() % 2);
@@ -548,7 +650,7 @@ void Ganado::Walk(World& world)
             Set(RStay);
             break;
         }
-        if (CatchStartCheck(world))
+        if (AttackCheck(world))
             break;
         if (m_goAngle > 2.7488937f && m_toPlayer2 > 36000000.0f)
             Set(RTurn180);
@@ -832,7 +934,7 @@ void Ganado::Turn180(World& world)
                 Set(RWait);
                 break;
             }
-            if (CatchStartCheck(world))
+            if (AttackCheck(world))
                 break;
             Set(RWalk);
         }
@@ -843,7 +945,7 @@ void Ganado::Turn180(World& world)
                 Set(RWait);
                 break;
             }
-            CatchStartCheck(world);
+            AttackCheck(world);
         }
         break;
     }
@@ -1418,8 +1520,10 @@ void Ganado::Flinch(World& world)
         case 0:
             if (world.Random() % 3 != 0)
                 m0 = 0x28, m1 = 0x29;
+            if (weapon.type == Pitchfork)
+                m0 = 0x159, m1 = 0x15A, flags = Plain;
             if (weapon.type == Chainsaw)
-                m0 = 0xF7, m1 = 0xF8;
+                m0 = 0xF7, m1 = 0xF8, flags = Plain;
             break;
         case 1:
             pick2(0x28, 0x29, 0x33, 0x34, world.Random() & 1);
@@ -1718,6 +1822,213 @@ void Ganado::DieNormal(World& world)
     }
 }
 
+// ---- weapons in hand ---------------------------------------------------------------------------------------------------
+
+int Ganado::WaitMotion() const
+{
+    // em10SetWaitMotion: the pitchfork's idle 0x14A, the chainsaw's 0xE6, the torch's and the dynamite's 0xD7, else 5
+    switch (weapon.type)
+    {
+    case Pitchfork:
+        return 0x14A;
+    case Chainsaw:
+        return 0xE6;
+    case Torch:
+    case 9:
+        return 0xD7;
+    default:
+        return 5;
+    }
+}
+
+void Ganado::LifeDown(World& world, int power)
+{
+    // LifeDownSet2 on the player: the power by RE4's rank (x0.1 a rank over 0.5); with more than 300 of his life, one blow in four
+    // leaves him 1 if it would kill him (and every one at rank 2 and under)
+    int level = world.GameLevel();
+    int damage = static_cast<int>(static_cast<float>(power) * (static_cast<float>(level) * 0.1f + 0.5f));
+    int life = world.PlayerLife();
+    bool spare = life > 300 && (level <= 2 || (world.Random() & 3) == 0);
+    world.HurtPlayer(damage);
+    if (spare && world.PlayerLife() <= 0)
+        world.SetPlayerLife(1);
+}
+
+bool Ganado::AttackHit(World& world, const Vec3& at, const Vec3& from, int attack)
+{
+    // em10AtkCk: once a swing; Em10AtkTbl[attack]'s sphere (0 the hand weapons', 8 the pitchfork's: 250 mm round, 380) swept from
+    // `from` to `at` against the player (EmAtkHitCk2: alive, not in a damage reaction, no wall between his hips and `at`), his
+    // life taken down by its power; the waits after a hit (rank 4 to 6: 45 frames before this one attacks again, the others 45,
+    // their throws 120) and the blood on him (EmPlBloodSet2's set 0xB, 7 for the pitchfork). Not yet: his damage reaction
+    // (PlSetDamage), the partner's hit
+    struct AttackInfo
+    {
+        float radius;
+        int power, blood;
+    };
+    static const AttackInfo Attacks[] = {{250.0f, 380, 0xB}, {250.0f, 380, 7}};
+    if (m_attackHit)
+        return false;
+    const AttackInfo& info = Attacks[attack == 8 ? 1 : 0];
+    if (world.PlayerLife() <= 0 || world.PlayerHurtNow())
+        return false;
+    Vec3 player = world.PlayerPlace();
+    if (!world.LineClear({player[0], player[1] + 1000.0f, player[2]}, at) || !PlayerInSweep(from, at, info.radius, player))
+        return false;
+    m_attackHit = true;
+    LifeDown(world, info.power);
+    int level = world.GameLevel();
+    int wait = level <= 3 ? 0x3C : level > 6 ? 0x1E : 0x2D;
+    m_attackWait = wait;
+    world.SetGroupWait(World::GroupWait::Attack, wait);
+    world.SetGroupWait(World::GroupWait::Throw, level > 6 ? 0x5A : 0x78);
+    world.Effect(info.blood, at);
+    return true;
+}
+
+void Ganado::AttackEnd(World& world)
+{
+    // a swing's end (AxeAtk, SukiAtk, TorchFrame): after a hit 15 frames before it attacks again (45 at rank 3 and under, 90 at
+    // 1), then the walk
+    if (m_attackHit)
+    {
+        int level = world.GameLevel();
+        m_attackWait = level <= 1 ? 90 : level <= 3 ? 45 : 15;
+    }
+    WalkSet(world);
+}
+
+void Ganado::AxeAttack(World& world)
+{
+    switch (step)
+    {
+    case 0:
+    {
+        // the swing (0x80): turned toward the player for its first 20 frames (5 at rank 3 and under, 30 over 6) and on its
+        // sequence's 8 keys. Not yet: its voice
+        SetMotion(world, 0x80, 0x81, 10, Plain);
+        int level = world.GameLevel();
+        m_timer = level <= 3 ? 5 : level > 6 ? 30 : 20;
+        m_attackHit = false;
+        step = 1;
+        [[fallthrough]];
+    }
+    case 1:
+    {
+        std::uint8_t free = motion.keyOld.free;
+        if ((m_timer && --m_timer) || (free & 8))
+            facing = Limit(facing + Muku(world.PlayerPlace(), facing, (free & 8) ? 0.049087387f : 0.19634955f));
+        if (free & 0x20)
+            world.Sound(8, weapon.type == Torch ? 0x42 : 0x3D, &place);     // the swing's whoosh
+        if ((free & 1) && WeaponPosed())
+        {
+            // its hit keys: the weapon swept from its point 1000 mm back along it to 200 back, and to 50 forward
+            Vec3 back = WeaponPoint(-1000.0f);
+            AttackHit(world, WeaponPoint(-200.0f), back, 0);
+            AttackHit(world, WeaponPoint(50.0f), back, 0);
+        }
+        if (Move())
+            AttackEnd(world);
+        break;
+    }
+    }
+}
+
+void Ganado::SukiAttack(World& world)
+{
+    switch (step)
+    {
+    case 0:
+    {
+        // one of the pitchfork's three thrusts by the player's height against its own: level or above (0x15F), more than 800 mm
+        // below (0x161), else 0x15D. Not yet: its voice
+        float dy = world.PlayerPlace()[1] - place[1];
+        if (dy > -100.0f)
+            SetMotion(world, 0x15F, 0x160, 10, Plain);
+        else if (dy < -800.0f)
+            SetMotion(world, 0x161, 0x162, 10, Plain);
+        else
+            SetMotion(world, 0x15D, 0x15E, 10, Plain);
+        int level = world.GameLevel();
+        m_timer = level <= 3 ? 5 : level > 6 ? 30 : 20;
+        m_attackHit = false;
+        step = 1;
+        [[fallthrough]];
+    }
+    case 1:
+    {
+        std::uint8_t free = motion.keyOld.free;
+        if (free & 0x20)
+            world.Sound(8, 0x3D, &place);
+        if (m_timer)
+        {
+            m_timer--;
+            facing = Limit(facing + Muku(world.PlayerPlace(), facing, 0.19634955f));
+        }
+        if ((free & 1) && WeaponPosed() && !m_attackHit)
+        {
+            // its hit keys: the tool swept from 2000 mm back along it to each of six points from 1000 back to 600 forward; a hit
+            // sparks on the tool (0x44)
+            Vec3 back = WeaponPoint(-2000.0f);
+            for (float z : {-1000.0f, -700.0f, -400.0f, -100.0f, 300.0f, 600.0f})
+                AttackHit(world, WeaponPoint(z), back, 8);
+            if (m_attackHit)
+                world.Effect(0x44, WeaponPoint(0.0f));
+        }
+        if (Move())
+            AttackEnd(world);
+        break;
+    }
+    }
+}
+
+void Ganado::TorchFrame(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        // the torch swung at the player (0x84, its sound 0x8C), turned toward him for 10 frames
+        SetMotion(world, 0x84, 0x85, 10, Plain);
+        world.Sound(8, 0x8C, &place);
+        m_timer = 10;
+        m_attackHit = false;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+    {
+        std::uint8_t free = motion.keyOld.free;
+        if (m_timer)
+        {
+            m_timer--;
+            facing = Limit(facing + Muku(world.PlayerPlace(), facing, 0.09817477f));
+        }
+        if ((free & 1) && weapon.type == Torch && !m_attackHit && world.PlayerLife() > 0 && !world.PlayerHurtNow())
+        {
+            // em10TorchFrameAtkCk: the player in the flame's box (500 mm to either side, 3500 mm ahead, 500 below to 1500 over
+            // its feet) is set on fire (plemDmFrame: his burning, its sound 0x8F and flames 0x28 on him); none of the room's
+            // Ganados comes near for 30 frames. Not yet: his burning motion (0x29C), the partner's
+            Vec3 v = Turned(Minus(world.PlayerPlace(), place), -facing);
+            if (v[0] <= 500.0f && v[0] >= -500.0f && v[2] <= 3500.0f && v[2] >= 0.0f && v[1] <= 1500.0f && v[1] >= -500.0f)
+            {
+                m_attackHit = true;
+                Vec3 player = world.PlayerPlace();
+                world.Sound(8, 0x8F, &player);
+                world.SetGroupWait(World::GroupWait::NotNear, 30);
+                world.EffectOn(0x28, true);
+                m_burn = 50;
+            }
+        }
+        if (free & 2)
+            world.EffectOn(0x23, false);       // the flame swung
+        if (free & 0x20)
+            world.Sound(8, 0x8D, &place);
+        if (Move())
+            AttackEnd(world);
+        break;
+    }
+    }
+}
+
 // ---- the chainsaw -----------------------------------------------------------------------------------------------------
 
 void Ganado::Stay(World& world)
@@ -1725,7 +2036,7 @@ void Ganado::Stay(World& world)
     // Stay: the player dead, it stands its ground (the idle)
     if (step == 0)
     {
-        SetMotion(world, weapon.type == Chainsaw ? 0xE6 : 5, NoSequence, 10, Looping);
+        SetMotion(world, WaitMotion(), NoSequence, 10, Looping);
         step = 1;
     }
     Move();

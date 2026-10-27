@@ -360,6 +360,14 @@ Ps2Cpu* g_cpu = nullptr;      // the frame being run (the world starts Kevin's m
 uint32_t Player() { return Parts::Game().player; }
 void EndHold(Ps2Cpu* c);
 
+// The room's Ganados' shared waits (re4::World::GroupWait, em10's ctrl12 timers)
+struct GroupWaits
+{
+    int left[static_cast<int>(re4::World::GroupWait::Count)] = {};
+    uint32_t counted = 0;      // the game frame they were last counted down on
+};
+GroupWaits g_groupWaits;
+
 class OutbreakWorld : public re4::World
 {
 public:
@@ -608,11 +616,48 @@ public:
         uint32_t player = Player();
         int max = rd16(player + CharacterHpMax);
         int hp = static_cast<int16_t>(rd16(player + CharacterHp));
+        int before = hp;
         hp -= std::max(1, static_cast<int>(std::lround(points * static_cast<float>(max) / Re4Life)));
         wr16(player + CharacterHp, static_cast<uint16_t>(std::max(hp, 0)));
+        if (Logging() && points > 10)    // (not each frame of a strangle's or a burn's 10)
+        {
+            fprintf(stderr, "re4 enemies: enemy %d hurts the player %d (RE4's points): hp %d -> %d\n", m_self, points, before, std::max(hp, 0));
+        }
+    }
+
+    // the room's ctrl12 timers: each counted down once a game frame (by the frame counter: every Ganado's frame reads them)
+    int GroupWaitLeft(GroupWait wait) override
+    {
+        CountGroupWaits();
+        return g_groupWaits.left[static_cast<int>(wait)];
+    }
+    void SetGroupWait(GroupWait wait, int frames) override
+    {
+        CountGroupWaits();
+        g_groupWaits.left[static_cast<int>(wait)] = frames;
+    }
+    void Effect(int set, const re4::Vec3& at) override
+    {
+        float place[3] = {at[0] / 10.0f, at[1] / 10.0f, at[2] / 10.0f};
+        Re4Effects::Spawn(Em10Effects, set, 0, -1, place, nullptr);
+    }
+    void EffectOn(int set, bool onPlayer) override
+    {
+        Re4Effects::Spawn(Em10Effects, set, onPlayer ? Player() : Enemies + EnemySize * static_cast<uint32_t>(m_self), -1, nullptr, nullptr);
     }
 
 private:
+    static constexpr int Em10Effects = 16;     // EFF_EM10
+    static void CountGroupWaits()
+    {
+        uint32_t frame = rd32(FrameCounter);
+        uint32_t frames = frame - g_groupWaits.counted;
+        g_groupWaits.counted = frame;
+        for (int& left : g_groupWaits.left)
+        {
+            left = frames >= static_cast<uint32_t>(left) ? 0 : left - static_cast<int>(frames);
+        }
+    }
     int m_self;
     static inline std::uint32_t m_seed = 0x12345678u;
 };

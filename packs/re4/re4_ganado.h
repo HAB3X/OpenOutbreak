@@ -8,10 +8,13 @@
 // after being kicked down; and being hit (em10DmCk and the reactions by weapon class: the flinch by where it's hit, the
 // head hit, blown off its feet, a twitch on the floor, knocked to its knees) and dying (collapsing, dying where it lies, the
 // head lost to a killing head shot); doors and windows on its way (em10DoorOpenCk: a closed door in front opened, or bashed
-// open with the player near; em10WindowCk: a broken window climbed through, or jumped down from when the floor beyond is low).
-// Not yet: weapons of its own, the dash and the dash grab, falls off ledges, the parasite, ladders, racks in the way, a door
-// broken to pieces, an unbroken window smashed (WindowAtk: every window placed is broken), goto orders, the kick prompt, sounds
-// and voices.
+// open with the player near; em10WindowCk: a broken window climbed through, or jumped down from when the floor beyond is low);
+// the village's weapons in hand (em10AtkRtnCk's checks: AxeAtk, the swing of a hatchet, sickle or bucket; SukiAtk, the
+// pitchfork's thrust; TorchFrame, the torch's flame setting the player on fire; their hit spheres, damage and the room's shared
+// attack waits), and the chainsaw.
+// Not yet: the dash and the dash grab, the throws, a weapon dropped, falls off ledges, the parasite, ladders, racks in the way,
+// a door broken to pieces, an unbroken window smashed (WindowAtk: every window placed is broken), goto orders, the kick prompt,
+// the player's damage reactions (PlSetDamage, his burning motion), voices.
 #pragma once
 
 #include "re4_motion_player.h"
@@ -122,6 +125,20 @@ public:
     virtual bool OtherGanadoBashing(const Ganado& self) = 0;
     // The Ganado is climbing through (or jumping down from) the window this frame: RE4 lets it by the window's own collision
     virtual void ThroughWindow(int object) = 0;
+    // The room's Ganados' shared waits (em10's ctrl12 timers, counted down a frame each): while one runs, none of them starts
+    // that kind of attack. Ctrl12Set sets one (over what is left), Ctrl12Ck reads it
+    enum class GroupWait
+    {
+        Attack,    // CTRL12_ID_EM10_ATK
+        Throw,     // CTRL12_ID_EM10_THROW
+        NotNear,   // CTRL12_ID_EM10_NOT_NEAR
+        Count
+    };
+    virtual int GroupWaitLeft(GroupWait wait) = 0;
+    virtual void SetGroupWait(GroupWait wait, int frames) = 0;
+    // EstSet of the Ganado's effects (EFF_EM10): set `set` at a place, or on the Ganado's or the player's own parts
+    virtual void Effect(int set, const Vec3& at) = 0;
+    virtual void EffectOn(int set, bool onPlayer) = 0;
 };
 
 // A hit the Ganado took this frame (cEm::dmg: what RE4's hit code leaves for em10DmCk)
@@ -136,7 +153,8 @@ struct Hit
 // A weapon in the Ganado's hand (em10's Wep_type and where em10WeaponSet hangs it: on a bone, moved and turned)
 struct GanadoWeapon
 {
-    int type = 0;          // 0 none, 4 the chainsaw
+    int type = 0;          // 0 none; em10's village weapons: 1 the pitchfork, 2 the hatchet, 3 the sickle, 4 the chainsaw, 5 the
+                           // bucket, 7 the torch, 9 the dynamite
     int bone = 0;
     Vec3 offset{}, turn{};
 };
@@ -182,7 +200,16 @@ private:
     void SetFind(World& world);
     void WalkSet(World& world);
     bool CatchCheck(World& world);
-    bool CatchStartCheck(World& world);
+    bool AttackCheck(World& world);        // em10AtkRtnCk: the attacks in em10's order, the first that starts
+    bool AxeAttackCheck(World& world);     // em10AxeAtkCk
+    bool SukiAttackCheck(World& world);    // em10SukiAtkCk (EM10_WEP_ATK_CK)
+    bool CatchStartCheck(World& world);    // em10CatchPLRtnCk
+    bool PlayerRunsAt(World& world);       // em10PlRunCk
+    void AttackLocks(World& world);        // the shared waits an attack started sets (its check's Ctrl12Set)
+    bool AttackHit(World& world, const Vec3& at, const Vec3& from, int attack);   // em10AtkCk
+    void LifeDown(World& world, int power);// LifeDownSet2 on the player
+    void AttackEnd(World& world);          // the end of a weapon swing: its wait, then the walk
+    int WaitMotion() const;                // em10SetWaitMotion's idle for what it holds
     void HoldPlayer(World& world, float ang, float x, float z, World::HeldMotion held);
     void SetAttackWait(World& world);
 
@@ -207,6 +234,9 @@ private:
     void DieDown(World& world);      // Die_Down
     void DieNormal(World& world);    // Die_Normal
     void Stay(World& world);         // Stay: the player dead, it stands over him
+    void AxeAttack(World& world);    // AxeAtk
+    void SukiAttack(World& world);   // SukiAtk
+    void TorchFrame(World& world);   // TorchFrame
     void SawStart(World& world);     // C_SawStart
     void SawAttack(World& world, bool critical);   // C_SawAtk / C_SawCriAtk
     void SawHit(World& world);       // C_SawHit
@@ -232,6 +262,8 @@ private:
     int m_sawGuard = 0;
     std::uint32_t m_sawSound = 0;        // Seid_csaw: the saw's own sound playing
     bool m_headSound = false;                  // Csaw_regist: hits a chainsaw Ganado shrugs off before it flinches
+    bool m_attackHit = false;            // Atk_ck: this swing has hit
+    int m_burn = 0;                      // plemDmFrame's m_Work0: the frames of the player's burning left
 
     Vec3 m_travel{};
     // the work (FREE_EM10) these routines use
