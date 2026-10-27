@@ -481,6 +481,59 @@ What the port does:
   RE4's "open only" mode (Mode 1) and its links to gates (`setBarred`) and to other levers (`setConnectSwitch`) aren't there;
   a room's Rules do that work with the flag.
 
+## r212's floor switches in Outbreak: a stage puzzle (built and measured)
+
+RE4's r212 (`st2/r212.cpp`) has four floor plates. All four pressed at once open the room's shutter:
+- **What presses a plate** (`r212_SetSwitchInfo`): a plate is pressed while the player, Ashley or one of the room's two
+  armour statues is in its scenario area (areas 2 to 5). The statues are ETS id 0x30, `ETC_YOROI`, pushed as racks.
+  "In the area" is `SceAtCheckHitModel`, filled by `areaHitCheck_xz4`: the model's place inside the quad, from 100 mm under
+  the area's floor to its height over it.
+- **What it does:**
+  - a plate pressed sinks 60 mm at once, with the room's sound 8 (`RoomSeCall`: `SndCall` block 6 of r212.snd);
+  - let go, it rises again with sound 9;
+  - a statue on a plate sinks and rises 60 mm with it.
+- **The puzzle** (`r212_Puzzle`): all four pressed in the same frame (`hitNow & 0xF`) sets the room's flag for good (`RsfSet`),
+  and the shutter opens.
+- **The plates** are the scenery works 0xD, 0xF, 0x10 and 0x11 of r212's SMD. The decomp's table names 0x12 for the fourth,
+  but on the PS2 disc 0x12 is the room's floor (bin 2, 741 triangles), and the plate over area 4 is 0x11 (bin 12).
+- **Size and height:** each plate is 1.84 m square and 64 mm thick. Its top stands 10 mm over the area's floor (work y −22,
+  model −32 to 32), so 56.4 mm of it is under the floor. Area 2 is 1570 by 1600 mm round its plate, 1000 mm high.
+
+What the port does:
+- **The catalogue** has "Floor switch" (`r212_s009`, work 0xD; `re4_objects.FLOOR_SWITCH`, `floor_switch_item`). Its
+  behaviour holds the area's quad relative to the plate, the height, how far the plate stands under the floor, the sink and
+  the sounds.
+- **The Studio** sinks it into the floor as r212's (the `lift`). The inspector gives it "Sets flag": every floor switch of
+  the room with the same flag is one puzzle.
+- **The build** gives each plate r212's area for it, moved and turned with the plate:
+  - 12: the mark 0x52453450 ("RE4P");
+  - 13: the plate's object number;
+  - 14: the game's flag;
+  - 15: the sink (mm);
+  - 16: the height (mm);
+  - 17: the area's floor (a float);
+  - 39 and 40: the sounds.
+- **The runtime** (`src/re4_floor_switches.cpp`) follows `r212_SetSwitchInfo` each frame:
+  - What presses a plate: any character (the player and the partners, in place of Ashley) or any RE4 rack of the room
+    (`Racks::EachRack`), within RE4's area test.
+  - It sinks and rises the plate, sinks and raises the racks on it (`Racks::Sink`) and plays the sounds.
+  - It sets the flag once every plate of the room with that flag is pressed. The flag isn't cleared when they are let go.
+  - It logs who pressed a plate.
+- **Measured in the bar** (plates at (8185, 12900) and (8560, 13300) with flag 3, game flag 202; the shelf `et0400` at
+  (8185, 13300) turned a quarter):
+  - Kevin pushed the shelf to x 8572.9, onto the second plate. The log said "object 98 pressed (rack 96)". The plate went
+    from y −5.6 to −11.6 and the shelf from 0 to −6.
+  - Kevin put on the first plate: "object 97 pressed (the character in slot 0)", and flag 202 was set.
+  - Kevin taken off it: the plate rose back to −5.6, and the flag stayed set.
+  - In another run Cindy (slot 2) walked over the second plate and pressed it. A longer push took the shelf past it (x 8679.9):
+    pressed as it crossed, then let go, the shelf back at 0, and the flag stayed clear with only one plate down.
+- **Not done:**
+  - r212's shutter (`cR212Door`): the room's Rules open a door by the flag instead.
+  - r212's floor has a pit under each plate. Outbreak's rooms don't, so a plate placed as RE4's stands only 10 mm proud
+    and goes under the floor while pressed. Raising it in the Studio (its y) keeps it in sight, at the cost of feet sinking
+    into it.
+  - Enemies don't press plates (RE4's don't either).
+
 ## RE4's sounds in Outbreak (built and measured)
 
 **RE4's banks (PS2), read from the files.** BIO4DAT.AFS holds 358 .snd banks: core.snd, pl00.snd (Leon's), the rooms' rNNN.snd,

@@ -548,6 +548,13 @@ FLAG_BASE = 200
 # front ranges (radians, floats), 40 its sound (a sound word), 41 as a door's (no walls)
 LEVER_MARK = 0x5245344C         # "RE4L"
 
+# A Resident Evil 4 floor switch (re4_objects.FLOOR_SWITCH, r212's plates) gets a trigger area of the same kind, r212's own area
+# for its plate moved and turned with it: field 12 this mark, 13 the plate's object number, 14 the game's flag set for good once
+# every floor switch of the room with that flag is pressed at once (0 none; FLAG_BASE as a crank's), 15 how far a pressed plate
+# sinks (mm), 16 the area's height over its floor (mm), 17 its floor (the room's y, centimetres, a float), 39 and 40 its sounds
+# pressed and let go (sound words), 41 as a door's (no walls)
+FLOOR_SWITCH_MARK = 0x52453450  # "RE4P"
+
 
 def re4_object_areas(game, scenario, edits):
     """The edits with trigger areas and walls added for the Resident Evil 4 doors and windows among the rooms' new objects, where
@@ -559,7 +566,7 @@ def re4_object_areas(game, scenario, edits):
     rooms = {}
     for file, spec in edits.get("rooms", {}).items():
         made = [(k, m, _re4_behaviour(m)) for k, m in enumerate(spec.get("new_objects", []))]
-        made = [(k, m, b) for k, m, b in made if b.get("kind") in ("door", "window", "rack", "crank", "lever")]
+        made = [(k, m, b) for k, m, b in made if b.get("kind") in ("door", "window", "rack", "crank", "lever", "floor switch")]
         if not made:
             continue
         base = len(bh_model.Model(_room_model(archive.Archive(game), scenario, file.replace(".rdt", ".nbd"))).meshes())
@@ -576,6 +583,8 @@ def re4_object_areas(game, scenario, edits):
                 areas, own = _crank_area(m["re4"], number, place, template)
             elif behaviour["kind"] == "lever":
                 areas, own = _lever_area(m["re4"], number, handles[number], place, template)
+            elif behaviour["kind"] == "floor switch":
+                areas, own = _floor_switch_area(m["re4"], number, place, template)
             else:
                 areas, own = {"door": _door_area, "window": _window_areas, "rack": _rack_area}[behaviour["kind"]](m["re4"]["object"], number, place, template)
             for area in areas:
@@ -685,6 +694,8 @@ def re4_sound_files(edits):
                 files.add(re4_objects.CRANK["sounds"]["bank"])
             elif kind == "lever":
                 files.add(_room_bank(m["re4"]["object"]))
+            elif kind == "floor switch":
+                files.add(_re4_item(m["re4"]["object"])["behaviour"]["sounds"]["bank"])
     return files
 
 
@@ -856,6 +867,28 @@ def _lever_area(made, number, handle, place, template):
     return [{"like": template, "quad": quad, "height": [round(floor), round(floor) + 220], "fields": fields}], []
 
 
+def _floor_switch_area(made, number, place, template):
+    """([the floor switch's trigger area], no walls); `made` the new object's re4 entry: {"object", "flag"?: the Studio's flag
+    set once every floor switch of the room with it is pressed at once}"""
+    import struct as _struct
+
+    (ox, oy, oz), turn = place
+    item = _re4_item(made["object"])
+    behaviour = item["behaviour"]
+    sounds = behaviour["sounds"]
+    lowest = min(p[1] for p in re4_geometry(made["object"])["positions"])
+    floor = oy + lowest + behaviour["below_floor_mm"] / 10
+    as_field = lambda f: _struct.unpack("<i", _struct.pack("<f", f))[0]
+    flag = made.get("flag")
+    fields = {"12": FLOOR_SWITCH_MARK, "13": number, "14": FLAG_BASE + flag - 1 if flag else 0, "15": round(behaviour["sink_mm"]),
+              "16": round(behaviour["height_mm"]), "17": as_field(floor)}
+    fields.update({str(i): 0 for i in range(18, 41)})
+    fields["39"] = _re4_sound((sounds["bank"], sounds["block"], sounds["pressed"], 0))
+    fields["40"] = _re4_sound((sounds["bank"], sounds["block"], sounds["released"], 0))
+    quad = [_turned((ox, oy, oz), turn, x / 10, z / 10) for x, z in behaviour["quad_mm"]]
+    return [{"like": template, "quad": quad, "height": [round(floor), round(floor) + 220], "fields": fields}], []
+
+
 def _plane_walls(a, b, y):
     """the 4 wall triangles ({"flags", "p"}) of an upright wall from a to b ((x, z)) between the heights y, facing both ways (a
     wall stops people on the side its normal points to: rdt-format.md)"""
@@ -918,13 +951,15 @@ def _area_template(game, scenario, tag):
 
 def _re4_lift(item):
     """{"lift": centimetres} for an object that stands over the floor it's put on (the Library puts its lowest point that far up):
-    a window's origin WINDOW_SILL up, a crank's axle its catalogue's axle_mm up, a lever's origin (its plate's middle) LEVER's lift_mm"""
+    a window's origin WINDOW_SILL up, a crank's axle its catalogue's axle_mm up, a lever's origin (its plate's middle) LEVER's lift_mm, a floor switch sunk into the floor as r212's are"""
     kind = item.get("behaviour", {}).get("kind")
     if kind == "window":
         return {"lift": WINDOW_SILL}
     if kind == "crank":
         lowest = min(p[1] for p in re4_geometry(item["name"])["positions"])
         return {"lift": round(item["behaviour"]["axle_mm"] / 10 + lowest, 1)}
+    if kind == "floor switch":
+        return {"lift": round(-item["behaviour"]["below_floor_mm"] / 10, 1)}
     if kind == "lever":
         import re4_objects
         lowest = min(p[1] for p in re4_geometry(item["name"])["positions"])

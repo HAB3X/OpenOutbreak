@@ -160,7 +160,7 @@ function pictures(room, current, pick) {
 }
 
 // Resident Evil 4's objects' kinds by name (/api/re4/objects), asked for once: a crank sets one of the rules' flags (rules.js) once it's turned all the way,
-// a lever while it's down
+// a lever while it's down, a room's floor switches once they're all pressed
 let re4Kinds = null;
 function re4Flag(ref, o) {
   const name = re4Name(o.library);
@@ -171,6 +171,7 @@ function re4Flag(ref, o) {
     return null;
   }
   if (re4Kinds[name] === "lever") return leverFields(ref, o);
+  if (re4Kinds[name] === "floor switch") return floorSwitchFields(ref, o);
   if (re4Kinds[name] !== "crank") return null;
   const flag = set(ref, "Set the crank's flag", (obj, v) => { obj.re4flag = v || undefined; });
   const camera = set(ref, "Choose the crank's camera", (obj, v) => { obj.re4camera = v === "room" ? "room" : undefined; });
@@ -188,6 +189,15 @@ function leverFields(ref, o) {
     field("Sets flag", number(o.re4flag || 0, flag.live, flag.done, { step: 1, min: 0, max: 32 }), "A rule's flag (1 to 32; 0 sets none), set while the lever is down: lock or unlock things by it in the room's Rules"),
     field("Comes back", chips([{ value: "stays", label: "Stays down" }, { value: "springs", label: "Springs back" }], (v) => v === (o.re4springs ? "springs" : "stays"), (v) => { springs.live(v); springs.done(); render(); }),
       "Stays down: the action key pulls it down and pushes it up again, the flag set while it's down; springs back: it swings back up on its own once pulled, the flag staying set"));
+}
+
+// A floor switch (RE4's r212 plates): pressed while someone or a pushed statue stands on it; the flag is set for good once every floor switch of the
+// room with the same flag is pressed at once
+function floorSwitchFields(ref, o) {
+  const flag = set(ref, "Set the floor switch's flag", (obj, v) => { obj.re4flag = v || undefined; });
+  return section("When they're all pressed",
+    field("Sets flag", number(o.re4flag || 0, flag.live, flag.done, { step: 1, min: 0, max: 32 }),
+      "A rule's flag (1 to 32; 0 sets none), set for good once every floor switch of the room given this flag is pressed at the same time: by the player, the partners or a pushed shelf or statue"));
 }
 
 const FORMS = {

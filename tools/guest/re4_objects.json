@@ -3620,5 +3620,61 @@
    339,
    941
   ]
+ },
+ {
+  "name": "r212_s009",
+  "label": "Floor switch",
+  "named": "by its code",
+  "scenery": {
+   "room": "r212.dat",
+   "bin": 9,
+   "work": 13,
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tpl": 0
+  },
+  "rooms": [
+   "r212.dat"
+  ],
+  "triangles": 20,
+  "size_mm": [
+   1840,
+   64,
+   1840
+  ],
+  "behaviour": {
+   "kind": "floor switch",
+   "quad_mm": [
+    [
+     -802.2,
+     -775.9
+    ],
+    [
+     767.2,
+     -766.5
+    ],
+    [
+     768.6,
+     809.7
+    ],
+    [
+     -813.0,
+     822.8
+    ]
+   ],
+   "height_mm": 1000.0,
+   "below_floor_mm": 56.4,
+   "sink_mm": 60.0,
+   "sounds": {
+    "bank": "r212.snd",
+    "block": 6,
+    "pressed": 8,
+    "released": 9
+   },
+   "evidence": "src/st2/r212.cpp:250"
+  }
  }
 ]

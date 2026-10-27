@@ -250,6 +250,29 @@ void Done(Ps2Cpu* c, Rack& rack, uint32_t player)
 
 void Reset() { g_racks.fill(Rack{}); }
 
+void EachRack(void (*visit)(int object, float x, float y, float z, void* context), void* context)
+{
+    for (int object = 0; object < MaxObjects; object++)
+    {
+        const Rack& rack = g_racks[static_cast<size_t>(object)];
+        if (rack.known)
+        {
+            visit(object, rack.m[12], rack.m[13], rack.m[14], context);
+        }
+    }
+}
+
+void Sink(int object, float by)
+{
+    if (object < 0 || object >= MaxObjects || !g_racks[static_cast<size_t>(object)].known)
+    {
+        return;
+    }
+    Rack& rack = g_racks[static_cast<size_t>(object)];
+    rack.m[13] -= by;
+    rack.moved = true;        // (written every frame from here on, as a pushed one is)
+}
+
 bool Holding()
 {
     return std::any_of(g_racks.begin(), g_racks.end(), [](const Rack& rack) { return rack.phase != Phase::Idle; });

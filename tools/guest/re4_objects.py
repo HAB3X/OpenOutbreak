@@ -520,7 +520,41 @@ def catalog(packs, decomp):
         item["size_mm"] = [round(max(p[k] for p in points) - min(p[k] for p in points)) for k in range(3)]
         out.append(item)
     out.append(crank_item(rooms))
+    out.append(floor_switch_item(rooms))
     return out
+
+
+# r212's floor switches (st2/r212.cpp, r212_SetSwitchInfo): four plates (the room's scenery works 0xD, 0xF, 0x10 and, on the PS2
+# disc, 0x11 over area 4: the decomp's table names 0x12, which is the room's floor here), each pressed while the player, Ashley or
+# one of the room's two armour statues (ETS id 0x30, ETC_YOROI, pushed as racks) is in its scenario area (2 to 5: SceAtCheckHitModel,
+# a model in the area as AreaHitCheck finds it). A plate pressed sinks 60 mm at once with the room's sound 8 (RoomSeCall: SndCall
+# block 6), and rises again with 9 when let go; a statue on one sinks 60 mm with it. All four pressed at once (hitNow & 0xF) sets
+# the room's flag for good (RsfSet) and the shutter opens (r212_Puzzle)
+FLOOR_SWITCH = {"room": "r212.dat", "work": 0xD, "area": 2, "sink_mm": 60.0,
+                "sounds": {"bank": "r212.snd", "block": 6, "pressed": 8, "released": 9}, "evidence": "src/st2/r212.cpp:250"}
+
+
+def floor_switch_item(rooms):
+    """the catalogue's floor switch (FLOOR_SWITCH): the plate of work 0xD of r212's scenery, with its area (the plate-local quad,
+    mm) and where it stands over its area's floor"""
+    switch = FLOOR_SWITCH
+    room = switch["room"]
+    smd = rooms.scenery(room)
+    w = smd["works"][switch["work"]]
+    if any(abs(a) > 1e-6 for a in w["ang"]) or any(abs(k - 1.0) > 1e-6 for k in w["scale"]):
+        raise ValueError(f"{room}: floor switch work {switch['work']:#x} is turned or scaled")
+    area = scenario_areas(next(b for tag, b in rooms.entries(room) if tag == "AEV"))[switch["area"]]
+    item = {"name": f"{room[:-4]}_s{w['bin']:03d}", "label": "Floor switch", "named": "by its code",
+            "scenery": {"room": room, "bin": w["bin"], "work": switch["work"], "scale": list(w["scale"]), "tpl": w["tpl"]},
+            "rooms": [room]}
+    points = [p for positions, *_ in model(rooms, item) for p in positions]
+    item["triangles"] = sum(len(t) for *_, t, _ in model(rooms, item))
+    item["size_mm"] = [round(max(p[k] for p in points) - min(p[k] for p in points)) for k in range(3)]
+    lowest = min(p[1] for p in points)
+    item["behaviour"] = {"kind": "floor switch", "quad_mm": [[round(x - w["pos"][0], 1), round(z - w["pos"][2], 1)] for x, z in area["quad"]],
+                         "height_mm": area["height"], "below_floor_mm": round(area["floor"] - (w["pos"][1] + lowest), 1),
+                         "sink_mm": switch["sink_mm"], "sounds": switch["sounds"], "evidence": switch["evidence"]}
+    return item
 
 
 def texture_set(archive, texture):

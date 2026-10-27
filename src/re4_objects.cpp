@@ -412,6 +412,7 @@ void Frame(Ps2Cpu* c)
         Racks::Reset();
         Cranks::Reset();
         Levers::Reset();
+        FloorSwitches::Reset();
         g_room = head;
     }
     uint32_t player = g_layout->player;
@@ -452,6 +453,9 @@ void Frame(Ps2Cpu* c)
             break;
         case Levers::Mark:
             Levers::Area(c, area, input);
+            break;
+        case FloorSwitches::Mark:
+            FloorSwitches::Area(c, area, input);
             break;
         default:
             break;

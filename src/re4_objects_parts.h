@@ -149,6 +149,10 @@ namespace Re4Objects::Racks
 constexpr uint32_t Mark = 0x52453452;     // tools/bh_studio.py's RACK_MARKS: the men's area (Leon's push)
 constexpr uint32_t WomanMark = 0x52453472; // and the women's (Ada's): each rack has both, the player's body's is run
 void Reset();
+// The racks of the room met so far (their areas run): `visit(object, x, y, z)` each, where it stands (the room's centimetres)
+void EachRack(void (*visit)(int object, float x, float y, float z, void* context), void* context);
+// The rack lowered by `by` (centimetres; less than 0 raises it): r212's statues sink with the floor switch they stand on
+void Sink(int object, float by);
 void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
 bool Holding();
 }
@@ -166,6 +170,13 @@ bool Holding();
 namespace Re4Objects::Levers
 {
 constexpr uint32_t Mark = 0x5245344C;     // tools/bh_studio.py's LEVER_MARK
+void Reset();
+void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
+}
+
+namespace Re4Objects::FloorSwitches
+{
+constexpr uint32_t Mark = 0x52453450;     // tools/bh_studio.py's FLOOR_SWITCH_MARK
 void Reset();
 void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
 }
