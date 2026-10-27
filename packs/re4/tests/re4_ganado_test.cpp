@@ -128,7 +128,8 @@ public:
     void Release(const re4::Thrown&) override {}
     void Blast(const re4::Vec3&) override { blasts++; }
     void EffectOf(int, int, const re4::Vec3&) override {}
-    re4::Plaga* GrowParasite(const re4::Enemy&) override { return nullptr; }
+    int GrowParasite(const re4::Enemy&) override { return 0; }
+    re4::Plaga* ParasiteOf(int) override { return nullptr; }
     int ParasitesGrown() override { return 0; }
 };
 
@@ -185,6 +186,20 @@ void Thrown()
     }
 }
 
+void PlagaOnHost()
+{
+    // em25 grown out of a host: coming out (P_Appear 8) and able to attack only once out; the host gone, it is back out of play
+    Room room;
+    re4::Ganado host(0, 500, 0);
+    re4::Plaga plaga(0, 0);
+    plaga.SetParent(host, 3);
+    Check(plaga.group == 1 && plaga.routine == 8 && plaga.mode == 1 && plaga.Host() == &host, "grown: coming out of its host's neck");
+    Check(!plaga.AttackEnabled(), "not attacking while it comes out");
+    plaga.GoOut(true);
+    Check(plaga.group == 2 && plaga.routine == 1 && plaga.sub == 1, "its host dying: going out (Dm_P_GoOut), landing as knocked down");
+    plaga.HostGone();
+    Check(plaga.group == 1 && plaga.routine == 0 && plaga.Host() == nullptr, "its host gone: back out of play (Hide)");
+}
 }  // namespace
 
 int main()
@@ -195,6 +210,7 @@ int main()
     Windows();
     PlayerSweep();
     Thrown();
+    PlagaOnHost();
     if (g_failures)
     {
         std::printf("%d failed\n", g_failures);

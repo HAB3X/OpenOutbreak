@@ -5,6 +5,7 @@
 #include "re4_effects_game.h"
 #include "re4_enemy_packs.h"
 #include "re4_ganado.h"
+#include "re4_plaga.h"
 #include "re4_objects_parts.h"
 #include "re4_pack.h"
 #include "re4_sound.h"
@@ -505,9 +506,9 @@ public:
         float place[3] = {at[0] / 10.0f, at[1] / 10.0f, at[2] / 10.0f};
         Re4Effects::Spawn(owner, set, 0, -1, place, nullptr);
     }
-    // (no Plaga's brain yet: none comes out)
-    re4::Plaga* GrowParasite(const re4::Enemy&) override { return nullptr; }
-    int ParasitesGrown() override { return 0; }
+    int GrowParasite(const re4::Enemy& host) override;
+    re4::Plaga* ParasiteOf(int key) override;
+    int ParasitesGrown() override;
     void Blast(const re4::Vec3& at) override;
     void EffectOn(int set, bool onPlayer) override
     {
@@ -545,6 +546,30 @@ struct Out
     uint32_t key = 0;
 };
 std::vector<Out> g_out;
+
+// The Plagas out of the Ganados' necks (em25: re4_plaga.h), moved and drawn here (no Outbreak record of their own): each its key
+// (the Ganado's handle on it) and its host's enemy record (the world it runs in: the player's hold is the host's)
+constexpr int Em25Model = 0x2525;     // tools/guest/re4_as_enemy.py's DRAWN_MODEL_BASE + 0x25
+struct Out25
+{
+    std::unique_ptr<re4::Plaga> plaga;
+    int key = 0;
+    int host = -1;
+};
+std::vector<Out25> g_plagas;
+int g_plagaKeys = 0, g_plagasGrown = 0;   // (CTRL12_ID_CNT_PARASITE, this room's)
+
+// A host's brain gone (its record's enemy made anew): its Plaga, if still on it, back out of play (pEm_oya no longer alive)
+void ForgetHost(const re4::Enemy* host)
+{
+    for (Out25& out : g_plagas)
+    {
+        if (host != nullptr && out.plaga->Host() == host)
+        {
+            out.plaga->HostGone();
+        }
+    }
+}
 uint32_t g_outKeys = 0, g_outFrame = 0, g_outRoom = 0;
 constexpr uint32_t AreaList = 0x23BD90;    // the room's trigger areas (Re4Objects' room change test): a new room, none kept
 
@@ -557,6 +582,39 @@ void OutbreakWorld::Release(const re4::Thrown& thrown)
                 thrown.kind == re4::Thrown::Kind::Throw ? "thrown" : thrown.kind == re4::Thrown::Kind::Bomb ? "dynamite thrown" : "dropped");
     }
 }
+
+int OutbreakWorld::GrowParasite(const re4::Enemy& host)
+{
+    Pack* em25 = PackOf("em25");
+    if (em25 == nullptr)
+    {
+        return 0;
+    }
+    auto plaga = std::make_unique<re4::Plaga>(0, 0);
+    constexpr int Neck = 3;      // em10SearchParasite's setParent(em, 3, ...)
+    plaga->SetParent(host, Neck);
+    g_plagas.push_back({std::move(plaga), ++g_plagaKeys, m_self});
+    g_plagasGrown++;
+    if (Logging())
+    {
+        fprintf(stderr, "re4 enemies: enemy %d grows a Plaga (em25 %d)\n", m_self, g_plagaKeys);
+    }
+    return g_plagaKeys;
+}
+
+re4::Plaga* OutbreakWorld::ParasiteOf(int key)
+{
+    for (Out25& out : g_plagas)
+    {
+        if (key != 0 && out.key == key)
+        {
+            return out.plaga.get();
+        }
+    }
+    return nullptr;
+}
+
+int OutbreakWorld::ParasitesGrown() { return g_plagasGrown; }
 
 void OutbreakWorld::Blast(const re4::Vec3& at)
 {
@@ -904,6 +962,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
             // killed: from now on it dies as RE4's Ganado does (the hit is its reaction's, on the frame after)
             taken->re4Death = true;
             taken->model = rd32(e + Model);
+            ForgetHost(taken->brain.get());
             taken->brain = std::make_unique<re4::Ganado>(0, static_cast<int16_t>(rd16(e + Hp)), n);
             taken->brain->facing = Parts::Facing(e);
             if (taken->world.empty() || body == Body::Zombie)
@@ -940,6 +999,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     uint32_t model = rd32(e + Model);
     if ((slot.model != model || slot.brain == nullptr) && !slot.re4Death)
     {
+        ForgetHost(slot.brain.get());
         slot.brain = re4::MakeEnemy(module, 0, static_cast<int16_t>(rd16(e + Hp)), n);
         if (slot.brain == nullptr)
         {
@@ -959,6 +1019,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
             // an RE4 body holds its class's weapon, or the pack's for a class brains.txt leaves out (a zombie's body holds none)
             const ClassChoice* chosen = ChoiceOf(rd8(e + Class));
             ganado->weapon = chosen ? chosen->weapon : pack->weapon;
+            ganado->parasiteCarrier = chosen && chosen->parasite == "em25";
         }
         if (Logging())
         {
@@ -1019,6 +1080,73 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     FrameAfter(c, e);
 }
 
+// A frame of each Plaga: its routine (in its host's world: the player's hold is the host's), on the floor its travel kept out of
+// the walls and on the floor, posed, drawn; gone once it is back out of play off any host
+void PlagasFrame()
+{
+    Pack* em25 = PackOf("em25");
+    for (size_t i = 0; em25 && i < g_plagas.size();)
+    {
+        Out25& out = g_plagas[i];
+        re4::Plaga& plaga = *out.plaga;
+        if (plaga.Host() == nullptr && plaga.group == 1 && plaga.routine == 0 && plaga.step == 1)
+        {
+            g_plagas.erase(g_plagas.begin() + static_cast<std::ptrdiff_t>(i));
+            continue;
+        }
+        OutbreakWorld world(out.host, em25);
+        int routine = plaga.routine, group = plaga.group;
+        re4::Vec3 travel;
+        plaga.Step(world, travel);
+        re4::Vec3 to = {plaga.place[0] + travel[0], plaga.place[1] + travel[1], plaga.place[2] + travel[2]};
+        if (world.LineClear({plaga.place[0], plaga.place[1] + 300.0f, plaga.place[2]}, {to[0], plaga.place[1] + 300.0f, to[2]}))
+        {
+            plaga.place[0] = to[0], plaga.place[2] = to[2];
+        }
+        plaga.place[1] = to[1];
+        float floor;
+        if (plaga.mode == 0 && world.FloorHeight(plaga.place, floor) && (plaga.place[1] < floor || plaga.group != 3))
+        {
+            plaga.place[1] = floor;      // (dying, it may sink below it)
+        }
+        if (Logging() && (plaga.routine != routine || plaga.group != group))
+        {
+            fprintf(stderr, "re4 enemies: plaga %d routine %d %#x -> %d %#x (at %.0f %.0f %.0f mm, facing %.2f)\n", out.key, group, routine,
+                    plaga.group, plaga.routine, plaga.place[0], plaga.place[1], plaga.place[2], plaga.facing);
+        }
+        plaga.motion.Pose(em25->bones, em25->flip, plaga.pose);
+        if (plaga.shown && !plaga.pose.empty())
+        {
+            // each bone: the Plaga's frame times its posed matrix, squashed upright by Compress_y (em25ScaleCompress)
+            re4::effects::Mtx frame = plaga.Frame();
+            std::vector<float> bones(12 * plaga.pose.size());
+            for (size_t b = 0; b < plaga.pose.size(); b++)
+            {
+                re4::effects::Mtx m{};
+                for (int r = 0; r < 3; r++)
+                {
+                    for (int k = 0; k < 4; k++)
+                    {
+                        m[static_cast<size_t>(r)][static_cast<size_t>(k)] = plaga.pose[b][static_cast<size_t>(r)][static_cast<size_t>(k)];
+                    }
+                }
+                m = re4::effects::Concat(frame, m);
+                for (int r = 0; r < 3; r++)
+                {
+                    for (int k = 0; k < 4; k++)
+                    {
+                        bones[12 * b + 4 * static_cast<size_t>(r) + static_cast<size_t>(k)] =
+                            m[static_cast<size_t>(r)][static_cast<size_t>(k)] * (r == 1 && k < 3 ? plaga.compressY : 1.0f);
+                    }
+                }
+            }
+            Re4Effects::ShowPosed(0x25000000u | static_cast<uint32_t>(out.key), Em25Model, bones.data(), static_cast<int>(plaga.pose.size()),
+                                  plaga.fade);
+        }
+        i++;
+    }
+}
+
 void ThrownFrame(Ps2Cpu*)
 {
     if (!AnyPack())
@@ -1029,6 +1157,8 @@ void ThrownFrame(Ps2Cpu*)
     if (room != g_outRoom)
     {
         g_out.clear();
+        g_plagas.clear();
+        g_plagasGrown = 0;
         g_outRoom = room;
     }
     if (frame == g_outFrame)
@@ -1061,6 +1191,7 @@ void ThrownFrame(Ps2Cpu*)
         }
         i++;
     }
+    PlagasFrame();
 }
 
 void SkeletonWalk(Ps2Cpu* c, Ps2Function original)

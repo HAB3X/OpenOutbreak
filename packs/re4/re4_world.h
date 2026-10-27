@@ -126,9 +126,10 @@ public:
     // A blast at `at` (PlWepHitCheck2 of the grenade's 0x13, 2000 mm against enemies) on the room's Ganados; the player's side is
     // BombHitsPlayer's
     virtual void Blast(const Vec3& at) = 0;
-    // em10SearchParasite: an em25 Plaga come out of `host`'s neck (its part 3), the game moving and drawing it from now on; null
-    // when there's none to give (no em25 pack)
-    virtual Plaga* GrowParasite(const Enemy& host) = 0;
+    // em10SearchParasite: an em25 Plaga come out of `host`'s neck (its part 3), the game moving and drawing it from now on: its
+    // key (0 when there's none to give: no em25 pack); ParasiteOf the Plaga of a key while the game has it (null once it's gone)
+    virtual int GrowParasite(const Enemy& host) = 0;
+    virtual Plaga* ParasiteOf(int key) = 0;
     // CTRL12_ID_CNT_PARASITE: how many parasites have come out in this room
     virtual int ParasitesGrown() = 0;
 };

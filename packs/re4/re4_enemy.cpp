@@ -3,6 +3,7 @@
 
 #include "re4_dog.h"
 #include "re4_ganado.h"
+#include "re4_plaga.h"
 #include "re4_math.h"
 
 #include <cmath>
@@ -102,6 +103,8 @@ std::unique_ptr<Enemy> MakeEnemy(const std::string& module, int type, int hp, st
         return std::make_unique<Ganado>(type, hp, setNumber);
     if (module == "em22")
         return std::make_unique<Colmillo>(type, hp, setNumber);
+    if (module == "em25")
+        return std::make_unique<Plaga>(type, hp);
     return nullptr;
 }
 }  // namespace re4

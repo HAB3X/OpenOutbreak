@@ -174,8 +174,9 @@ def made(game, scenario, edits, re4_disc):
             modules.add(parasite)
         brains += brains_line(cls, brain, deaths, re4_costumes.WEAPONS[look["weapon"]] if look and look.get("weapon") else None,
                               module, parasite)
-        report.append(f"RE4 bodies and brains: class {cls}: {what}, "
-                      f"{'the Ganado' if brain == 'ganado' else 'Outbreak'}'s brain"
+        whose = "Outbreak's" if brain == "outbreak" else "the " + re4_as_enemy.MODULE_NAMES.get(module, "Ganado" if module == "em10" else module)
+        whose += "" if whose.endswith("'s") else "'" if whose.endswith("s") else "'s"
+        report.append(f"RE4 bodies and brains: class {cls}: {what}, {whose} brain"
                       + (", dies as Outbreak's zombies do" if deaths == "outbreak" else ""))
     folder = pack_folder()
     motions = sum(re4_as_enemy.pack_written(packs, folder, module=m) for m in sorted(modules))
@@ -203,7 +204,7 @@ def bodies(packs):
         models = [m for m in catalog[module]["types"][number] if (m["role"] in roles if roles else not m["optional"])]
         entries = packs.entries(f"{module}.dat")
         digest = hashlib.sha1(b"".join(entries[m["entry"]] + entries[m["texture"]] for m in models)
-                              + (look.get("weapon", "") if look else "").encode()).digest()
+                              + (look.get("weapon", "") + look.get("parasite", "") if look else "").encode()).digest()
         if digest not in seen:
             seen.add(digest)
             out.append(c)

@@ -13,15 +13,17 @@
 // pitchfork's thrust; TorchFrame, the torch's flame setting the player on fire; their hit spheres, damage and the room's shared
 // attack waits), the throws (ThrowAxe: a hatchet, sickle or bucket thrown at the player; BombIgnition and ThrowBomb: the
 // dynamite lit and thrown, re4_thrown.h, or going off in its hand), the weapon dropped when it's knocked down or dies, the
-// chainsaw; the dash (em10DashCk, Dash) and the running grab (DashCatch).
+// chainsaw; the dash (em10DashCk, Dash) and the running grab (DashCatch); a carrier's Plaga (em10ChgParasiteCk: a killing hit
+// may burst its head open into em25's, re4_plaga.h: ParasiteAtk, its going out when the Ganado dies).
 // Not yet: Bombhold (the hold from behind instead), the spare weapon picked up (Pickup), a weapon
-// shot out of the hand, falls off ledges, the parasite, ladders, racks in the way, a door broken to pieces, an unbroken window
+// shot out of the hand, falls off ledges, the Ganado's own Plaga (pCore, em10's archive's), ladders, racks in the way, a door broken to pieces, an unbroken window
 // smashed (WindowAtk: every window placed is broken), goto orders, the kick prompt, the player's damage reactions (PlSetDamage,
 // his burning motion), voices.
 #pragma once
 
 #include "re4_enemy.h"
 #include "re4_motion_player.h"
+#include "re4_plaga.h"
 #include "re4_thrown.h"
 #include "re4_world.h"
 
@@ -71,6 +73,7 @@ public:
     Ganado* AsGanado() override { return this; }
     const Ganado* AsGanado() const override { return this; }
     GanadoWeapon weapon;   // what it holds (pose: where its hand is)
+    bool parasiteCarrier = false;   // em->flag 0x100000: a Plaga in it (em10ChgParasiteCk: a killing hit may bring it out)
 
 private:
     void Set(int newRoutine, int newStep = 0, int newSub = 0) { SetIn(1, newRoutine, newStep, newSub); }
@@ -95,6 +98,10 @@ private:
     bool PlayerRunsAt(World& world);       // em10PlRunCk
     void AttackLocks(World& world);        // the shared waits an attack started sets (its check's Ctrl12Set)
     bool AttackHit(World& world, const Vec3& at, const Vec3& from, int attack);   // em10AtkCk
+    bool ParasiteChange(World& world);     // em10ChgParasiteCk and em10LostHead(2): the Plaga coming out
+    void GrowParasite(World& world);       // em10SetParasite (the em25 Plaga: em10SearchParasite)
+    bool ParasiteAttackCheck(World& world);// em10ParasiteAtkCk
+    void ParasiteGoOut(World& world);      // em10ParasiteGoOut
     bool ThrowAxeCheck(World& world);      // em10ThrowAxeCk
     bool ThrowBombCheck(World& world);     // em10ThrowBombCk
     bool IgnitionCheck(World& world);      // em10IgnitionCk's dynamite
@@ -134,6 +141,7 @@ private:
     void ThrowAxe(World& world);     // ThrowAxe
     void ThrowBomb(World& world);    // ThrowBomb
     void BombIgnition(World& world); // BombIgnition
+    void ParasiteAttack(World& world);   // ParasiteAtk
     void Dash(World& world);         // Dash
     void DashCatch(World& world);    // DashCatch
     void SawStart(World& world);     // C_SawStart
@@ -167,6 +175,8 @@ private:
     int m_fuseTicks = 0;                 // Bomb_se_wait
     std::uint32_t m_frames = 0;          // its frames (as pG->Frame_cnt for the throws' checks, once in 16)
     std::uint32_t m_setNumber = 0;       // emset_no
+    int m_parasite = 0;                  // pParasite: the em25 out of its neck (the game's key: World::GrowParasite)
+    int m_parasiteWait = 0, m_poisonWait = 0;   // Parasite_wait, Poison_wait
     bool m_started = false;              // its waits set (em10's init, on its first frame)
     int m_dashWait = 0;                  // Dash_wait: frames before it may run at the player again
     int m_jumpCatchWait = 0;             // Jcatch_wait: frames before it may try the running grab again

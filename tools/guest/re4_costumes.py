@@ -49,13 +49,15 @@ WEAPONS = {
 WEAPON_MODEL_BASE = 0x1000
 
 # Looks that aren't a type's default: Dr Salvador is em10's type 4 with the sack (em10SackSet puts it on a chainsaw Ganado
-# and hides his head) and the chainsaw; the village Ganado (type 0, its default models) with each of the village's weapons
+# and hides his head) and the chainsaw; the village Ganado (type 0, its default models) with each of the village's weapons, and
+# carrying a Plaga (em->flag 0x100000: em25 out of its neck when it's killed, half the time)
 LOOKS = {
     "salvador": {"name": "Dr Salvador (chainsaw)", "type": ("em10", "4"),
                  "roles": ("body", "sack", "right hand", "left hand"), "weapon": "chainsaw"},
     **{f"villager-{weapon}": {"name": f"Villager with {article} {weapon}", "type": ("em10", "0"), "roles": None, "weapon": weapon}
        for weapon, article in (("pitchfork", "a"), ("hatchet", "a"), ("sickle", "a"), ("bucket", "a"), ("torch", "a"),
                                ("dynamite", "some"))},
+    "villager-plaga": {"name": "Villager with a Plaga", "type": ("em10", "0"), "roles": None, "parasite": "em25"},
 }
 
 

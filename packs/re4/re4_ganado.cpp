@@ -50,6 +50,7 @@ enum Routine
     RBombIgnition = 0x0F,
     RThrowAxe = 0x24,
     RThrowBomb = 0x25,
+    RParasiteAttack = 0x20,
     RAxeAttack = 0x26,
     RTorchFrame = 0x28,
     RSukiAttack = 0x29,
@@ -199,6 +200,10 @@ void Ganado::Step(World& world, Vec3& travel)
     if (m_jumpCatchWait)
         m_jumpCatchWait--;
     m_flags &= ~0x40u;
+    if (m_poisonWait)
+        m_poisonWait--;
+    if (m_parasiteWait && --m_parasiteWait == 0)
+        GrowParasite(world);
     FuseBurns(world);
     Blocked();
     m_placeLast = place;
@@ -290,6 +295,9 @@ void Ganado::Step(World& world, Vec3& travel)
         break;
     case RBombIgnition:
         BombIgnition(world);
+        break;
+    case RParasiteAttack:
+        ParasiteAttack(world);
         break;
     case RDash:
         Dash(world);
@@ -425,6 +433,10 @@ bool Ganado::AttackCheck(World& world)
     // grab
     if (world.GroupWaitLeft(World::GroupWait::Attack))
         return false;
+    if (ParasiteAttackCheck(world))
+        return true;
+    if (world.ParasiteOf(m_parasite))
+        return false;      // (with its Plaga out it attacks with nothing else)
     return AxeAttackCheck(world) || SukiAttackCheck(world) || ThrowAxeCheck(world) || ThrowBombCheck(world) || SawAttackCheck(world) ||
            CatchStartCheck(world);
 }
@@ -1226,6 +1238,11 @@ void Ganado::Hit(World& world, const re4::Hit& hit)
         return;
     m_hit = hit;
     world.Sound(8, 0xC, &place);         // the hit (em10DmSetWep02 and the rest: SndCall(8, 0xC))
+    if (ParasiteChange(world))
+    {
+        m_flags |= 0x100;
+        return;
+    }
     bool holding = (m_flags & 0x800) != 0;
     bool dead = hp <= 0;
     bool near = hit.distance2 < 36000000.0f;      // a shotgun's muzzle within 6 m (part->len)
@@ -1400,8 +1417,10 @@ void Ganado::HitByBullet(World& world, const re4::Hit& hit, bool react)
 
 void Ganado::Damage(World& world)
 {
-    // em10_R0_Damage: in a damage routine (Be_flg 8)
+    // em10_R0_Damage: in a damage routine (Be_flg 8); its Plaga, able to, recoils with it (each reaction's setDamage)
     m_flags |= 8;
+    if (Plaga* plaga = world.ParasiteOf(m_parasite); step == 0 && plaga && plaga->AttackEnabled())
+        plaga->SetDamage();
     switch (routine)
     {
     case DSmall:
@@ -1768,9 +1787,12 @@ void Ganado::DownHit(World& world)
 
 void Ganado::DieCramp(World& world)
 {
-    // dead and still, its weapon dropped (RE4 later sinks the body away, Die_Lost: not yet)
+    // dead and still, its weapon dropped and its Plaga gone out of it (RE4 later sinks the body away, Die_Lost: not yet)
     if (step == 0)
+    {
         WeaponFall(world);
+        ParasiteGoOut(world);
+    }
     m_flags |= 0x10 | 0x1000000;
     step = 1;
     Move();
@@ -2209,6 +2231,104 @@ void Ganado::ThrowBomb(World& world)
             WalkSet(world);
         break;
     }
+}
+
+// ---- the Plaga -----------------------------------------------------------------------------------------------------------
+
+bool Ganado::ParasiteChange(World& world)
+{
+    // em10ChgParasiteCk: a carrier killed, not already headless, fewer than two Plagas out in the room, half the time: em10LostHead
+    // (2), the head burst open (its sound 8/7, the bursts 3 and 6), its life 3000, the Plaga out of the neck 1, 31 or 61 frames on
+    // (not with the chainsaw: its head goes as a plain kill's)
+    if (!parasiteCarrier || hp > 0 || (m_flags & 0x80) || world.ParasitesGrown() >= 2)
+        return false;
+    if (type != 8 && world.Random() % 10 > 4)
+        return false;
+    if (weapon.type == Chainsaw)
+        return false;
+    world.Sound(8, 7, &place);
+    m_flags |= 0x80;
+    m_parasiteWait = static_cast<int>(world.Random() % 3) * 30 + 1;
+    hp = 3000;
+    headLost = true;
+    m_headSound = true;
+    world.EffectOn(3, false);
+    world.EffectOn(6, false);
+    return true;
+}
+
+void Ganado::GrowParasite(World& world)
+{
+    // em10SetParasite: alive, its set 8, an em25 Plaga out of its neck (em10SearchParasite: setParent on part 3). Without one,
+    // RE4 grows the Ganado's own (pCore, em10's archive's): not yet, the Ganado then dies
+    if (hp <= 0)
+        return;
+    world.EffectOn(8, false);
+    m_parasite = world.GrowParasite(*this);
+    if (m_parasite == 0)
+    {
+        hp = 0;
+        SetIn(3, XNormal);
+    }
+}
+
+bool Ganado::ParasiteAttackCheck(World& world)
+{
+    // em10ParasiteAtkCk: its Plaga able to, no wait, the player within 3.5 m (1.3 m while the spit's wait runs), within 1500 mm of
+    // its height and 45 degrees of its facing, nothing between: ParasiteAtk, and the shared waits
+    Plaga* plaga = world.ParasiteOf(m_parasite);
+    if (plaga == nullptr || m_attackWait != 0 || !plaga->AttackEnabled() || !(m_flags & 1))
+        return false;
+    float reach = m_poisonWait ? 1690000.0f : 12250000.0f;
+    Vec3 player = world.PlayerPlace();
+    if (m_toPlayer2 > reach || std::fabs(place[1] - player[1]) > 1500.0f || m_playerAngle > 0.7853982f)
+        return false;
+    if (!world.LineClear({place[0], place[1] + 1500.0f, place[2]}, {player[0], player[1] + 1500.0f, player[2]}))
+        return false;
+    Set(RParasiteAttack);
+    AttackLocks(world);
+    return true;
+}
+
+void Ganado::ParasiteAttack(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        // within 1.6 m its Plaga bites, else it spits (then not again for 300 to 599 frames); the body's 0x28E from its frame 30
+        if (Plaga* plaga = world.ParasiteOf(m_parasite))
+        {
+            if (m_toPlayer2 < 2560000.0f)
+                plaga->SetAttack();
+            else
+            {
+                plaga->SetPoison();
+                m_poisonWait = static_cast<int>(world.Random() % 300) + 300;
+            }
+        }
+        SetMotion(world, 0x28E, NoSequence, 10, Plain, world.ParasiteOf(m_parasite) ? 0x1E : 0);
+        m_attackHit = false;
+        WeaponFall(world);
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (Plaga* plaga = world.ParasiteOf(m_parasite); plaga && plaga->AttackHit())
+            m_attackHit = true;
+        if (Move())
+            AttackEnd(world);
+        break;
+    }
+}
+
+void Ganado::ParasiteGoOut(World& world)
+{
+    // em10ParasiteGoOut: its Plaga, given 1000 of life, leaves it (landing as it was knocked down with it, or not)
+    if (Plaga* plaga = world.ParasiteOf(m_parasite))
+    {
+        plaga->hp = 1000;
+        plaga->GoOut((m_flags & 0x20) != 0);
+    }
+    m_parasite = 0;
 }
 
 // ---- the dash -----------------------------------------------------------------------------------------------------------
