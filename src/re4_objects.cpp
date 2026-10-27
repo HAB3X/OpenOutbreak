@@ -23,13 +23,14 @@ namespace Re4Objects
 // (game_00578250 sets an action so: the action table's entry gives the bank and the ids, then game_0055b6d0 with the record,
 // the record's +0x514 + 4 x bank, the id and the half, and the id written to +498 + 32 x half; game_00678e60, the characters'
 // set-action, calls it with f12 0 and f13 10 x the byte at gp - 23796) and its frame (+484, a float: Kevin's standing motion went
-// 16 to 40 in 12 game frames), the walls file (0x23BD50 held the address of the bar's w0010100.bin as loaded, 9400 bytes from its
-// 'HITS', in every RAM dump taken), the frame counter (src/guest_weapons.cpp's), the cancel key (src/partner_ai_pad.h: cross, run and cancel) and the flag bank (measured: a
+// 16 to 40 in 12 game frames), the walls file (0x3938C0 and +4 point at the bar's w0010100.bin's +40 and first triangle, as the
+// ground's pair at 0x3938E0 does: each pair after the file's cell sizes, counts and corner. 0x23BD50, taken first, held the file's
+// address only until more was loaded: with an RE4 enemy in the bar it held another file, and the doors' walls stood), the frame counter (src/guest_weapons.cpp's), the cancel key (src/partner_ai_pad.h: cross, run and cancel) and the flag bank (measured: a
 // rule FlagOp 0 200 1 set bit 8 of 0x48ADA8, FlagOp 0 203 1 bit 11; with flag 201 poked there, a rule IfFlagAB 201 set 202)
 const Layout File1 = {.playMode = 0x3065C2,
                       .areaList = 0x23BD90,
                       .objectMatrices = 0x470BB0,
-                      .walls = 0x23BD50,
+                      .walls = 0x3938C0,
                       .ground = 0x3938E0,       // (found in the bar's memory: it and +4 point at g0010100.bin's +40 and first triangle)
                       .player = 0x476DD0,
                       .playerX = 0x38,
@@ -86,17 +87,18 @@ std::pair<uint32_t, int32_t> FileTriangles(uint32_t file)
     return {file + data + 8, static_cast<int32_t>((size - data - 8) / Triangle)};
 }
 
-// The walls file's triangles
-std::pair<uint32_t, int32_t> Triangles() { return FileTriangles(rd32(g_layout->walls)); }
+// A collision file's triangles from where the game keeps its cell table (40 bytes into the file)
+constexpr uint32_t FileCells = 40;
 
-// The ground file's triangles (its cell table is 40 bytes into it)
-constexpr uint32_t GroundCells = 40;
-
-std::pair<uint32_t, int32_t> GroundTriangles()
+std::pair<uint32_t, int32_t> CellTriangles(uint32_t at)
 {
-    uint32_t cells = rd32(g_layout->ground);
-    return cells < GroundCells ? std::pair<uint32_t, int32_t>{0, 0} : FileTriangles(cells - GroundCells);
+    uint32_t cells = rd32(at);
+    return cells < FileCells ? std::pair<uint32_t, int32_t>{0, 0} : FileTriangles(cells - FileCells);
 }
+
+// The walls file's triangles and the ground file's
+std::pair<uint32_t, int32_t> Triangles() { return CellTriangles(g_layout->walls); }
+std::pair<uint32_t, int32_t> GroundTriangles() { return CellTriangles(g_layout->ground); }
 }
 
 namespace Parts
