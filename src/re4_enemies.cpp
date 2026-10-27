@@ -36,6 +36,13 @@ namespace Parts = Re4Objects::Parts;
 constexpr uint32_t Enemies = 0x3FFCA0, EnemySize = 0xD90, EnemyCount = 50;
 constexpr uint32_t Model = 0x34, Place = 0x38, Hp = 0x544, Velocity = 0x4E4, Action = 0x520, Stage = 8;
 constexpr uint8_t StageMade = 0, StageScene = 5;
+// The record's kind at +3 (1 a zombie) and class at +0xBBA (the placement's class byte, which picks the zombie's model: the
+// bar's six live records matched their placements' classes, and no other byte did)
+constexpr uint32_t Kind = 3, Class = 0xBBA;
+constexpr uint8_t ZombieKind = 1;
+constexpr uint32_t ZombieNodes = 23;
+// Each kind's action table (pointers at 0x6F4B70 by kind; 12 byte entries, the lower body's motion id at +8: tools/bh_motion.py)
+constexpr uint32_t ActionTables = 0x6F4B70, ActionEntry = 12, ActionMotionId = 8;
 constexpr uint32_t NodeLocal = 0x40, NodeCount = 0xC0, NodeIndex = 0xC4;
 // A hit (docs/research/re4-weapons.md): the damage at +0x138, the hit flag at +0x13F, the nearest of the enemy's hit spheres
 // at +0x13E; the spheres a table of 20 byte entries at +0x1D8 (count at +0x1E0), each its node at +16
@@ -69,6 +76,7 @@ struct Pack
     std::vector<int> nodeBone, nodeParent;
     std::map<int, std::unique_ptr<re4::Motion>> motions;
     std::map<int, std::unique_ptr<re4::Sequence>> sequences;
+    std::map<int, bool> ganadoBrain;   // brains.txt: an enemy class's brain, RE4's Ganado's (true) or Outbreak's own (false)
 };
 
 Pack* g_pack = nullptr;
@@ -140,6 +148,14 @@ Pack* LoadPack()
         return nullptr;
     }
     pack->flip = FlipTable(pack->bones);
+    // brains.txt (written by the Studio's build): a line a class, "CLASS ganado" or "CLASS outbreak"
+    std::ifstream brains(pack->folder / "brains.txt");
+    int cls;
+    std::string brain;
+    while (brains >> cls >> brain)
+    {
+        pack->ganadoBrain[cls] = brain == "ganado";
+    }
     fprintf(stderr, "re4 enemies: %zu bones, %zu nodes from %s\n", pack->bones.size(), pack->nodeBone.size(), folder.c_str());
     g_pack = pack.release();
     return g_pack;
@@ -198,9 +214,18 @@ struct PendingHit
 };
 
 // An RE4 enemy in an enemy record: its Ganado (once a scene has let it go) and its pose this frame
+// What an enemy's body is: one of the pack's RE4 models, or a zombie's own (its 23 nodes laid out as the RE4 models' first 22)
+enum class Body
+{
+    None,
+    Re4,
+    Zombie
+};
+
 struct Slot
 {
     PendingHit hit;
+    Body body = Body::None;
     uint32_t model = 0;
     std::unique_ptr<re4::Ganado> ganado;
     std::vector<re4::Mat4> world;
@@ -208,29 +233,61 @@ struct Slot
     int sceneMotion = -1;
 };
 
-// In a scene's hands, Outbreak's action (tools/bh_motion.py's docstring, the watch in the bar) shown by the Ganado's motion for
-// it: waiting at the door, eating, standing about (the idle, 5), coming in (the walk, 8), lying as a corpse (Die_Down's
-// last frame, 0x6B), rising (DownWake, 0x6F)
-struct SceneMotion
+// An RE4 motion for what Outbreak has the enemy doing, when Outbreak's brain runs it (a scene's, or a body given Outbreak's
+// brain): the action's motion in its kind's action table (table * 100 + pair) as tools/guest/re4_as_enemy.py's re4_motion_for
+// maps them (seen in the bar: walking 110, standing 101, the lunge 113, coming in 411, hit 301, knocked back 319, lying 342,
+// waiting 506, getting up 140; the rest by their table: 1 standing and moving, 3 hit and down, 4 coming in and grabbing) to the
+// Ganado's (the decomp's numbers: the idle 5, the walk 8, the lunge 0x86, Dm_Small 0x26, Dm_Blow 0x3B, Die_Down 0x6B,
+// DownWake 0x6D)
+struct ActionMotion
 {
     int motion;
     std::uint32_t flags;
-    bool lastFrame;
 };
-SceneMotion SceneMotionFor(uint16_t action)
+ActionMotion ActionMotionFor(uint32_t record)
 {
-    switch (action)
+    constexpr int Idle = 5, Walk = 8, Grab = 0x86, Hit = 0x26, Blow = 0x3B, DieDown = 0x6B, Wake = 0x6D;
+    uint32_t table = rd32(ActionTables + 4 * rd8(record + Kind));
+    int id = table ? static_cast<int16_t>(rd16(table + ActionEntry * rd16(record + Action) + ActionMotionId)) : 101;
+    int motion;
+    switch (id)
     {
-    case 82:
-        return {8, re4::Loop, false};
-    case 50:
-        return {0x6B, 0, true};
-    case 54:
-        return {0x6F, 0, false};
+    case 110:
+    case 411:
+        motion = Walk;
+        break;
+    case 113:
+        motion = Grab;
+        break;
+    case 301:
+        motion = Hit;
+        break;
+    case 319:
+        motion = Blow;
+        break;
+    case 342:
+        motion = DieDown;
+        break;
+    case 140:
+        motion = Wake;
+        break;
+    case 101:
+    case 506:
+        motion = Idle;
+        break;
     default:
-        return {5, re4::Loop, false};
+    {
+        int group = id / 100, pair = id % 100;
+        motion = group == 1   ? (pair >= 40 && pair < 50 ? Wake : pair >= 10 && pair < 40 ? Walk : Idle)
+                 : group == 3 ? (pair < 27 ? Hit : DieDown)
+                 : group == 4 ? (pair < 50 ? Grab : Idle)
+                              : Idle;
+        break;
     }
+    }
+    return {motion, motion == Idle || motion == Walk ? re4::Loop : 0u};
 }
+
 Slot g_slots[EnemyCount];
 
 // The player held by a Ganado. Leon's side of the hold plays on Kevin (baked into his banks) and, as RE4's player routines
@@ -470,14 +527,30 @@ re4::Hit HitOf(uint32_t enemy, const PendingHit& noted, re4::World& world)
     return hit;
 }
 
-// The record's node count is the pack's: one of its models
-bool IsRe4(uint32_t record)
+// The record's body: one of the pack's RE4 models (its node count the pack's), a zombie's own, or neither
+Body BodyOf(uint32_t record)
 {
     Pack* pack = LoadPack();
     uint32_t model = rd32(record + Model);
     uint32_t table = model ? rd32(model) : 0;
     uint32_t root = table ? rd32(table) : 0;
-    return pack && root && (rd32(root + NodeCount) >> 16) == pack->nodeBone.size();
+    if (pack == nullptr || root == 0)
+    {
+        return Body::None;
+    }
+    uint32_t nodes = rd32(root + NodeCount) >> 16;
+    if (nodes == pack->nodeBone.size())
+    {
+        return Body::Re4;
+    }
+    return rd8(record + Kind) == ZombieKind && nodes == ZombieNodes ? Body::Zombie : Body::None;
+}
+
+// Whether RE4's Ganado is its brain: as the Studio's build chose for its class (brains.txt), else an RE4 body's own
+bool GanadoBrain(uint32_t record, Body body)
+{
+    auto chosen = g_pack->ganadoBrain.find(rd8(record + Class));
+    return chosen != g_pack->ganadoBrain.end() ? chosen->second : body == Body::Re4;
 }
 
 void Call(Ps2Cpu* c, uint32_t at, uint32_t a0, uint32_t a1 = 0, uint32_t a2 = 0)
@@ -490,8 +563,15 @@ void Call(Ps2Cpu* c, uint32_t at, uint32_t a0, uint32_t a1 = 0, uint32_t a2 = 0)
 
 // The skeleton's nodes' local matrices for the pose (RE4's world matrices of its bones, model space, millimetres): a node's
 // turn and place relative to its parent node, places in Outbreak's centimetres
-void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>& world, bool headLost)
+void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>& world, bool headLost, Body body)
 {
+    // A zombie's own body: its first 22 nodes are laid out as the RE4 models' (tools/guest/outbreak_enemy.py's LAYOUT, and its
+    // AHI's parents read in the bar), its own bone lengths kept: only the turns are RE4's, and the hips' place RE4's scaled
+    // from the RE4 pelvis's height to the zombie's hips (110 cm: tools/bh_motion.py)
+    const bool zombie = body == Body::Zombie;
+    constexpr size_t ZombieLaidOut = 22;
+    constexpr float ZombieHips = 110.0f;
+    const float hipsScale = zombie ? ZombieHips / std::max(1.0f, pack.bones[0].rest[1] / 10.0f) : 1.0f;
     // a lost head (em10LostHead): the head bone (RE4's 4) and everything on it drawn shrunk to nothing
     constexpr int HeadBone = 4;
     auto onHead = [&](int bone) {
@@ -516,7 +596,7 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
         {
             for (int r = 0; r < 3; r++)
             {
-                m[r][3] = world[0][r][3] / 10.0f;
+                m[r][3] = world[0][r][3] / 10.0f * hipsScale;
             }
         }
         else if (bone >= 0 && static_cast<size_t>(bone) < world.size())
@@ -528,7 +608,8 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
             }
         }
     }
-    for (size_t i = 2; i < count; i++)    // nodes 0 and 1, the roots, stay where the game has them
+    size_t last = zombie ? std::min(count, ZombieLaidOut) : count;
+    for (size_t i = 2; i < last; i++)    // nodes 0 and 1, the roots, stay where the game has them
     {
         const re4::Mat4& p = node[static_cast<size_t>(pack.nodeParent[i])];
         const re4::Mat4& m = node[i];
@@ -550,6 +631,10 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
             {
                 wr32(at + 16 * row + 4 * k, std::bit_cast<uint32_t>(r[k][row] * size));     // a row: where an axis points
             }
+        }
+        if (zombie && bone != Hips)
+        {
+            continue;     // its own bone's length
         }
         for (int k = 0; k < 3; k++)
         {
@@ -640,30 +725,32 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     uint32_t n = (e - Enemies) / EnemySize;
     Slot* taken = n < EnemyCount && (e - Enemies) % EnemySize == 0 ? &g_slots[n] : nullptr;
     uint8_t stage = rd8(e + Stage);
-    if (taken == nullptr || rd8(Parts::Game().playMode) != 0 || !IsRe4(e))
+    Body body = taken && rd8(Parts::Game().playMode) == 0 ? BodyOf(e) : Body::None;
+    if (body == Body::None)
     {
         original(c);
         return;
     }
-    if (taken->ganado == nullptr && (stage == StageMade || stage == StageScene))
+    taken->body = body;
+    if (!GanadoBrain(e, body) || (taken->ganado == nullptr && (stage == StageMade || stage == StageScene)))
     {
-        // a scene's: Outbreak runs it, its look the RE4 motion for what it does
+        // Outbreak's brain (its own, or a scene's for now): Outbreak runs it; an RE4 body shows the RE4 motion for what it does
         original(c);
-        SceneMotion wanted = SceneMotionFor(rd16(e + Action));
-        if (wanted.motion != taken->sceneMotion)
+        taken->world.clear();
+        if (body == Body::Re4)
         {
-            const re4::Motion* m = MotionOf(*g_pack, wanted.motion);
-            taken->scene.Set(m, nullptr, 10, wanted.flags, wanted.lastFrame && m ? m->last : 0);
-            taken->sceneMotion = wanted.motion;
-        }
-        re4::Vec3 travel;
-        float turn;
-        if (!wanted.lastFrame)
-        {
+            ActionMotion wanted = ActionMotionFor(e);
+            if (wanted.motion != taken->sceneMotion)
+            {
+                taken->scene.Set(MotionOf(*g_pack, wanted.motion), nullptr, 10, wanted.flags, 0);
+                taken->sceneMotion = wanted.motion;
+            }
+            re4::Vec3 travel;
+            float turn;
             taken->scene.Move(travel, turn);
+            taken->model = rd32(e + Model);
+            taken->scene.Pose(g_pack->bones, g_pack->flip, taken->world);
         }
-        taken->model = rd32(e + Model);
-        taken->scene.Pose(g_pack->bones, g_pack->flip, taken->world);
         return;
     }
     Slot& slot = g_slots[n];
@@ -675,7 +762,8 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         slot.ganado->facing = Parts::Facing(e);
         if (Logging())
         {
-            fprintf(stderr, "re4 enemies: enemy %u is a Ganado\n", n);
+            fprintf(stderr, "re4 enemies: enemy %u is a Ganado (%s body, class %u)\n", n, body == Body::Re4 ? "an RE4" : "a zombie's",
+                    rd8(e + Class));
         }
     }
     re4::Ganado& ganado = *slot.ganado;
@@ -731,7 +819,7 @@ void SkeletonWalk(Ps2Cpu* c, Ps2Function original)
             if (!slot.world.empty() && rd8(record) && rd32(record + Model) == slot.model && slot.model &&
                 rd32(rd32(slot.model)) == root)
             {
-                WriteLocals(*g_pack, rd32(slot.model), slot.world, slot.ganado && slot.ganado->headLost);
+                WriteLocals(*g_pack, rd32(slot.model), slot.world, slot.ganado && slot.ganado->headLost, slot.body);
                 break;
             }
         }
