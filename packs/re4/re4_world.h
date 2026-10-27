@@ -71,7 +71,12 @@ public:
         SawStruggle,       // the chainsaw in the neck (plem10_C_SawHit)
         SawBreakFree,
         SawDecapitated,    // the overhead critical (plem10_C_SawCriHit)
-        SawDeath           // the struggle lost (the player's own death, his head lost)
+        SawDeath,          // the struggle lost (the player's own death, his head lost)
+        DogPinned,         // em22's leap on him: knocked down under the Colmillo (plem22_JumpAtkHit, em22.dat 0x35)
+        DogBitten,         // its bite, him struggling (0x36)
+        DogKickOff,        // it thrown off, him getting up (0x37)
+        DogDeath,          // the bite that kills (0x38)
+        DogLashed          // its parasites' lash (plem22_ParaAtkHit, 0x4D)
     };
     virtual void HoldPlayer(HeldMotion motion) = 0;
     virtual void MovePlayer(const Vec3& by, float facing) = 0;
