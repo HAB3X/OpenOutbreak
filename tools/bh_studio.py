@@ -276,11 +276,12 @@ class Studio:
         models.update(re4_player_motions(self.game, edits))
         edits = re4_object_areas(self.game, self.scenario, edits)
         sound_report = re4_sounds_written(edits)
+        effects_report = re4_effects_written(bool(enemy_members) or weapon_items is not None)
         report = studio_build.compose(self.game, scenery_as_models(self.game, self.scenario, edits), str(out), base,
                                       members={**enemy_members, **weapon_members, **models, **repainted(self.game, self.scenario, edits),
                                                **moved_start(self.game, self.scenario, edits)},
                                       pictures={f"r{self.scenario:03d}.afs": pictures} if pictures else None)
-        report = enemy_report + weapon_report + sound_report + report
+        report = enemy_report + weapon_report + sound_report + effects_report + report
         return {"patch": str(out), "report": report, "seconds": round(time.time() - started, 2), "bytes": out.stat().st_size}
 
     def play(self, patch, hops=None, at=None):
@@ -743,6 +744,21 @@ def re4_sound_files(edits):
             elif kind == "floor switch":
                 files.add(_re4_item(m["re4"]["object"])["behaviour"]["sounds"]["bank"])
     return files
+
+
+def re4_effects_written(wanted):
+    """[a report line] once RE4's effects (the Ganado's, em10.dat's, and the common ones, Core.dat's: tools/guest/re4_effects.py)
+    are written into the RE4 pack's effects folder, which the runtime plays them from (src/re4_effects_game.h), when the build has
+    RE4 enemies or weapons (`wanted`)"""
+    if not wanted:
+        return []
+    import bh_enemy_brains
+    import re4_effects
+    import re4_enemies
+
+    folder = bh_enemy_brains.pack_folder()
+    re4_effects.write_pack(re4_enemies.Packs(re4_disc()), folder, re4_effects.PLAYED_PACKS)
+    return [f"RE4 effects: {', '.join(re4_effects.PLAYED_PACKS)} written to {folder}/effects"]
 
 
 def re4_sounds_written(edits):

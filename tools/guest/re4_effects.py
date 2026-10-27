@@ -108,6 +108,8 @@ def eff(data):
 #   rest place from its parent, millimetres), u16 its textures (each u16 width, u16 height, RGBA), u32 its triangles (each u8
 #   its bone, u8 its texture, u16 0, then three corners of 3 floats place on the bone, millimetres, and 2 floats uv)
 TEXTURES_MAGIC, MODELS_MAGIC = b"RE4T", b"RE4M"
+# The packs whose effects the runtime plays: the Ganado's (EFF_EM10) and the common ones (EFF_CORE, whose textures em10's use too)
+PLAYED_PACKS = ("em10.dat", "Core.dat")
 
 
 def _picture(image):

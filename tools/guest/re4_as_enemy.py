@@ -185,6 +185,9 @@ def main(argv):
     if len(argv) == 5:
         weapon = re4_costumes.WEAPONS[look["weapon"]] if look and look.get("weapon") else None
         print(f"{pack_written(packs, argv[4], weapon)} motions -> {argv[4]}/em10")
+        import re4_effects
+        re4_effects.write_pack(packs, argv[4], re4_effects.PLAYED_PACKS)
+        print(f"RE4 effects ({', '.join(re4_effects.PLAYED_PACKS)}) -> {argv[4]}/effects")
 
     baked = {}
 

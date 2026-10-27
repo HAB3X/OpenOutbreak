@@ -153,7 +153,6 @@ constexpr std::uint32_t CameraEyeAt = 0x306338, CameraTargetAt = 0x306344;   // 
 struct Camera
 {
     float view[4][4], proj[4][4], screen[4][4];
-    bool wide = false;
 
     void Read()
     {
@@ -166,7 +165,6 @@ struct Camera
                 screen[r][k] = ReadF(Screen + 16 * static_cast<std::uint32_t>(r) + 4 * static_cast<std::uint32_t>(k));
             }
         }
-        wide = ps2_widescreen() != 0;
     }
     void ToView(const float p[3], float out[3]) const
     {
@@ -175,9 +173,7 @@ struct Camera
             out[k] = p[0] * view[0][k] + p[1] * view[1][k] + p[2] * view[2][k] + view[3][k];
         }
     }
-    // GS x, y (12.4's pixels, 2048 the middle) and Z of a view-space point; false behind the near plane. With widescreen on, the
-    // runtime squeezes what the EE sends (path 2: taken for the 2D) into the middle 4:3 (gswide.cpp), so x is drawn 4/3 as far
-    // from the middle as the 3D's own (what that squeeze's scissor cuts off at the 4:3's edges isn't drawn)
+    // GS x, y (12.4's pixels, 2048 the middle) and Z of a view-space point; false behind the near plane
     bool ToScreen(const float v[3], float& x, float& y, std::uint32_t& z) const
     {
         float clip[4];
@@ -192,10 +188,6 @@ struct Camera
         float nx = clip[0] / clip[3], ny = clip[1] / clip[3], nz = clip[2] / clip[3];
         x = nx * screen[0][0] + screen[3][0];
         y = ny * screen[1][1] + screen[3][1];
-        if (wide)
-        {
-            x = screen[3][0] + (x - screen[3][0]) * 4.0f / 3.0f;
-        }
         float zf = nz * screen[2][2] + screen[3][2];
         z = zf <= 0.0f ? 0u : static_cast<std::uint32_t>(std::min(zf, 4294967040.0f));
         return true;
@@ -210,6 +202,9 @@ struct Camera
 constexpr std::uint32_t TakePacket = 0x0018d850, AddPacket = 0x0018ca60, ChainList = 0x281AF0;
 
 // GS registers
+// HOST_3D (the runtime's, hw/gs/gs.h): our primitives come through the EE's packets (path 2), which widescreen otherwise takes for
+// the game's 2D and squeezes into the middle 4:3 (gswide.cpp); written 1 before them and 0 after, they're drawn as the 3D
+constexpr std::uint8_t HOST_3D = 0x7F;
 constexpr std::uint8_t PRIM = 0x00, RGBAQ = 0x01, UV = 0x03, XYZ2 = 0x05, TEX0_1 = 0x06, CLAMP_1 = 0x08, TEX1_1 = 0x14, TEXFLUSH = 0x3F,
                        ALPHA_1 = 0x42, TEST_1 = 0x47, ZBUF_1 = 0x4E, BITBLTBUF = 0x50, TRXPOS = 0x51, TRXREG = 0x52, TRXDIR = 0x53;
 // the game's Z buffer as its own packets set it (page 224, 32-bit), Z written or not
@@ -569,6 +564,7 @@ void DrawFrame(Ps2Cpu* c, const fx::Frame& frame, const fx::Library& lib)
     Packet packet;
     Uploads uploads;
     uploads.Start();
+    packet.AD(HOST_3D, 1);
     packet.AD(TEST_1, 1 | (6 << 1) | (1 << 4) | (1ull << 16) | (2ull << 17));     // alpha over 1 (RE4's alpha compare), Z GEQUAL
     packet.AD(TEX1_1, (1 << 5) | (1 << 6));                                       // bilinear
     packet.AD(CLAMP_1, 1 | (1 << 2));
@@ -665,6 +661,7 @@ void DrawFrame(Ps2Cpu* c, const fx::Frame& frame, const fx::Library& lib)
         }
     }
     skipped += static_cast<int>(frame.strips.size());      // (the trail strips: none in the effects played so far)
+    packet.AD(HOST_3D, 0);
     packet.Send(c);
     if (Logging() && skipped > 0)
     {
