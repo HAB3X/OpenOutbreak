@@ -261,7 +261,8 @@ def build(game, edits, replacements=None):
                 else:
                     triangles = list(original.triangles)
                 # triangles that must be the file's last, in this order (a runtime part finds them by their place from the end: src/re4_objects.cpp)
-                triangles += [bh_collision.Triangle(tr.get("flags", 0x2F0000), tr["p"]) for tr in spec["collision"].get("walls_after", [])]
+                triangles += [bh_collision.Triangle(tr.get("flags", 0x2F0000), tr["p"], everywhere=tr.get("everywhere", False))
+                              for tr in spec["collision"].get("walls_after", [])]
                 original.triangles = triangles
                 bounds = original.bounds()
                 if bounds:

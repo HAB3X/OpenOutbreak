@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 namespace Re4Objects
 {
@@ -59,11 +60,26 @@ constexpr uint32_t WallsMagic = 0x53544948, Triangle = 56;
 
 const Layout* g_layout = nullptr;
 uint32_t g_room = 0;          // the area list's head the objects are of (a new room: all as they were made)
+uint32_t g_held = 0;          // the player's held buttons as his pad had them this frame, before ControlStep took them away
+
+// A walls file's triangles: (its triangles' first address, their count), or count 0 when there's no walls file
+std::pair<uint32_t, int32_t> Triangles()
+{
+    uint32_t walls = rd32(g_layout->walls);
+    if (walls == 0 || rd32(walls) != WallsMagic)
+    {
+        return {0, 0};
+    }
+    uint32_t size = rd32(walls + 4), data = rd32(walls + 36);
+    return {walls + data + 8, static_cast<int32_t>((size - data - 8) / Triangle)};
+}
 }
 
 namespace Parts
 {
 const Layout& Game() { return *g_layout; }
+
+bool AnyHolding() { return Doors::Holding() || Windows::Holding() || Racks::Holding(); }
 
 bool Logging()
 {
@@ -133,13 +149,7 @@ void WriteMatrix(uint32_t object, const float (&m)[16])
 
 void MoveWalls(int32_t first, int set, float by)
 {
-    uint32_t walls = rd32(g_layout->walls);
-    if (walls == 0 || rd32(walls) != WallsMagic)
-    {
-        return;
-    }
-    uint32_t size = rd32(walls + 4), data = rd32(walls + 36);
-    int32_t count = static_cast<int32_t>((size - data - 8) / Triangle);
+    auto [triangles, count] = Triangles();
     int32_t at = count - first + 4 * set;
     if (first < 4 || at < 0 || at + 4 > count)
     {
@@ -147,12 +157,88 @@ void MoveWalls(int32_t first, int set, float by)
     }
     for (int t = 0; t < 4; t++)
     {
-        uint32_t tri = walls + data + 8 + Triangle * static_cast<uint32_t>(at + t);
+        uint32_t tri = triangles + Triangle * static_cast<uint32_t>(at + t);
         for (int v = 0; v < 3; v++)
         {
             WriteFloat(tri + 4 + 12 * v + 4, ReadFloat(tri + 4 + 12 * v + 4) + by);
         }
     }
+}
+
+// A triangle: its flag word, three corners (x, y, z) from +4, the plane's normal from +40 and its offset d at +52 (n . p + d = 0:
+// every triangle of the bar's walls file)
+constexpr uint32_t TriangleNormal = 40, TrianglePlane = 52;
+
+void ShiftWalls(int32_t first, int count, float dx, float dz)
+{
+    auto [triangles, total] = Triangles();
+    int32_t at = total - first;
+    if (first < count || at < 0 || at + count > total)
+    {
+        return;
+    }
+    for (int t = 0; t < count; t++)
+    {
+        uint32_t tri = triangles + Triangle * static_cast<uint32_t>(at + t);
+        for (int v = 0; v < 3; v++)
+        {
+            WriteFloat(tri + 4 + 12 * v, ReadFloat(tri + 4 + 12 * v) + dx);
+            WriteFloat(tri + 4 + 12 * v + 8, ReadFloat(tri + 4 + 12 * v + 8) + dz);
+        }
+        float moved = ReadFloat(tri + TriangleNormal) * dx + ReadFloat(tri + TriangleNormal + 8) * dz;
+        WriteFloat(tri + TrianglePlane, ReadFloat(tri + TrianglePlane) - moved);
+    }
+}
+
+bool WallBetween(float ax, float az, float bx, float bz, float y, int32_t skipFirst, int skipCount)
+{
+    auto [triangles, total] = Triangles();
+    int32_t skipAt = total - skipFirst;
+    for (int32_t t = 0; t < total; t++)
+    {
+        if (t >= skipAt && t < skipAt + skipCount)
+        {
+            continue;
+        }
+        uint32_t tri = triangles + Triangle * static_cast<uint32_t>(t);
+        float nx = ReadFloat(tri + TriangleNormal), ny = ReadFloat(tri + TriangleNormal + 4), nz = ReadFloat(tri + TriangleNormal + 8);
+        float d = ReadFloat(tri + TrianglePlane);
+        float along = nx * (bx - ax) + nz * (bz - az);
+        if (std::fabs(along) < 1e-6f)
+        {
+            continue;
+        }
+        float k = (-d - nx * ax - ny * y - nz * az) / along;
+        if (k < 0.0f || k > 1.0f)
+        {
+            continue;
+        }
+        // the crossing point inside the triangle: on the inner side of each of its edges (about the plane's normal)
+        float p[3] = {ax + k * (bx - ax), y, az + k * (bz - az)}, c[3][3];
+        for (int v = 0; v < 3; v++)
+        {
+            for (int a = 0; a < 3; a++)
+            {
+                c[v][a] = ReadFloat(tri + 4 + 12 * v + 4 * a);
+            }
+        }
+        int positive = 0, negative = 0;
+        for (int v = 0; v < 3; v++)
+        {
+            const float* e0 = c[v];
+            const float* e1 = c[(v + 1) % 3];
+            float ex = e1[0] - e0[0], ey = e1[1] - e0[1], ez = e1[2] - e0[2];
+            float qx = p[0] - e0[0], qy = p[1] - e0[1], qz = p[2] - e0[2];
+            float side = nx * (ey * qz - ez * qy) + ny * (ez * qx - ex * qz) + nz * (ex * qy - ey * qx);
+            positive += side > 0;
+            negative += side < 0;
+        }
+        if (positive == 0 || negative == 0)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 float Facing(uint32_t record) { return static_cast<float>(rd16(record + g_layout->facing)) * (TwoPi / 65536.0f); }
@@ -207,7 +293,11 @@ void Use(const Layout& layout) { g_layout = &layout; }
 void ControlStep(Ps2Cpu* c, Ps2Function original)
 {
     uint32_t record = c->r[4].uw[0];
-    if (g_layout != nullptr && record == g_layout->player && rd8(g_layout->playMode) == 0 && (Doors::Holding() || Windows::Holding()))
+    if (g_layout != nullptr && record == g_layout->player)
+    {
+        g_held = rd32(record + g_layout->held);
+    }
+    if (g_layout != nullptr && record == g_layout->player && rd8(g_layout->playMode) == 0 && Parts::AnyHolding())
     {
         // the pad taken away, its sticks centred as the game has them with none pushed (measured: 0xC0000000 then 0; the
         // keyboard's walk pushes the left one)
@@ -233,13 +323,15 @@ void Frame(Ps2Cpu* c)
     {
         Doors::Reset();
         Windows::Reset();
+        Racks::Reset();
         g_room = head;
     }
     uint32_t player = g_layout->player;
     const Parts::Input input = {.player = player,
                                 .x = Parts::ReadFloat(player + g_layout->playerX),
                                 .z = Parts::ReadFloat(player + g_layout->playerZ),
-                                .action = (rd32(player + g_layout->pressed) & g_layout->actionButton) != 0};
+                                .action = (rd32(player + g_layout->pressed) & g_layout->actionButton) != 0,
+                                .actionHeld = (g_held & g_layout->actionButton) != 0};
     int guard = 0;
     for (uint32_t area = head; area != 0 && guard < 512; area = rd32(area + AreaNext), guard++)
     {
@@ -254,6 +346,9 @@ void Frame(Ps2Cpu* c)
             break;
         case Windows::Mark:
             Windows::Area(c, area, input);
+            break;
+        case Racks::Mark:
+            Racks::Area(c, area, input);
             break;
         default:
             break;

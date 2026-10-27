@@ -81,30 +81,13 @@ bool AnyoneNear(uint32_t area, const Door& door)
     float width = LeafWidth(area);
     const float* m = door.closed;
     float middleX = m[12] - 0.5f * width * m[0], middleZ = m[14] - 0.5f * width * m[2];
-    auto near = [&](uint32_t record) {
-        if (rd8(record + game.active) == 0 || static_cast<int16_t>(rd16(record + game.room)) != static_cast<int16_t>(rd16(game.currentRoom)))
-        {
-            return false;
-        }
+    bool found = false;
+    EachBody([&](uint32_t record, bool) {
         float dx = ReadFloat(record + game.playerX) - middleX, dz = ReadFloat(record + game.playerZ) - middleZ;
         float across = dx * m[0] + dz * m[2], front = dx * m[8] + dz * m[10];
-        return std::fabs(across) <= 0.5f * width + NearAcross && std::fabs(front) <= NearFront;
-    };
-    for (uint32_t n = 0; n < game.characterCount; n++)
-    {
-        if (near(game.characters + game.characterSize * n))
-        {
-            return true;
-        }
-    }
-    for (uint32_t n = 0; n < game.enemyCount; n++)
-    {
-        if (near(game.enemies + game.enemySize * n))
-        {
-            return true;
-        }
-    }
-    return false;
+        found = found || (std::fabs(across) <= 0.5f * width + NearAcross && std::fabs(front) <= NearFront);
+    });
+    return found;
 }
 
 // The object's matrix: the closed one turned by `turn` about its own y (its hinge: the door model's origin)
@@ -152,7 +135,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
     Door& door = g_doors[static_cast<size_t>(object)];
     int32_t walls = Field(area, 41);
     uint32_t player = input.player;
-    if (door.state == State::Closed && input.action && !Holding() && !Windows::Holding() && Inside(area, input.x, input.z))
+    if (door.state == State::Closed && input.action && !AnyHolding() && Inside(area, input.x, input.z))
     {
         ReadMatrix(static_cast<uint32_t>(object), door.closed);
         // away from the player: the motion's turn as it is when the player stands on the door's +z side, mirrored on the

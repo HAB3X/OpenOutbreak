@@ -240,3 +240,64 @@ Measured in J's Bar (File 1, headless, scratch folder; a Window 00, et0001, at (
 - An earlier version used the dive for these broken windows. Its run from the +z side ended at (8122.4, 13001.3), where its
   rules put him at about (8150, 12955): 28 cm across and 46 cm short. The cause wasn't found before that version was taken out
   (RE4 doesn't dive through a broken window). The jump over lands exactly where its rules say, from both sides.
+
+## RE4 racks (shelves, boxes, the armour, statues) pushed in Outbreak (built and measured)
+
+How RE4 does it (the decomp, reference only):
+- **Which objects.** `EtcModel.cpp`'s Et*_init functions make a rack (`cEmRack`, enemy id 0x45) of et0400 (type 0, a shelf),
+  et0500 (1, a tall shelf), et1500 (2, a box), et3000 (3, the armour) and et6600 (5, a statue). `SetRack` (emrack.cpp) sizes
+  each type, and its collision box is the size less 100 mm across and deep (its atari's `m_radius` and `m_radius2`). For
+  et0400 that is 600 by 300 mm half width and depth, 1000 mm tall. `catchCheck` takes every type but 4 (the wardrobe, made by
+  stage code). `tools/guest/re4_objects.py` (`racks`) marks the five as behaviour `rack`.
+- **Taking hold.** `actionSelect` offers `ACT_PUSH` with `ACTCTR_NO_TRG`, which `act_btn.cpp` fires while the action key is
+  held, not only when it's pressed. `catchCheck` (pl_push.cpp) moves the player 300 mm toward where he faces and checks he
+  touches the rack's box. The side he stands on (0 to 3, its +z, −x, −z, +x) is where his own place lies outside the box.
+- **Pushing** (`pl_R1_ObjPush`, player.cpp):
+  - He takes hold with motion 0x20 (12 frames), turned toward the pushed side by up to π/12 a frame (`plAdjust`).
+  - He pushes with 0x21 (30 frames, played again each time it ends, a sound each time). The rack plays 0x59, turned to the
+    push. Both are moved by their motions' null-joint travel: 1050 mm straight ahead each 30 frames. Leon's sways up to 18 mm
+    across; the rack's has none.
+  - The rack stops when blocked (`scrHitCheck`): a wall across its front or along a side at 100 mm up. It also stops when an
+    enemy is caught between it and a wall within its half depth + 800 mm ahead (`emSandCheck`, the enemy 400 mm past its
+    front). He then plays 0x31.
+  - When the key is let go he lets go with 0x22 (20 frames). Let go before taking hold, he stands at once.
+  - `adjustRange` limits a rack only when a stage script sets its range flag (0x10); `SetRack` leaves it off.
+
+What the port does:
+- **Kevin's motions:** ids 123–126, for hold, push, release and stuck (pl00.dat entries 28, 29, 30 and 45).
+- **The build** (`re4_object_areas`, `_rack_area`) gives each rack a script zone:
+  - 12: the mark 0x52453452;
+  - 13: the object number;
+  - 14: Kevin's first push motion;
+  - 15 and 16: the half width and depth (mm);
+  - 17: the frames between travel samples (6);
+  - 18: the four motions' last frames (a byte each);
+  - 19: the reach (300 mm) and the enemy check's 800 mm;
+  - 20 on: the four motions' travel samples;
+  - 41: its walls.
+
+  The build checks that the rack's motion travels straight ahead as far as Leon's push does, so the runtime moves the rack by
+  the push's z. The walls are the box's four sides, facing out, from the foot to its height. They are listed in every cell of
+  the walls file's grid (`bh_collision`'s `everywhere`), so they can be moved anywhere.
+- **The runtime** (`src/re4_racks.cpp`):
+  - Taking hold follows `catchCheck`, with Outbreak's measured body radius in place of Leon's box.
+  - The phases follow `pl_R1_ObjPush`, each moving the player by its motion's travel.
+  - The rack's matrix and its 8 wall triangles move with it. The triangles' corners and their plane offsets are rewritten.
+  - The player is held still throughout; his action key is read as his pad had it before the hold took it away.
+- **The walls file's plane offset** is d with n · p + d = 0 (all 143 triangles of the bar's w0010100.bin). `bh_collision.plane`
+  had it as n · p = d, so walls made by the Studio had it the wrong way round. That is fixed, and the runtime moves and tests
+  with n · p + d = 0.
+- **Not done:** the push sounds, and RE4's other rack behaviour (shaking when kicked, falling over when shot, breaking). A
+  rack stands where it was made again when the room is loaded again (RE4 keeps it through its etc flags).
+
+Measured in J's Bar (File 1, headless, scratch folder; a Shelf 00, et0400, at (8185, 0, 13300)):
+- Walking straight at its −z side (z 13270), Kevin stopped at 13220: Outbreak's body radius of 50 cm, used for `catchCheck`.
+- Holding the action key there, the log said "the player taking hold on its side 2, Kevin playing the push". +498 read 124 and
+  the shelf went from z 13300 to 13618.7, Kevin behind it, until "blocked at (8185.0, 13618.7)". Its front was then at
+  13648.7, and the bar's wall is at 13650.
+  - Before the plane fix the same push went through that wall to 13689.9.
+  - Let go, he played 125, then his own 100.
+- Walking into the moved shelf stopped him at 13538.7, its back side (13588.7) less 50: its walls moved with it.
+- Turned 90 degrees in the Studio and pushed from x 8105 (its half depth 30 + 50 from its middle), the shelf went along +x from
+  8185 to 8572.9. Walking into it then stopped him at 8492.9, 80 short of its middle.
+

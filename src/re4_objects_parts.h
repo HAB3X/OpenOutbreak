@@ -9,6 +9,8 @@ namespace Re4Objects::Parts
 {
 const Layout& Game();
 bool Logging();
+// Whether the player is using an object of any kind (held still)
+bool AnyHolding();
 
 constexpr float TwoPi = 6.28318531f;
 constexpr int MaxObjects = 256;
@@ -45,6 +47,35 @@ void ReadMatrix(uint32_t object, float (&m)[16]);
 void WriteMatrix(uint32_t object, const float (&m)[16]);
 // Set `set` of 4 of an object's wall triangles (`first` counted from the end of the walls file: field 41) moved up or down by `by`
 void MoveWalls(int32_t first, int set, float by);
+// `count` of an object's wall triangles from `first` (as MoveWalls') moved across the room by (dx, dz), their planes with them
+void ShiftWalls(int32_t first, int count, float dx, float dz);
+// Whether the segment from (ax, az) to (bx, bz) at height y crosses a wall triangle of the room, other than the `skipCount` from
+// `skipFirst` (an object's own)
+bool WallBetween(float ax, float az, float bx, float bz, float y, int32_t skipFirst, int skipCount);
+// The characters' and enemies' records in the room being played, `visit(record, isCharacter)` each
+template <typename Visit> void EachBody(Visit visit)
+{
+    const Layout& game = Game();
+    auto here = [&](uint32_t record) {
+        return rd8(record + game.active) != 0 && static_cast<int16_t>(rd16(record + game.room)) == static_cast<int16_t>(rd16(game.currentRoom));
+    };
+    for (uint32_t n = 0; n < game.characterCount; n++)
+    {
+        uint32_t record = game.characters + game.characterSize * n;
+        if (here(record))
+        {
+            visit(record, true);
+        }
+    }
+    for (uint32_t n = 0; n < game.enemyCount; n++)
+    {
+        uint32_t record = game.enemies + game.enemySize * n;
+        if (here(record))
+        {
+            visit(record, false);
+        }
+    }
+}
 // A character's facing (radians, 0 facing +z), read and set
 float Facing(uint32_t record);
 void SetFacing(uint32_t record, float radians);
@@ -62,12 +93,14 @@ struct LeonMotion
     void Finish(Ps2Cpu* c, uint32_t record);
 };
 
-// The player and his presses this frame
+// The player and his presses this frame: the action key newly pressed, and held (as his pad had it before ControlStep took it
+// away from him while he uses an object)
 struct Input
 {
     uint32_t player;
     float x, z;
     bool action;
+    bool actionHeld;
 };
 }
 
@@ -75,6 +108,14 @@ struct Input
 namespace Re4Objects::Doors
 {
 constexpr uint32_t Mark = 0x52453444;     // tools/bh_studio.py's DOOR_MARK
+void Reset();
+void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
+bool Holding();
+}
+
+namespace Re4Objects::Racks
+{
+constexpr uint32_t Mark = 0x52453452;     // tools/bh_studio.py's RACK_MARK
 void Reset();
 void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
 bool Holding();

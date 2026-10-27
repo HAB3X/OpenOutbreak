@@ -8,7 +8,7 @@ Both files are the same: triangles in a grid over the room's ground (File 2's fi
                   32 (a flag word), and where the triangles begin (`data`)
   then nx * nz words: for each cell (column by column: the cell's index is x * nz + z) the offset of its list, from 8 bytes before the end of this table
   the lists: 4 byte offsets of triangles (from the first triangle) ending in -1; a cell's list may be the tail of another's (the files share them)
-  at `data`: -1, -1 and then the triangles, 56 bytes each: a flag word (walls 0x2F0000, ground 0), three corners (x, y, z floats), the plane's normal (3 floats) and its offset d (n . p = d)
+  at `data`: -1, -1 and then the triangles, 56 bytes each: a flag word (walls 0x2F0000, ground 0), three corners (x, y, z floats), the plane's normal (3 floats) and its offset d (n . p + d = 0: all 143 of the bar's w0010100.bin)
 The walls are standing triangles (a wall segment is two, from y -100 up to 800 in the zoo's room 4); the ground is flat or sloped triangles.
 """
 import math
@@ -20,10 +20,12 @@ TRIANGLE = 56
 
 
 class Triangle:
-    __slots__ = ("flags", "p", "normal", "d")
+    """`everywhere`: listed in every cell of the grid, for a triangle the runtime moves about the room (src/re4_racks.cpp)"""
+    __slots__ = ("flags", "p", "normal", "d", "everywhere")
 
-    def __init__(self, flags, p, normal=None, d=None):
+    def __init__(self, flags, p, normal=None, d=None, everywhere=False):
         self.flags = flags
+        self.everywhere = everywhere
         self.p = [tuple(map(float, v)) for v in p]
         if normal is None:
             normal, d = plane(self.p)
@@ -59,7 +61,7 @@ def plane(p):
     n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
     length = math.sqrt(sum(x * x for x in n)) or 1.0
     n = tuple(x / length for x in n)
-    return n, n[0] * a[0] + n[1] * a[1] + n[2] * a[2]
+    return n, -(n[0] * a[0] + n[1] * a[1] + n[2] * a[2])
 
 
 class Collision:
@@ -101,6 +103,10 @@ class Collision:
         ox, oz = self.origin
         cells = [[] for _ in range(nx * nz)]
         for t_index, t in enumerate(self.triangles):
+            if t.everywhere:
+                for cell in cells:
+                    cell.append(t_index * TRIANGLE)
+                continue
             x0, z0, x1, z1 = t.box()
             for cz in range(max(0, int((z0 - oz) // cd)), min(nz - 1, int((z1 - oz) // cd)) + 1):
                 for cx in range(max(0, int((x0 - ox) // cw)), min(nx - 1, int((x1 - ox) // cw)) + 1):

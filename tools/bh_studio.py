@@ -408,6 +408,16 @@ WINDOW_MARK = 0x52453457        # "RE4W"
 WINDOW_SILL = 100               # a window's origin over the floor the player stands on (ExeWindowEvent puts him at y -1000 mm)
 WINDOW_SAMPLE_STEP = 5
 
+# A Resident Evil 4 rack (a shelf, a box, the armour, a statue: re4_objects.PUSH) gets a trigger area of the same kind round it:
+# field 12 this mark, 13 the rack's object number, 14 Kevin's first push motion (re4_player_motion.KEVIN_PUSH_MOTIONS, then the
+# others in PUSH_ORDER), 15 and 16 the rack's half width and depth (mm, its collision's), 17 the frames between travel samples,
+# 18 the four motions' last frames (a byte each, PUSH_ORDER's from the low one), 19 the reach and the enemy check's length
+# (mm, 16 bits each), from 20 the travel samples of the four motions one after another (x and z mm, 16 bits each; the push's z
+# is the rack's too), and 41 where its 8 wall triangles start: the box's four sides, facing out, listed in every cell of the walls
+# file's grid so the runtime can move them with the rack
+RACK_MARK = 0x52453452          # "RE4R"
+RACK_SAMPLE_STEP = 6
+
 
 def re4_object_areas(game, scenario, edits):
     """The edits with trigger areas and walls added for the Resident Evil 4 doors and windows among the rooms' new objects, where
@@ -419,7 +429,7 @@ def re4_object_areas(game, scenario, edits):
     rooms = {}
     for file, spec in edits.get("rooms", {}).items():
         made = [(k, m, _re4_behaviour(m)) for k, m in enumerate(spec.get("new_objects", []))]
-        made = [(k, m, b) for k, m, b in made if b.get("kind") in ("door", "window")]
+        made = [(k, m, b) for k, m, b in made if b.get("kind") in ("door", "window", "rack")]
         if not made:
             continue
         base = len(bh_model.Model(_room_model(archive.Archive(game), scenario, file.replace(".rdt", ".nbd"))).meshes())
@@ -431,7 +441,7 @@ def re4_object_areas(game, scenario, edits):
             if change is None:
                 raise ValueError(f"{file}: the RE4 {behaviour['kind']} (object {number}) has no place")
             place = (change["offset"], change.get("rotation", [0, 0, 0])[1])
-            areas, own = (_door_area if behaviour["kind"] == "door" else _window_areas)(m["re4"]["object"], number, place, template)
+            areas, own = {"door": _door_area, "window": _window_areas, "rack": _rack_area}[behaviour["kind"]](m["re4"]["object"], number, place, template)
             for area in areas:
                 area["fields"]["41"] = len(walls)        # the start, from the front for now
             new_areas += areas
@@ -508,6 +518,43 @@ def _window_areas(name, number, place, template):
     return [area], _plane_walls(_turned((ox, oy, oz), turn, -half, 0), _turned((ox, oy, oz), turn, half, 0), [floor, top])
 
 
+def _rack_area(name, number, place, template):
+    """([the rack's trigger area], its 8 wall triangles)"""
+    import bh_collision
+    import re4_objects
+    import re4_player_motion
+
+    (ox, oy, oz), turn = place
+    behaviour = _re4_item(name)["behaviour"]
+    half_x, half_z = (v / 10 for v in behaviour["half_mm"])
+    travels = _re4_push_travels()
+    lasts = [last for last, _ in travels]
+    samples = [sample for _, travel in travels for sample in travel]
+    if 20 + len(samples) > 41:
+        raise ValueError(f"the push's travel takes {len(samples)} fields, more than an area holds")
+    push = re4_objects.PUSH
+    fields = {"12": RACK_MARK, "13": number, "14": re4_player_motion.KEVIN_PUSH_MOTIONS, "15": round(behaviour["half_mm"][0]),
+              "16": round(behaviour["half_mm"][1]), "17": RACK_SAMPLE_STEP, "18": _packed([lasts[0] | lasts[1] << 8, lasts[2] | lasts[3] << 8])[0],
+              "19": _packed([round(push["reach_mm"]), round(push["sand_mm"])])[0]}
+    fields.update({str(20 + i): _packed([round(x), round(z)])[0] for i, (x, z) in enumerate(samples)})
+    fields.update({str(i): 0 for i in range(20 + len(samples), 41)})
+    reach = push["reach_mm"] / 10 + half_x
+    corners = [(-reach, -reach), (-reach, reach), (reach, reach), (reach, -reach)]
+    area = {"like": template, "quad": [_turned((ox, oy, oz), turn, x, z) for x, z in corners], "height": [round(oy), round(oy) + 220],
+            "fields": fields}
+    # its box's four sides (the collision RE4 gives it), each facing out, from its foot to its height
+    box = [_turned((ox, oy, oz), turn, x, z) for x, z in ((-half_x, -half_z), (half_x, -half_z), (half_x, half_z), (-half_x, half_z))]
+    y = [oy, oy + behaviour["height_mm"] / 10]
+    walls = []
+    for i in range(4):
+        a, b = box[i], box[(i + 1) % 4]
+        mid = ((a[0] + b[0]) / 2 - ox, (a[1] + b[1]) / 2 - oz)
+        length = (mid[0] ** 2 + mid[1] ** 2) ** 0.5
+        walls += [{"flags": t.flags, "p": t.p, "everywhere": True}
+                  for t in bh_collision.wall_triangles({"a": tuple(a), "b": tuple(b), "y": y, "flags": 0x2F0000, "n": (mid[0] / length, mid[1] / length)})]
+    return [area], walls
+
+
 def _plane_walls(a, b, y):
     """the 4 wall triangles ({"flags", "p"}) of an upright wall from a to b ((x, z)) between the heights y, facing both ways (a
     wall stops people on the side its normal points to: rdt-format.md)"""
@@ -581,6 +628,23 @@ def _re4_jump_over_travel():
         packs = re4_enemies.Packs(re4_disc())
         _re4["jump over"] = re4_objects.travel(re4_player_motion.leon_motion(packs, re4_objects.JUMP_OVER["motion"][1]), WINDOW_SAMPLE_STEP)
     return _re4["jump over"]
+
+
+def _re4_push_travels():
+    """[(last frame, [(x, z) mm])] of Leon's push motions in re4_player_motion.PUSH_ORDER (re4_objects.travel), every
+    RACK_SAMPLE_STEP frames; the rack's own motion has to travel straight ahead as the push does (it's moved by the push's z)"""
+    if "push" not in _re4:
+        import re4_enemies
+        import re4_objects
+        import re4_player_motion
+        packs = re4_enemies.Packs(re4_disc())
+        travel = lambda entry, step: re4_objects.travel(re4_player_motion.leon_motion(packs, entry), step)
+        out = [travel(re4_objects.PUSH["motions"][name], RACK_SAMPLE_STEP) for name in re4_player_motion.PUSH_ORDER]
+        player, rack = travel(re4_objects.PUSH["motions"]["push"], 1), travel(re4_objects.PUSH["rack_motion"], 1)
+        if player[0] != rack[0] or any(abs(p[1] - r[1]) > 1.0 or abs(r[0]) > 1.0 for p, r in zip(player[1], rack[1])):
+            raise ValueError("the rack's push motion doesn't travel straight ahead as far as Leon's does")
+        _re4["push"] = out
+    return _re4["push"]
 
 
 def _re4_door_swing():

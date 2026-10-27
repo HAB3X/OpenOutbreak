@@ -101,7 +101,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
     const Layout& game = Game();
     uint32_t player = input.player;
     int32_t walls = Field(area, 41);
-    if (!window.going && input.action && !Holding() && !Doors::Holding())
+    if (!window.going && input.action && !AnyHolding())
     {
         Axes w = WindowAxes(static_cast<uint32_t>(object));
         float side = Side(area, w, input);
