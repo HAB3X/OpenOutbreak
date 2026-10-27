@@ -269,7 +269,7 @@ class Studio:
         if weapon_items is not None:
             base, weapon_members, weapon_report = re4_weapons_made(self.game, self.scenario, weapon_items, base, out)
         models, pictures = grown_models(self.game, self.scenario, edits)
-        models.update(re4_player_motions(self.game, edits))
+        models.update(re4_player_motions(self.game, edits, bool(enemy_members)))
         edits = re4_object_areas(self.game, self.scenario, edits)
         sound_report = re4_sounds_written(edits)
         effects_report = re4_effects_written(bool(enemy_members) or weapon_items is not None)
@@ -1007,11 +1007,14 @@ def _plane_walls(a, b, y):
     return out
 
 
-def re4_player_motions(game, edits):
+def re4_player_motions(game, edits, re4_enemies_chosen=False):
     """{(pack, member): bytes} of every character's motion banks with RE4's motions in them, Leon's for the men and Ada's for the
-    women (re4_player_motion.character_banks), when a room has an RE4 object the player works: the runtime (src/re4_objects.cpp)
-    plays them as he or she uses one"""
-    if not any(_re4_behaviour(m).get("kind") in ("door", "window", "rack", "crank") for spec in edits.get("rooms", {}).values() for m in spec.get("new_objects", [])):
+    women (re4_player_motion.character_banks), when a room has an RE4 object the player works or the build gave enemies RE4
+    bodies or brains: the runtime plays them as he or she uses an object (src/re4_objects.cpp) and as an RE4 enemy holds him
+    (src/re4_enemies.cpp's HoldPlayer: the Ganado's grabs, the chainsaw, the Colmillos' pin)"""
+    uses_object = any(_re4_behaviour(m).get("kind") in ("door", "window", "rack", "crank")
+                      for spec in edits.get("rooms", {}).values() for m in spec.get("new_objects", []))
+    if not uses_object and not re4_enemies_chosen:
         return {}
     if "character banks" not in _re4:
         import re4_enemies
