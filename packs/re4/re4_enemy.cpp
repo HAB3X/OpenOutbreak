@@ -5,6 +5,7 @@
 #include "re4_crow.h"
 #include "re4_dog.h"
 #include "re4_ganado.h"
+#include "re4_snake.h"
 #include "re4_plaga.h"
 #include "re4_math.h"
 
@@ -109,6 +110,8 @@ std::unique_ptr<Enemy> MakeEnemy(const std::string& module, int type, int hp, st
         return std::make_unique<Crow>(type, hp, setNumber);
     if (module == "em29")
         return std::make_unique<Bat>(type, hp, setNumber);
+    if (module == "em24")
+        return std::make_unique<Snake>(type, hp, setNumber);
     if (module == "em25")
         return std::make_unique<Plaga>(type, hp);
     return nullptr;
@@ -122,6 +125,8 @@ int SceneIdle(const std::string& module)
         return 0x09;      // em23WaitMotion's first
     if (module == "em29")
         return 0x07;      // em29_R1_WaitLand's
+    if (module == "em24")
+        return 0x0F;      // coiled, em24_R0_Init's
     return -1;
 }
 }  // namespace re4

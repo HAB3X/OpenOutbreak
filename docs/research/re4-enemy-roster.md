@@ -198,3 +198,33 @@ The brain is re4::Bat (packs/re4/re4_bat.h); its header lists what is ported and
 - **Not done yet:** their effects (EFF_EM29), the grenade's and the flash's blasts on them, fading drawn as a fade (it shows
   or not). Their hit spheres are the zombie's radii, about twice RE4's 15 cm.
 
+## em24, the snake: ported (2026-10-28)
+
+The brain is re4::Snake (packs/re4/re4_snake.h); its header lists what is ported and what isn't yet.
+- **Body.** Entry 1 (15 bones, two chains from bone 0: 1-5 to the head, 6-14 to the tail) laid out by pinned_nodes: the head on
+  node 21, the middle (7) on 10; drawn 1.1 to 1.25 times its size, as em24_R0_Init's.
+- **What RE4 does with it.**
+  - Set 0 is a snake in a box: coiled, facing the player, out of the hits' way until its box is opened (its placement flag's
+    bit 0). 45 frames later it springs at him, the bite on its head taking 100 (never his last), and lands free.
+  - Any other set is a free snake: it slithers about away from him and pauses when it's held back.
+  - Every hit kills it but the mine's, the flash's and 0x14, 0x16, 0x2A. It sinks and fades away.
+  - Only the box snake's spring ever hurts him.
+- **The release hook.** Snake::Release() sets the flag's bit 0, as RE4's room code does when the box breaks. Until RE4's
+  breakable crates exist (below), a placement opens it: an enemy edit's re4_flag 1 (brains.txt "flag 1").
+- **Unreachable in RE4, not ported:** CoilWait and Coil (coiled up facing him) and R0_Damage. Nothing sets routine 1 or 3,
+  neither in the decomp (no setRno(1, 1 / 3); em24DmCk goes straight to dying) nor in the PS2 em24.rel (its routine table at
+  0x5c10: BoxWait 0x8e8, CoilWait 0xc10, Free 0xd40, Coil 0x1160; its r_no_1 stores set 0 and 2).
+- **Measured in the bar** (headless; every enemy a snake, BH_RE4_ENEMIES_LOG):
+  - box snakes (flag 1) placed 1.2 m in front of Kevin: one sprang (its sound 4), bit him ("hurts the player 100 (RE4's
+    points): hp 2300 -> 2108"), and went free;
+  - snakes shot while they waited their 45 frames, or while free, died (one hit each) and sank 4 cm out of sight;
+  - free snakes (set 2) slithered about and never bit;
+  - with Original game on, no RE4 code ran. The bodies are still the patch's: on Outbreak's zombie brain they came at Kevin
+    and hurt him (2300 -> 2080), as the dog's did.
+  - Picture: the scratchpad's evidence/snake_free.png.
+- **Not done yet:** its effects (EFF_EM24), the egg it drops (id 8, 9 or 0xA), its tilt on slopes, the fire's kill, water.
+
+## Follow-ups
+
+- RE4's breakable crates and barrels (cEmBox, game/embox.cpp): broken by shots, kicks and blasts, they drop items and release
+  the snakes inside. em24's set 0 waits for its flag's bit 0: re4::Snake::Release is the hook a crate's break calls.
