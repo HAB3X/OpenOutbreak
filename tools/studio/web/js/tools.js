@@ -118,7 +118,7 @@ export function place(tool, at) {
   }
   if (tool.id === "enemy") {
     const pick = store.enemyPick;      // the enemy picked in the Library, or the scenario's usual one
-    const o = addEnemy(room, { position: [x, y, z], variant: 0, ...(pick ? { id: pick.id, class: pick.cls } : {}) });
+    const o = addEnemy(room, { position: [x, y, z], variant: 0, ...(pick ? { id: pick.id, class: pick.cls, ...(pick.body ? { body: pick.body, brain: pick.brain } : {}) } : {}) });
     commit("Add enemy");
     select([{ c: "enemies", file: room.file, i: o.i }]);
     return o;

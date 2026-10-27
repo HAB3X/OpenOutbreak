@@ -104,7 +104,7 @@ export function diffs(scene, orig) {
     });
     const newCameras = r.cameras.filter((c) => c.isNew).map((c) => ({ like: c.like, eye: c.eye, target: c.target, fov: c.fov, box: c.box }));
     const newItems = r.items.filter((x) => x.isNew).map((x) => ({ like: x.like, position: x.pos, kind: x.kind, quantity: x.qty, ...(x.re4 ? { re4: x.re4 } : {}) }));
-    const newEnemies = r.enemies.filter((x) => x.isNew).map((x) => ({ like: x.like, variant: x.variant, position: x.pos, facing: x.facing, id: x.id, class: x.cls, modes: x.modes, hp_tier: x.hp }));
+    const newEnemies = r.enemies.filter((x) => x.isNew).map((x) => ({ like: x.like, variant: x.variant, position: x.pos, facing: x.facing, id: x.id, class: x.cls, modes: x.modes, hp_tier: x.hp, ...mind(x) }));
     if (newItems.length) out.new_items = newItems;
     if (newEnemies.length) out.new_enemies = newEnemies;
     if (newAreas.length) out.new_areas = newAreas;
@@ -168,6 +168,7 @@ export function diffs(scene, orig) {
       if (n.cls !== on.cls) d.class = n.cls;
       if (n.modes !== on.modes) d.modes = n.modes;
       if (n.hp !== on.hp) d.hp_tier = n.hp;
+      for (const k of MIND) if (n[k] !== on[k]) d[k] = n[k];
       put("enemies", n.i, d);
     }
     for (const sp of r.spawns) {
@@ -248,13 +249,18 @@ export function addItem(room, spec = {}) {
   return o;
 }
 
+// an enemy's body and brain as the build takes them (tools/bh_enemy_brains.py): "body" its own or an RE4 one ("em10:0"), "brain"
+// Outbreak's or the Ganado's, "deaths" on Outbreak's brain RE4's or Outbreak's; none of them set is the game's own zombie
+const MIND = ["body", "brain", "deaths"];
+const mind = (o) => Object.fromEntries(MIND.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
+
 export function addEnemy(room, spec = {}) {
   const all = store.scene ? store.scene.rooms : [room];
   const pool = all.flatMap((r) => r.enemies).filter((x) => !x.isNew && x.modes === 15 && x.chars === 15);
   const base = pool.find((x) => x.i === spec.like) || pool[0] || room.enemies[0];
   const next = Math.max(0, ...all.flatMap((r) => r.enemies.map((x) => x.i))) + 1;
   const o = { i: next, mode: 0, modes: spec.modes ?? 15, chars: 15, hp: spec.hp_tier ?? (base ? base.hp : 3), id: spec.id ?? (base ? base.id : 1), cls: spec.class ?? (base ? base.cls : 8),
-    facing: spec.facing ?? 0, pos: clone(spec.position || [0, 0, 0]), isNew: true, like: base ? base.i : 0, variant: spec.variant ?? 0 };
+    facing: spec.facing ?? 0, pos: clone(spec.position || [0, 0, 0]), isNew: true, like: base ? base.i : 0, variant: spec.variant ?? 0, ...mind(spec) };
   room.enemies.push(o);
   return o;
 }
@@ -273,6 +279,7 @@ export function applyEdits(scene, edits) {
       if (d.class !== undefined) n.cls = d.class;
       if (d.modes !== undefined) n.modes = d.modes;
       if (d.hp_tier !== undefined) n.hp = d.hp_tier;
+      Object.assign(n, mind(d));
     }
     for (const [i, d] of Object.entries(spec.items || {})) { const n = r.items.find((x) => x.i === +i); if (n) { if (d.position) n.pos = d.position; if (d.kind !== undefined) n.kind = d.kind; if (d.quantity !== undefined) n.qty = d.quantity; } }
     for (const [i, d] of Object.entries(spec.nodes || {})) { const n = r.nodes.find((x) => x.i === +i); if (n) { if (d.position) n.pos = d.position; if (d.kind !== undefined) n.kind = d.kind; if (d.id !== undefined) n.id = d.id; for (const [k, v] of Object.entries(d.words || {})) n.words[+k] = v; } }

@@ -429,5 +429,64 @@ class GroundBoxes(unittest.TestCase):
         self.assertEqual(new.tobytes(), old.tobytes())
 
 
+
+class EnemyBrains(unittest.TestCase):
+    """The Studio's bodies and brains (tools/bh_enemy_brains.py): each different choice a class of its own, no game placement's"""
+
+    EDITS = {"rooms": {"r0010100.rdt": {
+        "enemies": {"8": {"body": "em10:0"}, "18": {"brain": "ganado"}, "38": {"brain": "ganado"}, "28": {"body": "own"}},
+        "new_enemies": [{"id": 1, "class": 9, "position": [8400, 0, 13000], "body": "salvador", "brain": "outbreak",
+                         "deaths": "outbreak"}]}}}
+
+    def test_without_an_re4_disc_nothing_changes_and_it_says_so(self):
+        import bh_enemy_brains
+
+        def none():
+            raise ValueError("no Resident Evil 4 disc")
+        edits, members, report = bh_enemy_brains.made("file1", 1, self.EDITS, none)
+        self.assertEqual(members, {})
+        self.assertIn("no Resident Evil 4 disc", report[0])
+        enemies = edits["rooms"]["r0010100.rdt"]["enemies"]
+        self.assertFalse(any(k in change for change in enemies.values() for k in bh_enemy_brains.KEYS))
+        self.assertNotIn("class", enemies["8"])
+
+    def test_each_choice_a_free_class_and_its_brain(self):
+        import os
+        import tempfile
+
+        import bh_enemy_brains
+        import bh_enemies
+        import bh_studio
+
+        with tempfile.TemporaryDirectory() as folder:
+            os.environ["BH_RE4_PACK"] = folder
+            try:
+                edits, members, report = bh_enemy_brains.made("file1", 1, self.EDITS, bh_studio.re4_disc)
+            finally:
+                del os.environ["BH_RE4_PACK"]
+            brains = (Path(folder) / "em10" / "brains.txt").read_text()
+            self.assertTrue((Path(folder) / "em10" / "bones.txt").exists())
+        room = edits["rooms"]["r0010100.rdt"]
+        # the two enemies given the Ganado's brain on their own body (class 9 both) share a class; "own" alone is the game's own
+        self.assertEqual(room["enemies"]["18"]["class"], room["enemies"]["38"]["class"])
+        self.assertNotIn("class", room["enemies"]["28"])
+        classes = {room["enemies"]["8"]["class"], room["enemies"]["18"]["class"], room["new_enemies"][0]["class"]}
+        self.assertEqual(len(classes), 3)
+        used = {e.kind for s in bh_studio.scenarios("file1") for e in bh_enemies.Enemies("file1", s).enemies if e.id == 1}
+        self.assertFalse(classes & used)
+        self.assertEqual(set(members), {("romdata.afs", f"E01_{c:02d}.NBD") for c in classes})
+        lines = dict(line.split(" ", 1) for line in brains.splitlines())
+        self.assertEqual(lines[str(room["enemies"]["8"]["class"])], "ganado")
+        self.assertEqual(lines[str(room["new_enemies"][0]["class"])], "outbreak no-re4-deaths")
+
+    def test_only_zombies_take_them(self):
+        import bh_enemy_brains
+        import bh_studio
+
+        edits = {"rooms": {"r0010100.rdt": {"new_enemies": [{"id": 36, "class": 0, "position": [0, 0, 0], "brain": "ganado"}]}}}
+        with self.assertRaises(ValueError):
+            bh_enemy_brains.made("file1", 1, edits, bh_studio.re4_disc)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

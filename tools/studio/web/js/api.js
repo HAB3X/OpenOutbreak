@@ -19,6 +19,7 @@ export const api = {
   re4Objects: () => call("/api/re4/objects"),
   re4Model: (name) => call("/api/re4/model?name=" + encodeURIComponent(name)),
   re4Weapons: () => call("/api/re4/weapons"),
+  re4Enemies: () => call("/api/re4/enemies"),
   messages: () => call("/api/messages"),
   build: (edits, english = true) => send("POST", "/api/build", { edits, english }),
   play: (patch, hops, at) => send("POST", "/api/play", { patch, hops, at }),
