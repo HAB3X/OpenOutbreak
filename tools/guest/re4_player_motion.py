@@ -40,28 +40,52 @@ LEON_MODEL = 0
 # emdoor.cpp plemDoorOpen: Leon plays the player archive's motion 0x1E while the door plays 0x1F; the PS2 pack's entries are
 # the decomp's numbers less 4 (re4_objects.DOOR_MOTION)
 DOOR_OPEN = 0x1E - 4
-# Kevin's motion ids for Leon's motions (each pl00.dat's entry), table * 100 + group: table 1's groups 20 and 22, -1 in
+# The Ganado's grabs as Leon plays them (em10.cpp, from the Ganado's own pack, em10.dat, on Leon's skeleton): strangled
+# (plem10_NeckHang case 0, 0x297), the mash failed and thrown (0x298, hurt at frame 37), the mash won and the kick-off (0x299),
+# held from behind (plem10_Backhold, 0x29A) and breaking free from behind (0x29B); entries the decomp's numbers less 4
+GANADO_PACK = "em10.dat"
+GRAB_ORDER = ("strangled", "thrown", "kick_off", "held_behind", "free_behind")
+GRABS = {name: 0x297 + i - 4 for i, name in enumerate(GRAB_ORDER)}
+# Kevin's motion ids for Leon's motions (each a pack's entry), table * 100 + group: table 1's groups 20 and 22-31, -1 in
 # pl00_tbl.bin and all 21 pl00_pc_NNN.bin banks (their table 1 has 200 entries, 40 groups) and named by none of the 580 entries
 # of Kevin's action table (0x6DE230-0x6DFD60, read from the bar's memory: it names 100-109, 115, 121 and 150-186 of table 1)
 KEVIN_DOOR_MOTION = 120
 KEVIN_JUMP_OVER_MOTION = 122
-KEVIN_MOTIONS = {KEVIN_DOOR_MOTION: DOOR_OPEN, KEVIN_JUMP_OVER_MOTION: re4_objects.JUMP_OVER["motion"][1]}
+# pushing a rack: taking hold, pushing, letting go and blocked, from this id on in PUSH_ORDER
+KEVIN_PUSH_MOTIONS = 123
+PUSH_ORDER = ("hold", "push", "release", "stuck")
+# a Ganado's grabs, from this id on in GRAB_ORDER
+KEVIN_GRAB_MOTIONS = 127
+KEVIN_MOTIONS = {KEVIN_DOOR_MOTION: (LEON_PACK, DOOR_OPEN), KEVIN_JUMP_OVER_MOTION: (LEON_PACK, re4_objects.JUMP_OVER["motion"][1]),
+                 **{KEVIN_PUSH_MOTIONS + i: (LEON_PACK, re4_objects.PUSH["motions"][name]) for i, name in enumerate(PUSH_ORDER)},
+                 **{KEVIN_GRAB_MOTIONS + i: (GANADO_PACK, GRABS[name]) for i, name in enumerate(GRAB_ORDER)}}
 GROUP = 5                   # a player bank's entries per motion id: lower body, upper body, face, two hands
 KEVIN_HIPS = 110.0          # P00_00.nbd node 2's height (cm)
 UPPER_TRACKS = 12           # a player's upper body motion: nodes 10-21 (Kevin's banks)
 
 
+_entries = {}
+
+
+def pack_entries(packs, pack):
+    """the entries of the pack `pack` (read once a disc)"""
+    key = (id(packs), pack)
+    if key not in _entries:
+        _entries[key] = re4_objects.pack_entries(next(node for n, node in packs.members if n == pack and node.size).read())
+    return _entries[key]
+
+
 def leon(packs):
     """Leon's bones (re4_bin.read's) and his pack's entries"""
-    entries = re4_objects.pack_entries(next(node for n, node in packs.members if n == LEON_PACK and node.size).read())
+    entries = pack_entries(packs, LEON_PACK)
     return re4_bin.read(entries[LEON_MODEL][1])[0], entries
 
 
-def leon_motion(packs, entry):
-    """the FCV of Leon's pack's entry `entry`"""
-    tag, data = leon(packs)[1][entry]
+def leon_motion(packs, entry, pack=LEON_PACK):
+    """the FCV of a pack's entry `entry` (Leon's own pack's, or another's played on his skeleton)"""
+    tag, data = pack_entries(packs, pack)[entry]
     if tag != "FCV":
-        raise ValueError(f"{LEON_PACK} entry {entry} is a {tag}, not a motion")
+        raise ValueError(f"{pack} entry {entry} is a {tag}, not a motion")
     return data
 
 
@@ -91,7 +115,7 @@ def _for_kevin_lower(motion, ratio):
 
 def kevin_motions(packs):
     """{motion id: (lower, upper) bh_motion.Motion} of KEVIN_MOTIONS"""
-    return {motion_id: for_kevin(packs, leon_motion(packs, entry)) for motion_id, entry in KEVIN_MOTIONS.items()}
+    return {motion_id: for_kevin(packs, leon_motion(packs, entry, pack)) for motion_id, (pack, entry) in KEVIN_MOTIONS.items()}
 
 
 def kevin_banks(game, packs):
@@ -128,7 +152,7 @@ def main(argv):
     out = Path(argv[2])
     out.mkdir(parents=True, exist_ok=True)
     for motion_id, (lower, upper) in kevin_motions(packs).items():
-        print(f"{motion_id} (entry {KEVIN_MOTIONS[motion_id]}): {len(lower.tracks)} + {len(upper.tracks)} tracks, {lower.size} + {upper.size} "
+        print(f"{motion_id} ({KEVIN_MOTIONS[motion_id]}): {len(lower.tracks)} + {len(upper.tracks)} tracks, {lower.size} + {upper.size} "
               f"bytes, {max(lower.last, upper.last)} frames")
         (out / f"{motion_id}_lower.bin").write_bytes(lower.encode())
         (out / f"{motion_id}_upper.bin").write_bytes(upper.encode())

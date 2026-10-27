@@ -246,6 +246,42 @@ def travel(data, step):
     return motion.last, [(nulls[0][0].at(f), nulls[0][2].at(f)) for f in frames]
 
 
+# A rack the player pushes (pl_push.cpp, emrack.cpp): the etc models the decomp makes cEmRack of (EtcModel.cpp's Et*_init
+# "creates a rack enemy (cEmRack) rack type N"); SetRack sizes each type (Size_x, Size_y, Size_z) and gives its collision those
+# less 100 mm across and deep (its atari's m_radius and m_radius2: half its width and depth); catchCheck takes every type but 4.
+# Holding the action key (ACT_PUSH with ACTCTR_NO_TRG: act_btn.cpp fires it while the key is held) with the player moved 300 mm
+# forward touching the rack's box, on one of its four sides, starts pl_R1_ObjPush (player.cpp): Leon takes hold (his motion 0x20,
+# turned toward the pushed side by up to pi/12 a frame: plAdjust), then pushes (0x21, again each time it ends) while the rack
+# plays 0x59 turned to the push (pushTarget), both moved by their motions' travel; it stops when the rack is blocked (a wall
+# across its front or along a side, scrHitCheck, or an enemy within its half depth and 800 mm ahead, emSandCheck: Leon plays
+# 0x31) and he lets go (0x22) when the key is let go. The PS2 pack's entries are the decomp's numbers less 4 (DOOR_MOTION).
+PUSH = {"motions": {"hold": 0x20 - 4, "push": 0x21 - 4, "release": 0x22 - 4, "stuck": 0x31 - 4}, "rack_motion": 0x59 - 4,
+        "reach_mm": 300.0, "sand_mm": 800.0, "evidence": "src/game/player.cpp:1157"}
+
+
+def racks(decomp):
+    """{BIN name: {"type", "half_mm", "height_mm", "evidence"}} of the racks the player pushes (PUSH)"""
+    etc = (decomp / "src" / "game" / "EtcModel.cpp").read_text()
+    rack = (decomp / "src" / "game" / "emrack.cpp").read_text()
+    body = rack[rack.index("cEmRack* SetRack("):]
+    body = body[:body.index("em->hp_max")]
+    sizes = {}
+    for cases, x, y, z in re.findall(r"((?:\s*case \d+:)+(?:\s*default:)?)\s*w->Size_x = ([\d.]+)f;\s*w->Size_y = ([\d.]+)f;\s*w->Size_z = ([\d.]+)f;", body):
+        for n in re.findall(r"case (\d+):", cases):
+            sizes[int(n)] = (float(x), float(y), float(z))
+    out = {}
+    for m in re.finditer(r"creates a rack enemy \(cEmRack\) rack type (\d+) from (\w+\.bin)", etc):
+        kind = int(m.group(1))
+        if kind == 4:
+            continue
+        x, y, z = sizes[kind]
+        out[m.group(2)] = {"type": kind, "half_mm": [x - 100.0, z - 100.0], "height_mm": y,
+                           "evidence": f"src/game/EtcModel.cpp:{etc.count(chr(10), 0, m.start()) + 1}"}
+    if len(sizes) != 6:
+        raise ValueError(f"emrack.cpp: {len(sizes)} rack types sized, not SetRack's 6")
+    return out
+
+
 def id_names(decomp):
     """{etc id: its ETCMODEL_ID name}"""
     text = (decomp / "include" / "etc_model.h").read_text()
@@ -266,7 +302,7 @@ def label(name):
 
 def catalog(packs, decomp):
     rooms = Rooms(packs)
-    sources, names, door_bins, window_bins = texture_sources(decomp), id_names(decomp), doors(decomp), windows(decomp)
+    sources, names, door_bins, window_bins, rack_bins = texture_sources(decomp), id_names(decomp), doors(decomp), windows(decomp), racks(decomp)
     found = {}
     for room in rooms.names:
         for name, data in rooms.etc(room).items():
@@ -316,6 +352,8 @@ def catalog(packs, decomp):
             out[-1]["behaviour"] = {"kind": "door", "evidence": door_bins[name]}
         if name in window_bins:
             out[-1]["behaviour"] = {"kind": "window", **window_bins[name]}
+        if name in rack_bins:
+            out[-1]["behaviour"] = {"kind": "rack", **rack_bins[name]}
     for room, number, name in SCENERY:
         smd = rooms.scenery(room)
         work = next((i for i, w in enumerate(smd["works"]) if w["bin"] == number), None)

@@ -220,7 +220,17 @@
    "r500.dat",
    "r504.dat"
   ],
-  "sha1": "ea0904c87480b8ad122122a53233e6b04f2f13ad"
+  "sha1": "ea0904c87480b8ad122122a53233e6b04f2f13ad",
+  "behaviour": {
+   "kind": "rack",
+   "type": 0,
+   "half_mm": [
+    600.0,
+    300.0
+   ],
+   "height_mm": 1000.0,
+   "evidence": "src/game/EtcModel.cpp:462"
+  }
  },
  {
   "name": "et0500",
@@ -254,7 +264,17 @@
    "r507.dat",
    "r509.dat"
   ],
-  "sha1": "0f1080341e92d15f11ada394b67e00de8e8dcda6"
+  "sha1": "0f1080341e92d15f11ada394b67e00de8e8dcda6",
+  "behaviour": {
+   "kind": "rack",
+   "type": 1,
+   "half_mm": [
+    600.0,
+    300.0
+   ],
+   "height_mm": 2000.0,
+   "evidence": "src/game/EtcModel.cpp:487"
+  }
  },
  {
   "name": "et0600",
@@ -815,7 +835,17 @@
    "r10d.dat",
    "r227.dat"
   ],
-  "sha1": "f98de91d73d839b70ae5fd1b32c98cec0b9dd1d7"
+  "sha1": "f98de91d73d839b70ae5fd1b32c98cec0b9dd1d7",
+  "behaviour": {
+   "kind": "rack",
+   "type": 2,
+   "half_mm": [
+    650.0,
+    650.0
+   ],
+   "height_mm": 1500.0,
+   "evidence": "src/game/EtcModel.cpp:512"
+  }
  },
  {
   "name": "et1600",
@@ -1542,7 +1572,17 @@
   "rooms": [
    "r212.dat"
   ],
-  "sha1": "2ec4b972a76b3420225ca589636dc2b1ff9bb5fc"
+  "sha1": "2ec4b972a76b3420225ca589636dc2b1ff9bb5fc",
+  "behaviour": {
+   "kind": "rack",
+   "type": 3,
+   "half_mm": [
+    400.0,
+    400.0
+   ],
+   "height_mm": 4100.0,
+   "evidence": "src/game/EtcModel.cpp:1375"
+  }
  },
  {
   "name": "et3100",
@@ -3116,7 +3156,17 @@
   "rooms": [
    "r31c.dat"
   ],
-  "sha1": "21caaa8fad43a2ff8e8edbcdffc863db50d45415"
+  "sha1": "21caaa8fad43a2ff8e8edbcdffc863db50d45415",
+  "behaviour": {
+   "kind": "rack",
+   "type": 5,
+   "half_mm": [
+    500.0,
+    500.0
+   ],
+   "height_mm": 2400.0,
+   "evidence": "src/game/EtcModel.cpp:2145"
+  }
  },
  {
   "name": "et6700",
