@@ -76,8 +76,12 @@ def choice(change):
     return body, brain, deaths
 
 
-def brains_line(cls, brain, deaths):
-    return f"{cls} {brain}" + (" no-re4-deaths" if deaths == "outbreak" else "") + "\n"
+def brains_line(cls, brain, deaths, weapon=None):
+    """The runtime's brains.txt line of a class (src/re4_enemies.cpp): its brain, how it dies, what its RE4 body holds"""
+    import re4_as_enemy
+
+    return (f"{cls} {brain}" + (" no-re4-deaths" if deaths == "outbreak" else "")
+            + (f" weapon {re4_as_enemy.weapon_words(weapon)}" if weapon else "") + "\n")
 
 
 def made(game, scenario, edits, re4_disc):
@@ -123,6 +127,7 @@ def made(game, scenario, edits, re4_disc):
     except ValueError as error:
         return edits, {}, [f"RE4 bodies and brains: not made ({error}); {len(chosen)} enemies keep their own"]
     import re4_as_enemy
+    import re4_costumes
     import re4_enemies
 
     combos = []
@@ -156,7 +161,8 @@ def made(game, scenario, edits, re4_disc):
             data = re4_as_enemy.body_model(packs, catalog, body, romdata[name].read())
             members[("romdata.afs", name)] = data
             what = f"{names[body]} ({len(data):,} bytes, {name} was {romdata[name].size:,})"
-        brains += brains_line(cls, brain, deaths)
+        look = re4_costumes.LOOKS.get(body)
+        brains += brains_line(cls, brain, deaths, re4_costumes.WEAPONS[look["weapon"]] if look and look.get("weapon") else None)
         report.append(f"RE4 bodies and brains: class {cls}: {what}, "
                       f"{'the Ganado' if brain == 'ganado' else 'Outbreak'}'s brain"
                       + (", dies as Outbreak's zombies do" if deaths == "outbreak" else ""))

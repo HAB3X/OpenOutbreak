@@ -477,7 +477,11 @@ class EnemyBrains(unittest.TestCase):
         self.assertEqual(set(members), {("romdata.afs", f"E01_{c:02d}.NBD") for c in classes})
         lines = dict(line.split(" ", 1) for line in brains.splitlines())
         self.assertEqual(lines[str(room["enemies"]["8"]["class"])], "ganado")
-        self.assertEqual(lines[str(room["new_enemies"][0]["class"])], "outbreak no-re4-deaths")
+        # Dr Salvador's class holds his chainsaw, as weapon.txt writes it; the villager's holds nothing
+        import re4_as_enemy
+        import re4_costumes
+        self.assertEqual(lines[str(room["new_enemies"][0]["class"])],
+                         "outbreak no-re4-deaths weapon " + re4_as_enemy.weapon_words(re4_costumes.WEAPONS["chainsaw"]))
 
     def test_only_zombies_take_them(self):
         import bh_enemy_brains

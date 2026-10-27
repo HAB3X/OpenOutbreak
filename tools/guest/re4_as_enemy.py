@@ -64,16 +64,21 @@ def re4_motion_for(motion_id):
     return IDLE
 
 
+def weapon_words(weapon):
+    """A weapon of re4_costumes.WEAPONS as the runtime reads it (weapon.txt, a brains.txt line's "weapon ..."): what it is
+    (em10's Wep_type), on which bone, moved and turned"""
+    return " ".join(repr(v) for v in (weapon["wep_type"], weapon["bone"], *weapon["offset"], *weapon["ang"]))
+
+
 def write_pack(folder, bones, layout, module_data, entries, weapon=None):
     """The runtime's pack of this enemy: bones.txt (a line a bone: its parent and rest offset, millimetres), nodes.txt (a line
     a model node: its RE4 bone, -1 none, -2 the hips' place; then its parent node) and motions/NNN.fcv (each FCV of the module,
     by its entry)"""
     folder = Path(folder)
     (folder / "motions").mkdir(parents=True, exist_ok=True)
-    # weapon.txt: what it holds (em10's Wep_type), on which bone, moved and turned (re4_costumes.WEAPONS)
+    # weapon.txt: what it holds
     if weapon:
-        (folder / "weapon.txt").write_text(" ".join(repr(v) for v in (weapon["wep_type"], weapon["bone"], *weapon["offset"],
-                                                                        *weapon["ang"])) + "\n")
+        (folder / "weapon.txt").write_text(weapon_words(weapon) + "\n")
     elif (folder / "weapon.txt").exists():
         (folder / "weapon.txt").unlink()
     (folder / "bones.txt").write_text("".join(f"{b[1]} {b[2][0]!r} {b[2][1]!r} {b[2][2]!r}\n" for b in bones))

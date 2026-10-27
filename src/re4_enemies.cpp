@@ -79,9 +79,17 @@ struct Pack
     std::map<int, std::unique_ptr<re4::Motion>> motions;
     std::map<int, std::unique_ptr<re4::Sequence>> sequences;
     std::map<int, bool> ganadoBrain;   // brains.txt: an enemy class's brain, RE4's Ganado's (true) or Outbreak's own (false)
-    std::map<int, bool> re4Deaths;
-    re4::GanadoWeapon weapon;          // weapon.txt: what its Ganados hold     // ... and for Outbreak's brain whether it dies as RE4's Ganado does (on unless "no-re4-deaths")
+    std::map<int, bool> re4Deaths;     // ... and for Outbreak's brain whether it dies as RE4's Ganado does (on unless "no-re4-deaths")
+    std::map<int, re4::GanadoWeapon> classWeapon;   // ... and what an RE4 body of that class holds (none unless "weapon ...")
+    re4::GanadoWeapon weapon;          // weapon.txt: what an RE4 body of a class brains.txt leaves out holds
 };
+
+// A weapon as weapon.txt and brains.txt write it: its type (em10's Wep_type), its hand bone, its offset and its turn
+std::istream& operator>>(std::istream& in, re4::GanadoWeapon& weapon)
+{
+    return in >> weapon.type >> weapon.bone >> weapon.offset[0] >> weapon.offset[1] >> weapon.offset[2] >> weapon.turn[0] >>
+           weapon.turn[1] >> weapon.turn[2];
+}
 
 Pack* g_pack = nullptr;
 
@@ -153,22 +161,36 @@ Pack* LoadPack()
     }
     pack->flip = FlipTable(pack->bones);
     std::ifstream weapon(pack->folder / "weapon.txt");
-    weapon >> pack->weapon.type >> pack->weapon.bone >> pack->weapon.offset[0] >> pack->weapon.offset[1] >> pack->weapon.offset[2] >>
-        pack->weapon.turn[0] >> pack->weapon.turn[1] >> pack->weapon.turn[2];
-    // brains.txt (written by the Studio's build): a line a class, "CLASS ganado" or "CLASS outbreak" and, for Outbreak's brain,
-    // optionally "no-re4-deaths" (it dies as Outbreak's zombie does, not as RE4's Ganado)
+    weapon >> pack->weapon;
+    // brains.txt (written by the Studio's build): a line a class, "CLASS ganado" or "CLASS outbreak", then optionally
+    // "no-re4-deaths" (for Outbreak's brain: it dies as Outbreak's zombie does, not as RE4's Ganado) and "weapon ..." (what its
+    // RE4 body holds, as weapon.txt writes it)
     std::ifstream brains(pack->folder / "brains.txt");
     std::string line;
     while (std::getline(brains, line))
     {
         std::istringstream words(line);
         int cls;
-        std::string brain, deaths;
+        std::string brain;
         if (words >> cls >> brain)
         {
             pack->ganadoBrain[cls] = brain == "ganado";
-            words >> deaths;
-            pack->re4Deaths[cls] = deaths != "no-re4-deaths";
+            pack->re4Deaths[cls] = true;
+            re4::GanadoWeapon& held = pack->classWeapon[cls];
+            std::string word;
+            while (words >> word)
+            {
+                if (word == "no-re4-deaths")
+                {
+                    pack->re4Deaths[cls] = false;
+                }
+                else if (word != "weapon" || !(words >> held))
+                {
+                    fprintf(stderr, "re4 enemies: brains.txt: class %d: \"%s\" is not a choice, line left out\n", cls, word.c_str());
+                    pack->ganadoBrain.erase(cls), pack->re4Deaths.erase(cls), pack->classWeapon.erase(cls);
+                    break;
+                }
+            }
         }
     }
     fprintf(stderr, "re4 enemies: %zu bones, %zu nodes from %s\n", pack->bones.size(), pack->nodeBone.size(), folder.c_str());
@@ -863,7 +885,9 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         slot.ganado->facing = Parts::Facing(e);
         if (body == Body::Re4)
         {
-            slot.ganado->weapon = g_pack->weapon;    // an RE4 body holds the pack's weapon (a zombie's has none)
+            // an RE4 body holds its class's weapon, or the pack's for a class brains.txt leaves out (a zombie's body holds none)
+            auto chosen = g_pack->classWeapon.find(rd8(e + Class));
+            slot.ganado->weapon = chosen != g_pack->classWeapon.end() ? chosen->second : g_pack->weapon;
         }
         if (Logging())
         {
