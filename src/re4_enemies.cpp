@@ -54,9 +54,6 @@ constexpr int Hips = -2;
 constexpr uint32_t CharacterHp = 0x544, CharacterHpMax = 0x546, CharacterStage = 8, CharacterDoing = 9;
 constexpr uint8_t StagePlaying = 1, StageHit = 3, StageHeld = 5, DoingRun = 6;
 constexpr float Re4Life = 1200.0f;
-// Kevin's banks' Leon's sides of the grabs (tools/guest/re4_player_motion.py's KEVIN_GRAB_MOTIONS: strangled, thrown, the
-// kick off, held from behind, breaking free)
-constexpr uint16_t KevinGrabMotions = 127;
 
 bool Logging()
 {
@@ -307,7 +304,7 @@ Slot g_slots[EnemyCount];
 struct Hold
 {
     int by = -1;               // the enemy holding him
-    Parts::LeonMotion leon;
+    Parts::PlayerMotion leon;
     uint16_t own[2] = {};      // his own motions before the hold
     int mash = 0;
     re4::MotionPlayer side;    // Leon's side, for its travel
@@ -393,7 +390,9 @@ public:
     void HoldPlayer(HeldMotion motion) override
     {
         uint32_t player = Player();
-        uint16_t id = static_cast<uint16_t>(KevinGrabMotions + static_cast<int>(motion));
+        // the character's own side of the hold: Leon's on the men, Ada's on the women (tools/guest/re4_player_motion.py's
+        // GRAB_MOTIONS, the same ids in every character's banks)
+        uint16_t id = Parts::HeldMotionId(Parts::Character(player), static_cast<int>(motion));
         if (g_hold.by != m_self)
         {
             for (uint32_t half = 0; half < 2; half++)
@@ -409,7 +408,7 @@ public:
         g_hold.side.Set(Re4Enemies::MotionOf(*g_pack, LeonsSides + static_cast<int>(motion)), nullptr, 0, re4::MoveByRoot, 0);
         g_hold.playing = true;
         g_hold.counter = rd32(FrameCounter);
-        if (rd8(player + Parts::Game().id) == Parts::Kevin)
+        if (rd8(player + Parts::Game().id) == Parts::Kevin)    // the player's slot (whoever he is: every character's banks hold the holds)
         {
             g_hold.leon.Start(g_cpu, player, id);
             g_hold.leon.saved[0] = g_hold.own[0];   // let go: his own motions again, not the hold's last
@@ -417,7 +416,7 @@ public:
         }
         if (Logging())
         {
-            fprintf(stderr, "re4 enemies: enemy %d holds the player (Leon's motion %u)\n", m_self, id);
+            fprintf(stderr, "re4 enemies: enemy %d holds the player (his or her side of it: motion %u)\n", m_self, id);
         }
     }
     void MovePlayer(const re4::Vec3& by, float facing) override
@@ -451,6 +450,7 @@ public:
             }
         }
     }
+    bool PlayerIsAda() override { return Parts::IsWoman(Parts::Character(Player())); }   // the women are held as RE4 holds Ada
     bool PlayerHeld() override { return g_hold.by >= 0 || g_hold.playing || rd8(Player() + CharacterStage) == StageHeld; }
     int MashCount() override { return g_hold.mash; }
     void HurtPlayer(int points) override

@@ -51,6 +51,7 @@ public:
     virtual void ReleasePlayer() = 0;
     virtual void BreakHold() = 0;              // let go at once, his side of the hold ended too (the Ganado was hit)
     virtual bool PlayerHeld() = 0;             // by anyone (RE4's STA_PL_CATCHED)
+    virtual bool PlayerIsAda() = 0;            // the player held as RE4 holds Ada (pl_type 2), not Leon
     virtual int MashCount() = 0;               // the button presses since the hold began (PlGacha)
     virtual void HurtPlayer(int points) = 0;
 };

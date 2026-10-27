@@ -497,7 +497,10 @@ void Ganado::NeckHang(World& world)
     {
     case 0:
         SetMotion(world, 0x28F, NoSequence, 5, Plain);
-        HoldPlayer(world, 0.0f, -180.0f, 470.18f, World::HeldMotion::Strangled);
+        if (world.PlayerIsAda())     // em10.cpp's NeckHang places Ada nearer than Leon
+            HoldPlayer(world, 0.0f, -172.81f, 428.66f, World::HeldMotion::Strangled);
+        else
+            HoldPlayer(world, 0.0f, -180.0f, 470.18f, World::HeldMotion::Strangled);
         m_timer = 0xF;
         m_timer2 = 0x28;
         m_lifeAtHold = world.PlayerLife();
@@ -555,7 +558,10 @@ void Ganado::NeckHang(World& world)
     {
         // kicked in the head: 100 damage, 9999 (a critical) on a mash over 30, or over 20 half the time
         SetMotion(world, 0x292, 0x293, 5, Plain);
-        world.HoldPlayer(World::HeldMotion::KickOff);
+        if (world.PlayerIsAda())     // she is placed again for her kick off (em10.cpp: pl_type 2 only)
+            HoldPlayer(world, 0.0f, -280.09f, 364.05f, World::HeldMotion::KickOff);
+        else
+            world.HoldPlayer(World::HeldMotion::KickOff);
         int damage = 100;
         int mash = world.MashCount();
         if (mash > 0x1E || (mash > 0x14 && (world.Random() & 1)))
@@ -591,7 +597,7 @@ void Ganado::Backhold(World& world)
     case 0:
         // from behind (the player turned away from it): held for the others, 45 frames
         SetMotion(world, 0x294, NoSequence, 5, Plain);
-        HoldPlayer(world, Pi, 178.63f, -190.03f, World::HeldMotion::HeldBehind);
+        HoldPlayer(world, Pi, world.PlayerIsAda() ? 178.53f : 178.63f, -190.03f, World::HeldMotion::HeldBehind);
         m_timer2 = 0x2D;
         step = 1;
         [[fallthrough]];
