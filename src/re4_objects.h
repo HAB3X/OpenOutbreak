@@ -27,6 +27,9 @@ struct Layout
     uint32_t areaList;        // u32: the room's first trigger area (a list)
     uint32_t objectMatrices;  // the room objects' matrices, 64 bytes each, by object number
     uint32_t walls;           // u32: the room's walls file as loaded (w0NNMM00.bin: tools/bh_collision.py)
+    uint32_t ground;          // u32: the room's ground file's cell table as loaded (g0NNMM00.bin's +40; the game makes its lists'
+                              // offsets into addresses); people stand at its triangles' y (the bar's floor behind the counter is at
+                              // y 20, and Kevin stands at 20 there)
     uint32_t player;          // the player's character record
     uint32_t playerX, playerY, playerZ;   // floats in that record (y up)
     uint32_t characters, characterSize, characterCount;   // the characters' records (the player's the first)

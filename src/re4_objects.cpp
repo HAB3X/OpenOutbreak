@@ -5,6 +5,7 @@
 
 #include "ps2/recomp.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -29,6 +30,7 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .areaList = 0x23BD90,
                       .objectMatrices = 0x470BB0,
                       .walls = 0x23BD50,
+                      .ground = 0x3938E0,       // (found in the bar's memory: it and +4 point at g0010100.bin's +40 and first triangle)
                       .player = 0x476DD0,
                       .playerX = 0x38,
                       .playerY = 0x3C,
@@ -73,16 +75,27 @@ uint32_t g_room = 0;          // the area list's head the objects are of (a new 
 uint32_t g_held = 0;          // the player's held and new buttons as his pad had them this frame, before ControlStep took them away
 uint32_t g_pressed = 0;
 
-// A walls file's triangles: (its triangles' first address, their count), or count 0 when there's no walls file
-std::pair<uint32_t, int32_t> Triangles()
+// A collision file's triangles: (its triangles' first address, their count), or count 0 when there's no such file
+std::pair<uint32_t, int32_t> FileTriangles(uint32_t file)
 {
-    uint32_t walls = rd32(g_layout->walls);
-    if (walls == 0 || rd32(walls) != WallsMagic)
+    if (file == 0 || rd32(file) != WallsMagic)
     {
         return {0, 0};
     }
-    uint32_t size = rd32(walls + 4), data = rd32(walls + 36);
-    return {walls + data + 8, static_cast<int32_t>((size - data - 8) / Triangle)};
+    uint32_t size = rd32(file + 4), data = rd32(file + 36);
+    return {file + data + 8, static_cast<int32_t>((size - data - 8) / Triangle)};
+}
+
+// The walls file's triangles
+std::pair<uint32_t, int32_t> Triangles() { return FileTriangles(rd32(g_layout->walls)); }
+
+// The ground file's triangles (its cell table is 40 bytes into it)
+constexpr uint32_t GroundCells = 40;
+
+std::pair<uint32_t, int32_t> GroundTriangles()
+{
+    uint32_t cells = rd32(g_layout->ground);
+    return cells < GroundCells ? std::pair<uint32_t, int32_t>{0, 0} : FileTriangles(cells - GroundCells);
 }
 }
 
@@ -234,6 +247,57 @@ void ShiftWalls(int32_t first, int count, float dx, float dz)
         }
         float moved = ReadFloat(tri + TriangleNormal) * dx + ReadFloat(tri + TriangleNormal + 8) * dz;
         WriteFloat(tri + TrianglePlane, ReadFloat(tri + TrianglePlane) - moved);
+    }
+}
+
+void MoveGroundTop(int32_t first, int count, float by)
+{
+    auto [triangles, total] = GroundTriangles();
+    int32_t at = total - first;
+    if (first < count || at < 0 || at + count > total)
+    {
+        return;
+    }
+    auto corner = [&](int t, int v) { return triangles + Triangle * static_cast<uint32_t>(at + t) + 4 + 12 * static_cast<uint32_t>(v); };
+    float top = -1e30f;
+    for (int t = 0; t < count; t++)
+    {
+        for (int v = 0; v < 3; v++)
+        {
+            top = std::max(top, ReadFloat(corner(t, v) + 4));
+        }
+    }
+    constexpr float Same = 0.01f;
+    for (int t = 0; t < count; t++)
+    {
+        float p[3][3];
+        for (int v = 0; v < 3; v++)
+        {
+            if (std::fabs(ReadFloat(corner(t, v) + 4) - top) < Same)
+            {
+                WriteFloat(corner(t, v) + 4, top + by);
+            }
+            for (int k = 0; k < 3; k++)
+            {
+                p[v][k] = ReadFloat(corner(t, v) + 4 * static_cast<uint32_t>(k));
+            }
+        }
+        // its plane again (n . p + d = 0), the normal kept pointing up as it was laid (tools/bh_collision.py's upward)
+        float u[3] = {p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]};
+        float w[3] = {p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]};
+        float n[3] = {u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]};
+        float length = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+        if (length < 1e-6f)
+        {
+            continue;
+        }
+        float sign = n[1] < 0 ? -1.0f : 1.0f;
+        uint32_t tri = triangles + Triangle * static_cast<uint32_t>(at + t);
+        for (int k = 0; k < 3; k++)
+        {
+            WriteFloat(tri + TriangleNormal + 4 * static_cast<uint32_t>(k), sign * n[k] / length);
+        }
+        WriteFloat(tri + TrianglePlane, -sign * (n[0] * p[0][0] + n[1] * p[0][1] + n[2] * p[0][2]) / length);
     }
 }
 

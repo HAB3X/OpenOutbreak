@@ -16,7 +16,9 @@ using namespace Parts;
 
 // A floor switch's area (tools/bh_studio.py's FLOOR_SWITCH_MARK and the fields after it): 13 the plate's object, 14 the flag set
 // once every plate with it is pressed at once (0 none), 15 how far a pressed plate sinks (mm), 16 the area's height over its
-// floor (mm), 17 its floor (the room's y, a float), 39 and 40 the sounds pressed and let go (sound words)
+// floor (mm), 17 its floor (the room's y, a float), 37 and 38 its step's triangle count and where they start in the ground file
+// (counted from its end: the plate's top and the ramps up to it, its top sunk with the plate), 39 and 40 the sounds pressed and
+// let go (sound words)
 constexpr int MostRacksOn = 8;
 
 struct Plate
@@ -127,6 +129,10 @@ void Area(Ps2Cpu*, uint32_t area, const Input&)
     {
         plate.pressed = pressed;
         plate.moved = true;
+        if (Field(area, 38) > 0)
+        {
+            MoveGroundTop(Field(area, 38), Field(area, 37), pressed ? -sink : sink);
+        }
         PlaySound(Field(area, pressed ? 39 : 40), place);
         if (Logging())
         {

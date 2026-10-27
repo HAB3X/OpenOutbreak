@@ -503,7 +503,8 @@ What the port does:
 - **The catalogue** has "Floor switch" (`r212_s009`, work 0xD; `re4_objects.FLOOR_SWITCH`, `floor_switch_item`). Its
   behaviour holds the area's quad relative to the plate, the height, how far the plate stands under the floor, the sink and
   the sounds.
-- **The Studio** sinks it into the floor as r212's (the `lift`). The inspector gives it "Sets flag": every floor switch of
+- **The Studio** stands it on the floor, 64 mm proud. r212's plate sits in a pit Outbreak's rooms don't have, so the plate
+  gets its own raised floor instead (see "The plate's step" below). The inspector gives it "Sets flag": every floor switch of
   the room with the same flag is one puzzle.
 - **The build** gives each plate r212's area for it, moved and turned with the plate:
   - 12: the mark 0x52453450 ("RE4P");
@@ -527,11 +528,26 @@ What the port does:
   - Kevin taken off it: the plate rose back to −5.6, and the flag stayed set.
   - In another run Cindy (slot 2) walked over the second plate and pressed it. A longer push took the shelf past it (x 8679.9):
     pressed as it crossed, then let go, the shelf back at 0, and the flag stayed clear with only one plate down.
+- **The plate's step (the engine's ground, changed).** People stand on the plate as on r212's plate over its pit:
+  - File 1's ground file (g0NNMM00.bin) gives the height people stand at as its triangles' y. The bar's floor behind the
+    counter is at y 20, and Kevin stands at 20 there. That is not the negation measured in File 2 (rdt-format.md "Ground").
+  - The game loads it with its lists' offsets made into addresses. 0x3938E0 holds the address of its +40 (the cell table),
+    and 0x3938E4 that of its first triangle (`Layout::ground`). The file ends with its last triangle.
+  - Outbreak lets nobody step up onto higher ground. Kevin walking at a 6.4 cm step with no ramp stopped at its edge
+    (x 8407.9). The bar's own raised floor is reached by ramps 50 cm long for its 20 cm.
+  - So the build (`_floor_switch_step`) cuts the ground away under the plate and 16 cm round it (`bh_collision.without_quad`:
+    any convex quad, the floor boxes' cut now one case of it). It lays 18 triangles at the end of the ground file: the
+    plate's top at its height, a ramp of the bar's slope (20/50) down from each side, and a piece at each corner. Fields 37
+    and 38 say how many and where they start, counted from the file's end (`ground_cuts` and `ground_after` in the room's
+    collision edits).
+  - The runtime (`Parts::MoveGroundTop`) lowers the step's top corners with the plate and raises them again, the ramps' feet
+    staying on the floor, and lays each triangle's plane again.
+  - Measured in the bar (a plate at (8500, 0, 13300); Kevin walking from (8150, 13300) along +x): z 13300 all the way, he was
+    at y 0 at x 8364.0, 4.1 at 8402.4 (on the ramp), then 0.4 at 8440.7 with the plate pressed: the plate at −6, the step's
+    top 6.4 − 6. He walked off its far side at y 0 and the plate rose to 0. In the pictures from one camera, the plate
+    stands as a slab with its front edge showing before he reaches it, and is flush with the floor under his feet.
 - **Not done:**
   - r212's shutter (`cR212Door`): the room's Rules open a door by the flag instead.
-  - r212's floor has a pit under each plate. Outbreak's rooms don't, so a plate placed as RE4's stands only 10 mm proud
-    and goes under the floor while pressed. Raising it in the Studio (its y) keeps it in sight, at the cost of feet sinking
-    into it.
   - Enemies don't press plates (RE4's don't either).
 
 ## RE4's sounds in Outbreak (built and measured)

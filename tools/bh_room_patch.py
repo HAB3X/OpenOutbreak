@@ -272,13 +272,18 @@ def build(game, edits, replacements=None):
                     original.size = (max(original.size[0], int((bounds[2] - original.origin[0]) // cw) + 1), max(original.size[1], int((bounds[3] - original.origin[1]) // cd) + 1))
                 replacements[(pack, name)] = original.tobytes()
                 report.append(f"{pack}/{name}: {len(spec['collision'].get('wall_segments', []))} wall segments, {len(spec['collision'].get('walls_after', []))} triangles after them")
-            if "ground_boxes" in spec["collision"] or spec["collision"].get("clear_ground"):
+            if any(k in spec["collision"] for k in ("ground_boxes", "ground_cuts", "ground_after")) or spec["collision"].get("clear_ground"):
                 name = f"g{member[1:].rsplit('.', 1)[0]}.bin"
                 original = bh_collision.Collision(dict(rdt_pack_members(game, pack))[name].read())
                 if spec["collision"].get("clear_ground"):
                     original.triangles = []          # no ground at all: the floors laid below are all there is
                 for box in spec["collision"].get("ground_boxes", []):
                     original.triangles = [piece for tr in original.triangles for piece in bh_collision.without_box(tr, box)] + bh_collision.floor_triangles(box)
+                # ground of the runtime's own (src/re4_floor_switches.cpp): the quads' old ground cut away and its triangles laid last,
+                # where the runtime finds them counted from the file's end
+                for quad in spec["collision"].get("ground_cuts", []):
+                    original.triangles = [piece for tr in original.triangles for piece in bh_collision.without_quad(tr, [tuple(q) for q in quad])]
+                original.triangles += [bh_collision.Triangle(tr.get("flags", 0), tr["p"]) for tr in spec["collision"].get("ground_after", [])]
                 bounds = original.bounds()
                 if bounds:
                     ox, oz = original.origin
@@ -286,7 +291,8 @@ def build(game, edits, replacements=None):
                     original.origin = (min(ox, int(bounds[0] // cw * cw)), min(oz, int(bounds[1] // cd * cd)))
                     original.size = (max(original.size[0], int((bounds[2] - original.origin[0]) // cw) + 1), max(original.size[1], int((bounds[3] - original.origin[1]) // cd) + 1))
                 replacements[(pack, name)] = original.tobytes()
-                report.append(f"{pack}/{name}: {len(spec['collision'].get('ground_boxes', []))} floor boxes added" + (" to an emptied ground" if spec["collision"].get("clear_ground") else ""))
+                report.append(f"{pack}/{name}: {len(spec['collision'].get('ground_boxes', []))} floor boxes added" + (" to an emptied ground" if spec["collision"].get("clear_ground") else "")
+                              + (f", {len(spec['collision']['ground_after'])} triangles after them" if spec["collision"].get("ground_after") else ""))
             for key, prefix in (("walls", "w"), ("ground", "g")):
                 if key not in spec["collision"]:
                     continue

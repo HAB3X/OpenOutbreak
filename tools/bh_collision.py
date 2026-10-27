@@ -171,31 +171,37 @@ def floor_triangles(box):
     return out
 
 
-def _clip(poly, axis, bound, keep_below):
-    """The convex polygon (3D points) cut by the plane axis = bound, keeping the side below it (or above)"""
+def _clip_line(poly, a, b, keep_left):
+    """The convex polygon (3D points) cut by the upright plane through a and b ((x, z)), keeping the side left of a -> b (or
+    the right)"""
+    side = lambda p: (b[0] - a[0]) * (p[2] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
     out = []
     for i, p in enumerate(poly):
         q = poly[(i + 1) % len(poly)]
-        p_in = p[axis] <= bound if keep_below else p[axis] >= bound
-        q_in = q[axis] <= bound if keep_below else q[axis] >= bound
+        sp, sq = side(p), side(q)
+        p_in = sp >= 0 if keep_left else sp <= 0
+        q_in = sq >= 0 if keep_left else sq <= 0
         if p_in:
             out.append(p)
         if p_in != q_in:
-            t = (bound - p[axis]) / (q[axis] - p[axis])
+            t = sp / (sp - sq)
             out.append(tuple(p[k] + t * (q[k] - p[k]) for k in range(3)))
     return out
 
 
-def without_box(triangle, box):
-    """The triangle with the floor box's ground cut out of it: up to four convex pieces, as triangles on the same plane (the triangle itself when it doesn't touch the box)"""
-    x0, z0 = box["min"]
-    x1, z1 = box["max"]
-    if not _overlaps(triangle.p, x0, z0, x1, z1):
+def without_quad(triangle, quad):
+    """The triangle with a convex quad's ground ([(x, z)] * 4, either way round) cut out of it: up to four convex pieces, as
+    triangles on the same plane (the triangle itself when it doesn't touch the quad)"""
+    xs, zs = [q[0] for q in quad], [q[1] for q in quad]
+    if not _overlaps(triangle.p, min(xs), min(zs), max(xs), max(zs)):
         return [triangle]
-    poly = triangle.p
-    pieces = [_clip(poly, 0, x0, True), _clip(poly, 0, x1, False)]
-    middle = _clip(_clip(poly, 0, x0, False), 0, x1, True)
-    pieces += [_clip(middle, 2, z0, True), _clip(middle, 2, z1, False)]
+    turn = sum(quad[i][0] * quad[(i + 1) % 4][1] - quad[(i + 1) % 4][0] * quad[i][1] for i in range(4))
+    edges = [(quad[i], quad[(i + 1) % 4]) for i in range(4)]
+    inside = turn > 0          # the quad's inside is left of its edges when it runs counter-clockwise (x, z)
+    pieces, rest = [], triangle.p
+    for a, b in edges:
+        pieces.append(_clip_line(rest, a, b, not inside))
+        rest = _clip_line(rest, a, b, inside)
     out = []
     for piece in pieces:
         for i in range(1, len(piece) - 1):
@@ -204,6 +210,18 @@ def without_box(triangle, box):
             if abs(area) > 1.0:
                 out.append(Triangle(triangle.flags, tri, triangle.normal, triangle.d))
     return out
+
+
+def without_box(triangle, box):
+    """The triangle with the floor box's ground cut out of it (without_quad of the box's rectangle)"""
+    (x0, z0), (x1, z1) = box["min"], box["max"]
+    return without_quad(triangle, [(x0, z0), (x1, z0), (x1, z1), (x0, z1)])
+
+
+def upward(points):
+    """A ground triangle of three (x, y, z) corners, wound so its normal points up"""
+    n, _ = plane(points)
+    return Triangle(0, points if n[1] > 0 else [points[0], points[2], points[1]])
 
 
 def main(argv):

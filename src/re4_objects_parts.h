@@ -72,6 +72,10 @@ void WriteMatrix(uint32_t object, const float (&m)[16]);
 void MoveWalls(int32_t first, int set, float by);
 // `count` of an object's wall triangles from `first` (as MoveWalls') moved across the room by (dx, dz), their planes with them
 void ShiftWalls(int32_t first, int count, float dx, float dz);
+// The top of `count` of an object's ground triangles from `first` (counted from the end of the ground file): their corners at
+// the highest of them raised by `by` (centimetres; less than 0 lowers them), the others kept, the planes laid again (a raised
+// step's top moving while its ramps keep their feet on the floor)
+void MoveGroundTop(int32_t first, int count, float by);
 // Whether the segment from (ax, az) to (bx, bz) at height y crosses a wall triangle of the room, other than the `skipCount` from
 // `skipFirst` (an object's own)
 bool WallBetween(float ax, float az, float bx, float bz, float y, int32_t skipFirst, int skipCount);

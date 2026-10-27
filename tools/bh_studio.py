@@ -551,8 +551,10 @@ LEVER_MARK = 0x5245344C         # "RE4L"
 # A Resident Evil 4 floor switch (re4_objects.FLOOR_SWITCH, r212's plates) gets a trigger area of the same kind, r212's own area
 # for its plate moved and turned with it: field 12 this mark, 13 the plate's object number, 14 the game's flag set for good once
 # every floor switch of the room with that flag is pressed at once (0 none; FLAG_BASE as a crank's), 15 how far a pressed plate
-# sinks (mm), 16 the area's height over its floor (mm), 17 its floor (the room's y, centimetres, a float), 39 and 40 its sounds
-# pressed and let go (sound words), 41 as a door's (no walls)
+# sinks (mm), 16 the area's height over its floor (mm), 17 its floor (the room's y, centimetres, a float), 37 and 38 how many
+# triangles the plate's step is and where they start in the ground file (counted from its end as field 41's walls are: the
+# ground under the plate and its ramps is cut away and the step laid over it, _floor_switch_step, for the runtime to sink its top
+# with the plate), 39 and 40 its sounds pressed and let go (sound words), 41 as a door's (no walls)
 FLOOR_SWITCH_MARK = 0x52453450  # "RE4P"
 
 
@@ -561,6 +563,7 @@ def re4_object_areas(game, scenario, edits):
     each object stands (the scenery change of its number: the room model's own objects first, then the copies in order, as
     grown_models adds them). Each object's field 41 is where its wall triangles start, counted from the end of the room's walls
     file, so it's set once all of the room's walls are known"""
+    import bh_collision
     import bh_model
 
     rooms = {}
@@ -572,7 +575,7 @@ def re4_object_areas(game, scenario, edits):
         base = len(bh_model.Model(_room_model(archive.Archive(game), scenario, file.replace(".rdt", ".nbd"))).meshes())
         handles = {lever: number for _, number, lever in _lever_handles(base, spec)}
         template = _area_template(game, scenario, 12)
-        new_areas, walls = [], []
+        new_areas, walls, ground, cuts = [], [], [], []
         for k, m, behaviour in made:
             number = base + k
             change = spec.get("scenery", {}).get(str(number))
@@ -585,6 +588,11 @@ def re4_object_areas(game, scenario, edits):
                 areas, own = _lever_area(m["re4"], number, handles[number], place, template)
             elif behaviour["kind"] == "floor switch":
                 areas, own = _floor_switch_area(m["re4"], number, place, template)
+                outline, step = _floor_switch_step(m["re4"]["object"], place)
+                areas[0]["fields"]["38"] = len(ground)        # the start, from the front for now
+                areas[0]["fields"]["37"] = len(step)
+                cuts.append(outline)
+                ground += [{"flags": t.flags, "p": t.p} for t in step]
             else:
                 areas, own = {"door": _door_area, "window": _window_areas, "rack": _rack_area}[behaviour["kind"]](m["re4"]["object"], number, place, template)
             for area in areas:
@@ -593,7 +601,12 @@ def re4_object_areas(game, scenario, edits):
             walls += own
         for area in new_areas:
             area["fields"]["41"] = len(walls) - area["fields"]["41"]
+            if area["fields"].get("12") == FLOOR_SWITCH_MARK:
+                area["fields"]["38"] = len(ground) - area["fields"]["38"]
         collision = {**spec.get("collision", {}), "walls_after": spec.get("collision", {}).get("walls_after", []) + walls}
+        if ground:
+            collision.update({"ground_cuts": spec.get("collision", {}).get("ground_cuts", []) + cuts,
+                              "ground_after": spec.get("collision", {}).get("ground_after", []) + ground})
         rooms[file] = {**spec, "new_areas": list(spec.get("new_areas", [])) + new_areas, "collision": collision}
     return {**edits, "rooms": {**edits.get("rooms", {}), **rooms}}
 
@@ -877,7 +890,7 @@ def _floor_switch_area(made, number, place, template):
     behaviour = item["behaviour"]
     sounds = behaviour["sounds"]
     lowest = min(p[1] for p in re4_geometry(made["object"])["positions"])
-    floor = oy + lowest + behaviour["below_floor_mm"] / 10
+    floor = oy + lowest          # (it stands on the floor: _re4_lift)
     as_field = lambda f: _struct.unpack("<i", _struct.pack("<f", f))[0]
     flag = made.get("flag")
     fields = {"12": FLOOR_SWITCH_MARK, "13": number, "14": FLAG_BASE + flag - 1 if flag else 0, "15": round(behaviour["sink_mm"]),
@@ -887,6 +900,48 @@ def _floor_switch_area(made, number, place, template):
     fields["40"] = _re4_sound((sounds["bank"], sounds["block"], sounds["released"], 0))
     quad = [_turned((ox, oy, oz), turn, x / 10, z / 10) for x, z in behaviour["quad_mm"]]
     return [{"like": template, "quad": quad, "height": [round(floor), round(floor) + 220], "fields": fields}], []
+
+
+# Outbreak lets nobody step up onto higher ground: the bar's floor behind the counter (20 cm up) is reached by ramps 50 cm long
+# (g0010100.bin), and Kevin walking at a plate's 6.4 cm step stopped at its edge. So a plate's step gets ramps of that slope
+STEP_SLOPE = 20 / 50
+
+
+def _floor_switch_step(name, place):
+    """([(x, z)] * 4 the ground cut away, [bh_collision.Triangle] the plate's step) in the room: its top as high as the plate
+    standing on the floor, a ramp of STEP_SLOPE down from each side and a piece at each corner between two ramps, for the
+    runtime to sink the top with the plate (as r212's plate over its pit is walked on). File 1's ground is at the height people
+    stand at (the bar's floor behind the counter is at y 20, and Kevin stands at 20 there)"""
+    import bh_collision
+
+    (ox, oy, oz), turn = place
+    positions = re4_geometry(name)["positions"]
+    x0, x1 = min(p[0] for p in positions), max(p[0] for p in positions)
+    z0, z1 = min(p[2] for p in positions), max(p[2] for p in positions)
+    height = max(p[1] for p in positions)
+    run = height / STEP_SLOPE
+
+    def room(x, z, y):
+        rx, rz = _turned((ox, oy, oz), turn, x, z)
+        return (rx, oy + y, rz)
+
+    top = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+    # each side's outward direction, plate-local: the corners run round counter-clockwise from (x0, z0), the outside on the right
+    out_of = [(0, -1), (1, 0), (0, 1), (-1, 0)]
+    pieces = [[room(*top[0], height), room(*top[1], height), room(*top[2], height)],
+              [room(*top[0], height), room(*top[2], height), room(*top[3], height)]]
+    for i in range(4):
+        (ax, az), (bx, bz) = top[i], top[(i + 1) % 4]
+        (nx, nz), (mx, mz) = out_of[i], out_of[(i + 1) % 4]
+        outer_a, outer_b = (ax + nx * run, az + nz * run), (bx + nx * run, bz + nz * run)
+        pieces += [[room(ax, az, height), room(bx, bz, height), room(*outer_b, 0)],
+                   [room(ax, az, height), room(*outer_b, 0), room(*outer_a, 0)]]
+        corner, next_side = (outer_b[0] + mx * run, outer_b[1] + mz * run), (bx + mx * run, bz + mz * run)
+        pieces += [[room(bx, bz, height), room(*outer_b, 0), room(*corner, 0)],
+                   [room(bx, bz, height), room(*corner, 0), room(*next_side, 0)]]
+    outline = [tuple(_turned((ox, oy, oz), turn, x, z)) for x, z in
+               [(x0 - run, z0 - run), (x1 + run, z0 - run), (x1 + run, z1 + run), (x0 - run, z1 + run)]]
+    return outline, [bh_collision.upward(t) for t in pieces]
 
 
 def _plane_walls(a, b, y):
@@ -951,15 +1006,14 @@ def _area_template(game, scenario, tag):
 
 def _re4_lift(item):
     """{"lift": centimetres} for an object that stands over the floor it's put on (the Library puts its lowest point that far up):
-    a window's origin WINDOW_SILL up, a crank's axle its catalogue's axle_mm up, a lever's origin (its plate's middle) LEVER's lift_mm, a floor switch sunk into the floor as r212's are"""
+    a window's origin WINDOW_SILL up, a crank's axle its catalogue's axle_mm up, a lever's origin (its plate's middle) LEVER's lift_mm (a floor switch stands on the floor: r212's sits in a pit Outbreak's rooms
+    don't have, so here its own step is walked on: _floor_switch_step)"""
     kind = item.get("behaviour", {}).get("kind")
     if kind == "window":
         return {"lift": WINDOW_SILL}
     if kind == "crank":
         lowest = min(p[1] for p in re4_geometry(item["name"])["positions"])
         return {"lift": round(item["behaviour"]["axle_mm"] / 10 + lowest, 1)}
-    if kind == "floor switch":
-        return {"lift": round(-item["behaviour"]["below_floor_mm"] / 10, 1)}
     if kind == "lever":
         import re4_objects
         lowest = min(p[1] for p in re4_geometry(item["name"])["positions"])
