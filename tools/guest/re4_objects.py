@@ -335,6 +335,30 @@ def scenario_areas(data):
     return out
 
 
+# While the crank turns, RE4 cuts to r202's camera 3 (CamCtrl.CutCall(3), back with Comeback(0) after): its room's camera file
+# (the pack's CAM entry, cam_ctrl.h: "B40x", the cut, area and lerp counts, then 16 byte area-cut links whose +0xC points at the
+# cut; a cut's +1 its number, +0x10 its key frames (u16), +0x20 the key count, +0x24 and +0x28 the eyes and the points looked at
+# (16 bytes each on the PS2), +0x30 the fields of view)
+CRANK_CUT = 3
+
+
+def camera_cut(data, number):
+    """{"keys": [{"frame", "eye_mm", "look_mm", "fov"}]} of a room's camera file's cut `number`"""
+    if data[:3] != b"B40":
+        raise ValueError("not a room camera file (B40x)")
+    for i in range(data[5]):
+        cut = struct.unpack_from("<I", data, 16 + 16 * i + 12)[0]
+        if data[cut + 1] != number:
+            continue
+        frames_at, count = struct.unpack_from("<I", data, cut + 0x10)[0], struct.unpack_from("<i", data, cut + 0x20)[0]
+        eyes, looks, _, fovs = struct.unpack_from("<4I", data, cut + 0x24)
+        frames = struct.unpack_from(f"<{count}H", data, frames_at)
+        return {"keys": [{"frame": frames[k], "eye_mm": list(struct.unpack_from("<3f", data, eyes + 16 * k)),
+                          "look_mm": list(struct.unpack_from("<3f", data, looks + 16 * k)),
+                          "fov": struct.unpack_from("<f", data, fovs + 4 * k)[0]} for k in range(count)]}
+    raise ValueError(f"no camera cut {number}")
+
+
 def sequence_speed(data):
     """the frames a game frame a SEQ steps its motion by (u16 count, then a 4 byte step each: u16 events, u16 the frame in 64ths),
     when it steps it evenly (a ValueError when not)"""
@@ -372,10 +396,14 @@ def crank_item(rooms):
     x0, y0, z0 = CRANK["pos_mm"]
     if speeds != [sequence_speed(entries[k][1]) for k in CRANK["crank_speeds"]]:
         raise ValueError("the crank's speeds aren't the player's")
+    cut = camera_cut(next(b for tag, b in entries if tag == "CAM"), CRANK_CUT)
+    camera = [{"frame": k["frame"], "fov": k["fov"], "eye_mm": [round(a - b, 1) for a, b in zip(k["eye_mm"], CRANK["pos_mm"])],
+               "look_mm": [round(a - b, 1) for a, b in zip(k["look_mm"], CRANK["pos_mm"])]} for k in cut["keys"]]
     item = {"name": CRANK["name"], "label": CRANK["label"], "named": "r202.cpp's crank",
             "piece": {"room": CRANK["room"], "bin": CRANK["bin"], "tpl": CRANK["tpl"]}, "rooms": [CRANK["room"]],
             "behaviour": {"kind": "crank", "speeds": speeds, "axle_mm": round(y0 - area["floor"], 1),
-                          "trigger_mm": [[round(x - x0, 1), round(z - z0, 1)] for x, z in area["quad"]], "evidence": CRANK["evidence"]}}
+                          "trigger_mm": [[round(x - x0, 1), round(z - z0, 1)] for x, z in area["quad"]],
+                          "camera": camera, "evidence": CRANK["evidence"]}}
     points = [p for positions, *_ in model(rooms, item) for p in positions]
     item["triangles"] = sum(len(t) for *_, t, _ in model(rooms, item))
     item["size_mm"] = [round(max(p[k] for p in points) - min(p[k] for p in points)) for k in range(3)]

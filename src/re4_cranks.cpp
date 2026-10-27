@@ -2,6 +2,8 @@
 // action key is pressed, and a flag of the Studio's rules set once it's turned all the way
 #include "re4_objects_parts.h"
 
+#include "modern_camera.h"
+
 #include "ps2/recomp.h"
 
 #include <algorithm>
@@ -43,6 +45,8 @@ struct Crank
     float phase = 0;            // the motions' frame (RE4's)
     int speed = 0, accel = 0;
     float risen = 0;            // mm
+    int frames = 0;             // game frames it's been turned for (the camera's time)
+    uint32_t camera = 0;        // its camera's area (tools/bh_studio.py's CRANK_CAMERA_MARK), 0 none
     LeonMotion kevin;
 };
 
@@ -86,14 +90,65 @@ void Pose(uint32_t object, const Crank& crank, float turn)
     WriteMatrix(object, out);
 }
 
+// CamCtrl.CutCall(3): r202's camera 3, crank-local, its keys' eyes and points looked at in straight lines between their frames
+void HoldCamera(const Crank& crank)
+{
+    uint32_t area = crank.camera;
+    int keys = std::clamp(Field(area, 14), 1, 3);
+    auto key = [&](int k, int i) { return FloatField(area, 15 + 8 * k + i); };
+    int k = 0;
+    while (k + 1 < keys && Field(area, 15 + 8 * (k + 1)) <= crank.frames)
+    {
+        k++;
+    }
+    float t = 0;
+    if (k + 1 < keys)
+    {
+        float from = static_cast<float>(Field(area, 15 + 8 * k)), to = static_cast<float>(Field(area, 15 + 8 * (k + 1)));
+        t = std::clamp((static_cast<float>(crank.frames) - from) / std::max(1.0f, to - from), 0.0f, 1.0f);
+    }
+    int next = std::min(k + 1, keys - 1);
+    auto at = [&](int i) { return (key(k, i) + (key(next, i) - key(k, i)) * t) / 10.0f; };      // mm to centimetres
+    float ax = std::sqrt(crank.m[0] * crank.m[0] + crank.m[2] * crank.m[2]), az = std::sqrt(crank.m[8] * crank.m[8] + crank.m[10] * crank.m[10]);
+    auto room = [&](float x, float y, float z, float (&out)[3]) {
+        out[0] = crank.m[12] + x * crank.m[0] / ax + z * crank.m[8] / az;
+        out[1] = crank.m[13] + y;
+        out[2] = crank.m[14] + x * crank.m[2] / ax + z * crank.m[10] / az;
+    };
+    float eye[3], look[3];
+    room(at(1), at(2), at(3), eye);
+    room(at(4), at(5), at(6), look);
+    ModernCamera::Hold(eye, look, key(k, 7) + (key(next, 7) - key(k, 7)) * t);
+}
+
 void End(Ps2Cpu* c, Crank& crank, uint32_t player)
 {
     crank.kevin.Finish(c, player);
     crank.turning = false;
+    if (crank.camera != 0)
+    {
+        ModernCamera::Release();        // CamCtrl.Comeback(0)
+    }
 }
 }
 
-void Reset() { g_cranks.fill(Crank{}); }
+void Camera(uint32_t area)
+{
+    int object = Field(area, 13);
+    if (object >= 0 && object < MaxObjects)
+    {
+        g_cranks[static_cast<size_t>(object)].camera = area;
+    }
+}
+
+void Reset()
+{
+    if (Holding())
+    {
+        ModernCamera::Release();
+    }
+    g_cranks.fill(Crank{});
+}
 
 bool Holding()
 {
@@ -130,6 +185,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         WriteFloat(player + game.playerZ, crank.m[14] + px * crank.m[2] / ax + pz * crank.m[10] / az);
         SetFacing(player, std::atan2(crank.m[8], crank.m[10]) + FloatField(area, 22));
         crank.turning = true;
+        crank.frames = 0;
         crank.phase = 0;
         crank.speed = 0;
         crank.accel = 0;
@@ -146,6 +202,11 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
     }
     if (crank.turning)
     {
+        if (crank.camera != 0)
+        {
+            HoldCamera(crank);
+        }
+        crank.frames++;
         if (++crank.accel > AccelMost)
         {
             crank.accel = AccelMost;

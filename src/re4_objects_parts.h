@@ -135,6 +135,8 @@ bool Holding();
 namespace Re4Objects::Cranks
 {
 constexpr uint32_t Mark = 0x5245344B;     // tools/bh_studio.py's CRANK_MARK
+constexpr uint32_t CameraMark = 0x52453456;   // and CRANK_CAMERA_MARK: a crank's camera (its area found each frame)
+void Camera(uint32_t area);
 void Reset();
 void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
 bool Holding();

@@ -355,7 +355,18 @@ What the port does:
 - **The runtime** (`src/re4_cranks.cpp`) follows `r202_operateCrank`: the place, the facing, `accel`/`spd`, the levels, the rise
   and the cancel key. It turns the crank's matrix about its z by its motion's turn at the frame reached, and holds the player
   still. The action and cancel keys are read as his pad had them before the hold took them away.
-- **Not done:** the sounds, and RE4's camera cut (`CamCtrl.CutCall(3)`).
+- **The camera (RE4's `CamCtrl.CutCall(3)`, back with `Comeback(0)`).**
+  - r202.dat's CAM entry is a room camera file (cam_ctrl.h: "B404", 9 cuts). Its cut 3 is type 6, with two keys at frames 0 and
+    330. Relative to the crank, the eye goes from (2042.8, 1595.0, 5049.4) to (1949.8, 2258.5, 4600.3) mm and the point looked
+    at from (−42.9, 634.5, −5019.4) to (−36.2, 446.2, −4987.1), with a field of view of 50.
+  - The build puts these in a second area of the crank (`CRANK_CAMERA_MARK`).
+  - While the crank turns, the runtime holds Outbreak's camera there, turned and moved with the crank, in straight lines
+    between the keys by game frame. It uses `ModernCamera::Hold` and `Release`, a native way into the camera that Outbreak
+    Studio's mailbox already took.
+  - Measured in J's Bar: with the crank turned 180 degrees, the cut showed a high, wide view of Kevin at the crank. With it
+    unturned, the eye fell 5 m behind the crank, beyond the bar's back wall, and showed the wall's back. Where the camera
+    lands depends on how the crank is placed, as with RE4's own.
+- **Not done:** RE4's camera interpolation between keys of other types (this cut has two keys, taken in straight lines).
 
 Measured in J's Bar (File 1, headless, scratch folder; a crank at (8185, 95.9, 13450) unturned, Sets flag 1, and a rule
 `IfFlagAB 200` → `FlagOp 0 205 1`):

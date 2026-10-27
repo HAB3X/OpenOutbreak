@@ -402,6 +402,9 @@ void Frame(Ps2Cpu* c)
         case Cranks::Mark:
             Cranks::Area(c, area, input);
             break;
+        case Cranks::CameraMark:
+            Cranks::Camera(area);
+            break;
         default:
             break;
         }

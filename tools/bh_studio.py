@@ -509,6 +509,10 @@ RACK_SAMPLE_STEP = 6
 # played as the player's motion crosses the three frames (a byte each) in 39, 40 the sound once it's all the way round (each
 # sound a word of re4_sound.sound_word's)
 CRANK_MARK = 0x5245344B         # "RE4K"
+# and a second area, the crank's camera (RE4's r202 cut 3, crank-local): field 12 this mark, 13 the crank's object number, 14
+# the key count, from 15 eight fields a key: its frame, the eye and the point looked at (x, y, z mm, floats) and the field of
+# view (degrees, a float)
+CRANK_CAMERA_MARK = 0x52453456  # "RE4V"
 CRANK_SAMPLE_STEP = 16
 FLAG_BASE = 200
 
@@ -724,7 +728,8 @@ def _rack_area(name, number, place, template):
 
 
 def _crank_area(made, number, place, template):
-    """([the crank's trigger area], no walls); `made` the new object's re4 entry: {"object", "flag"?: the Studio's flag it sets}"""
+    """([the crank's trigger area, its camera's area], no walls); `made` the new object's re4 entry: {"object", "flag"?: the Studio's
+    flag it sets}"""
     import struct as _struct
 
     import re4_objects
@@ -756,7 +761,17 @@ def _crank_area(made, number, place, template):
     fields["40"] = _re4_sound((*bank, sounds["done"], 0))
     floor = oy - behaviour["axle_mm"] / 10
     quad = [_turned((ox, oy, oz), turn, x / 10, z / 10) for x, z in behaviour["trigger_mm"]]
-    return [{"like": template, "quad": quad, "height": [round(floor), round(floor) + 220], "fields": fields}], []
+    keys = behaviour["camera"]
+    if 15 + 8 * len(keys) > 41:
+        raise ValueError(f"the crank's camera has {len(keys)} keys, more than an area holds")
+    camera = {"12": CRANK_CAMERA_MARK, "13": number, "14": len(keys)}
+    for k, key in enumerate(keys):
+        values = [key["frame"], *map(as_field, key["eye_mm"]), *map(as_field, key["look_mm"]), as_field(key["fov"])]
+        camera.update({str(15 + 8 * k + i): v for i, v in enumerate(values)})
+    camera.update({str(i): 0 for i in range(15 + 8 * len(keys), 41)})
+    height = [round(floor), round(floor) + 220]
+    return [{"like": template, "quad": quad, "height": height, "fields": fields},
+            {"like": template, "quad": quad, "height": height, "fields": camera}], []
 
 
 def _plane_walls(a, b, y):

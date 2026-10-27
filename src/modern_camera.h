@@ -33,4 +33,10 @@ void GunElevation(Ps2Cpu* c, Ps2Function original); // the gun's elevation (a0 a
 
 // Ps2GameInfo::mouseStick while the camera drives in play: the mouse turns it (PS2_MOUSE_LOOK); otherwise the game's own
 int MouseStick(uint32_t pressed, int (*game)(uint32_t));
+
+// A camera of the native code's own (an RE4 object's authored cut: src/re4_cranks.cpp), held as Outbreak Studio's mailbox
+// holds one: the eye and the point looked at (room coordinates) and the field of view (degrees), from the next frame on, the
+// room's own cut nearest the eye borrowed so the game draws what suits it; Release hands the camera back
+void Hold(const float (&eye)[3], const float (&look)[3], float fov);
+void Release();
 }

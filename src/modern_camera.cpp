@@ -533,7 +533,16 @@ float MailFloat(uint32_t at)
     return f;
 }
 
-void StudioFrame()
+// A camera the native code holds (Hold): the mailbox's words, kept natively
+struct Held
+{
+    bool on = false;
+    Vec3 eye, look;
+    float fov = 0;
+};
+Held g_held;
+
+void StudioFrame(const Vec3& eye, const Vec3& look, float fov)
 {
     Config c = ReadConfig();
     c.cutMatch = true;
@@ -542,9 +551,6 @@ void StudioFrame()
         Freeze();
     }
     s.studio = true;
-    const Vec3 eye{MailFloat(StudioMail + 4), MailFloat(StudioMail + 8), MailFloat(StudioMail + 12)};
-    const Vec3 look{MailFloat(StudioMail + 16), MailFloat(StudioMail + 20), MailFloat(StudioMail + 24)};
-    const float fov = MailFloat(StudioMail + 28);
     g_game->WriteCamera(eye, look);
     if (fov > 1.0f && fov < 170.0f)
     {
@@ -581,7 +587,13 @@ void DriverFrame()
 
     if (rd32(StudioMail) == StudioMagic)
     {
-        StudioFrame();
+        StudioFrame({MailFloat(StudioMail + 4), MailFloat(StudioMail + 8), MailFloat(StudioMail + 12)},
+                    {MailFloat(StudioMail + 16), MailFloat(StudioMail + 20), MailFloat(StudioMail + 24)}, MailFloat(StudioMail + 28));
+        return;
+    }
+    if (g_held.on)
+    {
+        StudioFrame(g_held.eye, g_held.look, g_held.fov);
         return;
     }
     if (s.studio)
@@ -1193,6 +1205,13 @@ void Use(const Layout& layout, const BiohazardControls::Layout& play)
 }
 
 void Frame() { DriverFrame(); }
+
+void Hold(const float (&eye)[3], const float (&look)[3], float fov)
+{
+    g_held = {.on = true, .eye = {eye[0], eye[1], eye[2]}, .look = {look[0], look[1], look[2]}, .fov = fov};
+}
+
+void Release() { g_held.on = false; }
 
 // The walking step sets the walk hold when the cut changed this frame (cuts + 4: File 1's 0x6307E0 reads 0x3AEF54, File 2's
 // 0x636040 0x3B31D4) and uses it in the same step, after the mapper's release: and the borrowed cut changes as this camera
