@@ -34,6 +34,8 @@ public:
     bool IgnoresHits() const override { return m_noHits; }
     bool Airborne() const override { return m_airborne; }
     int HitSpheres() const override { return 2; }
+    // EM_STATUS_LOCKOFF (em23_R0_Init): not one the partners go for
+    bool SetAside() const override { return true; }
     float Scale() const override { return m_scale; }
     // set 1 its folded wings (em23SetWing(1), ARC 7), set 2 its spread ones (ARC 6)
     bool SetShown(int set) const override { return set == 1 ? m_wing == 1 : set == 2 ? m_wing == 0 : true; }
