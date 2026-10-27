@@ -119,24 +119,44 @@ RE4's door models (et0300, et0d00 and the others) have their origin at the hinge
 
   Measured: after opening, Kevin moved away. The log said "closing", the door's matrix read closed again (its first row
   1, 0, 0), and the walk into the doorway stopped at z 13252 again.
-- **Leon's own motion (not done).** RE4 plays Leon's motion 0x1E while the door plays 0x1F (emdoor.cpp `plemDoorOpen`). On the
-  PS2 that is pl00.dat entry 26. Before it starts, Leon is put at door-local (−638.54, 0, ±440.4) mm, facing the door: he is
-  moved a tenth of the way each frame and turned by up to π/16 a frame.
+- **Leon's own motion (done for Kevin).** RE4 plays Leon's motion 0x1E while the door plays 0x1F (emdoor.cpp `plemDoorOpen`).
+  On the PS2 that is pl00.dat entry 26. Before it starts, Leon is put at door-local (−638.54, 0, ±440.4) mm, facing the door:
+  he is moved a tenth of the way each frame and turned by up to π/16 a frame. The runtime does the same for Kevin, then starts
+  the motion through the game's own motion start.
 
-  How Outbreak plays a character's motion, so far:
+  How Outbreak plays a character's motion:
   - A character's record +3 (0 Kevin, 1 Mark, 2 Cindy) picks a 12-byte-entry table through the pointers at 0x6F4B70 (Kevin's
     at 0x6DE230: action n's entry gives bank 2 and the lower and upper motion ids 100, 101, 103 ...).
   - The record's +498 and +530 hold the lower and upper motion ids being played (100 standing, 103 and 104 walking).
   - game_00578250 sets an action through that table and calls game_0055b6d0 (the record, the record's +0x514 + 4 × bank, the
-    motion id, the half).
-  - +0x514's words are not the bank files: Kevin's bank 2 points at 0x4A8180, a structure of type 1 (byte +2) whose u16 tables
-    at +4004 and +4 map a motion id to a handle the model's motion code takes. None of romdata's `plNN_pc_NNN.bin` files
-    appears there as it is.
+    motion id, the half). A character's set-action wrapper, game_00678e60, passes f12 = 0 and f13 = 10 × the byte at gp − 23796.
+  - +0x514's words point at the loaded banks: Kevin's bank 2 in the bar is at 0x4A8180, a structure of type 1 (byte +2) with 5
+    at byte +1. Its u16 at +4004 + 2 × id is the id's index, and the u16s at +4 + 2 × (index + half) are the handles. A motion
+    whose index is 0 has no handle, and game_0055b6d0 returns without playing it.
+  - A player bank file (romdata's `pl00_tbl.bin`, `pl00_pc_NNN.bin`) keeps five entries per motion id: lower body, upper body,
+    face, then the two hands (10, 12, 6, 4 and 4 tracks where all five are there; groups with only the first two are common).
+    The id is table × 100 + group, so id 120 is table 1's entries 100 to 104. The bank's indices step by five too (measured in
+    the bar: 100 → 1000, 101 → 1005, 107 → 1035).
+  - **The bank loader (`f_001d4880`) makes a handle for every entry of the file that isn't −1, whatever the action table
+    names.** `pl00_pc_000.bin`'s ids are exactly 100 to 107, 300 to 302 and 370 to 379, the set Kevin has loaded in the bar
+    (904 to 906 come from another file). So patching the action table doesn't load anything.
 
-  So a retargeted motion can't be put in yet: where those handles come from (`f_00192500` is called for one that isn't loaded)
-  is the next thing to read.
+  So the build (tools/guest/re4_player_motion.py) adds Leon's motion as a new id, 120, to all 22 of Kevin's banks. 120 is −1 in
+  every bank and named by none of the 580 entries of Kevin's action table. Its lower and upper body motions go at the end of
+  each bank, word aligned as the banks' motions are, and the face and hand entries stay −1. Nothing else in a bank moves.
+  The motion is Leon's on Kevin's skeleton, node for node: both rest poses are T-poses with no rest turns (a motion of all
+  zero turns stands Kevin in a T-pose), and Leon's pelvis height is scaled to Kevin's hips (114 to 110 cm).
+
+  Measured in the bar (File 1, a door placed at (8250, 0, 13300) unturned): with the patched banks, id 120 has index 1040 and
+  handles 1355 and 1356. Pressing the action key beside the door logged "object 96 opening, the player on its −z side, Kevin
+  playing the door motion". +498 and +530 read 120 while the door opened, and Kevin was stepped to (8184.9, 13256.2) facing 0
+  (the door's middle, 44 cm in front, facing it). In the pictures he reaches into the door as it swings away. Once it was
+  open, his own motion (100) was playing again. He then walked through the doorway to z 13334.
+
+  A whole-number motion turn is 1/16384 of a turn (bh_motion.TURN). Measured with this door: raw ±4096 on the upper arms
+  hung them straight down.
 - **Not done:**
-  - Kevin plays no motion of his own.
+  - Mark, Cindy and the other characters don't play Leon's motion (only Kevin's banks have it); they open the door without it.
   - The door's locks and chains do nothing.
   - Partners and enemies don't open doors themselves (they do keep an open door from closing).
   - Only File 1 is supported (no File 2 layout).
