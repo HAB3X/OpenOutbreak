@@ -3,8 +3,9 @@
 //
 // An RE4 weapon is known by the Outbreak weapon number the patch gives it (the in-hand weapon number, +0xCA8, and its
 // class's +0xE). For those only:
-// - the fire gate: an attack press is let through to the aim step only RE4's shot frames after the last one let through
-//   (Outbreak's own cycle is shorter: the HANDGUN's motion fires every 15-16 frames);
+// - the fire gate: the attack is let through to the character's control step only RE4's shot frames after the last one
+//   let through (Outbreak's own cycle is shorter: the HANDGUN's motion fires every 15-16 frames), and held only for an
+//   automatic weapon (an Outbreak automatic made an RE4 rifle fire while held);
 // - the reload: the first round loaded loads the whole magazine (RE4 loads a magazine; Outbreak a round each 10 frames
 //   while the reload is held), and no shot is let through until RE4's reload frames after the reload began.
 // Single play only: in network play the game's own functions run unchanged.
@@ -31,6 +32,7 @@ struct Layout
         uint32_t number;     // u16: the weapon number in hand
         uint32_t motion;     // u8: what the character is doing
         uint32_t pressed;    // u32: this frame's newly pressed buttons
+        uint32_t held;       // u32: the buttons held
     } field;
     uint32_t attackButton;   // the attack's bit in `pressed`
     uint8_t reloadMotion;    // the motion byte while reloading
@@ -42,8 +44,9 @@ void Use(const Layout& layout);
 
 // The characters' update (once a frame): each character's reload start is noted
 void CharactersUpdate(Ps2Cpu* c, Ps2Function original);
-// The aim step of a character (a0): the attack held back while an RE4 weapon's gate is shut
-void AimStep(Ps2Cpu* c, Ps2Function original);
+// A character's control step (a0), right after its pad is copied in: the attack held back while an RE4 weapon's gate is
+// shut, and held only for an automatic one
+void ControlStep(Ps2Cpu* c, Ps2Function original);
 // Rounds loaded from an ammunition item (a1) into a weapon (a0), a2 at most: an RE4 weapon takes as many as it has room for
 void LoadRounds(Ps2Cpu* c, Ps2Function original);
 }

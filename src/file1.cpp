@@ -78,7 +78,7 @@ extern "C" void game_frame(Ps2Cpu* c)
 {
     f_001b9070(c);
     Pointer::Frame(c);
-    Re4Doors::Frame();
+    Re4Doors::Frame(c);
 }
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
@@ -102,9 +102,10 @@ MOD_OVERRIDE(cheat_death_check, Cheats::DeathCheck, game_0062ee10)
 MOD_OVERRIDE(cheat_movement, Cheats::Movement, game_0062ca30)
 MOD_OVERRIDE(cheat_timers, Cheats::Timers, game_0065a8c0)
 MOD_OVERRIDE(cheat_collision, Cheats::Collision, game_00631ca0)
-// Resident Evil 4's weapons' own rules (src/guest_weapons.cpp): the characters' update, the aim step, the rounds loaded
+// Resident Evil 4's weapons' own rules (src/guest_weapons.cpp): the characters' update, a character's control step, the
+// rounds loaded
 MOD_OVERRIDE(guest_characters_update, GuestWeapons::CharactersUpdate, game_006383e0)
-MOD_OVERRIDE(guest_aim_step, GuestWeapons::AimStep, game_00555210)
+MOD_OVERRIDE(guest_control_step, GuestWeapons::ControlStep, game_00637c60)
 MOD_OVERRIDE(guest_load_rounds, GuestWeapons::LoadRounds, game_00583450)
 // File 2's enemies (src/transplant.cpp): the enemies' stand-in routine, as recompiled
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)

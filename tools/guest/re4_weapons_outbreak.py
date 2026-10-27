@@ -73,6 +73,18 @@ WEAPONS = [
     # the TMP (0x30) in place of the submachine gun (kind 10, class 0x26 of The Hive: OBJS28's object 10; weapon 0xB,
     # messages 0x11 and 0x91, "A special forces' auto rifle / Uses 9mm Parabellum rounds")
     {"re4_item": "0x30", "kind": 10, "like_number": 0xB, "message": 0x11, "number": 0x15},
+    # the Punisher (0x21) in place of the Handgun SG (kind 1, class 0x24 of Hellfire, r035: OBJS35's object 1; weapon 2,
+    # messages 9 and 0x89, "Handgun SG")
+    {"re4_item": "0x21", "kind": 1, "like_number": 2, "message": 9, "number": 0x12},
+    # the Killer7 (0x2A) in place of the Magnum Handgun (kind 3, class 0x25 of Hellfire: object 3; weapon 4, messages 0xB
+    # and 0x8B, "Magnum Handgun", ".50 AE")
+    {"re4_item": "0x2a", "kind": 3, "like_number": 4, "message": 0xB, "number": 0x10},
+    # the Rocket Launcher (0x35) in place of the rocket launcher (kind 20, class 0x26 of Decisions, Decisions, r041: OBJS41's
+    # object 20; weapon 0x14, an explosion's record; messages 0x16 and 0x96, "Rocket Launcher")
+    {"re4_item": "0x35", "kind": 20, "like_number": 0x14, "message": 0x16, "number": 0x17},
+    # the Rifle (0x2E) in place of the assault rifle (kind 14, class 0x25 of Decisions: object 14; weapon 0xF, messages 0x14
+    # and 0x94, "Assault Rifle"); its automatic fire is held back by src/guest_weapons.cpp
+    {"re4_item": "0x2e", "kind": 14, "like_number": 0xF, "message": 0x14, "number": 0x19},
 ]
 
 
@@ -91,8 +103,9 @@ def game_bin_ranges(arc, number, like, damage, far):
 
     out = []
     record = bytearray(data[at(ATTACKS + ATTACK_SIZE * like):at(ATTACKS + ATTACK_SIZE * (like + 1))])
-    if record[0x13] != like or record[0x12] != 3:
-        raise ValueError(f"GAME.BIN's attack record {like} is numbered {record[0x13]}, type {record[0x12]}: not a gun's record")
+    if record[0x13] != like or record[0x12] not in (3, 6):
+        raise ValueError(f"GAME.BIN's attack record {like} is numbered {record[0x13]}, type {record[0x12]}: not a gun's (3) or "
+                         f"an explosion's (6, the rocket launcher's)")
     record[0x13] = number
     out.append((node.offset + at(ATTACKS + ATTACK_SIZE * number), bytes(record), 0))
     out.append((node.offset + at(BASE_DAMAGE + 2 * number), struct.pack("<h", damage), 0))

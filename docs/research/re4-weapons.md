@@ -198,8 +198,10 @@ any hit, only on head hits.
 
 ### RE4's rules the data can't hold (src/guest_weapons.cpp)
 
-Native overrides (config/file1.toml, src/file1.cpp) of the characters' update (0x6383E0), the aim step (0x555210) and the
-rounds loaded (0x583450), acting only for a weapon number of the table there (8, the Red9: shot frames 16 and reload 71,
+Native overrides (config/file1.toml, src/file1.cpp) of the characters' update (0x6383E0), a character's control step
+(0x637C60: the characters' update calls it right after copying the pad into the record with 0x1AFC60; it replaced the
+aim step 0x555210 as the gate's place, as the firing and an automatic weapon's repeat read the pad outside the aim step)
+and the rounds loaded (0x583450), acting only for a weapon number of the table there (8, the Red9: shot frames 16 and reload 71,
 the PS2's PlShotFrameTbl and PlReloadSpeedTbl at level 1) and only in single play; every other weapon runs the game's own.
 `BH_WEAPONS_LOG=1` logs each attack let through or held back and each reload.
 
@@ -210,6 +212,13 @@ the PS2's PlShotFrameTbl and PlReloadSpeedTbl at level 1) and only in single pla
   Handgun Rounds, 12 to 7), and no attack is let through until 71 frames after the reload began (the motion seen at frame
   5582: presses held back to 5651, the first let through at 5654).
 - Kevin's own .45 with the same build and no RE4 patch: fires as before, nothing logged.
+- **One shot a press** for every RE4 weapon but the TMP: after a press the attack is hidden until it's let go. Hiding it
+  only while held made the game take it coming back as new presses (the Red9 held 2 s fired 4 rounds); latched, the Red9
+  held 2 s fires one round, the RE4 rifle on the assault rifle's automatic data one (Outbreak's assault rifle fires while
+  held), the Matilda one burst of 3. The TMP (automatic) is let through every 3 frames while held (logged), but Outbreak's
+  automatic motion fires 5 rounds in 46 frames: the gate can't make it faster.
+- With the gate in the control step: the Red9 tapped every 1.5 frames fires every 18 frames (the taps reach the game every
+  3); the rifle every 82.5 (its 82).
 
 Not done:
 - RE4's head rules (x1.2, a 1 in 12 critical x10, the rifles x5): Outbreak's damage isn't told where a hit landed. Its hit
@@ -268,3 +277,17 @@ handgun, the bar's the magnum revolver).
   Seen: equipping the RE4 Shotgun read 30 sectors (weapon12.snd's size, the Outbreak Shotgun's) from the moved adxsnd.afs,
   where weapon19.snd has 32; not heard (headless).
 - The Shotgun's falloff seen: 900 a hit close up, 312 beyond 6 m (600 x 52%).
+
+### Hellfire and Decisions, Decisions (2026-10-27)
+
+| RE4 weapon | In place of (kind, weapon) | Weapon number | Scenario | Seen |
+|---|---|---|---|---|
+| Punisher | Handgun SG (1, 2) | 0x12 | Hellfire (r035) | "Punisher", Ammo 8 after 2 shots of 10, "This 9mm handgun will blast a hole through two enemies!"; a shot a press |
+| Killer7 | Magnum Handgun (3, 4) | 0x10 | Hellfire | "Killer7", Ammo 7, "A very stable yet powerful .45 magnum."; fired 7 to 6 |
+| Rocket Launcher | rocket launcher (20, 0x14, an explosion's record) | 0x17 | Decisions, Decisions (r041) | equipped (weapon 0x17), held, fired 1 to 0 |
+| Rifle | assault rifle (14, 0xF) | 0x19 | Decisions, Decisions | equipped, a shot a press, 82.5 frames apart tapped, held fires one |
+
+Tested with the scenario's items 1-3 put at Kevin's start (Hellfire's start room 1 at 6811, -3700, 9032; Decisions'
+room 80 at 4770, 0, 8766) as the weapons and Handgun Rounds. No enemy was in reach, so their damage per hit (135, 3750,
+9999, 600 as set in GAME.BIN) wasn't seen; the models in the hand weren't seen clearly (dark rooms, Kevin turned away).
+In Hellfire the player's record is still the first (the character select's first, Kevin).

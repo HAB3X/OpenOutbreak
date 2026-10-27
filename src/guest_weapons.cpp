@@ -11,7 +11,7 @@ namespace GuestWeapons
 // File 1 (SLPM-65428), each found in the running game (docs/research/re4-weapons.md, "Outbreak's weapons"): the frame
 // counter (+62 in 2.07 s), the in-hand item (+0xC7C, set by Equip) and weapon number (+0xCA8: 7 with Kevin's .45, 8 with the
 // Red9), the motion byte (+0x54F, 0x1C while reloading), the pad's new presses (+0xF78; the aim step 0x555210 starts an
-// attack on 0x20 there), the items (0x3967D0) and their classes (0x716980, from the scenario's item0NN.dat)
+// attack on 0x20 there) and held buttons (+0xF80), the items (0x3967D0) and their classes (0x716980, from the scenario's item0NN.dat)
 const Layout File1 = {.playMode = 0x3065C2,
                       .frame = 0x23BA98,
                       .characters = 0x476DD0,
@@ -19,7 +19,7 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .characterCount = 4,
                       .items = 0x3967D0,
                       .classes = 0x716980,
-                      .field = {.inHand = 0xC7C, .number = 0xCA8, .motion = 0x54F, .pressed = 0xF78},
+                      .field = {.inHand = 0xC7C, .number = 0xCA8, .motion = 0x54F, .pressed = 0xF78, .held = 0xF80},
                       .attackButton = 0x20,
                       .reloadMotion = 0x1C};
 
@@ -32,14 +32,19 @@ struct Rules
 {
     uint16_t number;
     uint16_t shotFrames;
-    uint16_t reloadFrames;
+    uint16_t reloadFrames;   // 0: never reloaded (the rocket launcher)
+    bool automatic;          // fires while the attack is held (RE4's TMP and Chicago Typewriter); the others a shot a press
 };
-constexpr std::array<Rules, 5> Weapons = {{
-    {8, 16, 71},     // the Red9 (RE4 item 0x25, weapon 3)
-    {0x13, 46, 91},  // the Shotgun (0x2C, weapon 7)
-    {0xE, 21, 110},  // the Broken Butterfly (0x29, weapon 5)
-    {0x11, 14, 52},  // the Matilda (0x03, weapon 0x11)
-    {0x15, 3, 71},   // the TMP (0x30, weapon 0xB)
+constexpr std::array<Rules, 9> Weapons = {{
+    {8, 16, 71, false},     // the Red9 (RE4 item 0x25, weapon 3)
+    {0x13, 46, 91, false},  // the Shotgun (0x2C, weapon 7)
+    {0xE, 21, 110, false},  // the Broken Butterfly (0x29, weapon 5)
+    {0x11, 14, 52, false},  // the Matilda (0x03, weapon 0x11; a press fires its burst)
+    {0x15, 3, 71, true},    // the TMP (0x30, weapon 0xB)
+    {0x12, 14, 51, false},  // the Punisher (0x21, weapon 1)
+    {0x10, 21, 55, false},  // the Killer7 (0x2A, weapon 6)
+    {0x17, 72, 0, false},   // the Rocket Launcher (0x35, weapon 0xD: RE4's is fired once, never reloaded)
+    {0x19, 82, 120, false}, // the Rifle (0x2E, weapon 9)
 }};
 
 const Layout* g_layout = nullptr;
@@ -48,6 +53,7 @@ struct State
 {
     uint32_t gateUntil = 0;     // no attack let through before this frame
     uint8_t lastMotion = 0;
+    bool latched = false;       // a weapon that isn't automatic has had its press: the attack hidden until it's let go
 };
 std::array<State, 8> g_state;
 
@@ -118,7 +124,7 @@ void CharactersUpdate(Ps2Cpu* c, Ps2Function original)
         State& s = g_state[n];
         uint8_t motion = rd8(record + g_layout->field.motion);
         const Rules* rules = Held(record);
-        if (rules != nullptr && motion == g_layout->reloadMotion && s.lastMotion != g_layout->reloadMotion)
+        if (rules != nullptr && rules->reloadFrames != 0 && motion == g_layout->reloadMotion && s.lastMotion != g_layout->reloadMotion)
         {
             // RE4's reload: nothing fired until its frames from the reload's start
             s.gateUntil = now + rules->reloadFrames;
@@ -132,36 +138,62 @@ void CharactersUpdate(Ps2Cpu* c, Ps2Function original)
     }
 }
 
-void AimStep(Ps2Cpu* c, Ps2Function original)
+void ControlStep(Ps2Cpu* c, Ps2Function original)
 {
     uint32_t record = c->r[4].uw[0];
     int slot = Single() ? Slot(record) : -1;
     const Rules* rules = slot >= 0 ? Held(record) : nullptr;
-    uint32_t pressed = rules != nullptr ? rd32(record + g_layout->field.pressed) : 0;
-    if (rules == nullptr || (pressed & g_layout->attackButton) == 0)
+    if (rules == nullptr)
     {
         original(c);
         return;
     }
+    // The pad was just copied into the record (0x1AFC60, before this step in the characters' update): the attack is let
+    // through only when RE4's gate is open. A weapon that isn't automatic fires once a press: after a press (let through or
+    // held back) the attack is hidden until it's let go. Hiding it only while held isn't enough: the game takes the held
+    // attack coming back as a new press (the Red9 fired 4 rounds in 75 frames held), and Outbreak's automatic weapons fire
+    // while it's held (an RE4 rifle on the assault rifle's data did)
+    const uint32_t bit = g_layout->attackButton;
     State& s = g_state[static_cast<size_t>(slot)];
+    uint32_t pressed = rd32(record + g_layout->field.pressed), held = rd32(record + g_layout->field.held);
     uint32_t now = rd32(g_layout->frame);
-    if (Since(s.gateUntil, now) < 0)
+    bool hide = false;
+    if (!rules->automatic && s.latched)
     {
-        // RE4's shot frames (or its reload) not over: the press isn't seen
-        if (Logging())
+        if ((held & bit) != 0)
         {
-            Ps2::Log("guest weapons: character %d, weapon %u: attack at frame %u held back", slot, rules->number, now);
+            hide = true;
         }
-        wr32(record + g_layout->field.pressed, pressed & ~g_layout->attackButton);
-        original(c);
-        wr32(record + g_layout->field.pressed, pressed);
-        return;
+        else
+        {
+            s.latched = false;
+        }
     }
-    s.gateUntil = now + rules->shotFrames;
-    if (Logging())
+    else if (((pressed | held) & bit) != 0)
     {
-        Ps2::Log("guest weapons: character %d, weapon %u: attack at frame %u, the next from %u", slot, rules->number, now,
-                 s.gateUntil);
+        if (Since(s.gateUntil, now) < 0)
+        {
+            hide = true;
+            if (Logging())
+            {
+                Ps2::Log("guest weapons: character %d, weapon %u: attack at frame %u held back", slot, rules->number, now);
+            }
+        }
+        else
+        {
+            s.gateUntil = now + rules->shotFrames;
+            if (Logging())
+            {
+                Ps2::Log("guest weapons: character %d, weapon %u: attack at frame %u, the next from %u", slot, rules->number,
+                         now, s.gateUntil);
+            }
+        }
+        s.latched = !rules->automatic;
+    }
+    if (hide)
+    {
+        wr32(record + g_layout->field.pressed, pressed & ~bit);
+        wr32(record + g_layout->field.held, held & ~bit);
     }
     original(c);
 }
