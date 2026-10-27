@@ -2,13 +2,14 @@
 // constants are em10.cpp's; distances there are squared millimetres
 #include "re4_ganado.h"
 
+#include "re4_math.h"
+
 #include <cmath>
 
 namespace re4
 {
 namespace
 {
-constexpr float Pi = 3.14159265f, HalfPi = 1.5707964f;
 
 // em10's damage routines (r_no_1 with r_no_0 2: Em10_R1_dmg_tbl) and death routines (r_no_0 3: Em10_R1_die_tbl)
 enum DamageRoutine
@@ -63,24 +64,7 @@ constexpr bool DynamiteThrower = true;
 constexpr int FuseLit = 9999;      // Fire_timer once lit: it burns down only once the throw starts (under 1000)
 constexpr std::uint32_t SawRunning = 0x80000000u;   // Be_flg: the chainsaw started
 
-// MotionSetCore's flags as em10 passes them (5 a looping move, 1 a move, 0x41 a mirrored one)
-constexpr std::uint32_t Plain = MoveByRoot, Looping = MoveByRoot | Loop, MirroredPlain = MoveByRoot | Mirrored;
-constexpr int NoSequence = -1;
 
-float Limit(float a) { return std::remainder(a, 2.0f * Pi); }   // LIMIT_ANGLE
-float Clamp(float a, float limit) { return a > limit ? limit : a < -limit ? -limit : a; }
-float Muku2(float from, float to, float limit) { return Clamp(Limit(to - from), limit); }
-
-// A vector in a model's frame turned by its facing into the room's (RotMatrix of ang.y)
-Vec3 Turned(const Vec3& v, float facing)
-{
-    float c = std::cos(facing), s = std::sin(facing);
-    return {c * v[0] + s * v[2], v[1], -s * v[0] + c * v[2]};
-}
-
-Vec3 Minus(const Vec3& a, const Vec3& b) { return {a[0] - b[0], a[1] - b[1], a[2] - b[2]}; }
-Vec3 Plus(const Vec3& a, const Vec3& b) { return {a[0] + b[0], a[1] + b[1], a[2] + b[2]}; }
-float Length2(const Vec3& v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
 
 // Every RE4 door's half width (emdoor.cpp's SetDoor: Width 650 for all of them); its base_mat stands at the leaf's middle, that
 // far along the closed door's -x from its hinge
@@ -151,67 +135,9 @@ bool WindowAhead(const Vec3& place, float facing, const GanadoWindow& window, fl
     return true;
 }
 
-float Ganado::Muku(const Vec3& to, float from, float limit) const
-{
-    return Clamp(Limit(std::atan2(to[0] - place[0], to[2] - place[2]) - from), limit);
-}
 
-void Ganado::SetMotion(World& world, int number, int sequence, int blend, std::uint32_t flags, int frame)
-{
-    const Motion* m = world.MotionOf(number);
-    const Sequence* s = sequence == NoSequence ? nullptr : world.SequenceOf(sequence);
-    motion.Set(m, s, blend, flags, frame);
-}
 
-std::uint16_t Ganado::Move()
-{
-    // MotionMove: the motion's root travel, turned by the facing, moves it (MotionAddSpeed); its root turn turns it
-    Vec3 travel;
-    float turn;
-    std::uint16_t state = motion.Move(travel, turn);
-    for (float& v : travel)
-        v *= m_travelScale;
-    Vec3 t = Turned(travel, facing);
-    for (int i = 0; i < 3; i++)
-        m_travel[i] += t[i];
-    facing = Limit(facing + turn);
-    m_looped = (state & (Looped | LoopedBack)) != 0;
-    return state & (Ended | EndedBack);
-}
 
-std::uint16_t Ganado::CatchMove(World& world)
-{
-    // EmCatchMotionMove (0.3 of the turn, 0.2 of the place a frame): it follows the player as he was moved, closes the rest of
-    // the way to where the hold puts it, moves by its motion facing the player, and turns 0.3 of what is left toward him
-    Vec3 player = world.PlayerPlace();
-    for (int i : {0, 2})
-    {
-        m_travel[i] += player[i] - m_targetLast[i];
-        float step = m_catchAdjust[i] * 0.2f;
-        m_travel[i] += step;
-        m_catchAdjust[i] -= step;
-    }
-    m_targetLast = player;
-    float ry = facing;
-    facing = Limit(ry + m_catchTurn);
-    std::uint16_t ended = Move();
-    float turn = m_catchTurn * 0.3f;
-    m_catchTurn -= turn;
-    facing = Limit(ry + turn);
-    // and the player the same toward it: the Ganado's move this frame, his share of the closing, his turn
-    Vec3 by{m_travel[0], 0.0f, m_travel[2]};
-    for (int i : {0, 2})
-    {
-        float step = m_playerAdjust[i] * 0.2f;
-        by[i] += step;
-        m_playerAdjust[i] -= step;
-    }
-    float playerTurn = m_playerTurn * 0.3f;
-    m_playerTurn -= playerTurn;
-    world.MovePlayer(by, Limit(world.PlayerFacing() + playerTurn));
-    m_targetLast = {player[0] + by[0], player[1], player[2] + by[2]};
-    return ended;
-}
 
 void Ganado::Look(World& world)
 {
@@ -620,25 +546,6 @@ bool Ganado::CatchCheck(World& world)
     return world.LineClear(a, b);
 }
 
-void Ganado::HoldPlayer(World& world, float ang, float x, float z, World::HeldMotion held)
-{
-    // EmCatchPLSet (mode 2): each turns to face the other (the player then by `ang` more), the Ganado to stand at (x, z) in the
-    // player's frame, each closing half of the way
-    Vec3 player = world.PlayerPlace();
-    float playerFacing = world.PlayerFacing();
-    m_catchTurn = Muku(player, facing, Pi);
-    float toGanado = Limit(std::atan2(place[0] - player[0], place[2] - player[2]) - playerFacing);
-    m_playerTurn = Limit(toGanado + ang);
-    Vec3 p = Turned({x, 0.0f, z}, playerFacing + m_playerTurn);
-    for (int i : {0, 2})
-    {
-        float d = (player[i] + p[i] - place[i]) * 0.5f;
-        m_catchAdjust[i] = d;
-        m_playerAdjust[i] = -d;
-    }
-    m_targetLast = player;
-    world.HoldPlayer(held);
-}
 
 void Ganado::Wait(World& world)
 {
@@ -1924,16 +1831,6 @@ int Ganado::WaitMotion() const
     }
 }
 
-void LifeDown(World& world, int power, bool spare)
-{
-    int level = world.GameLevel();
-    int damage = static_cast<int>(static_cast<float>(power) * (static_cast<float>(level) * 0.1f + 0.5f));
-    int life = world.PlayerLife();
-    spare = spare || (life > 300 && (level <= 2 || (world.Random() & 3) == 0));
-    world.HurtPlayer(damage);
-    if (spare && world.PlayerLife() <= 0)
-        world.SetPlayerLife(1);
-}
 
 bool Ganado::AttackHit(World& world, const Vec3& at, const Vec3& from, int attack)
 {
@@ -2473,40 +2370,7 @@ bool Ganado::SawAttackCheck(World& world)
     return true;
 }
 
-namespace
-{
-// The squared distance between segments pq and rs
-float SegmentDistance2(const Vec3& p, const Vec3& q, const Vec3& r, const Vec3& s)
-{
-    Vec3 d1{q[0] - p[0], q[1] - p[1], q[2] - p[2]}, d2{s[0] - r[0], s[1] - r[1], s[2] - r[2]}, w{p[0] - r[0], p[1] - r[1], p[2] - r[2]};
-    auto dot = [](const Vec3& a, const Vec3& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
-    float a = dot(d1, d1), b = dot(d1, d2), c = dot(d2, d2), d = dot(d1, w), e = dot(d2, w);
-    float den = a * c - b * b;
-    float sc = den > 1e-6f ? (b * e - c * d) / den : 0.0f;
-    sc = sc < 0 ? 0 : sc > 1 ? 1 : sc;
-    float tc = c > 1e-6f ? (b * sc + e) / c : 0.0f;
-    if (tc < 0)
-    {
-        tc = 0;
-        sc = a > 1e-6f ? -d / a : 0;
-    }
-    else if (tc > 1)
-    {
-        tc = 1;
-        sc = a > 1e-6f ? (b - d) / a : 0;
-    }
-    sc = sc < 0 ? 0 : sc > 1 ? 1 : sc;
-    Vec3 diff{w[0] + sc * d1[0] - tc * d2[0], w[1] + sc * d1[1] - tc * d2[1], w[2] + sc * d1[2] - tc * d2[2]};
-    return dot(diff, diff);
-}
-}  // namespace
 
-bool PlayerInSweep(const Vec3& from, const Vec3& to, float radius, const Vec3& player)
-{
-    Vec3 low{player[0], player[1] + PlayerBodyLow, player[2]}, high{player[0], player[1] + PlayerBodyHigh, player[2]};
-    float reach = radius + PlayerBodyRadius;
-    return SegmentDistance2(from, to, low, high) < reach * reach;
-}
 
 effects::Mtx Ganado::WeaponMatrix() const
 {

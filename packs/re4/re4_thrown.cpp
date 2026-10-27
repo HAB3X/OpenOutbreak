@@ -1,7 +1,7 @@
 // A Ganado's weapon out of its hand (re4_thrown.h). The numbers are emwep.cpp's and em10.cpp's (em10WepSeEffSet's sounds)
 #include "re4_thrown.h"
 
-#include "re4_ganado.h"
+#include "re4_world.h"
 
 #include <algorithm>
 #include <cmath>

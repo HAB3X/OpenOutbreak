@@ -9,6 +9,7 @@
 #pragma once
 
 #include "re4_motion_player.h"
+#include "re4_world.h"
 
 #include <cstdint>
 #include <memory>
@@ -17,8 +18,6 @@
 
 namespace re4
 {
-class World;
-struct Hit;
 class Ganado;
 
 class Enemy
@@ -45,6 +44,21 @@ public:
 
 protected:
     Enemy(int type, int hp) : type(type), hp(hp) {}
+    // MotionSetCore: motion `number` of its module with sequence `sequence` (NoSequence none)
+    void SetMotion(World& world, int number, int sequence, int blend, std::uint32_t flags, int frame = 0);
+    std::uint16_t Move();                  // MotionMove: the motion's travel added (Ended / EndedBack; m_looped for a loop)
+    std::uint16_t CatchMove(World& world); // EmCatchMotionMove: the travel, following the held player, closing in
+    // EmCatchPLSet (mode 2): the player held in motion `held`, the two turned to face, it to stand at (x, z) in his frame turned
+    // by `ang`
+    void HoldPlayer(World& world, float ang, float x, float z, World::HeldMotion held);
+    float Muku(const Vec3& to, float from, float limit) const;     // how far to turn from `from` toward `to`, at most `limit`
+
+    Vec3 m_travel{};                       // this frame's travel (Step's `travel`)
+    float m_travelScale = 1.0f;            // the motion's travel scaled (em10's Dm_Blow)
+    bool m_looped = false;                 // the looping motion went round this frame (MotionMove's end for a loop)
+    Vec3 m_catchAdjust{}, m_playerAdjust{};// Catch_pos_adj of it and of the player: how far each still closes in
+    float m_catchTurn = 0, m_playerTurn = 0;   // Catch_dir of each
+    Vec3 m_targetLast{};                   // the player's place last frame (Catch_at_adj)
 };
 
 // The brain of RE4 module `module` ("em10") of type `type` with `hp`, its set number `setNumber` (emset_no); null for a module
