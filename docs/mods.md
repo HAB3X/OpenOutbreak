@@ -114,7 +114,9 @@ camera in as it turns; 30 frames a second throughout (60 s with the zombies in).
 ## First person (File 1)
 
 `src/first_person.cpp`, adapted from REO-FirstPerson 2.6.8 by RaccoonRecomp (MIT): View: First person. The same overrides hold
-the game's camera; the mouse (or a gamepad's right stick) turns the view. Its restroom mirrors and On / Off key aren't ported.
+the game's camera; the mouse (or a gamepad's right stick) turns the view. F7 in play switches it (or Modern) off and on
+again, as its On / Off key did (a "port" control: the runtime's ps2_take_control_presses); network play always keeps the
+game's own camera. Its restroom mirrors aren't ported yet.
 Checked: the bar from Kevin's eyes, the mouse turning the view, walking, aiming along the 45 Auto's sights.
 
 ## The cheats (File 1)

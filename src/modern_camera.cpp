@@ -541,6 +541,7 @@ struct Held
     float fov = 0;
 };
 Held g_held;
+bool g_switchedOff = false;   // F7 pressed an odd number of times: the chosen view off for now
 
 void StudioFrame(const Vec3& eye, const Vec3& look, float fov)
 {
@@ -601,7 +602,25 @@ void DriverFrame()
         StudioOff();
     }
 
-    const Config c = ReadConfig();
+    Config c = ReadConfig();
+    // F7 (the "switch_view" control, src/controls.cpp) switches Modern or First person off and on again while playing, as
+    // REO-FirstPerson's On / Off key did; network play keeps the game's own camera for everyone, as the cheats are kept off there
+    if (ps2_take_control_presses("switch_view") % 2 != 0)
+    {
+        g_switchedOff = !g_switchedOff;
+        Ps2::Log("modern camera: F7: %s", g_switchedOff ? "the game's own camera" : "the chosen view");
+    }
+    const char* offStatus = "off";
+    if (c.view != View::Classic && rd8(g_game->layout().playMode) != 0)
+    {
+        c.view = View::Classic;
+        offStatus = "off: network play keeps the game's own camera";
+    }
+    else if (c.view != View::Classic && g_switchedOff)
+    {
+        c.view = View::Classic;
+        offStatus = "off: switched off with F7";
+    }
     if (c.view != View::Modern)
     {
         if (s.levelLive || s.frozen || s.freeAimOn)
@@ -617,7 +636,7 @@ void DriverFrame()
         {
             FirstPersonOff(true);
         }
-        SetStatus("off");
+        SetStatus(offStatus);
         return;
     }
     if (g_firstPerson)

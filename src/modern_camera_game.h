@@ -107,6 +107,7 @@ struct Layout
     uint32_t entityLight;     // R, G, B, A, then the mode byte at entityLightMode (2: forced)
     uint32_t entityLightMode;
     uint32_t frames;          // u32: the vertical blanks counted at each game frame
+    uint32_t playMode;        // u8: 0 single play, 1 network play (src/cheats.cpp's)
     uint32_t controlType;     // u8 0-3: the controller settings' type
     uint32_t padRecords;      // the mapped pad records (48 bytes each): +8 held buttons, +0x20 left stick, +0x28 right stick
     uint32_t buttonMap;       // u32 actions per control type for square, cross, circle (12 bytes a type)
