@@ -252,9 +252,11 @@ its body, each etc id a module (et01, et02, et11, et1e).
     - the player's aim picks a box only when no enemy would do (Re4Enemies::AimTarget, an override of the target finder
       0x62D6A0, which the aim step 0x555210 calls; it writes the target at +0x24). Measured: with no zombie about, the aim locked
       on a box; with zombies come in, on them (classes 13 and 11), and on the box again with none in range.
-  - Not solved: Kevin's aim is level (Outbreak's gun elevation follows the aim stick, src/modern_camera.cpp's GunElevation), so
-    his shots go over a small box he's locked on. An aimed shot at one with the stick held down didn't lower it in Classic in
-    the headless test. An elevation toward a box being aimed at would be the next step.
+  - The gun's elevation (game 0x556800, +0xBC8, s16 to +-0x2000): a partner's is set toward its target (0x346E40: the character,
+    0xB, the enemy, its aim part +0x551); the player's only follows his pad, up or down (+0xF80's held bits 1 and 2, measured:
+    the stick pushed down takes it to -0x1FFF, a fixed angle). So locked on a small box his level shots went over it.
+    Re4Enemies::GunElevation does for the player what the game does for the partners, while a box is his aim target, under
+    ModernCamera's free aim (which keeps its own). Measured: his aimed shot broke a small box, its snake sprang and bit him.
 - **Broken.** It has no hit spheres (shots fly past; one standing broken in the way caught Kevin's), and it's hidden. Its life is
   its record's (0 broken), as the game moves enemies between records.
 - **Measured in the bar:**

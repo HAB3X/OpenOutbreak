@@ -1264,6 +1264,31 @@ void AimTarget(Ps2Cpu* c, Ps2Function original)
     }
 }
 
+void GunElevation(Ps2Cpu* c, Ps2Function original)
+{
+    constexpr uint32_t AimTargetAt = 0x24, Elevation = 0xBC8, AimPart = 0x551;
+    constexpr uint32_t ElevationTo = 0x346E40;    // (a character, 0xB, an enemy, its aim part, the elevation's s16 out in t0)
+    constexpr int16_t Most = 0x2000;
+    const uint32_t character = c->r[4].uw[0];
+    original(c);
+    const uint32_t target = rd32(character + AimTargetAt);
+    if (character != Player() || !IsBox(target))
+    {
+        return;
+    }
+    const uint64_t sp = c->r[29].ud[0];
+    const uint32_t out = static_cast<uint32_t>(sp) - 64 + 0x38;
+    c->r[29].sd[0] = static_cast<int64_t>(sp) - 64;
+    c->r[4].sd[0] = static_cast<int32_t>(character);
+    c->r[5].sd[0] = 0xB;
+    c->r[6].sd[0] = static_cast<int32_t>(target);
+    c->r[7].sd[0] = rd8(target + AimPart);
+    c->r[8].sd[0] = static_cast<int32_t>(out);
+    ps2_call(c, ElevationTo);
+    c->r[29].ud[0] = sp;
+    wr16(character + Elevation, static_cast<uint16_t>(std::clamp<int16_t>(static_cast<int16_t>(rd16(out)), -Most, Most)));
+}
+
 void EnemySpheres(Ps2Cpu* c, Ps2Function original)
 {
     uint32_t e = c->r[4].uw[0];

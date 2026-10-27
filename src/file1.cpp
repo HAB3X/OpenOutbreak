@@ -117,7 +117,10 @@ MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_0058ec70)
 MOD_OVERRIDE(game_camera_rail_cut, ModernCamera::RailCut, game_0058ed80)
 MOD_OVERRIDE(game_camera_spline_cut, ModernCamera::RailCut, game_0058f230)
 MOD_OVERRIDE(game_camera_follow, ModernCamera::Follow, game_005a9080)
-MOD_OVERRIDE(game_gun_elevation, ModernCamera::GunElevation, game_00556800)
+// (the gun's elevation: ModernCamera's free aim over RE4's boxes' over the game's)
+extern "C" void game_00556800(Ps2Cpu* c);
+static void BoxGunElevation(Ps2Cpu* c) { Re4Enemies::GunElevation(c, game_00556800); }
+extern "C" void game_gun_elevation(Ps2Cpu* c) { Mods::Original() ? game_00556800(c) : ModernCamera::GunElevation(c, BoxGunElevation); }
 // J's Bar's restroom mirrors while the Modern or first-person camera drives (src/restroom_mirrors.h)
 MOD_OVERRIDE(room_group_draw, RestroomMirrors::RoomGroup, game_00680ab0)
 // The cheats (src/cheats.cpp): the functions whose code the cheats' codes patched, as recompiled

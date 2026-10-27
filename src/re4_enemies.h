@@ -30,6 +30,9 @@ bool PartnersLeave(uint32_t record);
 // do, as RE4's crates are shot when the coast is clear, and only the player's. The boxes are untargetable for a first call; with
 // no target, the player's call is made again as the game has them
 void AimTarget(Ps2Cpu* c, Ps2Function original);
+// The gun's elevation (game 0x556800, a0 the character; +0xBC8): the player's from his pad's up and down only, the partners'
+// toward their target (0x346E40). With an RE4 box the player's aim target, his too: a low box is hit as the partners hit one
+void GunElevation(Ps2Cpu* c, Ps2Function original);
 // The game's skeleton walk of a model (a0 a node, a1 its parent's world matrix): an RE4 enemy's nodes' local matrices written
 // before its root is walked
 void SkeletonWalk(Ps2Cpu* c, Ps2Function original);
