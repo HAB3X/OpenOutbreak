@@ -174,6 +174,10 @@ def doors(decomp):
 # SndCall's block 1) sound 0x41 for the door types 1, 2, 4, 5 and 7, 0x42 for the others
 DOOR_CREAK = {"bank": "pl00.snd", "block": 1, "frame": 15, "types": {1: 0x41, 2: 0x41, 4: 0x41, 5: 0x41, 7: 0x41}, "else": 0x42,
               "evidence": "src/game/emdoor.cpp:1559"}
+# The sound of a door kicked or bashed open (cEmDoor::setOpen, mode 0): Leon's bank's (block 1) 0x19 for types 0 and 6, 0x1C for
+# 1, 2, 4, 5 and 7; type 3's is its room's block 6, 0x2C
+DOOR_KICKED = {"block": 1, "types": {1: 0x1C, 2: 0x1C, 4: 0x1C, 5: 0x1C, 7: 0x1C}, "else": 0x19, "room_types": {3: (6, 0x2C)},
+               "evidence": "src/game/emdoor.cpp:2590"}
 
 
 # A door opened by hand plays the player archive's motion 0x1F on the door (emdoor.cpp emDoor_R1_Open2: MotionSetCore(...,

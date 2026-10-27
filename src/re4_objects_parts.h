@@ -119,6 +119,8 @@ struct Input
 namespace Re4Objects::Doors
 {
 constexpr uint32_t Mark = 0x52453444;     // tools/bh_studio.py's DOOR_MARK
+// An enemy (its record) at the doors: RE4's em10DoorOpenCk, a closed door in front of it opened away from it
+void EnemyAt(uint32_t record);
 void Reset();
 void Area(Ps2Cpu* c, uint32_t area, const Parts::Input& input);
 bool Holding();

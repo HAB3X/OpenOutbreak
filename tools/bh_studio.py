@@ -469,8 +469,8 @@ _re4 = {}
 # A Resident Evil 4 door put in a room gets a trigger area the runtime's src/re4_objects.cpp looks for: a script zone (tag 12, which
 # the game itself only switches on for the script ops 0x157 and 0x167, and only with field 12 at 0 or 1: rdt-format.md) with
 # field 12 this mark, 13 the door's object number, 14 its motion's last frame, 15 the frames between samples, 16 their count,
-# and from 17 the samples of its turn (1/65536ths of a turn, two to a field, the low half first): RE4's hand-opened door; 40 its
-# creak (a word of re4_sound.sound_word's, with its frame); field 41 how
+# and from 17 the samples of its turn (1/65536ths of a turn, two to a field, the low half first): RE4's hand-opened door; 39 the sound of it
+# kicked or bashed open and 40 its creak (a word of re4_sound.sound_word's, with its frame); field 41 how
 # far from the end of the room's walls file the door's 12 wall triangles start (closed, open one way, open the other: two standing
 # triangles for each face of each; the open ones stand parked below the room until the door opens: DOOR_PARKED)
 DOOR_MARK = 0x52453444          # "RE4D"
@@ -483,7 +483,7 @@ DOOR_SAMPLE_STEP = 2
 # gets a trigger area of the same kind over RE4's scenario field round it: field 12 this mark, 13 the window's object number, 14
 # Kevin's motion (re4_player_motion.KEVIN_JUMP_OVER_MOTION), 15 its last frame, 16 the frames between travel samples, 17 their
 # count, 18 how far out from the window the motion base is set (mm), 19 the frames the player is eased onto it, 20 the frame from
-# which he may move again, 21 0, from 22 the travel samples (x and z millimetres, 16 bits each, x the low half), 39 and 40 its
+# which he may move again, 21 the opening's half width (mm), from 22 the travel samples (x and z millimetres, 16 bits each, x the low half), 39 and 40 its
 # feet's sounds (words of re4_sound.sound_word's, each with its frame), and 41 as a door's: where its 4 wall triangles start
 WINDOW_MARK = 0x52453457        # "RE4W"
 WINDOW_SILL = 100               # a window's origin over the floor the player stands on (ExeWindowEvent puts him at y -1000 mm)
@@ -590,6 +590,7 @@ def _door_area(name, number, place, template):
     if 17 + len(packed) > 40:
         raise ValueError(f"the door's motion takes {len(packed)} fields, past the creak's field 40")
     fields["40"] = _re4_sound(_door_creak(name))
+    fields["39"] = _re4_sound(_door_kicked(name))
     area = {"like": template, "quad": [_turned((ox, oy, oz), turn, x, z) for x, z in corners], "height": [round(oy), round(oy) + 220],
             "fields": fields}
     return [area], _door_walls((ox, oy, oz), turn, width, swing[-1])
@@ -602,6 +603,16 @@ def _door_creak(name):
     creak = re4_objects.DOOR_CREAK
     number = creak["types"].get(_re4_item(name)["behaviour"].get("door_type"), creak["else"])
     return creak["bank"], creak["block"], number, creak["frame"]
+
+
+def _door_kicked(name):
+    """(bank, block, number, frame 0) of the sound of the door kicked or bashed open (re4_objects.DOOR_KICKED, by its type)"""
+    import re4_objects
+
+    kicked, kind = re4_objects.DOOR_KICKED, _re4_item(name)["behaviour"].get("door_type")
+    if kind in kicked["room_types"]:
+        return (_room_bank(name), *kicked["room_types"][kind], 0)
+    return "pl00.snd", kicked["block"], kicked["types"].get(kind, kicked["else"]), 0
 
 
 def _room_bank(name):
@@ -632,7 +643,7 @@ def re4_sound_files(edits):
         for m in spec.get("new_objects", []):
             kind = _re4_behaviour(m).get("kind")
             if kind == "door":
-                files.add(re4_objects.DOOR_CREAK["bank"])
+                files.update({re4_objects.DOOR_CREAK["bank"], _door_kicked(m["re4"]["object"])[0]})
             elif kind in ("window", "rack"):
                 files.add(_room_bank(m["re4"]["object"]))
             elif kind == "crank":
@@ -683,6 +694,7 @@ def _window_areas(name, number, place, template):
     # the window's wall: RE4's collision box across it (cEmWindow::init: half of sizeX plus the frame each way), from the floor to
     # the model's top (the wall under its sill is the room's in RE4; here the window stands on its own)
     half = (behaviour["size_mm"][0] / 2 + behaviour["frame_mm"]) / 10
+    fields["21"] = round(behaviour["size_mm"][0] / 2)        # the opening's half width (mm), for the enemies (src/re4_objects.h)
     top = oy + max(p[1] for p in re4_geometry(name)["positions"])
     return [area], _plane_walls(_turned((ox, oy, oz), turn, -half, 0), _turned((ox, oy, oz), turn, half, 0), [floor, top])
 

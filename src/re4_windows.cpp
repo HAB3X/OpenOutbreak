@@ -28,6 +28,7 @@ constexpr float FacingRange = 1.3962635f;
 
 struct Window
 {
+    uint32_t area = 0;        // its area this frame (for the enemies' view: RoomWindows())
     bool going = false;       // the player is jumping over it (pl_R1_Fance)
     int frame = 0;
     int easing = 0;           // the motion base's frames left (cMotBase's cnt; 0: he's moved by the travel himself)
@@ -85,6 +86,31 @@ void End(Ps2Cpu* c, Window& window, uint32_t player, int32_t walls)
 
 void Reset() { g_windows.fill(Window{}); }
 
+int RoomWindows(WindowView* out, int most)
+{
+    int n = 0;
+    for (int object = 0; object < MaxObjects && n < most; object++)
+    {
+        uint32_t area = g_windows[static_cast<size_t>(object)].area;
+        if (area == 0)
+        {
+            continue;
+        }
+        Axes w = WindowAxes(static_cast<uint32_t>(object));
+        float out400 = static_cast<float>(Field(area, 18)) / 10.0f;
+        WindowView& v = out[n++];
+        v = {.object = object, .x = w.x, .z = w.z, .facing = std::atan2(w.zx, w.zz),
+             .halfWidth = static_cast<float>(Field(area, 21)) / 10.0f, .passable = true};
+        for (int side = 0; side < 2; side++)
+        {
+            float k = side == 0 ? -out400 : out400;
+            v.sideX[side] = w.x + k * w.zx;
+            v.sideZ[side] = w.z + k * w.zz;
+        }
+    }
+    return n;
+}
+
 bool Holding()
 {
     return std::any_of(g_windows.begin(), g_windows.end(), [](const Window& window) { return window.going && window.frame < window.freeFrom; });
@@ -98,6 +124,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         return;
     }
     Window& window = g_windows[static_cast<size_t>(object)];
+    window.area = area;
     const Layout& game = Game();
     uint32_t player = input.player;
     int32_t walls = Field(area, 41);
@@ -111,7 +138,8 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         }
         // fanceOn, pl_R1_Fance: the motion base set at PlFancePos (Field 18 mm out from the window on his side), facing across it
         float out = static_cast<float>(Field(area, 18)) / 10.0f;
-        window = Window{.going = true,
+        window = Window{.area = area,
+                        .going = true,
                         .frame = 0,
                         .easing = Field(area, 19),
                         .freeFrom = Field(area, 20),

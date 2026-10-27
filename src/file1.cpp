@@ -84,7 +84,9 @@ extern "C" void game_frame(Ps2Cpu* c)
 
 // RE4's enemies (src/re4_enemies.h): a model's skeleton walk and the zombies' frame routine, as recompiled
 MOD_OVERRIDE(re4_skeleton_walk, Re4Enemies::SkeletonWalk, f_00192c00)
-MOD_OVERRIDE(re4_enemy_frame, Re4Enemies::EnemyFrame, game_00664290)
+extern "C" void game_00664290(Ps2Cpu* c);
+static void ZombieFrame(Ps2Cpu* c) { Re4Objects::ZombieFrame(c, game_00664290); }
+extern "C" void re4_enemy_frame(Ps2Cpu* c) { Re4Enemies::EnemyFrame(c, ZombieFrame); }
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
 MOD_OVERRIDE(mods_frame_end, Mods::FrameEnd, f_0019ecb0)

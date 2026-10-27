@@ -23,7 +23,7 @@ namespace Re4Objects
 // the record's +0x514 + 4 x bank, the id and the half, and the id written to +498 + 32 x half; game_00678e60, the characters'
 // set-action, calls it with f12 0 and f13 10 x the byte at gp - 23796) and its frame (+484, a float: Kevin's standing motion went
 // 16 to 40 in 12 game frames), the walls file (0x23BD50 held the address of the bar's w0010100.bin as loaded, 9400 bytes from its
-// 'HITS', in every RAM dump taken), the cancel key (src/partner_ai_pad.h: cross, run and cancel) and the flag bank (measured: a
+// 'HITS', in every RAM dump taken), the frame counter (src/guest_weapons.cpp's), the cancel key (src/partner_ai_pad.h: cross, run and cancel) and the flag bank (measured: a
 // rule FlagOp 0 200 1 set bit 8 of 0x48ADA8, FlagOp 0 203 1 bit 11; with flag 201 poked there, a rule IfFlagAB 201 set 202)
 const Layout File1 = {.playMode = 0x3065C2,
                       .areaList = 0x23BD90,
@@ -53,7 +53,8 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .sticks = 0xF98,
                       .actionButton = 0x20,
                       .cancelButton = 0x10,
-                      .flags = 0x48AD90};
+                      .flags = 0x48AD90,
+                      .frameCounter = 0x23BA98};
 
 namespace
 {
@@ -354,6 +355,16 @@ void ControlStep(Ps2Cpu* c, Ps2Function original)
         }
     }
     original(c);
+}
+
+void ZombieFrame(Ps2Cpu* c, Ps2Function original)
+{
+    uint32_t record = c->r[4].uw[0];
+    original(c);
+    if (g_layout != nullptr && rd8(g_layout->playMode) == 0)
+    {
+        Doors::EnemyAt(record);
+    }
 }
 
 void Frame(Ps2Cpu* c)

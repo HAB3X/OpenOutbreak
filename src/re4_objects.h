@@ -44,6 +44,7 @@ struct Layout
     uint32_t actionButton;    // the action key's bit in them
     uint32_t cancelButton;    // the cancel key's bit in them
     uint32_t flags;           // the scripts' first flag bank (FlagOp's and IfFlagAB's): a bit a flag, flag n in the word n >> 5
+    uint32_t frameCounter;    // u32: the game's frame counter
 };
 
 extern const Layout File1;
@@ -54,4 +55,41 @@ void Frame(Ps2Cpu* c);
 // A character's control step (a0 its record), right after its pad is copied in: the player's buttons taken away while he uses
 // an object, then `original`
 void ControlStep(Ps2Cpu* c, Ps2Function original);
+// An Outbreak zombie's frame (game 0x664290, a0 its record; chained after src/re4_enemies.cpp's, which runs the RE4 enemies'
+// own): `original`, then RE4's enemy rule at a closed RE4 door in front of it (em10DoorOpenCk): it's opened away from the zombie
+void ZombieFrame(Ps2Cpu* c, Ps2Function original);
+
+// For the enemies (src/re4_enemies.cpp): the RE4 doors and windows of the room being played, as they were last frame, and
+// RE4's way of an enemy opening a door. Positions are the room's (Outbreak's centimetres), facings radians (0 facing +z).
+namespace Doors
+{
+struct DoorView
+{
+    int object;               // its room object number (the handle for KickOpen)
+    float hingeX, hingeZ;     // its hinge (the model's origin); the leaf runs from it along the door's -x
+    float facing;             // the closed door's +z (RE4's base_dir)
+    float width;              // the leaf's (cm)
+    int state;                // as RE4's cEmDoor::ckOpen: 0 it can be opened, 1 it's open (or opening)
+};
+// Up to `most` doors into `out`; how many
+int RoomDoors(DoorView* out, int most);
+// cEmDoor::setOpen from an enemy at (x, z): kicked or bashed open away from it (emDoor_R1_Open: its sound, a quarter turn by
+// pi/6 a frame from its front, pi/7 from its back, a shake, then open and closing again when nobody is near); false when it
+// isn't closed
+bool KickOpen(int object, float x, float z);
+}
+
+namespace Windows
+{
+struct WindowView
+{
+    int object;
+    float x, z;               // its origin (the sill's middle; 100 cm over the floor in the Studio)
+    float facing;             // its +z
+    float halfWidth;          // its opening's half width (cm: half of RE4's sizeX)
+    bool passable;            // RE4's ChkWindow for an enemy: always, as the windows placed are broken (WindowData's field 1)
+    float sideX[2], sideZ[2]; // a place on each side (its -z side first): RE4's PlFancePos, 400 mm out from it
+};
+int RoomWindows(WindowView* out, int most);
+}
 }

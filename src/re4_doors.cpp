@@ -20,14 +20,21 @@ using namespace Parts;
 // its walls (closed, open one way, open the other: 4 triangles each, the open ones parked below the room)
 constexpr int MaxSamples = 50;
 
-// A door's states, as RE4's (emdoor.cpp): closed (Set), opening by hand (Open2), open (Set with the open flag), swinging shut (Close)
+// A door's states, as RE4's (emdoor.cpp): closed (Set), opening by hand (Open2), kicked or bashed open (Open), open (Set with
+// the open flag), swinging shut (Close)
 enum class State
 {
     Closed,
     Opening,
+    Kicked,
     Open,
     Closing
 };
+
+// emDoor_R1_Open: swung away from who kicked it, toward a quarter turn by up to pi/6 a frame from its front (pi/7 from its back)
+// until within pi/1024, then shaken for 2 frames by pi/128 to pi/64 either way, then open
+constexpr float KickStepFront = TwoPi / 12.0f, KickStepBack = TwoPi / 14.0f, KickSettled = TwoPi / 2048.0f;
+constexpr int KickShakeFrames = 2;
 
 struct Door
 {
@@ -38,6 +45,10 @@ struct Door
     float sign = 1.0f;
     float turn = 0.0f;        // the turn it stands at
     float closed[16] = {};    // the matrix as the game had it before the door moved
+    bool known = false;       // `closed` read
+    uint32_t area = 0;        // its area this frame (for the enemies' view: Doors())
+    float kickTarget = 0;     // kicked: the turn it swings to
+    int shake = 0;            // kicked: the frames of shaking left
 };
 
 // RE4's auto-close (emdoor.cpp emDoorDoorAutoCloseCk, NEAR_CK; emDoor_R1_Close): an open door swings shut when no character
@@ -116,9 +127,125 @@ void StepToDoor(uint32_t player, const Door& door)
     float d = std::remainder(door.standFacing - facing, TwoPi);
     SetFacing(player, facing + (std::fabs(d) < TurnStep ? d : (d > 0 ? TurnStep : -TurnStep)));
 }
+
+// The door's closed matrix read from the game's table once (before it first moves)
+void Know(Door& door, int object)
+{
+    if (!door.known)
+    {
+        ReadMatrix(static_cast<uint32_t>(object), door.closed);
+        door.known = true;
+    }
+}
+
+// Starts the door's opening away from (x, z): the open leaf's walls up, the closed one's parked
+void StartOpening(Door& door, uint32_t area, float x, float z)
+{
+    float side = (x - door.closed[12]) * door.closed[8] + (z - door.closed[14]) * door.closed[10];
+    door.sign = side >= 0 ? 1.0f : -1.0f;
+    door.frame = 0;
+    float foot = door.closed[13];
+    int32_t walls = Field(area, 41);
+    MoveWalls(walls, 0, Parked - foot);
+    MoveWalls(walls, door.sign > 0 ? 1 : 2, foot - Parked);
+}
 }
 
 void Reset() { g_doors.fill(Door{}); }
+
+int RoomDoors(DoorView* out, int most)
+{
+    int n = 0;
+    for (int object = 0; object < MaxObjects && n < most; object++)
+    {
+        Door& door = g_doors[static_cast<size_t>(object)];
+        if (door.area == 0)
+        {
+            continue;
+        }
+        Know(door, object);
+        const float* m = door.closed;
+        out[n++] = {.object = object,
+                    .hingeX = m[12],
+                    .hingeZ = m[14],
+                    .facing = std::atan2(m[8], m[10]),
+                    .width = LeafWidth(door.area),
+                    .state = door.state == State::Closed ? 0 : 1};
+    }
+    return n;
+}
+
+bool KickOpen(int object, float x, float z)
+{
+    if (object < 0 || object >= MaxObjects)
+    {
+        return false;
+    }
+    Door& door = g_doors[static_cast<size_t>(object)];
+    if (door.area == 0 || door.state != State::Closed)
+    {
+        return false;
+    }
+    Know(door, object);
+    StartOpening(door, door.area, x, z);
+    // a quarter turn away from (x, z): the hand-opened swing's own end (its last sample, mirrored by the side as the swing is)
+    door.kickTarget = door.sign * Turn(door.area, Field(door.area, 14));
+    door.state = State::Kicked;
+    door.shake = KickShakeFrames;
+    float place[2] = {door.closed[12], door.closed[14]};
+    PlaySound(Field(door.area, 39), place);       // cEmDoor::setOpen's sound
+    if (Logging())
+    {
+        fprintf(stderr, "re4 doors: object %d kicked open from (%.0f, %.0f)\n", object, x, z);
+    }
+    return true;
+}
+
+// em10DoorOpenCk (em10.cpp): every 15 frames (its HoseiCnt % 15 == 9; here the frame counter and the enemy's slot), a door within
+// 2500 mm whose facing the enemy's is within a quarter turn of either way, with the enemy on the side it faces into, within 800 mm
+// of the door's plane and its width either side of the hinge (base_im's x within +-Width), is opened from where it stands; RE4's
+// Ganado bashes the door first when the player is within 5 m (DoorAtk): Outbreak's zombies have no bash of a door, so theirs
+// opens (the setOpen branch). The height (within 500 mm) isn't checked: the records' y isn't read here
+constexpr float DoorReach = 250.0f, DoorFront = 80.0f;
+constexpr int DoorCheckEvery = 15, DoorCheckAt = 9;
+
+void EnemyAt(uint32_t record)
+{
+    const Layout& game = Game();
+    uint32_t slot = (record - game.enemies) / game.enemySize;
+    if ((rd32(game.frameCounter) + slot) % DoorCheckEvery != DoorCheckAt)
+    {
+        return;
+    }
+    float x = ReadFloat(record + game.playerX), z = ReadFloat(record + game.playerZ), facing = Facing(record);
+    for (int object = 0; object < MaxObjects; object++)
+    {
+        Door& door = g_doors[static_cast<size_t>(object)];
+        if (door.area == 0 || door.state != State::Closed)
+        {
+            continue;
+        }
+        Know(door, object);
+        const float* m = door.closed;
+        float dx = x - m[12], dz = z - m[14];
+        if (dx * dx + dz * dz > DoorReach * DoorReach)
+        {
+            continue;
+        }
+        float ang = std::fabs(std::remainder(facing - std::atan2(m[8], m[10]), TwoPi));
+        if (ang > TwoPi / 8.0f && ang < TwoPi * 3.0f / 8.0f)
+        {
+            continue;
+        }
+        float lx = dx * m[0] + dz * m[2], lz = dx * m[8] + dz * m[10], width = LeafWidth(door.area);
+        bool inFront = ang < TwoPi / 4.0f ? (lz <= 0.0f && lz >= -DoorFront) : (lz >= 0.0f && lz <= DoorFront);
+        if (inFront && std::fabs(lx) <= width)
+        {
+            KickOpen(object, x, z);
+            return;
+        }
+    }
+}
 
 bool Holding()
 {
@@ -133,21 +260,18 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         return;
     }
     Door& door = g_doors[static_cast<size_t>(object)];
+    door.area = area;
     int32_t walls = Field(area, 41);
     uint32_t player = input.player;
     if (door.state == State::Closed && input.action && !AnyHolding() && Inside(area, input.x, input.z))
     {
-        ReadMatrix(static_cast<uint32_t>(object), door.closed);
+        Know(door, object);
         // away from the player: the motion's turn as it is when the player stands on the door's +z side, mirrored on the
-        // other (RE4 mirrors the same motion by the side the door is opened from: emdoor.cpp's setOpen2)
-        float side = (input.x - door.closed[12]) * door.closed[8] + (input.z - door.closed[14]) * door.closed[10];
-        door.sign = side >= 0 ? 1.0f : -1.0f;
+        // other (RE4 mirrors the same motion by the side the door is opened from: emdoor.cpp's setOpen2); the closed leaf's
+        // wall parked, the open leaf's (on the side it swings to) stood at the door's foot
+        StartOpening(door, area, input.x, input.z);
+        float side = door.sign;
         door.state = State::Opening;
-        door.frame = 0;
-        // the closed leaf's wall parked, the open leaf's (on the side it swings to) stood at the door's foot
-        float foot = door.closed[13];
-        MoveWalls(walls, 0, Parked - foot);
-        MoveWalls(walls, door.sign > 0 ? 1 : 2, foot - Parked);
         // Kevin plays Leon's motion, standing where Leon would: the middle of the leaf, StandFront on his side, facing it
         if (rd8(player + Game().id) == Kevin)
         {
@@ -189,6 +313,28 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         }
         door.frame++;
         break;
+    case State::Kicked:
+    {
+        float d = door.kickTarget - door.turn, step = door.sign > 0 ? KickStepFront : KickStepBack;
+        if (std::fabs(d) >= KickSettled)
+        {
+            door.turn += std::clamp(d, -step, step);
+        }
+        else if (door.shake > 0)
+        {
+            // pi/128 to pi/64 either way, by the frame (RE4's fRand0_1 and its frame count's odd or even)
+            float shake = TwoPi / 256.0f * (1.0f + static_cast<float>(door.frame % 7) / 7.0f);
+            door.turn = door.kickTarget + (door.frame % 2 ? -shake : shake);
+            door.shake--;
+        }
+        else
+        {
+            door.turn = door.kickTarget;
+            door.state = State::Open;
+        }
+        door.frame++;
+        break;
+    }
     case State::Open:
         if (!AnyoneNear(area, door))
         {

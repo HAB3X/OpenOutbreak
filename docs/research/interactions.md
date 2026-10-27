@@ -423,3 +423,41 @@ modhsyn and SPU2. The sound memory is nearly full, and modhsyn only takes SCEI-t
 cross-correlated with pl00.snd's 0x41 decoded and resampled to 48 kHz. It matched at 62.6 s with a normalised correlation of
 0.56, under the bar's music; the best match anywhere else was 0.09.
 
+## Enemies at RE4's doors and windows (built and measured)
+
+How RE4 does it (the decomp, reference only):
+- **`em10DoorOpenCk` (em10.cpp).** Every 15 frames (`HoseiCnt % 15 == 9`), a Ganado looks for a door it can take on:
+  - within 2500 mm;
+  - its facing within a quarter turn of the door's either way;
+  - itself on the side the door faces into, within 800 mm of the door's plane and within the door's `Width` of its middle;
+  - within 500 mm of its height.
+
+  For a door that can be opened (`ckOpen` 0), the Ganado bashes it first (`DoorAtk`, 0x3D, `em10SetDamageDoor`) when the
+  player is within 5 m. Otherwise it opens it from where it stands (`cEmDoor::setOpen`).
+- **`cEmDoor::setOpen` and `emDoor_R1_Open`.** The door's sound plays: block 1's 0x19 for types 0 and 6, 0x1C for 1, 2, 4, 5
+  and 7, and the room's block 6 0x2C for type 3. Then it swings a quarter turn away from the opener, by up to π/6 a frame from
+  its front or π/7 from its back, until within π/1024. It shakes for 2 frames by π/128 to π/64 either way, then stands open.
+- **Windows:** `em10WindowCk`, `WindowAtk` (0x3F) and `ClimbOver` (0x3C) are the Ganado's own routines. The object's side is
+  `ChkWindow` with the enemy's fence flag.
+
+What the port does:
+- **For the RE4 enemies' code** (src/re4_objects.h):
+  - `Doors::RoomDoors` gives the room's RE4 doors: hinge, facing, width, and state (0 can open, 1 open), as `ckOpen` has them.
+  - `Doors::KickOpen(object, x, z)` is `setOpen` from (x, z): the kicked-open swing above, with its sound (`DOOR_KICKED`, the
+    door area's field 39), then auto-close as any open door.
+  - `Windows::RoomWindows` gives each window's place, facing, half width, passable (always: the windows placed are broken),
+    and a place on each side, `PlFancePos`'s 400 mm out.
+  - The Ganado's own side, its motions and routines, is the RE4 enemies' code.
+- **Outbreak's zombies** (`Re4Objects::ZombieFrame`): their frame routine (game 0x664290), chained after src/re4_enemies.cpp's,
+  runs the zombie's own frame and then `em10DoorOpenCk`'s test. A closed RE4 door in front of a zombie is opened away from it.
+  - Outbreak's zombies have no door bash, so they take the `setOpen` branch.
+  - Their check comes round every 15 frames, offset by their slot.
+  - The height isn't checked.
+  - A zombie doesn't go through a window: Outbreak's zombies don't climb through openings. The window's wall stops it, as a
+    closed door's walls and a pushed rack's do.
+
+Measured in J's Bar (File 1, headless, an iron door et0d00 at (8250, 0, 13300)):
+- The bar's zombies (enemy records 43 to 49, kind 1) stand still at the start. Zombie 44 was poked to (8185, 13360) facing
+  32768: 60 cm in front of the door on its +z side, facing it.
+- The log said "object 96 kicked open from (8185, 13355)", and the door's matrix read a quarter turn (its first row 0, 0, 1).
+
