@@ -231,7 +231,12 @@ struct Hold
     re4::MotionPlayer side;    // Leon's side, for its travel
     bool playing = false;
     uint32_t counter = 0;      // the game frame it was last moved on
+    bool untouchable = false;  // whether the hold made him untouchable to Outbreak's enemies (and so lets it go again)
 };
+// A character's "enemies can't touch you" bit (src/cheats.cpp's Enemies Can't Touch You: Outbreak's enemies neither hit nor
+// grab him while it's set): set while a Ganado holds the player, so Outbreak's zombies keep RE4's and Outbreak's one hold at a time
+constexpr uint32_t CharacterUntouchable = 0xBA2;
+constexpr uint8_t Untouchable = 0x20;
 constexpr int LeonsSides = 0x297;            // em10's Leon's sides of the grabs, in HeldMotion's order
 constexpr uint32_t FrameCounter = 0x23BA98;  // the game's frame counter (src/partner_ai.cpp)
 Hold g_hold;
@@ -314,6 +319,9 @@ public:
             }
             g_hold.by = m_self;
             g_hold.mash = 0;
+            uint8_t flags = rd8(player + CharacterUntouchable);
+            g_hold.untouchable = !(flags & Untouchable);
+            wr8(player + CharacterUntouchable, flags | Untouchable);
         }
         g_hold.side.Set(Re4Enemies::MotionOf(*g_pack, LeonsSides + static_cast<int>(motion)), nullptr, 0, re4::MoveByRoot, 0);
         g_hold.playing = true;
@@ -387,6 +395,11 @@ void MoveLeonsSide(Ps2Cpu* c)
     {
         g_hold.playing = false;
         g_hold.leon.Finish(c, player);
+        if (g_hold.untouchable)
+        {
+            wr8(player + CharacterUntouchable, rd8(player + CharacterUntouchable) & ~Untouchable);
+            g_hold.untouchable = false;
+        }
     }
 }
 
