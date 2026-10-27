@@ -90,7 +90,7 @@ extern "C" void game_frame(Ps2Cpu* c)
 // animation (src/sixty_fps.h); and the zombies' frame routine, as recompiled
 extern "C" void f_00192c00(Ps2Cpu* c);
 static void Re4SkeletonWalk(Ps2Cpu* c) { Re4Enemies::SkeletonWalk(c, f_00192c00); }
-extern "C" void re4_skeleton_walk(Ps2Cpu* c) { SixtyFps::SkeletonWalk(c, Re4SkeletonWalk); }
+extern "C" void re4_skeleton_walk(Ps2Cpu* c) { Mods::Original() ? f_00192c00(c) : SixtyFps::SkeletonWalk(c, Re4SkeletonWalk); }
 extern "C" void game_00664290(Ps2Cpu* c);
 static void ZombieFrame(Ps2Cpu* c) { Re4Objects::ZombieFrame(c, game_00664290); }
 extern "C" void re4_enemy_frame(Ps2Cpu* c) { Mods::Original() ? game_00664290(c) : Re4Enemies::EnemyFrame(c, ZombieFrame); }
@@ -98,7 +98,7 @@ extern "C" void re4_enemy_frame(Ps2Cpu* c) { Mods::Original() ? game_00664290(c)
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
 extern "C" void f_0019ecb0(Ps2Cpu* c);
 static void SixtyFrameEnd(Ps2Cpu* c) { SixtyFps::FrameEnd(c, f_0019ecb0); }
-extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::FrameEnd(c, SixtyFrameEnd); }
+extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::Original() ? f_0019ecb0(c) : Mods::FrameEnd(c, SixtyFrameEnd); }
 MOD_OVERRIDE(mods_pad_map, ModernCamera::PadMap, f_001afc60)
 MOD_OVERRIDE(game_walk_step, ModernCamera::WalkStep, game_006307e0)
 MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_0058ec70)
@@ -174,7 +174,7 @@ static const SixtyFps::Layout g_sixtyFps = {.drawTail = f_001b91f0,
                                             .cameraTarget = 0x306344,
                                             .cameraFov = 0x306380,
                                             .cutChanged = 0x3AEF54};
-extern "C" void sixty_draw_phase(Ps2Cpu* c) { SixtyFps::DrawPhase(c, f_001aed60); }
+extern "C" void sixty_draw_phase(Ps2Cpu* c) { Mods::Original() ? f_001aed60(c) : SixtyFps::DrawPhase(c, f_001aed60); }
 
 // Skip intro movies: the demo overlay's start-up sequences' START check (src/intro.cpp)
 extern "C" void demo_00540cb0(Ps2Cpu* c);
