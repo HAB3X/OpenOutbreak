@@ -31,4 +31,8 @@ void ControlStep(Ps2Cpu* c, Ps2Function next);
 // in RE4's millimetres (Outbreak's centimetres x 10); false when the record isn't an RE4 enemy or the bone isn't posed. For
 // RE4's effects on its parts (src/re4_effects_game.h)
 bool PartWorld(uint32_t record, int bone, float world[3][4]);
+// Whether a hit on this enemy (`killing`: it takes its last hit points) has its RE4 effects played by the enemies here, after
+// the Ganado's own reaction decides them (the head lost or not): an enemy the Ganado runs or will run, its death RE4's. The
+// weapons (src/guest_weapons.cpp) play the effects of every other RE4 weapon hit
+bool PlaysHitEffects(uint32_t record, bool killing);
 }

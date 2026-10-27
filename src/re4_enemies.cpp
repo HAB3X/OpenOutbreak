@@ -2,6 +2,7 @@
 #include "re4_enemies.h"
 
 #include "guest_weapons.h"
+#include "re4_effects_game.h"
 #include "re4_ganado.h"
 #include "re4_objects_parts.h"
 #include "re4_pack.h"
@@ -58,6 +59,8 @@ constexpr uint8_t StagePlaying = 1, StageHit = 3, StageHeld = 5, DoingRun = 6;
 // and its head's node (src/first_person.cpp's NodeHead)
 constexpr uint32_t PlayerModel = 0x34, PlayerHeadNode = 21;
 constexpr float Re4Life = 1200.0f;
+// em10BloodSet's near: the shot from within 6 m (squared, millimetres)
+constexpr float SixMetres2 = 6000.0f * 6000.0f;
 // the most RE4 doors or windows of a room the Ganado is shown at once
 constexpr int MostObjects = 32;
 
@@ -974,12 +977,16 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     if (slot.hit.noted)
     {
         slot.hit.noted = false;
-        ganado.Hit(world, HitOf(e, slot.hit, world));
+        bool hadHead = !ganado.headLost;
+        re4::Hit hit = HitOf(e, slot.hit, world);
+        ganado.Hit(world, hit);
+        // RE4's effects of the hit, as em10DmCk leaves them: em10LostHead's bursts when this hit took the head, else
+        // em10BloodSet's blood where it landed (PlaysHitEffects: these hits' effects are played here, not by the weapons)
+        Re4Effects::EnemyHit(e, slot.hit.sphere, hit.weapon, hit.from.data(), hit.distance2 < SixMetres2, hadHead && ganado.headLost);
         if (Logging())
         {
-            fprintf(stderr, "re4 enemies: enemy %u hit (sphere %u, weapon %d, hp %d) -> %d %#x%s\n", n, slot.hit.sphere,
-                    slot.hit.attacker ? GuestWeapons::Re4WeaponOf(slot.hit.attacker) : -1, hpBefore, ganado.group,
-                    ganado.routine, ganado.headLost ? ", its head lost" : "");
+            fprintf(stderr, "re4 enemies: enemy %u hit (sphere %u, weapon %d, hp %d) -> %d %#x%s\n", n, slot.hit.sphere, hit.weapon,
+                    hpBefore, ganado.group, ganado.routine, ganado.headLost ? ", its head lost" : "");
         }
     }
     re4::Vec3 travel;
@@ -1079,6 +1086,18 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function next)
         g_slots[n].hit = {true, c->r[5].uw[0], rd8(enemy + HitSphere)};
     }
     next(c);
+}
+
+bool PlaysHitEffects(uint32_t record, bool killing)
+{
+    uint32_t n = (record - Enemies) / EnemySize;
+    if (g_pack == nullptr || record < Enemies || n >= EnemyCount || (record - Enemies) % EnemySize != 0)
+        return false;
+    const Slot& slot = g_slots[n];
+    if (slot.body == Body::None)
+        return false;
+    // run by the Ganado (its brain, or dying as it does), or about to be: a killing hit on Outbreak's brain with RE4's deaths
+    return slot.re4Death || GanadoBrain(record, slot.body) || (killing && Re4Deaths(record));
 }
 
 bool PartWorld(uint32_t record, int bone, float world[3][4])

@@ -2,6 +2,7 @@
 #include "guest_weapons.h"
 
 #include "re4_effects_game.h"
+#include "re4_enemies.h"
 #include "re4_sound.h"
 
 #include "ps2/iop.h"
@@ -358,9 +359,15 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
     }
     const int re4Weapon = Re4WeaponOf(attacker, enemy);
     const bool near = d2 < SixMetres * SixMetres;
+    // an enemy the Ganado runs, or a hit that hands it to RE4's death, has its effects played by src/re4_enemies.cpp, after
+    // the Ganado decides whether its head comes off
+    const int hpNow = static_cast<int16_t>(rd16(enemy + EnemyHitPoints));
     if (table == 0 || sphere >= rd8(enemy + SphereCount) || rd8(table + SphereSize * sphere + SphereBone) != ZombieHead)
     {
-        Re4Effects::EnemyHit(enemy, sphere, re4Weapon, from, near, false);
+        if (!Re4Enemies::PlaysHitEffects(enemy, hpNow - damage <= 0))
+        {
+            Re4Effects::EnemyHit(enemy, sphere, re4Weapon, from, near, false);
+        }
         original(c);
         return;
     }
@@ -393,17 +400,21 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
     }
     int32_t head = static_cast<int32_t>(static_cast<float>(damage) * rate);
     wr16(enemy + Damage, static_cast<uint16_t>(head > 0x7FFF ? 0x7FFF : head));
-    if (static_cast<int16_t>(rd16(enemy + EnemyHitPoints)) - head <= 0)
+    const bool killed = hpNow - head <= 0;
+    if (!Re4Enemies::PlaysHitEffects(enemy, killed))
     {
-        Re4Effects::HeadKept(enemy);    // (killed by the head shot, its head on: RE4's burst for that)
-        if (Logging())
+        if (killed)
         {
-            Ps2::Log("guest weapons: enemy %08x killed by a head shot: RE4's burst", enemy);
+            Re4Effects::HeadKept(enemy);    // (dying as Outbreak's zombie does, its head on: RE4's burst for that)
+            if (Logging())
+            {
+                Ps2::Log("guest weapons: enemy %08x killed by a head shot: RE4's burst", enemy);
+            }
         }
-    }
-    else
-    {
-        Re4Effects::EnemyHit(enemy, sphere, re4Weapon, from, near, false);
+        else
+        {
+            Re4Effects::EnemyHit(enemy, sphere, re4Weapon, from, near, false);
+        }
     }
     if (Logging())
     {
