@@ -10,8 +10,7 @@
 // Present in em23.cpp but not reachable, so not ported: Landing, ToCorpse and Eat (the crow landing on a corpse the room hands
 // it and pecking at it) and TakeoffDash (from ToCorpse). Nothing sets routine 5 (Landing): no setRno(1, 5) in the decomp, no
 // r_no_1 store of 5 in the PS2 em23.rel (its routine table at 0x6c90, Landing's 0x18e8), and no room code sets pCorpse.
-// Stand-ins: the player shooting (STA_PL_FIRE, which startles it from 10 m): never; the burning death's darkening and its
-// random size (scale 1.0 to 1.1): not drawn. Not yet: its blood and feathers (EFF_EM23), the dropped item, a ceiling over it
+// Stand-ins: the player shooting (STA_PL_FIRE, which startles it from 10 m): never; the burning death's darkening: not drawn. Not yet: its blood and feathers (EFF_EM23), the dropped item, a ceiling over it
 // (RE4's checkAir: Outbreak's rooms have floors and walls only, so indoors it circles up through the roof).
 #pragma once
 
@@ -35,6 +34,7 @@ public:
     bool IgnoresHits() const override { return m_noHits; }
     bool Airborne() const override { return m_airborne; }
     int HitSpheres() const override { return 2; }
+    float Scale() const override { return m_scale; }
     // set 1 its folded wings (em23SetWing(1), ARC 7), set 2 its spread ones (ARC 6)
     bool SetShown(int set) const override { return set == 1 ? m_wing == 1 : set == 2 ? m_wing == 0 : true; }
 
@@ -73,6 +73,8 @@ private:
 
     std::uint32_t m_setNumber = 0;
     bool m_started = false;
+    int m_life = 0;                          // its own life as its last frame left it: em23DmCk's damage is its own, not the
+                                             // game's (which the record has taken already)
     bool m_airborne = false;
     bool m_noHits = false;                   // dmg.m_Timer 0x80: falling, no more hits
     float m_toPlayer2 = 1e16f;               // l_pl: the square of the distance to him, flat
@@ -85,5 +87,6 @@ private:
     int m_moveTimer = 0, m_stateTimer = 0;
     int m_wing = -1;                         // em23SetWing's: 1 folded, 0 spread, -1 none yet
     float m_startY = 0;                      // its height at the frame's start (pos_old.y)
+    float m_scale = 1.0f;                    // its size (em23_R0_Init's: 0.9 to 1.1)
 };
 }  // namespace re4

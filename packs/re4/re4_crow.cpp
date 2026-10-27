@@ -16,8 +16,10 @@ constexpr int MotionGlide = 0x0D, MotionTakeoff = 0x0E, MotionDieNormal = 0x14, 
 constexpr int SeqGlide = 0x23, SeqTakeoff = 0x24, SeqDmAir = 0x2A;
 // Turn's glides by its sub-routine (r_no_3): 0 the straight one, 1-5 the banking ones
 constexpr int SeqTurn[6] = {SeqGlide, 0x22, 0x21, 0x20, 0x1F, 0x1E};
-// its sounds (block 8, em23.snd): the wing beat, the landing after a fall, the death cry, a hit's
-constexpr int SoundWing = 0xB, SoundDown = 9, SoundDie = 8, SoundHit = 0xF;
+// its sounds (block 8, em23.snd): the wing beat, the take-off's flap (through the room's ctrl11 slot 0xB, at most every 10
+// frames), the landing after a fall, the death cry, a hit's
+constexpr int SoundWing = 0xB, SoundFlap = 10, SoundDown = 9, SoundDie = 8, SoundHit = 0xF;
+constexpr int FlapSlot = 0xB, FlapWait = 10;
 // EM23_PL_NEAR's distances, squared: 5 m (and 2.5 m, ToCorpse's and Eat's, not ported)
 constexpr float Near5m = 25000000.0f;
 // em23DmCk's "near" shotgun hit: within 6 m, squared
@@ -89,12 +91,15 @@ void Crow::Step(World& world, Vec3& travel)
     Vec3 player = world.PlayerPlace();
     float dx = player[0] - place[0], dz = player[2] - place[2];
     m_toPlayer2 = dx * dx + dz * dz;
-    if (!m_started)
+    if (m_started)
+        hp = m_life;
+    else
     {
         // em23_R0_Init: its height over the player by its set number, the folded wings, the start by its placement's set: 1 the
         // crow on the ground of room 20A (R20ALanding), else Wait
         m_started = true;
         m_flyHeight = static_cast<float>(m_setNumber % 5) * 1000.0f + 8000.0f;
+        m_scale = Rand11(world.Random()) * 0.1f + 1.0f;
         m_stateTimer = static_cast<int>(world.Random() % 300) + 150;
         SetWing(1);
         SetMotion(world, MotionWait[0], NoSequence, 0, Looping);
@@ -131,6 +136,7 @@ void Crow::Step(World& world, Vec3& travel)
     Vec3 at = Plus(place, m_travel);
     float floor;
     m_airborne = !world.FloorHeight(at, floor) || at[1] > floor + 1.0f;
+    m_life = hp;
     travel = m_travel;
 }
 
@@ -138,6 +144,8 @@ void Crow::Hit(World& world, const re4::Hit& hit)
 {
     // em23DmCk: a handgun's, the knife's, the TMP's hit or a shotgun's from over 6 m takes 900 to 1099, the mine's none, any
     // other 9999; blood, its cry, then shot down (Dm_Air), wherever it was
+    if (m_started)
+        hp = m_life;
     if (m_noHits || hp <= 0)
         return;
     int damage;
@@ -154,6 +162,7 @@ void Crow::Hit(World& world, const re4::Hit& hit)
     default: damage = 9999; break;
     }
     hp -= damage;
+    m_life = hp;
     world.Sound(8, SoundHit, &place);
     SetIn(2, RDmAir);
 }
@@ -184,7 +193,7 @@ void Crow::R20ALanding(World& world)
         if (motion.keyOld.free & 1)
         {
             SetWing(0);
-            world.Sound(8, SoundWing, &place);
+            world.RoomSound(FlapSlot, FlapWait, SoundFlap, &place);
         }
         if (Ended())
         {
@@ -250,7 +259,7 @@ void Crow::Takeoff(World& world)
         if (motion.keyOld.free & 1)
         {
             SetWing(0);
-            world.Sound(8, SoundWing, &place);
+            world.RoomSound(FlapSlot, FlapWait, SoundFlap, &place);
         }
         if (Ended())
         {
