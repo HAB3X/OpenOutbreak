@@ -67,9 +67,6 @@ const Layout File1 = {.playMode = 0x3065C2,
 namespace
 {
 struct Grenade;
-// RE4's fire reaction of an enemy the Ganado runs (em10DmCk's fire branch: a plain Ganado burns to death, the others lose
-// 500), asked of src/re4_enemies.h as Re4Enemies::InFire(record): until it's there, the fire's own hit (500) is all
-void Re4InFire(uint32_t) {}
 // (src below: RE4's grenades)
 bool GrenadeBlast(uint32_t attacker, int& re4Weapon, Grenade*& grenade);
 bool CatchFire(Grenade& g, uint32_t enemy);
@@ -374,13 +371,15 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
     if (blast)
     {
         // a grenade's blast hits no part (no head rule); an incendiary's fire catches an enemy once
+        // a Ganado burns as RE4's does (Re4Enemies::InFire) each of the fire's hits, which are no hits of their own (RE4's
+        // fire is a damage area, not a weapon's hit); another enemy takes the fire's 500 once
+        if (fire != nullptr && Re4Enemies::InFire(enemy))
+        {
+            return;
+        }
         if (fire != nullptr && !CatchFire(*fire, enemy))
         {
             wr16(enemy + Damage, 0);
-        }
-        else if (fire != nullptr)
-        {
-            Re4InFire(enemy);
         }
         original(c);
         return;
