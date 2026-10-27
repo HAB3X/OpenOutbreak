@@ -178,6 +178,70 @@ class Model:
             at += size
         return self.add_object(node, offset, identity=True, absolute=absolute)
 
+    # ---- a mesh's geometry
+    def add_strip(self, mesh, positions_of, attributes_of):
+        """A triangle strip of new vertices added to object `mesh`: new vertex i stands where vertex positions_of[i] does (its position's bytes copied, so the
+        two meet exactly) and takes the uv and colour of vertex attributes_of[i]; its normal is the one the strip's first triangle faces (a, b, c: (b - a) x
+        (c - a), as the meshes' own strips have it), its material the one of the strip holding attributes_of[0]. A mesh with other per-vertex arrays (weights,
+        a second uv) is refused: what they'd need isn't known. Returns the first new vertex's number"""
+        if len(positions_of) != len(attributes_of) or len(positions_of) < 3:
+            raise ValueError("a strip needs three or more vertices, a position and attributes for each")
+        meshes = self.meshes()
+        node = meshes[mesh]
+        parts, at = [], 12
+        while at + 12 <= len(node):
+            size = _u32(node, at + 8)
+            parts.append(bytearray(node[at:at + size]))
+            at += size
+        kind = lambda part: (_u32(part, 0) >> 16) & 0xFF
+        known = {0, 5, 6, 7, 8, 10, 11, 15}
+        if any(kind(p) not in known for p in parts):
+            raise ValueError(f"object {mesh} has arrays of kinds {sorted({kind(p) for p in parts} - known)}: not edited")
+        by_kind = {kind(p): i for i, p in enumerate(parts) if kind(p)}
+        holder = next(i for i, p in enumerate(parts) if kind(p) == 0)
+        strips_node = parts[holder][12:]
+        if (_u32(strips_node, 0) >> 16) & 0xFF != 3 or _u32(parts[holder], 4) != 1:
+            raise ValueError(f"object {mesh}: its strips aren't one type 3 array")
+        count = _u32(parts[by_kind[7]], 4)
+        positions = parts[by_kind[7]][12:]
+        if any(not 0 <= v < count for v in list(positions_of) + list(attributes_of)):
+            raise IndexError(f"object {mesh} has {count} vertices")
+        # the strips as they stand, to find the material of the one holding attributes_of[0]
+        runs, pos = [], 12
+        for _ in range(_u32(strips_node, 4)):
+            n = _u32(strips_node, pos)
+            runs.append(list(struct.unpack_from(f"<{n}I", strips_node, pos + 4)))
+            pos += 4 + 4 * n
+        holding = next(i for i, run in enumerate(runs) if attributes_of[0] in run)
+        material = _u32(parts[by_kind[6]], 12 + 4 * holding)
+        new = list(range(count, count + len(positions_of)))
+        a, b, c = (struct.unpack_from("<3f", positions, 12 * v) for v in positions_of[:3])
+        u = [b[k] - a[k] for k in range(3)]
+        w = [c[k] - a[k] for k in range(3)]
+        normal = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]
+        length = sum(x * x for x in normal) ** 0.5 or 1.0
+        normal = [x / length for x in normal]
+
+        def grown(part, payload, more):
+            out = bytearray(part) + payload
+            struct.pack_into("<II", out, 4, _u32(part, 4) + more, len(out))
+            return out
+
+        strips_node = grown(strips_node, struct.pack(f"<{1 + len(new)}I", len(new), *new), 1)
+        parts[holder] = grown(parts[holder][:12], strips_node, 0)
+        parts[by_kind[6]] = grown(parts[by_kind[6]], struct.pack("<I", material), 1)
+        rows = {7: 12, 8: 12, 10: 8, 11: 16}
+        for k, width in rows.items():
+            source = positions_of if k == 7 else attributes_of
+            payload = b"".join(bytes(parts[by_kind[k]][12 + width * v:12 + width * (v + 1)]) for v in source)
+            if k == 8:
+                payload = struct.pack("<3f", *normal) * len(new)
+            parts[by_kind[k]] = grown(parts[by_kind[k]], payload, len(new))
+        body = b"".join(parts)
+        meshes[mesh] = bytearray(struct.pack("<III", _u32(node, 0), _u32(node, 4), 12 + len(body)) + body)
+        self.kids[self._kid(2)] = _list(_u32(self.kids[self._kid(2)], 0), meshes)
+        return new[0]
+
     # ---- back to bytes
     def to_bytes(self):
         tid = struct.pack(f"<{len(self.tid)}I", *self.tid)

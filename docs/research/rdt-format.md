@@ -356,3 +356,13 @@ brings each picture it shows: the builder inserts it after the scenario's last p
 materials name the new numbers. Measured: scenario 41's library bookshelf and File 2's zoo stone archway in File 1's bar, and a File 1 bar cabinet in
 File 2's zoo, each with its own pictures. (A copy is placed on a bone whose parent is the room's root: in the zoo's room 3 the root is at (12300, 500,
 13000), so a copy's offset is the place less that.)
+
+**A strip added to a room mesh** (`bh_model.Model.add_strip`, `tools/bh_data_fixes.py`). A mesh node's arrays are one list (kind 0) holding the type 3
+strips ([n, n vertex numbers] each), type 5 the mesh's materials, type 6 each strip's place in that list, then per vertex: 7 positions, 8 normals,
+10 uvs, 11 colours (r, g, b, a floats up to 255), and 15 the render attributes. A strip is added by appending its vertices to 7, 8, 10 and 11, its run to
+the type 3 array and its material to type 6, the nodes' counts and sizes grown and the chunk table rewritten (bh_model); the game makes the strips' VU1
+packets itself (the first two vertices of each strip go to VU1 with the ADC bit, 0x8000 in the vertex's w word, measured in a VU1 recording). Checked in
+the game: File 2's zoo's first street (r0400300.nbd, object 7) with a fifth strip drew it, and the file stayed in its member's sectors (192 bytes more:
+1178688 of 576 sectors). Object 7 itself: a box under the road (x 11592 to 13258, y -1910 to -10, z 11115 to 15725 in the room) whose bottom, sides and
+-z end are drawn with blend (Cd - Cs) x Ad + Cs, darkening the street seen through its open top; it has no +z end and no top, so an eye at head height
+looking along +z saw the bare road between its far rim and its far bottom edge.

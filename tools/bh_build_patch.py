@@ -7,7 +7,8 @@ TRANSLATIONS_DIR (default translations/GAME) holds *.tsv files: unit id, TAB, th
 optionally TAB, a note. Units without a translation stay Japanese. Every line is checked: ASCII only, the Japanese's control
 tags kept, and what is rebuilt must fit its container (an error names what does not). A game whose config names a `fallback`
 game uses that game's English for the lines both games share and its own folder doesn't translate. The pictures of
-translations/GAME/pictures.toml are redrawn too (bh_pictures.py), and the fonts' button glyphs drawn as keys (bh_font.py). It
+translations/GAME/pictures.toml are redrawn too (bh_pictures.py), the fonts' button glyphs drawn as keys (bh_font.py), and the port's fixes
+to the game's own data laid with them (bh_data_fixes.py). It
 ends with the coverage: per kind of container, how many of its units are translated.
 
 The patch is version 2 of the runtime's disc patch: "DPAT", u32 2, u32 count, then per range u64 disc offset, u32 length, u32
@@ -20,6 +21,7 @@ import sys
 from pathlib import Path
 
 import bh_archive as archive
+import bh_data_fixes as data_fixes
 import bh_font as font
 from bh_patchfile import write_patch
 import bh_pictures as pictures
@@ -177,6 +179,7 @@ def main(argv):
         drawn = pictures.patches(arc, game)
         progress(0.90, "Drawing the button prompts")
         patches = [(off, data, 0) for off, data in patches] + drawn + font.patches(arc, game)
+        patches += data_fixes.patches(arc, game)   # the port's fixes to the game's own data (bh_data_fixes.py)
     except (text.DoesNotFit, pictures.DoesNotFit) as e:
         raise SystemExit(f"does not fit: {e}")
     progress(0.97, "Saving the patch")
