@@ -42,7 +42,8 @@ typedef struct Ps2GameControl
     const char* label;  // its row in Controls ("Accelerate")
     const char* press;  // what it presses: PS2 buttons as --press names them, joined by + ("cross", "l1", "cross+start"), a
                         // stick's direction ("left_up", "left_down", "left_left", "left_right", "right_up", "right_down",
-                        // "right_left", "right_right"), or "walk" (the left stick at half, on and off)
+                        // "right_left", "right_right"), "walk" (the left stick at half, on and off), or "port" (nothing on
+                        // the controller: the port's own key, its presses taken with ps2_take_control_presses)
     const char* keys;   // its keys by default as bindings.txt names them, joined by commas ("W, Up"; "" for none)
     int mode;           // its mode: an index into Ps2GameInfo::modes
     int hold;           // optional: nonzero for a control held down for as long as it lasts (run, aim): the PC menus' Hold to
@@ -187,6 +188,14 @@ extern "C"
 #endif
     int
     ps2_take_click(float* x, float* y);
+
+// A "port" control's presses (Ps2GameControl::press): how many times its keys went down, in its mode, since the last take;
+// taken. For a port's own key (a camera's view switched) that is no button of the PS2's. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    int
+    ps2_take_control_presses(const char* name);
 
 // While the game says a menu is up (Ps2GameInfo::menu): the mouse's other buttons' clicks (kind: SDL's button numbers, 2 middle, 3
 // right, 4 and 5 the extra ones) and the wheel's turns (PS2_MOUSE_WHEEL_UP, PS2_MOUSE_WHEEL_DOWN), each with where the mouse was

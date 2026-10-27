@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <map>
 #include <fstream>
 #include <mutex>
 #include <sstream>
@@ -96,6 +97,11 @@ struct Action
 int KeyFromName(std::string name);
 
 bool GameControls() { return g_game != nullptr && g_game->controls != nullptr && g_game->controlCount > 0; }
+
+// A "port" control (Ps2GameControl::press): an Action's stick then, its presses counted for ps2_take_control_presses
+constexpr int PortControl = -4;
+std::map<std::string, int> g_portPresses;    // by the control's name, under g_typedLock
+std::map<std::string, bool> g_portHeld;      // last update's (the presenter's thread)
 
 // The gamepad's buttons a PS2 button can be put on (the Controls tab's Controller rows, bindings.txt's pad_ lines): SDL's
 // button, or a trigger (its axis past half), with its name in bindings.txt and the PC menus, and its control for the prompts
@@ -195,6 +201,10 @@ Action GameAction(const Ps2GameControl& control)
     if (press == "walk")
     {
         a.stick = -2;
+    }
+    else if (press == "port")
+    {
+        a.stick = PortControl;
     }
     else if (!found)
     {
@@ -1190,6 +1200,17 @@ void InputUpdate(double t, SDL_Window* window)
                 }
                 held |= Held(key, keyboard);
             }
+            if (a.stick == PortControl)
+            {
+                bool& was = g_portHeld[a.name];
+                if (held && !was)
+                {
+                    std::lock_guard<std::mutex> lock(g_typedLock);
+                    g_portPresses[a.name]++;
+                }
+                was = held;
+                continue;
+            }
             if (!held)
             {
                 continue;
@@ -1732,6 +1753,19 @@ extern "C" int ps2_mouse_moved(float* x, float* y)
     *x = g_mouseX;
     *y = g_mouseY;
     return 1;
+}
+
+extern "C" int ps2_take_control_presses(const char* name)
+{
+    std::lock_guard<std::mutex> lock(g_typedLock);
+    auto found = g_portPresses.find(name);
+    if (found == g_portPresses.end())
+    {
+        return 0;
+    }
+    int presses = found->second;
+    found->second = 0;
+    return presses;
 }
 
 extern "C" int ps2_take_click(float* x, float* y)
