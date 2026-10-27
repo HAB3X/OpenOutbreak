@@ -141,6 +141,7 @@ static void WeaponsControlStep(Ps2Cpu* c) { GuestWeapons::ControlStep(c, game_00
 static void ObjectsControlStep(Ps2Cpu* c) { Re4Objects::ControlStep(c, WeaponsControlStep); }
 extern "C" void guest_control_step(Ps2Cpu* c) { Mods::Original() ? game_00637c60(c) : Re4Enemies::ControlStep(c, ObjectsControlStep); }
 MOD_OVERRIDE(guest_load_rounds, GuestWeapons::LoadRounds, game_00583450)
+MOD_OVERRIDE(guest_magazine_swap, GuestWeapons::MagazineSwap, game_005833d0)
 // (the pack slot a reload takes from: each kind of rounds a weapon loads, not only its first)
 MOD_OVERRIDE(guest_reload_slot, GuestWeapons::ReloadSlot, game_00556070)
 // (a model file longer than 0x180000: its textures unpacked past its end, not over it)

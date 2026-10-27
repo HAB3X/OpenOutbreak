@@ -445,6 +445,28 @@ void LoadRounds(Ps2Cpu* c, Ps2Function original)
     original(c);
 }
 
+void MagazineSwap(Ps2Cpu* c, Ps2Function original)
+{
+    const uint32_t weapon = c->r[4].uw[0], magazine = c->r[5].uw[0];
+    const uint32_t row = g_layout->classes + 0x18u * rd8(weapon + 0x2B);
+    const Rules* rules = Single() && rd8(weapon + 0x2B) != 0xFF ? RulesFor(rd8(row + 0xE)) : nullptr;
+    const int room = static_cast<int16_t>(rd16(row + 8)) - static_cast<int16_t>(rd16(weapon + 0x24));
+    const int held = static_cast<int16_t>(rd16(magazine + 0x24));
+    if (rules == nullptr || held <= room)
+    {
+        original(c);   // (the game's swap: the whole magazine fits)
+        return;
+    }
+    if (room <= 0)
+    {
+        c->r[2].ud[0] = 0;
+        return;
+    }
+    wr16(weapon + 0x24, static_cast<uint16_t>(rd16(weapon + 0x24) + room));
+    wr16(magazine + 0x24, static_cast<uint16_t>(held - room));
+    c->r[2].ud[0] = 1;
+}
+
 // The icons after the game's: where they start and how many (none until an itemicon.img with them is set up). The game's
 // setup (0x6A5CB0, a1 the file as loaded) reads its 117 icons and two palettes and writes the palettes' GS packets right
 // after them (0x5D00 bytes in the bar), returning the end of those, where file.img is loaded next: so the icons that follow

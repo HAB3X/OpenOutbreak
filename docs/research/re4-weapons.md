@@ -538,6 +538,13 @@ Seen (evidence: ammo_floor_bar, ammo_pickup_messages, ammo_status_bar, ammo_stat
 - not seen: the Red9, Punisher and Killer7 reloaded from the boxes (the same combinations as the Blacktail's and the
   Broken Butterfly's).
 
+**A magazine fills an RE4 gun only to its magazine.** Outbreak's magazine reload is a swap (0x5833D0, the combination
+check 0x5838F0's result 12 in 0x583140: the weapon takes the magazine's rounds, the magazine the weapon's), right for
+Outbreak since a magazine holds what its gun does. The semi-auto Rifle is made from a gun whose magazine (0xCF) holds 30,
+and took all 30 against its 10. MagazineSwap (an override of 0x5833D0) has an RE4 gun take only what it has room for and
+leaves the rest in the magazine; seen in Decisions, Decisions: the semi-auto Rifle (0, 30) to (10, 20), then the Rifle
+(0, 20) to (5, 15).
+
 The Studio's Library section is "RE4 weapons & ammo": the scenario's RE4 weapons and the boxes, each drawn from the RE4 disc
 (re4_weapons_outbreak.picture), put down full.
 

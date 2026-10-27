@@ -82,6 +82,10 @@ void ControlStep(Ps2Cpu* c, Ps2Function original);
 void EnemyDamage(Ps2Cpu* c, Ps2Function original);
 // Rounds loaded from an ammunition item (a1) into a weapon (a0), a2 at most: an RE4 weapon takes as many as it has room for
 void LoadRounds(Ps2Cpu* c, Ps2Function original);
+// A magazine (a1) swapped into a weapon (a0) (0x5833D0, the combination's result 12: the weapon takes the magazine's rounds
+// and the magazine its): an RE4 weapon has no magazines and Outbreak's hold as many as Outbreak's gun, so it takes from the
+// magazine as many as it has room for (the semi-auto Rifle's 10 from the 30 its Outbreak rifle's magazine holds)
+void MagazineSwap(Ps2Cpu* c, Ps2Function original);
 
 // The pack slot a reload takes from (0x556070: a0 the character, a1 the weapon's item, a2 the action, 1 rounds or 0xC a
 // magazine; 0xFF none): the game looks only for the kind of the weapon's first combination with that action, so a weapon
