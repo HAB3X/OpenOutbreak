@@ -21,14 +21,14 @@ constexpr int SeqTurn[6] = {SeqGlide, 0x22, 0x21, 0x20, 0x1F, 0x1E};
 constexpr int SoundWing = 0xB, SoundFlap = 10, SoundDown = 9, SoundDie = 8, SoundHit = 0xF;
 constexpr int FlapSlot = 0xB, FlapWait = 10;
 // EM23_PL_NEAR's distances, squared: 5 m (and 2.5 m, ToCorpse's and Eat's, not ported)
-constexpr float Near5m = 25000000.0f;
+constexpr float Near5m = 25000000.0f, Far10m = 100000000.0f;
 // em23DmCk's "near" shotgun hit: within 6 m, squared
 constexpr float SixMetres2 = 36000000.0f;
 }  // namespace
 
 bool Crow::Ended() { return Move() != 0 || m_looped; }
 
-bool Crow::PlayerNear(float near2) const { return m_toPlayer2 < near2; }
+bool Crow::PlayerNear(World& world, float near2) const { return m_toPlayer2 < near2 || (world.PlayerFired() && m_toPlayer2 < Far10m); }
 
 void Crow::WaitMotion(World& world)
 {
@@ -182,7 +182,7 @@ void Crow::R20ALanding(World& world)
     case 1:
         if (Ended())
             step = 0;
-        if (PlayerNear(Near5m))
+        if (PlayerNear(world, Near5m))
             step++;
         break;
     case 2:
@@ -238,7 +238,7 @@ void Crow::Wait(World& world)
     case 1:
         if (Ended())
             step = 0;
-        if (PlayerNear(Near5m))
+        if (PlayerNear(world, Near5m))
             Set(RTakeoff);
         break;
     default: break;

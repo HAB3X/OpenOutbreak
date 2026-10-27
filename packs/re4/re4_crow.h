@@ -1,16 +1,16 @@
 // Resident Evil 4's crow (em23), as RE4 plays it: its routines and the rules that move it between them, read from the decomp's
 // em23.cpp (reference only; this is our own code) and kept to its numbers. It runs against the shared World (re4_world.h).
 //
-// Ported: pecking about on the ground (Wait) until the player comes within 5 m, taking off turning away from him (Takeoff, the
-// folded wings swapped for the spread ones on its flap), circling at its height over him for good (Turn, 8 to 12 m by its set
-// number, banking with the glides of its sequences), the start of a set 1 crow (R20ALanding: on the ground with 1 hit point,
+// Ported: pecking about on the ground (Wait) until the player comes within 5 m (10 m while he shoots: STA_PL_FIRE), taking
+// off turning away from him (Takeoff, the folded wings swapped for the spread ones on its flap), circling at its height over him
+// for good (Turn, 8 to 12 m by its set number, banking with the glides of its sequences), the start of a set 1 crow (R20ALanding: on the ground with 1 hit point,
 // then the same take-off), em23DmCk's hits (900 to 1099 off its life from a handgun or a far shotgun, 9999 from the rest, none
 // from a mine), shot out of the air or off the ground (Dm_Air: tumbling down spinning, then dead or flapping back up to take
 // off again) and dying (Die_Normal, left lying).
 // Present in em23.cpp but not reachable, so not ported: Landing, ToCorpse and Eat (the crow landing on a corpse the room hands
 // it and pecking at it) and TakeoffDash (from ToCorpse). Nothing sets routine 5 (Landing): no setRno(1, 5) in the decomp, no
 // r_no_1 store of 5 in the PS2 em23.rel (its routine table at 0x6c90, Landing's 0x18e8), and no room code sets pCorpse.
-// Stand-ins: the player shooting (STA_PL_FIRE, which startles it from 10 m): never; the burning death's darkening: not drawn. Not yet: its blood and feathers (EFF_EM23), the dropped item, a ceiling over it
+// Stand-ins: the burning death's darkening: not drawn. Not yet: its blood and feathers (EFF_EM23), the dropped item, a ceiling over it
 // (RE4's checkAir: Outbreak's rooms have floors and walls only, so indoors it circles up through the roof).
 #pragma once
 
@@ -58,7 +58,7 @@ private:
         sub = newSub;
     }
     bool Ended();                            // MotionMove's end (a looping motion's each time round)
-    bool PlayerNear(float near2) const;      // EM23_PL_NEAR (the player shooting's 10 m: a stand-in, never)
+    bool PlayerNear(World& world, float near2) const;   // EM23_PL_NEAR: within `near2`, or 10 m while he shoots
     void WaitMotion(World& world);           // em23WaitMotion
     void TakeoffMotion(World& world);        // em23TakeoffMotion
     void TakeoffStart(World& world);         // Takeoff's (and R20ALanding's) start: still, a heading away, its timers

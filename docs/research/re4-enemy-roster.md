@@ -162,9 +162,9 @@ The brain is re4::Crow (packs/re4/re4_crow.h); its header lists what is ported a
     Die_Normal;
   - with Original game on, no RE4 code ran (no log lines).
   - Pictures: the scratchpad's evidence/crow_ground.png, crow_takeoff.png, crow_flying.png, crow_dead.png.
-- **Not done yet:** its effects (EFF_EM23: blood, feathers), the dropped item, its random size, the burning death's
-  darkening. STA_PL_FIRE, the player shooting, is a stand-in (never), so it startles at 5 m only. That needs the weapons' fire
-  gate to say when a shot went off.
+- **The startle.** STA_PL_FIRE is World::PlayerFired (GuestWeapons::PlayerFiredThisFrame). Measured: crows waiting 7 m from
+  Kevin took off at his shots (7.1 to 7.3 m).
+- **Not done yet:** its effects (EFF_EM23: blood, feathers), the dropped item, the burning death's darkening.
 
 ## em29, the bats: ported (2026-10-28)
 
