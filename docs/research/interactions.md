@@ -160,6 +160,15 @@ RE4's door models (et0300, et0d00 and the others) have their origin at the hinge
   left stick (measured with S held: held 0x20001, the left stick 0x8000007F, 0x7F0000). Measured: holding S through the open
   left Kevin at (8184.8, 13256.4) playing 120. Holding it afterwards walked him away.
 
+  **Motion rate (measured).** In a player's record, +484 is the motion's current frame (a float) and +488 its length. Kevin's
+  standing motion went from frame 16 to 40 while the game's frame counter (0x23BA98) went up by 12, so Outbreak plays a
+  player's motion two of its frames per game frame. The runtime's frame (`Re4Objects::Frame`) runs once per counter step
+  (1740 calls against a counter up by 1766, in the same run). RE4 plays its motions one frame per game frame, and RE4's
+  rules here count in those frames. So Leon's motions are stretched to twice their frames for Kevin
+  (`re4_player_motion.FRAMES_A_GAME_FRAME`), and the runtime counts RE4's frames as game frames. Checked with the jump over:
+  12 game frames in, the motion was at frame 24 of 96, and Kevin had gone 55 cm of the 189.6. It reached 94 of 96 as his
+  travel ended at z 13449.6.
+
   A whole-number motion turn is 1/16384 of a turn (bh_motion.TURN). Measured with this door: raw ±4096 on the upper arms
   hung them straight down.
 - **Not done:**

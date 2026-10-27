@@ -60,6 +60,10 @@ KEVIN_MOTIONS = {KEVIN_DOOR_MOTION: (LEON_PACK, DOOR_OPEN), KEVIN_JUMP_OVER_MOTI
                  **{KEVIN_PUSH_MOTIONS + i: (LEON_PACK, re4_objects.PUSH["motions"][name]) for i, name in enumerate(PUSH_ORDER)},
                  **{KEVIN_GRAB_MOTIONS + i: (GANADO_PACK, GRABS[name]) for i, name in enumerate(GRAB_ORDER)}}
 GROUP = 5                   # a player bank's entries per motion id: lower body, upper body, face, two hands
+# Outbreak plays a player's motion 2 of its frames a game frame (measured in the bar: Kevin's standing motion went from frame 16 to
+# 40 in 12 game frames, the counter at 0x23BA98; the record's +484 is the frame, +488 the motion's length); RE4 plays its motions
+# a frame a game frame, so Leon's are stretched to twice their frames for Kevin, to take as long as RE4's
+FRAMES_A_GAME_FRAME = 2
 KEVIN_HIPS = 110.0          # P00_00.nbd node 2's height (cm)
 UPPER_TRACKS = 12           # a player's upper body motion: nodes 10-21 (Kevin's banks)
 
@@ -90,10 +94,12 @@ def leon_motion(packs, entry, pack=LEON_PACK):
 
 
 def for_kevin(packs, data, step=2):
-    """(lower, upper) bh_motion.Motion of Leon's motion `data` (an FCV) on Kevin's skeleton"""
+    """(lower, upper) bh_motion.Motion of Leon's motion `data` (an FCV) on Kevin's skeleton, a key every `step` of RE4's frames"""
     bones = leon(packs)[0]
     layout = outbreak_enemy.nodes(bones)
-    lower, upper = outbreak_enemy.motions(layout, bones, re4_motion.Motion(data), step=step, whole=True, upper_tracks=UPPER_TRACKS)
+    motion = re4_motion.Motion(data)
+    lower, upper = outbreak_enemy.motions(layout, bones, motion, step=step * FRAMES_A_GAME_FRAME, length=motion.last * FRAMES_A_GAME_FRAME,
+                                          whole=True, upper_tracks=UPPER_TRACKS)
     pelvis = re4_bin.joint(bones, 0)[1] / 10
     return _for_kevin_lower(lower, KEVIN_HIPS / pelvis), upper
 
