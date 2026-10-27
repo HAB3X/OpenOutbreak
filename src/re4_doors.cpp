@@ -2,6 +2,7 @@
 #include "re4_objects_parts.h"
 
 #include "ps2/recomp.h"
+#include "re4_ganado.h"
 
 #include <algorithm>
 #include <array>
@@ -16,15 +17,17 @@ namespace
 using namespace Parts;
 
 // A door's area (tools/bh_studio.py's DOOR_MARK and the fields after it): 13 the object, 14 the motion's last frame, 15 the frames
-// between its samples, 16 their count, from 17 its turns (1/65536ths of a turn, two to a field), 40 its creak (a sound word), 41
-// its walls (closed, open one way, open the other: 4 triangles each, the open ones parked below the room)
+// between its samples, 16 their count, from 17 its turns (1/65536ths of a turn, two to a field), 38 its sound when an enemy's
+// blow rattles it, 39 its sound kicked open, 40 its creak (sound words), 41 its walls (closed, open one way, open the other: 4
+// triangles each, the open ones parked below the room)
 constexpr int MaxSamples = 50;
 
-// A door's states, as RE4's (emdoor.cpp): closed (Set), opening by hand (Open2), kicked or bashed open (Open), open (Set with
-// the open flag), swinging shut (Close)
+// A door's states, as RE4's (emdoor.cpp): closed (Set), rattled by a blow and still closed (Shock), opening by hand (Open2),
+// kicked or bashed open (Open), open (Set with the open flag), swinging shut (Close)
 enum class State
 {
     Closed,
+    Shocked,
     Opening,
     Kicked,
     Open,
@@ -35,6 +38,16 @@ enum class State
 // until within pi/1024, then shaken for 2 frames by pi/128 to pi/64 either way, then open
 constexpr float KickStepFront = TwoPi / 12.0f, KickStepBack = TwoPi / 14.0f, KickSettled = TwoPi / 2048.0f;
 constexpr int KickShakeFrames = 2;
+// emDoor_R1_Shock: 7 frames rattled about its closed facing by pi/128 to pi/64 either way
+constexpr int ShockFrames = 7;
+
+// The rattle of a shaken door this frame: pi/128 to pi/64, either way by the frame (RE4's fRand0_1 and its frame count's odd or
+// even)
+float Rattle(int frame)
+{
+    float shake = TwoPi / 256.0f * (1.0f + static_cast<float>(frame % 7) / 7.0f);
+    return frame % 2 ? -shake : shake;
+}
 
 struct Door
 {
@@ -48,7 +61,7 @@ struct Door
     bool known = false;       // `closed` read
     uint32_t area = 0;        // its area this frame (for the enemies' view: Doors())
     float kickTarget = 0;     // kicked: the turn it swings to
-    int shake = 0;            // kicked: the frames of shaking left
+    int shake = 0;            // kicked or rattled: the frames of shaking left
 };
 
 // RE4's auto-close (emdoor.cpp emDoorDoorAutoCloseCk, NEAR_CK; emDoor_R1_Close): an open door swings shut when no character
@@ -168,9 +181,10 @@ int RoomDoors(DoorView* out, int most)
         out[n++] = {.object = object,
                     .hingeX = m[12],
                     .hingeZ = m[14],
+                    .hingeY = m[13],
                     .facing = std::atan2(m[8], m[10]),
                     .width = LeafWidth(door.area),
-                    .state = door.state == State::Closed ? 0 : 1};
+                    .state = door.state == State::Closed || door.state == State::Shocked ? 0 : 1};
     }
     return n;
 }
@@ -182,7 +196,7 @@ bool KickOpen(int object, float x, float z)
         return false;
     }
     Door& door = g_doors[static_cast<size_t>(object)];
-    if (door.area == 0 || door.state != State::Closed)
+    if (door.area == 0 || (door.state != State::Closed && door.state != State::Shocked))
     {
         return false;
     }
@@ -201,12 +215,33 @@ bool KickOpen(int object, float x, float z)
     return true;
 }
 
-// em10DoorOpenCk (em10.cpp): every 15 frames (its HoseiCnt % 15 == 9; here the frame counter and the enemy's slot), a door within
-// 2500 mm whose facing the enemy's is within a quarter turn of either way, with the enemy on the side it faces into, within 800 mm
-// of the door's plane and its width either side of the hinge (base_im's x within +-Width), is opened from where it stands; RE4's
-// Ganado bashes the door first when the player is within 5 m (DoorAtk): Outbreak's zombies have no bash of a door, so theirs
-// opens (the setOpen branch). The height (within 500 mm) isn't checked: the records' y isn't read here
-constexpr float DoorReach = 250.0f, DoorFront = 80.0f;
+bool Shock(int object, float x, float z)
+{
+    if (object < 0 || object >= MaxObjects)
+    {
+        return false;
+    }
+    Door& door = g_doors[static_cast<size_t>(object)];
+    if (door.area == 0 || door.state != State::Closed)
+    {
+        return false;
+    }
+    Know(door, object);
+    door.state = State::Shocked;
+    door.shake = ShockFrames;
+    float place[2] = {door.closed[12], door.closed[14]};
+    PlaySound(Field(door.area, 38), place);       // cEmDoor::setShock's sound
+    if (Logging())
+    {
+        fprintf(stderr, "re4 doors: object %d rattled from (%.0f, %.0f)\n", object, x, z);
+    }
+    return true;
+}
+
+// em10DoorOpenCk (em10.cpp, re4::DoorAhead's test): every 15 frames (its HoseiCnt % 15 == 9; here the frame counter and the
+// enemy's slot), a closed door the enemy stands at is opened from where it stands; RE4's Ganado bashes the door first when the
+// player is within 5 m (DoorAtk): Outbreak's zombies have no bash of a door, so theirs opens (the setOpen branch)
+constexpr float MillimetresPerUnit = 10.0f;
 constexpr int DoorCheckEvery = 15, DoorCheckAt = 9;
 
 void EnemyAt(uint32_t record)
@@ -217,7 +252,8 @@ void EnemyAt(uint32_t record)
     {
         return;
     }
-    float x = ReadFloat(record + game.playerX), z = ReadFloat(record + game.playerZ), facing = Facing(record);
+    float x = ReadFloat(record + game.playerX), y = ReadFloat(record + game.playerY), z = ReadFloat(record + game.playerZ);
+    const re4::Vec3 place{x * MillimetresPerUnit, y * MillimetresPerUnit, z * MillimetresPerUnit};
     for (int object = 0; object < MaxObjects; object++)
     {
         Door& door = g_doors[static_cast<size_t>(object)];
@@ -227,19 +263,10 @@ void EnemyAt(uint32_t record)
         }
         Know(door, object);
         const float* m = door.closed;
-        float dx = x - m[12], dz = z - m[14];
-        if (dx * dx + dz * dz > DoorReach * DoorReach)
-        {
-            continue;
-        }
-        float ang = std::fabs(std::remainder(facing - std::atan2(m[8], m[10]), TwoPi));
-        if (ang > TwoPi / 8.0f && ang < TwoPi * 3.0f / 8.0f)
-        {
-            continue;
-        }
-        float lx = dx * m[0] + dz * m[2], lz = dx * m[8] + dz * m[10], width = LeafWidth(door.area);
-        bool inFront = ang < TwoPi / 4.0f ? (lz <= 0.0f && lz >= -DoorFront) : (lz >= 0.0f && lz <= DoorFront);
-        if (inFront && std::fabs(lx) <= width)
+        re4::GanadoDoor seen{.object = object,
+                             .hinge = {m[12] * MillimetresPerUnit, m[13] * MillimetresPerUnit, m[14] * MillimetresPerUnit},
+                             .facing = std::atan2(m[8], m[10])};
+        if (re4::DoorAhead(place, Facing(record), seen))
         {
             KickOpen(object, x, z);
             return;
@@ -313,6 +340,22 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         }
         door.frame++;
         break;
+    case State::Shocked:
+        if (door.shake > 0)
+        {
+            door.turn = Rattle(door.frame);
+            door.shake--;
+        }
+        else
+        {
+            // still closed: written closed once more (as a door that has just swung shut is)
+            door.turn = 0.0f;
+            door.state = State::Closed;
+            door.frame = CloseFrames;
+            break;
+        }
+        door.frame++;
+        break;
     case State::Kicked:
     {
         float d = door.kickTarget - door.turn, step = door.sign > 0 ? KickStepFront : KickStepBack;
@@ -322,9 +365,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
         }
         else if (door.shake > 0)
         {
-            // pi/128 to pi/64 either way, by the frame (RE4's fRand0_1 and its frame count's odd or even)
-            float shake = TwoPi / 256.0f * (1.0f + static_cast<float>(door.frame % 7) / 7.0f);
-            door.turn = door.kickTarget + (door.frame % 2 ? -shake : shake);
+            door.turn = door.kickTarget + Rattle(door.frame);
             door.shake--;
         }
         else

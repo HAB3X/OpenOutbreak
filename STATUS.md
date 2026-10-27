@@ -299,6 +299,21 @@ RE4 pack folder, which the runtime now finds without $BH_RE4_PACK (`src/re4_pack
 Studio: an em10 villager (class 19, an RE4 body) and a bar zombie on the Ganado's brain (class 21) came in and grabbed and held Kevin. Not checked
 in the game: Outbreak's brain on an RE4 body, the "dies as" choice, File 2 (not made for it).
 
+## RE4's Ganado at doors and windows (File 1), 2026-10-27
+
+The Ganado (packs/re4/re4_ganado.h) takes on the Studio's RE4 doors and windows as em10 does, from its walk: when the walls have held it
+back (HoseiCnt, counted from the game's collision), a closed door in front (em10DoorOpenCk, its geometry `re4::DoorAhead`, shared with
+Outbreak's zombies) is bashed with the player within 5 m (DoorAtk 0x3D: motion 0x79, rattled on the sequence's 0x20 keys, kicked open on
+its hit key) or opened from its side; a window it would cross (em10WindowCk) is climbed through (ClimbOver 0x3C, motion 0x1F: 1866 mm),
+or jumped down from when the floor 1000 mm beyond is more than 500 mm lower (JumpDown 0x43: 0x23, the fall, the landing 0x25 and its
+sound). Seen in the bar (headless, scratch builds; pictures in the scratchpad's evidence/ganado_*.png): a bash and the door open with
+Kevin 2 m behind it, the door opened without a bash with him 6.6 m off, the climb through a window, and the jump down from a window
+on a 100 cm Studio floor box; Original game on, nothing of it runs. Fixed on the way: the RE4 pack's sequences were read with the PS2
+key's bytes in the wrong order (every Ganado motion with a sequence stood near its first frame, its free bits were the frame's high
+byte); the objects' walls pointer (0x23BD50) held another file once an RE4 enemy was loaded, so no door's or window's walls moved (now
+the game's own collision state at 0x3938C0). Not yet: WindowAtk (every window placed is broken), racks in the way, ladders, a door
+broken to pieces, the voices.
+
 ## In progress
 
 - Speed (2026-10-17): zoo 6 to 15 fps, Training Ground 24-26, loads 3 to 14+; fixes in the runtime (EFU in the VU1 translation, pixel-overlap batching); details in docs/TEST_REPORT.md. 30 in the 3D scenes still needs fewer destination copies (Metal renderer).

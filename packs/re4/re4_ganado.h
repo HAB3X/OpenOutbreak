@@ -7,8 +7,11 @@
 // drained, the button mash, the throw down or the kick off) and the hold from behind (when others are near), getting up
 // after being kicked down; and being hit (em10DmCk and the reactions by weapon class: the flinch by where it's hit, the
 // head hit, blown off its feet, a twitch on the floor, knocked to its knees) and dying (collapsing, dying where it lies, the
-// head lost to a killing head shot). Not yet: weapons of its own, the dash and the dash grab, falls off ledges, the
-// parasite, doors, ladders and windows, goto orders, the kick prompt, sounds and voices.
+// head lost to a killing head shot); doors and windows on its way (em10DoorOpenCk: a closed door in front opened, or bashed
+// open with the player near; em10WindowCk: a broken window climbed through, or jumped down from when the floor beyond is low).
+// Not yet: weapons of its own, the dash and the dash grab, falls off ledges, the parasite, ladders, racks in the way, a door
+// broken to pieces, an unbroken window smashed (WindowAtk: every window placed is broken), goto orders, the kick prompt, sounds
+// and voices.
 #pragma once
 
 #include "re4_motion_player.h"
@@ -19,6 +22,41 @@
 namespace re4
 {
 class Ganado;
+
+// An RE4 door as em10 sees one (cEmDoor): its hinge (pos; the leaf runs from it along the closed door's -x), the closed door's
+// facing (base_dir), and whether it can be opened (ckOpen 0) or stands open (opening, or open)
+struct GanadoDoor
+{
+    int object = 0;        // the World's handle
+    Vec3 hinge{};
+    float facing = 0;
+    bool closed = true;
+};
+
+// An RE4 window (cEmWindow): its place (the sill's middle), its facing (+z), and whether an enemy can go through it (ChkWindow's
+// status bit 0: broken)
+struct GanadoWindow
+{
+    int object = 0;
+    Vec3 middle{};
+    float facing = 0;
+    bool passable = true;
+};
+
+// em10DoorOpenCk's test of a door: whether a Ganado at `place` facing `facing` stands at it (within 2500 mm of its hinge, facing
+// within 45 degrees of its axis either way, within 800 mm in front of it on the side it faces, across its leaf, within 500 mm
+// of its height)
+bool DoorAhead(const Vec3& place, float facing, const GanadoDoor& door);
+// em10AtkDoorCk's: whether a door being bashed still stands before the Ganado (within 2000 mm, its near half within 45 degrees
+// of its facing and the Ganado within 800 mm of it, across its half width + 300 mm, not open)
+bool DoorStillBefore(const Vec3& place, float facing, const GanadoDoor& door);
+// em10SetDamageDoor's: whether the blow lands on the door (within 2000 mm; the leaf's middle or either half's middle in the box
+// 1500 mm ahead of the Ganado, 500 mm to each side, 500 mm up or down)
+bool DoorInBlow(const Vec3& place, float facing, const GanadoDoor& door);
+// em10WindowCk2's ChkWindow: whether the point 1000 mm ahead of a Ganado at `place` facing `facing` (400 mm up) is in the
+// window's field (500 mm across either way of its middle, 1000 mm out either side) on the other side of it from the Ganado;
+// `across` is then the facing that goes through it (the window's facing, or its back)
+bool WindowAhead(const Vec3& place, float facing, const GanadoWindow& window, float& across);
 
 // The game the Ganado is in. Places in millimetres, turns in radians (0 facing +z, a quarter turn facing +x)
 class World
@@ -65,6 +103,19 @@ public:
     // with `at` null); its ID for StopSound, 0 when none
     virtual std::uint32_t Sound(int block, int number, const Vec3* at) = 0;
     virtual void StopSound(std::uint32_t id) = 0;
+    // The room's RE4 doors and windows: up to `most` into `out`, how many
+    virtual int Doors(GanadoDoor* out, int most) = 0;
+    virtual int Windows(GanadoWindow* out, int most) = 0;
+    // cEmDoor::setOpen from the Ganado at `from` (kicked or bashed open away from it, with its sound) and setShock (rattled
+    // shut, with its sound); nothing for a door that isn't closed
+    virtual void OpenDoor(int object, const Vec3& from) = 0;
+    virtual void ShockDoor(int object, const Vec3& from) = 0;
+    // SatMgr.getFloor: the floor's height under `at`, the highest at most 600 mm over it; false for none
+    virtual bool FloorHeight(const Vec3& at, float& height) = 0;
+    // em10DootAtkCk: another Ganado is bashing a door or a window (one at a time)
+    virtual bool OtherGanadoBashing(const Ganado& self) = 0;
+    // The Ganado is climbing through (or jumping down from) the window this frame: RE4 lets it by the window's own collision
+    virtual void ThroughWindow(int object) = 0;
 };
 
 // A hit the Ganado took this frame (cEm::dmg: what RE4's hit code leaves for em10DmCk)
@@ -156,6 +207,20 @@ private:
     void SawCriticalHit(World& world);   // C_SawCriHit
     bool SawAttackCheck(World& world);   // em10CsawAtkCk
     bool SawHitCheck(World& world);      // em10CsawHitCk
+    void Blocked();                      // cEm10::move's HoseiCnt: how long the walls have held it back
+    bool DoorOpenCheck(World& world, bool kick);   // em10DoorOpenCk
+    bool WindowCheck(World& world);      // em10WindowCk
+    void DamageDoor(World& world, int kind);   // em10SetDamageDoor: 0 a shock, 1 opened, 2 broken (opened: no break here)
+    bool AnyDoorStillBefore(World& world);     // em10AtkDoorCk
+    void DoorAttack(World& world);       // DoorAtk
+    void ClimbOver(World& world);        // ClimbOver
+    void JumpDown(World& world);         // JumpDown
+    void Land(World& world, float floor);// EM10_JUMP_DOWN_LAND
+    int m_blocked = 0;                   // HoseiCnt
+    Vec3 m_placeLast{}, m_travelLast{};  // where it was and how far it meant to go last frame
+    Vec3 m_target{};                     // Target_pos: where a climb or a jump starts from, then what's left of the way
+    int m_window = -1;                   // the window it's climbing through or jumping down from (the World's handle)
+    Vec3 m_fall{};                       // Spd: the fall's speed
     int m_sawGuard = 0;
     std::uint32_t m_sawSound = 0;        // Seid_csaw: the saw's own sound playing
     bool m_headSound = false;                  // Csaw_regist: hits a chainsaw Ganado shrugs off before it flinches

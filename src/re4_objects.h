@@ -76,6 +76,7 @@ struct DoorView
 {
     int object;               // its room object number (the handle for KickOpen)
     float hingeX, hingeZ;     // its hinge (the model's origin); the leaf runs from it along the door's -x
+    float hingeY;             // ... and its foot's height
     float facing;             // the closed door's +z (RE4's base_dir)
     float width;              // the leaf's (cm)
     int state;                // as RE4's cEmDoor::ckOpen: 0 it can be opened, 1 it's open (or opening)
@@ -86,6 +87,9 @@ int RoomDoors(DoorView* out, int most);
 // pi/6 a frame from its front, pi/7 from its back, a shake, then open and closing again when nobody is near); false when it
 // isn't closed
 bool KickOpen(int object, float x, float z);
+// cEmDoor::setShock from an enemy at (x, z): a blow that doesn't open it (emDoor_R1_Shock: its sound, rattled about its closed
+// facing for 7 frames by pi/128 to pi/64 either way); false when it isn't closed
+bool Shock(int object, float x, float z);
 }
 
 namespace Windows
@@ -94,11 +98,15 @@ struct WindowView
 {
     int object;
     float x, z;               // its origin (the sill's middle; 100 cm over the floor in the Studio)
+    float y;                  // ... and its height
     float facing;             // its +z
     float halfWidth;          // its opening's half width (cm: half of RE4's sizeX)
     bool passable;            // RE4's ChkWindow for an enemy: always, as the windows placed are broken (WindowData's field 1)
     float sideX[2], sideZ[2]; // a place on each side (its -z side first): RE4's PlFancePos, 400 mm out from it
 };
 int RoomWindows(WindowView* out, int most);
+// An enemy climbing through the window this frame (RE4 lets an enemy by the window's own collision): its wall is out of the way
+// until a frame after the last frame this is called
+void EnemyThrough(int object);
 }
 }

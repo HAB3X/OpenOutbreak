@@ -58,6 +58,8 @@ constexpr uint8_t StagePlaying = 1, StageHit = 3, StageHeld = 5, DoingRun = 6;
 // and its head's node (src/first_person.cpp's NodeHead)
 constexpr uint32_t PlayerModel = 0x34, PlayerHeadNode = 21;
 constexpr float Re4Life = 1200.0f;
+// the most RE4 doors or windows of a room the Ganado is shown at once
+constexpr int MostObjects = 32;
 
 bool Logging()
 {
@@ -531,6 +533,71 @@ public:
         }
     }
     bool PlayerIsAda() override { return Parts::IsWoman(Parts::Character(Player())); }   // the women are held as RE4 holds Ada
+    // The RE4 doors and windows the Studio put in the room (src/re4_objects.h), in millimetres
+    int Doors(re4::GanadoDoor* out, int most) override
+    {
+        Re4Objects::Doors::DoorView views[MostObjects];
+        int count = Re4Objects::Doors::RoomDoors(views, std::min(most, MostObjects));
+        for (int i = 0; i < count; i++)
+        {
+            const Re4Objects::Doors::DoorView& v = views[i];
+            out[i] = {.object = v.object, .hinge = {v.hingeX * 10.0f, v.hingeY * 10.0f, v.hingeZ * 10.0f}, .facing = v.facing,
+                      .closed = v.state == 0};
+        }
+        return count;
+    }
+    int Windows(re4::GanadoWindow* out, int most) override
+    {
+        Re4Objects::Windows::WindowView views[MostObjects];
+        int count = Re4Objects::Windows::RoomWindows(views, std::min(most, MostObjects));
+        for (int i = 0; i < count; i++)
+        {
+            const Re4Objects::Windows::WindowView& v = views[i];
+            out[i] = {.object = v.object, .middle = {v.x * 10.0f, v.y * 10.0f, v.z * 10.0f}, .facing = v.facing, .passable = v.passable};
+        }
+        return count;
+    }
+    void OpenDoor(int object, const re4::Vec3& from) override
+    {
+        bool opened = Re4Objects::Doors::KickOpen(object, from[0] / 10.0f, from[2] / 10.0f);
+        if (Logging())
+        {
+            fprintf(stderr, "re4 enemies: enemy %d opens door %d%s\n", m_self, object, opened ? "" : " (it wasn't closed)");
+        }
+    }
+    void ShockDoor(int object, const re4::Vec3& from) override
+    {
+        bool shocked = Re4Objects::Doors::Shock(object, from[0] / 10.0f, from[2] / 10.0f);
+        if (Logging())
+        {
+            fprintf(stderr, "re4 enemies: enemy %d bashes door %d%s\n", m_self, object, shocked ? "" : " (it wasn't closed)");
+        }
+    }
+    // the room's ground (Re4Objects::GroundHeight: the highest at most 600 mm over the point)
+    bool FloorHeight(const re4::Vec3& at, float& height) override
+    {
+        float h;
+        if (!Re4Objects::GroundHeight(at[0] / 10.0f, at[1] / 10.0f, at[2] / 10.0f, 60.0f, h))
+        {
+            return false;
+        }
+        height = h * 10.0f;
+        return true;
+    }
+    void ThroughWindow(int object) override { Re4Objects::Windows::EnemyThrough(object); }
+    bool OtherGanadoBashing(const re4::Ganado& self) override
+    {
+        constexpr int DoorAttack = 0x3D, WindowAttack = 0x3F;
+        for (const Slot& s : g_slots)
+        {
+            if (s.ganado && s.ganado.get() != &self && s.ganado->hp > 0 && s.ganado->group == 1 &&
+                (s.ganado->routine == DoorAttack || s.ganado->routine == WindowAttack))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
     bool PlayerHeld() override { return g_hold.by >= 0 || g_hold.playing || rd8(Player() + CharacterStage) == StageHeld; }
     int MashCount() override { return g_hold.mash; }
     void HurtPlayer(int points) override

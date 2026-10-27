@@ -524,7 +524,8 @@ def _re4_part(made):
 # and from 17 the samples of its turn (1/65536ths of a turn, two to a field, the low half first): RE4's hand-opened door; 39 the sound of it
 # kicked or bashed open and 40 its creak (a word of re4_sound.sound_word's, with its frame); field 41 how
 # far from the end of the room's walls file the door's 12 wall triangles start (closed, open one way, open the other: two standing
-# triangles for each face of each; the open ones stand parked below the room until the door opens: DOOR_PARKED)
+# triangles for each face of each; the open ones stand parked below the room until the door opens: DOOR_PARKED). Field 38 is the
+# sound of an enemy's blow rattling it, 39 of it kicked or bashed open, 40 its creak (re4_sound.sound_word's words)
 DOOR_MARK = 0x52453444          # "RE4D"
 DOOR_HEIGHT = 230               # the wall a door makes, from its foot (RE4's doors are 2299 mm tall)
 DOOR_PARKED = -10000            # where a wall that isn't there yet stands (its y), out of everyone's way
@@ -678,10 +679,11 @@ def _door_area(name, number, place, template):
     fields = {"12": DOOR_MARK, "13": number, "14": last, "15": DOOR_SAMPLE_STEP, "16": len(swing)}
     fields.update({str(17 + i): v for i, v in enumerate(packed)})
     fields.update({str(i): 0 for i in range(17 + len(packed), 41)})
-    if 17 + len(packed) > 40:
-        raise ValueError(f"the door's motion takes {len(packed)} fields, past the creak's field 40")
+    if 17 + len(packed) > 38:
+        raise ValueError(f"the door's motion takes {len(packed)} fields, past its sounds' fields 38 to 40")
     fields["40"] = _re4_sound(_door_creak(name))
-    fields["39"] = _re4_sound(_door_kicked(name))
+    fields["39"] = _re4_sound(_door_bashed(name, "kicked"))
+    fields["38"] = _re4_sound(_door_bashed(name, "shocked"))
     area = {"like": template, "quad": [_turned((ox, oy, oz), turn, x, z) for x, z in corners], "height": [round(oy), round(oy) + 220],
             "fields": fields}
     return [area], _door_walls((ox, oy, oz), turn, width, swing[-1])
@@ -696,14 +698,15 @@ def _door_creak(name):
     return creak["bank"], creak["block"], number, creak["frame"]
 
 
-def _door_kicked(name):
-    """(bank, block, number, frame 0) of the sound of the door kicked or bashed open (re4_objects.DOOR_KICKED, by its type)"""
+def _door_bashed(name, how):
+    """(bank, block, number, frame 0) of the sound of the door kicked or bashed open (`how` "kicked": re4_objects.DOOR_KICKED) or
+    rattled by a blow that doesn't open it ("shocked": DOOR_SHOCKED), by its type"""
     import re4_objects
 
-    kicked, kind = re4_objects.DOOR_KICKED, _re4_item(name)["behaviour"].get("door_type")
-    if kind in kicked["room_types"]:
-        return (_room_bank(name), *kicked["room_types"][kind], 0)
-    return "pl00.snd", kicked["block"], kicked["types"].get(kind, kicked["else"]), 0
+    table, kind = {"kicked": re4_objects.DOOR_KICKED, "shocked": re4_objects.DOOR_SHOCKED}[how], _re4_item(name)["behaviour"].get("door_type")
+    if kind in table["room_types"]:
+        return (_room_bank(name), *table["room_types"][kind], 0)
+    return "pl00.snd", table["block"], table["types"].get(kind, table["else"]), 0
 
 
 def _room_bank(name):
@@ -734,7 +737,7 @@ def re4_sound_files(edits):
         for m in spec.get("new_objects", []):
             kind = _re4_behaviour(m).get("kind")
             if kind == "door":
-                files.update({re4_objects.DOOR_CREAK["bank"], _door_kicked(m["re4"]["object"])[0]})
+                files.update({re4_objects.DOOR_CREAK["bank"], *(_door_bashed(m["re4"]["object"], how)[0] for how in ("kicked", "shocked"))})
             elif kind in ("window", "rack"):
                 files.add(_room_bank(m["re4"]["object"]))
             elif kind == "crank":

@@ -1,7 +1,8 @@
-// The RE4 pack's Ganado (packs/re4/re4_ganado.h): the sequence keys its routines read (packs/re4/re4_motion_player.h) as the
-// PS2's em10.dat lays them out
+// The RE4 pack's Ganado (packs/re4/re4_ganado.h): the geometry of its door and window checks against em10.cpp's numbers, and
+// the sequence keys its routines read (packs/re4/re4_motion_player.h) as the PS2's em10.dat lays them out
 #include "../re4_ganado.h"
 
+#include <cmath>
 #include <cstdio>
 #include <vector>
 
@@ -18,6 +19,8 @@ void Check(bool ok, const char* what)
     }
 }
 
+constexpr float Pi = 3.14159265f, HalfPi = 1.5707964f;
+
 void SequenceKeys()
 {
     // em10.dat's 0x87 (the grab), its key 24: the free bits (2, the catch frame), the sound (1: number 0), the frame (24 in 64ths)
@@ -30,11 +33,52 @@ void SequenceKeys()
     Check(sequence.keys.size() == 1 && sequence.keys[0].frame == 24 * 64, "the key's frame is its last two bytes");
 }
 
+void DoorAhead()
+{
+    // a door hinged at the origin, facing +z: its leaf runs to x -1300, its middle (base_mat) at x -650
+    re4::GanadoDoor door{.object = 1, .hinge = {0, 0, 0}, .facing = 0, .closed = true};
+    Check(re4::DoorAhead({-650, 0, -500}, 0, door), "in front of its middle on its -z side, facing along it: at the door");
+    Check(re4::DoorAhead({-650, 0, 500}, Pi, door), "the same on its +z side facing back");
+    Check(!re4::DoorAhead({-650, 0, 500}, 0, door), "past it, facing away: not at it");
+    Check(!re4::DoorAhead({-650, 0, -900}, 0, door), "more than 800 mm in front: not at it");
+    Check(!re4::DoorAhead({300, 0, -500}, 0, door), "beyond its hinge's end of the leaf by more than its half width: not at it");
+    Check(re4::DoorAhead({-1250, 0, -500}, 0, door), "near its far end: at it");
+    Check(!re4::DoorAhead({-650, 0, -500}, HalfPi, door), "facing across it: not at it");
+    Check(re4::DoorAhead({-650, 0, -500}, 0.7f, door), "facing within 45 degrees of its axis: at it");
+    Check(!re4::DoorAhead({-650, 600, -500}, 0, door), "600 mm above it: not at it");
+}
+
+void DoorBlows()
+{
+    re4::GanadoDoor door{.object = 1, .hinge = {0, 0, 0}, .facing = 0, .closed = true};
+    Check(re4::DoorInBlow({-650, 0, -700}, 0, door), "the leaf 700 mm ahead: the blow lands");
+    Check(!re4::DoorInBlow({-650, 0, -700}, Pi, door), "the leaf behind it: the blow misses");
+    Check(!re4::DoorInBlow({-650, 0, -1600}, 0, door), "the leaf 1600 mm ahead: the blow misses");
+    Check(re4::DoorStillBefore({-650, 0, -500}, 0, door), "a closed door before it still stands");
+    door.closed = false;
+    Check(!re4::DoorStillBefore({-650, 0, -500}, 0, door), "an open one doesn't");
+}
+
+void Windows()
+{
+    // a window 1000 mm up at the origin, facing +z
+    re4::GanadoWindow window{.object = 2, .middle = {0, 1000, 0}, .facing = 0, .passable = true};
+    float across = -1;
+    Check(re4::WindowAhead({0, 0, -400}, 0, window, across) && across == 0, "400 mm before it, facing it: through it along +z");
+    Check(re4::WindowAhead({0, 0, 400}, Pi, window, across) && std::fabs(std::fabs(across) - Pi) < 1e-4f,
+          "the same from its +z side: through it along -z");
+    Check(!re4::WindowAhead({0, 0, -1500}, 0, window, across), "1500 mm before it: the point ahead hasn't crossed it");
+    Check(!re4::WindowAhead({700, 0, -400}, 0, window, across), "700 mm to its side: the point ahead is out of its field");
+    Check(!re4::WindowAhead({0, 0, -400}, Pi, window, across), "facing away from it: not through it");
+}
 }  // namespace
 
 int main()
 {
     SequenceKeys();
+    DoorAhead();
+    DoorBlows();
+    Windows();
     if (g_failures)
     {
         std::printf("%d failed\n", g_failures);

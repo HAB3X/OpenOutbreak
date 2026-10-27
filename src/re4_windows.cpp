@@ -41,6 +41,26 @@ struct Window
 
 std::array<Window, MaxObjects> g_windows;
 
+// A window's wall is parked out of the way while the player goes over it or an enemy climbs through it (re4_objects.h's
+// EnemyThrough: claimed each frame of the climb, let go a frame after the last claim)
+struct Wall
+{
+    bool parked = false;
+    uint32_t enemyUntil = 0;  // the frame counter's value up to which an enemy's claim holds (0: none)
+};
+std::array<Wall, MaxObjects> g_walls;
+
+void SyncWall(int object, const Window& window, int32_t walls)
+{
+    Wall& wall = g_walls[static_cast<size_t>(object)];
+    bool wanted = window.going || (wall.enemyUntil != 0 && rd32(Game().frameCounter) <= wall.enemyUntil);
+    if (wanted != wall.parked)
+    {
+        MoveWalls(walls, 0, wanted ? Parked : -Parked);
+        wall.parked = wanted;
+    }
+}
+
 // The travel (mm) at `frame`: its x or z (`axis` 0 or 1)
 float Travel(uint32_t area, int frame, int axis)
 {
@@ -50,7 +70,7 @@ float Travel(uint32_t area, int frame, int axis)
 // The window's z axis in the room (its matrix's row, made unit length: a window can be scaled) and its place
 struct Axes
 {
-    float zx, zz, x, z;
+    float zx, zz, x, z, y;
 };
 
 Axes WindowAxes(uint32_t object)
@@ -58,7 +78,7 @@ Axes WindowAxes(uint32_t object)
     float m[16];
     ReadMatrix(object, m);
     float length = std::sqrt(m[8] * m[8] + m[10] * m[10]);
-    return length < 1e-6f ? Axes{0, 1, m[12], m[14]} : Axes{m[8] / length, m[10] / length, m[12], m[14]};
+    return length < 1e-6f ? Axes{0, 1, m[12], m[14], m[13]} : Axes{m[8] / length, m[10] / length, m[12], m[14], m[13]};
 }
 
 // The side of the window the player may jump over it from now (+1 its +z side, -1 its -z side), or 0 (pl_class.cpp windowCheck,
@@ -77,15 +97,27 @@ float Side(uint32_t area, const Axes& w, const Input& input)
     return std::fabs(std::remainder(facing - across, TwoPi)) <= FacingRange ? side : 0;
 }
 
-void End(Ps2Cpu* c, Window& window, uint32_t player, int32_t walls)
+void End(Ps2Cpu* c, Window& window, int object, uint32_t player, int32_t walls)
 {
     window.played.Finish(c, player);
-    MoveWalls(walls, 0, -Parked);
     window.going = false;
+    SyncWall(object, window, walls);
 }
 }
 
-void Reset() { g_windows.fill(Window{}); }
+void Reset()
+{
+    g_windows.fill(Window{});
+    g_walls.fill(Wall{});
+}
+
+void EnemyThrough(int object)
+{
+    if (object >= 0 && object < MaxObjects)
+    {
+        g_walls[static_cast<size_t>(object)].enemyUntil = rd32(Game().frameCounter) + 1;
+    }
+}
 
 int RoomWindows(WindowView* out, int most)
 {
@@ -100,7 +132,7 @@ int RoomWindows(WindowView* out, int most)
         Axes w = WindowAxes(static_cast<uint32_t>(object));
         float out400 = static_cast<float>(Field(area, 18)) / 10.0f;
         WindowView& v = out[n++];
-        v = {.object = object, .x = w.x, .z = w.z, .facing = std::atan2(w.zx, w.zz),
+        v = {.object = object, .x = w.x, .z = w.z, .y = w.y, .facing = std::atan2(w.zx, w.zz),
              .halfWidth = static_cast<float>(Field(area, 21)) / 10.0f, .passable = true};
         for (int side = 0; side < 2; side++)
         {
@@ -126,6 +158,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
     }
     Window& window = g_windows[static_cast<size_t>(object)];
     window.area = area;
+    SyncWall(object, window, Field(area, 41));
     if (!ForPlayersBody(area, WomanMark, input.player))
     {
         return;     // (the other body's area: the same window, its view for the enemies all the same)
@@ -153,7 +186,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
                         .baseFacing = std::atan2(-side * w.zx, -side * w.zz),
                         .travelX = Travel(area, 0, 0),
                         .travelZ = Travel(area, 0, 1)};
-        MoveWalls(walls, 0, Parked);      // the window's wall out of his way while he's over it
+        SyncWall(object, window, walls);  // the window's wall out of his way while he's over it
         if (HasMotions(Character(player)))
         {
             window.played.Start(c, player, static_cast<uint16_t>(Field(area, 14)));
@@ -173,7 +206,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
     if (window.played.playing && !window.played.Still(player))
     {
         window.played.playing = false;
-        End(c, window, player, walls);
+        End(c, window, object, player, walls);
         return;
     }
     window.frame++;
@@ -214,7 +247,7 @@ void Area(Ps2Cpu* c, uint32_t area, const Input& input)
     WriteFloat(player + game.playerZ, z);
     if (window.frame >= Field(area, 15))
     {
-        End(c, window, player, walls);
+        End(c, window, object, player, walls);
         if (Logging())
         {
             fprintf(stderr, "re4 windows: object %d, over\n", object);

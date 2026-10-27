@@ -650,14 +650,39 @@ What the port does:
     door area's field 39), then auto-close as any open door.
   - `Windows::RoomWindows` gives each window's place, facing, half width, passable (always: the windows placed are broken),
     and a place on each side, `PlFancePos`'s 400 mm out.
-  - The Ganado's own side, its motions and routines, is the RE4 enemies' code.
+  - `Doors::Shock(object, x, z)` is `setShock` from (x, z): `DOOR_SHOCKED`'s sound (field 38: block 1's 0x18 for types 0 and 6,
+    0x1B for 1, 2, 4, 5 and 7, the room's block 6 0x2B for type 3) and `emDoor_R1_Shock`'s 7 frames rattled about its closed
+    facing. A rattled door still counts as closed (ckOpen 0) and can be kicked open.
+  - `Windows::EnemyThrough(object)`, called every frame of an enemy's climb, parks the window's wall as the player's crossing
+    does (RE4 lets an enemy by the window's own collision); it stands again a frame after the last call.
+  - The Ganado's own side, its motions and routines, is the RE4 enemies' code (packs/re4/re4_ganado.h: `DoorAhead`,
+    `DoorInBlow`, `DoorStillBefore`, `WindowAhead`, tested in packs/re4/tests/re4_ganado_test.cpp).
 - **Outbreak's zombies** (`Re4Objects::ZombieFrame`): their frame routine (game 0x664290), chained after src/re4_enemies.cpp's,
   runs the zombie's own frame and then `em10DoorOpenCk`'s test. A closed RE4 door in front of a zombie is opened away from it.
   - Outbreak's zombies have no door bash, so they take the `setOpen` branch.
   - Their check comes round every 15 frames, offset by their slot.
-  - The height isn't checked.
+  - The test is the Ganado's (`re4::DoorAhead`, the height within 500 mm checked; checked again in the bar on 2026-10-27:
+    zombie 44 at (8230, 13314) facing +x before the door above, "object 96 kicked open from (8230, 13314)").
   - A zombie doesn't go through a window: Outbreak's zombies don't climb through openings. The window's wall stops it, as a
     closed door's walls and a pushed rack's do.
+
+**The Ganado (built and measured, 2026-10-27).** The checks come round on HoseiCnt (`cEm10::move`: counted up each frame the
+collision held it to less than half its move, down otherwise; the door's at 9 of every 15, the window's at 10), so it acts where
+the walls stop it. The door's half width is RE4's `Width`, 650 mm for every door, its `base_mat` at the leaf's middle. In J's Bar
+(scratch Studio build: the em10 villager on the Ganado's brain, a Door 00 et0300 hinged at (8300, 13250) facing +x, a Window 00
+et0001 at (8650, 100, 13314) facing +x; the Ganado put at (7950, 13314), Kevin 2 m east to be found, then moved):
+- Kevin at 8450 (2 m past the door): "routine 1 0x10 -> 1 0x3d", "object 96 rattled" three times (the sequence 0x7A's 0x20
+  keys, frames 58, 89 and 100), "object 96 kicked open" (its 0x21 key, frame 127), "0x3d -> 1 0x10"; it walked through and
+  grabbed him (0x33, 0x34).
+- Kevin at 8900 (6.6 m off when it reached the door): "object 96 kicked open" with no 0x3d; then "0x10 -> 1 0x3c" at the window,
+  x 8559 to 8794 over the climb (its plane 8650), "0x3c -> 1 0x10", and the grab.
+- With the window's sill 100 cm over a Studio floor box of height 100 (x 7800 to 8650): "0x10 -> 1 0x43", landing at y 0
+  ("sound 8/0x5"), "0x43 -> 1 0x10", the grab.
+- Original game on, the same placing: no "re4" line in the log at all.
+- The walls pointer: 0x23BD50 held w0010100.bin's address in the dumps without RE4 enemies, but with the Studio's Ganado loaded
+  it held another file (its first word 0xFFFF0400), so `MoveWalls` found no walls file and moved nothing: a kicked door's
+  closed walls stood. A RAM dump found the walls file at 0x9251C0, its +40 and first triangle at 0x3938C0 and +4, beside the
+  ground's pair at 0x3938E0, each after its file's cell sizes, counts and corner: the Layout now reads 0x3938C0.
 
 Measured in J's Bar (File 1, headless, an iron door et0d00 at (8250, 0, 13300)):
 - The bar's zombies (enemy records 43 to 49, kind 1) stand still at the start. Zombie 44 was poked to (8185, 13360) facing

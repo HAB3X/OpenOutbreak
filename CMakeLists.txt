@@ -39,7 +39,7 @@ target_include_directories(re4_pack PUBLIC packs/re4)
 set(RE4_FIXTURE "" CACHE PATH "tools/guest/re4_motion_fixture.py's folder, for the RE4 pack's motion test")
 add_executable(re4_motion_test packs/re4/tests/re4_motion_test.cpp)
 target_link_libraries(re4_motion_test PRIVATE re4_pack)
-# The Ganado's pieces that need no disc: the sequence keys it reads
+# The Ganado's pieces that need no disc: its door and window geometry and the sequence keys it reads
 add_executable(re4_ganado_test packs/re4/tests/re4_ganado_test.cpp)
 target_link_libraries(re4_ganado_test PRIVATE re4_pack)
 add_test(NAME re4_ganado COMMAND re4_ganado_test)

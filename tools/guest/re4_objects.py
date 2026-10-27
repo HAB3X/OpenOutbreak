@@ -178,6 +178,10 @@ DOOR_CREAK = {"bank": "pl00.snd", "block": 1, "frame": 15, "types": {1: 0x41, 2:
 # 1, 2, 4, 5 and 7; type 3's is its room's block 6, 0x2C
 DOOR_KICKED = {"block": 1, "types": {1: 0x1C, 2: 0x1C, 4: 0x1C, 5: 0x1C, 7: 0x1C}, "else": 0x19, "room_types": {3: (6, 0x2C)},
                "evidence": "src/game/emdoor.cpp:2590"}
+# The sound of a door rattled by a blow that doesn't open it (cEmDoor::setShock, mode 0, an enemy's bash: em10SetDamageDoor):
+# Leon's bank's (block 1) 0x18 for types 0 and 6, 0x1B for 1, 2, 4, 5 and 7; type 3's is its room's block 6, 0x2B
+DOOR_SHOCKED = {"block": 1, "types": {1: 0x1B, 2: 0x1B, 4: 0x1B, 5: 0x1B, 7: 0x1B}, "else": 0x18, "room_types": {3: (6, 0x2B)},
+                "evidence": "src/game/emdoor.cpp:2732"}
 
 
 # A door opened by hand plays the player archive's motion 0x1F on the door (emdoor.cpp emDoor_R1_Open2: MotionSetCore(...,

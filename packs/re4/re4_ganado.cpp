@@ -44,6 +44,9 @@ enum Routine
     RSawHit = 0x30,
     RSawCriticalAttack = 0x31,
     RSawCriticalHit = 0x32,
+    RClimbOver = 0x3C,
+    RDoorAttack = 0x3D,
+    RJumpDown = 0x43,
 };
 constexpr int Chainsaw = 4;        // em10's Wep_type of the chainsaw
 constexpr std::uint32_t SawRunning = 0x80000000u;   // Be_flg: the chainsaw started
@@ -62,7 +65,79 @@ Vec3 Turned(const Vec3& v, float facing)
     float c = std::cos(facing), s = std::sin(facing);
     return {c * v[0] + s * v[2], v[1], -s * v[0] + c * v[2]};
 }
+
+Vec3 Minus(const Vec3& a, const Vec3& b) { return {a[0] - b[0], a[1] - b[1], a[2] - b[2]}; }
+Vec3 Plus(const Vec3& a, const Vec3& b) { return {a[0] + b[0], a[1] + b[1], a[2] + b[2]}; }
+float Length2(const Vec3& v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
+
+// Every RE4 door's half width (emdoor.cpp's SetDoor: Width 650 for all of them); its base_mat stands at the leaf's middle, that
+// far along the closed door's -x from its hinge
+constexpr float DoorHalfWidth = 650.0f;
+Vec3 DoorMiddle(const GanadoDoor& door) { return Plus(door.hinge, Turned({-DoorHalfWidth, 0.0f, 0.0f}, door.facing)); }
+
+// A window's field (emwindow.cpp's cEmWindow::init: SceAtCreateFieldAt's quad round it) and where em10WindowCk2 looks
+constexpr float WindowFieldX = 500.0f, WindowFieldZ = 1000.0f;
+constexpr float WindowLookUp = 400.0f, WindowLookAhead = 1000.0f;
+// em10's checks come round every 15 of HoseiCnt's values: the door's at 9, the window's at 10
+constexpr int ChecksEvery = 15, DoorCheckAt = 9, WindowCheckAt = 10;
+constexpr int MostDoors = 32, MostWindows = 32;
 }  // namespace
+
+bool DoorAhead(const Vec3& place, float facing, const GanadoDoor& door)
+{
+    if (Length2(Minus(place, door.hinge)) > 6250000.0f)
+        return false;
+    float ang = std::fabs(Muku2(door.facing, facing, Pi));
+    if (ang > 0.7853982f && ang < 2.3561945f)
+        return false;
+    Vec3 v = Turned(Minus(place, DoorMiddle(door)), -door.facing);    // base_im
+    if (ang < HalfPi ? (v[2] > 0.0f || v[2] < -800.0f) : (v[2] < 0.0f || v[2] > 800.0f))
+        return false;
+    return v[0] <= DoorHalfWidth && v[0] >= -DoorHalfWidth && v[1] <= 500.0f && v[1] >= -500.0f;
+}
+
+bool DoorStillBefore(const Vec3& place, float facing, const GanadoDoor& door)
+{
+    if (!door.closed || Length2(Minus(place, door.hinge)) > 4000000.0f)
+        return false;
+    Vec3 near = Plus(door.hinge, Turned({-DoorHalfWidth * 0.5f, 0.0f, 0.0f}, door.facing));
+    if (std::fabs(Limit(std::atan2(near[0] - place[0], near[2] - place[2]) - facing)) > 0.7853982f)
+        return false;
+    Vec3 v = Turned(Minus(place, near), -door.facing);
+    float across = DoorHalfWidth * 0.5f + 300.0f;
+    return v[0] <= across && v[0] >= -across && v[1] <= 500.0f && v[1] >= -500.0f && v[2] <= 800.0f && v[2] >= -800.0f;
+}
+
+bool DoorInBlow(const Vec3& place, float facing, const GanadoDoor& door)
+{
+    if (Length2(Minus(place, door.hinge)) > 4000000.0f)
+        return false;
+    Vec3 middle = DoorMiddle(door);
+    for (float along : {0.0f, DoorHalfWidth * 0.5f, -DoorHalfWidth * 0.5f})
+    {
+        Vec3 v = Turned(Minus(Plus(middle, Turned({along, 0.0f, 0.0f}, door.facing)), place), -facing);
+        if (v[0] < 500.0f && v[0] > -500.0f && v[1] < 500.0f && v[1] > -500.0f && v[2] < 1500.0f && v[2] > 0.0f)
+            return true;
+    }
+    return false;
+}
+
+bool WindowAhead(const Vec3& place, float facing, const GanadoWindow& window, float& across)
+{
+    Vec3 from = Turned(Minus(place, window.middle), -window.facing);
+    Vec3 ahead = Plus(place, Turned({0.0f, WindowLookUp, WindowLookAhead}, facing));
+    Vec3 to = Turned(Minus(ahead, window.middle), -window.facing);
+    // the field holds the point ahead (its height isn't checked: the Studio's field stands from the floor up), and the two are
+    // on either side of the window (Front_check's half turn)
+    if (to[0] > WindowFieldX || to[0] < -WindowFieldX || to[2] > WindowFieldZ || to[2] < -WindowFieldZ)
+        return false;
+    bool fromFront = from[2] >= 0.0f, toFront = to[2] >= 0.0f;
+    if (fromFront == toFront)
+        return false;
+    // ChkWindow's normal points back at the side it came from: the way through is against it (atan2(-dir.x, -dir.z))
+    across = toFront ? window.facing : Limit(window.facing + Pi);
+    return true;
+}
 
 float Ganado::Muku(const Vec3& to, float from, float limit) const
 {
@@ -143,8 +218,27 @@ void Ganado::SetAttackWait(World& world)
     m_attackWait = level <= 1 ? 75 : level <= 3 ? 45 : 30;
 }
 
+void Ganado::Blocked()
+{
+    // cEm10::move: counted up while the game's collision held it back to less than half of its move, else down (from at most
+    // 60); the door and window checks come round on its values, so they're made where it's stuck
+    float wanted = std::hypot(m_travelLast[0], m_travelLast[2]);
+    float moved = std::hypot(place[0] - m_placeLast[0], place[2] - m_placeLast[2]);
+    if (moved < wanted * 0.5f)
+        m_blocked++;
+    else
+    {
+        if (m_blocked > 60)
+            m_blocked = 60;
+        if (m_blocked)
+            m_blocked--;
+    }
+}
+
 void Ganado::Step(World& world, Vec3& travel)
 {
+    Blocked();
+    m_placeLast = place;
     m_travel = {};
     Look(world);
     // em10_R0_Move: the routine's branch check, then its move (a check that changes the routine runs the new one's move)
@@ -163,13 +257,13 @@ void Ganado::Step(World& world, Vec3& travel)
     if (group == 2)
     {
         Damage(world);
-        travel = m_travel;
+        travel = m_travelLast = m_travel;
         return;
     }
     if (group == 3)
     {
         Die(world);
-        travel = m_travel;
+        travel = m_travelLast = m_travel;
         return;
     }
     if ((routine == RSawAttack || routine == RSawCriticalAttack) && hp > 0 && (motion.keyOld.free & 1) && weapon.type &&
@@ -181,10 +275,25 @@ void Ganado::Step(World& world, Vec3& travel)
         else
             Set(RSawHit);
     }
+    if (routine == RWalk && hp > 0)
+    {
+        // br_Walk's obstacles on the way: a door, then a window (not yet: goto orders, racks, ladders, ledges, low walls)
+        if (!DoorOpenCheck(world, false))
+            WindowCheck(world);
+    }
     switch (routine)
     {
     case RWait:
         Wait(world);
+        break;
+    case RDoorAttack:
+        DoorAttack(world);
+        break;
+    case RClimbOver:
+        ClimbOver(world);
+        break;
+    case RJumpDown:
+        JumpDown(world);
         break;
     case RStay:
         Stay(world);
@@ -232,7 +341,7 @@ void Ganado::Step(World& world, Vec3& travel)
         Set(RWait);
         break;
     }
-    travel = m_travel;
+    travel = m_travelLast = m_travel;
 }
 
 bool Ganado::FindCheck(World& world, int a)
@@ -446,6 +555,248 @@ void Ganado::Walk(World& world)
         break;
     }
     }
+}
+
+bool Ganado::DoorOpenCheck(World& world, bool kick)
+{
+    // em10DoorOpenCk: the first door it stands at decides. A closed one is bashed (DoorAtk) when the player is within 5 m and
+    // no other Ganado is bashing one, else opened from its side; an open one is left. Not yet: Esc_timer's kick, Be_flg 0x4000's
+    // opening without a bash, a locked door (ckOpen 2: bashed)
+    if (m_blocked % ChecksEvery != DoorCheckAt)
+        return false;
+    GanadoDoor doors[MostDoors];
+    int count = world.Doors(doors, MostDoors);
+    for (int i = 0; i < count; i++)
+    {
+        const GanadoDoor& door = doors[i];
+        if (!DoorAhead(place, facing, door))
+            continue;
+        if (!door.closed)
+            return false;
+        if (m_toPlayer2 < 25000000.0f && !kick)
+        {
+            if (world.OtherGanadoBashing(*this))
+                return false;
+            Set(RDoorAttack);
+            return true;
+        }
+        world.OpenDoor(door.object, place);
+        return false;
+    }
+    return false;
+}
+
+bool Ganado::WindowCheck(World& world)
+{
+    // em10WindowCk: a window it would cross 1000 mm ahead. It turns to go through it square and its climb starts 400 mm back
+    // from it (Target_pos); it jumps down when the floor 1000 mm beyond is more than 500 mm below its own, else climbs through
+    // a broken one. Not yet: an unbroken one smashed (WindowAtk), a rack in the way (DoorAtk), ChkEnableDamage
+    if (m_blocked % ChecksEvery != WindowCheckAt)
+        return false;
+    GanadoWindow windows[MostWindows];
+    int count = world.Windows(windows, MostWindows);
+    for (int i = 0; i < count; i++)
+    {
+        const GanadoWindow& window = windows[i];
+        float across;
+        if (!WindowAhead(place, facing, window, across))
+            continue;
+        facing = across;
+        m_window = window.object;
+        Vec3 back = Turned({0.0f, 0.0f, -400.0f}, across);
+        m_target = {window.middle[0] + back[0], place[1], window.middle[2] + back[2]};
+        float floor;
+        if (world.FloorHeight(Plus(window.middle, Turned({0.0f, 0.0f, 1000.0f}, across)), floor) && floor < place[1] - 500.0f)
+        {
+            Set(RJumpDown, 0, 1);
+            return true;
+        }
+        if (!window.passable)
+            return false;
+        Set(RClimbOver);
+        return true;
+    }
+    return false;
+}
+
+void Ganado::DamageDoor(World& world, int kind)
+{
+    // em10SetDamageDoor: every closed door the blow lands on is rattled (0) or opened (1; 2, the chainsaw's, breaks a wooden
+    // one in RE4: opened here)
+    GanadoDoor doors[MostDoors];
+    int count = world.Doors(doors, MostDoors);
+    for (int i = 0; i < count; i++)
+    {
+        const GanadoDoor& door = doors[i];
+        if (!door.closed || !DoorInBlow(place, facing, door))
+            continue;
+        if (kind == 0)
+            world.ShockDoor(door.object, place);
+        else
+            world.OpenDoor(door.object, place);
+    }
+}
+
+bool Ganado::AnyDoorStillBefore(World& world)
+{
+    GanadoDoor doors[MostDoors];
+    int count = world.Doors(doors, MostDoors);
+    for (int i = 0; i < count; i++)
+    {
+        if (DoorStillBefore(place, facing, doors[i]))
+            return true;
+    }
+    return false;
+}
+
+void Ganado::DoorAttack(World& world)
+{
+    // DoorAtk: the bash (0x79, its sequence 0x7A: rattles on its 0x20 frames, the blow on its 1 frame; the chainsaw's 0xE9 with
+    // its revving). While its 4 frames run and no door stands before it any more (opened by another), the bash is cut short
+    // (sequence 0x7B, the motion's end). Then it walks on, 15 frames before it attacks. Not yet: its voice, the racks
+    // (em10SetDamageRack), the mirrored bash (em->flag 0x1000000)
+    switch (step)
+    {
+    case 0:
+        if (weapon.type == Chainsaw)
+        {
+            SetMotion(world, 0xE9, 0xEA, 10, Plain);
+            world.Sound(6, 0x50, &place);
+        }
+        else
+            SetMotion(world, 0x79, 0x7A, 10, Plain);
+        step = 1;
+        [[fallthrough]];
+    case 1:
+    {
+        bool ended = Move() != 0;
+        std::uint8_t free = motion.keyOld.free;    // the key just shown
+        if (ended)
+        {
+            m_attackWait = 15;
+            WalkSet(world);
+        }
+        else if (free & 0x21)
+            DamageDoor(world, !(free & 1) ? 0 : weapon.type == Chainsaw ? 2 : 1);
+        else if ((free & 4) && !AnyDoorStillBefore(world))
+            step = 2;
+        break;
+    }
+    case 2:
+        SetMotion(world, 0x79, 0x7B, 10, Plain);
+        step = 3;
+        [[fallthrough]];
+    case 3:
+        if (Move())
+        {
+            m_attackWait = 15;
+            WalkSet(world);
+        }
+        break;
+    }
+}
+
+void Ganado::ClimbOver(World& world)
+{
+    // ClimbOver: the climb (0x1F, its sequence 0x20) carries it over; the way to Target_pos, taken in its own frame, is closed by
+    // a fifth of what is left a frame. Then it walks on
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, 0x1F, 0x20, 10, Plain);
+        m_target = Turned(Minus(m_target, place), -facing);
+        m_target[1] = 0.0f;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+    {
+        world.ThroughWindow(m_window);
+        Vec3 part{m_target[0] * 0.2f, m_target[1] * 0.2f, m_target[2] * 0.2f};
+        m_target = Minus(m_target, part);
+        m_travel = Plus(m_travel, Turned(part, facing));
+        if (Move())
+            WalkSet(world);
+        break;
+    }
+    }
+}
+
+void Ganado::JumpDown(World& world)
+{
+    // JumpDown: from a window (sub 1) the jump (0x23, its sequence 0x24) with the way to Target_pos closed a fifth a frame, else
+    // the drop from where it stands (0x21); then falling (from 400 mm a frame, 20 more each frame) until it is below the floor
+    // under it, landing on it (its sound, 0x25), and walking on. Not yet: its voice, water, the dust, knocking others over
+    switch (step)
+    {
+    case 0:
+        if (sub)
+        {
+            SetMotion(world, 0x23, 0x24, 3, Plain);
+            m_target = Minus(m_target, place);
+            m_target[1] = 0.0f;
+        }
+        else
+        {
+            SetMotion(world, 0x21, 0x22, 3, Plain);
+            m_target = {};
+            m_window = -1;
+        }
+        step = 1;
+        [[fallthrough]];
+    case 1:
+    {
+        if (m_window >= 0)
+            world.ThroughWindow(m_window);
+        Vec3 part{m_target[0] * 0.2f, m_target[1] * 0.2f, m_target[2] * 0.2f};
+        m_travel = Plus(m_travel, part);
+        m_target = Minus(m_target, part);
+        bool ended = Move() != 0;
+        if (motion.keyOld.free & 0x40)
+            break;
+        Vec3 now = Plus(place, m_travel);
+        float floor;
+        if (world.FloorHeight({now[0], place[1], now[2]}, floor) && now[1] < floor)
+            Land(world, floor);
+        else if (ended)
+            step = 2;
+        break;
+    }
+    case 2:
+        m_fall = {0.0f, -400.0f, 0.0f};
+        step = 3;
+        [[fallthrough]];
+    case 3:
+    {
+        m_travel = Plus(m_travel, m_fall);
+        m_fall[1] -= 20.0f;
+        Move();
+        Vec3 now = Plus(place, m_travel);
+        float floor;
+        if (world.FloorHeight({now[0], place[1], now[2]}, floor) && now[1] < floor)
+            Land(world, floor);
+        break;
+    }
+    case 4:
+    case 5:
+        step = 5;
+        if (Move())
+        {
+            m_attackWait = 15;
+            WalkSet(world);
+        }
+        break;
+    }
+}
+
+void Ganado::Land(World& world, float floor)
+{
+    // EM10_JUMP_DOWN_LAND: stood on the floor, its sound, the landing (0x25)
+    m_travel[1] = floor - place[1];
+    m_fall[1] = 0.0f;
+    world.Sound(8, 5, &place);
+    SetMotion(world, 0x25, NoSequence, 3, Plain);
+    Move();
+    step = 4;
 }
 
 void Ganado::Turn180(World& world)
