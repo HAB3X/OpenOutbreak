@@ -32,7 +32,7 @@ bool Crow::PlayerNear(float near2) const { return m_toPlayer2 < near2; }
 
 void Crow::WaitMotion(World& world)
 {
-    int which = static_cast<int>(world.Random() & 3);
+    int which = static_cast<int>(Rnd(world.Random()) & 3);
     SetMotion(world, MotionWait[which], SeqWait[which], 5, Looping);
 }
 
@@ -42,7 +42,7 @@ void Crow::TakeoffStart(World& world)
 {
     TakeoffMotion(world);
     m_speed = {};
-    m_stateTimer = static_cast<int>(world.Random() % 300) + 150;
+    m_stateTimer = static_cast<int>(Rnd(world.Random()) % 300) + 150;
     m_targetAng = Limit(facing + Rand11(world.Random()) * HalfPi);
     m_timer = 7;
 }
@@ -100,7 +100,7 @@ void Crow::Step(World& world, Vec3& travel)
         m_started = true;
         m_flyHeight = static_cast<float>(m_setNumber % 5) * 1000.0f + 8000.0f;
         m_scale = Rand11(world.Random()) * 0.1f + 1.0f;
-        m_stateTimer = static_cast<int>(world.Random() % 300) + 150;
+        m_stateTimer = static_cast<int>(Rnd(world.Random()) % 300) + 150;
         SetWing(1);
         SetMotion(world, MotionWait[0], NoSequence, 0, Looping);
         if (group == 1 && routine == 0 && step == 0)
@@ -154,10 +154,10 @@ void Crow::Hit(World& world, const re4::Hit& hit)
     case 0:
     case 2:
     case 0xB:
-    case 0x10: damage = static_cast<int>(world.Random() % 200) + 900; break;
+    case 0x10: damage = static_cast<int>(Rnd(world.Random()) % 200) + 900; break;
     case 7:
     case 8:
-    case 0x21: damage = hit.distance2 < SixMetres2 ? 9999 : static_cast<int>(world.Random() % 200) + 900; break;
+    case 0x21: damage = hit.distance2 < SixMetres2 ? 9999 : static_cast<int>(Rnd(world.Random()) % 200) + 900; break;
     case 0xE: damage = 0; break;
     default: damage = 9999; break;
     }
@@ -280,13 +280,13 @@ void Crow::Turn(World& world)
     case 0:
         if (sub < 6)
             SetMotion(world, MotionGlide, SeqTurn[sub], 5, Looping);
-        else if (world.Random() & 1)
+        else if (Rnd(world.Random()) & 1)
             SetMotion(world, MotionTurn, NoSequence, 5, Looping);
         else
             SetMotion(world, MotionGlide, SeqTurn[5], 5, Looping);
         m_timer = 5;
-        m_turnTimer = static_cast<int>(world.Random() % 120) + 120;
-        m_turnDir = static_cast<int>(world.Random() & 1);
+        m_turnTimer = static_cast<int>(Rnd(world.Random()) % 120) + 120;
+        m_turnDir = static_cast<int>(Rnd(world.Random()) & 1);
         step++;
         [[fallthrough]];
     case 1:
@@ -294,7 +294,7 @@ void Crow::Turn(World& world)
         if (m_turnTimer && --m_turnTimer == 0)
         {
             m_turnDir ^= 1;
-            m_turnTimer = static_cast<int>(world.Random() % 120) + 120;
+            m_turnTimer = static_cast<int>(Rnd(world.Random()) % 120) + 120;
         }
         float turn = m_turnDir ? Pi / 256.0f : 0.017453292f;
         if (m_moveTimer)
@@ -326,7 +326,7 @@ void Crow::DmAir(World& world)
     case 0:
         m_noHits = true;
         SetMotion(world, MotionDmAir, SeqDmAir, 5, Looping);
-        m_dmRotSpeed = (world.Random() & 1) ? Pi / 20.0f : -Pi / 20.0f;
+        m_dmRotSpeed = (Rnd(world.Random()) & 1) ? Pi / 20.0f : -Pi / 20.0f;
         m_dmAng = facing;
         m_targetAng = place[1];
         step++;

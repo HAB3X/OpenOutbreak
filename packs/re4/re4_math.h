@@ -15,6 +15,8 @@ constexpr std::uint32_t Plain = MoveByRoot, Looping = MoveByRoot | Loop, Mirrore
 constexpr int NoSequence = -1;
 
 inline float Limit(float a) { return std::remainder(a, 2.0f * Pi); }   // LIMIT_ANGLE
+// Rnd: RE4's random byte (0-255: rnd.cpp's u8) of a World::Random draw; `Rnd() % 300` in RE4 never reaches 256
+inline std::uint32_t Rnd(std::uint32_t random) { return random & 0xFF; }
 // fRand0_1 and fRand1_1 of a World::Random draw (its 15 bits)
 inline float Rand01(std::uint32_t random) { return static_cast<float>(random & 0x7FFF) / 32768.0f; }
 inline float Rand11(std::uint32_t random) { return Rand01(random) * 2.0f - 1.0f; }

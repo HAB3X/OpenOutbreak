@@ -114,7 +114,7 @@ void Colmillo::Step(World& world, Vec3& travel)
     {
         // em22_R0_Init: the parasites' wait (300 to 1199 frames), then Wait (set 0's start)
         m_started = true;
-        m_parasiteWait = static_cast<int>(world.Random() % 900) + 300;
+        m_parasiteWait = static_cast<int>(Rnd(world.Random()) % 900) + 300;
         if (group == 1 && routine == 0)
             Set(RWait);
         SetMotion(world, MotionWait, NoSequence, 0, Looping);
@@ -215,7 +215,7 @@ void Colmillo::Hit(World& world, const re4::Hit& hit)
         break;
     case 7: case 8: case 0x21:
         if (near)
-            SetIn(2, (world.Random() & 3) ? RBlow : RSmall);
+            SetIn(2, (Rnd(world.Random()) & 3) ? RBlow : RSmall);
         else if (!(m_flags & 0x22))
             SetIn(2, RSmall);
         break;
@@ -266,7 +266,7 @@ void Colmillo::RunAbout(World& world)
     case 0:
         sub = 1;
         RunMotion(world);
-        m_timer = static_cast<int>(world.Random() % 3) + 3;
+        m_timer = static_cast<int>(Rnd(world.Random()) % 3) + 3;
         step++;
         [[fallthrough]];
     case 1:
@@ -307,7 +307,7 @@ void Colmillo::Run(World& world)
         if ((m_toPlayer2 < 20250000.0f && m_routeAngleAbs < 0.5235988f && !world.PlayerRunning()) ||
             (m_toPlayer2 < 4000000.0f && m_routeAngleAbs < 0.5235988f))
         {
-            if (m_playerHurtWait == 0 && Seen(world) && (world.Random() % 10) > 4 && (m_flags & 1))
+            if (m_playerHurtWait == 0 && Seen(world) && (Rnd(world.Random()) % 10) > 4 && (m_flags & 1))
                 Set(RJumpAttack);
             else
                 Set(RRunAbout);
@@ -393,7 +393,7 @@ void Colmillo::Escape(World& world)
     {
     case 0:
         RunMotion(world);
-        m_timer = static_cast<int>(world.Random() % 30) + 30;
+        m_timer = static_cast<int>(Rnd(world.Random()) % 30) + 30;
         step++;
         [[fallthrough]];
     case 1:
@@ -405,7 +405,7 @@ void Colmillo::Escape(World& world)
         step++;
         [[fallthrough]];
     case 3:
-        m_timer = static_cast<int>(world.Random() % 30) + 30;
+        m_timer = static_cast<int>(Rnd(world.Random()) % 30) + 30;
         if (Move())
             step = 0;
         break;
@@ -431,7 +431,7 @@ void Colmillo::Threat(World& world)
     {
     case 0:
         SetMotion(world, MotionGrowl, SeqGrowl, 10, Looping);
-        m_timer = static_cast<int>(world.Random() % 15) + 30;
+        m_timer = static_cast<int>(Rnd(world.Random()) % 15) + 30;
         m_lockCount = 0;
         step++;
         [[fallthrough]];
@@ -722,12 +722,12 @@ void Colmillo::Small(World& world)
     case 1:
         if (Move())
         {
-            if (world.Random() & 1)
+            if (Rnd(world.Random()) & 1)
                 Set(REscape);
             else
                 Set(m_playerHurtWait == 0 ? RRun : RRunAbout);
         }
-        else if (m_timer && --m_timer == 0 && (world.Random() & 3) == 0)
+        else if (m_timer && --m_timer == 0 && (Rnd(world.Random()) & 3) == 0)
             Set(RSideStep);
         break;
     }

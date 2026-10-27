@@ -62,15 +62,15 @@ void Bat::Squeak(World& world, bool rushing)
     Vec3 at = Now();
     if (rushing)
     {
-        int flap = static_cast<int>(world.Random() % 2) + 4, squeak = static_cast<int>(world.Random() % 5) + 16;
-        world.RoomSound(8, static_cast<int>(world.Random() % 3) + 4, flap, &at);
-        world.RoomSound(9, static_cast<int>(world.Random() % 10) + 20, squeak, &at);
+        int flap = static_cast<int>(Rnd(world.Random()) % 2) + 4, squeak = static_cast<int>(Rnd(world.Random()) % 5) + 16;
+        world.RoomSound(8, static_cast<int>(Rnd(world.Random()) % 3) + 4, flap, &at);
+        world.RoomSound(9, static_cast<int>(Rnd(world.Random()) % 10) + 20, squeak, &at);
     }
     else
     {
-        int flap = static_cast<int>(world.Random() & 7) + 6, squeak = static_cast<int>(world.Random() % 6) + 21;
-        world.RoomSound(8, static_cast<int>(world.Random() & 3) | 4, flap, &at);
-        world.RoomSound(9, static_cast<int>(world.Random() % 10) + 20, squeak, &at);
+        int flap = static_cast<int>(Rnd(world.Random()) & 7) + 6, squeak = static_cast<int>(Rnd(world.Random()) % 6) + 21;
+        world.RoomSound(8, static_cast<int>(Rnd(world.Random()) & 3) | 4, flap, &at);
+        world.RoomSound(9, static_cast<int>(Rnd(world.Random()) % 10) + 20, squeak, &at);
     }
 }
 
@@ -242,10 +242,10 @@ void Bat::Hit(World& world, const re4::Hit& hit)
     {
     case 0: case 1: case 2: case 3: case 4: case 9: case 0xA: case 0xB: case 0xC: case 0x10: case 0x11: case 0x14:
     case 0x15: case 0x1B: case 0x1D: case 0x26: case 0x27: case 0x28: case 0x2B:
-        damage = static_cast<int>(world.Random() & 1) + 999;
+        damage = static_cast<int>(Rnd(world.Random()) & 1) + 999;
         break;
     case 7: case 8: case 0x21:
-        damage = m_toPlayer2 > Far2 ? static_cast<int>(world.Random() & 1) + 999 : 9999;
+        damage = m_toPlayer2 > Far2 ? static_cast<int>(Rnd(world.Random()) & 1) + 999 : 9999;
         break;
     case 0xE: damage = 0; break;
     default: damage = 9999; break;
@@ -270,8 +270,8 @@ void Bat::WaitLand(World& world)
     switch (step)
     {
     case 0:
-        SetMotion(world, MotionWait, NoSequence, 0, Looping, static_cast<int>(world.Random() % 20));
-        m_timer = static_cast<int>(world.Random() % 30);
+        SetMotion(world, MotionWait, NoSequence, 0, Looping, static_cast<int>(Rnd(world.Random()) % 20));
+        m_timer = static_cast<int>(Rnd(world.Random()) % 30);
         step++;
         [[fallthrough]];
     case 1:
@@ -303,7 +303,7 @@ void Bat::WaitLand(World& world)
     default: break;
     }
     Vec3 at = Now();
-    world.RoomSound(9, static_cast<int>(world.Random() % 30) + 60, static_cast<int>(world.Random() % 6) + 21, &at);
+    world.RoomSound(9, static_cast<int>(Rnd(world.Random()) % 30) + 60, static_cast<int>(Rnd(world.Random()) % 6) + 21, &at);
 }
 
 void Bat::WaitCeiling(World& world)
@@ -313,8 +313,8 @@ void Bat::WaitCeiling(World& world)
     switch (step)
     {
     case 0:
-        SetMotion(world, MotionCeiling, NoSequence, 0, Looping, static_cast<int>(world.Random() % 20));
-        m_timer = static_cast<int>(world.Random() % 30);
+        SetMotion(world, MotionCeiling, NoSequence, 0, Looping, static_cast<int>(Rnd(world.Random()) % 20));
+        m_timer = static_cast<int>(Rnd(world.Random()) % 30);
         step++;
         [[fallthrough]];
     case 1:
@@ -342,7 +342,7 @@ void Bat::WaitCeiling(World& world)
     default: break;
     }
     Vec3 at = Now();
-    world.RoomSound(9, static_cast<int>(world.Random() % 30) + 60, static_cast<int>(world.Random() % 6) + 21, &at);
+    world.RoomSound(9, static_cast<int>(Rnd(world.Random()) % 30) + 60, static_cast<int>(Rnd(world.Random()) % 6) + 21, &at);
 }
 
 void Bat::Walk(World& world)
@@ -353,14 +353,14 @@ void Bat::Walk(World& world)
     {
     case 0:
     {
-        SetMotion(world, (world.Random() & 1) ? MotionWalk : MotionFly, NoSequence, 0, Looping);
+        SetMotion(world, (Rnd(world.Random()) & 1) ? MotionWalk : MotionFly, NoSequence, 0, Looping);
         m_targetSpeed = {0.0f, Rand11(world.Random()) * 100.0f, 0.0f};
         if (Now()[1] < FloorUnder(world, Now()) + 500.0f)
             m_targetSpeed[1] = Rand01(world.Random()) * 50.0f + 50.0f;
         m_targetSpeed[2] = Rand11(world.Random()) * 30.0f + 120.0f;
-        if (!(world.Random() & 1))
+        if (!(Rnd(world.Random()) & 1))
             m_escTimer = 15;
-        m_timer = static_cast<int>(world.Random() & 0xA) + 10;
+        m_timer = static_cast<int>(Rnd(world.Random()) & 0xA) + 10;
         step++;
         [[fallthrough]];
     }
@@ -445,7 +445,7 @@ void Bat::DmAir(World& world)
     switch (step)
     {
     case 0:
-        sub = static_cast<int>(world.Random() & 1);
+        sub = static_cast<int>(Rnd(world.Random()) & 1);
         flags = sub ? MirroredPlain : Plain;
         SetMotion(world, MotionDmAir, NoSequence, 3, flags);
         m_gravity = Rand01(world.Random()) * 10.0f + 3.0f;
@@ -464,7 +464,7 @@ void Bat::DmAir(World& world)
     case 2:
         SetMotion(world, MotionSpin, NoSequence, 3, flags);
         m_dmRot = Rand01(world.Random()) * 0.31415927f + 0.31415927f;
-        if (world.Random() & 1)
+        if (Rnd(world.Random()) & 1)
             m_dmRot = -m_dmRot;
         step++;
         [[fallthrough]];
@@ -502,13 +502,13 @@ void Bat::DmCeiling(World& world)
     switch (step)
     {
     case 0:
-        sub = static_cast<int>(world.Random() & 1);
+        sub = static_cast<int>(Rnd(world.Random()) & 1);
         flags = sub ? MirroredPlain : Plain;
         m_speed = {};
         SetMotion(world, MotionSpin, NoSequence, 3, flags);
         m_gravity = Rand01(world.Random()) * 10.0f + 3.0f;
         m_dmRot = Rand01(world.Random()) * 0.31415927f + 0.31415927f;
-        if (world.Random() & 1)
+        if (Rnd(world.Random()) & 1)
             m_dmRot = -m_dmRot;
         step++;
         [[fallthrough]];
@@ -588,7 +588,7 @@ void Bat::DieNormal(World& world)
     switch (step)
     {
     case 0:
-        m_timer = static_cast<int>(world.Random() % 30) + 30;
+        m_timer = static_cast<int>(Rnd(world.Random()) % 30) + 30;
         step++;
         [[fallthrough]];
     case 1:
@@ -652,7 +652,7 @@ void Bat::DieFadeOut(World& world)
         if (Now()[1] < 1600.0f)
             m_targetSpeed[1] = Rand01(world.Random()) * 50.0f + 50.0f;
         m_escTimer = 100;
-        m_timer = static_cast<int>(world.Random() & 0xA) + 10;
+        m_timer = static_cast<int>(Rnd(world.Random()) & 0xA) + 10;
         hp = 0;
         step++;
         [[fallthrough]];
