@@ -42,6 +42,7 @@ const Layout File1 = {.name = "file1",
                       .enemySize = 0xD90,
                       .enemyFlags = 0xC94,
                       .cuts = 0x3AEF50,
+                      .cutRecords = 0x34,
                       .objectCount = 0x470902,
                       .objectFlags = 0x470930,
                       .objectMatrices = 0x470BB0,
@@ -78,6 +79,7 @@ const Layout File2 = {.name = "file2",
                       .enemySize = 0xDB0,
                       .enemyFlags = 0xCB0,
                       .cuts = 0x3B31D0,
+                      .cutRecords = 0x30,
                       .objectCount = 0x475052,
                       .objectFlags = 0x475080,
                       .objectMatrices = 0x475300,
@@ -91,7 +93,7 @@ namespace
 {
 // A cut's header and records (Layout::cuts)
 constexpr uint32_t CutCountAt = 1, CutCurrentAt = 3, CutForceIndexAt = 5, CutForceOnAt = 6;
-constexpr uint32_t CutRecords = 0x34, CutSize = 0x198, CutFovAt = 0x14, CutEyeAt = 0xA0, CutTargetAt = 0xB8;
+constexpr uint32_t CutSize = 0x198, CutFovAt = 0x14, CutEyeAt = 0xA0, CutTargetAt = 0xB8;
 constexpr uint32_t CutMask = 0x154; // 4 words, bit i: object i drawn by this cut
 // An enemy record's fields the target finder checks: live (u8 +0), its model (+0x34), untargetable (bit 0 of +0xC94)
 constexpr uint32_t EnemyLive = 0x000, EnemyModel = 0x034, EnemyPosition = 0x038;
@@ -322,7 +324,7 @@ bool Game::CutEye(uint32_t index, Vec3* eye) const
     {
         return false;
     }
-    *eye = ReadIntVec(m_layout.cuts + CutRecords + index * CutSize + CutEyeAt);
+    *eye = ReadIntVec(m_layout.cuts + m_layout.cutRecords + index * CutSize + CutEyeAt);
     return true;
 }
 
@@ -333,7 +335,7 @@ bool Game::CutPose(Vec3* eye, Vec3* look, float* fov) const
     {
         return false;
     }
-    uint32_t rec = m_layout.cuts + CutRecords + i * CutSize;
+    uint32_t rec = m_layout.cuts + m_layout.cutRecords + i * CutSize;
     *eye = ReadIntVec(rec + CutEyeAt);
     *look = ReadIntVec(rec + CutTargetAt);
     *fov = F32(rec + CutFovAt);
@@ -394,7 +396,7 @@ uint32_t Game::ArtMask(uint32_t cut, uint32_t word) const
 
 static uint32_t ArtMaskAddress(const Layout& l, uint32_t cut, uint32_t word)
 {
-    return l.cuts + CutRecords + cut * CutSize + CutMask + 4 * word;
+    return l.cuts + l.cutRecords + cut * CutSize + CutMask + 4 * word;
 }
 
 bool Game::ArtOurs() const
@@ -490,7 +492,7 @@ void Game::ArtKeep()
             m_artOriginal[c][w] = rd32(ArtMaskAddress(m_layout, c, w));
         }
         // The cut's camera: its eye, axes and the tangents of its half fields of view (with the margin)
-        uint32_t rec = m_layout.cuts + CutRecords + c * CutSize;
+        uint32_t rec = m_layout.cuts + m_layout.cutRecords + c * CutSize;
         CutCamera& k = m_artCamera[c];
         Vec3 target = ReadIntVec(rec + CutTargetAt);
         float fov = F32(rec + CutFovAt);

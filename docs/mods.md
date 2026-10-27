@@ -151,4 +151,7 @@ Matched by masking addresses and field offsets in File 1's functions and alignin
 bite 0x633950, enemy damage 0x615A40, character damage 0x634720, death check 0x634350, death path's single-play return 0x6335B8,
 movement 0x6318E0 (zombie update return 0x674EB0), timers 0x66BC20, collision 0x637630; fields in src/modern_camera_game.cpp's
 File2Fields and src/cheats.cpp's File2. The single-play check is 0x1AFB10 (File 1's 0x1AF4D0's code over the play mode at
-0x3137D2; the death path calls it from 0x6335B0). Installed in src/file2.cpp; what's been seen in play is in STATUS.md.
+0x3137D2; the death path calls it from 0x6335B0). Installed in src/file2.cpp; what's been seen in play is in STATUS.md. The cut
+records start at the header's +0x30 (File 1's +0x34): each record's camera read there is a camera (the zoo's cut 2: eye 11635,
+190, 14184, looking at 11910, 150, 13324, 55 degrees), and the masks line up with the room's objects (cut 2 leaves out object 6
+only); at +0x34 the eye read (190, 14184, 12140) and the fourth mask word was the next field (`Layout::cutRecords`).

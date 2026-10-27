@@ -196,8 +196,10 @@ Ports of Snippy's Outbreak ModernCam and RaccoonRecomp's REO-ModernCam, REO-Firs
 - **File 2**: wired (src/file2.cpp, config/file2.toml; the single-play check 0x1AFB10, File 1's 0x1AF4D0's code, called from
   the death path at 0x6335B0). Seen in the zoo: Modern behind Kevin, the mouse turning it (50 degrees for 800 pixels), the
   wheel's zoom, First person from his eyes (turning and walking), infinite health (9999/9999 held), play mode 0. Not checked:
-  aspect 0x2491FC, gauge maxima 0x738520, the object matrices 0x475300, aiming, the other cheats; a pale rectangle shows at the
-  left of First person's view in the zoo's first street. The collection's and scenario select's cheats aren't offered
+  aspect 0x2491FC, gauge maxima 0x738520, the object matrices 0x475300, aiming, the other cheats; a pale strip shows in the road of the
+  zoo's first street in First person and Modern (KNOWN BUGS.md). File 2's cut records start at the cut header's +0x30, not +0x34
+  as in File 1 (fixed 2026-10-27: the cameras had read every cut's eye, target, field of view and mask 4 bytes off, and the
+  artwork keeper wrote its masks over the next field). The collection's and scenario select's cheats aren't offered
   (File 2's save data is laid out otherwise).
 - **Both games**: the wheel zooms the Modern camera in and out (0.35 to 1.8 times the framing's length; aiming keeps its own),
   and the boom stops short of floors and ceilings as well as walls (stairs took the eye through the floor above: the walls'
