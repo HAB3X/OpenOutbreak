@@ -2,6 +2,7 @@
 #include "re4_effects_game.h"
 
 #include "re4_effects.h"
+#include "re4_enemies.h"
 #include "re4_objects.h"
 #include "re4_pack.h"
 #include "sixty_fps.h"
@@ -426,16 +427,32 @@ constexpr std::uint32_t PlaceX = 0x38, PlaceY = 0x3C, PlaceZ = 0x40, Facing = 0x
 class OutbreakHost final : public fx::Host
 {
 public:
+    // An RE4 enemy's part: its pack skeleton's bone as posed (Re4Enemies::PartWorld). For testing on the player (BH_RE4_EFFECTS_TEST),
+    // who has no RE4 bones: a standing body's parts at his place by height (0 the hips 1000 mm up, 3 the chest 1450, 4 the neck 1600)
     bool Part(const void* owner, int part, fx::Mtx& world) const override
     {
-        // (until the Ganado's own bones are given: a standing body's parts at its place, by height: 0 the hips 1000 mm up, 3 the
-        // chest 1450, 4 the neck 1600 - test only, BH_RE4_EFFECTS_TEST)
-        static const float heights[] = {1000, 1100, 1300, 1450, 1600, 1700};
         std::uint32_t record = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(owner));
         if (record == 0 || part < 0)
         {
             return false;
         }
+        float w[3][4];
+        if (Re4Enemies::PartWorld(record, part, w))
+        {
+            for (int r = 0; r < 3; r++)
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    world[r][k] = w[r][k];
+                }
+            }
+            return true;
+        }
+        if (record != PlayerRecord || std::getenv("BH_RE4_EFFECTS_TEST") == nullptr)
+        {
+            return false;
+        }
+        static const float heights[] = {1000, 1100, 1300, 1450, 1600, 1700};
         world = fx::RotMatrix({0, OwnerTurn(owner)[1], 0});
         world[0][3] = ReadF(record + PlaceX) * MillimetresPerUnit;
         world[1][3] = ReadF(record + PlaceY) * MillimetresPerUnit + heights[std::min(part, 5)];
@@ -575,12 +592,70 @@ void DrawFrame(Ps2Cpu* c, const fx::Frame& frame, const fx::Library& lib)
     for (const auto& m : frame.models)
     {
         const fx::Model* model = lib.FindModel(m.model);
-        if (model == nullptr)
+        if (model == nullptr || m.bones.size() != model->bones.size())
         {
             continue;
         }
-        (void)model;
-        skipped++;       // (the effect models' textures are 32-bit: drawn once they're written 8-bit too)
+        // each bone's matrix (the halfway picture's between the step before's and this step's), RE4's millimetres to Outbreak's
+        std::vector<fx::Mtx> bones(m.bones.size());
+        for (std::size_t b = 0; b < bones.size(); b++)
+        {
+            for (int r = 0; r < 3; r++)
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    bones[b][r][k] = Lerp(m.before[b][r][k], m.bones[b][r][k], t) / (k == 3 ? MillimetresPerUnit : 1.0f);
+                }
+            }
+        }
+        // the model's fade (obj05's invisible_factor) as the vertices' alpha, blended over the scene (its own colour not used: how
+        // the model's draw uses it isn't established)
+        std::uint64_t rgbaq = 0x80 | (0x80ull << 8) | (0x80ull << 16) | (static_cast<std::uint64_t>(std::clamp(m.fade * 128.0f, 0.0f, 128.0f)) << 24) |
+                              (0x3F800000ull << 32);
+        int texture = -1;
+        for (const auto& tri : model->triangles)
+        {
+            if (static_cast<std::size_t>(tri.bone) >= bones.size() || static_cast<std::size_t>(tri.texture) >= model->textures.size())
+            {
+                continue;
+            }
+            const fx::Picture& pic = model->textures[static_cast<std::size_t>(tri.texture)];
+            float x[3], y[3];
+            std::uint32_t z[3];
+            bool ok = true;
+            for (int k = 0; k < 3 && ok; k++)
+            {
+                fx::Vec3 local = {tri.corners[k].place[0] / MillimetresPerUnit, tri.corners[k].place[1] / MillimetresPerUnit,
+                                  tri.corners[k].place[2] / MillimetresPerUnit};
+                fx::Vec3 world = fx::Apply(bones[static_cast<std::size_t>(tri.bone)], local);
+                float w[3] = {world[0], world[1], world[2]}, v[3];
+                cam.ToView(w, v);
+                ok = cam.ToScreen(v, x[k], y[k], z[k]);
+            }
+            if (!ok)
+            {
+                continue;
+            }
+            if (tri.texture != texture)
+            {
+                Placed placed;
+                if (!uploads.Place(packet, pic, &pic, placed))
+                {
+                    skipped++;
+                    break;
+                }
+                packet.AD(TEX0_1, Tex0(placed));
+                packet.AD(ALPHA_1, Alpha(0));
+                texture = tri.texture;
+            }
+            packet.AD(PRIM, 3 | (1 << 4) | (1 << 6) | (1 << 8));       // a textured, blended triangle, UV in texels
+            for (int k = 0; k < 3; k++)
+            {
+                packet.AD(RGBAQ, rgbaq);
+                packet.AD(UV, Uv(tri.corners[k].u * static_cast<float>(pic.width), tri.corners[k].v * static_cast<float>(pic.height)));
+                packet.AD(XYZ2, Xyz(x[k], y[k], z[k]));
+            }
+        }
     }
     packet.AD(ZBUF_1, ZbufNoWrite);
 
@@ -705,13 +780,46 @@ void Step(Ps2Cpu*)
     fx::Player* p = g_state.player.get();
     if (std::getenv("BH_RE4_EFFECTS_TEST"))
     {
-        // test: the set "OWNER SET [STEPS]" played on the player every STEPS game steps (90: 3 seconds)
+        // test: the set "OWNER SET [STEPS [enemy|at]]" played every STEPS game steps (90: 3 seconds) on the player, with "enemy" on
+        // the first enemy of the room that has RE4 bones, with "at" at the player's place and facing (as RE4 starts an enemy's death
+        // sets: EstSet(0, -1, &em->pos, &rot, ...))
         static int n = 0;
         int owner = 16, set = 0xA0, period = 90;
-        std::sscanf(std::getenv("BH_RE4_EFFECTS_TEST"), "%i %i %i", &owner, &set, &period);
+        char who[16] = "";
+        std::sscanf(std::getenv("BH_RE4_EFFECTS_TEST"), "%i %i %i %15s", &owner, &set, &period, who);
         if (n++ % std::max(period, 1) == 0)
         {
-            Spawn(owner, set, PlayerRecord, -1, nullptr, nullptr);
+            std::uint32_t on = PlayerRecord;
+            if (std::strcmp(who, "enemy") == 0)
+            {
+                on = 0;
+                constexpr std::uint32_t Enemies = 0x3FFCA0, EnemySize = 0xD90, EnemyCount = 50;
+                for (std::uint32_t k = 0; k < EnemyCount && on == 0; k++)
+                {
+                    float w[3][4];
+                    std::uint32_t record = Enemies + EnemySize * k;
+                    if (rd8(record) != 0 && Re4Enemies::PartWorld(record, 0, w))
+                    {
+                        on = record;
+                    }
+                }
+            }
+            bool at = std::strcmp(who, "at") == 0;
+            float place[3] = {ReadF(on + PlaceX), ReadF(on + PlaceY), ReadF(on + PlaceZ)};
+            float turn[3] = {0.0f, static_cast<float>(rd16(on + Facing)) * (6.28318531f / 65536.0f), 0.0f};
+            if (on != 0 && Spawn(owner, set, at ? 0 : on, -1, at ? place : nullptr, at ? turn : nullptr) && Logging())
+            {
+                fprintf(stderr, "re4 effects test: set %#x started on %#x; its parts' heights over its feet (mm):", set, on);
+                for (int part = 0; part < 12; part++)
+                {
+                    float w[3][4];
+                    if (Re4Enemies::PartWorld(on, part, w))
+                    {
+                        fprintf(stderr, " %d:%.0f", part, w[1][3] - ReadF(on + PlaceY) * MillimetresPerUnit);
+                    }
+                }
+                fprintf(stderr, "\n");
+            }
             p = g_state.player.get();
         }
     }

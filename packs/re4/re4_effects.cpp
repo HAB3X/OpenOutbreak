@@ -192,20 +192,6 @@ Picture ReadIndexed(const std::vector<std::uint8_t>& d, std::size_t& at)
     return p;
 }
 
-Picture ReadPicture(const std::vector<std::uint8_t>& d, std::size_t& at)
-{
-    Picture p;
-    p.width = Read<std::uint16_t>(d, at);
-    p.height = Read<std::uint16_t>(d, at + 2);
-    at += 4;
-    std::size_t bytes = static_cast<std::size_t>(p.width) * p.height * 4;
-    if (at + bytes <= d.size())
-    {
-        p.rgba.assign(d.begin() + static_cast<std::ptrdiff_t>(at), d.begin() + static_cast<std::ptrdiff_t>(at + bytes));
-    }
-    at += bytes;
-    return p;
-}
 }
 
 Mtx Identity()
@@ -358,7 +344,7 @@ bool Library::Load(const std::filesystem::path& folder, const std::string& name,
         at += 2;
         for (int k = 0; k < pictures; k++)
         {
-            m.textures.push_back(ReadPicture(efm, at));
+            m.textures.push_back(ReadIndexed(efm, at));
         }
         std::uint32_t triangles = Read<std::uint32_t>(efm, at);
         at += 4;

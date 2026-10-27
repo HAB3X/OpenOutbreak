@@ -105,16 +105,11 @@ def eff(data):
 #   height 8-bit indices (the GS's PSMT8 with a 32-bit palette: what the runtime uploads; a picture quantised to 256 colours,
 #   alpha with it);
 # - NAME.efm: its effect models: "RE4M", u32 count, then each: u16 its id, u16 its bones (each i16 parent, u16 0, 3 floats its
-#   rest place from its parent, millimetres), u16 its textures (each u16 width, u16 height, RGBA), u32 its triangles (each u8
+#   rest place from its parent, millimetres), u16 its textures (each as a texture's pattern: 8-bit with its palette), u32 its triangles (each u8
 #   its bone, u8 its texture, u16 0, then three corners of 3 floats place on the bone, millimetres, and 2 floats uv)
 TEXTURES_MAGIC, MODELS_MAGIC = b"RE4T", b"RE4M"
 # The packs whose effects the runtime plays: the Ganado's (EFF_EM10) and the common ones (EFF_CORE, whose textures em10's use too)
 PLAYED_PACKS = ("em10.dat", "Core.dat")
-
-
-def _picture(image):
-    image = image.convert("RGBA")
-    return struct.pack("<HH", *image.size) + image.tobytes()
 
 
 def _indexed(image):
@@ -168,7 +163,7 @@ def models_file(data, e):
                 corners = b"".join(struct.pack("<5f", *part["verts"][k][0], part["verts"][k][2][0] / 256, part["verts"][k][2][1] / 256) for k in t)
                 tris.append(struct.pack("<BBH", bone, texture, 0) + corners)
         out += struct.pack("<HH", mid, len(bones)) + b"".join(struct.pack("<hH3f", parent, 0, *rest) for _, parent, rest in bones)
-        out += struct.pack("<H", len(pictures)) + b"".join(_picture(p) for p in pictures)
+        out += struct.pack("<H", len(pictures)) + b"".join(_indexed(p) for p in pictures)
         out += struct.pack("<I", len(tris)) + b"".join(tris)
     return bytes(out)
 
