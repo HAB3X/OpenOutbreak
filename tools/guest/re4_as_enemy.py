@@ -195,12 +195,23 @@ def pinned_nodes(bones, pins, sets=()):
     return layout
 
 
+# em23, the crow (its body 0x005, PS2 entry 1: 24 bones; its wings two models of their own, entry 3 folded and entry 2 spread,
+# on the body's wing bones: em23SetWing shows one): the body (1) on node 10, the neck (2) on 21; the folded wings' bones a set
+# (1), the spread wings' another (2)
+CROW_PINS = {10: 1, 21: 2}
+CROW_SETS = ((1, (6, 7, 10, 11)), (2, (6, 7, 8, 9, 10, 11, 12, 13)))
+
+
+def crow_nodes(bones):
+    return pinned_nodes(bones, CROW_PINS, CROW_SETS)
+
+
 # em25, the Plaga (its body 0x004, PS2 entry 0: 36 bones): drawn by the runtime as RE4's own model (em25/model.efm), not built
 # into an Outbreak enemy's model, so its nodes are its bones'
-MODULE_TYPES = {"em25": 0, "em22": 0}
-MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes}
+MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1}
+MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes, "em23": crow_nodes}
 # What the Studio's body picker calls a module's bodies ("RE4 emNN type N" for the rest)
-MODULE_NAMES = {"em22": "Colmillos"}
+MODULE_NAMES = {"em22": "Colmillos", "em23": "Crow"}
 # Modules whose body the runtime draws itself: the model's PS2 entry and its textures', written as emNN/model.efm with the id
 # DRAWN_MODEL_BASE + the module's number (em25's 0x2525: src/re4_enemies.cpp's)
 DRAWN_MODELS = {"em25": (0, 1)}

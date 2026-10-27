@@ -92,6 +92,51 @@ yet (route finding, the player aiming at it), and what isn't done yet.
 - **Not done yet:**
   - the parasites drawn: the lash hits him unseen (em25's model is drawn now, Re4Effects::ShowPosed: a parasite drawn on its parts
     could use the same);
-  - the runtime's scene motions before its brain takes over, which ask em22's pack for em10's ids ("em22 motion 0x5: not in
-    the pack");
-  - the Studio laying the player's RE4 motion banks only when RE4 objects are placed. The bar test built them itself.
+  - (fixed since: a scene's motion before its brain takes over is its module's idle, re4::SceneIdle; the Studio lays the
+    player's RE4 motion banks for RE4 enemies too.)
+
+## The framework for small creatures (2026-10-28)
+
+- **Off the floor.** Outbreak's floor pass (0x606150, run for every character after the frames) puts a character's height on
+  the floor under it (+0x170) unless its byte +0xBA5 is set. That byte is the game's own "off the floor" flag, set by its
+  jumps, climbs and falls, and cleared by each frame routine (FrameBefore clears it as the zombie's does). A brain in the air
+  says so (Enemy::Airborne) and the host sets it after Step.
+- **Hit spheres.** A zombie record's spheres come from its class's static table (0x6DFC80: the head on node 21, radius 25 cm;
+  the body on node 10, 32 cm; the legs 70 cm under node 3, 30 cm), shared by every zombie and recounted each frame by
+  0x5AB840 (the count at +0x1E0). A small creature keeps the first two (Enemy::HitSpheres, applied by
+  Re4Enemies::EnemySpheres, an override of 0x5AB840); the legs' sphere would hang in the air beside it.
+  - The radii stay the zombie's: a bat's hit zone is about twice RE4's (15 cm), a crow's about RE4's (25).
+  - If a creature's play suffers from it (bats too easy to hit), the next step is per-enemy radii by a native sweep override
+    (as GuestWeapons::Sweep's, 0x5AA9B0), not guest memory.
+- **Swapped models.** A body's models its brain swaps (em23SetWing's folded and spread wings) hang on node sets, copies of
+  their bones (outbreak_enemy.SetBone, nodes.txt's third word), shrunk to nothing while Enemy::SetShown says not.
+- **Layout.** re4_as_enemy.pinned_nodes lays a small skeleton into a zombie's record: chosen bones on nodes 21 and 10 (the
+  spheres'), the rest after their parents, padded to 22 nodes.
+- **Placement.** RE4's set and flag (cEm::set, cEm::flag) come from an enemy edit's re4_set and re4_flag, through brains.txt's
+  "set N" and "flag N".
+- **No ceilings.** Outbreak's rooms have floors and 2D walls only (Re4Objects::GroundHeight, Parts::WallBetween), no ceiling
+  collision, so a flyer indoors goes up through the roof where RE4's checkAir would have stopped it at the ceiling.
+
+## em23, the crow: ported (2026-10-28)
+
+The brain is re4::Crow (packs/re4/re4_crow.h); its header lists what is ported and the stand-ins.
+- **Body.** Its body (entry 1) and both wing models (entry 3 folded, set 1; entry 2 spread, set 2), 38 nodes, one mesh of 31
+  matrices.
+- **What RE4 does with it.** It pecks about on the ground until the player comes within 5 m (10 m while he shoots), takes off
+  turning away, circles over him at 8 to 12 m for good, and is shot down (900 to 1099 from a handgun, 9999 from most else): dead,
+  or flapping back up to take off again. It never attacks him.
+- **Unreachable in RE4, not ported:** Landing, ToCorpse and Eat (landing on a corpse the room hands it, pecking at it) and
+  TakeoffDash. Nothing sets routine 5 (Landing), which is their only way in:
+  - the decomp has no setRno(1, 5) in em23.cpp and no room code setting pCorpse;
+  - the PS2 em23.rel (BIO4DAT.AFS; its routine table at 0x6c90, Landing 0x18e8) has no store of 5 to r_no_1 (+0x119): its
+    stores set 1, 2, 3 and 4.
+- **Measured in the bar** (headless; every enemy a crow, BH_RE4_ENEMIES_LOG):
+  - they waited on the floor by the door, took off (Wait 1 -> Takeoff 2 -> Turn 4) when Kevin came within 5 m, and held 10 to
+    11 m over the floor, through the bar's roof (no ceilings in Outbreak);
+  - the partners' pistol hits landed on its spheres 0 and 1 only, and killed one (683 hit points, 900+ off): Dm_Air, then
+    Die_Normal;
+  - with Original game on, no RE4 code ran (no log lines).
+  - Pictures: the scratchpad's evidence/crow_ground.png, crow_takeoff.png, crow_flying.png, crow_dead.png.
+- **Not done yet:** its effects (EFF_EM23: blood, feathers), the dropped item, its random size, the burning death's
+  darkening. STA_PL_FIRE, the player shooting, is a stand-in (never), so it startles at 5 m only. That needs the weapons' fire
+  gate to say when a shot went off.

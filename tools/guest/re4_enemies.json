@@ -7558,5 +7558,38 @@
     }
    ]
   }
+ },
+ "em23": {
+  "shift": -4,
+  "types": {
+   "0": [
+    {
+     "entry": 1,
+     "texture": 4,
+     "name": "EM23_BIN_005",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    },
+    {
+     "entry": 3,
+     "texture": 4,
+     "name": "EM23_BIN_SET_WING_007",
+     "slot": 2,
+     "role": "wings folded",
+     "optional": false,
+     "set": 1
+    },
+    {
+     "entry": 2,
+     "texture": 4,
+     "name": "EM23_BIN_SET_WING_006",
+     "slot": 3,
+     "role": "wings spread",
+     "optional": false,
+     "set": 2
+    }
+   ]
+  }
  }
 }
