@@ -180,6 +180,41 @@ def _mesh(positions, normals, uvs, strips, weights):
     ])
 
 
+# A mesh is drawn from at most this many bones' matrices (its palette): the game's own models use up to 32 (E07_00's), and an
+# RE4 dog's 34 wasn't drawn at all (docs/research/re4-enemy-roster.md)
+PALETTE_MOST = 32
+
+
+def _palette_meshes(positions, normals, uvs, strips, weights):
+    """[(positions, normals, uvs, strips, weights)] of meshes each drawn from PALETTE_MOST bones or fewer: all in one when they
+    fit; else the strips, in order, each with the mesh whose bones they add fewest to, a new mesh when none can take them, each
+    mesh with its own copy of the vertices it uses"""
+    if len({bone for w in weights for bone, _ in w}) <= PALETTE_MOST:
+        return [(positions, normals, uvs, strips, weights)]
+    groups = []      # [(its bones, its strips)]
+    for material, strip in strips:
+        bones = {bone for v in strip for bone, _ in weights[v]}
+        if len(bones) > PALETTE_MOST:
+            raise ValueError(f"a strip hangs on {len(bones)} bones, more than a mesh's {PALETTE_MOST}")
+        fits = [g for g in groups if len(g[0] | bones) <= PALETTE_MOST]
+        if fits:
+            group = min(fits, key=lambda g: len(bones - g[0]))
+            group[0].update(bones)
+            group[1].append((material, strip))
+        else:
+            groups.append((set(bones), [(material, strip)]))
+    out = []
+    for _, group_strips in groups:
+        number = {}
+        for _, strip in group_strips:
+            for v in strip:
+                number.setdefault(v, len(number))
+        order = sorted(number, key=number.get)
+        out.append(([positions[v] for v in order], [normals[v] for v in order], [uvs[v] for v in order],
+                    [(material, [number[v] for v in strip]) for material, strip in group_strips], [weights[v] for v in order]))
+    return out
+
+
 def _pages(images, width, height):
     """The images laid on as few width x height pages as shelves of them fill (tallest first): ([(page, x, y)] an image,
     [PIL page])"""
@@ -281,12 +316,12 @@ def build(template, parts, skip_bones=(), skeleton=None, pictures=None, pages=No
         weights = [list(b) for b in binds]
     else:
         weights = [skeleton.weights(p) if bone is None else [(bone, 100.0)] for p, bone in zip(positions, binds)]
-    meshes = [_mesh(positions, normals, uvs, strips, weights)]
+    meshes = [_mesh(*mesh) for mesh in _palette_meshes(positions, normals, uvs, strips, weights)]
     template_meshes = struct.unpack_from("<I", template, by_kind[2][0][0] + 4)[0]
     root, root_weights = (positions[0], weights[0]) if own_skeleton else (skeleton.segments[0][1], None)
     root_weights = root_weights or skeleton.weights(root)
     meshes += [_mesh([root] * 3, [(0.0, 1.0, 0.0)] * 3, [(0.0, 0.0)] * 3, [(0, [0, 1, 2])], [root_weights] * 3)
-               ] * (template_meshes - 1)
+               ] * max(template_meshes - len(meshes), 0)
     mesh_node = _node(2, meshes)
     n = len(sheets)
     # the descriptor is the template's as it is: its bytes aren't the mesh or material counts (every File 1 costume holds
