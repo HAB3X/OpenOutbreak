@@ -47,6 +47,23 @@ struct Motion
     bool Parse(std::span<const std::uint8_t> data, std::string& error);
 };
 
+// Each part's own turn (radians, Rz * Ry * Rx) and place (millimetres, where the motion places it) at a frame
+struct Locals
+{
+    std::vector<std::array<float, 3>> turn, place;
+    std::vector<bool> placed;
+};
+
+// The parts' locals at `frame`; mirrored (a mirrored motion, RE4's Mot_attr 0x40) when `flip` is given: each bone's partner
+// on the other side (-1 itself)
+void Sample(const Motion& motion, float frame, std::size_t count, Locals& out, std::span<const int> flip = {});
+// The motion's root travel at `frame` (its null joints, kind 1 the place and 0x40 the turn: what RE4 moves its models by);
+// false when it has none
+bool RootTravel(const Motion& motion, float frame, std::array<float, 3>& place, std::array<float, 3>& turn);
+// Each bone's world matrix (model space, millimetres) for the locals: the parts' turns and places, then the IK chains (as
+// Pose)
+void Solve(std::span<const Bone> bones, const Motion& motion, const Locals& locals, std::vector<Mat4>& world);
+
 // Each bone's world matrix (model space, millimetres) at `frame`: the parts' turns and places from the motion (their rest
 // offsets where it doesn't place them), then the IK chains bent so their end reaches the place its keys give it: legs
 // (the ankle; for kind 0x20 the keys place the toe) and arms (kind 0xA0: the hand's end, the hand's twist shared back)

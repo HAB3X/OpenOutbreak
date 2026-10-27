@@ -71,9 +71,11 @@ def write_pack(folder, bones, layout, module_data, entries):
     (folder / "bones.txt").write_text("".join(f"{b[1]} {b[2][0]!r} {b[2][1]!r} {b[2][2]!r}\n" for b in bones))
     (folder / "nodes.txt").write_text("".join(f"{-1 if bone is None else -2 if bone == 'hips' else bone} {parent}\n"
                                               for bone, parent, _ in layout))
-    fcvs = [i for i, tag in enumerate(re4_catalog.pack_tags(module_data)) if tag == "FCV"]
-    for i in fcvs:
-        (folder / "motions" / f"{i:03d}.fcv").write_bytes(entries[i])
+    tags = re4_catalog.pack_tags(module_data)
+    fcvs = [i for i, tag in enumerate(tags) if tag == "FCV"]
+    for i, tag in enumerate(tags):
+        if tag in ("FCV", "SEQ"):
+            (folder / "motions" / f"{i:03d}.{tag.lower()}").write_bytes(entries[i])
     return len(fcvs)
 
 

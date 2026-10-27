@@ -82,8 +82,9 @@ extern "C" void game_frame(Ps2Cpu* c)
     Re4Objects::Frame(c);
 }
 
-// RE4's enemies posed by RE4's motions (src/re4_enemies.h): a model's skeleton walk, as recompiled
+// RE4's enemies (src/re4_enemies.h): a model's skeleton walk and the zombies' frame routine, as recompiled
 MOD_OVERRIDE(re4_skeleton_walk, Re4Enemies::SkeletonWalk, f_00192c00)
+MOD_OVERRIDE(re4_enemy_frame, Re4Enemies::EnemyFrame, game_00664290)
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
 MOD_OVERRIDE(mods_frame_end, Mods::FrameEnd, f_0019ecb0)
@@ -114,7 +115,8 @@ MOD_OVERRIDE(cheat_collision, Cheats::Collision, game_00631ca0)
 MOD_OVERRIDE(guest_characters_update, GuestWeapons::CharactersUpdate, game_006383e0)
 extern "C" void game_00637c60(Ps2Cpu* c);
 static void WeaponsControlStep(Ps2Cpu* c) { GuestWeapons::ControlStep(c, game_00637c60); }
-extern "C" void guest_control_step(Ps2Cpu* c) { Re4Objects::ControlStep(c, WeaponsControlStep); }
+static void ObjectsControlStep(Ps2Cpu* c) { Re4Objects::ControlStep(c, WeaponsControlStep); }
+extern "C" void guest_control_step(Ps2Cpu* c) { Re4Enemies::ControlStep(c, ObjectsControlStep); }
 MOD_OVERRIDE(guest_load_rounds, GuestWeapons::LoadRounds, game_00583450)
 // File 2's enemies (src/transplant.cpp): the enemies' stand-in routine, as recompiled
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)

@@ -243,29 +243,67 @@ bool Motion::Parse(std::span<const std::uint8_t> d, std::string& error)
     return true;
 }
 
-void Pose(std::span<const Bone> bones, const Motion& motion, float frame, std::vector<Mat4>& world)
+void Sample(const Motion& motion, float frame, std::size_t count, Locals& out, std::span<const int> flip)
 {
-    std::size_t count = bones.size();
-    // each part's turn and place at the frame (a later joint for the same part wins, as in the reader)
-    std::vector<Vec3> turn(count, Vec3{}), place(count);
-    std::vector<bool> placed(count, false);
+    out.turn.assign(count, {});
+    out.place.assign(count, {});
+    out.placed.assign(count, false);
     for (const Joint& j : motion.joints)
     {
-        if (j.channel == 6 || j.channel == 7 || j.kind == 1 || j.kind == 0x40 || j.part >= count)
+        if (j.channel == 6 || j.channel == 7 || j.kind == 1 || j.kind == 0x40)
+            continue;
+        // MotionMoveCore: a mirrored motion's part is its flip table's partner, its turn's y and z and its place's x negated
+        std::size_t part = j.part;
+        if (!flip.empty() && part < flip.size() && flip[part] >= 0)
+            part = static_cast<std::size_t>(flip[part]);
+        if (part >= count)
             continue;
         Vec3 v{j.axes[0].At(frame), j.axes[1].At(frame), j.axes[2].At(frame)};
         if ((j.kind & 2) || (j.kind & 0x30))
         {
             for (float& a : v)
                 a = std::remainder(a, kTwoPi);
-            turn[j.part] = v;
+            if (!flip.empty())
+                v[1] = -v[1], v[2] = -v[2];
+            out.turn[part] = v;
         }
         else if (j.kind & 4)
         {
-            place[j.part] = v;
-            placed[j.part] = true;
+            if (!flip.empty())
+                v[0] = -v[0];
+            out.place[part] = v;
+            out.placed[part] = true;
         }
     }
+}
+
+bool RootTravel(const Motion& motion, float frame, Vec3& place, Vec3& turn)
+{
+    bool any = false;
+    for (const Joint& j : motion.joints)
+    {
+        if (j.kind != 1 && j.kind != 0x40)
+            continue;
+        Vec3 v{j.axes[0].At(frame), j.axes[1].At(frame), j.axes[2].At(frame)};
+        (j.kind == 1 ? place : turn) = v;
+        any = true;
+    }
+    return any;
+}
+
+void Pose(std::span<const Bone> bones, const Motion& motion, float frame, std::vector<Mat4>& world)
+{
+    Locals locals;
+    Sample(motion, frame, bones.size(), locals);
+    Solve(bones, motion, locals, world);
+}
+
+void Solve(std::span<const Bone> bones, const Motion& motion, const Locals& locals, std::vector<Mat4>& world)
+{
+    std::size_t count = bones.size();
+    const std::vector<Vec3>& turn = locals.turn;
+    const std::vector<Vec3>& place = locals.place;
+    const std::vector<bool>& placed = locals.placed;
     auto local = [&](std::size_t i) { return Compose(Turn(turn[i]), placed[i] ? place[i] : bones[i].rest); };
 
     world.assign(count, Mat4{});

@@ -1,12 +1,25 @@
-// Resident Evil 4's enemies in Outbreak, played by RE4's own rules rather than Outbreak's: their skeletons posed by RE4's
-// motions each frame (packs/re4/re4_motion.h) and their behaviour RE4's. Work in progress.
+// Resident Evil 4's enemies in Outbreak, played by RE4's own rules rather than Outbreak's: an RE4 enemy (a zombie whose model
+// tools/guest/re4_as_enemy.py made from RE4's) runs RE4's routines (packs/re4/re4_ganado.h) in place of the zombie's, and its
+// skeleton is posed each frame by RE4's motions as RE4 plays them (packs/re4/re4_motion_player.h). Outbreak keeps what the
+// game around it needs: its record, its hit points and the hits it takes, its collision with the room.
+//
+// The pack it reads (tools/guest/re4_as_enemy.py's PACK folder: the skeleton, the model's nodes, em10's motions and sequences) is
+// found by $BH_RE4_PACK. A Ganado that grabs the player holds him as RE4 holds Leon: Kevin plays Leon's side of the grab (his
+// motion banks' 127-131, tools/guest/re4_player_motion.py), held still, his presses counted as RE4's button mash.
+// Single play, File 1 only.
 #pragma once
 
 #include "ps2/recomp.h"
 
 namespace Re4Enemies
 {
-// The game's skeleton walk of a model (a0 a node, a1 its parent's world matrix; `original` as recompiled): an RE4 enemy's
-// nodes' local matrices written before its root is walked
+// The zombies' frame routine (game 0x664290, the enemy in a0; `original` as recompiled): an RE4 enemy's frame with RE4's
+// routines in place of the zombie's
+void EnemyFrame(Ps2Cpu* c, Ps2Function original);
+// The game's skeleton walk of a model (a0 a node, a1 its parent's world matrix): an RE4 enemy's nodes' local matrices written
+// before its root is walked
 void SkeletonWalk(Ps2Cpu* c, Ps2Function original);
+// A character's control step (a0 the character; `next` the rest of the chain): the player held by a Ganado has his pad taken
+// away, his presses counted as the mash
+void ControlStep(Ps2Cpu* c, Ps2Function next);
 }
