@@ -186,6 +186,18 @@ void Thrown()
     }
 }
 
+void FlashStuns()
+{
+    // em10DmSetWep23: the flash (RE4's weapon 0x17) stuns a living Ganado (Dm_Flash, 0xD) and leaves a killed one dying
+    Room room;
+    re4::Ganado living(0, 300, 0);
+    living.Hit(room, re4::Hit{.weapon = 0x17});
+    Check(living.group == 2 && living.routine == 0xD, "a flash on a living Ganado: Dm_Flash");
+    re4::Ganado killed(0, 0, 0);
+    killed.Hit(room, re4::Hit{.weapon = 0x17});
+    Check(killed.group == 3, "a flash on a killed one: it dies");
+}
+
 void PlagaOnHost()
 {
     // em25 grown out of a host: coming out (P_Appear 8) and able to attack only once out; the host gone, it is back out of play
@@ -211,6 +223,7 @@ int main()
     PlayerSweep();
     Thrown();
     PlagaOnHost();
+    FlashStuns();
     if (g_failures)
     {
         std::printf("%d failed\n", g_failures);

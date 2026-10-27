@@ -19,6 +19,7 @@ enum DamageRoutine
     DBlow = 4,
     DKneeDown = 8,
     DDown = 0xA,
+    DFlash = 0xD,
 };
 enum DieRoutine
 {
@@ -1316,10 +1317,27 @@ void Ganado::Hit(World& world, const re4::Hit& hit)
         break;
     }
     case Family::Flash:
-        // em10DmSetWep23: the flash stuns (Dm_Flash: not yet; a flinch)
-        if (!dead && !(m_flags & 8))
-            SetIn(2, DSmall);
+    {
+        // em10DmSetWep23: the flash kills a Ganado whose Plaga is out, and the Plaga with it (its set 0x56, em10CoreBreak); else it
+        // stuns (Dm_Flash), or a Ganado it finds killed dies (on the floor where it lay), down it wakes, reeling it reels on
+        if (Plaga* plaga = world.ParasiteOf(m_parasite))
+        {
+            hp = 0;
+            world.EffectOn(0x56, false);
+            plaga->SetDie();
+            m_parasite = 0;
+            SetIn(3, (m_flags & 0x10) ? XDown : XNormal);
+        }
+        else if (dead)
+            SetIn(3, (m_flags & 0x10) ? XDown : XNormal);
+        else if (m_flags & 8)
+            m_wakeTimer = 0;
+        else if (m_flags & 0x10)
+            SetIn(2, DDown);
+        else
+            SetIn(2, DFlash);
         break;
+    }
     case Family::Bullet:
         HitByBullet(world, hit, true);
         break;
@@ -1439,6 +1457,9 @@ void Ganado::Damage(World& world)
         break;
     case DDown:
         DownHit(world);
+        break;
+    case DFlash:
+        Flash(world);
         break;
     default:
         Flinch(world);
@@ -1781,6 +1802,52 @@ void Ganado::DownHit(World& world)
         m_flags |= 0x10 | 0x1000000;
         if (Move())
             Set(RDownWake);
+        break;
+    }
+}
+
+void Ganado::Flash(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        // em10_R1_Dm_Flash: blinded (0x2AE from one of its first five frames, for 15 frames out of reach of other hits), reeling
+        // (0x2B0) 5 to 9 runs of it, recovering (0x2B2), then the walk. Not yet: its voice, the kick prompt
+        SetMotion(world, 0x2AE, 0x2AF, 6, Plain, static_cast<int>(world.Random() % 5));
+        m_timer = 15;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (m_timer)
+            m_timer--;
+        else
+            m_flags &= ~8u;
+        if (Move())
+            step = 2;
+        break;
+    case 2:
+        SetMotion(world, 0x2B0, 0x2B1, 6, Looping);
+        m_timer = static_cast<int>(world.Random() % 5) + 5;
+        step = 3;
+        [[fallthrough]];
+    case 3:
+        m_flags &= ~8u;
+        if (Move() || m_looped)
+        {
+            if (m_timer)
+                m_timer--;
+            else
+                step = 4;
+        }
+        break;
+    case 4:
+        SetMotion(world, 0x2B2, 0x2B3, 6, Plain);
+        step = 5;
+        [[fallthrough]];
+    case 5:
+        m_flags &= ~8u;
+        if (Move())
+            WalkSet(world);
         break;
     }
 }

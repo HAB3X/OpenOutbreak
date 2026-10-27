@@ -53,6 +53,9 @@ constexpr uint32_t NodeLocal = 0x40, NodeCount = 0xC0, NodeIndex = 0xC4;
 // at +0x13E; the spheres a table of 20 byte entries at +0x1D8 (count at +0x1E0), each its node at +16
 constexpr uint32_t HitDamage = 0x138, HitSphere = 0x13E, HitFlag = 0x13F, Spheres = 0x1D8, SphereCount = 0x1E0;
 constexpr uint32_t SphereSize = 20, SphereNode = 16;
+// a character off the floor this frame (each frame routine sets it; 0 lets the floor pass after the frames, 0x606150, put it on
+// the floor under it, +0x170)
+constexpr uint32_t OffFloor = 0xBA5;
 constexpr int Hips = -2, WeaponNode = -3;     // nodes.txt's: the hips' place, the weapon in hand
 // The character's hit points (the same offsets as an enemy's) and RE4's: Leon has 1200
 constexpr uint32_t CharacterHp = 0x544, CharacterHpMax = 0x546, CharacterStage = 8, CharacterDoing = 9;
@@ -869,7 +872,7 @@ void FrameBefore(Ps2Cpu* c, uint32_t e)
         wr16(e + 160 + 2 * k, rd16(e + 144 + 2 * k));
     }
     wr16(e + 1354, 16);
-    wr8(e + 2981, 0);
+    wr8(e + OffFloor, 0);
     wr8(e + 3202, 0);
     wr8(e + 50, 0);
     wr8(e + 3126, 0);
@@ -981,7 +984,9 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         taken->world.clear();
         if (body == Body::Re4)
         {
-            ActionMotion wanted = ActionMotionFor(e);
+            // the motion for what Outbreak has it doing (em10's), else its module's idle
+            int idle = re4::SceneIdle(ModuleOf(e));
+            ActionMotion wanted = idle < 0 ? ActionMotionFor(e) : ActionMotion{idle, re4::Loop};
             if (wanted.motion != taken->sceneMotion)
             {
                 taken->scene.Set(pack->MotionOf(wanted.motion), nullptr, 10, wanted.flags, 0);
@@ -1070,6 +1075,8 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         WriteFloat(e + Velocity + 4 * k, 0.0f);
     }
     Parts::SetFacing(e, ganado.facing);
+    wr8(e + OffFloor, ganado.Airborne() ? 1 : 0);
+    wr8(e + SphereCount, static_cast<uint8_t>(std::min<int>(ganado.HitSpheres(), rd8(e + SphereCount))));
     ganado.motion.Pose(pack->bones, pack->flip, slot.world);
     ganado.pose = slot.world;
     MoveLeonsSide(c);

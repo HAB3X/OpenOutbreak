@@ -131,6 +131,7 @@ private:
     void Blow(World& world);         // Dm_Blow
     void KneeDown(World& world);     // Dm_KneeDown
     void DownHit(World& world);      // Dm_Down
+    void Flash(World& world);        // Dm_Flash
     void DieCramp(World& world);     // Die_Cramp: dead, lying still
     void DieDown(World& world);      // Die_Down
     void DieNormal(World& world);    // Die_Normal

@@ -107,4 +107,11 @@ std::unique_ptr<Enemy> MakeEnemy(const std::string& module, int type, int hp, st
         return std::make_unique<Plaga>(type, hp);
     return nullptr;
 }
+
+int SceneIdle(const std::string& module)
+{
+    if (module == "em22")
+        return 0x07;      // em22_R1_Wait's
+    return -1;
+}
 }  // namespace re4

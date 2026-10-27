@@ -30,6 +30,12 @@ public:
     virtual void Hit(World& world, const re4::Hit& hit) = 0;
     // Whether the weapon its model holds (the body's weapon node: tools/guest/re4_as_enemy.py) is drawn
     virtual bool WeaponShown() const { return false; }
+    // Whether it is off the floor this frame (flying, leaping, falling): the game then leaves its height as its brain has it,
+    // instead of putting it on the floor under it (Outbreak's own flag for a character in the air, +0xBA5)
+    virtual bool Airborne() const { return false; }
+    // How many of the zombie's hit spheres it has (in order: the head on node 21, the body on node 10, the legs 70 cm under
+    // node 3): a small creature leaves the legs' out, which would hang in the air beside it
+    virtual int HitSpheres() const { return 3; }
     virtual Ganado* AsGanado() { return nullptr; }
     virtual const Ganado* AsGanado() const { return nullptr; }
 
@@ -64,4 +70,7 @@ protected:
 // The brain of RE4 module `module` ("em10") of type `type` with `hp`, its set number `setNumber` (emset_no); null for a module
 // not ported
 std::unique_ptr<Enemy> MakeEnemy(const std::string& module, int type, int hp, std::uint32_t setNumber);
+// The motion (the decomp's number) a module's body plays while a scene, not its brain, has it: its idle; -1 for em10, whose
+// bodies play the RE4 motion for what Outbreak has them doing
+int SceneIdle(const std::string& module);
 }  // namespace re4
