@@ -58,6 +58,12 @@ bool DoorInBlow(const Vec3& place, float facing, const GanadoDoor& door);
 // `across` is then the facing that goes through it (the window's facing, or its back)
 bool WindowAhead(const Vec3& place, float facing, const GanadoWindow& window, float& across);
 
+// The player as an RE4 attack meets him: Outbreak's characters have no RE4 hit parts, so his body is taken as an upright capsule
+// from 200 to 1700 mm over his feet, 250 mm round
+constexpr float PlayerBodyLow = 200.0f, PlayerBodyHigh = 1700.0f, PlayerBodyRadius = 250.0f;
+// EmAtkHitCk2's emSphereAtCk: whether a sphere of `radius` swept from `from` to `to` meets the player standing at `player`
+bool PlayerInSweep(const Vec3& from, const Vec3& to, float radius, const Vec3& player);
+
 // The game the Ganado is in. Places in millimetres, turns in radians (0 facing +z, a quarter turn facing +x)
 class World
 {
@@ -207,6 +213,8 @@ private:
     void SawCriticalHit(World& world);   // C_SawCriHit
     bool SawAttackCheck(World& world);   // em10CsawAtkCk
     bool SawHitCheck(World& world);      // em10CsawHitCk
+    Vec3 WeaponPoint(float z) const;     // the point (0, 0, z) of the weapon in its hand, in the room (its cEmWep mat)
+    bool WeaponPosed() const;            // a weapon in hand and its hand posed
     void Blocked();                      // cEm10::move's HoseiCnt: how long the walls have held it back
     bool DoorOpenCheck(World& world, bool kick);   // em10DoorOpenCk
     bool WindowCheck(World& world);      // em10WindowCk

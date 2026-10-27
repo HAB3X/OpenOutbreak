@@ -1803,39 +1803,47 @@ float SegmentDistance2(const Vec3& p, const Vec3& q, const Vec3& r, const Vec3& 
 }
 }  // namespace
 
-bool Ganado::SawHitCheck(World& world)
+bool PlayerInSweep(const Vec3& from, const Vec3& to, float radius, const Vec3& player)
 {
-    // em10CsawHitCk on the swing's hit frames: the blade (from 500 ahead of the saw's origin to 1000 behind it, then from its
-    // origin, then from 200 behind) swept by Em10AtkTbl[12]'s 500 mm sphere against the player (taken as his body from 200
-    // to 1700 mm up, 250 mm round: Outbreak's characters have no RE4 hit parts), not hurt already, nothing between; a catch
-    // leaves him 1 life (the kill is the catch's)
-    if (!(motion.keyOld.free & 1) || weapon.type == 0 || pose.size() <= static_cast<std::size_t>(weapon.bone))
-        return false;
-    if (world.PlayerHurtNow() || world.PlayerLife() <= 0)
-        return false;
+    Vec3 low{player[0], player[1] + PlayerBodyLow, player[2]}, high{player[0], player[1] + PlayerBodyHigh, player[2]};
+    float reach = radius + PlayerBodyRadius;
+    return SegmentDistance2(from, to, low, high) < reach * reach;
+}
+
+Vec3 Ganado::WeaponPoint(float z) const
+{
     const Mat4& hand = pose[static_cast<std::size_t>(weapon.bone)];
-    // the saw's frame: the hand's, moved and turned as em10WeaponSet hangs it (Rz * Ry * Rx)
+    // the weapon's frame: the hand's, moved and turned as em10WeaponSet hangs it (Rz * Ry * Rx)
     float sx = std::sin(weapon.turn[0]), cx = std::cos(weapon.turn[0]), sy = std::sin(weapon.turn[1]), cy = std::cos(weapon.turn[1]);
     float sz = std::sin(weapon.turn[2]), cz = std::cos(weapon.turn[2]);
     float r[3][3] = {{cz * cy, cz * sx * sy - sz * cx, cz * cx * sy + sz * sx},
                      {sz * cy, sz * sx * sy + cz * cx, sz * cx * sy - cz * sx},
                      {-sy, cy * sx, cy * cx}};
-    auto sawPoint = [&](float z) {
-        // the point (0, 0, z) of the saw: in the hand's frame, then the model's, then the room's
-        Vec3 h{r[0][2] * z + weapon.offset[0], r[1][2] * z + weapon.offset[1], r[2][2] * z + weapon.offset[2]};
-        Vec3 m{hand[0][0] * h[0] + hand[0][1] * h[1] + hand[0][2] * h[2] + hand[0][3],
-               hand[1][0] * h[0] + hand[1][1] * h[1] + hand[1][2] * h[2] + hand[1][3],
-               hand[2][0] * h[0] + hand[2][1] * h[1] + hand[2][2] * h[2] + hand[2][3]};
-        Vec3 t = Turned(m, facing);
-        return Vec3{place[0] + t[0], place[1] + t[1], place[2] + t[2]};
-    };
+    // the point (0, 0, z) of the weapon: in the hand's frame, then the model's, then the room's
+    Vec3 h{r[0][2] * z + weapon.offset[0], r[1][2] * z + weapon.offset[1], r[2][2] * z + weapon.offset[2]};
+    Vec3 m{hand[0][0] * h[0] + hand[0][1] * h[1] + hand[0][2] * h[2] + hand[0][3],
+           hand[1][0] * h[0] + hand[1][1] * h[1] + hand[1][2] * h[2] + hand[1][3],
+           hand[2][0] * h[0] + hand[2][1] * h[1] + hand[2][2] * h[2] + hand[2][3]};
+    Vec3 t = Turned(m, facing);
+    return Vec3{place[0] + t[0], place[1] + t[1], place[2] + t[2]};
+}
+
+bool Ganado::WeaponPosed() const { return weapon.type != 0 && pose.size() > static_cast<std::size_t>(weapon.bone); }
+
+bool Ganado::SawHitCheck(World& world)
+{
+    // em10CsawHitCk on the swing's hit frames: the blade (from 500 ahead of the saw's origin to 1000 behind it, then from its
+    // origin, then from 200 behind) swept by Em10AtkTbl[12]'s 500 mm sphere against the player (PlayerInSweep), not hurt
+    // already, nothing between; a catch leaves him 1 life (the kill is the catch's)
+    if (!(motion.keyOld.free & 1) || !WeaponPosed())
+        return false;
+    if (world.PlayerHurtNow() || world.PlayerLife() <= 0)
+        return false;
     Vec3 player = world.PlayerPlace();
-    Vec3 low{player[0], player[1] + 200.0f, player[2]}, high{player[0], player[1] + 1700.0f, player[2]};
-    constexpr float Reach = 500.0f + 250.0f;
     for (float from : {500.0f, 0.0f, -200.0f})
     {
-        Vec3 a = sawPoint(from), b = sawPoint(-1000.0f);
-        if (SegmentDistance2(a, b, low, high) < Reach * Reach && world.LineClear(Vec3{player[0], player[1] + 1000.0f, player[2]}, a))
+        Vec3 a = WeaponPoint(from), b = WeaponPoint(-1000.0f);
+        if (PlayerInSweep(a, b, 500.0f, player) && world.LineClear(Vec3{player[0], player[1] + 1000.0f, player[2]}, a))
         {
             world.SetPlayerLife(1);
             return true;

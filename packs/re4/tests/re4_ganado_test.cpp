@@ -71,6 +71,14 @@ void Windows()
     Check(!re4::WindowAhead({700, 0, -400}, 0, window, across), "700 mm to its side: the point ahead is out of its field");
     Check(!re4::WindowAhead({0, 0, -400}, Pi, window, across), "facing away from it: not through it");
 }
+void PlayerSweep()
+{
+    // the player at the origin: his body from 200 to 1700 mm up, 250 mm round
+    Check(re4::PlayerInSweep({600, 1000, -500}, {600, 1000, 500}, 400, {0, 0, 0}), "a 400 mm sphere passing 600 mm off his middle: met");
+    Check(!re4::PlayerInSweep({700, 1000, -500}, {700, 1000, 500}, 400, {0, 0, 0}), "the same 700 mm off: missed");
+    Check(!re4::PlayerInSweep({0, -800, 0}, {0, -400, 0}, 250, {0, 0, 0}), "600 mm under his body's low end: missed");
+    Check(re4::PlayerInSweep({0, 1900, 0}, {0, 1900, 0}, 250, {0, 0, 0}), "a still sphere just over his head: met");
+}
 }  // namespace
 
 int main()
@@ -79,6 +87,7 @@ int main()
     DoorAhead();
     DoorBlows();
     Windows();
+    PlayerSweep();
     if (g_failures)
     {
         std::printf("%d failed\n", g_failures);
