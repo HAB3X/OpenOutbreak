@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <sstream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -77,6 +78,7 @@ struct Pack
     std::map<int, std::unique_ptr<re4::Motion>> motions;
     std::map<int, std::unique_ptr<re4::Sequence>> sequences;
     std::map<int, bool> ganadoBrain;   // brains.txt: an enemy class's brain, RE4's Ganado's (true) or Outbreak's own (false)
+    std::map<int, bool> re4Deaths;     // ... and for Outbreak's brain whether it dies as RE4's Ganado does (on unless "no-re4-deaths")
 };
 
 Pack* g_pack = nullptr;
@@ -148,13 +150,21 @@ Pack* LoadPack()
         return nullptr;
     }
     pack->flip = FlipTable(pack->bones);
-    // brains.txt (written by the Studio's build): a line a class, "CLASS ganado" or "CLASS outbreak"
+    // brains.txt (written by the Studio's build): a line a class, "CLASS ganado" or "CLASS outbreak" and, for Outbreak's brain,
+    // optionally "no-re4-deaths" (it dies as Outbreak's zombie does, not as RE4's Ganado)
     std::ifstream brains(pack->folder / "brains.txt");
-    int cls;
-    std::string brain;
-    while (brains >> cls >> brain)
+    std::string line;
+    while (std::getline(brains, line))
     {
-        pack->ganadoBrain[cls] = brain == "ganado";
+        std::istringstream words(line);
+        int cls;
+        std::string brain, deaths;
+        if (words >> cls >> brain)
+        {
+            pack->ganadoBrain[cls] = brain == "ganado";
+            words >> deaths;
+            pack->re4Deaths[cls] = deaths != "no-re4-deaths";
+        }
     }
     fprintf(stderr, "re4 enemies: %zu bones, %zu nodes from %s\n", pack->bones.size(), pack->nodeBone.size(), folder.c_str());
     g_pack = pack.release();
@@ -226,6 +236,7 @@ struct Slot
 {
     PendingHit hit;
     Body body = Body::None;
+    bool re4Death = false;     // on Outbreak's brain, killed and handed to the Ganado's death routines
     uint32_t model = 0;
     std::unique_ptr<re4::Ganado> ganado;
     std::vector<re4::Mat4> world;
@@ -547,6 +558,14 @@ Body BodyOf(uint32_t record)
 }
 
 // Whether RE4's Ganado is its brain: as the Studio's build chose for its class (brains.txt), else an RE4 body's own
+// Whether an enemy on Outbreak's brain dies as RE4's Ganado does (a killing hit hands it to the Ganado's death routines: the
+// head shot off, blown down, collapsing as RE4's do): as the Studio's build chose for its class, else so
+bool Re4Deaths(uint32_t record)
+{
+    auto chosen = g_pack->re4Deaths.find(rd8(record + Class));
+    return chosen != g_pack->re4Deaths.end() ? chosen->second : true;
+}
+
 bool GanadoBrain(uint32_t record, Body body)
 {
     auto chosen = g_pack->ganadoBrain.find(rd8(record + Class));
@@ -732,10 +751,34 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         return;
     }
     taken->body = body;
-    if (!GanadoBrain(e, body) || (taken->ganado == nullptr && (stage == StageMade || stage == StageScene)))
+    if (taken->ganado == nullptr || taken->model != rd32(e + Model))
+    {
+        taken->re4Death = false;
+    }
+    if (!taken->re4Death && (!GanadoBrain(e, body) || (taken->ganado == nullptr && (stage == StageMade || stage == StageScene))))
     {
         // Outbreak's brain (its own, or a scene's for now): Outbreak runs it; an RE4 body shows the RE4 motion for what it does
         original(c);
+        if (taken->hit.noted && static_cast<int16_t>(rd16(e + Hp)) <= 0 && Re4Deaths(e) && stage != StageScene)
+        {
+            // killed: from now on it dies as RE4's Ganado does (the hit is its reaction's, on the frame after)
+            taken->re4Death = true;
+            taken->model = rd32(e + Model);
+            taken->ganado = std::make_unique<re4::Ganado>(0, static_cast<int16_t>(rd16(e + Hp)), n);
+            taken->ganado->facing = Parts::Facing(e);
+            if (taken->world.empty() || body == Body::Zombie)
+            {
+                // posed by the Ganado from here: start its motion blend from the zombie's own pose (RE4's MotionSetCore
+                // blends from the pose there is) by a still frame of the idle
+                taken->ganado->motion.Set(MotionOf(*g_pack, 5), nullptr, 0, 0, 0);
+            }
+            if (Logging())
+            {
+                fprintf(stderr, "re4 enemies: enemy %u killed on Outbreak's brain: it dies as RE4's Ganado does\n", n);
+            }
+            return;
+        }
+        taken->hit.noted = false;
         taken->world.clear();
         if (body == Body::Re4)
         {
@@ -755,7 +798,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     }
     Slot& slot = g_slots[n];
     uint32_t model = rd32(e + Model);
-    if (slot.model != model || slot.ganado == nullptr)
+    if ((slot.model != model || slot.ganado == nullptr) && !slot.re4Death)
     {
         slot.model = model;
         slot.ganado = std::make_unique<re4::Ganado>(0, static_cast<int16_t>(rd16(e + Hp)), n);
@@ -850,7 +893,7 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function next)
 {
     uint32_t enemy = c->r[4].uw[0];
     uint32_t n = (enemy - Enemies) / EnemySize;
-    if (n < EnemyCount && (enemy - Enemies) % EnemySize == 0 && g_slots[n].ganado &&
+    if (n < EnemyCount && (enemy - Enemies) % EnemySize == 0 && g_slots[n].body != Body::None &&
         (static_cast<int16_t>(rd16(enemy + HitDamage)) > 0 || rd8(enemy + HitFlag)))
     {
         g_slots[n].hit = {true, c->r[5].uw[0], rd8(enemy + HitSphere)};
