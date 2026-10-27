@@ -397,3 +397,24 @@ pixels on its longest side, on the old icon's background colour, each pixel the 
 status screen: Blacktail, Striker, Riot Gun, Handcannon, Red9 and Combat Knife.
 
 Not done: the **Mine Thrower** (its damage is its mine's, a timed explosive Outbreak has no weapon for).
+
+## File 2 (started 2026-10-27)
+
+File 2's game code is BIN/2.DAT, loaded at 0x543000 (File 1's GAME.BIN at 0x540000), and its scenarios keep File 1's
+files (r0NN.afs with OBJSnn.NBD, item0NN.dat and its tbl files). Its functions were found by matching File 1's code with
+the address-dependent fields masked (jump targets, immediates), each read side by side after:
+
+| File 1 | File 2 | what |
+|---|---|---|
+| 0x6383E0 | 0x63EAF0 | the characters' update (records from 0x47BD30, 0x1100 bytes each; File 1's 0x476DD0, 0x10E0) |
+| 0x637C60 | 0x63D780 | a character's control step (its first fields +0xBB8/+0xBBC where File 1's are +0xBA0/+0xBA4) |
+| 0x583450 | 0x588340 | rounds loaded into a weapon (all 40 instructions alike) |
+| 0x60F0C0 | 0x615A40 | an enemy's damage taken off (config/file2.toml's cheat already there) |
+| 0x3065C2 | 0x3137D2 | the play mode (config/file2.toml's comment) |
+
+Still to find: the frame counter, the item records and classes, the record fields (in hand, weapon number, motion, the
+pad's pressed and held words: the record grew by 0x20, so they may have moved), the enemy fields the head rule reads, and
+in BIN/2.DAT the weapon tables (attack records, base damage, percentages, parameters), the kinds' categories and the
+message ranges; then File 2's own weapons (which RE4 weapon each is made from, its free weapon numbers and kinds), the
+Rules table per game (it is keyed by weapon number), and the icon file.
+
