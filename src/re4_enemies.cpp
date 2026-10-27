@@ -1,6 +1,7 @@
 // Resident Evil 4's enemies in Outbreak (re4_enemies.h)
 #include "re4_enemies.h"
 
+#include "guest_weapons.h"
 #include "re4_ganado.h"
 #include "re4_objects_parts.h"
 #include "re4_pack.h"
@@ -36,6 +37,10 @@ constexpr uint32_t Enemies = 0x3FFCA0, EnemySize = 0xD90, EnemyCount = 50;
 constexpr uint32_t Model = 0x34, Place = 0x38, Hp = 0x544, Velocity = 0x4E4, Action = 0x520, Stage = 8;
 constexpr uint8_t StageMade = 0, StageScene = 5;
 constexpr uint32_t NodeLocal = 0x40, NodeCount = 0xC0, NodeIndex = 0xC4;
+// A hit (docs/research/re4-weapons.md): the damage at +0x138, the hit flag at +0x13F, the nearest of the enemy's hit spheres
+// at +0x13E; the spheres a table of 20 byte entries at +0x1D8 (count at +0x1E0), each its node at +16
+constexpr uint32_t HitDamage = 0x138, HitSphere = 0x13E, HitFlag = 0x13F, Spheres = 0x1D8, SphereCount = 0x1E0;
+constexpr uint32_t SphereSize = 20, SphereNode = 16;
 constexpr int Hips = -2;
 // The character's hit points (the same offsets as an enemy's) and RE4's: Leon has 1200
 constexpr uint32_t CharacterHp = 0x544, CharacterHpMax = 0x546, CharacterStage = 8, CharacterDoing = 9;
@@ -184,9 +189,18 @@ const re4::Sequence* SequenceOf(Pack& pack, int number)
     return slot.get();
 }
 
+// A hit noted at the damage (0x60F0C0) for the Ganado's next frame
+struct PendingHit
+{
+    bool noted = false;
+    uint32_t attacker = 0;
+    uint8_t sphere = 0;
+};
+
 // An RE4 enemy in an enemy record: its Ganado (once a scene has let it go) and its pose this frame
 struct Slot
 {
+    PendingHit hit;
     uint32_t model = 0;
     std::unique_ptr<re4::Ganado> ganado;
     std::vector<re4::Mat4> world;
@@ -243,6 +257,7 @@ Hold g_hold;
 Ps2Cpu* g_cpu = nullptr;      // the frame being run (the world starts Kevin's motions with it)
 
 uint32_t Player() { return Parts::Game().player; }
+void EndHold(Ps2Cpu* c);
 
 class OutbreakWorld : public re4::World
 {
@@ -356,6 +371,18 @@ public:
         }
     }
     // by a Ganado, or by one of Outbreak's zombies (RE4's STA_PL_CATCHED: one hold at a time)
+    void BreakHold() override
+    {
+        if (g_hold.by == m_self)
+        {
+            g_hold.by = -1;
+            EndHold(g_cpu);
+            if (Logging())
+            {
+                fprintf(stderr, "re4 enemies: enemy %d was hit and let the player go\n", m_self);
+            }
+        }
+    }
     bool PlayerHeld() override { return g_hold.by >= 0 || g_hold.playing || rd8(Player() + CharacterStage) == StageHeld; }
     int MashCount() override { return g_hold.mash; }
     void HurtPlayer(int points) override
@@ -371,6 +398,19 @@ private:
     int m_self;
     static inline std::uint32_t m_seed = 0x12345678u;
 };
+
+// The player his own again: his own motions started again, his pad given back, touchable again
+void EndHold(Ps2Cpu* c)
+{
+    uint32_t player = Player();
+    g_hold.playing = false;
+    g_hold.leon.Finish(c, player);
+    if (g_hold.untouchable)
+    {
+        wr8(player + CharacterUntouchable, rd8(player + CharacterUntouchable) & ~Untouchable);
+        g_hold.untouchable = false;
+    }
+}
 
 // A game frame of Leon's side of a hold: its root travel, turned by the player's facing, moves him; at its end he is his own
 // again (his own motions started again, his pad given back)
@@ -393,14 +433,41 @@ void MoveLeonsSide(Ps2Cpu* c)
     Parts::SetFacing(player, facing + turn);
     if ((state & re4::Ended) && g_hold.by < 0)
     {
-        g_hold.playing = false;
-        g_hold.leon.Finish(c, player);
-        if (g_hold.untouchable)
-        {
-            wr8(player + CharacterUntouchable, rd8(player + CharacterUntouchable) & ~Untouchable);
-            g_hold.untouchable = false;
-        }
+        EndHold(c);
     }
+}
+
+// The RE4 hit of a noted one: the RE4 part of the sphere hit (the sphere's node's RE4 bone + 1: RE4's YARARE part numbers are
+// its bones' + 1, the head 5), where it came from and how far
+re4::Hit HitOf(uint32_t enemy, const PendingHit& noted, re4::World& world)
+{
+    re4::Hit hit;
+    // RE4's weapon id of what the attacker holds (src/guest_weapons.h; 0 bare hands: a tackle, a partner's shove); a bullet
+    // when it can't be told
+    int weapon = noted.attacker ? GuestWeapons::Re4WeaponOf(noted.attacker) : -1;
+    hit.weapon = weapon >= 0 ? weapon : 2;
+    uint32_t table = rd32(enemy + Spheres);
+    if (table && noted.sphere < rd8(enemy + SphereCount))
+    {
+        uint8_t node = rd8(table + SphereSize * noted.sphere + SphereNode);
+        int bone = node < g_pack->nodeBone.size() ? g_pack->nodeBone[node] : -1;
+        // the zombie's three spheres are the head (RE4's 4), the chest (1) and the hips (0): a hit on the hips is taken as a
+        // thigh's, either side (RE4 tells them apart by its own parts, which an Outbreak model doesn't have yet)
+        hit.part = bone == 0 ? ((world.Random() & 1) ? 0x13 : 0x17) : bone >= 0 ? bone + 1 : 0;
+    }
+    if (noted.attacker)
+    {
+        uint32_t a = noted.attacker + Place;
+        hit.from = {ReadFloat(a) * 10.0f, ReadFloat(a + 4) * 10.0f, ReadFloat(a + 8) * 10.0f};
+        float d2 = 0;
+        for (uint32_t k = 0; k < 3; k++)
+        {
+            float d = (ReadFloat(a + 4 * k) - ReadFloat(enemy + Place + 4 * k)) * 10.0f;
+            d2 += d * d;
+        }
+        hit.distance2 = d2;
+    }
+    return hit;
 }
 
 // The record's node count is the pack's: one of its models
@@ -423,8 +490,20 @@ void Call(Ps2Cpu* c, uint32_t at, uint32_t a0, uint32_t a1 = 0, uint32_t a2 = 0)
 
 // The skeleton's nodes' local matrices for the pose (RE4's world matrices of its bones, model space, millimetres): a node's
 // turn and place relative to its parent node, places in Outbreak's centimetres
-void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>& world)
+void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>& world, bool headLost)
 {
+    // a lost head (em10LostHead): the head bone (RE4's 4) and everything on it drawn shrunk to nothing
+    constexpr int HeadBone = 4;
+    auto onHead = [&](int bone) {
+        for (int b = bone; b >= 0; b = pack.bones[static_cast<size_t>(b)].parent)
+        {
+            if (b == HeadBone)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
     size_t count = pack.nodeBone.size();
     std::vector<re4::Mat4> node(count);
     for (size_t i = 0; i < count; i++)
@@ -463,11 +542,13 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
             t[a] = p[0][a] * (m[0][3] - p[0][3]) + p[1][a] * (m[1][3] - p[1][3]) + p[2][a] * (m[2][3] - p[2][3]);
         }
         uint32_t at = rd32(table + 4 * static_cast<uint32_t>(i)) + NodeLocal;
+        int bone = pack.nodeBone[i];
+        float size = headLost && bone >= 0 && onHead(bone) ? 0.001f : 1.0f;
         for (int row = 0; row < 3; row++)
         {
             for (int k = 0; k < 3; k++)
             {
-                wr32(at + 16 * row + 4 * k, std::bit_cast<uint32_t>(r[k][row]));     // a row: where an axis points
+                wr32(at + 16 * row + 4 * k, std::bit_cast<uint32_t>(r[k][row] * size));     // a row: where an axis points
             }
         }
         for (int k = 0; k < 3; k++)
@@ -604,8 +685,19 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     ganado.place = {ReadFloat(e + Place) * 10.0f, ReadFloat(e + Place + 4) * 10.0f, ReadFloat(e + Place + 8) * 10.0f};
     int hpBefore = static_cast<int16_t>(rd16(e + Hp));
     ganado.hp = hpBefore;
-    int routine = ganado.routine;
+    int routine = ganado.routine, group = ganado.group;
     OutbreakWorld world(static_cast<int>(n));
+    if (slot.hit.noted)
+    {
+        slot.hit.noted = false;
+        ganado.Hit(world, HitOf(e, slot.hit, world));
+        if (Logging())
+        {
+            fprintf(stderr, "re4 enemies: enemy %u hit (sphere %u, weapon %d, hp %d) -> %d %#x%s\n", n, slot.hit.sphere,
+                    slot.hit.attacker ? GuestWeapons::Re4WeaponOf(slot.hit.attacker) : -1, hpBefore, ganado.group,
+                    ganado.routine, ganado.headLost ? ", its head lost" : "");
+        }
+    }
     re4::Vec3 travel;
     ganado.Step(world, travel);
     if (ganado.hp != hpBefore)
@@ -620,9 +712,9 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     Parts::SetFacing(e, ganado.facing);
     ganado.motion.Pose(g_pack->bones, g_pack->flip, slot.world);
     MoveLeonsSide(c);
-    if (Logging() && ganado.routine != routine)
+    if (Logging() && (ganado.routine != routine || ganado.group != group))
     {
-        fprintf(stderr, "re4 enemies: enemy %u routine %#x -> %#x\n", n, routine, ganado.routine);
+        fprintf(stderr, "re4 enemies: enemy %u routine %d %#x -> %d %#x\n", n, group, routine, ganado.group, ganado.routine);
     }
     FrameAfter(c, e);
 }
@@ -639,7 +731,7 @@ void SkeletonWalk(Ps2Cpu* c, Ps2Function original)
             if (!slot.world.empty() && rd8(record) && rd32(record + Model) == slot.model && slot.model &&
                 rd32(rd32(slot.model)) == root)
             {
-                WriteLocals(*g_pack, rd32(slot.model), slot.world);
+                WriteLocals(*g_pack, rd32(slot.model), slot.world, slot.ganado && slot.ganado->headLost);
                 break;
             }
         }
@@ -662,6 +754,18 @@ void ControlStep(Ps2Cpu* c, Ps2Function next)
             wr32(record + Parts::Game().sticks + 8 * stick, 0xC0000000u);
             wr32(record + Parts::Game().sticks + 8 * stick + 4, 0);
         }
+    }
+    next(c);
+}
+
+void EnemyDamage(Ps2Cpu* c, Ps2Function next)
+{
+    uint32_t enemy = c->r[4].uw[0];
+    uint32_t n = (enemy - Enemies) / EnemySize;
+    if (n < EnemyCount && (enemy - Enemies) % EnemySize == 0 && g_slots[n].ganado &&
+        (static_cast<int16_t>(rd16(enemy + HitDamage)) > 0 || rd8(enemy + HitFlag)))
+    {
+        g_slots[n].hit = {true, c->r[5].uw[0], rd8(enemy + HitSphere)};
     }
     next(c);
 }

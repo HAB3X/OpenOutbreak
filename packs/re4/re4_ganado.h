@@ -4,9 +4,11 @@
 //
 // So far: waiting, finding the player, walking at him (turning by RE4's rate), turning round, the grab (the lunge picked by
 // where the player is, the catch frame, the box he must be in) and its two holds: the strangle from the front (his life
-// drained, the button mash, the throw down or the kick off) and the hold from behind (when others are near), and getting up
-// after being kicked down. Not yet: weapons, the dash and the dash grab, the damage and death routines, doors, ladders and
-// windows, goto orders, sounds and voices.
+// drained, the button mash, the throw down or the kick off) and the hold from behind (when others are near), getting up
+// after being kicked down; and being hit (em10DmCk and the reactions by weapon class: the flinch by where it's hit, the
+// head hit, blown off its feet, a twitch on the floor, knocked to its knees) and dying (collapsing, dying where it lies, the
+// head lost to a killing head shot). Not yet: weapons of its own, the dash and the dash grab, falls off ledges, the
+// parasite, doors, ladders and windows, goto orders, the kick prompt, sounds and voices.
 #pragma once
 
 #include "re4_motion_player.h"
@@ -47,9 +49,19 @@ public:
     virtual void HoldPlayer(HeldMotion motion) = 0;
     virtual void MovePlayer(const Vec3& by, float facing) = 0;
     virtual void ReleasePlayer() = 0;
+    virtual void BreakHold() = 0;              // let go at once, his side of the hold ended too (the Ganado was hit)
     virtual bool PlayerHeld() = 0;             // by anyone (RE4's STA_PL_CATCHED)
     virtual int MashCount() = 0;               // the button presses since the hold began (PlGacha)
     virtual void HurtPlayer(int points) = 0;
+};
+
+// A hit the Ganado took this frame (cEm::dmg: what RE4's hit code leaves for em10DmCk)
+struct Hit
+{
+    int weapon = 2;        // RE4's dmWep (Em10DmSetWep_tbl's index): 0 a bare-hand blow, 1-4 handguns, 7/8/0x21 shotguns...
+    int part = 0;          // the YARARE part hit (parts_no: 5 the head, 0x13 / 0x17 the thighs, 0x14 / 0x18 the knees...)
+    Vec3 from{};           // where the shot came from (m_PosFrom)
+    float distance2 = 0;   // the square of the distance to it (part->len)
 };
 
 class Ganado
@@ -60,16 +72,23 @@ public:
     // A game frame: the routine of the moment (its branch check, then its move). `travel` is how far it moved in the room
     // (millimetres) and `facing` where it faces now
     void Step(World& world, Vec3& travel);
+    // A hit this frame (before Step): its hit points are already the hit's (hp), this picks the reaction (em10DmCk)
+    void Hit(World& world, const re4::Hit& hit);
+    bool headLost = false; // its head shot off (em10LostHead): the game hides it
 
     Vec3 place{};          // in the room (the game moves it by `travel`, keeping it out of walls, and gives it back)
     float facing = 0;      // em->ang.y
     int type = 0, hp = 0;
     MotionPlayer motion;
-    int routine = 0, step = 0, sub = 0;    // r_no_1, r_no_2, r_no_3 (r_no_0 is always 1, the move routines, for now)
+    int group = 1;                         // r_no_0: 1 its moves, 2 being hit, 3 dying
+    int routine = 0, step = 0, sub = 0;    // r_no_1, r_no_2, r_no_3
 
 private:
-    void Set(int newRoutine, int newStep = 0, int newSub = 0)
+    void Set(int newRoutine, int newStep = 0, int newSub = 0) { SetIn(1, newRoutine, newStep, newSub); }
+    void SetIn(int newGroup, int newRoutine, int newStep = 0, int newSub = 0)
     {
+        m_travelScale = 1.0f;
+        group = newGroup;
         routine = newRoutine;
         step = newStep;
         sub = newSub;
@@ -97,6 +116,17 @@ private:
     void Backhold(World& world);
     void DownWakeWait(World& world);
     void DownWake(World& world);
+    void Damage(World& world);
+    void Die(World& world);
+    void HitByBullet(World& world, const re4::Hit& hit, bool react);
+    void Flinch(World& world);       // Dm_Small
+    void HeadHit(World& world);      // Dm_Head
+    void Blow(World& world);         // Dm_Blow
+    void KneeDown(World& world);     // Dm_KneeDown
+    void DownHit(World& world);      // Dm_Down
+    void DieCramp(World& world);     // Die_Cramp: dead, lying still
+    void DieDown(World& world);      // Die_Down
+    void DieNormal(World& world);    // Die_Normal
 
     Vec3 m_travel{};
     // the work (FREE_EM10) these routines use
@@ -113,5 +143,8 @@ private:
     int m_lifeAtHold = 0;
     bool m_throwHurt = false;
     std::uint32_t m_walkStyle = 0;          // emset_no % 5: which of the walk's sequences
+    re4::Hit m_hit;                        // the hit being reacted to
+    int m_timer4 = 0, m_timer5 = 0;
+    float m_travelScale = 1.0f;            // Dm_Blow's TmpF
 };
 }  // namespace re4

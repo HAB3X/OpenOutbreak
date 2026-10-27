@@ -10,6 +10,22 @@ namespace
 {
 constexpr float Pi = 3.14159265f, HalfPi = 1.5707964f;
 
+// em10's damage routines (r_no_1 with r_no_0 2: Em10_R1_dmg_tbl) and death routines (r_no_0 3: Em10_R1_die_tbl)
+enum DamageRoutine
+{
+    DSmall = 0,
+    DHead = 1,
+    DBlow = 4,
+    DKneeDown = 8,
+    DDown = 0xA,
+};
+enum DieRoutine
+{
+    XCramp = 0,
+    XDown = 1,
+    XNormal = 2,
+};
+
 // em10's routines (r_no_1)
 enum Routine
 {
@@ -58,6 +74,8 @@ std::uint16_t Ganado::Move()
     Vec3 travel;
     float turn;
     std::uint16_t state = motion.Move(travel, turn);
+    for (float& v : travel)
+        v *= m_travelScale;
     Vec3 t = Turned(travel, facing);
     for (int i = 0; i < 3; i++)
         m_travel[i] += t[i];
@@ -133,6 +151,18 @@ void Ganado::Step(World& world, Vec3& travel)
             else
                 Set(RNeckHang);
         }
+    }
+    if (group == 2)
+    {
+        Damage(world);
+        travel = m_travel;
+        return;
+    }
+    if (group == 3)
+    {
+        Die(world);
+        travel = m_travel;
+        return;
     }
     switch (routine)
     {
@@ -652,6 +682,602 @@ void Ganado::DownWake(World& world)
             m_flags &= ~0x20u;
             WalkSet(world);
         }
+        break;
+    }
+}
+
+// ---- being hit and dying ------------------------------------------------------------------------------------------------
+
+namespace
+{
+// Em10DmSetWep_tbl: the reaction family of each RE4 weapon id (00 a blow, 02 a bullet, 03 a shotgun, 09 a heavy weapon or
+// blast, 23 the flash)
+enum class Family
+{
+    Blow,
+    Bullet,
+    Shotgun,
+    Heavy,
+    Flash
+};
+Family FamilyOf(int weapon)
+{
+    static const char Table[46] = {0, 2, 2, 2, 2, 9, 9, 3, 3, 2, 2, 2, 2, 9, 2, 9, 2, 2, 9, 9, 0, 2, 2, 23,
+                                   2, 2, 2, 2, 9, 2, 2, 2, 2, 3, 0, 0, 0, 0, 2, 2, 2, 9, 23, 2, 9, 9};
+    switch (weapon >= 0 && weapon < 46 ? Table[weapon] : 2)
+    {
+    case 0:
+        return Family::Blow;
+    case 3:
+        return Family::Shotgun;
+    case 9:
+        return Family::Heavy;
+    case 23:
+        return Family::Flash;
+    default:
+        return Family::Bullet;
+    }
+}
+constexpr int Head = 5, Knife = 0x10;
+bool Leg(int part) { return part == 0x13 || part == 0x17 || part == 0x14 || part == 0x18; }
+}  // namespace
+
+void Ganado::Hit(World& world, const re4::Hit& hit)
+{
+    // em10DmCk: no hit taken while dying; else the reaction by the weapon's family, and the player found
+    if (group == 3)
+        return;
+    m_hit = hit;
+    bool holding = (m_flags & 0x800) != 0;
+    bool dead = hp <= 0;
+    bool near = hit.distance2 < 36000000.0f;      // a shotgun's muzzle within 6 m (part->len)
+    switch (FamilyOf(hit.weapon))
+    {
+    case Family::Blow:
+        // em10DmSetWep00: a blow knocks it down (Dm_Blow, r_no_3 1); a killing one takes the head
+        if (dead)
+        {
+            headLost = true;
+            SetIn(2, Leg(hit.part) && (m_flags & 0x40) ? 3 : DBlow, 0, 1);
+        }
+        else if (m_flags & 8)
+            m_wakeTimer = 0;
+        else if (m_flags & 0x10)
+        {
+            m_wakeTimer = 0;
+            SetIn(2, DDown);
+        }
+        else
+            SetIn(2, DBlow, 0, 1);
+        break;
+    case Family::Shotgun:
+        // em10DmSetWep03: near, blown off its feet (a near kill at the head loses it); far, as a bullet
+        if (dead)
+        {
+            if (m_flags & 0x10)
+            {
+                headLost = hit.part == Head && near;
+                SetIn(3, XDown);
+            }
+            else
+            {
+                headLost = hit.part == Head && near;
+                SetIn(2, DBlow);
+            }
+        }
+        else if (m_flags & 8)
+            m_wakeTimer = 0;
+        else if (m_flags & 0x10)
+        {
+            m_wakeTimer = 0;
+            SetIn(2, DDown);
+        }
+        else if (near)
+            SetIn(2, DBlow);
+        else
+            SetIn(2, DSmall);
+        break;
+    case Family::Heavy:
+    {
+        // em10DmSetWep09: blown away; a blast (rocket, grenades, the mine) kills outright (Die_Bomb's gibbing: not yet, it
+        // is blown away dead); a killing hit at the head that isn't a blast loses it
+        bool blast = hit.weapon == 0xD || hit.weapon == 0x12 || hit.weapon == 0x13 || hit.weapon == 0x29 || hit.weapon == 0x2D;
+        if (hit.weapon == 0x2D)
+            hp = 0, dead = true;
+        if (dead)
+        {
+            headLost = hit.part == Head && !blast;
+            SetIn(2, DBlow);
+        }
+        else if (m_flags & 8)
+            m_wakeTimer = 0;
+        else if (m_flags & 0x10)
+        {
+            m_wakeTimer = 0;
+            SetIn(2, DDown);
+        }
+        else
+            SetIn(2, DBlow);
+        break;
+    }
+    case Family::Flash:
+        // em10DmSetWep23: the flash stuns (Dm_Flash: not yet; a flinch)
+        if (!dead && !(m_flags & 8))
+            SetIn(2, DSmall);
+        break;
+    case Family::Bullet:
+        HitByBullet(world, hit, true);
+        break;
+    }
+    m_flags |= 0x100;                              // em10FindCk2 / setFindPL: it has found the player
+    if (holding && !(group == 1 && (routine == RNeckHang || routine == RBackhold)))
+    {
+        // the plem10 routines end the player's hold as soon as the Ganado leaves it
+        m_flags &= ~0x800u;
+        world.BreakHold();
+    }
+}
+
+void Ganado::HitByBullet(World& world, const re4::Hit& hit, bool react)
+{
+    // em10DmSetWep02, the plain Ganado's branch
+    if (hp <= 0)
+    {
+        if (m_flags & 0x10)
+        {
+            headLost = hit.part == Head && hit.weapon != Knife;
+            SetIn(3, XDown);
+            return;
+        }
+        if ((m_flags & 0x40) && Leg(hit.part))
+        {
+            SetIn(2, 3);
+            return;
+        }
+        if (hit.part == Head && hit.weapon != Knife)
+        {
+            // the head shot off: blown down, or (two times in three, while walking at or grabbing for him) left standing
+            // headless to fall (Dm_KnockOut: not yet, it is blown down)
+            headLost = true;
+            SetIn(2, DBlow);
+            return;
+        }
+        if ((hit.part == 8 || hit.part == 0xE) && world.Random() % 3 != 0)
+        {
+            SetIn(2, DBlow);
+            return;
+        }
+        SetIn(3, XNormal);
+        return;
+    }
+    if (m_flags & 8)
+    {
+        m_wakeTimer = 0;
+        return;
+    }
+    if (m_flags & 0x10)
+    {
+        m_wakeTimer = 0;
+        if (react)
+            SetIn(2, DDown);
+        return;
+    }
+    if (hit.part == Head)
+    {
+        if (react)
+            SetIn(2, DHead);
+        return;
+    }
+    if (m_flags & 0x40)
+    {
+        if (react)
+            SetIn(2, Leg(hit.part) ? 3 : 2);
+        return;
+    }
+    if (hit.weapon == Knife && world.Random() % 3 == 0)
+        return;
+    if (react)
+        SetIn(2, DSmall);
+}
+
+void Ganado::Damage(World& world)
+{
+    // em10_R0_Damage: in a damage routine (Be_flg 8)
+    m_flags |= 8;
+    switch (routine)
+    {
+    case DSmall:
+    case 2:      // Dm_DashUp: not yet, a flinch
+        Flinch(world);
+        break;
+    case DHead:
+        HeadHit(world);
+        break;
+    case DBlow:
+    case 3:      // Dm_DashDown: not yet, knocked down
+        Blow(world);
+        break;
+    case DKneeDown:
+        KneeDown(world);
+        break;
+    case DDown:
+        DownHit(world);
+        break;
+    default:
+        Flinch(world);
+        break;
+    }
+}
+
+void Ganado::Die(World& world)
+{
+    switch (routine)
+    {
+    case XDown:
+        DieDown(world);
+        break;
+    case XNormal:
+        DieNormal(world);
+        break;
+    default:
+        DieCramp(world);
+        break;
+    }
+}
+
+void Ganado::Flinch(World& world)
+{
+    switch (step)
+    {
+    case 0:
+    {
+        // em10_R1_Dm_Small: the flinch by where it was hit, from in front or behind
+        int part = m_hit.part;
+        int type;
+        if (std::fabs(Muku(m_hit.from, facing, Pi)) < HalfPi)
+        {
+            type = part == 8 ? 1 : 0;
+            if (part == 9)
+                type = 2;
+            if (part == 0xE)
+                type = 3;
+            if (part == 0xF)
+                type = 4;
+            if (part == 0x13)
+                type = 5;
+            if (part == 0x17)
+                type = 6;
+            if (part == 0x14)
+                type = 8;
+            if (part == 0x18)
+                type = 9;
+        }
+        else
+        {
+            type = 7;
+            if (part == 0x14)
+                type = 8;
+            if (part == 0x18)
+                type = 9;
+            if (part == 9)
+                type = 0xA;
+            if (part == 0xF)
+                type = 0xB;
+        }
+        m_timer = 0;
+        m_timer2 = 0;
+        m_timer5 = 10;
+        int m0 = 0x26, m1 = 0x27;
+        std::uint32_t flags = (motion.flags & Mirrored) ? Plain : MirroredPlain;
+        auto pick2 = [&](int a0, int a1, int b0, int b1, bool b) {
+            m0 = b ? b0 : a0;
+            m1 = b ? b1 : a1;
+            if (b)
+            {
+                m_timer = 10;
+                m_timer2 = 0x3C;
+            }
+        };
+        switch (type)
+        {
+        default:
+        case 0:
+            if (world.Random() % 3 != 0)
+                m0 = 0x28, m1 = 0x29;
+            break;
+        case 1:
+            pick2(0x28, 0x29, 0x33, 0x34, world.Random() & 1);
+            flags = Plain;
+            break;
+        case 2:
+            pick2(0x32, NoSequence, 0x33, 0x34, world.Random() & 1);
+            flags = Plain;
+            break;
+        case 3:
+        {
+            bool b = world.Random() & 1;
+            pick2(0x2A, 0x2B, 0x33, 0x34, b);
+            flags = b ? MirroredPlain : Plain;
+            break;
+        }
+        case 4:
+            pick2(0x32, NoSequence, 0x33, 0x34, world.Random() & 1);
+            flags = MirroredPlain;
+            break;
+        case 5:
+        case 6:
+        {
+            std::uint32_t r = world.Random() % 3;
+            if (r == 0)
+                m0 = 0x35, m1 = 0x36;
+            else if (r == 1)
+                m0 = 0x37, m1 = 0x38;
+            else
+            {
+                m0 = 0x51, m1 = 0x52;      // down on a knee
+                m_flags |= 0x20;
+                m_timer = 999;
+            }
+            m_timer5 = 0;
+            flags = type == 5 ? Plain : MirroredPlain;
+            break;
+        }
+        case 7:
+            m0 = 0x45, m1 = 0x46;
+            m_timer5 = 0;
+            m_timer = 10;
+            break;
+        case 8:
+        case 9:
+            if (world.Random() % 3 != 2)
+            {
+                m0 = 0x39, m1 = 0x3A;      // stunned: RE4 offers Leon's kick here (not yet)
+                m_timer = 10;
+            }
+            else
+            {
+                m0 = 0x51, m1 = 0x52;
+                m_flags |= 0x20;
+                m_timer = 999;
+            }
+            m_timer5 = 0;
+            flags = type == 8 ? Plain : MirroredPlain;
+            break;
+        case 0xA:
+        case 0xB:
+            m0 = 0x47, m1 = 0x48;
+            m_timer5 = 0;
+            flags = type == 0xA ? Plain : MirroredPlain;
+            break;
+        }
+        SetMotion(world, m0, m1, 6, flags);
+        step = 1;
+        [[fallthrough]];
+    }
+    case 1:
+    {
+        if (m_timer)
+            m_timer--;
+        else
+            m_flags &= ~8u;
+        if (m_timer2)
+        {
+            m_timer2--;
+            facing = Limit(facing + Muku(world.PlayerPlace(), facing, 0.09817477f));
+        }
+        if (motion.keyOld.free & 2)
+            m_flags |= 0x40000000;
+        bool ended = Move();
+        if (ended || (motion.keyOld.free & 4))
+        {
+            if (motion.keyOld.free & 0x80)
+            {
+                m_flags |= 0x10 | 0x1000000;
+                Set(RDownWakeWait);
+            }
+            else
+                WalkSet(world);
+        }
+        else if (!(motion.keyOld.free & 0x80) && m_timer5)
+            m_timer5--;
+        break;
+    }
+    }
+}
+
+void Ganado::HeadHit(World& world)
+{
+    switch (step)
+    {
+    case 0:
+    {
+        // em10_R1_Dm_Head: one of three head flinches from in front, two from behind (RE4 offers Leon's kick here: not yet)
+        std::uint32_t flags = (m_flags & 0x1000000) ? MirroredPlain : Plain;
+        int m = 0x2C;
+        if (std::fabs(Muku(m_hit.from, facing, Pi)) < HalfPi)
+        {
+            std::uint32_t r = world.Random() % 3;
+            m = r == 1 ? 0x2E : r == 2 ? 0x30 : 0x2C;
+        }
+        else
+            m = (world.Random() & 1) ? 0x2E : 0x2C;
+        SetMotion(world, m, m + 1, 6, flags);
+        m_timer = 15;
+        step = 1;
+        [[fallthrough]];
+    }
+    case 1:
+        if (m_timer)
+            m_timer--;
+        else
+            m_flags &= ~8u;
+        if (Move())
+            WalkSet(world);
+        break;
+    }
+}
+
+void Ganado::Blow(World& world)
+{
+    switch (step)
+    {
+    case 0:
+    {
+        // em10_R1_Dm_Blow: blown off its feet, forward or back by where the hit came from (sub 1: a blow, its fall heavier)
+        m_timer = sub ? 1 : 0;
+        sub = world.Random() & 1;
+        std::uint32_t flags = sub ? Plain : MirroredPlain;
+        float ang = std::fabs(Muku(m_hit.from, facing, Pi));
+        m_travelScale = 1.0f;
+        if ((world.Random() % 10) > 6 || hp > 0)
+        {
+            if (ang < HalfPi)
+            {
+                bool back = (world.Random() & 1) != 0;
+                SetMotion(world, back ? 0x43 : 0x3F, back ? 0x44 : 0x40, 3, flags);
+                facing = Limit(facing + Muku(m_hit.from, facing, Pi));
+                if (back)
+                    m_flags &= ~0x20u;
+                else
+                    m_flags |= 0x20;
+            }
+            else
+            {
+                bool first = (world.Random() & 1) != 0;
+                SetMotion(world, first ? 0x4B : 0x4D, first ? 0x4C : 0x4E, 3, flags);
+                // facing away from where the hit came from
+                facing = Limit(facing + Clamp(Limit(std::atan2(place[0] - m_hit.from[0], place[2] - m_hit.from[2]) - facing), Pi));
+                if (first)
+                    m_flags |= 0x20;
+                else
+                    m_flags &= ~0x20u;
+            }
+        }
+        else
+        {
+            if (ang < HalfPi && (world.Random() % 10) > 6)
+            {
+                SetMotion(world, 0x41, 0x42, 3, flags);
+                m_flags &= ~0x20u;
+            }
+            else
+            {
+                SetMotion(world, 0x3B, 0x3C, 3, flags);
+                m_flags |= 0x20;
+                if (sub == 1)
+                    m_travelScale = 2.0f;
+            }
+            facing = Limit(facing + Muku(m_hit.from, facing, Pi));
+        }
+        step = 1;
+        [[fallthrough]];
+    }
+    case 1:
+        // (RE4 also drops it off a ledge it's blown over, with landing damage: not yet)
+        if (motion.keyOld.free & 0x80)
+            m_flags |= 0x10 | 0x1000000;
+        if (Move())
+        {
+            m_travelScale = 1.0f;
+            if (hp <= 0)
+                SetIn(3, XCramp, 0, 1);
+            else
+                Set(RDownWakeWait);
+        }
+        break;
+    }
+}
+
+void Ganado::KneeDown(World& world)
+{
+    switch (step)
+    {
+    case 0:
+    {
+        std::uint32_t flags = (motion.flags & Mirrored) ? MirroredPlain : Plain;
+        sub = world.Random() & 1;
+        if (std::fabs(Muku(m_hit.from, facing, Pi)) < HalfPi)
+        {
+            SetMotion(world, 0x3D, 0x3E, 15, flags);
+            m_flags |= 0x20;
+        }
+        else
+        {
+            SetMotion(world, 0x49, 0x4A, 15, flags);
+            m_flags &= ~0x20u;
+        }
+        step = 1;
+        [[fallthrough]];
+    }
+    case 1:
+        if (motion.keyOld.free & 0x80)
+            m_flags |= 0x10 | 0x1000000;
+        if (Move())
+        {
+            if (hp <= 0)
+                SetIn(3, XCramp);
+            else
+                Set(RDownWakeWait);
+        }
+        break;
+    }
+}
+
+void Ganado::DownHit(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, (m_flags & 0x20) ? 0x4F : 0x50, NoSequence, 5, (motion.flags & Mirrored) ? MirroredPlain : Plain);
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        m_flags |= 0x10 | 0x1000000;
+        if (Move())
+            Set(RDownWake);
+        break;
+    }
+}
+
+void Ganado::DieCramp(World& world)
+{
+    // dead and still (RE4 later sinks the body away, Die_Lost: not yet)
+    (void)world;
+    m_flags |= 0x10 | 0x1000000;
+    step = 1;
+    Move();
+}
+
+void Ganado::DieDown(World& world)
+{
+    m_flags |= 0x10 | 0x1000000;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, (m_flags & 0x20) ? 0x6B : 0x6C, NoSequence, 6, Plain);
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (Move())
+            SetIn(3, XCramp, 0, 1);
+        break;
+    }
+}
+
+void Ganado::DieNormal(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, 0x67, 0x68, 15, Plain);
+        m_flags &= ~0x20u;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (motion.keyOld.free & 0x80)
+            m_flags |= 0x10 | 0x1000000;
+        if (Move())
+            SetIn(3, XCramp, 0, 1);
         break;
     }
 }
