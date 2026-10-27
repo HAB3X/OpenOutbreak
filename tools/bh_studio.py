@@ -201,6 +201,7 @@ class Studio:
         base = [str(self.english_patch())] if english and self.english_patch() else []
         started = time.time()
         models, pictures = grown_models(self.game, self.scenario, edits)
+        models.update(re4_door_motions(self.game, edits))
         edits = re4_door_areas(self.game, self.scenario, edits)
         report = studio_build.compose(self.game, scenery_as_models(self.game, self.scenario, edits), str(out), base,
                                       members={**models, **repainted(self.game, self.scenario, edits), **moved_start(self.game, self.scenario, edits)},
@@ -440,6 +441,19 @@ def re4_door_areas(game, scenario, edits):
         collision = {**spec.get("collision", {}), "walls_after": spec.get("collision", {}).get("walls_after", []) + walls}
         rooms[file] = {**spec, "new_areas": new_areas, "collision": collision}
     return {**edits, "rooms": {**edits.get("rooms", {}), **rooms}}
+
+
+def re4_door_motions(game, edits):
+    """{(pack, member): bytes} of Kevin's motion banks with Leon's door-open motion in them, when a room has an RE4 door: the
+    runtime (src/re4_doors.cpp) plays it as Kevin opens one (tools/guest/re4_player_motion.py)"""
+    if not any(made.get("re4") and _re4_item(made["re4"]["object"]).get("behaviour", {}).get("kind") == "door"
+               for spec in edits.get("rooms", {}).values() for made in spec.get("new_objects", [])):
+        return {}
+    if "kevin banks" not in _re4:
+        import re4_enemies
+        import re4_player_motion
+        _re4["kevin banks"] = re4_player_motion.kevin_banks(game, re4_enemies.Packs(re4_disc()), re4_player_motion.DOOR_OPEN)
+    return _re4["kevin banks"]
 
 
 def _door_walls(hinge, turn, width, last_turn):

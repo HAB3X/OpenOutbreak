@@ -16,7 +16,10 @@ namespace Re4Doors
 // (game_005d3f50 draws an object's matrix from 0x470090 + 2848 + 64 * its number; the bar's objects' and an added RE4 crate's
 // matrices are there, and a matrix written there turned the object on screen), the player's record and its new presses
 // (src/guest_weapons.cpp, src/partner_ai_pad.h: bit 5 the action), the characters' and enemies' records and the room being
-// played (src/partner_ai.cpp, src/partner_ai_world.cpp), the walls file (0x23BD50 held the address of the bar's
+// played (src/partner_ai.cpp, src/partner_ai_world.cpp), a character's motion ids, banks and the motion start (game_00578250
+// sets an action so: the action table's entry gives the bank and the ids, then game_0055b6d0 with the record, the record's
+// +0x514 + 4 x bank, the id and the half, and the id written to +498 + 32 x half; game_00678e60, the characters' set-action,
+// calls it with f12 0 and f13 10 x the byte at gp - 23796), the walls file (0x23BD50 held the address of the bar's
 // w0010100.bin as loaded, 9400 bytes from its 'HITS', in every RAM dump taken)
 const Layout File1 = {.playMode = 0x3065C2,
                       .areaList = 0x23BD90,
@@ -34,6 +37,12 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .active = 0x0,
                       .room = 0x1E2,
                       .currentRoom = 0x3065AC,
+                      .facing = 0x92,
+                      .id = 0x3,
+                      .motionIds = 498,
+                      .motionBanks = 0x514,
+                      .startMotion = 0x55B6D0,
+                      .blendScale = static_cast<uint32_t>(-23796),
                       .pressed = 0xF78,
                       .actionButton = 0x20};
 
@@ -66,6 +75,9 @@ enum class State
 struct Door
 {
     State state = State::Closed;
+    bool kevin = false;       // Kevin opened it: he's being stepped to it while it opens
+    uint16_t kevinMotions[2] = {};  // his lower and upper body motions before the door's, played again when it's open
+    float standX = 0, standZ = 0, standFacing = 0;
     int frame = 0;
     float sign = 1.0f;
     float turn = 0.0f;        // the turn it stands at
@@ -78,6 +90,16 @@ struct Door
 constexpr float NearAcross = 15.0f, NearFront = 150.0f;    // 150 and 1500 mm, in Outbreak's centimetres
 constexpr float CloseRate = 0.3f;
 constexpr int CloseFrames = 20;
+
+// Leon opening a door by hand (emdoor.cpp plemDoorOpen): his motion 0x1E, he's moved a tenth of the way a frame to
+// (-638.54, 0, +-440.4) mm of the door's closed matrix (the middle of RE4's 1277 mm door, in front on his side) and turned
+// toward facing it by up to a sixteenth of a half turn a frame. Kevin's banks have it as motion 120 (tools/guest/
+// re4_player_motion.py's KEVIN_DOOR_MOTION, in bank 2: the bank of every motion his action table names)
+constexpr uint8_t Kevin = 0;
+constexpr uint32_t DoorMotion = 120, DoorMotionBank = 2;
+constexpr float StandFront = 44.04f;       // 440.4 mm
+constexpr float StepRate = 0.1f;
+constexpr float TurnStep = 3.14159265f / 16.0f;
 std::array<Door, MaxObjects> g_doors;
 uint32_t g_room = 0;          // the area list's head the doors are of (a new room: all closed again)
 
@@ -172,12 +194,17 @@ void MoveWalls(int32_t first, int set, float by)
 
 // Whether a character or an enemy in this room stands near the open door's swing (RE4's NEAR_CK, across and in front or behind the
 // closed leaf's middle; the height isn't checked: Outbreak's record y isn't read here)
-bool AnyoneNear(uint32_t area, const Door& door)
+// The leaf's width: the area's second corner is the free end's front, its third the hinge's front (tools/bh_studio.py)
+float LeafWidth(uint32_t area)
 {
-    // the leaf's width: the area's second corner is the free end's front, its third the hinge's front (tools/bh_studio.py)
     float ax = static_cast<float>(static_cast<int32_t>(rd32(area + 8))), az = static_cast<float>(static_cast<int32_t>(rd32(area + 12)));
     float bx = static_cast<float>(static_cast<int32_t>(rd32(area + 16))), bz = static_cast<float>(static_cast<int32_t>(rd32(area + 20)));
-    float width = std::sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+    return std::sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+}
+
+bool AnyoneNear(uint32_t area, const Door& door)
+{
+    float width = LeafWidth(area);
     const float* m = door.closed;
     float middleX = m[12] - 0.5f * width * m[0], middleZ = m[14] - 0.5f * width * m[2];
     auto near = [&](uint32_t record) {
@@ -224,11 +251,41 @@ void Pose(uint32_t object, const Door& door, float turn)
         WriteFloat(at + 4 * k, out[k]);
     }
 }
+
+// The game's motion start for both halves of the character's body (game_00578250's call, game_00678e60's floats)
+void StartMotion(Ps2Cpu* c, uint32_t record, uint32_t bank, const uint16_t (&motions)[2])
+{
+    float blend = 10.0f * static_cast<float>(rd8(c->r[28].uw[0] + g_layout->blendScale));
+    for (uint32_t half = 0; half < 2; half++)
+    {
+        uint16_t motion = motions[half];
+        c->r[4].sd[0] = static_cast<int32_t>(record);
+        c->r[5].sd[0] = static_cast<int32_t>(rd32(record + g_layout->motionBanks + 4 * bank));
+        c->r[6].sd[0] = static_cast<int32_t>(motion);
+        c->r[7].sd[0] = static_cast<int32_t>(half);
+        c->f[12].f = 0.0f;
+        c->f[13].f = blend;
+        ps2_call(c, g_layout->startMotion);
+        wr16(record + g_layout->motionIds + 32 * half, motion);
+    }
+}
+
+// The player stepped and turned toward where Leon stands to open the door (plemDoorOpen's r_no_2 1)
+void StepToDoor(uint32_t player, const Door& door)
+{
+    float x = ReadFloat(player + g_layout->playerX), z = ReadFloat(player + g_layout->playerZ);
+    WriteFloat(player + g_layout->playerX, x + (door.standX - x) * StepRate);
+    WriteFloat(player + g_layout->playerZ, z + (door.standZ - z) * StepRate);
+    float facing = static_cast<float>(rd16(player + g_layout->facing)) * (2.0f * 3.14159265f / 65536.0f);
+    float d = std::remainder(door.standFacing - facing, 2.0f * 3.14159265f);
+    facing += std::fabs(d) < TurnStep ? d : (d > 0 ? TurnStep : -TurnStep);
+    wr16(player + g_layout->facing, static_cast<uint16_t>(static_cast<int32_t>(std::lround(facing * 65536.0f / (2.0f * 3.14159265f))) & 0xFFFF));
+}
 }
 
 void Use(const Layout& layout) { g_layout = &layout; }
 
-void Frame()
+void Frame(Ps2Cpu* c)
 {
     if (g_layout == nullptr || rd8(g_layout->playMode) != 0)
     {
@@ -274,9 +331,26 @@ void Frame()
             float foot = door.closed[13];
             MoveWalls(walls, 0, Parked - foot);
             MoveWalls(walls, door.sign > 0 ? 1 : 2, foot - Parked);
+            // Kevin plays Leon's motion, standing where Leon would: the middle of the leaf, StandFront on his side, facing it
+            door.kevin = rd8(player + g_layout->id) == Kevin;
+            if (door.kevin)
+            {
+                float width = LeafWidth(area);
+                float front = door.sign * StandFront;
+                door.standX = door.closed[12] - 0.5f * width * door.closed[0] + front * door.closed[8];
+                door.standZ = door.closed[14] - 0.5f * width * door.closed[2] + front * door.closed[10];
+                // facing (sin, cos) of it over x and z: toward the door, against the side's z axis
+                door.standFacing = std::atan2(-door.sign * door.closed[8], -door.sign * door.closed[10]);
+                for (uint32_t half = 0; half < 2; half++)
+                {
+                    door.kevinMotions[half] = rd16(player + g_layout->motionIds + 32 * half);
+                }
+                StartMotion(c, player, DoorMotionBank, {DoorMotion, DoorMotion});
+            }
             if (Logging())
             {
-                fprintf(stderr, "re4 doors: object %d opening, the player on its %s side\n", object, side >= 0 ? "+z" : "-z");
+                fprintf(stderr, "re4 doors: object %d opening, the player on its %s side%s\n", object, side >= 0 ? "+z" : "-z",
+                        door.kevin ? ", Kevin playing the door motion" : "");
             }
         }
         switch (door.state)
@@ -284,10 +358,21 @@ void Frame()
         case State::Closed:
             break;
         case State::Opening:
+            // Kevin is let go when his motion is no longer the door's (he was made to move, or was hit)
+            door.kevin = door.kevin && rd16(player + g_layout->motionIds) == DoorMotion;
+            if (door.kevin)
+            {
+                StepToDoor(player, door);
+            }
             door.turn = door.sign * Turn(area, door.frame);
             if (door.frame >= Field(area, 14))
             {
                 door.state = State::Open;
+                if (door.kevin)
+                {
+                    StartMotion(c, player, DoorMotionBank, door.kevinMotions);   // the game doesn't start his own again
+                    door.kevin = false;
+                }
             }
             door.frame++;
             break;

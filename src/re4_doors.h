@@ -7,8 +7,12 @@
 // one way, open the other; the open ones stand parked below the room). Outbreak has no part that swings a new object, so this does: once a frame it looks through the room's trigger
 // areas for those marks and, for a door being opened or open, writes the object's matrix every frame (the game draws each room
 // object with its matrix from a table, and writes it again only now and then: docs/research/interactions.md has the evidence).
+// Kevin opening one plays Leon's door-open motion, put in his motion banks by the build (tools/guest/re4_player_motion.py),
+// stepping to the door and turning to it as Leon does.
 // Single play only.
 #pragma once
+
+#include "ps2/recomp.h"
 
 #include <cstdint>
 
@@ -26,6 +30,12 @@ struct Layout
     uint32_t enemies, enemySize, enemyCount;              // the enemies' records
     uint32_t active, room;    // in either record: u8 in use, s16 the room it is in
     uint32_t currentRoom;     // s16: the room being played
+    uint32_t facing;          // u16 in a character's record: its facing (65536 a turn; 0 faces +z, 16384 +x)
+    uint32_t id;              // u8 in a character's record: which character (0 Kevin)
+    uint32_t motionIds;       // s16 in a character's record: the lower body's motion id, the upper's 32 bytes on
+    uint32_t motionBanks;     // u32s in a character's record: the motion banks (the action table's bank picks one)
+    uint32_t startMotion;     // the game's motion start (the record, a bank, the motion id, the half; f12, f13)
+    uint32_t blendScale;      // u8 at gp + this: the set-action code's blend scale (f13 = 10 x it)
     uint32_t pressed;         // u32 in that record: this frame's new presses
     uint32_t actionButton;    // the action key's bit in them
 };
@@ -34,5 +44,5 @@ extern const Layout File1;
 
 void Use(const Layout& layout);
 // Once a frame, after the game's frame
-void Frame();
+void Frame(Ps2Cpu* c);
 }
