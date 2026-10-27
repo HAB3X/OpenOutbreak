@@ -378,6 +378,20 @@ class Motions(unittest.TestCase):
         moved = [m for _, _, m in bh_motion.bank(out) if len(m.tracks) == 1 and m.tracks[0][0].keys[0][0] == 0.5]
         self.assertTrue(moved)
 
+    def test_a_whole_number_turn_is_a_16384th_of_a_turn(self):
+        # In the bar, Kevin's upper arms turned by 4096 hang straight down from his T-pose rest: a quarter turn
+        import math
+
+        import bh_motion
+        self.assertEqual(bh_motion.Channel.made11(32, [(-math.pi / 2, 0)]).keys[0][0], -4096)
+        # and standing (motion 100's upper body, his bank's first pair) his collarbone and upper arm (nodes 12, 13)
+        # take the arm down most of a quarter turn, not a sixth of one
+        data = next(n for name, n in archive.Archive("file1").open("/NETBIO00.DAT/romdata.afs").members()
+                    if name == "pl00_pc_000.bin").read()
+        upper = next(m for t, i, m in bh_motion.bank(data) if t == 1 and i == 1)
+        down = sum(c.at(0) for node in (2, 3) for c in upper.tracks[node] if c.bit == 32)
+        self.assertLess(down, -math.radians(70))
+
     def test_motions_encode_back_to_their_own_bytes(self):
         import bh_motion
         data = next(n for name, n in archive.Archive("file1").open("/NETBIO00.DAT/romdata.afs").members()

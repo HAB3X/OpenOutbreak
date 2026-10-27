@@ -23,7 +23,9 @@ fall onto the back, arms raised to grab; nothing from the games' code yet):
   8, 16, 32 turn x y z, 64, 128, 256 place x y z.
 - a channel: [flags (0x80000000, bits 16-23 its key layout, the low bits its channel), key count, size], then the keys:
   0x11 (s16 value, u16 frame), 0x21 (float value, float frame), 0x12 (s16 value, u16 frame, s16 in and out tangents), 0x22 (four floats: value, frame,
-  in and out tangents). Whole-number values are 1/65536ths of a turn and 1/16ths of a centimetre; floats are radians and
+  in and out tangents). Whole-number values are 1/16384ths of a turn, 1/16ths of a centimetre and 1/16ths of a scale (16 the
+  most common scale key, 1.0): four bits of fraction, and in the bar Kevin's arms turned by 4096 hang straight down, a
+  quarter turn, his standing motion's arms down at 1/16384 and near a T-pose at 1/65536; floats are radians and
   centimetres (the zombie's root at 107.6 cm, his hips at 110). Between keys: the cubic Hermite curve, the tangents per
   frame; 0x11 and 0x21 are straight lines; past the last key the value holds.
 """
@@ -33,7 +35,7 @@ import sys
 
 import bh_archive as archive
 
-TURN = 2 * math.pi / 65536
+TURN = 2 * math.pi / 16384
 PLACE = 1 / 16
 LAYOUTS = {0x11: "<hH", 0x21: "<2f", 0x12: "<hHhh", 0x22: "<4f"}
 FIELDS = {layout: len(struct.unpack(form, bytes(struct.calcsize(form)))) for layout, form in LAYOUTS.items()}
@@ -76,7 +78,7 @@ class Channel:
     @classmethod
     def made11(cls, bit, keys):
         """a channel of keys [(value, frame)] (radians, centimetres) kept as whole numbers joined by straight lines (layout
-        0x11: 1/65536ths of a turn, 1/16ths of a centimetre), half the room of floats"""
+        0x11: 1/16384ths of a turn, 1/16ths of a centimetre), half the room of floats"""
         c = cls.__new__(cls)
         c.bit, c.layout, c.kind = bit, 0x11, CHANNELS[bit]
         c.unit = TURN if c.kind[0] == "turn" else PLACE if c.kind[0] == "place" else 1.0

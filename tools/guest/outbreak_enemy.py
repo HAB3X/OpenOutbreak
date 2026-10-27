@@ -155,10 +155,10 @@ def motions(layout, bones, motion, step=2, length=None, whole=False, upper_track
             unwrapped.append(v)
             last = v
         if as_whole:
-            if bit in (8, 16, 32):      # whole numbers hold a half turn each way: the channel moved by whole turns to fit
+            if bit in (8, 16, 32):      # whole numbers hold two turns each way: the channel moved by whole turns to fit
                 turns = round((max(unwrapped) + min(unwrapped)) / 2 / (2 * math.pi))
                 unwrapped = [v - turns * 2 * math.pi for v in unwrapped]
-                if max(abs(v) for v in unwrapped) > math.pi:
+                if max(abs(v) for v in unwrapped) > 32767 * bh_motion.TURN:
                     return None
             return bh_motion.Channel.made11(bit, list(zip(unwrapped, frames)))
         return bh_motion.Channel.made21(bit, list(zip(unwrapped, frames)))
