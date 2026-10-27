@@ -62,11 +62,11 @@ extern "C" void netwk_list_cursor(Ps2Cpu* c) { Menus::LobbyCursor(c, Menus::Lobb
 
 // The partners' think and its perception, SINGLE.BIN's (src/partner_ai.cpp)
 extern "C" void single_00822440(Ps2Cpu* c);
-extern "C" void single_partner_think(Ps2Cpu* c) { PartnerAi::Think(c, PartnerAi::File1, single_00822440); }
+extern "C" void single_partner_think(Ps2Cpu* c) { Mods::Original() ? single_00822440(c) : PartnerAi::Think(c, PartnerAi::File1, single_00822440); }
 extern "C" void single_00822520(Ps2Cpu* c);
-extern "C" void single_partner_perceive(Ps2Cpu* c) { PartnerAi::Perceive(c, PartnerAi::File1, single_00822520); }
+extern "C" void single_partner_perceive(Ps2Cpu* c) { Mods::Original() ? single_00822520(c) : PartnerAi::Perceive(c, PartnerAi::File1, single_00822520); }
 extern "C" void single_00833250(Ps2Cpu* c);
-extern "C" void single_partner_pick_item(Ps2Cpu* c) { PartnerAi::PickItem(c, PartnerAi::File1, single_00833250); }
+extern "C" void single_partner_pick_item(Ps2Cpu* c) { Mods::Original() ? single_00833250(c) : PartnerAi::PickItem(c, PartnerAi::File1, single_00833250); }
 
 // The executable's text functions: where each string is drawn is kept for the pointer (src/text_map.h)
 extern "C" void f_001b43c0(Ps2Cpu* c);
@@ -80,7 +80,10 @@ extern "C" void game_frame(Ps2Cpu* c)
 {
     f_001b9070(c);
     Pointer::Frame(c);
-    Re4Objects::Frame(c);
+    if (!Mods::Original())
+    {
+        Re4Objects::Frame(c);
+    }
 }
 
 // A model's skeleton walk: RE4's enemies' bones posed first (src/re4_enemies.h), then each node walked noted for 60 fps
@@ -90,7 +93,7 @@ static void Re4SkeletonWalk(Ps2Cpu* c) { Re4Enemies::SkeletonWalk(c, f_00192c00)
 extern "C" void re4_skeleton_walk(Ps2Cpu* c) { SixtyFps::SkeletonWalk(c, Re4SkeletonWalk); }
 extern "C" void game_00664290(Ps2Cpu* c);
 static void ZombieFrame(Ps2Cpu* c) { Re4Objects::ZombieFrame(c, game_00664290); }
-extern "C" void re4_enemy_frame(Ps2Cpu* c) { Re4Enemies::EnemyFrame(c, ZombieFrame); }
+extern "C" void re4_enemy_frame(Ps2Cpu* c) { Mods::Original() ? game_00664290(c) : Re4Enemies::EnemyFrame(c, ZombieFrame); }
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
 extern "C" void f_0019ecb0(Ps2Cpu* c);
@@ -114,7 +117,7 @@ MOD_OVERRIDE(cheat_gauge_bite, Cheats::GaugeBite, game_0062e6a0)
 extern "C" void game_0060f0c0(Ps2Cpu* c);
 static void CheatEnemyDamage(Ps2Cpu* c) { Cheats::EnemyDamage(c, game_0060f0c0); }
 static void WeaponsEnemyDamage(Ps2Cpu* c) { GuestWeapons::EnemyDamage(c, CheatEnemyDamage); }
-extern "C" void cheat_enemy_damage(Ps2Cpu* c) { Re4Enemies::EnemyDamage(c, WeaponsEnemyDamage); }
+extern "C" void cheat_enemy_damage(Ps2Cpu* c) { Mods::Original() ? game_0060f0c0(c) : Re4Enemies::EnemyDamage(c, WeaponsEnemyDamage); }
 MOD_OVERRIDE(cheat_player_damage, Cheats::PlayerDamage, game_0062f130)
 MOD_OVERRIDE(cheat_death_check, Cheats::DeathCheck, game_0062ee10)
 MOD_OVERRIDE(cheat_movement, Cheats::Movement, game_0062ca30)
@@ -126,7 +129,7 @@ MOD_OVERRIDE(guest_characters_update, GuestWeapons::CharactersUpdate, game_00638
 extern "C" void game_00637c60(Ps2Cpu* c);
 static void WeaponsControlStep(Ps2Cpu* c) { GuestWeapons::ControlStep(c, game_00637c60); }
 static void ObjectsControlStep(Ps2Cpu* c) { Re4Objects::ControlStep(c, WeaponsControlStep); }
-extern "C" void guest_control_step(Ps2Cpu* c) { Re4Enemies::ControlStep(c, ObjectsControlStep); }
+extern "C" void guest_control_step(Ps2Cpu* c) { Mods::Original() ? game_00637c60(c) : Re4Enemies::ControlStep(c, ObjectsControlStep); }
 MOD_OVERRIDE(guest_load_rounds, GuestWeapons::LoadRounds, game_00583450)
 // (the item icons past the game's 117: the icon file's setup and an icon's address)
 MOD_OVERRIDE(guest_icon_setup, GuestWeapons::IconSetup, game_006a5cb0)
@@ -176,8 +179,8 @@ extern "C" void sixty_draw_phase(Ps2Cpu* c) { SixtyFps::DrawPhase(c, f_001aed60)
 // Skip intro movies: the demo overlay's start-up sequences' START check (src/intro.cpp)
 extern "C" void demo_00540cb0(Ps2Cpu* c);
 extern "C" void f_001bae80(Ps2Cpu* c);
-extern "C" void boot_sequence_step(Ps2Cpu* c) { Intro::SkipNotice(c, f_001bae80, Intro::StartUpFile1); }
-extern "C" void intro_start_pressed(Ps2Cpu* c) { Intro::StartPressed(c, demo_00540cb0, Intro::File1); }
+extern "C" void boot_sequence_step(Ps2Cpu* c) { Mods::Original() ? f_001bae80(c) : Intro::SkipNotice(c, f_001bae80, Intro::StartUpFile1); }
+extern "C" void intro_start_pressed(Ps2Cpu* c) { Mods::Original() ? demo_00540cb0(c) : Intro::StartPressed(c, demo_00540cb0, Intro::File1); }
 
 int main(int argc, char** argv)
 {

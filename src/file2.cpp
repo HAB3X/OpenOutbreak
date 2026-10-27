@@ -57,11 +57,11 @@ extern "C" void netwk_list_cursor(Ps2Cpu* c) { Menus::LobbyCursor(c, Menus::Lobb
 
 // The partners' think and its perception, SINGLE.BIN's (src/partner_ai.cpp)
 extern "C" void single_007e99d0(Ps2Cpu* c);
-extern "C" void single_partner_think(Ps2Cpu* c) { PartnerAi::Think(c, PartnerAi::File2, single_007e99d0); }
+extern "C" void single_partner_think(Ps2Cpu* c) { Mods::Original() ? single_007e99d0(c) : PartnerAi::Think(c, PartnerAi::File2, single_007e99d0); }
 extern "C" void single_007e9ad0(Ps2Cpu* c);
-extern "C" void single_partner_perceive(Ps2Cpu* c) { PartnerAi::Perceive(c, PartnerAi::File2, single_007e9ad0); }
+extern "C" void single_partner_perceive(Ps2Cpu* c) { Mods::Original() ? single_007e9ad0(c) : PartnerAi::Perceive(c, PartnerAi::File2, single_007e9ad0); }
 extern "C" void single_007e3aa0(Ps2Cpu* c);
-extern "C" void single_partner_pick_item(Ps2Cpu* c) { PartnerAi::PickItem(c, PartnerAi::File2, single_007e3aa0); }
+extern "C" void single_partner_pick_item(Ps2Cpu* c) { Mods::Original() ? single_007e3aa0(c) : PartnerAi::PickItem(c, PartnerAi::File2, single_007e3aa0); }
 
 // The cameras and the cheats at File 2's functions matching File 1's (src/file1.cpp, docs/mods.md). The collection's and the
 // scenario select's cheats aren't offered here (File 2's save data is laid out otherwise: src/cheats.cpp)
@@ -105,8 +105,8 @@ extern "C" void widescreen_set_projection(Ps2Cpu* c) { Widescreen::SetProjection
 // Skip intro movies: the demo overlay's start-up sequences' START check (src/intro.cpp)
 extern "C" void demo_0054f250(Ps2Cpu* c);
 extern "C" void f_001bc2a0(Ps2Cpu* c);
-extern "C" void boot_sequence_step(Ps2Cpu* c) { Intro::SkipNotice(c, f_001bc2a0, Intro::StartUpFile2); }
-extern "C" void intro_start_pressed(Ps2Cpu* c) { Intro::StartPressed(c, demo_0054f250, Intro::File2); }
+extern "C" void boot_sequence_step(Ps2Cpu* c) { Mods::Original() ? f_001bc2a0(c) : Intro::SkipNotice(c, f_001bc2a0, Intro::StartUpFile2); }
+extern "C" void intro_start_pressed(Ps2Cpu* c) { Mods::Original() ? demo_0054f250(c) : Intro::StartPressed(c, demo_0054f250, Intro::File2); }
 
 int main(int argc, char** argv)
 {
