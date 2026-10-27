@@ -140,9 +140,11 @@ def _about(axis, angle):
 
 def posed(bones, motion, frame):
     """[4x4 world matrix] of each bone at `frame` (model space, the model unmoved): each part's own turn and place from
-    the motion (its rest offset when the motion doesn't place it), then the IK chains (kinds 0x10/0x20: the part, the next
-    and the one after, a hip, knee and ankle) bent so the ankle reaches the place its keys give it in model space, turned
-    as its keys say (ik.cpp's InverseKinematics and ikCalc; the floor it finds under the foot is left out)"""
+    the motion (its rest offset when the motion doesn't place it), then the IK chains bent so their end reaches the place
+    its keys give it in model space, turned as its keys say: legs (kinds 0x10/0x20: hip, knee, ankle; with 0x20 the keys
+    are the toe's place) and arms (0x80 with 0x20: shoulder, elbow, wrist and the hand's end), ik.cpp's IKInit,
+    InverseKinematics and ikCalc; the floor it finds under the foot, and the twist's wrap past a half turn kept from frame
+    to frame, are left out"""
     import numpy as np
     pose = motion.pose(frame)
     count = len(bones)
@@ -168,18 +170,26 @@ def posed(bones, motion, frame):
         place(root)
     bind = [sum((rest[j] for j in _chain(parents, i)), np.zeros(3)) for i in range(count)]
     for kind, channel, part, _ in motion.joints:
-        if not kind & 0x30 or part + 2 >= count:
+        arm = kind & 0x80 and kind & 0x20
+        if not kind & 0x30 or part + (3 if arm or kind & 0x20 else 2) >= count:
             continue
-        hip, knee, ankle = part, part + 1, part + 2
-        up_axis = IK_AXES[channel]
-        bend = _orient(bind[ankle] - bind[hip], up_axis, True)
+        # IKInit: kinds 0x10 and 0x20 a leg (hip, knee, ankle); 0x20 also flag 0x100: the ankle's keys are where the toe
+        # lands (heel2toe); 0x80 with 0x20 an arm, its end two past the joint (the hand's end), solved to it, the wrist
+        # carried by the forearm and the hand's twist shared back along the arm (InverseKinematics' 0x100 branch)
+        hip, knee = part, part + 1
+        end = part + 3 if arm else part + 2
+        bend = _orient(bind[end] - bind[hip], IK_AXES[channel], True)
         up = bend @ np.array([1.0, 0.0, 0.0])
         thigh = np.linalg.norm(bind[knee] - bind[hip])
-        shin = np.linalg.norm(bind[ankle] - bind[knee])
-        target = np.array(pose.get(ankle, {}).get("pos", bind[ankle]), float)
-        foot = np.eye(4)
-        foot[:3, :3] = _turn(pose.get(ankle, {}).get("ang", (0.0, 0.0, 0.0)))
-        foot[:3, 3] = target
+        shin = np.linalg.norm(bind[end] - bind[knee])
+        goal = np.eye(4)
+        goal[:3, :3] = _turn(pose.get(end, {}).get("ang", (0.0, 0.0, 0.0)))
+        goal[:3, 3] = np.array(pose.get(end, {}).get("pos", bind[end]), float)
+        target = goal[:3, 3]
+        if kind & 0x20 and not arm:
+            toe = part + 3
+            target = target - goal[:3, :3] @ np.array(pose.get(toe, {}).get("pos", rest[toe]), float)
+            goal[:3, 3] = target
         start = world[hip][:3, 3]
         reach = np.linalg.norm(target - start)
         a1 = a2 = 0.0
@@ -192,9 +202,26 @@ def posed(bones, motion, frame):
         world[knee] = np.eye(4)
         world[knee][:3, :3] = aim @ _about(up, a2)
         world[knee][:3, 3] = knee_place[:3]
-        world[ankle] = foot
+        if arm:
+            wrist = part + 2
+            world[wrist] = world[knee] @ local(wrist)
+            world[end] = goal
+            rel = np.linalg.inv(world[wrist]) @ world[end]
+            a, b = rel[:3, 0], rel[:3, 2]
+            c = np.cross(a, np.array([0.0, 1.0, 0.0]))
+            if np.linalg.norm(c) > 1e-9:
+                angle = math.acos(max(-1.0, min(1.0, float(c @ b) / (np.linalg.norm(c) * np.linalg.norm(b)))))
+                if np.cross(c, b) @ a < 0:
+                    angle = -angle
+                for q, rate in ((wrist, 0.5), (knee, 0.25), (hip, 0.125)):
+                    world[q][:3, :3] = _about(world[q][:3, 0], angle * rate) @ world[q][:3, :3]
+        elif kind & 0x20:
+            world[end] = goal
+            world[end][:3, 3] = (world[knee] @ np.array([*(bind[end] - bind[knee]), 1.0]))[:3]
+        else:
+            world[end] = goal
         for child in range(count):
-            if parents[child] == ankle:
+            if parents[child] == end:
                 place(child)
     return world
 

@@ -16,6 +16,8 @@ import re4_motion
 
 VILLAGER_BODY = 440        # em10.dat's type 0 body (re4_enemies.json)
 MOTIONS = 12               # em10.dat's first FCVs (idle, walks, a stagger, crouches and leaps among them)
+IK_KINDS = (140, 164, 260)  # and three of the other IK chains: arms and toe-led legs (kinds 0xA0, 0x20; a crouch, the
+                           # walk holding a weapon), toe-led legs alone (260)
 
 
 def main(argv):
@@ -29,7 +31,7 @@ def main(argv):
     data = next(node for name, node in packs.members if name == "em10.dat" and node.size).read()
     bones = re4_bin.read(entries[VILLAGER_BODY])[0][:34]
     (out / "bones.txt").write_text("".join(f"{b[1]} {b[2][0]!r} {b[2][1]!r} {b[2][2]!r}\n" for b in bones))
-    fcvs = [i for i, tag in enumerate(re4_catalog.pack_tags(data)) if tag == "FCV"][:MOTIONS]
+    fcvs = [i for i, tag in enumerate(re4_catalog.pack_tags(data)) if tag == "FCV"][:MOTIONS] + list(IK_KINDS)
     for i in fcvs:
         motion = re4_motion.Motion(entries[i])
         (out / f"{i:03d}.fcv").write_bytes(entries[i])

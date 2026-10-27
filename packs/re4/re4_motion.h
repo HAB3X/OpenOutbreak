@@ -1,5 +1,5 @@
 // Resident Evil 4 (PS2) motions, for the RE4 pack's actors: an FCV's key-framed curves and the pose they give a skeleton,
-// the legs bent by RE4's IK. The format and the rules are tools/guest/re4_motion.py's (its docstring has the evidence); this
+// the legs and arms bent by RE4's IK. The format and the rules are tools/guest/re4_motion.py's (its docstring has the evidence); this
 // is the same reading, checked against it by tests/re4_motion_test.cpp. No game's code here: it reads bytes and makes
 // matrices.
 #pragma once
@@ -48,6 +48,7 @@ struct Motion
 };
 
 // Each bone's world matrix (model space, millimetres) at `frame`: the parts' turns and places from the motion (their rest
-// offsets where it doesn't place them), then the IK chains bent so the ankle reaches the place its keys give it
+// offsets where it doesn't place them), then the IK chains bent so their end reaches the place its keys give it: legs
+// (the ankle; for kind 0x20 the keys place the toe) and arms (kind 0xA0: the hand's end, the hand's twist shared back)
 void Pose(std::span<const Bone> bones, const Motion& motion, float frame, std::vector<Mat4>& world);
 }  // namespace re4

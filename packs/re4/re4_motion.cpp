@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <functional>
+#include <utility>
 
 namespace re4
 {
@@ -64,6 +65,7 @@ using Vec3 = std::array<float, 3>;
 using Mat3 = std::array<Vec3, 3>;  // [row][column]
 
 Vec3 Sub(const Vec3& a, const Vec3& b) { return {a[0] - b[0], a[1] - b[1], a[2] - b[2]}; }
+float Dot(const Vec3& a, const Vec3& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 float Length(const Vec3& v) { return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
 Vec3 Normal(const Vec3& v)
 {
@@ -286,13 +288,23 @@ void Pose(std::span<const Bone> bones, const Motion& motion, float frame, std::v
     static const Vec3 kAxes[6] = {{0, 1, 0}, {0, -1, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
     for (const Joint& j : motion.joints)
     {
-        if (!(j.kind & 0x30) || j.part + 2u >= count)
+        // IKInit: kinds 0x10 and 0x20 a leg (hip, knee, ankle); 0x20 alone also heel2toe: the ankle's keys are where the
+        // toe lands; 0x80 with 0x20 an arm whose end is the hand's end (part + 3), solved to it, the wrist carried by the
+        // forearm and the hand's twist shared back along the arm (InverseKinematics' 0x100 branch)
+        bool arm = (j.kind & 0x80) && (j.kind & 0x20), toeLed = (j.kind & 0x20) && !arm;
+        if (!(j.kind & 0x30) || j.part + ((arm || toeLed) ? 3u : 2u) >= count)
             continue;
-        std::size_t hip = j.part, knee = hip + 1, ankle = hip + 2;
-        Mat3 bend = Orient(Sub(bind[ankle], bind[hip]), kAxes[j.channel], true);
+        std::size_t hip = j.part, knee = hip + 1, end = arm ? hip + 3 : hip + 2;
+        Mat3 bend = Orient(Sub(bind[end], bind[hip]), kAxes[j.channel], true);
         Vec3 up = Times(bend, Vec3{1, 0, 0});
-        float thigh = Length(Sub(bind[knee], bind[hip])), shin = Length(Sub(bind[ankle], bind[knee]));
-        Vec3 target = placed[ankle] ? place[ankle] : bind[ankle];
+        float thigh = Length(Sub(bind[knee], bind[hip])), shin = Length(Sub(bind[end], bind[knee]));
+        Mat3 endTurn = Turn(turn[end]);
+        Vec3 target = placed[end] ? place[end] : bind[end];
+        if (toeLed)
+        {
+            std::size_t toe = hip + 3;
+            target = Sub(target, Times(endTurn, placed[toe] ? place[toe] : bones[toe].rest));
+        }
         Vec3 start = Place(world[hip]);
         float reach = Length(Sub(target, start));
         float a1 = 0, a2 = 0;
@@ -303,12 +315,34 @@ void Pose(std::span<const Bone> bones, const Motion& motion, float frame, std::v
         }
         Mat3 aim = Times(Orient(Sub(target, start), Times(Rotation(world[hip]), up), false), Transposed(bend));
         world[hip] = Compose(Times(aim, About(up, -a1)), start);
-        Vec3 kneeRest = bones[knee].rest;
-        Vec3 kneePlace = Place(Times(world[hip], Compose(Mat3{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}}, kneeRest)));
+        Vec3 kneePlace = Place(Times(world[hip], Compose(Turn(Vec3{}), bones[knee].rest)));
         world[knee] = Compose(Times(aim, About(up, a2)), kneePlace);
-        world[ankle] = Compose(Turn(turn[ankle]), target);
+        world[end] = Compose(endTurn, target);
+        if (arm)
+        {
+            std::size_t wrist = hip + 2;
+            world[wrist] = Times(world[knee], local(wrist));
+            // IK_TWIST_ANGLE: the hand's turn about the forearm, from the hand's x and z axes in the wrist's frame
+            Mat3 wristTurn = Rotation(world[wrist]);
+            Vec3 a = Times(Transposed(wristTurn), Vec3{endTurn[0][0], endTurn[1][0], endTurn[2][0]});
+            Vec3 b = Times(Transposed(wristTurn), Vec3{endTurn[0][2], endTurn[1][2], endTurn[2][2]});
+            Vec3 c = Cross(a, Vec3{0, 1, 0});
+            if (Length(c) > 1e-6f)
+            {
+                float angle = std::acos(std::clamp(Dot(c, b) / (Length(c) * Length(b)), -1.0f, 1.0f));
+                if (Dot(Cross(c, b), a) < 0)
+                    angle = -angle;
+                for (auto [q, rate] : {std::pair{wrist, 0.5f}, std::pair{knee, 0.25f}, std::pair{hip, 0.125f}})
+                {
+                    Mat3 r = Rotation(world[q]);
+                    world[q] = Compose(Times(About(Vec3{r[0][0], r[1][0], r[2][0]}, angle * rate), r), Place(world[q]));
+                }
+            }
+        }
+        else if (toeLed)
+            world[end] = Compose(endTurn, Place(Times(world[knee], Compose(Turn(Vec3{}), Sub(bind[end], bind[knee])))));
         for (std::size_t c = 0; c < count; c++)
-            if (bones[c].parent == static_cast<int>(ankle))
+            if (bones[c].parent == static_cast<int>(end))
                 putBelow(c);
     }
 }
