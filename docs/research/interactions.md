@@ -237,5 +237,6 @@ Measured in J's Bar (File 1, headless, scratch folder; a Window 00, et0001, at (
 - From its +z side, at (8185, 13360) facing 32768: he went over toward −z and ended at (8199.7, 13150.4), as predicted
   ((8185, 13340) minus the travel turned by π).
 - After both, +498 read 100 and walking worked.
-- An earlier version used the dive for these broken windows. Its run from the +z side ended about 70 cm to the side; that
-  version is gone (RE4 doesn't dive through a broken window), and the jump over lands where the rules say.
+- An earlier version used the dive for these broken windows. Its run from the +z side ended at (8122.4, 13001.3), where its
+  rules put him at about (8150, 12955): 28 cm across and 46 cm short. The cause wasn't found before that version was taken out
+  (RE4 doesn't dive through a broken window). The jump over lands exactly where its rules say, from both sides.
