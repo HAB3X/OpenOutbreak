@@ -33,6 +33,8 @@ enum Routine
     RFind = 0x0D,
     RWalk = 0x10,
     RTurn180 = 0x15,
+    RDash = 0x11,
+    RDashCatch = 0x39,
     RDownWakeWait = 0x1E,
     RDownWake = 0x1F,
     RCatch = 0x33,
@@ -173,6 +175,7 @@ std::uint16_t Ganado::Move()
     for (int i = 0; i < 3; i++)
         m_travel[i] += t[i];
     facing = Limit(facing + turn);
+    m_looped = (state & (Looped | LoopedBack)) != 0;
     return state & (Ended | EndedBack);
 }
 
@@ -255,12 +258,37 @@ void Ganado::Step(World& world, Vec3& travel)
         m_burn--;
     }
     m_frames++;
+    if (!m_started)
+    {
+        // em10's init: a while before it may run (150 to 599 frames) or try the running grab (up to 149)
+        m_started = true;
+        m_dashWait = static_cast<int>(world.Random() % 450) + 150;
+        m_jumpCatchWait = static_cast<int>(world.Random() % 150);
+    }
+    // cEm10::move: the waits counted down (Dash_wait faster at the higher ranks), the dash's flag (Be_flg 0x40) cleared each
+    // frame (the dash sets it again)
+    int level = world.GameLevel();
+    for (int k = 0, n = level > 9 ? 3 : level > 6 ? 2 : 1; k < n && m_dashWait; k++)
+        m_dashWait--;
+    if (m_jumpCatchWait)
+        m_jumpCatchWait--;
+    m_flags &= ~0x40u;
     FuseBurns(world);
     Blocked();
     m_placeLast = place;
     m_travel = {};
     Look(world);
     // em10_R0_Move: the routine's branch check, then its move (a check that changes the routine runs the new one's move)
+    if (routine == RDashCatch && hp > 0 && (motion.keyOld.free & 2) && CatchCheck(world))
+    {
+        // br_DashCatch: the running grab's catch frame: from behind when he faces away with others near (or it holds the
+        // dynamite), else the strangle
+        if (std::fabs(Muku2(facing, world.PlayerFacing(), Pi)) < HalfPi &&
+            (world.OtherGanadoNear(*this, 3000.0f) || weapon.type == Dynamite))
+            Set(RBackhold);
+        else
+            Set(RNeckHang);
+    }
     if (routine == RCatch && hp > 0 && (motion.keyOld.free & 2))
     {
         // br_Catch: on the catch frame, a hold if the player is caught: from behind when he faces away with others near,
@@ -336,6 +364,12 @@ void Ganado::Step(World& world, Vec3& travel)
         break;
     case RBombIgnition:
         BombIgnition(world);
+        break;
+    case RDash:
+        Dash(world);
+        break;
+    case RDashCatch:
+        DashCatch(world);
         break;
     case RSawStart:
         SawStart(world);
@@ -434,8 +468,8 @@ void Ganado::SetFind(World& world)
 
 void Ganado::WalkSet(World& world)
 {
-    // em10WalkRtnSet, for the plain village Ganado: turn round when the player is behind, else walk. Not yet: back off, stay,
-    // the dash
+    // em10WalkRtnSet, for the village Ganado: the chainsaw started or the dynamite lit, turn round when the player is behind,
+    // the dash, else walk. Not yet: back off, stay
     if (weapon.type == Chainsaw && (m_flags & 0x100) && !(m_flags & SawRunning))
     {
         Set(RSawStart);      // em10IgnitionCk
@@ -453,6 +487,8 @@ void Ganado::WalkSet(World& world)
         Set(RTurn180);
         return;
     }
+    if (DashCheck(world))
+        return;
     Set(RWalk);
 }
 
@@ -537,13 +573,25 @@ bool Ganado::SukiAttackCheck(World& world)
 
 bool Ganado::CatchStartCheck(World& world)
 {
-    // em10CatchPLRtnCk: bare-handed, the player alive and not held, within 1.1 m (2 m when he runs at it), level with it and
-    // nothing between. Not yet: the dash grab (DashCatch), the low ranks' staying instead
+    // em10CatchPLRtnCk: bare-handed (or with the dynamite), the player alive and not held, level with it: the running grab, or
+    // within 1.1 m (2 m when he runs at it) and nothing between the grab. Not yet: the low ranks' staying instead
     if ((weapon.type != 0 && weapon.type != Dynamite) || m_attackWait != 0 || world.PlayerHeld() || world.PlayerLife() <= 0 || !(m_flags & 1))
         return false;
     Vec3 player = world.PlayerPlace();
     if (std::fabs(place[1] - player[1]) > 300.0f)
         return false;
+    if (m_jumpCatchWait == 0 && world.GameLevel() > 3 && m_toPlayer2 < 12250000.0f && m_toPlayer2 > 4000000.0f &&
+        m_playerAngle < 0.7853982f && PlayerLooksAt(world, 0.5235988f))
+    {
+        // the running grab (DashCatch) half the time from 2 to 3.5 m, him facing it within 30 degrees; else not for 300 to 599
+        // frames
+        if ((world.Random() & 1) == 0)
+        {
+            Set(RDashCatch);
+            return true;
+        }
+        m_jumpCatchWait = static_cast<int>(world.Random() % 300) + 300;
+    }
     if (m_toPlayer2 > 1210000.0f && (!world.PlayerRunning() || m_toPlayer2 > 4000000.0f))
         return false;
     Vec3 a = place, b = player;
@@ -666,7 +714,7 @@ void Ganado::Walk(World& world)
         float a = Muku(world.PlayerPlace(), facing, Pi);
         m_tmpF2 = Clamp(a * 0.3f, 0.15707964f);
         facing = Limit(facing + m_tmpF2);
-        Move();
+        bool ended = Move() != 0 || m_looped;     // MotionMove's end: a looping motion's each time round
         if (world.PlayerLife() <= 0)
         {
             Set(RStay);
@@ -675,7 +723,12 @@ void Ganado::Walk(World& world)
         if (AttackCheck(world))
             break;
         if (m_goAngle > 2.7488937f && m_toPlayer2 > 36000000.0f)
+        {
             Set(RTurn180);
+            break;
+        }
+        if (ended)
+            DashCheck(world);      // each run of the walk's motion: the dash (not yet: em10StayCk, the voice)
         break;
     }
     }
@@ -2201,14 +2254,14 @@ void Ganado::BombIgnition(World& world)
     switch (step)
     {
     case 0:
-        // the fuse lit (0x7E): on its 1 key, alight (its sound 8/0x94) and maybe thrown at once; at its end it runs at him (Dash:
-        // not yet, it walks). Not yet: the fuse's sparks and smoke on the stick
+        // the fuse lit (0x7E): on its 1 key, alight (its sound 8/0x94) and maybe thrown at once; at its end it runs at him (Dash).
+        // Not yet: the fuse's sparks and smoke on the stick
         SetMotion(world, 0x7E, 0x7F, 10, Plain);
         step = 1;
         [[fallthrough]];
     case 1:
         if (Move())
-            WalkSet(world);
+            Set(RDash);
         else if ((motion.keyOld.free & 1) && m_fuse == 0)
         {
             m_fuse = FuseLit;
@@ -2257,6 +2310,108 @@ void Ganado::ThrowBomb(World& world)
         }
         if (Move())
             WalkSet(world);
+        break;
+    }
+}
+
+// ---- the dash -----------------------------------------------------------------------------------------------------------
+
+bool Ganado::PlayerLooksAt(World& world, float limit)
+{
+    Vec3 player = world.PlayerPlace();
+    return std::fabs(Limit(std::atan2(place[0] - player[0], place[2] - player[2]) - world.PlayerFacing())) < limit;
+}
+
+bool Ganado::DashCheck(World& world)
+{
+    // em10DashCk: lit dynamite always runs; else (above rank 1) the player more than 3.5 m off (2 m over rank 6), its wait out,
+    // him looking at it within 22.5 degrees (up to rank 6), and no more than one other Ganado near him already (rank 4 to 6)
+    if (weapon.type == Dynamite && m_fuse)
+    {
+        Set(RDash);
+        return true;
+    }
+    int level = world.GameLevel();
+    if (level <= 1 || m_toPlayer2 < (level > 6 ? 4000000.0f : 12250000.0f) || m_dashWait || !(m_flags & 1))
+        return false;
+    if (level <= 6 && !PlayerLooksAt(world, 0.3926991f))
+        return false;
+    int most = level > 9 ? 6 : level > 6 ? 3 : level > 3 ? 1 : 0;
+    if (world.OtherGanadosNearPlayer(*this, 3500.0f) > most)
+        return false;
+    Set(RDash);
+    return true;
+}
+
+void Ganado::Dash(World& world)
+{
+    // Dash: running at the player (Be_flg 0x40, not with the chainsaw), for 5 to 7 runs of its motion (or the walls holding it
+    // 60 frames), or until within 2.5 m (5 m at rank 3 and under); its attacks checked as it runs; turning round when he's behind
+    if (weapon.type != Chainsaw)
+        m_flags |= 0x40;
+    switch (step)
+    {
+    case 0:
+    {
+        // em10SetDashMotion: the run by what it holds (the chainsaw's 0xF1, the pitchfork's 0x151, the torch's and the dynamite's
+        // 0xDE, else 0xAE), one of five sequences after each by its set number
+        int base = weapon.type == Chainsaw ? 0xF1 : weapon.type == Pitchfork ? 0x151 : (weapon.type == Torch || weapon.type == Dynamite) ? 0xDE : 0xAE;
+        SetMotion(world, base, base + 1 + static_cast<int>(m_walkStyle), 5, Looping);
+        m_timer = static_cast<int>(world.Random() % 3) + 5;
+        m_dashWait = static_cast<int>(world.Random() % 150) + 150;
+        step = 1;
+        [[fallthrough]];
+    }
+    case 1:
+    {
+        facing = Limit(facing + Muku(world.PlayerPlace(), facing, 0.19634955f));
+        bool ended = Move() != 0 || m_looped;
+        if (world.PlayerLife() <= 0)
+        {
+            Set(RStay);
+            break;
+        }
+        if (AttackCheck(world))
+            break;
+        if (m_goAngle > 1.9634955f)
+        {
+            Set(RTurn180);
+            break;
+        }
+        if ((ended || m_blocked > 60) && --m_timer <= 0)
+        {
+            Set(RWalk);
+            break;
+        }
+        float near = world.GameLevel() <= 3 ? 5000.0f : 2500.0f;
+        if (m_toPlayer2 < near * near && m_timer)
+            Set(RWalk);
+        break;
+    }
+    }
+}
+
+void Ganado::DashCatch(World& world)
+{
+    switch (step)
+    {
+    case 0:
+        // the running lunge (0x8E), turned toward him for 15 frames; missed, not again for 300 to 599 frames. Not yet: its voice
+        SetMotion(world, 0x8E, 0x8F, 10, Plain);
+        m_timer = 15;
+        step = 1;
+        [[fallthrough]];
+    case 1:
+        if (m_timer)
+        {
+            m_timer--;
+            facing = Limit(facing + Muku(world.PlayerPlace(), facing, 0.19634955f));
+        }
+        if (Move())
+        {
+            m_jumpCatchWait = static_cast<int>(world.Random() % 300) + 300;
+            WalkSet(world);
+        }
         break;
     }
 }

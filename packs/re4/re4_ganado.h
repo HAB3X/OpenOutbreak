@@ -12,9 +12,9 @@
 // the village's weapons in hand (em10AtkRtnCk's checks: AxeAtk, the swing of a hatchet, sickle or bucket; SukiAtk, the
 // pitchfork's thrust; TorchFrame, the torch's flame setting the player on fire; their hit spheres, damage and the room's shared
 // attack waits), the throws (ThrowAxe: a hatchet, sickle or bucket thrown at the player; BombIgnition and ThrowBomb: the
-// dynamite lit and thrown, re4_thrown.h, or going off in its hand), the weapon dropped when it's knocked down or dies, and the
-// chainsaw.
-// Not yet: the dash and the dash grab, Bombhold (the hold from behind instead), the spare weapon picked up (Pickup), a weapon
+// dynamite lit and thrown, re4_thrown.h, or going off in its hand), the weapon dropped when it's knocked down or dies, the
+// chainsaw; the dash (em10DashCk, Dash) and the running grab (DashCatch).
+// Not yet: Bombhold (the hold from behind instead), the spare weapon picked up (Pickup), a weapon
 // shot out of the hand, falls off ledges, the parasite, ladders, racks in the way, a door broken to pieces, an unbroken window
 // smashed (WindowAtk: every window placed is broken), goto orders, the kick prompt, the player's damage reactions (PlSetDamage,
 // his burning motion), voices.
@@ -86,6 +86,8 @@ public:
     virtual int GameLevel() = 0;               // RE4's difficulty rank, 1..10
     virtual bool OtherGanadoNear(const Ganado& self, float distance) = 0;
     virtual bool OtherGanadoFinding(const Ganado& self) = 0;
+    // how many other Ganados, alive, stand within `distance` of the player (em10DashCk's count)
+    virtual int OtherGanadosNearPlayer(const Ganado& self, float distance) = 0;
     // A motion of the Ganado's pack and its sequence (by the decomp's number in em10's archive), null when missing
     virtual const Motion* MotionOf(int number) = 0;
     virtual const Sequence* SequenceOf(int number) = 0;
@@ -223,6 +225,8 @@ private:
     bool ThrowAxeCheck(World& world);      // em10ThrowAxeCk
     bool ThrowBombCheck(World& world);     // em10ThrowBombCk
     bool IgnitionCheck(World& world);      // em10IgnitionCk's dynamite
+    bool DashCheck(World& world);          // em10DashCk
+    bool PlayerLooksAt(World& world, float limit);   // the player facing it within `limit` (Muku of his facing to it)
     void WeaponFall(World& world);         // cEm10::setWeaponFall
     void FuseBurns(World& world);          // cEm10::move's lit dynamite in hand (Fire_timer)
     effects::Mtx WeaponMatrix() const;     // the weapon in hand's frame in the room (its cEmWep mat)
@@ -258,6 +262,8 @@ private:
     void ThrowAxe(World& world);     // ThrowAxe
     void ThrowBomb(World& world);    // ThrowBomb
     void BombIgnition(World& world); // BombIgnition
+    void Dash(World& world);         // Dash
+    void DashCatch(World& world);    // DashCatch
     void SawStart(World& world);     // C_SawStart
     void SawAttack(World& world, bool critical);   // C_SawAtk / C_SawCriAtk
     void SawHit(World& world);       // C_SawHit
@@ -289,6 +295,10 @@ private:
     int m_fuseTicks = 0;                 // Bomb_se_wait
     std::uint32_t m_frames = 0;          // its frames (as pG->Frame_cnt for the throws' checks, once in 16)
     std::uint32_t m_setNumber = 0;       // emset_no
+    bool m_started = false;              // its waits set (em10's init, on its first frame)
+    int m_dashWait = 0;                  // Dash_wait: frames before it may run at the player again
+    int m_jumpCatchWait = 0;             // Jcatch_wait: frames before it may try the running grab again
+    bool m_looped = false;               // the looping motion went round this frame (MotionMove's end for a loop)
 
     Vec3 m_travel{};
     // the work (FREE_EM10) these routines use

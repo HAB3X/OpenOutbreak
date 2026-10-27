@@ -419,6 +419,20 @@ public:
         }
         return false;
     }
+    int OtherGanadosNearPlayer(const re4::Ganado& self, float distance) override
+    {
+        re4::Vec3 player = PlayerPlace();
+        int count = 0;
+        for (const Slot& s : g_slots)
+        {
+            if (s.ganado && s.ganado.get() != &self && s.ganado->hp > 0)
+            {
+                float dx = s.ganado->place[0] - player[0], dz = s.ganado->place[2] - player[2];
+                count += dx * dx + dz * dz < distance * distance;
+            }
+        }
+        return count;
+    }
     bool OtherGanadoFinding(const re4::Ganado& self) override
     {
         for (const Slot& s : g_slots)

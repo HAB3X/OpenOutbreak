@@ -95,6 +95,7 @@ public:
     int GameLevel() override { return 5; }
     bool OtherGanadoNear(const re4::Ganado&, float) override { return false; }
     bool OtherGanadoFinding(const re4::Ganado&) override { return false; }
+    int OtherGanadosNearPlayer(const re4::Ganado&, float) override { return 0; }
     const re4::Motion* MotionOf(int) override { return nullptr; }
     const re4::Sequence* SequenceOf(int) override { return nullptr; }
     void HoldPlayer(HeldMotion) override {}
