@@ -56,6 +56,9 @@ struct Layout
 extern const Layout File1;
 
 void Use(const Layout& layout);
+// The ground's height under (x, z) of the room being played, the highest at most `above` over y (centimetres); false when there's
+// no ground there (the ground file: tools/bh_collision.py, Layout::ground)
+bool GroundHeight(float x, float y, float z, float above, float& height);
 // Once a frame, after the game's frame
 void Frame(Ps2Cpu* c);
 // A character's control step (a0 its record), right after its pad is copied in: the player's buttons taken away while he uses

@@ -168,6 +168,30 @@ Record ReadRecord(const std::vector<std::uint8_t>& d, std::size_t at)
     return r;
 }
 
+// A texture's pattern (re4_effects.py's textures_file): its size, its palette and its indices; its RGBA made from them
+Picture ReadIndexed(const std::vector<std::uint8_t>& d, std::size_t& at)
+{
+    Picture p;
+    p.width = Read<std::uint16_t>(d, at);
+    p.height = Read<std::uint16_t>(d, at + 2);
+    at += 4;
+    std::size_t count = static_cast<std::size_t>(p.width) * p.height;
+    if (at + 1024 + count > d.size())
+    {
+        at = d.size();
+        return p;
+    }
+    p.palette.assign(d.begin() + static_cast<std::ptrdiff_t>(at), d.begin() + static_cast<std::ptrdiff_t>(at + 1024));
+    p.indices.assign(d.begin() + static_cast<std::ptrdiff_t>(at + 1024), d.begin() + static_cast<std::ptrdiff_t>(at + 1024 + count));
+    at += 1024 + count;
+    p.rgba.resize(count * 4);
+    for (std::size_t i = 0; i < count; i++)
+    {
+        std::memcpy(&p.rgba[i * 4], &p.palette[p.indices[i] * 4u], 4);
+    }
+    return p;
+}
+
 Picture ReadPicture(const std::vector<std::uint8_t>& d, std::size_t& at)
 {
     Picture p;
@@ -290,7 +314,7 @@ bool Library::Load(const std::filesystem::path& folder, const std::string& name,
         at += 4;
         for (int k = 0; k < patterns; k++)
         {
-            t.patterns.push_back(ReadPicture(tex, at));
+            t.patterns.push_back(ReadIndexed(tex, at));
         }
         // cAnm: Width, Height, Cx, Cy, Frames, Loop at +0xB, Data_num at +0xC, the patterns' frame counts after the Frames table
         std::size_t a = anmAt.count(id) ? anmAt[id] : 0;

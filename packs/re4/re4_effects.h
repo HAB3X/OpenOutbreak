@@ -28,11 +28,12 @@ Mtx Concat(const Mtx& a, const Mtx& b);
 Vec3 Apply(const Mtx& m, const Vec3& v);       // m v + its place
 Vec3 ApplySR(const Mtx& m, const Vec3& v);     // m v, turn and scale only
 
-// One pattern of a texture: its picture (RGBA, rows top first)
+// One pattern of a texture: its picture (RGBA, rows top first); a texture's also as 256 palette entries (RGBA) and 8-bit indices
 struct Picture
 {
     int width = 0, height = 0;
     std::vector<std::uint8_t> rgba;
+    std::vector<std::uint8_t> palette, indices;
 };
 
 // A texture (espTexRegist): its pictures, one a pattern, and its pattern animation (cAnm)

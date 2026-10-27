@@ -101,7 +101,9 @@ def eff(data):
 # What the RE4 pack's effects folder holds for a pack NAME.dat (write_pack), read by packs/re4/re4_effects.cpp:
 # - NAME.eff: the pack's EFF as it is on the disc;
 # - NAME.tex: its textures decoded: "RE4T", u32 count, then each texture: u16 its id, u16 its patterns (one picture each: the
-#   cAnm's Frames, the TPL's descriptors), then each pattern: u16 width, u16 height and width x height RGBA bytes;
+#   cAnm's Frames, the TPL's descriptors), then each pattern: u16 width, u16 height, its palette (256 RGBA, 1024 bytes) and width x
+#   height 8-bit indices (the GS's PSMT8 with a 32-bit palette: what the runtime uploads; a picture quantised to 256 colours,
+#   alpha with it);
 # - NAME.efm: its effect models: "RE4M", u32 count, then each: u16 its id, u16 its bones (each i16 parent, u16 0, 3 floats its
 #   rest place from its parent, millimetres), u16 its textures (each u16 width, u16 height, RGBA), u32 its triangles (each u8
 #   its bone, u8 its texture, u16 0, then three corners of 3 floats place on the bone, millimetres, and 2 floats uv)
@@ -111,6 +113,17 @@ TEXTURES_MAGIC, MODELS_MAGIC = b"RE4T", b"RE4M"
 def _picture(image):
     image = image.convert("RGBA")
     return struct.pack("<HH", *image.size) + image.tobytes()
+
+
+def _indexed(image):
+    """u16 width, u16 height, 256 RGBA palette entries and the 8-bit indices of a picture (quantised to 256 colours with its alpha)"""
+    from PIL import Image
+
+    image = image.convert("RGBA")
+    q = image.quantize(256, method=Image.Quantize.FASTOCTREE)
+    palette = q.getpalette("RGBA")[:1024]
+    palette += [0] * (1024 - len(palette))
+    return struct.pack("<HH", *image.size) + bytes(palette) + q.tobytes()
 
 
 def textures_file(e):
@@ -123,7 +136,7 @@ def textures_file(e):
         pictures = [re4_tpl.image(t["tpl"], k) for k in re4_tpl.textures(t["tpl"])]
         if len(pictures) != frames:
             raise ValueError(f"texture {tid:#x}: {len(pictures)} pictures for {frames} patterns (espTexRegist wants them equal)")
-        out += struct.pack("<HH", tid, frames) + b"".join(_picture(p) for p in pictures)
+        out += struct.pack("<HH", tid, frames) + b"".join(_indexed(p) for p in pictures)
     return bytes(out)
 
 

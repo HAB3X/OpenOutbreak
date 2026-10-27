@@ -436,6 +436,47 @@ void PlayerMotion::Finish(Ps2Cpu* c, uint32_t record)
 
 void Use(const Layout& layout) { g_layout = &layout; }
 
+bool GroundHeight(float x, float y, float z, float above, float& height)
+{
+    if (g_layout == nullptr)
+    {
+        return false;
+    }
+    auto [triangles, count] = GroundTriangles();
+    bool found = false;
+    for (int32_t t = 0; t < count; t++)
+    {
+        uint32_t tri = triangles + Triangle * static_cast<uint32_t>(t);
+        float p[3][3];
+        for (int v = 0; v < 3; v++)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                p[v][k] = Parts::ReadFloat(tri + 4 + 12 * static_cast<uint32_t>(v) + 4 * static_cast<uint32_t>(k));
+            }
+        }
+        // (x, z) inside the triangle's ground (the same side of its three edges)
+        auto side = [&](int a, int b) { return (p[b][0] - p[a][0]) * (z - p[a][2]) - (p[b][2] - p[a][2]) * (x - p[a][0]); };
+        float s0 = side(0, 1), s1 = side(1, 2), s2 = side(2, 0);
+        if (!((s0 >= 0 && s1 >= 0 && s2 >= 0) || (s0 <= 0 && s1 <= 0 && s2 <= 0)))
+        {
+            continue;
+        }
+        float ny = Parts::ReadFloat(tri + Parts::TriangleNormal + 4);
+        if (std::fabs(ny) < 1e-4f)
+        {
+            continue;
+        }
+        float h = -(Parts::ReadFloat(tri + Parts::TriangleNormal) * x + Parts::ReadFloat(tri + Parts::TriangleNormal + 8) * z + Parts::ReadFloat(tri + Parts::TrianglePlane)) / ny;
+        if (h <= y + above && (!found || h > height))
+        {
+            height = h;
+            found = true;
+        }
+    }
+    return found;
+}
+
 void ControlStep(Ps2Cpu* c, Ps2Function original)
 {
     uint32_t record = c->r[4].uw[0];
