@@ -5,6 +5,7 @@
 #include "re4_ganado.h"
 #include "re4_objects_parts.h"
 #include "re4_pack.h"
+#include "re4_sound.h"
 
 #include <bit>
 #include <cmath>
@@ -400,8 +401,12 @@ public:
         uint32_t player = Player();
         // the character's own side of the hold: Leon's on the men, Ada's on the women (tools/guest/re4_player_motion.py's
         // GRAB_MOTIONS, the same ids in every character's banks)
-        // (the chainsaw's sides of it aren't in the characters' banks yet: asked for)
-        uint16_t id = motion <= HeldMotion::BreakFree ? Parts::HeldMotionId(Parts::Character(player), static_cast<int>(motion)) : 0;
+        // the holds' and the chainsaw's (Parts::ChainsawMotionId: struggling, breaking free, the overhead decapitation, the
+        // failed struggle's death) in every character's banks
+        uint32_t who = Parts::Character(player);
+        uint16_t id = motion <= HeldMotion::BreakFree
+                          ? Parts::HeldMotionId(who, static_cast<int>(motion))
+                          : Parts::ChainsawMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle));
         if (g_hold.by != m_self)
         {
             for (uint32_t half = 0; half < 2; half++)
@@ -477,6 +482,30 @@ public:
         if (Logging())
         {
             fprintf(stderr, "re4 enemies: enemy %d took the player's head\n", m_self);
+        }
+    }
+    // RE4's banks in the pack's sound/ folder: the Ganado's own (em10.snd, block 8) and a village room's for the chainsaw
+    // (r101.snd's block 6 has the chainsaw's 0x3D, 0x4F, 0x50, 0x54; r100's leaves them out), heard by r101's distance curves
+    std::uint32_t Sound(int block, int number, const re4::Vec3* at) override
+    {
+        static const Re4Sound::Bank Own{"em10.snd", 8}, Room{"r101.snd", 6, "r101.stb"};
+        float place[3];
+        if (at)
+        {
+            place[0] = (*at)[0] / 10.0f, place[1] = (*at)[1] / 10.0f, place[2] = (*at)[2] / 10.0f;
+        }
+        std::uint32_t id = Re4Sound::Play(block == 8 ? Own : Room, static_cast<uint16_t>(number), at ? place : nullptr);
+        if (Logging())
+        {
+            fprintf(stderr, "re4 enemies: enemy %d sound %d/%#x -> %u\n", m_self, block, number, id);
+        }
+        return id;
+    }
+    void StopSound(std::uint32_t id) override
+    {
+        if (id)
+        {
+            Re4Sound::Stop(id);
         }
     }
     bool PlayerIsAda() override { return Parts::IsWoman(Parts::Character(Player())); }   // the women are held as RE4 holds Ada

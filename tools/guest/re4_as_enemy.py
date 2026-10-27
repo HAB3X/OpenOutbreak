@@ -119,6 +119,9 @@ def main(argv):
         data = next(node for name, node in packs.members if name == "em10.dat" and node.size).read()
         weapon = re4_costumes.WEAPONS[look["weapon"]] if look and look.get("weapon") else None
         print(f"{write_pack(Path(argv[4]) / 'em10', bones, layout, data, motions, weapon)} motions -> {argv[4]}/em10")
+        # its sounds: the Ganado's own bank and the village room's that has the chainsaw's (src/re4_enemies.cpp's Sound)
+        import re4_sound
+        re4_sound.write_pack(packs, argv[4], ["em10.snd", "r101.snd"])
 
     baked = {}
 

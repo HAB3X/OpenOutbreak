@@ -790,6 +790,7 @@ void Ganado::Hit(World& world, const re4::Hit& hit)
                        (routine == RBackhold && (step == 2 || step == 3))))
         return;
     m_hit = hit;
+    world.Sound(8, 0xC, &place);         // the hit (em10DmSetWep02 and the rest: SndCall(8, 0xC))
     bool holding = (m_flags & 0x800) != 0;
     bool dead = hp <= 0;
     bool near = hit.distance2 < 36000000.0f;      // a shotgun's muzzle within 6 m (part->len)
@@ -870,6 +871,16 @@ void Ganado::Hit(World& world, const re4::Hit& hit)
     case Family::Bullet:
         HitByBullet(world, hit, true);
         break;
+    }
+    if (headLost && !m_headSound)
+    {
+        world.Sound(8, 7, &place);       // em10LostHead's burst
+        m_headSound = true;
+    }
+    if (weapon.type == Chainsaw && group != 1 && m_sawSound)
+    {
+        world.StopSound(m_sawSound);     // the saw stops (SndStop(Seid_csaw) in the reactions)
+        m_sawSound = 0;
     }
     m_flags |= 0x100;                              // em10FindCk2 / setFindPL: it has found the player
     if (holding && !(group == 1 && (routine == RNeckHang || routine == RBackhold)))
@@ -1379,8 +1390,11 @@ void Ganado::SawStart(World& world)
         step = 1;
         [[fallthrough]];
     case 1:
-        if (motion.keyOld.free & 4)
-            m_flags |= SawRunning;     // the saw runs (its effect and sound: not yet)
+        if ((motion.keyOld.free & 4) && !(m_flags & SawRunning))
+        {
+            m_flags |= SawRunning;     // the saw runs (SndCall(6, 0x4C); its effect: not yet)
+            world.Sound(6, 0x4C, &place);
+        }
         if (m_timer)
             m_timer--;
         if (Move())
@@ -1490,6 +1504,9 @@ void Ganado::SawAttack(World& world, bool critical)
         else
             SetMotion(world, 0xE9, 0xEA, 10, Plain, 0x1E);
         m_timer = 5;
+        world.StopSound(m_sawSound);
+        m_sawSound = world.Sound(6, 0x50, &place);   // the saw revved, and its roar
+        world.Sound(6, 0x3D, &place);
         step = 1;
         [[fallthrough]];
     case 1:
@@ -1516,6 +1533,8 @@ void Ganado::SawHit(World& world)
         else
             HoldPlayer(world, 0.0f, -15.17f, 853.48f, World::HeldMotion::SawStruggle);
         SetMotion(world, 0xFB, NoSequence, 5, Plain);
+        world.StopSound(m_sawSound);
+        m_sawSound = world.Sound(6, 0x4F, &place);   // into his neck
         m_timer = 19;
         m_timer2 = 41;
         step = 1;
@@ -1530,12 +1549,18 @@ void Ganado::SawHit(World& world)
             world.SetPlayerLife(0);
         if (world.PlayerLife() <= 0)
         {
+            world.StopSound(m_sawSound);
+            m_sawSound = world.Sound(6, 0x54, &place);
             step = 4;
             SawHit(world);
             return;
         }
         if (CatchMove(world) || world.MashCount() > 30)
+        {
+            world.StopSound(m_sawSound);
+            m_sawSound = world.Sound(6, 0x54, &place);
             step = 2;
+        }
         break;
     }
     case 2:
@@ -1586,6 +1611,8 @@ void Ganado::SawCriticalHit(World& world)
         // the overhead critical: his head off at once, no escape
         SetMotion(world, 0x100, NoSequence, 5, Plain);
         HoldPlayer(world, 0.0f, 24.27f, 805.87f, World::HeldMotion::SawDecapitated);
+        world.StopSound(m_sawSound);
+        m_sawSound = world.Sound(6, 0x4F, &place);
         m_timer = 18;
         step = 1;
         [[fallthrough]];
@@ -1594,6 +1621,8 @@ void Ganado::SawCriticalHit(World& world)
         {
             world.SetPlayerLife(0);
             world.PlayerHeadLost();
+            world.StopSound(m_sawSound);
+            m_sawSound = world.Sound(6, 0x54, &place);
         }
         if (CatchMove(world))
         {

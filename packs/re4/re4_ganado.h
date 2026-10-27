@@ -61,6 +61,10 @@ public:
     virtual void HurtPlayer(int points) = 0;
     virtual void SetPlayerLife(int points) = 0;    // pG->pl_life set (the chainsaw leaves him 1, its kill 0)
     virtual void PlayerHeadLost() = 0;             // em10PlHeadLost: his head off
+    // SndCall: an RE4 sound of a block (8 the Ganado's own, 6 the room's, where the chainsaw's are) at the Ganado (or anywhere
+    // with `at` null); its ID for StopSound, 0 when none
+    virtual std::uint32_t Sound(int block, int number, const Vec3* at) = 0;
+    virtual void StopSound(std::uint32_t id) = 0;
 };
 
 // A hit the Ganado took this frame (cEm::dmg: what RE4's hit code leaves for em10DmCk)
@@ -152,7 +156,9 @@ private:
     void SawCriticalHit(World& world);   // C_SawCriHit
     bool SawAttackCheck(World& world);   // em10CsawAtkCk
     bool SawHitCheck(World& world);      // em10CsawHitCk
-    int m_sawGuard = 0;                  // Csaw_regist: hits a chainsaw Ganado shrugs off before it flinches
+    int m_sawGuard = 0;
+    std::uint32_t m_sawSound = 0;        // Seid_csaw: the saw's own sound playing
+    bool m_headSound = false;                  // Csaw_regist: hits a chainsaw Ganado shrugs off before it flinches
 
     Vec3 m_travel{};
     // the work (FREE_EM10) these routines use
