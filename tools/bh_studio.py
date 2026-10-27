@@ -263,6 +263,7 @@ class Studio:
         base = [str(self.english_patch())] if english and self.english_patch() else []
         started = time.time()
         import bh_enemy_brains
+        edits = re4_boxes_as_enemies(self.game, self.scenario, edits)
         edits, enemy_members, enemy_report = bh_enemy_brains.made(self.game, self.scenario, edits, re4_disc)
         edits, weapon_items = re4_weapon_items(edits)
         weapon_members, weapon_report = {}, []
@@ -587,6 +588,56 @@ LEVER_MARK = 0x5245344C         # "RE4L"
 # ground under the plate and its ramps is cut away and the step laid over it, _floor_switch_step, for the runtime to sink its top
 # with the plate), 39 and 40 its sounds pressed and let go (sound words), 41 as a door's (no walls)
 FLOOR_SWITCH_MARK = 0x52453450  # "RE4P"
+
+
+def re4_boxes_as_enemies(game, scenario, edits):
+    """The edits with each Resident Evil 4 breakable box among the rooms' new objects (tools/guest/re4_as_enemy.ETC_BOXES: RE4
+    makes them enemies, cEmBox, as src/re4_box.cpp does) taken out of the objects and put in where it stood as a new enemy: a copy
+    of the scenario's first zombie with the box for its body (and so its brain), dropping the object's item ("re4": "item":
+    [RE4's ITEM_ID, count], none without) when broken. The room's objects after it are numbered one less (their places,
+    `scenery`, kept with them)"""
+    import copy
+    import math
+
+    import bh_enemies
+    import bh_model
+    import re4_as_enemy
+
+    boxes = {b: m for m, b in re4_as_enemy.ETC_BOXES.items()}
+    if not any(boxes.get(o.get("re4", {}).get("object", "") + ".bin") for spec in edits.get("rooms", {}).values()
+               for o in spec.get("new_objects", [])):
+        return edits
+    edits = copy.deepcopy(edits)
+    like = next(e for e in bh_enemies.Enemies(game, scenario).enemies if e.id == 1)
+    for file, spec in edits.get("rooms", {}).items():
+        made = spec.get("new_objects", [])
+        gone = [k for k, o in enumerate(made) if boxes.get(o.get("re4", {}).get("object", "") + ".bin")]
+        if not gone:
+            continue
+        base = len(bh_model.Model(_room_model(archive.Archive(game), scenario, file.replace(".rdt", ".nbd"))).meshes())
+        scenery = spec.get("scenery", {})
+        for k in gone:
+            o = made[k]
+            change = scenery.get(str(base + k))
+            if change is None:
+                raise ValueError(f"{file}: the RE4 box (object {base + k}) has no place")
+            (x, y, z), turn = change["offset"], change.get("rotation", [0, 0, 0])[1]
+            enemy = {"like": like.number, "variant": 0, "position": [round(x), round(y), round(z)],
+                     "facing": round(turn / (2 * math.pi) * 65536) % 65536, "id": like.id, "class": like.kind,
+                     "modes": like.modes, "hp_tier": like.hp_tier, "body": f"{boxes[o['re4']['object'] + '.bin']}:0"}
+            if o["re4"].get("item"):
+                enemy["re4_item"] = list(o["re4"]["item"])
+            spec.setdefault("new_enemies", []).append(enemy)
+        renumbered = {}
+        for key, change in scenery.items():
+            k = int(key) - base
+            if k < 0:
+                renumbered[key] = change
+            elif k not in gone:
+                renumbered[str(int(key) - sum(1 for g in gone if g < k))] = change
+        spec["scenery"] = renumbered
+        spec["new_objects"] = [o for k, o in enumerate(made) if k not in gone]
+    return edits
 
 
 def re4_object_areas(game, scenario, edits):

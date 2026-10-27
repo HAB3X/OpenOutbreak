@@ -48,6 +48,13 @@ Everything is undoable (⌘Z) and saved as you go (`work/studio/`).
   Launcher/Packs/re4, or $BH_RE4_PACK), where the game reads them; the build's report names each class. Measured in the bar: an em10 villager and a
   zombie of the bar's own given the Ganado's brain both came in with the others, walked at Kevin and grabbed and held him as RE4's Ganados do. In the
   editor an RE4 body is still drawn as its class's zombie. tools/bh_enemy_brains.py has the details.
+- **RE4's wooden boxes and barrels** (Library > Resident Evil 4) break as RE4's do: shots and the knife, no kick. The build makes
+  each an enemy where you put it.
+  - Shoot a barrel ready forward (R2 / Q): the aim never picks one.
+  - A wooden box is lower than ready-forward shots fly, so the aim can pick it, and so can the partners.
+  - A snake put in a box (an enemy with the Snake body and RE4 set 0, at the box's place) springs out when the box breaks.
+  - Each may drop an RE4 item (the object's "item": RE4's item id and count; 0x1001 RE4's random drop). It's named in the log
+    until the game can be given RE4 items.
 - **Crow**, **Bat** and **Snake** are among the Resident Evil 4 bodies too (File 1), each with its own brain.
   - A crow takes off when the player comes near and circles high over him. It belongs outdoors: Outbreak's rooms have no
     ceilings, so indoors it flies up through the roof.

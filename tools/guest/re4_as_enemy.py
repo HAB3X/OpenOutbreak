@@ -223,6 +223,60 @@ def snake_nodes(bones):
     return pinned_nodes(bones, SNAKE_PINS)
 
 
+# RE4's breakable boxes (cEmBox, game/embox.cpp; EtcModel.cpp's Et01, Et02, Et11 and Et1e make them): enemies in RE4 as here,
+# each etc id a module of its own (src/re4_enemies.cpp makes re4::Box of it) whose body is the room object's model
+# (re4_objects.json's), its pack's sound the player's bank (pl00.snd: block 1, the breaking). Their one bone at the foot gets two
+# of no vertices, at half and at 0.85 of the box's height, on nodes 10 and 21 for the zombie's hit spheres to sit on the box;
+# its vertices hang on the first of them (a box doesn't move: the same as its foot's)
+ETC_BOXES = {"et01": "et0100.bin", "et02": "et0200.bin", "et11": "et1100.bin", "et1e": "et1e00.bin"}
+BOX_PINS = {10: 1, 21: 2}
+
+
+def _box_item(module):
+    items = json.loads((Path(__file__).parent / "re4_objects.json").read_text())
+    return next(i for i in items if i.get("bin") == ETC_BOXES[module])
+
+
+def box_skeleton(module):
+    """(bones, layout) of a box module: its foot (bone 0) and the two hit bones over it"""
+    height = _box_item(module)["size_mm"][1]
+    bones = [(0, -1, (0.0, 0.0, 0.0)), (1, 0, (0.0, height * 0.5, 0.0)), (2, 0, (0.0, height * 0.85, 0.0))]
+    return bones, pinned_nodes(bones, BOX_PINS)
+
+
+def _unrepeated(uvs, image):
+    """(uvs, image) of a texture its coordinates repeat (a barrel's goes round it twice: u -0.96 to 0.99): the picture tiled as
+    many times as they span each way and the coordinates brought into it, as an enemy model's textures don't repeat"""
+    import math
+
+    from PIL import Image
+
+    spans = []
+    for k in (0, 1):
+        lo, hi = math.floor(min(uv[k] for uv in uvs)), math.ceil(max(uv[k] for uv in uvs))
+        spans.append((lo, max(hi - lo, 1)))
+    (ulo, un), (vlo, vn) = spans
+    if (ulo, un, vlo, vn) == (0, 1, 0, 1):
+        return uvs, image
+    tiled = Image.new(image.mode, (image.width * un, image.height * vn))
+    for i in range(un):
+        for j in range(vn):
+            tiled.paste(image, (i * image.width, j * image.height))
+    return [((u - ulo) / un, (v - vlo) / vn) for u, v in uvs], tiled
+
+
+def box_parts(packs, module, layout):
+    """outbreak_character.build's parts of a box module's body (re4_objects.model's: RE4's millimetres, its foot at 0), every
+    vertex on the box's middle bone, its repeating textures unrepeated"""
+    import re4_objects
+    weights = outbreak_enemy.weights(layout, [(1, 1.0)])
+    parts = []
+    for positions, normals, uvs, strips, _, image in re4_objects.model(re4_objects.Rooms(packs), _box_item(module)):
+        uvs, image = _unrepeated(uvs, image)
+        parts.append(([tuple(np.array(p) / 10) for p in positions], normals, uvs, strips, image, None, [weights] * len(positions)))
+    return parts
+
+
 # em25, the Plaga (its body 0x004, PS2 entry 0: 36 bones): drawn by the runtime as RE4's own model (em25/model.efm), not built
 # into an Outbreak enemy's model, so its nodes are its bones'
 MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1}
@@ -267,6 +321,7 @@ def choices(catalog):
     out = [{"key": f"{module}:{number}", "name": MODULE_NAMES.get(module, f"RE4 {module} type {number}")}
            for module, info in catalog.items() for number, models in info["types"].items()
            if any(m["role"] == "body" and not m["optional"] for m in models)]
+    out += [{"key": f"{module}:0", "name": _box_item(module)["label"]} for module in ETC_BOXES]
     return out + [{"key": key, "name": look["name"]} for key, look in re4_costumes.LOOKS.items()]
 
 
@@ -276,6 +331,9 @@ def body_parts(packs, catalog, which):
     those (a robe's, a sack's) is weighted to its nearest of them"""
     look = re4_costumes.LOOKS.get(which)
     module, number = look["type"] if look else which.split(":")
+    if module in ETC_BOXES:
+        bones, layout = box_skeleton(module)
+        return box_parts(packs, module, layout), outbreak_enemy.skeleton_chunk(layout, bones)
     roles = look["roles"] if look else None
     models = [m for m in catalog[module]["types"][number] if (m["role"] in roles if roles else not m["optional"])]
     body = next(m["entry"] for m in models if m["role"] == "body")
@@ -328,6 +386,15 @@ def pack_written(packs, folder, weapon=None, module="em10"):
     em10's `weapon` as weapon.txt, and the weapons' models) and its sound/ (the module's own bank; for em10 also the village
     room's that has the chainsaw's: src/re4_enemies.cpp's Sound); the motions' count"""
     catalog = catalogue()
+    if module in ETC_BOXES:
+        bones, layout = box_skeleton(module)
+        folder = Path(folder) / module
+        (folder / "motions").mkdir(parents=True, exist_ok=True)
+        (folder / "bones.txt").write_text("".join(f"{b[1]} {b[2][0]!r} {b[2][1]!r} {b[2][2]!r}\n" for b in bones))
+        code = {None: -1, "hips": -2}
+        (folder / "nodes.txt").write_text("".join(f"{code.get(bone, bone)} {parent}\n" for bone, parent, _ in layout))
+        re4_sound.write_pack(packs, folder.parent, [re4_sound.PLAYER_BANK])
+        return 0
     if module == "em10":
         _, number = PACK_TYPE
         body = next(m["entry"] for m in catalog[module]["types"][number] if m["role"] == "body")

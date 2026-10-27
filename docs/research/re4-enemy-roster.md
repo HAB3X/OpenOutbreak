@@ -224,7 +224,38 @@ The brain is re4::Snake (packs/re4/re4_snake.h); its header lists what is ported
   - Picture: the scratchpad's evidence/snake_free.png.
 - **Not done yet:** its effects (EFF_EM24), the egg it drops (id 8, 9 or 0xA), its tilt on slopes, the fire's kill, water.
 
-## Follow-ups
+## RE4's breakable boxes and barrels: ported (2026-10-28)
 
-- RE4's breakable crates and barrels (cEmBox, game/embox.cpp): broken by shots, kicks and blasts, they drop items and release
-  the snakes inside. em24's set 0 waits for its flag's bit 0: re4::Snake::Release is the hook a crate's break calls.
+RE4 makes them enemies (cEmBox, game/embox.cpp; enemy id 0x43). EtcModel.cpp's Et01, Et02, Et11 and Et1e make the wooden
+boxes and the barrels (box types 0, 1, 3 and 5). So here each is an enemy too: re4::Box (packs/re4/re4_box.h), its etc model
+its body, each etc id a module (et01, et02, et11, et1e).
+- **What RE4 does with them.**
+  - Shots and the knife break them (1000 hit points; 1000 from a handgun, the knife (0x10), a rifle or a far shotgun, 9999 from
+    the rest). The incendiary, the flash, the mine, 0x14 and 0x2A do nothing.
+  - Breaking plays its type's sound (pl00's block 1: 0x1A a box, 0x3C a barrel) and drops the item the room's scenario item
+    area links to it. That item is an RE4 ITEM_ID, or 0x1001/0x1002 for RandomItemCk's drop by what the player is short of.
+  - There is no kick: cEmBox's action button only shows the "shoot it" hint, in four village rooms.
+  - The room's code releases a snake inside (em24's flag bit 0): Snake::Release, called for a snake within the box's reach.
+- **In the Studio.** RE4's wooden boxes and barrels put down as RE4 objects are made enemies by the build
+  (bh_studio.re4_boxes_as_enemies). Each is a copy of the scenario's first zombie at the object's place, with the box's body,
+  dropping the object's "re4" "item". Their bodies are the room objects' models, their repeating textures tiled (a barrel's goes
+  round it twice), with two vertexless bones at half and 0.85 of the box's height for the hit spheres.
+- **Outbreak's aim.** Outbreak has no free aim. Measured in the bar:
+  - a ready-forward shot (R2, no target) hits a record even when it's untargetable (+0xC94 bit 0), but flies at a barrel's
+    height, over a small box (seven shots, none hit);
+  - the aim's target finder skips untargetable records and set-aside ones (0x100), as the partners skip set-aside ones.
+  - So a barrel is untargetable and set aside: shot with R2, never picked over a zombie.
+  - A wooden box is neither: the aim can pick it, and so can the partners (they broke four in seconds).
+- **Broken.** It has no hit spheres (shots fly past; one standing broken in the way caught Kevin's), and it's hidden. Its life is
+  its record's (0 broken), as the game moves enemies between records.
+- **Measured in the bar:**
+  - partners' and Kevin's shots broke boxes and barrels, each with its sound, its item logged;
+  - a box with a snake inside broke, and the snake sprang and bit Kevin ("hurts the player 100 (RE4's points): hp 2300 ->
+    2108");
+  - pictures: the scratchpad's evidence/box_standing.png, box_broken.png.
+- **Not yet:**
+  - the item made: logged until GuestWeapons can make an RE4 item, through World::DropItem;
+  - the break's effects (et01.eff's boards and the rest) and the vases' break models;
+  - the nest and the vases (types 4, 6, 7: their rooms' own sound banks);
+  - the fire's break.
+
