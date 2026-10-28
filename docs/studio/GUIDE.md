@@ -54,8 +54,8 @@ Everything is undoable (⌘Z) and saved as you go (`work/studio/`).
   - A wooden box is lower than ready-forward shots fly. The aim picks one only when there's no enemy to aim at, and the
     partners leave boxes (and the snakes in them) alone.
   - A snake put in a box (an enemy with the Snake body and RE4 set 0, at the box's place) springs out when the box breaks.
-  - Each may drop an RE4 item (the object's "item": RE4's item id and count; 0x1001 RE4's random drop). It's named in the log
-    until the game can be given RE4 items.
+  - Each may drop an RE4 item (the object's "item": RE4's item id and count; 0x1001 RE4's random drop by what the player is
+    short of, 0x1002 the same but never nothing). It's laid where the box stood. Money and the grenades aren't dropped yet.
 - **Crow**, **Bat** and **Snake** are among the Resident Evil 4 bodies too (File 1), each with its own brain.
   - A crow takes off when the player comes near and circles high over him. It belongs outdoors: Outbreak's rooms have no
     ceilings, so indoors it flies up through the roof.

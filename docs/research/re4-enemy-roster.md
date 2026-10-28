@@ -274,8 +274,13 @@ its body, each etc id a module (et01, et02, et11, et1e).
   - a box with a snake inside broke, and the snake sprang and bit Kevin ("hurts the player 100 (RE4's points): hp 2300 ->
     2108");
   - pictures: the scratchpad's evidence/box_standing.png, box_broken.png.
+- **Its item.** World::DropItem lays it with GuestWeapons::DropItem (the scenario's drop kinds are made when it has RE4 drop
+  sources). 0x1001 and 0x1002 are rolled first by RE4's RandomItemCk(0x10, flag 0 or 1) (src/re4_random_item.h: what he's
+  short of, from his RE4 rounds, herbs and life; a count of 0 the item's box count). Measured: four crates with 0x1002 rolled
+  money, Handgun Ammo x10 twice and a Flash Grenade; the Handgun Ammo was laid where its crate stood and Kevin picked it up
+  ("Got Handgun Ammo", 10 in his inventory: evidence/box_drop_pickup.jpg). Refused by DropItem, with its log line: money (no
+  kind yet) and the grenades (no RE4 drop kind yet).
 - **Not yet:**
-  - the item made: logged until GuestWeapons can make an RE4 item, through World::DropItem;
   - the break's effects (et01.eff's boards and the rest) and the vases' break models;
   - the nest and the vases (types 4, 6, 7: their rooms' own sound banks);
   - the fire's break.
