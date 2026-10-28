@@ -31,7 +31,8 @@ bool PartnersLeave(uint32_t record);
 // no target, the player's call is made again as the game has them
 void AimTarget(Ps2Cpu* c, Ps2Function original);
 // The gun's elevation (game 0x556800, a0 the character; +0xBC8): the player's from his pad's up and down only, the partners'
-// toward their target (0x346E40). With an RE4 box the player's aim target, his too: a low box is hit as the partners hit one
+// toward their target (0x346E40). With an RE4 enemy that sits under his hand his aim target (a crate, a snake, a Plaga on the
+// floor), his tilted down at it too, as the partners' are: the one place that decides the player's tilt at RE4 targets
 void GunElevation(Ps2Cpu* c, Ps2Function original);
 // The game's skeleton walk of a model (a0 a node, a1 its parent's world matrix): an RE4 enemy's nodes' local matrices written
 // before its root is walked

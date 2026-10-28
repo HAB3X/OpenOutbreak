@@ -1383,45 +1383,61 @@ void AimTarget(Ps2Cpu* c, Ps2Function original)
     }
 }
 
+// A record's node's place in the room (centimetres): its model's (+0x34) nodes from +0x820, a pointer each, the node's world place
+// at +0x30 (as the game's 0x346E40 reads them); false for a record without them
+bool NodePlace(uint32_t record, uint32_t node, float (&out)[3])
+{
+    uint32_t model = rd32(record + Model);
+    uint32_t at = model && rd32(model + 0x820) ? rd32(model + 0x820 + 4 * node) : 0;
+    if (at == 0)
+    {
+        return false;
+    }
+    for (uint32_t k = 0; k < 3; k++)
+    {
+        out[k] = ReadFloat(at + 0x30 + 4 * k);
+    }
+    return true;
+}
+
 void GunElevation(Ps2Cpu* c, Ps2Function original)
 {
-    constexpr uint32_t AimTargetAt = 0x24, Elevation = 0xBC8, AimPart = 0x551;
-    constexpr uint32_t ElevationTo = 0x346E40;    // (a character, 0xB, an enemy, its aim part, the elevation's s16 out in t0)
+    // The game tilts a partner's gun at its target (0x346E40: from its node 0xB, the hand, to the target's aim node +0x551) and the
+    // player's only by his pad: aimed at an RE4 enemy that sits low (a crate, a snake, a Colmillo, a Plaga on the floor) his
+    // level shots go over it. So, his target an RE4 record whose aimed point is under his hand, his gun is tilted down at it as
+    // the partners' are. The aimed point is the aim node's, or for a Plaga riding its host's record (whose nodes are the host's,
+    // lying apart) the Plaga's middle
+    constexpr uint32_t AimTargetAt = 0x24, Elevation = 0xBC8, AimPart = 0x551, Hand = 0xB;
     constexpr int16_t Most = 0x2000;
     const uint32_t character = c->r[4].uw[0];
     original(c);
     const uint32_t target = rd32(character + AimTargetAt);
-    if (character != Player())
+    uint32_t n = (target - Enemies) / EnemySize;
+    if (character != Player() || target < Enemies || n >= EnemyCount || (target - Enemies) % EnemySize != 0)
     {
         return;
     }
+    const Slot& slot = g_slots[n];
+    float at[3], hand[3];
     if (const Out25* plaga = RiderOf(target))
     {
-        // a Plaga on the floor in its host's record: the gun tilted down at its middle (its hit sphere), from his hand's height
-        // (the record's nodes are the lying host's, which the game would aim at)
-        constexpr float HandHeight = 120.0f;    // centimetres over his feet
-        const re4::Vec3& at = plaga->plaga->place;
-        float dx = at[0] / 10.0f - ReadFloat(character + Place), dz = at[2] / 10.0f - ReadFloat(character + Place + 8);
-        float dy = at[1] / 10.0f + 15.0f - (ReadFloat(character + Place + 4) + HandHeight);
-        float turns = std::atan2(dy, std::sqrt(dx * dx + dz * dz)) / (2.0f * re4::Pi);
-        wr16(character + Elevation, static_cast<uint16_t>(std::clamp<int>(static_cast<int>(turns * 65536.0f), -Most, Most)));
-        return;
+        for (uint32_t k = 0; k < 3; k++)
+        {
+            at[k] = plaga->plaga->place[k] / 10.0f;
+        }
+        at[1] += 15.0f;
     }
-    if (!IsBox(target))
+    else if (!slot.brain || slot.model != rd32(target + Model) || !NodePlace(target, rd8(target + AimPart), at))
     {
         return;
     }
-    const uint64_t sp = c->r[29].ud[0];
-    const uint32_t out = static_cast<uint32_t>(sp) - 64 + 0x38;
-    c->r[29].sd[0] = static_cast<int64_t>(sp) - 64;
-    c->r[4].sd[0] = static_cast<int32_t>(character);
-    c->r[5].sd[0] = 0xB;
-    c->r[6].sd[0] = static_cast<int32_t>(target);
-    c->r[7].sd[0] = rd8(target + AimPart);
-    c->r[8].sd[0] = static_cast<int32_t>(out);
-    ps2_call(c, ElevationTo);
-    c->r[29].ud[0] = sp;
-    wr16(character + Elevation, static_cast<uint16_t>(std::clamp<int16_t>(static_cast<int16_t>(rd16(out)), -Most, Most)));
+    if (!NodePlace(character, Hand, hand) || at[1] >= hand[1])
+    {
+        return;
+    }
+    float dx = at[0] - hand[0], dz = at[2] - hand[2];
+    float turns = std::atan2(at[1] - hand[1], std::sqrt(dx * dx + dz * dz)) / (2.0f * re4::Pi);
+    wr16(character + Elevation, static_cast<uint16_t>(std::clamp<int>(static_cast<int>(turns * 65536.0f), -Most, Most)));
 }
 
 void EnemySpheres(Ps2Cpu* c, Ps2Function original)

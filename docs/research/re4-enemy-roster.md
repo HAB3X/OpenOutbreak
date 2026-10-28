@@ -119,7 +119,7 @@ What it costs, and how it is kept out of the way:
   (P_Birth) would still have no record.
 - **The player's aim.** The game tilts the player's gun at nothing for an enemy (only his pad does), and the record's nodes are
   the lying host's, so his level shots went over the Plaga. Re4Enemies::GunElevation tilts it down at the Plaga's middle from his
-  hand's height (120 cm) while the record is his aim target, as it does for an RE4 box.
+  hand (his node 0xB) while the record is his aim target, as it does for any RE4 enemy sitting under his hand (below).
 - **Measured in the bar** (headless, Kevin's .45 equipped from the status screen, kept 2.5 m off it): the Plaga took the record
   ("plaga 1 takes enemy 47's record"), two shots hit it ("hp 1000 -> 280", then "280 -> -530"), it died and the record went back
   to the corpse at life -1. Without the tilt, one shot in about fifteen hit it. The ridden record stayed targetable (its +0xC94
@@ -262,8 +262,11 @@ its body, each etc id a module (et01, et02, et11, et1e).
   - The gun's elevation (game 0x556800, +0xBC8, s16 to +-0x2000): a partner's is set toward its target (0x346E40: the character,
     0xB, the enemy, its aim part +0x551); the player's only follows his pad, up or down (+0xF80's held bits 1 and 2, measured:
     the stick pushed down takes it to -0x1FFF, a fixed angle). So locked on a small box his level shots went over it.
-    Re4Enemies::GunElevation does for the player what the game does for the partners, while a box is his aim target, under
-    ModernCamera's free aim (which keeps its own). Measured: his aimed shot broke a small box, its snake sprang and bit him.
+    Re4Enemies::GunElevation does for the player what the game does for the partners: while his aim target is an RE4 enemy
+    whose aimed point sits under his hand (a box, a snake, a Colmillo; a Plaga riding its host's record, whose aimed point is
+    the Plaga's middle), his gun is tilted down at it from his hand (node 0xB) to the target's aim node (+0x551), as 0x346E40
+    does for the partners. It's the one place that decides his tilt at RE4 targets; ModernCamera's free aim keeps its own.
+    Measured: his aimed shot broke a small box, its snake sprang and bit him; his aimed shots broke the crates round him.
 - **Broken.** It has no hit spheres (shots fly past; one standing broken in the way caught Kevin's), and it's hidden. Its life is
   its record's (0 broken), as the game moves enemies between records.
 - **Measured in the bar:**
