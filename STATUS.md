@@ -379,6 +379,26 @@ Three small enemies on their own brains, each doing only what RE4's own code rea
 - **Not yet:** their effects, the snake's dropped egg, RE4's breakable crates and barrels (which will open the snakes' boxes:
   Snake::Release).
 
+## RE4's Regenerador (em36), 2026-10-28
+
+RE4's Regenerador as an Outbreak enemy (packs/re4/re4_regenerador.h, em36.cpp's rules: the Studio's "Regenerador" body). It walks
+and runs at the player, swings an arm (780 of RE4's points), grabs and bites him (20 a frame while he mashes; the death bite), or
+stretches an arm to reel him in; a heavy hit, or one light hit in ten, tears off the limb it lands on and the stump grows back
+(the head and the torso in 450 frames by themselves, the arms and legs by their routines); without a leg it crawls and bites from
+the floor. It gains a point of life a frame. Its life is the sum of its Plagas (three to five of 1000), and a rifle shot through
+the thermal scope that meets one kills it (the last one, the Regenerador). Its hits are resolved on its own parts: the shot's line
+(the shooter's facing and gun elevation) met with em36's hit capsules. Its limbs are models of their own, each whole or as its
+stump, built into its body as node sets (128 nodes, three meshes of 32 matrices or fewer) and shown by its brain.
+Seen in the bar (headless; pictures in the scratchpad's evidence/regenerador_*.png): it walked at Kevin, grabbed and bit him ("hurts
+the player 20" a frame, 2300 to 286 in 2 s), swung its arm (2300 -> 805), lost its torso to his .45 and grew it back 15 s later
+(its model sets 0xaaaa -> 0xaaac -> 0xaaaa), lost its left arm and grew it back (RegeneArm), and died to his .45 with its life
+not topped up (3 0, its death model shown). Original game on, nothing of it runs. The weak points are tested offline
+(re4_ganado_test's RegeneradorWeakPoints): the weapons side has no Infrared Scope yet (BH_RE4_THERMAL_SCOPE=1 stands for it) and
+the bar's scenario has no RE4 rifle.
+Not yet: the Iron Maiden (types 2 and 3: its own 62-bone body and its spines), the jump from ledges and the climb over fences (no
+such collision kinds in Outbreak's rooms), doors, the thermal view of its Plagas (not drawn), its tentacles and the effects on its
+own parts, the player's own em36 hold motions (he plays the Ganado's strangle), the death's sinking squash (it sinks, unsquashed).
+
 ## RE4's Novistador (em2d), 2026-10-28
 
 On its own brain (packs/re4/re4_novistador.h), on the floor: it stalks unseen (RE4's camouflage, shown or hidden), slashes,

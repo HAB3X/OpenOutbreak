@@ -687,10 +687,13 @@ fx::Player* Player()
                 fprintf(stderr, "re4 effects: %s\n", error.c_str());
             }
         }
-        // the Plaga's own effects (EFF_EM25), when its pack's are written
-        if (!g_state.library.Load(folder, "em25", 29, error))
+        // the Plaga's and the Regenerador's own effects (EFF_EM25, EFF_EM36), when their packs' are written
+        for (auto [module, owner] : {std::pair{"em25", 29}, std::pair{"em36", 45}})
         {
-            fprintf(stderr, "re4 effects: none of em25's (%s)\n", error.c_str());
+            if (!g_state.library.Load(folder, module, owner, error))
+            {
+                fprintf(stderr, "re4 effects: none of %s's (%s)\n", module, error.c_str());
+            }
         }
     }
     return g_state.player.get();

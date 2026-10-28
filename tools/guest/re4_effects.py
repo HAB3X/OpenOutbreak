@@ -110,7 +110,7 @@ def eff(data):
 TEXTURES_MAGIC, MODELS_MAGIC = b"RE4T", b"RE4M"
 # The packs whose effects the runtime plays: the Ganado's (EFF_EM10), the common ones (EFF_CORE, whose textures em10's use too)
 # and the Plaga's (EFF_EM25)
-PLAYED_PACKS = ("em10.dat", "Core.dat", "em25.dat")
+PLAYED_PACKS = ("em10.dat", "Core.dat", "em25.dat", "em36.dat")
 
 
 def _indexed(image):
@@ -141,8 +141,10 @@ def textures_file(e):
 def models_file(data, e):
     """the NAME.efm bytes of an eff() of the EFF `data`: its effect models (models_bytes)"""
     starts = sorted({m[k] for m in e["models"].values() for k in ("model", "tpl", "mot", "extra") if m[k]} | {len(data)})
-    return models_bytes([(mid, data[m["model"]:next(x for x in starts if x > m["model"])],
-                          data[m["tpl"]:next(x for x in starts if x > m["tpl"])]) for mid, m in sorted(e["models"].items())])
+    # a TPL is read by its own offsets, so it runs to the EFF's end: another model's "extra" can fall inside one (em36's model
+    # 0x9C's TPL holds model 5's), and cut there its last palette was lost
+    return models_bytes([(mid, data[m["model"]:next(x for x in starts if x > m["model"])], data[m["tpl"]:])
+                         for mid, m in sorted(e["models"].items())])
 
 
 def models_bytes(models, rigid=False, bind_space=False):

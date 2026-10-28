@@ -1,6 +1,7 @@
 // The RE4 pack's Ganado (packs/re4/re4_ganado.h): the geometry of its door and window checks against em10.cpp's numbers, and
 // the sequence keys its routines read (packs/re4/re4_motion_player.h) as the PS2's em10.dat lays them out
 #include "../re4_ganado.h"
+#include "../re4_regenerador.h"
 
 #include <cmath>
 #include <cstdio>
@@ -134,6 +135,7 @@ public:
     void EffectOf(int, int, const re4::Vec3&) override {}
     int GrowParasite(const re4::Enemy&) override { return 0; }
     re4::Plaga* ParasiteOf(int) override { return nullptr; }
+    bool ThermalScope() override { return false; }
     int RoomCountOf(RoomCount) override { return 0; }
     void AddRoomCount(RoomCount, int) override {}
     int Kin(const re4::Enemy&, const re4::Enemy**, int) override { return 0; }
@@ -288,6 +290,48 @@ void TurnNotCarriedOver()
     player.Move(travel, turnY);
     Check(std::fabs(turnY) < 1e-4f, "the idle after it, with no root keys, turns it not at all");
 }
+
+void RegeneradorWeakPoints()
+{
+    // em36WeakInit and em36SetDmVal: its life the sum of its Plagas (every draw 1: the second and the fifth left out, 3000); a rifle
+    // shot through the thermal scope that meets one kills it (1000), and the last one kills the Regenerador; without the scope the
+    // same shot is the body's
+    struct Thermal : Room
+    {
+        bool scope = true;
+        bool ThermalScope() override { return scope; }
+    } room;
+    re4::Regenerador regen(0, 100);
+    re4::Vec3 travel;
+    regen.Step(room, travel);
+    Check(regen.hp == 3001 || regen.hp == 3000, "its life its three Plagas' (3000)");
+    regen.pose.assign(48, re4::Mat4{});
+    for (re4::Mat4& m : regen.pose)
+    {
+        m[0][0] = m[1][1] = m[2][2] = m[3][3] = 1.0f;
+        m[1][3] = 1300.0f;
+    }
+    // the shots from 3 m in front (its +z), level at each Plaga's height (the shooter's hand 1200 mm over his feet)
+    auto shot = [&](float x, float y) {
+        re4::Hit hit;
+        hit.weapon = 9;
+        hit.from = {x, y - 1200.0f, 3000.0f};
+        hit.direction = {0.0f, 0.0f, -1.0f};
+        hit.distance2 = 9000000.0f;
+        return hit;
+    };
+    room.scope = false;
+    regen.hp = 3000;
+    regen.Hit(room, shot(-129.0f, 1241.0f));
+    Check(regen.hp == 3000 && regen.weakLife[0] == 1000, "no scope: the Plaga on its neck unhurt");
+    room.scope = true;
+    regen.Hit(room, shot(-129.0f, 1241.0f));    // em36_weak_pos[0] on part 3
+    Check(regen.weakLife[0] == 0 && regen.hp == 2000, "through the scope: that Plaga dead, 1000 off");
+    regen.Hit(room, shot(-130.0f, 1343.0f));    // [2] on part 0x2D
+    Check(regen.weakLife[2] == 0 && regen.hp == 1000 && regen.group != 3, "the second: 1000 more, alive");
+    regen.Hit(room, shot(138.0f, 1235.0f));     // [3] on part 0
+    Check(regen.weakLife[3] == 0 && regen.hp <= 0 && regen.group == 3, "the last: it dies");
+}
 }  // namespace
 
 int main()
@@ -304,6 +348,7 @@ int main()
     HitsIgnored();
     DashWaitIsRe4s();
     TurnNotCarriedOver();
+    RegeneradorWeakPoints();
     if (g_failures)
     {
         std::printf("%d failed\n", g_failures);

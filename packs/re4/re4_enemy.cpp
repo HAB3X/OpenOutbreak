@@ -11,6 +11,7 @@
 #include "re4_snake.h"
 #include "re4_spider.h"
 #include "re4_plaga.h"
+#include "re4_regenerador.h"
 #include "re4_math.h"
 
 #include <cmath>
@@ -133,6 +134,8 @@ std::unique_ptr<Enemy> MakeEnemy(const std::string& module, int type, int hp, st
         return std::make_unique<Box>(5, hp);
     if (module == "em25")
         return std::make_unique<Plaga>(type, hp);
+    if (module == "em36")
+        return std::make_unique<Regenerador>(type, hp);
     return nullptr;
 }
 
@@ -142,6 +145,8 @@ int SceneIdle(const std::string& module)
         return 0x07;      // em22_R1_Wait's
     if (module == "em23")
         return 0x09;      // em23WaitMotion's first
+    if (module == "em36")
+        return 0x26;      // em36_R1_Wait's
     if (module == "em29")
         return 0x07;      // em29_R1_WaitLand's
     if (module == "em24")

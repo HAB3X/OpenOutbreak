@@ -226,6 +226,23 @@ def bat_nodes(bones):
 SNAKE_PINS = {10: 7, 21: 5}
 
 
+# em36, the Regenerador (its body 0x004, PS2 entry 0: 46 bones, two more past them unused): the chest (2) on node 10, the head (4)
+# on 21. Its limbs are models of their own that em36PartsSet swaps, each whole or as its stump (em36.dat's entries 1-14, the
+# catalogue's sets 1-14; set 2n+1 limb n whole, 2n+2 its stump: the torso, head, right and left arm, right and left leg, and the
+# body over the core (entry 0), whose second is the death's): each set copies the bones its model hangs on (read off their
+# vertices' weights), so the runtime shows one of each pair (re4_regenerador.h's SetShown). Its 128 nodes' body builds as three
+# meshes of 32 matrices or fewer (outbreak_character.PALETTE_MOST)
+REGEN_PINS = {10: 2, 21: 4}
+REGEN_SETS = ((1, (1, 2, 17, 30, 31)), (2, (1, 2, 17, 30, 31)), (3, (4, 39, 40, 43, 44)), (4, (4, 39, 40)),
+              (5, (7, 8, 9, 10, 32, 33, 34)), (6, (6, 7, 8)), (7, (12, 13, 14, 15, 16, 35, 36, 37)), (8, (12, 13, 14, 27)),
+              (9, (18, 19, 20, 21, 28)), (10, (17, 18, 28)), (11, (22, 23, 24, 25, 29)), (12, (22, 29)),
+              (13, (1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 17, 26, 27, 30, 31, 38, 40, 41, 42)), (14, (1, 17, 30)))
+
+
+def regen_nodes(bones):
+    return pinned_nodes(bones, REGEN_PINS, REGEN_SETS)
+
+
 def snake_nodes(bones):
     return pinned_nodes(bones, SNAKE_PINS)
 
@@ -317,10 +334,10 @@ def spider_nodes(bones):
 
 # em25, the Plaga (its body 0x004, PS2 entry 0: 36 bones): drawn by the runtime as RE4's own model (em25/model.efm), not built
 # into an Outbreak enemy's model, so its nodes are its bones'
-MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1, "em2d": 1, "em3c": 1, "em2e": 0}
-MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes, "em23": crow_nodes, "em29": bat_nodes, "em24": snake_nodes, "em2d": novistador_nodes, "em3c": armadura_nodes, "em2e": spider_nodes}
+MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1, "em2d": 1, "em3c": 1, "em36": 0, "em2e": 0}
+MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes, "em23": crow_nodes, "em29": bat_nodes, "em24": snake_nodes, "em2d": novistador_nodes, "em3c": armadura_nodes, "em36": regen_nodes, "em2e": spider_nodes}
 # What the Studio's body picker calls a module's bodies ("RE4 emNN type N" for the rest)
-MODULE_NAMES = {"em22": "Colmillos", "em23": "Crow", "em29": "Bat", "em24": "Snake", "em2d": "Novistador", "em3c": "Armadura", "em2e": "Spider"}
+MODULE_NAMES = {"em22": "Colmillos", "em23": "Crow", "em29": "Bat", "em24": "Snake", "em2d": "Novistador", "em3c": "Armadura", "em36": "Regenerador", "em2e": "Spider"}
 # Modules whose body the runtime draws itself: the model's PS2 entry and its textures', written as emNN/model.efm with the id
 # DRAWN_MODEL_BASE + the module's number (em25's 0x2525: src/re4_enemies.cpp's)
 DRAWN_MODELS = {"em25": (0, 1)}

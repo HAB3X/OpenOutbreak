@@ -125,6 +125,8 @@ struct Slot
     float wallRadius = 0;      // the record's own radius against the walls while its brain sets another (WallRadius)
     bool wallRadiusSet = false;
     float corpseFacing = 0;
+    // which of its body's model sets (1-31) its brain showed last frame (SetShown), for the log
+    uint32_t setsShown = ~0u;
 };
 
 // An RE4 motion for what Outbreak has the enemy doing, when Outbreak's brain runs it (a scene's, or a body given Outbreak's
@@ -600,6 +602,12 @@ public:
     int Kin(const re4::Enemy& self, const re4::Enemy** out, int most) override;
     int Near(const re4::Enemy& self, float distance, re4::Enemy** out, int most) override;
     void DropItem(int item, int count, const re4::Vec3& at) override;
+    // No Infrared Scope on the weapons side yet: BH_RE4_THERMAL_SCOPE=1 stands for it (to try em36's weak points)
+    bool ThermalScope() override
+    {
+        static const bool on = std::getenv("BH_RE4_THERMAL_SCOPE") != nullptr;
+        return on;
+    }
     void Blast(const re4::Vec3& at) override;
     void EffectOn(int set, bool onPlayer) override
     {
@@ -876,6 +884,11 @@ re4::Hit HitOf(uint32_t enemy, const PendingHit& noted, const Pack& pack, re4::W
             d2 += d * d;
         }
         hit.distance2 = d2;
+        // its aim: its facing, and its gun's elevation (+0xBC8: 65536 a turn, up positive)
+        constexpr uint32_t ElevationAt = 0xBC8;
+        float f = Parts::Facing(noted.attacker);
+        float up = static_cast<float>(static_cast<int16_t>(rd16(noted.attacker + ElevationAt))) * (2.0f * re4::Pi / 65536.0f);
+        hit.direction = {std::sin(f) * std::cos(up), std::sin(up), std::cos(f) * std::cos(up)};
     }
     return hit;
 }
@@ -1366,6 +1379,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     // the Ganado's frame: from where Outbreak has it (after its collision last frame) and with the hit points it has
     ganado.place = {ReadFloat(e + Place) * 10.0f, ReadFloat(e + Place + 4) * 10.0f, ReadFloat(e + Place + 8) * 10.0f};
     int hpBefore = static_cast<int16_t>(rd16(e + Hp));
+    const int hpLast = ganado.hp;     // as its last frame left it: the game's weapon damage since is what it took
     ganado.hp = hpBefore;
     int routine = ganado.routine, group = ganado.group;
     OutbreakWorld world(static_cast<int>(n), pack);
@@ -1385,6 +1399,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         slot.hit.noted = false;
         bool hadHead = !ganado.headLost;
         re4::Hit hit = HitOf(e, slot.hit, *pack, world);
+        hit.taken = std::max(hpLast - hpBefore, 0);
         ganado.Hit(world, hit);
         // RE4's effects of the hit, as em10DmCk leaves them: em10LostHead's bursts when this hit took the head, else
         // em10BloodSet's blood where it landed (PlaysHitEffects: these hits' effects are played here, not by the weapons)
@@ -1397,6 +1412,19 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     }
     re4::Vec3 travel;
     ganado.Step(world, travel);
+    if (Logging())
+    {
+        uint32_t shown = 0;
+        for (int set = 1; set < 32; set++)
+        {
+            shown |= ganado.SetShown(set) ? 1u << set : 0u;
+        }
+        if (shown != slot.setsShown && slot.setsShown != ~0u)
+        {
+            fprintf(stderr, "re4 enemies: enemy %u shows its model sets %#x (was %#x)\n", n, shown, slot.setsShown);
+        }
+        slot.setsShown = shown;
+    }
     if (slot.rider)
     {
         // (the record's place, facing and life are the Plaga's: PlagasFrame's)

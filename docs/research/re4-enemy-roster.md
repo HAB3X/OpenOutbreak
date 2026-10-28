@@ -95,6 +95,26 @@ yet (route finding, the player aiming at it), and what isn't done yet.
   - (fixed since: a scene's motion before its brain takes over is its module's idle, re4::SceneIdle; the Studio lays the
     player's RE4 motion banks for RE4 enemies too.)
 
+## The Regenerador (em36), 2026-10-28
+
+- **The body.** em36.dat's entry 0 is the core (hips and legs' roots, 46 bones and two unused records past them); entries 1-14 are
+  em36PartsSet's swapped models in pairs, whole then stump: the torso, head, right arm, left arm, right leg, left leg, and the
+  body over the core (whose second is the death's). Each pair is a node set (copies of the bones its model's vertices hang on), so
+  the brain shows one of each (SetShown). 128 nodes; the body builds as three meshes of 32 matrices or fewer.
+- **A build that crashed and why it wasn't the body.** Builds of it stopped the game's VIF1 at the room's start for a while; the
+  cause was a runtime binary older than the patch's tools (the models' heap moved to the extra main memory, de947d9): a Ganado
+  built then crashed the same way. Rebuilt, the 252,800-byte body plays.
+- **Hits.** Outbreak's three spheres say only that the record was hit. RE4's hit code finds the part itself (DamageYarare); here the
+  shot's line (from the shooter's hand 1200 mm up, along his facing and gun elevation +0xBC8: Hit::direction) is met with
+  em36's own capsules (YarareAdd's offsets, radii and lengths), a lost limb's switched off (em36YarareCk), the weak points' only
+  through the thermal scope. The game's weapon damage is taken first; a weak point's 1000 is put in its place (Hit::taken).
+- **The thermal scope.** RE4 shows and lets the rifles (9, 0xA, 0x28) hit the weak points only with STA_THERMO_GRAPH (the Infrared
+  Scope's view). The weapons side has no Infrared Scope and no scope view: World::ThermalScope is false unless
+  BH_RE4_THERMAL_SCOPE=1. What it needs: RE4's Infrared Scope item fitted to a rifle, a scoped first-person view
+  with the thermal look, and ThermalScope true while it is up.
+- **Measured in the bar:** walk, grab and bite (HP logged), the arm swing, torso and arm lost and grown back, death by damage; the
+  weak points' rule in re4_ganado_test.
+
 ## The floor Plaga on its host's record (2026-10-28)
 
 RE4's Plaga out on the floor is an enemy of its own (em25, its own hit spheres). Outbreak's hits, the player's aim and the room's

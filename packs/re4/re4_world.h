@@ -166,6 +166,9 @@ public:
     // SceAtCreateItemAt: RE4's item `item` (its ITEM_ID; 0x1001 and up the scenario's random ones), `count` of it, dropped in the
     // room at `at`
     virtual void DropItem(int item, int count, const Vec3& at) = 0;
+    // The player looks through the thermal scope (RE4's STA_THERMO_GRAPH: the Infrared Scope on a rifle): em36's weak points are
+    // seen and can be hit only then
+    virtual bool ThermalScope() = 0;
 };
 
 // LifeDownSet2 on the player: `power` by RE4's rank (x0.1 a rank over 0.5) off his life; left 1 when it would kill him if
@@ -179,5 +182,7 @@ struct Hit
     int part = 0;          // the YARARE part hit (parts_no: 5 the head, 0x13 / 0x17 the thighs, 0x14 / 0x18 the knees...)
     Vec3 from{};           // where the shot came from (m_PosFrom)
     float distance2 = 0;   // the square of the distance to it (part->len)
+    Vec3 direction{};      // the shot's way from `from` (a unit vector along the shooter's aim; zero when not known)
+    int taken = 0;         // the life the game's weapon damage took (an enemy that has its own value for the hit puts it back)
 };
 }  // namespace re4
