@@ -9,6 +9,7 @@
 #include "re4_plaga.h"
 #include "re4_objects_parts.h"
 #include "re4_pack.h"
+#include "re4_random_item.h"
 #include "re4_sound.h"
 
 #include <bit>
@@ -683,9 +684,28 @@ int OutbreakWorld::Near(const re4::Enemy& self, float distance, re4::Enemy** out
 
 void OutbreakWorld::DropItem(int item, int count, const re4::Vec3& at)
 {
-    // (the game can't be handed an RE4 item yet: it's named in the log)
-    fprintf(stderr, "re4 enemies: enemy %d drops RE4 item %#x x%d at %.0f %.0f %.0f (not made: no RE4 item kinds to make it from yet)\n",
-            m_self, item, count, at[0], at[1], at[2]);
+    // SceAtCheckSystemItemSet's random items (0x1001, 0x1002: RandomItemCk(0x10, 0 or 1)) rolled by what the player carries, then
+    // laid on the floor as the game lays its items
+    const int asked = item;
+    if (item == 0x1001 || item == 0x1002)
+    {
+        Re4RandomItem::Player player{GuestWeapons::Re4ItemNum, GuestWeapons::Re4BulletNumTotal, GuestWeapons::Re4PlayerLife(),
+                                     GameLevel(), [this] { return Random() & 0xFF; }};
+        if (!Re4RandomItem::Roll(item == 0x1002 ? 1 : 0, player, item, count))
+        {
+            if (Logging())
+            {
+                fprintf(stderr, "re4 enemies: enemy %d drops RE4 item %#x: nothing this time\n", m_self, asked);
+            }
+            return;
+        }
+    }
+    bool laid = GuestWeapons::DropItem(item, count, at[0] / 10.0f, at[1] / 10.0f, at[2] / 10.0f);
+    if (Logging())
+    {
+        fprintf(stderr, "re4 enemies: enemy %d drops RE4 item %#x (asked %#x) x%d at %.0f %.0f %.0f: %s\n", m_self, item, asked, count,
+                at[0], at[1], at[2], laid ? "laid" : "refused");
+    }
 }
 
 int OutbreakWorld::Kin(const re4::Enemy& self, const re4::Enemy** out, int most)
