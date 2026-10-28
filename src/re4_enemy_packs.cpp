@@ -182,6 +182,14 @@ void ReadChoices()
                     fprintf(stderr, "re4 enemies: brains.txt: class %d: \"item\" names no item and count, line left out\n", cls);
                 }
             }
+            else if (word == "type")
+            {
+                ok = static_cast<bool>(words >> choice.type);
+                if (!ok)
+                {
+                    fprintf(stderr, "re4 enemies: brains.txt: class %d: \"type\" names no number, line left out\n", cls);
+                }
+            }
             else if (word == "set" || word == "flag")
             {
                 ok = static_cast<bool>(word == "set" ? words >> choice.set : words >> choice.flag);

@@ -284,11 +284,12 @@ def box_parts(packs, module, layout):
     return parts
 
 
-# em2d, the Novistador (its body 0x005, PS2 entry 1: 91 bones, 52 with vertices): the chest (3) on node 10, the head (5) on
-# 21; only the bones with vertices and their parents laid out (the 20 of 57-76 and 77-90 carry none); its mesh split in meshes
-# of 32 bones' matrices or fewer by outbreak_character.build
+# em2d, the Novistador (its bodies 0x005 and the flyer's 0x00D, PS2 entries 1 and 9: 91 bones each): the chest (3) on node 10, the
+# head (5) on 21; only the bones with vertices in either body and their parents laid out (re4_bin.read's weights: the walker's
+# 1-22 and 27-56, the flyer's 1-29 and 37-48; 57-90 carry none in either); its mesh split in meshes of 32 bones' matrices or
+# fewer by outbreak_character.build
 NOVISTADOR_PINS = {10: 3, 21: 5}
-NOVISTADOR_KEEP = tuple(range(1, 23)) + tuple(range(27, 57))   # (re4_bin.read's weights: 23-26 and 57-90 hold none)
+NOVISTADOR_KEEP = tuple(range(1, 57))
 
 
 def novistador_nodes(bones):

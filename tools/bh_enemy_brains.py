@@ -79,17 +79,18 @@ def choice(change):
     return body, brain, deaths, (int(change.get("re4_set", 0)), int(change.get("re4_flag", 0)), int(item), int(count))
 
 
-def brains_line(cls, brain, deaths, weapon=None, module="em10", parasite=None, start=(0, 0, -1, 0)):
+def brains_line(cls, brain, deaths, weapon=None, module="em10", parasite=None, start=(0, 0, -1, 0), body_type=0):
     """The runtime's brains.txt line of a class (src/re4_enemy_packs.h): its brain (Outbreak's, em10's Ganado's, or another
     module's, by `module`, the brain's), how it dies, what its RE4 body holds, the module of the parasite it carries, its
-    placement's set, flag and item (`start`)"""
+    placement's set, flag and item (`start`), and its body's type (cModel::type: em2d's 4 the flyer) for a module's own brain"""
     import re4_as_enemy
 
     word = brain if brain == "outbreak" or module == "em10" else module
     return (f"{cls} {word}" + (" no-re4-deaths" if deaths == "outbreak" else "")
             + (f" weapon {re4_as_enemy.weapon_words(weapon)}" if weapon else "") + (f" parasite {parasite}" if parasite else "")
             + (f" set {start[0]}" if start[0] else "") + (f" flag {start[1]}" if start[1] else "")
-            + (f" item {start[2]} {start[3]}" if len(start) > 2 and start[2] >= 0 else "") + "\n")
+            + (f" item {start[2]} {start[3]}" if len(start) > 2 and start[2] >= 0 else "")
+            + (f" type {body_type}" if body_type and module != "em10" else "") + "\n")
 
 
 def made(game, scenario, edits, re4_disc):
@@ -177,8 +178,9 @@ def made(game, scenario, edits, re4_disc):
         parasite = look.get("parasite") if look and brain != "outbreak" else None
         if parasite:
             modules.add(parasite)
+        body_type = int(body.split(":")[1]) if not look and not body.startswith("own:") and ":" in body else 0
         brains += brains_line(cls, brain, deaths, re4_costumes.WEAPONS[look["weapon"]] if look and look.get("weapon") else None,
-                              module, parasite, start)
+                              module, parasite, start, body_type)
         whose = "Outbreak's" if brain == "outbreak" else "the " + re4_as_enemy.MODULE_NAMES.get(module, "Ganado" if module == "em10" else module)
         whose += "" if whose.endswith("'s") else "'" if whose.endswith("s") else "'s"
         report.append(f"RE4 bodies and brains: class {cls}: {what}, {whose} brain"

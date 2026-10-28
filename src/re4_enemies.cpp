@@ -1208,7 +1208,8 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     if ((slot.model != model || slot.brain == nullptr) && !slot.re4Death)
     {
         ForgetHost(slot.brain.get());
-        slot.brain = re4::MakeEnemy(module, 0, static_cast<int16_t>(rd16(e + Hp)), n);
+        const ClassChoice* choice = ChoiceOf(rd8(e + Class));
+        slot.brain = re4::MakeEnemy(module, choice ? choice->type : 0, static_cast<int16_t>(rd16(e + Hp)), n);
         if (slot.brain == nullptr)
         {
             static bool told = false;
@@ -1222,7 +1223,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         }
         slot.model = model;
         slot.brain->facing = Parts::Facing(e);
-        if (const ClassChoice* chosen = ChoiceOf(rd8(e + Class)))
+        if (const ClassChoice* chosen = choice)
         {
             slot.brain->set = chosen->set;
             slot.brain->flag = chosen->flag;

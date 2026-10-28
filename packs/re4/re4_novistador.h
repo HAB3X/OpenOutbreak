@@ -16,9 +16,12 @@
 // under a quarter (its 32 while stalking; a glimpse brings it toward 128), not as RE4's refracting shimmer.
 // Stand-ins where the World has no answer yet: RE4's route finding (RouteCkToPos: straight at the player), the player aiming at
 // it (em2dLockCk: never), on the screen (em2dScreenInCk: always), the head part hit (the zombie's head sphere: part 6).
+// The flyer (type 4's winged body, placed with set 1): hovering, flying at him or off, up and down, turning, the slash from the
+// air, the dive that lands on his face (A_CatchHit: JumpAtkHit's bite, flying off after) or knocks him down, taking off from and
+// landing on the floor (ToAir, ToGround), shot down in one hit as RE4 has it (x18 or x25 in the air: Dm_Air, Die_Air); no
+// camouflage. Its ceiling (Em2dGetCeiling) is 20 m up, RE4's answer with nothing over it.
 // Not yet: walls and ceilings (the W_*, C_*, DownJump, ToCeiling, JumpDown, WallOver, W_Fall routines, Dm_Wall, Dm_Ceiling,
-// Die_Wall, Die_Ceiling: Outbreak's room has no ceiling to find and its walls file no surface to walk), the flying type 4 (the A_*
-// routines, ToAir, ToGround, Dm_Air, Die_Air), the kick that throws it off his face (em2dActEvtSetKick's action button and
+// Die_Wall, Die_Ceiling: Outbreak's room has no ceiling to find and its walls file no surface to walk), the kick that throws it off his face (em2dActEvtSetKick's action button and
 // JumpAtkCounter: no action button in the World), the melted head (em2dPlHeadMelt's skull), its effects and eye glow, the catch
 // cameras, the nest (R213NestWait), doors (em2dDoorOpenCk), fire's damage, the room's return points (EMI 0xC, 0x10).
 #pragma once
@@ -51,8 +54,10 @@ public:
     {
         RWait = 1, RWalk = 2, RTurn = 3, RSideStep = 4, RBackJump = 5, RAttack = 6, RPoison = 7, RCritical = 8, RJumpSign = 9,
         RJumpAttack = 0xA, RJumpAttackHit = 0xB, RJumpKickHit = 0xC, RWakeupWait = 0xE, RWakeup = 0xF,
-        RNormal = 0, RBlow = 1, RDown = 2, RJump = 3,   // group 2
-        RLost = 0, RDieNormal = 1, RDieDown = 2         // group 3
+        RToAir = 0x1A, RToGround = 0x1B, RAWait = 0x1C, RAWalk = 0x1D, RABack = 0x1E, RAStep = 0x1F, RAUp = 0x20, RADown = 0x21,
+        RATurn = 0x22, RAAttack = 0x23, RACatch = 0x24, RACatchKick = 0x25, RACatchHit = 0x26,
+        RNormal = 0, RBlow = 1, RDown = 2, RJump = 3, RAir = 5,       // group 2
+        RLost = 0, RDieNormal = 1, RDieDown = 2, RDieAir = 4           // group 3
     };
 
 private:
@@ -100,6 +105,26 @@ private:
     void DmJump(World& world);
     void DieNormal(World& world);            // Die_Normal and Die_Down
     void Lost(World& world);                 // Die_Lost
+    // the flyer's
+    float Ceiling(World& world) const;       // Em2dGetCeiling
+    bool ToAirCheck(World& world);           // em2dToAirCk
+    bool ToGroundCheck(World& world);        // em2dToGround
+    bool Stays(World& world) const;          // em2dStayCk
+    bool AirCaught(World& world) const;      // em2dAirCatchCk
+    void KeepOverFloor(World& world);
+    std::uint16_t Fly(World& world, float speed, float turn);   // EM2D_AIR_MOVE
+    void AirNext(World& world);              // em2dAirNextRtnSet
+    void ToAir(World& world);
+    void ToGround(World& world);
+    void AWait(World& world);
+    void AFly(World& world);                 // A_Walk, A_Back, A_Step
+    void AUpDown(World& world);              // A_Up, A_Down
+    void ATurn(World& world);
+    void AAttack(World& world);
+    void ACatch(World& world);
+    void ACatchKick(World& world);
+    void DmAir(World& world);
+    void DieAir(World& world);
 
     std::uint32_t m_setNumber = 0;
     std::uint32_t m_frames = 0;              // its frames (as pG->Frame_cnt for the look once in 4)
@@ -132,6 +157,12 @@ private:
     int m_blend = 0, m_refract = 0xFF, m_alpha = 0xFF;   // blendRatio, Refract_ratio, the model colour's alpha
     Vec3 m_parts[0x10]{}, m_partsLast[0x10]{};   // its parts' places (world, world_old) for its attacks
     bool m_partsKnown = false;
+    int m_humWait = 0;                       // humSeWait
+    int m_stuck = 0;                         // stuckCnt: frames it moved under half of what it meant to
+    Vec3 m_placeLast{}, m_travelLast{};
+    Vec3 m_playerPast[2]{};                  // his place the last two frames (GetPlPos's world_old2)
+    float m_jumpAngle = 0;                   // jumpAng: the flight's turn off its facing
+    float m_hoverPhase[3]{}, m_hoverSpeed[3]{};   // hoverPhase, hoverSpd: A_Wait's sway
     re4::Hit m_hit;                          // the hit being reacted to
     bool m_near = false;                     // that hit from within 6 m
 };

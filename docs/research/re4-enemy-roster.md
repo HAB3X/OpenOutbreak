@@ -309,10 +309,17 @@ The brain is re4::Novistador (packs/re4/re4_novistador.h); its header lists what
   - Walls and ceilings: the W_*, C_*, DownJump, ToCeiling, JumpDown, WallOver and W_Fall routines, and their hits and deaths.
     Outbreak's rooms have no ceiling to find, and its walls file is lines for collision, not surfaces to walk. The floor
     routines' branches to them are left out.
-  - The flying type 4 (the A_* routines).
   - The kick that throws it off his face: RE4's action button, which the World doesn't have.
   - The melted head of the face-grab death.
   - Its effects and eye glow, the catch cameras, doors, fire, and the room's return points.
+- **The flyer** (type 4, its winged body em2d.dat entry 9; RE4 set 1, brains.txt "type 4" from the body choice em2d:4):
+  hovering, flying at him or off, up and down, turning, the slash from the air, the dive that lands on his face (A_CatchHit:
+  the same bite, flying off after) or knocks him down, taking off and landing (ToAir, ToGround, for set 1 only). In the air a
+  hit does 18 or 25 times its damage: one shot downs it (Dm_Air, Die_Air). It has no camouflage. Its ceiling (A_Up's limit) is
+  20 m up, RE4's answer with nothing over it, until the room has a ceiling to find. Both bodies share one layout (bones 1-56).
+  Measured in the bar: one hovered and flew about, was shot down in one hit and died on its back; another dove onto Kevin's
+  face (621), bit him twice (2300 -> 1342 -> 384), was torn off (624) and flew off (A_Back). Picture:
+  evidence/novistador_flyer.jpg.
 - **Measured in the bar** (headless, the partners' guns emptied, BH_RE4_ENEMIES_LOG; placed 5 m from Kevin):
   - It found him and walked at him unseen (alpha 32, a glimpse now and then).
   - It spat: "hurts the player 500 (RE4's points): hp 2300 -> 1342".

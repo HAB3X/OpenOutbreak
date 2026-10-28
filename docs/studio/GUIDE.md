@@ -68,8 +68,10 @@ Everything is undoable (⌘Z) and saved as you go (`work/studio/`).
   - It's unseen while it stalks, but for a glimpse now and then, and shows itself to attack.
   - It slashes, spits poison, leaps to knock the player down or onto his face (mash to tear it off), and bites his head
     off when he's weak.
-  - It keeps to the floor: RE4's wall and ceiling walking, and the flying kind, aren't in yet.
+  - It keeps to the floor: RE4's wall and ceiling walking isn't in yet.
   - RE4 set 3 starts it hunting already; any other set waits crouched until it finds him.
+  - The winged one is the body "Novistador" type 4 (em2d:4) with RE4 set 1: it flies, dives onto the player and goes down at
+    one shot.
 - **The Colmillos** (RE4's wolf-dogs) are among the Resident Evil 4 bodies (File 1).
   - The brain comes with the body: it hunts, leaps onto the player, bites while he mashes, and lashes with its parasites, the
     parasites not drawn yet.

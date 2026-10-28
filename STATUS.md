@@ -384,9 +384,9 @@ Three small enemies on their own brains, each doing only what RE4's own code rea
 On its own brain (packs/re4/re4_novistador.h), on the floor: it stalks unseen (RE4's camouflage, shown or hidden), slashes,
 spits poison, leaps to knock the player down or onto his face (he mashes to tear it off), and bites his head off when he's
 weak. Its 91-bone body is built as two meshes. Seen in the bar (headless; evidence/novistador_bar.jpg): each attack hurt
-Kevin by RE4's numbers and it died by RE4's rules. With Original game on, none of it ran. Not yet: walking walls and
-ceilings (Outbreak's rooms have no ceiling or wall surfaces to walk), the flying kind, the kick off his face (no action
-button), its effects. Details: docs/research/re4-enemy-roster.md.
+Kevin by RE4's numbers and it died by RE4's rules. With Original game on, none of it ran. The winged kind flies, dives onto
+his face and is shot down in one hit (evidence/novistador_flyer.jpg). Not yet: walking walls and ceilings (Outbreak's rooms
+have no ceiling or wall surfaces to walk), the kick off his face (no action button), its effects. Details: docs/research/re4-enemy-roster.md.
 
 ## RE4's Colmillos (em22), 2026-10-28
 

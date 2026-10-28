@@ -7634,6 +7634,16 @@
      "role": "body",
      "optional": false
     }
+   ],
+   "4": [
+    {
+     "entry": 9,
+     "texture": 10,
+     "name": "EM2D_BIN_00D",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    }
    ]
   }
  }
