@@ -77,7 +77,7 @@ bool Matches(const Socket& s, const Device& d)
 u8* EeBuffer(u32 address, u32 size)
 {
     u32 at = address & 0x1FFFFFFF;
-    if (at + size > RamSize)
+    if (!EeFits(at, size))
     {
         Fatal("dbcman: %u bytes at %08x are outside the EE's memory", size, address);
     }

@@ -160,7 +160,7 @@ void Handle(const std::string& line)
         u32 at = static_cast<u32>(strtoul(address.c_str(), nullptr, 16)) & 0x1FFFFFFF;
         u32 v = static_cast<u32>(strtoul(value.c_str(), nullptr, 16));
         int size = atoi(bytes.c_str());
-        if ((size != 1 && size != 2 && size != 4) || at % static_cast<u32>(size) != 0 || at + static_cast<u32>(size) > RamSize)
+        if ((size != 1 && size != 2 && size != 4) || at % static_cast<u32>(size) != 0 || !EeFits(at, static_cast<u32>(size)))
         {
             Log("--control: poke %08x of %s bytes isn't a store into main memory", at, bytes.c_str());
         }
@@ -178,7 +178,7 @@ void Handle(const std::string& line)
         float v;
         while (in >> v)
         {
-            if (at % 4 != 0 || at + 4 > RamSize)
+            if (at % 4 != 0 || !EeFits(at, 4))
             {
                 break;
             }
@@ -215,6 +215,19 @@ void Handle(const std::string& line)
         if (f)
         {
             fclose(f);
+        }
+        if (g_extraRamSize != 0)
+        {
+            // the game's extra memory beside it (FILE.extra), so readers of a PS2's 32 MB keep working
+            FILE* x = fopen((file + ".extra").c_str(), "wb");
+            if (!x || fwrite(Host(ExtraRamBase), 1, g_extraRamSize, x) != g_extraRamSize)
+            {
+                Log("--control: cannot write the extra main memory to %s.extra", file.c_str());
+            }
+            if (x)
+            {
+                fclose(x);
+            }
         }
     }
     else if (command == "record")

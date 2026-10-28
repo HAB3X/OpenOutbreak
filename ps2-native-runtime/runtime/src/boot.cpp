@@ -574,7 +574,7 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
 
     // The PC menus' settings (options.txt), before what they set starts
     Ui::MenusInit();
-    MemoryInit();
+    MemoryInit(static_cast<u32>(game->extraRamMb));
     const std::string problem = DiscProblem(game);
     if (!problem.empty())
     {

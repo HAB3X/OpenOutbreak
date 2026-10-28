@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 u8* ps2_mem = nullptr;
+u32 Ps2::g_extraRamSize = 0;
 
 namespace Ps2
 {
@@ -51,7 +52,7 @@ static void FaultHandler(int sig, siginfo_t* info, void*)
     raise(sig);
 }
 
-void MemoryInit()
+void MemoryInit(u32 extraRamMb)
 {
     void* base = mmap(nullptr, 0x100000000ull, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
     if (base == MAP_FAILED)
@@ -77,6 +78,31 @@ void MemoryInit()
         MapAt(fd, mirror, RamSize);
     }
     close(fd);
+    // The game's extra memory: a second region after the PS2's 32 MB, at the same mirrors
+    if (extraRamMb != 0)
+    {
+        if (extraRamMb > 224)
+        {
+            Fatal("extra main memory of %u MB reaches the hardware registers (224 at most)", extraRamMb);
+        }
+        g_extraRamSize = extraRamMb << 20;
+        snprintf(name, sizeof(name), "/ps2ram.%d.extra", static_cast<int>(getpid()));
+        int extra = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
+        if (extra < 0)
+        {
+            Fatal("shm_open failed (extra main memory)");
+        }
+        shm_unlink(name);
+        if (ftruncate(extra, g_extraRamSize) != 0)
+        {
+            Fatal("ftruncate failed (extra main memory)");
+        }
+        for (u32 mirror : {0x00000000u, 0x20000000u, 0x30000000u, 0x80000000u, 0xA0000000u})
+        {
+            MapAt(extra, mirror + ExtraRamBase, g_extraRamSize);
+        }
+        close(extra);
+    }
     // The scratchpad
     if (mmap(ps2_mem + ScratchpadBase, ScratchpadSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0) ==
         MAP_FAILED)
@@ -91,13 +117,15 @@ void MemoryInit()
     sigaction(SIGBUS, &sa, nullptr);
 }
 
+extern "C" uint32_t ps2_extra_ram(void) { return g_extraRamSize; }
+
 u8* DmaHost(u32 address)
 {
     if (address & 0x80000000u)
     {
         return ps2_mem + ScratchpadBase + (address & (ScratchpadSize - 1));
     }
-    return ps2_mem + (address & (RamSize - 1));
+    return ps2_mem + EePhysical(address, RamSize - 1);
 }
 
 std::string ReadString(u32 address, u32 max)

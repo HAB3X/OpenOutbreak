@@ -301,7 +301,7 @@ s32 GetDir(u32 port, const std::string& name, u32 more, u32 max, u32 table)
         const auto& [entry, host] = card.listing[card.listed++];
         if (table != 0)
         {
-            PutEntry(Host((table + n * 64) & 0x1FFFFFF), entry, host);
+            PutEntry(Host(EePhysical(table + n * 64, 0x1FFFFFF)), entry, host);
         }
         n++;
     }
@@ -343,7 +343,7 @@ s32 SetFileInfo(u32 port, const std::string& name, u32 flags, u32 info)
     // one the game calls damaged
     if ((flags & 0x10) && info != 0)
     {
-        std::string to(reinterpret_cast<const char*>(Host((info + 32) & 0x1FFFFFF)), 0, 31);
+        std::string to(reinterpret_cast<const char*>(Host(EePhysical(info + 32, 0x1FFFFFF))), 0, 31);
         to = to.c_str();
         if (!to.empty() && to != p.filename().string())
         {
@@ -385,7 +385,7 @@ void McServ(RpcCall& c)
                // format 0x90
     {
         port = c.In32(4) & 1;
-        u32 to = c.In32(28) & 0x1FFFFFF;
+        u32 to = EePhysical(c.In32(28), 0x1FFFFFF);
         if (!CardIn(port))
         {
             std::memset(Host(to), 0, 0x94);
@@ -443,7 +443,7 @@ void McServ(RpcCall& c)
     case 0x05: // read: fd 0, size 12, the EE's buffer 24, the unaligned ends' buffer 28 (left empty: all goes straight in)
     {
         auto it = g_handles.find(static_cast<int>(c.In32(0)));
-        u32 ends = c.In32(28) & 0x1FFFFFF;
+        u32 ends = EePhysical(c.In32(28), 0x1FFFFFF);
         if (ends != 0)
         {
             std::memset(Host(ends), 0, 16);
@@ -456,7 +456,7 @@ void McServ(RpcCall& c)
         std::fstream& f = it->second.file;
         f.clear();
         u32 size = c.In32(12);
-        u32 to = c.In32(24) & 0x1FFFFFF;
+        u32 to = EePhysical(c.In32(24), 0x1FFFFFF);
         f.read(reinterpret_cast<char*>(Host(to)), size);
         s32 got = static_cast<s32>(f.gcount());
         f.clear();
@@ -478,7 +478,7 @@ void McServ(RpcCall& c)
         f.clear();
         u32 head = std::min<u32>(c.In32(20), 16);
         u32 size = c.In32(12);
-        u32 from = c.In32(24) & 0x1FFFFFF;
+        u32 from = EePhysical(c.In32(24), 0x1FFFFFF);
         u32 used = UsedClusters(port);
         if (used + (head + size + 1023) / 1024 > CardClusters)
         {
@@ -503,7 +503,7 @@ void McServ(RpcCall& c)
     {
         std::string name = c.InString(20, 1024);
         Card& card = g_cards[port];
-        u32 to = c.In32(16) & 0x1FFFFFF;
+        u32 to = EePhysical(c.In32(16), 0x1FFFFFF);
         if (to != 0)
         {
             std::memset(Host(to), 0, 1024);

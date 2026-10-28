@@ -57,7 +57,7 @@ bool Connected(u32 port) { return port == 0; }
 void WriteFrame(u32 port)
 {
     Port& p = g_ports[port];
-    u8* area = Host(p.area & 0x1FFFFFF);
+    u8* area = Host(EePhysical(p.area, 0x1FFFFFF));
     u8* frames[2] = {area, area + 128};
     u32 counts[2];
     std::memcpy(&counts[0], frames[0] + 0x58, 4);
@@ -147,7 +147,7 @@ void Serve(RpcCall& c)
         p.open = true;
         p.area = c.In32(16);
         p.iopArea = IopAlloc(64);
-        std::memset(Host(p.area & 0x1FFFFFF), 0, 256);
+        std::memset(Host(EePhysical(p.area, 0x1FFFFFF)), 0, 256);
         WriteFrame(port);
         WriteFrame(port);
         Log("pad: port %u opened (frames at %08x)%s", port, p.area, Connected(port) ? "" : ", nothing plugged in");

@@ -87,7 +87,7 @@ void DeliverNext()
     }
     std::vector<u8> p = std::move(g_replies.front());
     g_replies.pop_front();
-    std::memcpy(Host(g_eeRecvBuf & 0x1FFFFFF), p.data(), p.size());
+    std::memcpy(Host(EePhysical(g_eeRecvBuf, 0x1FFFFFF)), p.data(), p.size());
     g_inFlight = true;
     PS2_LOG(LogSif, "IOP to EE: cid %08x (%zu bytes) at %08x", R32(p.data(), 8), p.size(), g_eeRecvBuf);
     RaiseDmac(5);
@@ -213,7 +213,7 @@ void HandleCommand(const u8* p)
         u32 dest = R32(p, 36);
         u32 size = R32(p, 40);
         PS2_LOG(LogSif, "get other data %08x to %08x (%u bytes)", src, dest, size);
-        std::memcpy(Host(dest & 0x1FFFFFF), g_iopMem + (src & (IopRamSize - 1)), size);
+        std::memcpy(Host(EePhysical(dest, 0x1FFFFFF)), g_iopMem + (src & (IopRamSize - 1)), size);
         std::vector<u8> r = RendPacket(p, SIF_CMD_RPC_RDATA, 0, 0, 0);
         QueueReply(r);
         DeliverNext();
@@ -398,7 +398,7 @@ void IopSendCommand(u32 cid, std::vector<u8> packet, u32 eeAddress, const void* 
     if (data != nullptr && dataSize > 0)
     {
         // The data goes ahead of the command, as the IOP's SIF DMA sends it
-        std::memcpy(Host(eeAddress & 0x1FFFFFF), data, dataSize);
+        std::memcpy(Host(EePhysical(eeAddress, 0x1FFFFFF)), data, dataSize);
     }
     W32(packet, 0, static_cast<u32>(packet.size()) | (dataSize << 8));
     W32(packet, 4, eeAddress);

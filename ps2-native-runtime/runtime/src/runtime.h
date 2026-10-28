@@ -127,7 +127,25 @@ double ThreadsCpuSeconds(ThreadRole role);
 constexpr u32 RamSize = 32 * 1024 * 1024;
 constexpr u32 ScratchpadBase = 0x70000000;
 constexpr u32 ScratchpadSize = 16 * 1024;
-void MemoryInit();
+// The game's extra main memory (Ps2GameInfo's extraRamMb): its start, and its size (0: none)
+constexpr u32 ExtraRamBase = 0x02000000;
+extern u32 g_extraRamSize;
+void MemoryInit(u32 extraRamMb = 0);
+// Whether the physical address (the mirrors' bits taken off) is in the extra memory
+inline bool InExtraRam(u32 physical) { return physical - ExtraRamBase < g_extraRamSize; }
+// A guest address as the PS2's hardware reduces it to main memory, `mask` the bits the unit keeps (the DMAC's RamSize - 1,
+// the IOP's transfers' 0x1FFFFFF): the extra memory's addresses kept whole (with none, exactly the mask)
+inline u32 EePhysical(u32 address, u32 mask)
+{
+    return g_extraRamSize != 0 && InExtraRam(address & 0x1FFFFFFF) ? address & 0x1FFFFFFF : address & mask;
+}
+// Whether `size` bytes from the physical address are main memory: within the PS2's 32 MB as the checks have always asked it
+// (u32 sums), or within the extra memory
+inline bool EeFits(u32 physical, u32 size)
+{
+    return physical + size <= RamSize ||
+           (g_extraRamSize != 0 && InExtraRam(physical) && size <= ExtraRamBase + g_extraRamSize - physical);
+}
 inline u8* Ram() { return ps2_mem; }
 inline u8* Host(u32 address) { return ps2_mem + address; }
 // A DMA address: main memory (bits 0-24), or the scratchpad when bit 31 is set

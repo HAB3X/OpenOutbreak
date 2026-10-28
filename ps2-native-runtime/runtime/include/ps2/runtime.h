@@ -140,6 +140,11 @@ typedef struct Ps2GameInfo
     // paused and not dimmed, in a narrow panel at the picture's right, so what a row sets is seen as it's set (a camera's
     // framing). The game gets no input meanwhile; F8 or Escape closes it. NULL: F8 does nothing
     const char* liveTab;
+    // Optional. Megabytes of main memory beyond the PS2's 32, mapped at 0x02000000 (and at main memory's mirrors: 0x22000000,
+    // 0x32000000, 0x82000000, 0xA2000000) for the game's own native code to place things the PS2's memory can't hold (a heap
+    // made bigger by an override). The game still sees a PS2's 32 MB (GetMemorySize); the DMAC, the IOP's transfers and
+    // --control reach the region as main memory. 0: none (at most 224, below the hardware registers at 0x10000000)
+    int extraRamMb;
 } Ps2GameInfo;
 
 #define PS2_WIDESCREEN_OFF 1
@@ -152,6 +157,14 @@ extern "C"
 #endif
     int
     ps2_widescreen(void);
+
+// The bytes of extra main memory mapped at 0x02000000 (Ps2GameInfo::extraRamMb's, 0 when none): for the game's native code
+// that places things there. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    uint32_t
+    ps2_extra_ram(void);
 
 // A prompt shown over the picture near its bottom (the PC menus' style: e.g. "Hold any button to skip"), NULL to take it down
 // (it fades in and out); not shown while the PC menus are up. Any thread

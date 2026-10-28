@@ -114,7 +114,7 @@ int ReadFile(int fd, u32 dest, u32 size)
     u32 last = (f.pos + size + 2047) / 2048;
     std::vector<u8> buf((last - first) * 2048);
     DiscReadSectors(f.lsn + first, last - first, buf.data());
-    std::memcpy(Host(dest & 0x1FFFFFF), buf.data() + (f.pos - first * 2048), size);
+    std::memcpy(Host(EePhysical(dest, 0x1FFFFFF)), buf.data() + (f.pos - first * 2048), size);
     f.pos += size;
     return static_cast<int>(size);
 }
@@ -404,7 +404,7 @@ void FileIoComplete(const RpcCall& c, const void* result, u32 size)
     u32 n = std::min(size, c.In32(8));
     if (at != 0 && n != 0)
     {
-        std::memcpy(Host(at & 0x1FFFFFF), result, n);
+        std::memcpy(Host(EePhysical(at, 0x1FFFFFF)), result, n);
     }
     KernelSignalSema(static_cast<int>(sema));
 }
@@ -580,7 +580,7 @@ void Cdvd(RpcCall& c)
         std::memcpy(file + 8, base.c_str(), std::min<size_t>(base.size(), 15));
         if (dest != 0)
         {
-            std::memcpy(Host(dest & 0x1FFFFFF), file, 32);
+            std::memcpy(Host(EePhysical(dest, 0x1FFFFFF)), file, 32);
         }
         PS2_LOG(LogIop, "cdvd search file %s: lsn %u size %u", name.c_str(), lsn, size);
         c.Out32(0, 1);
@@ -594,9 +594,9 @@ void Cdvd(RpcCall& c)
         {
             u32 lsn = c.In32(0);
             u32 sectors = c.In32(4);
-            u32 dest = c.In32(8) & 0x1FFFFFF;
+            u32 dest = EePhysical(c.In32(8), 0x1FFFFFF);
             u32 pattern = (c.In32(12) >> 16) & 0xFF;
-            u32 ends = c.In32(16) & 0x1FFFFFF;
+            u32 ends = EePhysical(c.In32(16), 0x1FFFFFF);
             if (pattern != 0 && Once("cd read pattern"))
             {
                 Log("cdvd read: sector size pattern %u read as 2048 byte sectors", pattern);
@@ -605,7 +605,7 @@ void Cdvd(RpcCall& c)
             {
                 std::memset(Host(ends), 0, 16);
             }
-            if (dest + sectors * 2048 <= RamSize)
+            if (EeFits(dest, sectors * 2048))
             {
                 DiscReadSectors(lsn, sectors, Host(dest));
             }
