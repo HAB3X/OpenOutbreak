@@ -111,12 +111,12 @@ Thrown FallOf(int type, const fx::Mtx& held)
     return t;
 }
 
-Thrown SpitOf(const Vec3& from, const Vec3& speed)
+Thrown SpitOf(const Vec3& from, const Vec3& speed, int module)
 {
     Thrown t;
     t.kind = Thrown::Kind::Spit;
     t.type = Spat;
-    t.module = 0x25;
+    t.module = module;
     t.place = t.before = from;
     t.speed = speed;
     t.gravity = 10.0f;
@@ -252,11 +252,16 @@ bool Step(Thrown& t, World& world)
     case Thrown::Kind::Spit:
     {
         // obj08: its life out (the break set, em25's 8), the room struck (on a floor the landing set 7, else 8), or the player
-        // (em25_poison_atk: 500 mm round, 800; the hit set 9 and the impact sound 8/0x1F)
-        constexpr int Em25 = 29;
+        // (em25_poison_atk: 500 mm round, 800; the hit set 9 and the impact sound 8/0x1F). The Novistador's (em2dSetPoison's
+        // SetObj08Est and SetObj08Se, em2d_poison_atk): EFF_EM2D's 0xB, 0xA and 0x1D, 500, its sound 0x18
+        struct Poison
+        {
+            int owner, gone, floor, hit, power, sound;
+        };
+        const Poison poison = t.module == 0x2D ? Poison{37, 0xB, 0xA, 0x1D, 500, 0x18} : Poison{29, 8, 7, 9, 800, 0x1F};
         if (t.timer == 0 || --t.timer == 0)
         {
-            world.EffectOf(Em25, 8, t.place);
+            world.EffectOf(poison.owner, poison.gone, t.place);
             return false;
         }
         t.before = t.place;
@@ -266,17 +271,17 @@ bool Step(Thrown& t, World& world)
         float floor;
         if (Below(world, t, floor) || !world.LineClear(t.before, t.place))
         {
-            world.EffectOf(Em25, Below(world, t, floor) ? 7 : 8, t.before);
-            world.Sound(8, 0x1F, &t.before);
+            world.EffectOf(poison.owner, Below(world, t, floor) ? poison.floor : poison.gone, t.before);
+            world.Sound(8, poison.sound, &t.before);
             return false;
         }
         Vec3 player = world.PlayerPlace();
         if (world.PlayerLife() > 0 && !world.PlayerHurtNow() && PlayerInSweep(t.before, t.place, 500.0f, player) &&
             world.LineClear({player[0], player[1] + 1000.0f, player[2]}, t.place))
         {
-            LifeDown(world, 800, false);
-            world.EffectOf(Em25, 9, t.place);
-            world.Sound(8, 0x1F, &t.place);
+            LifeDown(world, poison.power, false);
+            world.EffectOf(poison.owner, poison.hit, t.place);
+            world.Sound(8, poison.sound, &t.place);
             return false;
         }
         Placed(t.matrix, t.place);

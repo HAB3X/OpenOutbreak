@@ -77,7 +77,13 @@ public:
         DogBitten,         // its bite, him struggling (0x36)
         DogKickOff,        // it thrown off, him getting up (0x37)
         DogDeath,          // the bite that kills (0x38)
-        DogLashed          // its parasites' lash (plem22_ParaAtkHit, 0x4D)
+        DogLashed,         // its parasites' lash (plem22_ParaAtkHit, 0x4D)
+        NoviGrabbed,       // em2d's leap onto his face (plem2d_JumpAtkHit case 0, em2d.dat 0x5F)
+        NoviThrownOff,     // him tearing it off (case 2, 0x63)
+        NoviBitten,        // the tearing failed: its bite (case 6, 0x61)
+        NoviBittenOff,     // torn off after the bite (case 8, 0x62)
+        NoviDeath,         // the bite that kills (case 10, 0x64)
+        NoviKnocked        // its leap knocking him down (plem2d_JumpKickHit, 0x66)
     };
     virtual void HoldPlayer(HeldMotion motion) = 0;
     virtual void MovePlayer(const Vec3& by, float facing) = 0;

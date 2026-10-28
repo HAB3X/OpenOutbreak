@@ -159,19 +159,26 @@ def dog_nodes(bones):
     return out
 
 
-def pinned_nodes(bones, pins, sets=()):
+def pinned_nodes(bones, pins, sets=(), keep=None):
     """[(node key, parent node, motion group)] of a small skeleton built into a zombie's model: two roots and the hips' place
     (node 2, standing for bone 0, which no vertex hangs on), the bones of `pins` {node: bone} at those nodes (the zombie's hit
     spheres sit on nodes 21, the head, and 10, the body: Enemy::HitSpheres), every other bone at the first free node after its
     parent's, nodes left free up to 21 empty; then each (set, [bones]) of `sets` as copies of those bones (outbreak_enemy.SetBone)
-    under their nearest copied or plain parent"""
+    under their nearest copied or plain parent. With `keep` (bone numbers), only those bones and their parents are laid out (a
+    bone no vertex hangs on, nor on any under it, needs no node)"""
+    if keep is not None:
+        kept = set()
+        for bone in keep:
+            while bone > 0 and bone not in kept:
+                kept.add(bone)
+                bone = bones[bone][1]
     keys = {0: None, 1: None, 2: "hips"}
     node_of = {0: 2}
     for node, bone in pins.items():
         keys[node] = bone
         node_of[bone] = node
     for bone in range(1, len(bones)):
-        if bone in node_of:
+        if bone in node_of or (keep is not None and bone not in kept):
             continue
         parent = node_of[bones[bone][1]]
         node = next(n for n in range(parent + 1, 1000) if n not in keys)
@@ -277,12 +284,23 @@ def box_parts(packs, module, layout):
     return parts
 
 
+# em2d, the Novistador (its body 0x005, PS2 entry 1: 91 bones, 52 with vertices): the chest (3) on node 10, the head (5) on
+# 21; only the bones with vertices and their parents laid out (the 20 of 57-76 and 77-90 carry none); its mesh split in meshes
+# of 32 bones' matrices or fewer by outbreak_character.build
+NOVISTADOR_PINS = {10: 3, 21: 5}
+NOVISTADOR_KEEP = tuple(range(1, 23)) + tuple(range(27, 57))   # (re4_bin.read's weights: 23-26 and 57-90 hold none)
+
+
+def novistador_nodes(bones):
+    return pinned_nodes(bones, NOVISTADOR_PINS, keep=NOVISTADOR_KEEP)
+
+
 # em25, the Plaga (its body 0x004, PS2 entry 0: 36 bones): drawn by the runtime as RE4's own model (em25/model.efm), not built
 # into an Outbreak enemy's model, so its nodes are its bones'
-MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1}
-MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes, "em23": crow_nodes, "em29": bat_nodes, "em24": snake_nodes}
+MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1, "em2d": 1}
+MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes, "em23": crow_nodes, "em29": bat_nodes, "em24": snake_nodes, "em2d": novistador_nodes}
 # What the Studio's body picker calls a module's bodies ("RE4 emNN type N" for the rest)
-MODULE_NAMES = {"em22": "Colmillos", "em23": "Crow", "em29": "Bat", "em24": "Snake"}
+MODULE_NAMES = {"em22": "Colmillos", "em23": "Crow", "em29": "Bat", "em24": "Snake", "em2d": "Novistador"}
 # Modules whose body the runtime draws itself: the model's PS2 entry and its textures', written as emNN/model.efm with the id
 # DRAWN_MODEL_BASE + the module's number (em25's 0x2525: src/re4_enemies.cpp's)
 DRAWN_MODELS = {"em25": (0, 1)}

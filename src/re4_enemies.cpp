@@ -301,12 +301,14 @@ public:
         // the holds' and the chainsaw's (Parts::ChainsawMotionId: struggling, breaking free, the overhead decapitation, the
         // failed struggle's death) in every character's banks
         uint32_t who = Parts::Character(player);
-        // a Colmillo's attacks (Parts::DogMotionId, em22.dat's player motions)
-        const bool dog = motion >= HeldMotion::DogPinned;
+        // a Colmillo's attacks (Parts::DogMotionId, em22.dat's player motions) and a Novistador's (em2d.dat's)
+        const bool novi = motion >= HeldMotion::NoviGrabbed;
+        const bool dog = !novi && motion >= HeldMotion::DogPinned;
         uint16_t id = motion <= HeldMotion::BreakFree
                           ? Parts::HeldMotionId(who, static_cast<int>(motion))
-                      : dog ? Parts::DogMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::DogPinned))
-                            : Parts::ChainsawMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle));
+                      : novi ? Parts::NovistadorMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::NoviGrabbed))
+                      : dog  ? Parts::DogMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::DogPinned))
+                             : Parts::ChainsawMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle));
         if (g_hold.by != m_self)
         {
             for (uint32_t half = 0; half < 2; half++)
@@ -323,10 +325,13 @@ public:
         // player's own pack's, not em10's: no travel taken from it)
         static const int SawSides[] = {0x101, 0x102, 0x103, 0};
         static const int DogSides[] = {0x35, 0x36, 0x37, 0x38, 0x4D};     // em22's (plem22_JumpAtkHit, plem22_ParaAtkHit)
+        static const int NoviSides[] = {0x5F, 0x63, 0x61, 0x62, 0x64, 0x66};   // em2d's (plem2d_JumpAtkHit, plem2d_JumpKickHit)
         int side = motion <= HeldMotion::BreakFree ? LeonsSides + static_cast<int>(motion)
-                   : dog ? DogSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::DogPinned)]
-                         : SawSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle)];
-        Pack* sides = PackOf(dog ? "em22" : "em10");      // Leon's sides are em10's motions, a Colmillo's attacks em22's
+                   : novi ? NoviSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::NoviGrabbed)]
+                   : dog  ? DogSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::DogPinned)]
+                          : SawSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle)];
+        // Leon's sides are em10's motions, a Colmillo's attacks em22's, a Novistador's em2d's
+        Pack* sides = PackOf(novi ? "em2d" : dog ? "em22" : "em10");
         g_hold.side.Set(side && sides ? sides->MotionOf(side) : nullptr, nullptr, 0, re4::MoveByRoot, 0);
         g_hold.playing = true;
         g_hold.counter = rd32(FrameCounter);

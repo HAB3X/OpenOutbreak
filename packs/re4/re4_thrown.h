@@ -44,8 +44,9 @@ Thrown BombOf(const effects::Mtx& held, const Vec3& speed, int fuse);
 // cEmWep::setFall: the weapon let fall from its hand
 Thrown FallOf(int type, const effects::Mtx& held);
 
-// em25SetPoison: the Plaga's poison spat from `from` at `speed` (SetObj08Spd: 10 a frame of gravity, 30 frames of life)
-Thrown SpitOf(const Vec3& from, const Vec3& speed);
+// em25SetPoison: the Plaga's poison spat from `from` at `speed` (SetObj08Spd: 10 a frame of gravity, 30 frames of life); em2dSetPoison's
+// the same with the Novistador's (`module` 0x2D: its effects, its power, its sound)
+Thrown SpitOf(const Vec3& from, const Vec3& speed, int module = 0x25);
 
 // A frame of it; false once it's gone (blown up, faded)
 bool Step(Thrown& thrown, World& world);

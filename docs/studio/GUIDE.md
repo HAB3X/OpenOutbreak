@@ -64,6 +64,12 @@ Everything is undoable (⌘Z) and saved as you go (`work/studio/`).
     crates exist, nothing opens it but its RE4 flag 1, which opens it from the start: without it the snake waits for good.
     Any other set (say 2) makes it a free snake.
   - The set and flag are the enemy edit's re4_set and re4_flag.
+- **The Novistador** (RE4's camouflaged insect) is among the Resident Evil 4 bodies (File 1), with its own brain.
+  - It's unseen while it stalks, but for a glimpse now and then, and shows itself to attack.
+  - It slashes, spits poison, leaps to knock the player down or onto his face (mash to tear it off), and bites his head
+    off when he's weak.
+  - It keeps to the floor: RE4's wall and ceiling walking, and the flying kind, aren't in yet.
+  - RE4 set 3 starts it hunting already; any other set waits crouched until it finds him.
 - **The Colmillos** (RE4's wolf-dogs) are among the Resident Evil 4 bodies (File 1).
   - The brain comes with the body: it hunts, leaps onto the player, bites while he mashes, and lashes with its parasites, the
     parasites not drawn yet.

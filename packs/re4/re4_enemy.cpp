@@ -6,6 +6,7 @@
 #include "re4_crow.h"
 #include "re4_dog.h"
 #include "re4_ganado.h"
+#include "re4_novistador.h"
 #include "re4_snake.h"
 #include "re4_plaga.h"
 #include "re4_math.h"
@@ -113,6 +114,8 @@ std::unique_ptr<Enemy> MakeEnemy(const std::string& module, int type, int hp, st
         return std::make_unique<Bat>(type, hp, setNumber);
     if (module == "em24")
         return std::make_unique<Snake>(type, hp, setNumber);
+    if (module == "em2d")
+        return std::make_unique<Novistador>(type, hp, setNumber);
     // RE4's breakable boxes, by their etc ids: SetBox's box types (EtcModel.cpp's Et01, Et02, Et11, Et1e)
     if (module == "et01")
         return std::make_unique<Box>(0, hp);
@@ -137,6 +140,8 @@ int SceneIdle(const std::string& module)
         return 0x07;      // em29_R1_WaitLand's
     if (module == "em24")
         return 0x0F;      // coiled, em24_R0_Init's
+    if (module == "em2d")
+        return 0x46;      // crouched, em2dInitRtnSet's
     if (module.rfind("et", 0) == 0)
         return NoSceneMotion;
     return -1;

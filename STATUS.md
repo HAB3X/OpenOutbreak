@@ -379,6 +379,15 @@ Three small enemies on their own brains, each doing only what RE4's own code rea
 - **Not yet:** their effects, the snake's dropped egg, RE4's breakable crates and barrels (which will open the snakes' boxes:
   Snake::Release).
 
+## RE4's Novistador (em2d), 2026-10-28
+
+On its own brain (packs/re4/re4_novistador.h), on the floor: it stalks unseen (RE4's camouflage, shown or hidden), slashes,
+spits poison, leaps to knock the player down or onto his face (he mashes to tear it off), and bites his head off when he's
+weak. Its 91-bone body is built as two meshes. Seen in the bar (headless; evidence/novistador_bar.jpg): each attack hurt
+Kevin by RE4's numbers and it died by RE4's rules. With Original game on, none of it ran. Not yet: walking walls and
+ceilings (Outbreak's rooms have no ceiling or wall surfaces to walk), the flying kind, the kick off his face (no action
+button), its effects. Details: docs/research/re4-enemy-roster.md.
+
 ## RE4's Colmillos (em22), 2026-10-28
 
 The wolf-dogs run on their own brain, re4::Colmillo (packs/re4/re4_dog.h), with em22.cpp's routines.

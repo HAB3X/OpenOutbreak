@@ -7621,5 +7621,20 @@
     }
    ]
   }
+ },
+ "em2d": {
+  "shift": -4,
+  "types": {
+   "0": [
+    {
+     "entry": 1,
+     "texture": 2,
+     "name": "EM2D_BIN_005",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    }
+   ]
+  }
  }
 }

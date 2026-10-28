@@ -71,6 +71,14 @@ CHAINSAW_DEATH = 0x4C
 DOG_PACK = "em22.dat"
 DOG_ORDER = ("pinned", "bitten", "kick_off", "died", "lashed")
 DOG_ATTACKS = {"pinned": 0x35 - 4, "bitten": 0x36 - 4, "kick_off": 0x37 - 4, "died": 0x38 - 4, "lashed": 0x4D - 4}
+# A Novistador's attacks as the player plays them (em2d.cpp, from its own pack, em2d.dat, the decomp's numbers less 4): grabbed by
+# the face (plem2d_JumpAtkHit case 0, 0x5F), tearing it off (case 2, 0x63), bitten when the tearing fails (case 6, 0x61), tearing
+# it off after the bite (case 8, 0x62), the bite that kills (case 10, 0x64), and knocked down by its leap (plem2d_JumpKickHit,
+# 0x66)
+NOVISTADOR_PACK = "em2d.dat"
+NOVISTADOR_ORDER = ("grabbed", "thrown_off", "bitten", "bitten_off", "died", "knocked")
+NOVISTADOR_ATTACKS = {"grabbed": 0x5F - 4, "thrown_off": 0x63 - 4, "bitten": 0x61 - 4, "bitten_off": 0x62 - 4, "died": 0x64 - 4,
+                      "knocked": 0x66 - 4}
 # The motion ids, table * 100 + group: table 6, which no action table names and no bank holds but for 688 (the bar's memory:
 # the 12 action tables at 0x6F4B70's pointers, 541 entries, picked by the record's +3, the slot; the partners' name table 1's
 # 110-123, 130-136 and 140-147, so ids there would be played by a partner's action that finds nothing on the disc: partners
@@ -88,6 +96,8 @@ CRANK_MOTION = 611
 CHAINSAW_MOTIONS = 612
 # a Colmillo's attacks, from this id on in DOG_ORDER
 DOG_MOTIONS = 616
+# a Novistador's attacks, from this id on in NOVISTADOR_ORDER
+NOVISTADOR_MOTIONS = 621
 GROUP = 5                   # a player bank's entries per motion id: lower body, upper body, face, two hands
 # Outbreak plays a player's motion 2 of its frames a game frame (measured in the bar: Kevin's standing motion went from frame 16 to
 # 40 in 12 game frames, the counter at 0x23BA98; the record's +484 is the frame, +488 the motion's length); RE4 plays its motions
@@ -106,7 +116,8 @@ def motions(body):
             CRANK_MOTION: (re4_objects.CRANK["room"], re4_objects.CRANK["player_motion"]),
             **{CHAINSAW_MOTIONS + i: (GANADO_PACK, CHAINSAW_GANADO[name]) for i, name in enumerate(CHAINSAW_ORDER[:3])},
             CHAINSAW_MOTIONS + 3: own(CHAINSAW_DEATH),
-            **{DOG_MOTIONS + i: (DOG_PACK, DOG_ATTACKS[name]) for i, name in enumerate(DOG_ORDER)}}
+            **{DOG_MOTIONS + i: (DOG_PACK, DOG_ATTACKS[name]) for i, name in enumerate(DOG_ORDER)},
+            **{NOVISTADOR_MOTIONS + i: (NOVISTADOR_PACK, NOVISTADOR_ATTACKS[name]) for i, name in enumerate(NOVISTADOR_ORDER)}}
 
 
 _entries = {}

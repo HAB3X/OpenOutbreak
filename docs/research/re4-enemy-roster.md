@@ -277,3 +277,42 @@ its body, each etc id a module (et01, et02, et11, et1e).
   - the nest and the vases (types 4, 6, 7: their rooms' own sound banks);
   - the fire's break.
 
+
+## em2d, the Novistador: ported on the floor (2026-10-28)
+
+The brain is re4::Novistador (packs/re4/re4_novistador.h); its header lists what is ported and what isn't yet.
+- **Body.** Entry 1 (91 bones, 52 with vertices) laid out by pinned_nodes with `keep` (only the bones with vertices and their
+  parents: 55 nodes): the chest (3) on node 10, the head (5) on 21. Its 55 nodes are past one mesh's 32 matrices, so
+  outbreak_character.build splits it into two meshes (32 and 21 matrices).
+- **What RE4 does with it, ported.**
+  - It waits crouched until it finds the player, then walks at him camouflaged.
+  - Its attacks, by distance: the slash within 2 m (500), the leap at 2.5-3.5 m, the poison spat or the head bite at 3-4 m.
+    - The leap knocks him down (300), or, when he's down to 300 or less (half the time), lands on his face: 500 a bite while
+      he mashes, torn off at over 30 presses, else bitten again and killed at 1.
+    - The head bite kills outright and takes his head.
+  - Its flinches, its fall onto its back, getting up, its deaths, and the corpse sinking and fading.
+- **The player's side** of the face grab and the knock-down plays em2d.dat's own player motions (0x5F, 0x63, 0x61, 0x62,
+  0x64, 0x66), baked onto every character as ids 621-626 (re4_player_motion.py's NOVISTADOR_MOTIONS).
+- **The poison** is re4_thrown's Spit (obj08), with em2d's power (500), effects (EFF_EM2D 0xB, 0xA, 0x1D) and sound (0x18).
+- **The camouflage.** RE4 fades the body to a refracting shimmer (model alpha toward 32) while it walks the floor, with a
+  20-frame glimpse (alpha toward 128) every 150-299 frames. It comes out of it to attack, when hit, when poisoned, and once
+  the player is dead. Outbreak draws a character whole or not at all, so the body is hidden while that alpha is under 64.
+- **Not done yet:**
+  - Walls and ceilings: the W_*, C_*, DownJump, ToCeiling, JumpDown, WallOver and W_Fall routines, and their hits and deaths.
+    Outbreak's rooms have no ceiling to find, and its walls file is lines for collision, not surfaces to walk. The floor
+    routines' branches to them are left out.
+  - The flying type 4 (the A_* routines).
+  - The kick that throws it off his face: RE4's action button, which the World doesn't have.
+  - The melted head of the face-grab death.
+  - Its effects and eye glow, the catch cameras, doors, fire, and the room's return points.
+- **Measured in the bar** (headless, the partners' guns emptied, BH_RE4_ENEMIES_LOG; placed 5 m from Kevin):
+  - It found him and walked at him unseen (alpha 32, a glimpse now and then).
+  - It spat: "hurts the player 500 (RE4's points): hp 2300 -> 1342".
+  - It leapt and knocked him down (his motion 626, 300 off).
+  - It slashed: 500 off, killing him at 767.
+  - Later it leapt onto his face (621), bit him (623: 2002 -> 1044 -> 86) and was torn off (624). Then it slashed again.
+  - Shot by the partners (before their guns were emptied), it flinched, fell on its back, got up, and died (Die_Down, then
+    Die_Lost).
+  - With Original game on (options.txt "Gameplay: Original game = On"), no RE4 code ran.
+  - Pictures: the scratchpad's evidence/novistador_bar.jpg (on his face, the bite, torn off; stalking unseen, and visible as
+    it attacks) and novistador_body_bind.jpg.
