@@ -1,6 +1,7 @@
 // Resident Evil 4's room objects in Outbreak (re4_objects.h): what the doors and windows share, and each one's part of the frame
 #pragma once
 
+#include "collision_ray.h"
 #include "re4_objects.h"
 
 #include <cstdint>
@@ -92,6 +93,8 @@ bool WallBetween(float ax, float az, float bx, float bz, float y, int32_t skipFi
 // The nearest crossing of a wall triangle by the segment from a to b (x, y, z), as the part of the way along it (0 to 1), or 2
 // for none (the triangles other than the `skipCount` from `skipFirst`)
 float WallCrossing(const float (&a)[3], const float (&b)[3], int32_t skipFirst = 0, int skipCount = 0);
+// The same with where it crosses and the wall's normal facing a (CollisionRay::Cast on the walls file); false for none
+bool WallHit(const float (&a)[3], const float (&b)[3], CollisionRay::Hit& hit, int32_t skipFirst = 0, int skipCount = 0);
 // The characters' and enemies' records in the room being played, `visit(record, isCharacter)` each
 template <typename Visit> void EachBody(Visit visit)
 {
