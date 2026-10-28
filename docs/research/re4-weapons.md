@@ -675,6 +675,15 @@ egg and two Green Herbs at once refused with their lines; Shotgun Shells (10), a
 and a First Aid Spray laid by Kevin, drawn with their RE4 models, and the Handgun Ammo and Red Herb picked up into his pack
 (15 rounds, the RE4 names and icons).
 
+Eggs and grenades (2026-10-28): RE4's eggs (item.cpp's use: Chicken Egg 0x08 400 of life, Brown 0x09 800, Gold 0x0A
+2400; em24, the snake, drops one at its death) are recovery kinds 0x149-0x14B made like the Green Herb (used, heals), their
+models from the room packs' ITM blocks (LoosePacks; the empty big-endian blocks of r313, r314 and r322-r324 skipped), their
+names and descriptions RE4's; and DropItem lays RE4's grenades (1, 2, 0xE: kinds 0x21-0x23, one an item) that RandomItemCk
+can roll. The drop kinds (DROP_KINDS: the spray, Green and Red Herbs, the grenades and the eggs) are made only in a scenario
+with RE4 drop sources: the bar's models' heap 458 KB free with them, its first cutscene passed. Seen in the bar: the three
+eggs and three grenades dropped and drawn; a Gold Egg taken from 1150 of 2300 to full, a Brown from 500 to 2033 (800 x
+2300 / 1200 = 1533) and a White from 500 to 1266 (767), each used up.
+
 ## File 2 (started 2026-10-27)
 
 File 2's game code is BIN/2.DAT, loaded at 0x543000 (File 1's GAME.BIN at 0x540000), and its scenarios keep File 1's

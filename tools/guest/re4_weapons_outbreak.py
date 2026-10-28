@@ -191,6 +191,11 @@ HEALING = [
     {"re4_ammo": "0xa8", "name": "Mixed Herbs (R+Y)", "new_kind": 0x146, "like_kind": 0x139, "flags": 0, "model": None},          # Mixed Herbs (R+Y)
     {"re4_ammo": "0x15", "name": "Mixed Herbs (G+R+Y)", "new_kind": 0x147, "like_kind": 0x134, "flags": 3, "model": None},          # Mixed Herbs (G+R+Y)
     {"re4_ammo": "0x05", "name": "First Aid Spray", "new_kind": 0x148, "like_kind": 0x135, "flags": None, "model": "itm05.dat"},  # First Aid Spray
+    # RE4's eggs (item.cpp's use: 400, 800 and 2400 of life), which RE4's snake (em24) drops: made like the Green Herb (used,
+    # heals); their models only in the room packs' ITM blocks
+    {"re4_ammo": "0x08", "name": "Chicken Egg", "new_kind": 0x149, "like_kind": 0x12C, "flags": 3, "model": "itm08.dat"},
+    {"re4_ammo": "0x09", "name": "Brown Chicken Egg", "new_kind": 0x14A, "like_kind": 0x12C, "flags": 3, "model": "itm09.dat"},
+    {"re4_ammo": "0x0a", "name": "Gold Chicken Egg", "new_kind": 0x14B, "like_kind": 0x12C, "flags": 3, "model": "itm0a.dat"},
 ]
 _MIXES = [(0x13F, 0x13F, 0x142), (0x142, 0x13F, 0x143), (0x13F, 0x140, 0x144), (0x13F, 0x141, 0x145),
           (0x140, 0x141, 0x146), (0x144, 0x141, 0x147), (0x145, 0x140, 0x147), (0x146, 0x13F, 0x147)]
@@ -234,6 +239,8 @@ class LoosePacks:
             i = tags.index(b"ITM")
             block = data[starts[i]:starts[i + 1]]
             ids_at, bins_at, tpls_at = struct.unpack_from("<3I", block, 4)
+            if ids_at + 4 > len(block):
+                continue     # (r313, r314 and r322-r324: an empty block written big-endian, the GameCube's 3 and 0x20)
             items = struct.unpack_from("<I", block, ids_at)[0]
             ids = [struct.unpack_from("<H", block, ids_at + 4 + 8 * k)[0] for k in range(items)]
             if item not in ids:
@@ -674,7 +681,9 @@ def build(iso, out, bases, weapons=None):
 # What an RE4 drop source (an RE4 enemy or crate: em_sub.cpp's RandomItemCk) can drop that needs a kind of ours: the First
 # Aid Spray (5), the Green Herb (6) and the Red Herb (0x19); its ammunition is for the guns the player can hold there (the
 # placed ones). Its pesetas (0x78) have no kind
-DROP_KINDS = (0x148, 0x13F, 0x140)
+# What RE4's enemies drop (em_sub.cpp's RandomItemCk: the First Aid Spray, Green and Red Herbs and the grenades; em24's death
+# the eggs): made in a scenario with RE4 drop sources, for src/guest_weapons.cpp's DropItem
+DROP_KINDS = (0x148, 0x13F, 0x140, 0x21, 0x22, 0x23, 0x149, 0x14A, 0x14B)
 
 
 def kinds_needed(game, scenario, weapons, catalog, items, beside, drops):

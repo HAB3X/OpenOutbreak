@@ -92,7 +92,7 @@ struct Layout
         bool raises;
         uint8_t item;        // RE4's item id
     };
-    std::array<Healing, 10> healing;
+    std::array<Healing, 13> healing;
     // RE4's ammunition: each box's kind and RE4's item id
     struct Ammunition
     {
@@ -167,11 +167,11 @@ int Re4BulletNumTotal(int re4Ammo);
 int Re4PlayerLife();
 
 // An RE4 item dropped (RandomItemCk's drops, em_sub.cpp) where the game's places put it (x, y, z: Outbreak's world, as a
-// character's +0x38), by RE4's item id: a First Aid Spray (5), Green Herb (6), Red Herb (0x19) or any RE4 ammunition, as a
-// floor item of its RE4 kind in the room shown, picked up as a scenario's item is; `count` the rounds of ammunition (the
+// character's +0x38), by RE4's item id: a First Aid Spray (5), Green Herb (6), Red Herb (0x19), egg (8, 9, 0xA: em24's), grenade (1,
+// 2, 0xE) or any RE4 ammunition, as a floor item of its RE4 kind in the room shown, picked up as a scenario's item is; `count` the rounds of ammunition (the
 // others 1). An item record that wasn't in use is made the item (lying, as a scenario lays its items: room, place, kind,
 // class, rounds), its object made at the characters' next update as the room's setup makes it. False, with a log line, for
-// what can't be dropped: RE4's money (0x78, no kind yet), an item with no RE4 kind (the eggs), a kind the scenario's
+// what can't be dropped: RE4's money (0x78, no kind yet), an item with no RE4 kind, a kind the scenario's
 // patch didn't make (made() builds a scenario's drop kinds only when it has RE4 enemies), no free item record; and in the
 // original game and network play
 bool DropItem(int re4Item, int count, float x, float y, float z);

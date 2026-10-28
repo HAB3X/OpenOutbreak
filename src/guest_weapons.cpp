@@ -74,7 +74,10 @@ const Layout File1 = {.playMode = 0x3065C2,
                                    {0x145, 600, true, 0x16},      // Mixed Herbs (G+Y)
                                    {0x146, 0, false, 0xA8},       // Mixed Herbs (R+Y) (mixed only)
                                    {0x147, 2400, true, 0x15},     // Mixed Herbs (G+R+Y)
-                                   {0x148, 2400, false, 0x05}}},  // First Aid Spray
+                                   {0x148, 2400, false, 0x05},    // First Aid Spray
+                                   {0x149, 400, false, 0x08},     // Chicken Egg
+                                   {0x14A, 800, false, 0x09},     // Brown Chicken Egg
+                                   {0x14B, 2400, false, 0x0A}}},  // Gold Chicken Egg
                       .ammunition = {{{0x108, 0x46},     // Mine-Darts
                                       {0x109, 0x04},     // Handgun Ammo
                                       {0x10A, 0x18},     // Shotgun Shells
@@ -1662,6 +1665,13 @@ DropKind DropKindOf(int re4Item)
         if (h.item == re4Item)
         {
             return {h.kind, false};
+        }
+    }
+    for (const Layout::Grenade& g : g_layout->grenades)
+    {
+        if (g.item == re4Item)
+        {
+            return {g.kind, false};   // (one grenade an item: RE4's capacity 1)
         }
     }
     return {};
