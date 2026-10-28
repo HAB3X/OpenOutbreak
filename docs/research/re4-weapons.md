@@ -665,7 +665,9 @@ transfers (SIF, the memory card's, the pad's, the CD's and file reads, their bou
 masks and bounds exactly (every 32-bit address compared, 0 mismatches; two runs of the same build already differ in 3.6 MB
 of RAM and their GS records, so whole runs can't be compared). src/guest_weapons.cpp's HeapTop takes start-up's call of
 0x18D6B0 (returning to 0x19EAC4) and gives the models' heap ModelsHeapSize (28 MB, twice the game's) at 0x02000000; the
-22 MB heap keeps its 14 MB. In the bar: every RE4 kind built (all weapons, ammunition, healing items, eggs) 14.3 MB used and
+game's 14 MB block is still taken from the 22 MB heap and left unused (that heap laid out as the game lays it; the block's
+top, 0x1D80000 up, holds the code tools/bh_transplant.py carries for File 2's enemies). A dump's extra memory is read with
+tools/bh_ram.py. In the bar: every RE4 kind built (all weapons, ammunition, healing items, eggs) 14.3 MB used and
 14 MB free, the first cutscene passed; the models drawn; a memory card formatted, saved at the results and loaded at the
 next start (Single Play Data: 7 minutes, Kevin 100%). The Original game keeps the game's 14 MB heap at 0x10B91C0, and File 2
 (no extra memory) boots and plays its opening.
