@@ -6,6 +6,7 @@
 #include "re4_motion_player.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace re4
 {
@@ -61,6 +62,9 @@ public:
     // A motion of the Ganado's pack and its sequence (by the decomp's number in em10's archive), null when missing
     virtual const Motion* MotionOf(int number) = 0;
     virtual const Sequence* SequenceOf(int number) = 0;
+    // The skeleton of an object model of its module's pack (an RE4 cObj16 head hung on its body: the PS2 entry `entry`), null for
+    // none
+    virtual const std::vector<Bone>* ObjectBones(int entry) = 0;
     // The player held by this Ganado: his motion (one of HeldMotion), his place moved by `by`, his facing; let go
     enum class HeldMotion
     {
@@ -83,7 +87,8 @@ public:
         NoviBitten,        // the tearing failed: its bite (case 6, 0x61)
         NoviBittenOff,     // torn off after the bite (case 8, 0x62)
         NoviDeath,         // the bite that kills (case 10, 0x64)
-        NoviKnocked        // its leap knocking him down (plem2d_JumpKickHit, 0x66)
+        NoviKnocked,       // its leap knocking him down (plem2d_JumpKickHit, 0x66)
+        ArmaduraKnocked    // the Armadura's kick or its parasite's bite knocking him down (plemDmMStar, em3c.dat 0x61)
     };
     virtual void HoldPlayer(HeldMotion motion) = 0;
     virtual void MovePlayer(const Vec3& by, float facing) = 0;

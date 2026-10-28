@@ -92,6 +92,17 @@ std::unique_ptr<Pack> Load(const std::string& module)
     pack->flip = FlipTable(pack->bones);
     std::ifstream weapon(pack->folder / "weapon.txt");
     weapon >> pack->weapon;
+    std::ifstream objects(pack->folder / "objects.txt");
+    for (int entry = 0, model = 0; objects >> entry >> model;)
+    {
+        Pack::DrawnObject& object = pack->objects[entry];
+        object.model = model;
+        std::ifstream bones(pack->folder / ("object_" + std::to_string(entry) + ".txt"));
+        for (re4::Bone ob; bones >> ob.parent >> ob.rest[0] >> ob.rest[1] >> ob.rest[2];)
+        {
+            object.bones.push_back(ob);
+        }
+    }
     fprintf(stderr, "re4 enemies: %zu bones, %zu nodes from %s\n", pack->bones.size(), pack->nodeBone.size(), folder.c_str());
     return pack;
 }

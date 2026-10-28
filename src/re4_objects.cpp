@@ -407,6 +407,12 @@ uint16_t NovistadorMotionId(uint32_t character, int which)
     return HasMotions(character) && which >= 0 && which < Attacks ? static_cast<uint16_t>(NovistadorMotions + which) : 0;
 }
 
+uint16_t ArmaduraMotionId(uint32_t character)
+{
+    constexpr uint16_t ArmaduraMotion = 627;     // re4_player_motion.py's ARMADURA_MOTION
+    return HasMotions(character) ? ArmaduraMotion : 0;
+}
+
 bool ForPlayersBody(uint32_t area, uint32_t womanMark, uint32_t player)
 {
     return (static_cast<uint32_t>(Field(area, 12)) == womanMark) == IsWoman(Character(player));

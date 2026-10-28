@@ -9,6 +9,7 @@
 #include "ps2/recomp.h"
 
 #include <cstdint>
+#include <filesystem>
 
 namespace Re4Effects
 {
@@ -32,6 +33,9 @@ void ShowModel(std::uint32_t key, int model, const float worldMm[3][4], float fa
 // The same for a posed model (an enemy the runtime draws itself: src/re4_enemies.h): `bonesMm` each of its `count` bones' matrix in
 // the room (its bind pose's frame moved to its pose: 12 floats a bone, its rows), the model's bone count
 void ShowPosed(std::uint32_t key, int model, const float* bonesMm, int count, float fade);
+// The RE4 models of a model file (an .efm the RE4 pack's tools wrote: a brain's drawn objects) added to those ShowModel and
+// ShowPosed draw; false when it can't be read (logged) or there's no RE4 pack
+bool LoadModels(const std::filesystem::path& file);
 // Once a game step, after its logic: the effects stepped
 void Step(Ps2Cpu* c);
 // Everything stopped and the GS pages kept for the effects given back (the original game, Mods::Original)

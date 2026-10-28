@@ -25,6 +25,14 @@ struct Pack
     std::vector<int> nodeBone, nodeParent;
     std::vector<int> nodeSet;  // 0, or the set of a model of the body its brain swaps (em23's wings)
     re4::GanadoWeapon weapon;  // weapon.txt (em10's): what an RE4 body of a class brains.txt leaves out holds
+    // objects.txt and object_ENTRY.txt: the object models its brain hangs on its body for the runtime to draw (tools/guest/
+    // re4_as_enemy.py's DRAWN_OBJECTS), each its model in objects.efm and its skeleton, by its PS2 entry
+    struct DrawnObject
+    {
+        int model = 0;
+        std::vector<re4::Bone> bones;
+    };
+    std::map<int, DrawnObject> objects;
     // its motion and sequence `number` (null, logged once, when the pack has none)
     const re4::Motion* MotionOf(int number);
     const re4::Sequence* SequenceOf(int number);

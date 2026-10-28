@@ -100,6 +100,7 @@ public:
     int OtherGanadosNearPlayer(const re4::Ganado&, float) override { return 0; }
     const re4::Motion* MotionOf(int) override { return nullptr; }
     const re4::Sequence* SequenceOf(int) override { return nullptr; }
+    const std::vector<re4::Bone>* ObjectBones(int) override { return nullptr; }
     void HoldPlayer(HeldMotion) override {}
     void MovePlayer(const re4::Vec3&, float) override {}
     void ReleasePlayer() override {}

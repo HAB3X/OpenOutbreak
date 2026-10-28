@@ -389,6 +389,12 @@ his face and is shot down in one hit (evidence/novistador_flyer.jpg). It walks w
 test against the room's collision and ceilings built from the room models (evidence/novistador_wall_ceiling.jpg). Not yet:
 the kick off his face (no action button), JumpDown (ledge attributes), its effects. Details: docs/research/re4-enemy-roster.md.
 
+## RE4's Armadura (em3c), 2026-10-28
+
+The suit of armour with a Plaga in it, on its own brain (packs/re4/re4_armadura.h): it swings and kicks, its head bursts and the
+Plaga grows in its place (RE4's cObj16 heads ported as re4_obj16, drawn as RE4's own models), and it falls apart when it dies.
+Seen in the bar with pictures (evidence/armadura_*.jpg). Not yet: the ambush grab (no action button), doors, its effects.
+
 ## RE4's Colmillos (em22), 2026-10-28
 
 The wolf-dogs run on their own brain, re4::Colmillo (packs/re4/re4_dog.h), with em22.cpp's routines.

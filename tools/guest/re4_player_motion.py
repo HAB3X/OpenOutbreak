@@ -75,6 +75,10 @@ DOG_ATTACKS = {"pinned": 0x35 - 4, "bitten": 0x36 - 4, "kick_off": 0x37 - 4, "di
 # the face (plem2d_JumpAtkHit case 0, 0x5F), tearing it off (case 2, 0x63), bitten when the tearing fails (case 6, 0x61), tearing
 # it off after the bite (case 8, 0x62), the bite that kills (case 10, 0x64), and knocked down by its leap (plem2d_JumpKickHit,
 # 0x66)
+# The Armadura's kick and its parasite's bite as the player plays them (em3c.cpp's plemDmMStar and obj16.cpp's, from em3c.dat:
+# the knock-down, 0x61)
+ARMADURA_PACK = "em3c.dat"
+ARMADURA_KNOCKED = 0x61 - 4
 NOVISTADOR_PACK = "em2d.dat"
 NOVISTADOR_ORDER = ("grabbed", "thrown_off", "bitten", "bitten_off", "died", "knocked")
 NOVISTADOR_ATTACKS = {"grabbed": 0x5F - 4, "thrown_off": 0x63 - 4, "bitten": 0x61 - 4, "bitten_off": 0x62 - 4, "died": 0x64 - 4,
@@ -98,6 +102,8 @@ CHAINSAW_MOTIONS = 612
 DOG_MOTIONS = 616
 # a Novistador's attacks, from this id on in NOVISTADOR_ORDER
 NOVISTADOR_MOTIONS = 621
+# the Armadura's knock-down
+ARMADURA_MOTION = 627
 GROUP = 5                   # a player bank's entries per motion id: lower body, upper body, face, two hands
 # Outbreak plays a player's motion 2 of its frames a game frame (measured in the bar: Kevin's standing motion went from frame 16 to
 # 40 in 12 game frames, the counter at 0x23BA98; the record's +484 is the frame, +488 the motion's length); RE4 plays its motions
@@ -117,7 +123,8 @@ def motions(body):
             **{CHAINSAW_MOTIONS + i: (GANADO_PACK, CHAINSAW_GANADO[name]) for i, name in enumerate(CHAINSAW_ORDER[:3])},
             CHAINSAW_MOTIONS + 3: own(CHAINSAW_DEATH),
             **{DOG_MOTIONS + i: (DOG_PACK, DOG_ATTACKS[name]) for i, name in enumerate(DOG_ORDER)},
-            **{NOVISTADOR_MOTIONS + i: (NOVISTADOR_PACK, NOVISTADOR_ATTACKS[name]) for i, name in enumerate(NOVISTADOR_ORDER)}}
+            **{NOVISTADOR_MOTIONS + i: (NOVISTADOR_PACK, NOVISTADOR_ATTACKS[name]) for i, name in enumerate(NOVISTADOR_ORDER)},
+            ARMADURA_MOTION: (ARMADURA_PACK, ARMADURA_KNOCKED)}
 
 
 _entries = {}

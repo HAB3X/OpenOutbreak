@@ -11,7 +11,7 @@ BIO4DAT.AFS packs (surveyed 2026-10-27: entries by tag, each model's bone count 
 | em23 | the crow | 1,067 | 190 KB, BIN 3, FCV 19 | 24, 11, 7 |
 | em24 | the snake (jumps from a box, or coils) | 619 | 200 KB, BIN 2, FCV 17 | 15, 1 |
 | em25 | the parasite out of a host's head (Plaga) | 1,852 | 714 KB, BIN 2, FCV 32 | 36, 10 |
-| em26 | a large stationary biter (unidentified) | 589 | 213 KB, BIN 1, FCV 9 | 27 |
+| em26 | the cow (the village's cattle: waits, lows, kicks when hurt) | 589 | 213 KB, BIN 1, FCV 9 | 27 |
 | em27 | the lake fish | 1,028 | 57 KB | 10 |
 | em28 | the chicken | 796 | 124 KB | 19, 1 |
 | em29 | the bats | 1,300 | 95 KB | 12 |
@@ -19,19 +19,19 @@ BIO4DAT.AFS packs (surveyed 2026-10-27: entries by tag, each model's bone count 
 | em2b | the giant (El Gigante) | 6,397 | 4.8 MB, BIN 14, FCV 118 | 68-78 |
 | em2c | the insect boss and its tail | 6,445 | 3.0 MB, FCV 81 | 201, 20 |
 | em2d | the camouflaged insect (Novistador) | 6,517 | 3.2 MB, BIN 6, FCV 66 | 91, 57, 8 |
-| em2e | a small crawler | 492 | 34 KB, no motions | 4 |
+| em2e | the small spider (crawls about, on walls too) | 492 | 34 KB, no motions | 4 |
 | em2f | the lake monster (Del Lago) | 1,801 | 1.7 MB | 35, 29, 10 |
 | em30 | a stationary boss, three parasite heads | 557 | 1.2 MB, FCV 14 | 145-149, 7 |
 | em31 | a giant (types 0 body, 1 ...) | 5,208 | 3.0 MB, FCV 83 | 83, 143, 60 |
 | em32 | the caged container boss (U-3) | 5,054 | 5.6 MB, FCV 98 | 101-120, 16 |
-| em34 | em33/em34/em37: large biters | 637 | 2.7 MB, FCV 7 | 113-201 |
+| em34 | em33/em34/em37: Mendez, Salazar and Saddler walking up to the player (their story appearances) | 637 | 2.7 MB, FCV 7 | 113-201 |
 | em35 | the beam hall boss (Mendez) | 5,127 | 3.6 MB, FCV 83 | 78-85 |
 | em36 | the regenerating enemy (Regenerador, Iron Maiden) | 5,241 | 3.1 MB, BIN 32, FCV 75 | 48 |
 | em38 | a boss of several enemies (Salazar's) | 2,805 | 2.6 MB, FCV 54 | 59, 19-21 |
 | em39 | the knife fight / ruins boss (Krauser) | 8,840 | 4.3 MB, FCV 170 | 131, 12 |
 | em3a | the helicopter | 1,621 | 444 KB | 13, 11 |
 | em3b | the truck, the mine carts | 995 | 326 KB | 8, 7 |
-| em3c | a humanoid that grabs, kicks, its head bursts; parasite-head types | 2,474 | 1.3 MB, FCV 55 | 31, 18, 26 |
+| em3c | the Armadura (the Plaga in a suit of armour): swings, kicks, its head bursts and its Plaga bites | 2,474 | 1.3 MB, FCV 55 | 31, 18, 26 |
 | em3d | the support helicopter (an ally) | 953 | 155 KB, no motions | 16 |
 | em3e | the shooting gallery's targets | 742 | 1.0 MB, no motions | 1-2 |
 | em3f | not in the decomp's modules (to identify) | - | 2.4 MB, FCV 97 | 56, 15, 12 |
@@ -359,4 +359,27 @@ RE4 lets the player kick an enemy off or away with the action button at set mome
 his face or about to leap: JumpAtkCounter, plem2dKick) and the Ganado's stun kick. Both need player-side work: an action-button
 prompt the World can raise (ActBtn.set) and the kick motion on every character (em2d.dat's 0x60 for the Novistador, Leon's
 and Ada's own kicks). Until then, the Novistador's face grab is ended only by mashing.
+
+## em3c, the Armadura: ported (2026-10-28)
+
+Identified by its models (em3c.dat: two armours, entries 1 and 5; their chainmail, 3 and 7; two weapons, 8 and 10; the Plaga
+heads, 71 with its tentacles 68, and 82) and its code (StartWait as still armour, the burst head and the parasite in its place).
+The brain is re4::Armadura (packs/re4/re4_armadura.h); its header lists what is ported and what isn't yet.
+- **Body.** Each type's armour, chainmail and weapon built into one model on the armour's 31 bones (they hang on the same bones
+  by number, em3cModelInit's addModel): the hips (1) on node 10, the head (4) on 21; 1.2 times its size.
+- **cObj16, ported for every module that uses it** (packs/re4/re4_obj16.h: RE4's Plaga heads, also em10's, em22's, em25's and
+  em36's): its life, idle cycle, bite, decapitation, hit reaction, neck turned to him and its hits. Drawn by the runtime as RE4's
+  own posed models (Enemy::Objects; the pack's objects.efm, objects.txt and object_ENTRY.txt: re4_as_enemy.py's DRAWN_OBJECTS).
+- **The armour falling apart** (em3cPartsBombSet and Control: five-point pieces bouncing on its floor) and the head shrunk once
+  it has burst: Enemy::Repose changes the posed bones after the motion.
+- **The player's side** of the kick and the bite is em3c.dat's own knock-down (0x61), baked as id 627.
+- **Measured in the bar** (headless):
+  - A light Armadura's head burst under the partners' shots (sounds 7, 0x36, its head landing 8), its Plaga grew with its four
+    tentacles, and its spitting head's open mouth took 500 off Kevin; its swing took 780 (2300 -> 1342 -> 0). Shot down, it fell
+    apart (sound 4) and faded.
+  - A dark Armadura's head burst at Kevin's shot; its Plaga's decapitation took his head (9999, "took the player's head").
+  - With Original game on, no RE4 code ran.
+  - Pictures: evidence/armadura_light.jpg, armadura_dark.jpg.
+- **Not yet:** the ambush grab (set 2: its escape is the action button), doors, its effects (EFF_EM3C), the partner, the
+  kick's mirrored knock-down (from behind). Set 1 stands still until its RE4 flag bit 0, as RE4's room scripts set it.
 

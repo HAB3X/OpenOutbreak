@@ -7646,5 +7646,114 @@
     }
    ]
   }
+ },
+ "em3c": {
+  "shift": -4,
+  "types": {
+   "0": [
+    {
+     "entry": 1,
+     "texture": 2,
+     "name": "EM3C_BIN_005",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    },
+    {
+     "entry": 3,
+     "texture": 4,
+     "name": "EM3C_BIN_007",
+     "slot": 1,
+     "role": "chainmail",
+     "optional": false
+    },
+    {
+     "entry": 8,
+     "texture": 9,
+     "name": "EM3C_BIN_00C",
+     "slot": 1,
+     "role": "weapon",
+     "optional": false
+    }
+   ],
+   "1": [
+    {
+     "entry": 1,
+     "texture": 2,
+     "name": "EM3C_BIN_005",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    },
+    {
+     "entry": 3,
+     "texture": 4,
+     "name": "EM3C_BIN_007",
+     "slot": 1,
+     "role": "chainmail",
+     "optional": false
+    },
+    {
+     "entry": 10,
+     "texture": 11,
+     "name": "EM3C_BIN_00E",
+     "slot": 1,
+     "role": "weapon",
+     "optional": false
+    }
+   ],
+   "2": [
+    {
+     "entry": 5,
+     "texture": 6,
+     "name": "EM3C_BIN_009",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    },
+    {
+     "entry": 7,
+     "texture": 4,
+     "name": "EM3C_BIN_00B",
+     "slot": 1,
+     "role": "chainmail",
+     "optional": false
+    },
+    {
+     "entry": 8,
+     "texture": 9,
+     "name": "EM3C_BIN_00C",
+     "slot": 1,
+     "role": "weapon",
+     "optional": false
+    }
+   ],
+   "3": [
+    {
+     "entry": 5,
+     "texture": 6,
+     "name": "EM3C_BIN_009",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    },
+    {
+     "entry": 7,
+     "texture": 4,
+     "name": "EM3C_BIN_00B",
+     "slot": 1,
+     "role": "chainmail",
+     "optional": false
+    },
+    {
+     "entry": 10,
+     "texture": 11,
+     "name": "EM3C_BIN_00E",
+     "slot": 1,
+     "role": "weapon",
+     "optional": false
+    }
+   ]
+  }
  }
 }

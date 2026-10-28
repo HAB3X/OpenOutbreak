@@ -1322,4 +1322,15 @@ void Stop(Ps2Cpu* c)
         g_state.player->Clear();
     }
 }
+
+bool LoadModels(const std::filesystem::path& file)
+{
+    std::string error;
+    if (Player() == nullptr || !std::filesystem::exists(file) || !g_state.library.LoadModels(file, error))
+    {
+        fprintf(stderr, "re4 effects: no models from %s (%s)\n", file.string().c_str(), error.c_str());
+        return false;
+    }
+    return true;
+}
 }

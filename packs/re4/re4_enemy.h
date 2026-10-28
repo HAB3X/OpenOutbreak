@@ -49,6 +49,17 @@ public:
     // Whether it is drawn at all (RE4's invisible_factor faded to nothing: a bat between its death and its coming back), and
     // its model's size (cEm::scale: em29's 1.5)
     virtual bool Hidden() const { return false; }
+    // Its posed bones (model space, millimetres) changed as its routines have them beyond its motion (em3c's armour falling apart)
+    virtual void Repose(std::vector<Mat4>& pose) const { (void)pose; }
+    // Models it hangs on its body for the runtime to draw (RE4's cObj16 heads): each an object of its pack (World::ObjectBones),
+    // its bones' matrices in the room (millimetres) and its fade (0 to 1)
+    struct DrawnObject
+    {
+        int entry = 0;
+        std::vector<Mat4> bones;
+        float fade = 1.0f;
+    };
+    virtual void Objects(std::vector<DrawnObject>& out) const { (void)out; }
     // Its body's radius against the room's walls (millimetres; RE4's atari size and scenario check by mode: a Novistador walking
     // a wall none, falling or hanging 210), or -1 for the game's own
     virtual float WallRadius() const { return -1.0f; }

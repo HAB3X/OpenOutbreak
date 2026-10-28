@@ -33,4 +33,25 @@ inline Vec3 Turned(const Vec3& v, float facing)
 inline Vec3 Minus(const Vec3& a, const Vec3& b) { return {a[0] - b[0], a[1] - b[1], a[2] - b[2]}; }
 inline Vec3 Plus(const Vec3& a, const Vec3& b) { return {a[0] + b[0], a[1] + b[1], a[2] + b[2]}; }
 inline float Length2(const Vec3& v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
+
+// 4x4 matrices (rows; the place in column 3) as RE4's Mtx: the identity, a product (a after b), a matrix applied to a point
+inline Mat4 IdentityMat()
+{
+    Mat4 m{};
+    m[0][0] = m[1][1] = m[2][2] = m[3][3] = 1.0f;
+    return m;
+}
+inline Mat4 Product(const Mat4& a, const Mat4& b)
+{
+    Mat4 m{};
+    for (int r = 0; r < 4; r++)
+        for (int c = 0; c < 4; c++)
+            m[r][c] = a[r][0] * b[0][c] + a[r][1] * b[1][c] + a[r][2] * b[2][c] + a[r][3] * b[3][c];
+    return m;
+}
+inline Vec3 MatApply(const Mat4& m, const Vec3& v)
+{
+    return {m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2] + m[0][3], m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2] + m[1][3],
+            m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2] + m[2][3]};
+}
 }  // namespace re4

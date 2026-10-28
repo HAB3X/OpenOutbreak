@@ -296,16 +296,31 @@ def novistador_nodes(bones):
     return pinned_nodes(bones, NOVISTADOR_PINS, keep=NOVISTADOR_KEEP)
 
 
+# em3c, the Armadura (its bodies 0x005 and 0x009, PS2 entries 1 and 5: 31 bones, the armour; its chainmail 0x007 / 0x00B and its
+# weapon 0x00C / 0x00E hang on the same bones by number, em3cModelInit's addModel): the hips (1, YarareInit's part 2) on node 10,
+# the head (4, the head hit box's part 5) on 21
+ARMADURA_PINS = {10: 1, 21: 4}
+
+
+def armadura_nodes(bones):
+    return pinned_nodes(bones, ARMADURA_PINS)
+
+
 # em25, the Plaga (its body 0x004, PS2 entry 0: 36 bones): drawn by the runtime as RE4's own model (em25/model.efm), not built
 # into an Outbreak enemy's model, so its nodes are its bones'
-MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1, "em2d": 1}
-MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes, "em23": crow_nodes, "em29": bat_nodes, "em24": snake_nodes, "em2d": novistador_nodes}
+MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1, "em2d": 1, "em3c": 1}
+MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes, "em23": crow_nodes, "em29": bat_nodes, "em24": snake_nodes, "em2d": novistador_nodes, "em3c": armadura_nodes}
 # What the Studio's body picker calls a module's bodies ("RE4 emNN type N" for the rest)
-MODULE_NAMES = {"em22": "Colmillos", "em23": "Crow", "em29": "Bat", "em24": "Snake", "em2d": "Novistador"}
+MODULE_NAMES = {"em22": "Colmillos", "em23": "Crow", "em29": "Bat", "em24": "Snake", "em2d": "Novistador", "em3c": "Armadura"}
 # Modules whose body the runtime draws itself: the model's PS2 entry and its textures', written as emNN/model.efm with the id
 # DRAWN_MODEL_BASE + the module's number (em25's 0x2525: src/re4_enemies.cpp's)
 DRAWN_MODELS = {"em25": (0, 1)}
 DRAWN_MODEL_BASE = 0x2500
+# Objects a module's brain hangs on its body and the runtime draws itself, each a model with its own skeleton and motions (RE4's
+# cObj16 heads: em3cSetParasite's parasite and its tentacles): their PS2 entries (each textured by the entry after it), written
+# as emNN/objects.efm (each with the id the module's number * 0x100 + its entry), objects.txt ("ENTRY ID" a line) and
+# object_ENTRY.txt (its bones as bones.txt has the body's)
+DRAWN_OBJECTS = {"em3c": (68, 71, 82)}
 
 
 def brain_module(module):
@@ -429,6 +444,19 @@ def pack_written(packs, folder, weapon=None, module="em10"):
         re4_sound.write_pack(packs, folder, ["em10.snd", "r101.snd"])
     else:
         re4_sound.write_pack(packs, folder, [f"{module}.snd"])
+    if module in DRAWN_OBJECTS:
+        import re4_effects
+
+        entries = packs.entries(f"{module}.dat")
+        objects = DRAWN_OBJECTS[module]
+        ids = [int(module[2:], 16) * 0x100 + entry for entry in objects]
+        (Path(folder) / module / "objects.efm").write_bytes(re4_effects.models_bytes(
+            [(i, entries[entry], entries[entry + 1]) for i, entry in zip(ids, objects)], bind_space=True))
+        (Path(folder) / module / "objects.txt").write_text("".join(f"{entry} {i}\n" for i, entry in zip(ids, objects)))
+        for entry in objects:
+            bones = re4_bin.read(entries[entry])[0]
+            (Path(folder) / module / f"object_{entry}.txt").write_text(
+                "".join(f"{b[1]} {b[2][0]!r} {b[2][1]!r} {b[2][2]!r}\n" for b in bones))
     if module in DRAWN_MODELS:
         import re4_effects
 

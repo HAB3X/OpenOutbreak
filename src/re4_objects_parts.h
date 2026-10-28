@@ -51,6 +51,9 @@ uint16_t DogMotionId(uint32_t character, int which);
 // The character's side of a Novistador's attack `which` (re4_player_motion.py's NOVISTADOR_ORDER: grabbed, tearing it off,
 // bitten, tearing it off after the bite, killed, knocked down); 0 for one without RE4 motions
 uint16_t NovistadorMotionId(uint32_t character, int which);
+// The character's side of an Armadura's kick and its parasite's bite (re4_player_motion.py's ARMADURA_MOTION); 0 for one without
+// RE4 motions
+uint16_t ArmaduraMotionId(uint32_t character);
 // where a wall that isn't there stands (its y, tools/bh_studio.py's DOOR_PARKED), out of everyone's way
 constexpr float Parked = -10000.0f;
 

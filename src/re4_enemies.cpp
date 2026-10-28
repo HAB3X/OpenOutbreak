@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <memory>
 #include <string>
@@ -328,6 +329,11 @@ public:
     }
     const re4::Motion* MotionOf(int number) override { return m_pack ? m_pack->MotionOf(number) : nullptr; }
     const re4::Sequence* SequenceOf(int number) override { return m_pack ? m_pack->SequenceOf(number) : nullptr; }
+    const std::vector<re4::Bone>* ObjectBones(int entry) override
+    {
+        auto found = m_pack ? m_pack->objects.find(entry) : decltype(m_pack->objects)::iterator{};
+        return m_pack && found != m_pack->objects.end() ? &found->second.bones : nullptr;
+    }
     void HoldPlayer(HeldMotion motion) override
     {
         uint32_t player = Player();
@@ -336,11 +342,13 @@ public:
         // the holds' and the chainsaw's (Parts::ChainsawMotionId: struggling, breaking free, the overhead decapitation, the
         // failed struggle's death) in every character's banks
         uint32_t who = Parts::Character(player);
-        // a Colmillo's attacks (Parts::DogMotionId, em22.dat's player motions) and a Novistador's (em2d.dat's)
-        const bool novi = motion >= HeldMotion::NoviGrabbed;
+        // a Colmillo's attacks (Parts::DogMotionId, em22.dat's player motions), a Novistador's (em2d.dat's) and an Armadura's
+        const bool armadura = motion == HeldMotion::ArmaduraKnocked;
+        const bool novi = !armadura && motion >= HeldMotion::NoviGrabbed;
         const bool dog = !novi && motion >= HeldMotion::DogPinned;
         uint16_t id = motion <= HeldMotion::BreakFree
                           ? Parts::HeldMotionId(who, static_cast<int>(motion))
+                      : armadura ? Parts::ArmaduraMotionId(who)
                       : novi ? Parts::NovistadorMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::NoviGrabbed))
                       : dog  ? Parts::DogMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::DogPinned))
                              : Parts::ChainsawMotionId(who, static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle));
@@ -361,12 +369,14 @@ public:
         static const int SawSides[] = {0x101, 0x102, 0x103, 0};
         static const int DogSides[] = {0x35, 0x36, 0x37, 0x38, 0x4D};     // em22's (plem22_JumpAtkHit, plem22_ParaAtkHit)
         static const int NoviSides[] = {0x5F, 0x63, 0x61, 0x62, 0x64, 0x66};   // em2d's (plem2d_JumpAtkHit, plem2d_JumpKickHit)
+        constexpr int ArmaduraSide = 0x61;   // em3c's (plemDmMStar)
         int side = motion <= HeldMotion::BreakFree ? LeonsSides + static_cast<int>(motion)
+                   : armadura ? ArmaduraSide
                    : novi ? NoviSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::NoviGrabbed)]
                    : dog  ? DogSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::DogPinned)]
                           : SawSides[static_cast<int>(motion) - static_cast<int>(HeldMotion::SawStruggle)];
         // Leon's sides are em10's motions, a Colmillo's attacks em22's, a Novistador's em2d's
-        Pack* sides = PackOf(novi ? "em2d" : dog ? "em22" : "em10");
+        Pack* sides = PackOf(armadura ? "em3c" : novi ? "em2d" : dog ? "em22" : "em10");
         g_hold.side.Set(side && sides ? sides->MotionOf(side) : nullptr, nullptr, 0, re4::MoveByRoot, 0);
         g_hold.playing = true;
         g_hold.counter = rd32(FrameCounter);
@@ -939,6 +949,44 @@ void RiderSpheres(uint32_t e, const Slot& slot)
     }
 }
 
+// The objects a brain hangs on its body (Enemy::Objects: em3c's parasite and its tentacles), drawn as RE4's own models
+// (Re4Effects::ShowPosed, the pack's objects.efm loaded on first use)
+void DrawObjects(uint32_t n, const Slot& slot)
+{
+    if (slot.pack == nullptr || slot.pack->objects.empty() || !slot.brain)
+    {
+        return;
+    }
+    static std::set<std::string> loaded;
+    if (loaded.insert(slot.pack->module).second)
+    {
+        Re4Effects::LoadModels(slot.pack->folder / "objects.efm");
+    }
+    std::vector<re4::Enemy::DrawnObject> objects;
+    slot.brain->Objects(objects);
+    for (size_t i = 0; i < objects.size(); i++)
+    {
+        auto found = slot.pack->objects.find(objects[i].entry);
+        if (found == slot.pack->objects.end() || objects[i].bones.size() != found->second.bones.size())
+        {
+            continue;
+        }
+        std::vector<float> bones(12 * objects[i].bones.size());
+        for (size_t b = 0; b < objects[i].bones.size(); b++)
+        {
+            for (int r = 0; r < 3; r++)
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    bones[12 * b + 4 * static_cast<size_t>(r) + static_cast<size_t>(k)] = objects[i].bones[b][static_cast<size_t>(r)][static_cast<size_t>(k)];
+                }
+            }
+        }
+        Re4Effects::ShowPosed(0x3C000000u | (n << 8) | static_cast<uint32_t>(i), found->second.model, bones.data(),
+                              static_cast<int>(objects[i].bones.size()), objects[i].fade);
+    }
+}
+
 // The record's body: one of its module's RE4 models (its node count the module pack's), a zombie's own, or neither
 Body BodyOf(uint32_t record, Pack* pack)
 {
@@ -1408,6 +1456,7 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
             }
         }
     }
+    ganado.Repose(slot.world);
     ganado.pose = slot.world;
     MoveLeonsSide(c);
     if (Logging() && (ganado.routine != routine || ganado.group != group))
@@ -1780,6 +1829,7 @@ void SkeletonWalk(Ps2Cpu* c, Ps2Function original)
                     lying = {{{c, 0, s, cr * dx + sr * dz}, {0, 1, 0, slot.corpsePlace[1] / 10.0f - ReadFloat(record + Place + 4)},
                               {-s, 0, c, -sr * dx + cr * dz}, {0, 0, 0, 1}}};
                 }
+                DrawObjects(n, slot);
                 WriteLocals(*slot.pack, rd32(slot.model), slot.world, slot.brain && slot.brain->headLost,
                             slot.brain == nullptr || slot.brain->WeaponShown(), slot.body, slot.brain.get(), slot.rider ? &lying : nullptr);
                 break;
