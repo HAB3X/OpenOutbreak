@@ -1620,6 +1620,9 @@ void HeapTop(Ps2Cpu* c, Ps2Function original)
         original(c);
         return;
     }
+    // the game's 14 MB still taken from the 22 MB heap and left unused: that heap is laid out as the game lays it, and the
+    // block's unused top (0x1D80000 up: tools/bh_transplant.py's BASE) keeps holding the code File 2's enemies bring
+    original(c);
     wr32(g_layout->modelsHeapSizeAt, ModelsHeapSize);   // (the size the heap is built with, read again after this call)
     c->r[2].ud[0] = ExtraRamBase;
     Ps2::Log("guest weapons: the models' heap is %u MB at %08x (the extra main memory)", ModelsHeapSize >> 20, ExtraRamBase);

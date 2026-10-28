@@ -183,8 +183,9 @@ bool DropItem(int re4Item, int count, float x, float y, float z);
 
 // A block taken from a heap's top (0x18D6B0: a0 the size; v0 the block): the models' heap, which every scenario's models are
 // built into, is made ModelsHeapSize in the runtime's extra main memory (Ps2GameInfo::extraRamMb, at 0x02000000) instead of
-// 14 MB of the 22 MB heap: RE4's items in every scenario left the bar 86 KB of its 14 MB and hung its first cutscene. Every
-// other block, and the game without the extra memory, as the game takes it
+// the 14 MB block of the 22 MB heap, which is still taken and left unused (the heap laid out as the game lays it; the block's
+// top holds File 2's transplanted code): RE4's items in every scenario left the bar 86 KB of its 14 MB and hung its first
+// cutscene. Every other block, and the game without the extra memory, as the game takes it
 void HeapTop(Ps2Cpu* c, Ps2Function original);
 // The models' heap's size in the extra memory: twice the game's 14 MB, leaving 4 MB of the 32 for what else may go there
 constexpr uint32_t ModelsHeapSize = 0x1C00000;
