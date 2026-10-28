@@ -4,6 +4,8 @@
 // measures, on this disc's addresses (src/modern_camera_game.cpp); its host calls made the runtime's.
 #include "first_person.h"
 
+#include "guest_memory.h"
+
 #include "ps2/recomp.h"
 #include "ps2/runtime.h"
 
@@ -253,16 +255,16 @@ int32_t YawStep(float dx, float dz)
 V3 FromLocal(V3 origin, V3 fwd, V3 right, V3 l) { return origin + fwd * l.x + right * l.y + v3(0, l.z, 0); }
 V3 ToLocal(V3 d, V3 fwd, V3 right) { return v3(Dot(d, fwd), Dot(d, right), d.y); }
 
-bool NodeOk(uint32_t p) { return p >= 0x100000 && p < 0x2000000 && (p & 15) == 0 && rd32(p + 0x3C) == 0x3F800000; }
+bool NodeOk(uint32_t p) { return GuestMemory::Holds(p, 0x40) && (p & 15) == 0 && rd32(p + 0x3C) == 0x3F800000; }
 uint32_t NodeTable(uint32_t rec)
 {
     uint32_t model = rd32(rec + F->Model);
-    if (model < 0x100000 || model >= 0x2000000 || (model & 3) != 0)
+    if (!GuestMemory::Holds(model, 4) || (model & 3) != 0)
     {
         return 0;
     }
     uint32_t table = rd32(model);
-    return table >= 0x100000 && table < 0x2000000 && (table & 3) == 0 ? table : 0;
+    return GuestMemory::Holds(table, 4) && (table & 3) == 0 ? table : 0;
 }
 // The head bone, checked: valid matrices, her eye point a grandchild of it
 uint32_t HeadNode(uint32_t table)

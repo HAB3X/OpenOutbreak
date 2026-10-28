@@ -1,6 +1,8 @@
 // J's Bar's restroom mirrors (restroom_mirrors.h).
 #include "restroom_mirrors.h"
 
+#include "guest_memory.h"
+
 #include "ps2/iop.h"
 #include "ps2/recomp.h"
 #include "ps2/runtime.h"
@@ -83,7 +85,7 @@ bool Sane(float v) { return std::isfinite(v) && v > -1e6f && v < 1e6f; }
 bool Sane3(V3 a) { return Sane(a.x) && Sane(a.y) && Sane(a.z); }
 float Rdf(uint32_t a) { return std::bit_cast<float>(rd32(a)); }
 V3 Rdv(uint32_t a) { return {Rdf(a), Rdf(a + 4), Rdf(a + 8)}; }
-bool InRam(uint32_t a, uint32_t n) { return a >= 0x00100000u && a < 0x02000000u && n <= 0x02000000u - a; }
+bool InRam(uint32_t a, uint32_t n) { return GuestMemory::Holds(a, n); }
 uint32_t Bit(uint32_t i) { return 1u << (i & 31); }
 
 struct State

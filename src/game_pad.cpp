@@ -4,6 +4,8 @@
 // game.c's mc_pad_read.
 #include "game_pad.h"
 
+#include "guest_memory.h"
+
 #include "ps2/recomp.h"
 
 #include <algorithm>
@@ -34,7 +36,7 @@ State Read(uint32_t framesPointer)
 {
     State pad;
     uint32_t block = rd32(framesPointer);
-    if (block < 0x100000 || block + 2 * FrameSize > 0x2000000 || (block & 3) != 0)
+    if (!GuestMemory::Holds(block, 2 * FrameSize) || (block & 3) != 0)
     {
         return pad;
     }

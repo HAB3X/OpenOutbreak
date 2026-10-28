@@ -4,6 +4,7 @@
 // collision.c's wall reader. Widths, offsets and write order are the originals'.
 #include "modern_camera_game.h"
 
+#include "guest_memory.h"
 #include "restroom_mirrors.h"
 
 #include "ps2/recomp.h"
@@ -112,7 +113,7 @@ constexpr float ArtMarginTan = 0.267949f;
 float F32(uint32_t a) { return std::bit_cast<float>(rd32(a)); }
 void SetF32(uint32_t a, float v) { wr32(a, std::bit_cast<uint32_t>(v)); }
 bool Sane(float v) { return std::isfinite(v) && v > -1e6f && v < 1e6f; }
-bool InRam(uint32_t a, uint32_t n) { return a >= 0x100000 && a < 0x2000000 && n <= 0x2000000 - a; }
+bool InRam(uint32_t a, uint32_t n) { return GuestMemory::Holds(a, n); }
 
 Vec3 ReadVec(uint32_t a) { return {F32(a), F32(a + 4), F32(a + 8)}; }
 // A cut's authored eye and target: three s32, not floats
@@ -663,7 +664,7 @@ const std::vector<Wall>& Game::Walls(float dt)
     m_wallsAge = 0;
     m_walls.clear();
     m_slabs.clear();
-    if (!(base > 0x100000 && base < 0x2000000))
+    if (base == 0x100000 || !GuestMemory::Holds(base, 1))
     {
         return m_walls;
     }
