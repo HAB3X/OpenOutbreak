@@ -306,9 +306,8 @@ The brain is re4::Novistador (packs/re4/re4_novistador.h); its header lists what
   20-frame glimpse (alpha toward 128) every 150-299 frames. It comes out of it to attack, when hit, when poisoned, and once
   the player is dead. Outbreak draws a character whole or not at all, so the body is hidden while that alpha is under 64.
 - **Not done yet:**
-  - Walls and ceilings: the W_*, C_*, DownJump, ToCeiling, JumpDown, WallOver and W_Fall routines, and their hits and deaths.
-    Outbreak's rooms have no ceiling to find, and its walls file is lines for collision, not surfaces to walk. The floor
-    routines' branches to them are left out.
+  - JumpDown: em2dJumpDownCk finds ledges by the collision's attribute bits (0x102010), which Outbreak's files don't carry.
+  - The nest (set 4's R213NestWait).
   - The kick that throws it off his face: RE4's action button, which the World doesn't have.
   - The melted head of the face-grab death.
   - Its effects and eye glow, the catch cameras, doors, fire, and the room's return points.
@@ -320,6 +319,28 @@ The brain is re4::Novistador (packs/re4/re4_novistador.h); its header lists what
   Measured in the bar: one hovered and flew about, was shot down in one hit and died on its back; another dove onto Kevin's
   face (621), bit him twice (2300 -> 1342 -> 384), was torn off (624) and flew off (A_Back). Picture:
   evidence/novistador_flyer.jpg.
+- **Walls and ceilings** (2026-10-28). Two pieces Outbreak lacked were built:
+  - *A ray against the room* (World::SceneryHit, RE4's SatMgr.hitCheck): the nearest of the walls file's, the ground file's
+    and the room's ceiling triangles a segment crosses, its point and its surface's normal facing the ray (src/collision_ray,
+    unit-tested on six of the bar's own wall triangles; Parts::WallHit, GroundHit).
+  - *Ceilings.* Outbreak's collision files have none. Measured, the room models do where the camera sees them: rays up from
+    the floor every 50 cm met a model triangle over 32% of the bar's floor (most at 3.5-4 m) and 29% of File 2's r0400300.
+    So a room's ceiling is its model's near-flat triangles over the floor (tools/guest/re4_ceilings.py, written by the Studio
+    build to the pack's ceilings/ for a room with a Novistador, read by src/re4_ceilings), and where the model has none, a
+    height the Studio gives the room (the room edit's "ceiling", in the room's units), else none (RE4's 20 m up).
+  - The record's radius against the walls is +0x1B8 (a float, cm: 50 for every character in the bar). Kept as it was, a
+    Novistador stopped 65 cm short of a wall; RE4 drops the scenario check while it walks a surface (cEm2d::move: none on a
+    wall, 210 mm falling or hanging), so the brain's Enemy::WallRadius sets it (0, 21 cm) and the runtime puts it back.
+  - Its body is turned to the surface by Enemy::BodyTurn (its frame, em->mat, against its facing), applied to its posed bones.
+  Ported: up a wall it meets (Walk, SideStep, em2dWallWalkCk), up to the ceiling (ToCeiling; DownJump from its back), over a
+  low wall (WallOver), W_Wait, W_Walk (its surface's normal from four probes, em2dSetWallMatrix2), the slash and the spit
+  from a surface, W_Turn180, W_Fall onto him (his face, or knocked down), hanging from the ceiling (set 2: C_Wait, C_Fall),
+  the wall walk test (set 5), and Dm_Wall, Dm_Ceiling, Die_Wall, Die_Ceiling.
+  Measured in the bar (headless; the Studio's height 360 for the bar): one went up to the ceiling (3.6 m, upside down),
+  walked it, slashed Kevin from it (2300 -> 1342 -> 384), spat from it, and dropped onto his face (W_Fall, then JumpAtkHit:
+  2011 -> 1053 -> 95); set 5 walked up the bar's window wall, along the ceiling and down again; a four-minute run with the
+  partners shooting had it shot off a wall (Dm_Wall) and killed, with no crash; with Original game on, none of it ran.
+  Pictures: evidence/novistador_wall_ceiling.jpg (on the window wall, hanging over Kevin, on his face after the drop).
 - **Measured in the bar** (headless, the partners' guns emptied, BH_RE4_ENEMIES_LOG; placed 5 m from Kevin):
   - It found him and walked at him unseen (alpha 32, a glimpse now and then).
   - It spat: "hurts the player 500 (RE4's points): hp 2300 -> 1342".
@@ -331,3 +352,11 @@ The brain is re4::Novistador (packs/re4/re4_novistador.h); its header lists what
   - With Original game on (options.txt "Gameplay: Original game = On"), no RE4 code ran.
   - Pictures: the scratchpad's evidence/novistador_bar.jpg (on his face, the bite, torn off; stalking unseen, and visible as
     it attacks) and novistador_body_bind.jpg.
+
+## Cross-cutting: the kick prompt (not yet)
+
+RE4 lets the player kick an enemy off or away with the action button at set moments: em2dActEvtSetKick (the Novistador on
+his face or about to leap: JumpAtkCounter, plem2dKick) and the Ganado's stun kick. Both need player-side work: an action-button
+prompt the World can raise (ActBtn.set) and the kick motion on every character (em2d.dat's 0x60 for the Novistador, Leon's
+and Ada's own kicks). Until then, the Novistador's face grab is ended only by mashing.
+

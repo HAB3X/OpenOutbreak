@@ -68,8 +68,11 @@ Everything is undoable (⌘Z) and saved as you go (`work/studio/`).
   - It's unseen while it stalks, but for a glimpse now and then, and shows itself to attack.
   - It slashes, spits poison, leaps to knock the player down or onto his face (mash to tear it off), and bites his head
     off when he's weak.
-  - It keeps to the floor: RE4's wall and ceiling walking isn't in yet.
-  - RE4 set 3 starts it hunting already; any other set waits crouched until it finds him.
+  - It climbs walls, walks the ceiling and drops onto the player. A room's ceiling comes from its model where the camera sees
+    it; where the model has none, give the room a "ceiling" height (in the room's units: the bar's is about 360 over its
+    floor), or it finds no ceiling there.
+  - RE4 set 3 starts it hunting already, set 2 hangs it from the ceiling over its place until the player comes near, set 5
+    walks it along walls and ceilings for good (RE4's own test); any other set waits crouched until it finds him.
   - The winged one is the body "Novistador" type 4 (em2d:4) with RE4 set 1: it flies, dives onto the player and goes down at
     one shot.
 - **The Colmillos** (RE4's wolf-dogs) are among the Resident Evil 4 bodies (File 1).

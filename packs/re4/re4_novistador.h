@@ -20,8 +20,13 @@
 // air, the dive that lands on his face (A_CatchHit: JumpAtkHit's bite, flying off after) or knocks him down, taking off from and
 // landing on the floor (ToAir, ToGround), shot down in one hit as RE4 has it (x18 or x25 in the air: Dm_Air, Die_Air); no
 // camouflage. Its ceiling (Em2dGetCeiling) is 20 m up, RE4's answer with nothing over it.
-// Not yet: walls and ceilings (the W_*, C_*, DownJump, ToCeiling, JumpDown, WallOver, W_Fall routines, Dm_Wall, Dm_Ceiling,
-// Die_Wall, Die_Ceiling: Outbreak's room has no ceiling to find and its walls file no surface to walk), the kick that throws it off his face (em2dActEvtSetKick's action button and
+// Walls and ceilings (World::SceneryHit: the walls file, the ground file and the room's ceilings, re4_ceilings): up a wall it
+// meets (Walk, SideStep, em2dWallWalkCk), up to the ceiling (ToCeiling; DownJump from its back), over a low wall (WallOver),
+// walking them with its body turned to the surface (em2dSetWallMatrix2: BodyTurn), the slash and the spit from them, turning
+// round, dropping off (W_Fall) onto him (his face or knocked down), hanging from the ceiling (set 2: C_Wait, C_Fall), shot
+// off them (Dm_Wall, Dm_Ceiling, Die_Wall, Die_Ceiling).
+// Not yet: JumpDown (em2dJumpDownCk finds ledges by the collision's attribute bits, which Outbreak's files don't carry), the nest
+// (set 4's R213NestWait), the kick that throws it off his face (em2dActEvtSetKick's action button and
 // JumpAtkCounter: no action button in the World), the melted head (em2dPlHeadMelt's skull), its effects and eye glow, the catch
 // cameras, the nest (R213NestWait), doors (em2dDoorOpenCk), fire's damage, the room's return points (EMI 0xC, 0x10).
 #pragma once
@@ -48,16 +53,22 @@ public:
     bool Airborne() const override { return m_airborne; }
     int HitSpheres() const override { return 2; }
     bool Hidden() const override { return m_alpha < VisibleAlpha || m_gone; }
+    // on a wall or a ceiling: its body turned as its frame is
+    bool BodyTurn(Mat4& turn) const override;
+    // cEm2d::move's collision by mode: walking a wall or a ceiling (0x20) none (no scenario check), falling or hanging (0xC0) 210 mm
+    float WallRadius() const override { return (m_flags & 0x20) ? 0.0f : (m_flags & 0xC0) ? 210.0f : -1.0f; }
 
     // em2d's routines (r_no_1 of group 1, its moves; of group 2 being hit; of group 3 dying)
     enum Routine
     {
         RWait = 1, RWalk = 2, RTurn = 3, RSideStep = 4, RBackJump = 5, RAttack = 6, RPoison = 7, RCritical = 8, RJumpSign = 9,
         RJumpAttack = 0xA, RJumpAttackHit = 0xB, RJumpKickHit = 0xC, RWakeupWait = 0xE, RWakeup = 0xF,
+        RDownJump = 0x10, RToCeiling = 0x11, RWallOver = 0x13, RWWait = 0x14, RWWalk = 0x15, RWAttack = 0x16, RWPoison = 0x17,
+        RWTurn = 0x18, RWFall = 0x19, RCWait = 0x27, RCFall = 0x28, RWWalkTest = 0x29,
         RToAir = 0x1A, RToGround = 0x1B, RAWait = 0x1C, RAWalk = 0x1D, RABack = 0x1E, RAStep = 0x1F, RAUp = 0x20, RADown = 0x21,
         RATurn = 0x22, RAAttack = 0x23, RACatch = 0x24, RACatchKick = 0x25, RACatchHit = 0x26,
-        RNormal = 0, RBlow = 1, RDown = 2, RJump = 3, RAir = 5,       // group 2
-        RLost = 0, RDieNormal = 1, RDieDown = 2, RDieAir = 4           // group 3
+        RNormal = 0, RBlow = 1, RDown = 2, RJump = 3, RWall = 4, RAir = 5, RCeiling = 6,       // group 2
+        RLost = 0, RDieNormal = 1, RDieDown = 2, RDieWall = 3, RDieAir = 4, RDieCeiling = 5    // group 3
     };
 
 private:
@@ -125,6 +136,46 @@ private:
     void ACatchKick(World& world);
     void DmAir(World& world);
     void DieAir(World& world);
+    // walls and ceilings
+    struct Frame                             // its model's axes in the room (em->mat's turn)
+    {
+        Vec3 x{1.0f, 0.0f, 0.0f}, y{0.0f, 1.0f, 0.0f}, z{0.0f, 0.0f, 1.0f};
+    };
+    Vec3 Apply(const Vec3& v) const;         // a vector of its frame in the room's
+    Vec3 Local(const Vec3& at) const;        // a place of the room in its frame (about its place)
+    static float Dot(const Vec3& a, const Vec3& b);
+    static Vec3 Normalized(const Vec3& v);
+    void TurnFrameLocal(int axis, float angle);   // PSMTXConcat(mat, Rot(axis))
+    void TiltTo(const Vec3& normal, float rate);
+    void SetWallMatrix(World& world);        // em2dSetWallMatrix
+    bool SetWallMatrix2(World& world, float rate);   // em2dSetWallMatrix2
+    void SetFallMatrix();                    // em2dSetFallMatrix
+    std::uint16_t SurfaceMove();             // MotionMove along its own frame
+    float PlayerDir(const Vec3& at) const;   // em2dGetPlDir
+    bool WallWalkCheck(World& world);        // em2dWallWalkCk
+    bool WallFallCheck(World& world) const;  // em2dWallFallCk
+    bool FallCheck(World& world);            // em2dFallCk
+    bool ToCeilingCheck(World& world);       // em2dToCeilingCk
+    bool DownJumpCheck(World& world);        // em2dDownJumpCk
+    bool WallOverCheck(World& world);        // em2dWallOverCk
+    bool FallCaught(World& world) const;     // em2dFallCatchCk
+    void LeaveSurface();
+    void UpOnto(World& world, int motionNumber, int sequence, bool flipX);   // DownJump, ToCeiling
+    void WallOver(World& world);
+    void WWait(World& world);
+    void WWalk(World& world);
+    void WAttack(World& world);
+    void WPoison(World& world);
+    void WTurn(World& world);
+    void WallFall(World& world, int next);   // EM2D_WALL_FALL
+    void WFall(World& world);
+    void CWait(World& world);
+    void CFall(World& world);
+    void WWalkTest(World& world);
+    void DownFall(World& world, int next);   // EM2D_DM_FALL / EM2D_DIE_FALL off a surface
+    void DmWall(World& world);               // Dm_Wall and Die_Wall
+    void DmCeiling(World& world);
+    void DieCeiling(World& world);
 
     std::uint32_t m_setNumber = 0;
     std::uint32_t m_frames = 0;              // its frames (as pG->Frame_cnt for the look once in 4)
@@ -163,6 +214,11 @@ private:
     Vec3 m_playerPast[2]{};                  // his place the last two frames (GetPlPos's world_old2)
     float m_jumpAngle = 0;                   // jumpAng: the flight's turn off its facing
     float m_hoverPhase[3]{}, m_hoverSpeed[3]{};   // hoverPhase, hoverSpd: A_Wait's sway
+    Frame m_frame;                           // em->mat's turn
+    bool m_surface = false, m_surfaceLast = false;  // a routine kept its matrix this frame, the frame before
+    Vec3 m_wallNormal{0.0f, 1.0f, 0.0f};     // wallNrm: the surface it stands on
+    Vec3 m_wallTarget{};                     // wallTarget: where it climbed (W_Walk turns to it)
+    float m_plDir = 0;                       // plDir: the way to his head about its own up
     re4::Hit m_hit;                          // the hit being reacted to
     bool m_near = false;                     // that hit from within 6 m
 };

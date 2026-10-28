@@ -17,14 +17,17 @@ constexpr int MotionWait = 0x0F, MotionWalk = 0x12, MotionWalkFast = 0x14, Motio
               MotionDmDownBack = 0x30, MotionDieNormal = 0x32, MotionJumpSign = 0x34, MotionLeap = 0x36, MotionFaceGrab = 0x3B,
               MotionFaceBite = 0x3D, MotionThrownOff = 0x3F, MotionWake = 0x42, MotionCrouch = 0x46, MotionLand = 0x4F,
               MotionDmSide = 0x51, MotionFallBack = 0x53, MotionLandBack = 0x55, MotionDmDown = 0x57,
-              MotionDieDown = 0x59, MotionHover = 0x5D, MotionKnock = 0x65, MotionFly = 0x67, MotionABack = 0x68,
+              MotionDieDown = 0x59, MotionHover = 0x5D, MotionClimb = 0x48, MotionWallAttackHigh = 0x1C,
+              MotionWallAttackLow = 0x78, MotionWallFall = 0x4B, MotionWallFallLoop = 0x50, MotionWallFallLoop2 = 0x4E, MotionHang = 0x47,
+              MotionCeilingFall = 0x4D, MotionDmCeiling = 0x52, MotionFallBack2 = 0x54, MotionToCeiling = 0x6F, MotionDownJump = 0x5B, MotionKnock = 0x65, MotionFly = 0x67, MotionABack = 0x68,
               MotionAStep = 0x69, MotionAUp = 0x6A, MotionADown = 0x6B, MotionATurn = 0x6C,
               MotionDmAirFront = 0x72, MotionDmAirBack = 0x73, MotionAAttack = 0x76;
 constexpr int SeqWait = 0x10, SeqWalk = 0x13, SeqWalkFast = 0x15, SeqSideStep = 0x17, SeqBackJump = 0x19, SeqTurn = 0x1B,
               SeqCritical = 0x1F, SeqPoison = 0x21, SeqAttack = 0x23, SeqBlowFront = 0x25, SeqBlowBack = 0x27, SeqDmFront = 0x29,
               SeqDmBack = 0x2B, SeqWakeBack = 0x2D, SeqDieDownBack = 0x2F, SeqDmDownBack = 0x31, SeqDieNormal = 0x33,
               SeqJumpSign = 0x35, SeqLeap = 0x37, SeqFaceGrab = 0x3C, SeqFaceBite = 0x3E, SeqWake = 0x43, SeqLandBack = 0x56,
-              SeqDmDown = 0x58, SeqDieDown = 0x5A, SeqDropDown = 0x39, SeqLanding = 0x3A,
+              SeqDmDown = 0x58, SeqDieDown = 0x5A, SeqClimb = 0x49, SeqWallAttackHigh = 0x1D, SeqWallAttackLow = 0x79,
+              SeqWallFall = 0x4C, SeqToCeiling = 0x70, SeqDownJump = 0x5C, SeqDropDown = 0x39, SeqLanding = 0x3A,
               SeqAAttack = 0x77;
 // its sounds (block 8, em2d.snd): its steps, the landing, falling on its back, a hit, a jump, its death, a blow landing, the
 // flinch, the poison drawn up and spat, the grab, the corpse
@@ -47,7 +50,7 @@ Vec3 Novistador::PartPlace(int bone) const
     if (pose.size() <= static_cast<size_t>(bone))
         return place;
     const Mat4& m = pose[static_cast<size_t>(bone)];
-    return Plus(place, Turned({m[0][3], m[1][3], m[2][3]}, facing));
+    return Plus(place, Apply({m[0][3], m[1][3], m[2][3]}));
 }
 
 bool Novistador::Seen(World& world) const
@@ -88,10 +91,32 @@ void Novistador::Start(World& world)
         SetMotion(world, MotionHover, NoSequence, 0, Looping);
         return;
     }
+    if (set == 2)
+    {
+        // hanging from the ceiling found over it (500 mm under its place to 2 m over); home on the floor under it
+        m_flags |= 0x80;
+        Vec3 at, normal;
+        if (world.SceneryHit(Minus(place, {0.0f, 500.0f, 0.0f}), Plus(place, {0.0f, 2000.0f, 0.0f}), at, normal))
+            m_travel[1] = at[1] - place[1];
+        float floor;
+        if (world.FloorHeight(place, floor))
+            m_home[1] = floor;
+        Set(RCWait);
+        SetMotion(world, MotionHang, NoSequence, 0, Looping);
+        return;
+    }
     if (set == 3)
     {
         m_flags |= 0x200;
         Set(RWalk);
+    }
+    else if (set == 5)
+    {
+        // RE4's wall walk test: on along whatever surface it meets, for good
+        m_wallNormal = {0.0f, 1.0f, 0.0f};
+        Set(RWWalkTest);
+        SetMotion(world, MotionClimb, SeqClimb, 0, Looping);
+        return;
     }
     else
         Set(RWait, 0, 1);
@@ -114,6 +139,7 @@ void Novistador::Look(World& world)
             m_routePlace[k] += (player[k] - m_playerPast[1][k]) * 10.0f;
     }
     m_routeAngle = Muku(m_routePlace, facing, Pi);
+    m_plDir = PlayerDir(Plus(player, {0.0f, 1800.0f, 0.0f}));
     m_routeAngleAbs = std::fabs(m_routeAngle);
     m_flags &= ~1u;
     if (Seen(world))
@@ -220,6 +246,7 @@ void Novistador::Step(World& world, Vec3& travel)
         hp = m_life;
     m_travel = {};
     m_noHits = false;
+    m_surface = false;     // (Mot_flag 0x40000000: a routine sets its matrix itself this frame)
     // its parts as last posed (world, and the frame before's world_old) for its attacks
     for (int i = 0; i < 0x10; i++)
     {
@@ -281,6 +308,18 @@ void Novistador::Step(World& world, Vec3& travel)
         case RJumpKickHit: JumpKickHit(world); break;
         case RWakeupWait: WakeupWait(world); break;
         case RWakeup: Wakeup(world); break;
+        case RDownJump: UpOnto(world, MotionDownJump, SeqDownJump, true); break;
+        case RToCeiling: UpOnto(world, MotionToCeiling, SeqToCeiling, false); break;
+        case RWallOver: WallOver(world); break;
+        case RWWait: WWait(world); break;
+        case RWWalk: WWalk(world); break;
+        case RWAttack: WAttack(world); break;
+        case RWPoison: WPoison(world); break;
+        case RWTurn: WTurn(world); break;
+        case RWFall: WFall(world); break;
+        case RCWait: CWait(world); break;
+        case RWWalkTest: WWalkTest(world); break;
+        case RCFall: CFall(world); break;
         case RToAir: ToAir(world); break;
         case RToGround: ToGround(world); break;
         case RAWait: AWait(world); break;
@@ -306,6 +345,8 @@ void Novistador::Step(World& world, Vec3& travel)
         case RBlow: DmBlow(world); break;
         case RDown: DmDown(world); break;
         case RAir: DmAir(world); break;
+        case RWall: DmWall(world); break;
+        case RCeiling: DmCeiling(world); break;
         default: DmJump(world); break;
         }
     }
@@ -316,6 +357,10 @@ void Novistador::Step(World& world, Vec3& travel)
             Lost(world);
         else if (routine == RDieAir)
             DieAir(world);
+        else if (routine == RDieWall)
+            DmWall(world);
+        else if (routine == RDieCeiling)
+            DieCeiling(world);
         else
             DieNormal(world);
     }
@@ -326,8 +371,18 @@ void Novistador::Step(World& world, Vec3& travel)
     float floor;
     if (world.FloorHeight(at, floor) && floor < at[1] - 100.0f)
         m_flags |= 0x200000;
-    if (m_flags & 0x840)
+    if (m_flags & 0x8E0)
         m_airborne = true;
+    // its matrix: the facing's again unless a routine kept it (on a surface); kept, its facing the frame's way ahead
+    if (m_surface)
+    {
+        m_airborne = true;
+        if (std::fabs(m_frame.z[0]) + std::fabs(m_frame.z[2]) > 0.01f)
+            facing = std::atan2(m_frame.z[0], m_frame.z[2]);
+    }
+    else
+        m_frame = {Turned({1.0f, 0.0f, 0.0f}, facing), {0.0f, 1.0f, 0.0f}, Turned({0.0f, 0.0f, 1.0f}, facing)};
+    m_surfaceLast = m_surface;
     // em2dHumSeMove: its wings' hum every 30 frames while it flies (RE4 lets the three nearest the camera hum: here every one)
     if (m_humWait)
         m_humWait--;
@@ -434,7 +489,11 @@ void Novistador::Hit(World& world, const re4::Hit& hit)
                        w == 0x15 || w == 0x18 || w == 0x28 || w == 0x29 || w == 0x2C || w == 0x2D;
     if (hp <= 0)
     {
-        if (m_flags & 0x800)
+        if (m_flags & 0x20)
+            SetIn(3, RDieWall);
+        else if (m_flags & 0x80)
+            SetIn(3, RDieCeiling);
+        else if (m_flags & 0x800)
             SetIn(3, RDieAir);
         else if (m_flags & 0x10)
             SetIn(2, RJump);
@@ -444,6 +503,21 @@ void Novistador::Hit(World& world, const re4::Hit& hit)
             SetIn(2, RBlow);
         else
             SetIn(3, RDieNormal);
+        return;
+    }
+    if ((m_flags & 0x20) && m_wallNormal[1] < 0.5f)
+    {
+        // on a wall or a ceiling: off it once 200 have been taken
+        if (m_damageTotal > 199)
+        {
+            m_damageTotal = 0;
+            SetIn(2, RWall);
+        }
+        return;
+    }
+    if (m_flags & 0x80)
+    {
+        SetIn(2, RCeiling);
         return;
     }
     if (m_flags & 0x800)
@@ -493,7 +567,8 @@ void Novistador::Hit(World& world, const re4::Hit& hit)
 void Novistador::Wait(World& world)
 {
     // Wait: crouched (r_no_3) or its idle; once it has found him, at him (Turn when he's behind it, else Walk) when its attack
-    // wait is out and it isn't going home (the ceiling, the air and a wall in front first: not here)
+    // wait is out and it isn't going home, unless it goes up to the ceiling, takes off (a flyer) or climbs a wall in front first;
+    // the floor dropping away under it, off it (W_Fall)
     m_flags |= 0x100;
     switch (step)
     {
@@ -510,11 +585,13 @@ void Novistador::Wait(World& world)
         if (world.PlayerLife() > 0)
         {
             Find(world);
-            if ((m_flags & 0x200) && !(m_flags & 0x8000) && m_attackWait == 0 && !ToAirCheck(world))
+            if ((m_flags & 0x200) && !(m_flags & 0x8000) && m_attackWait == 0 && !ToCeilingCheck(world) && !ToAirCheck(world) &&
+                !WallWalkCheck(world))
                 Set(m_targetAngleAbs > Deg120 ? RTurn : RWalk);
         }
         break;
     }
+    FallCheck(world);
 }
 
 void Novistador::Walk(World& world)
@@ -544,6 +621,8 @@ void Novistador::Walk(World& world)
         Move();
         break;
     }
+    if (WallOverCheck(world))
+        return;
     if (m_flags & 0x8000)
     {
         float hx = place[0] - m_home[0], hz = place[2] - m_home[2];
@@ -595,12 +674,25 @@ void Novistador::Walk(World& world)
             }
         }
     }
+    // a wall a metre ahead (500 mm up), once in 4 frames but its own, unless it has walked long (0x2000) or flies: up it (W_Walk)
+    if (!(m_flags & 0x2000) && type != 4 && (m_frames & 3) != (m_setNumber & 3))
+    {
+        Vec3 a = Plus(place, Apply({0.0f, 500.0f, 0.0f})), b = Plus(place, Apply({0.0f, 500.0f, 1000.0f})), at, normal;
+        if (world.SceneryHit(a, b, at, normal))
+        {
+            m_wallNormal = {0.0f, 1.0f, 0.0f};
+            Set(RWWalk);
+            return;
+        }
+    }
     if (m_toPlayer2 < 1440000.0f && std::fabs(place[1] - player[1]) < 500.0f && m_routeAngleAbs > Deg60 && m_routeAngleAbs < Deg110)
     {
         Set(RBackJump);
         return;
     }
     m_attackCount++;
+    if (FallCheck(world))
+        return;
     if (m_stuck % 10 == 9)
         ToAirCheck(world);
 }
@@ -631,17 +723,18 @@ void Novistador::Turn(World& world)
 
 void Novistador::SideStep(World& world)
 {
-    // SideStep: to a side with room (2 m clear 500 mm up), then Turn or Walk (onto a wall it lands against: not here)
+    // SideStep: to a side with room (2 m clear 500 mm up), then Turn or Walk; a wall met within 900 mm to that side on its key 1
+    // (not a flyer): onto it, and up it (W_Walk)
     m_flags |= 0x100;
     switch (step)
     {
     case 0:
     {
         bool side = Rnd(world.Random()) & 1;
-        Vec3 a = Plus(place, {0.0f, 500.0f, 0.0f});
-        if (!world.LineClear(a, Plus(a, Turned({2000.0f, 0.0f, 0.0f}, facing))))
+        Vec3 at, normal;
+        if (world.SceneryHit(Plus(place, Apply({0.0f, 500.0f, 0.0f})), Plus(place, Apply({2000.0f, 500.0f, 0.0f})), at, normal))
             side = false;
-        if (!world.LineClear(a, Plus(a, Turned({-2000.0f, 0.0f, 0.0f}, facing))))
+        if (world.SceneryHit(Plus(place, Apply({0.0f, 500.0f, 0.0f})), Plus(place, Apply({-2000.0f, 500.0f, 0.0f})), at, normal))
             side = true;
         SetMotion(world, MotionSideStep, SeqSideStep, 5, side ? MirroredPlain : Plain);
         step++;
@@ -649,7 +742,33 @@ void Novistador::SideStep(World& world)
     }
     case 1:
         if (Move())
+        {
             Set(m_targetAngleAbs > Deg120 ? RTurn : RWalk);
+            break;
+        }
+        if ((motion.keyOld.free & 1) && type != 4)
+        {
+            // from its root, 900 mm to the side it steps (the mirrored step goes the other way)
+            Vec3 root = PartPlace(Root), at, normal;
+            Vec3 to = Plus(root, Turned({(motion.flags & Mirrored) ? -900.0f : 900.0f, 0.0f, 0.0f}, facing));
+            if (world.SceneryHit(root, to, at, normal))
+            {
+                m_wallNormal = normal;
+                m_travel = Minus(at, place);
+                step = 2;
+            }
+        }
+        break;
+    case 2:
+        SetMotion(world, MotionLand, NoSequence, 5, Plain);
+        world.Sound(8, SoundLand, &place);
+        step++;
+        [[fallthrough]];
+    case 3:
+        m_flags |= 0x20;
+        SetWallMatrix(world);
+        if (SurfaceMove())
+            Set(RWWalk);
         break;
     }
 }
@@ -1052,7 +1171,7 @@ void Novistador::WakeupWait(World& world)
         Move();
         if (m_wakeWait)
             m_wakeWait--;
-        else
+        else if (!DownJumpCheck(world))
             Set(RWakeup);
         break;
     }
@@ -1165,7 +1284,7 @@ void Novistador::DmDown(World& world)
         step++;
         [[fallthrough]];
     case 1:
-        if (Move())
+        if (Move() && !DownJumpCheck(world))
             Set(RWakeup);
         break;
     }
@@ -1289,10 +1408,9 @@ void Novistador::Lost(World& world)
 
 float Novistador::Ceiling(World& world) const
 {
-    // Em2dGetCeiling: the room over it within 20 m, else 20 m up (RE4's answer with nothing over it: the room has no ceiling to
-    // find yet)
-    (void)world;
-    return place[1] + 20000.0f;
+    // Em2dGetCeiling: the room over it within 20 m, else 20 m up
+    Vec3 at, normal;
+    return world.SceneryHit(place, Plus(place, {0.0f, 20000.0f, 0.0f}), at, normal) ? at[1] : place[1] + 20000.0f;
 }
 
 bool Novistador::ToAirCheck(World& world)
@@ -1758,6 +1876,889 @@ void Novistador::DieAir(World& world)
             SetIn(3, RDieDown);
         break;
     default: break;
+    }
+}
+
+// ---- walls and ceilings: its model's own frame (em->mat), set by the surface it walks ----
+
+Vec3 Novistador::Apply(const Vec3& v) const
+{
+    return {m_frame.x[0] * v[0] + m_frame.y[0] * v[1] + m_frame.z[0] * v[2], m_frame.x[1] * v[0] + m_frame.y[1] * v[1] + m_frame.z[1] * v[2],
+            m_frame.x[2] * v[0] + m_frame.y[2] * v[1] + m_frame.z[2] * v[2]};
+}
+
+Vec3 Novistador::Local(const Vec3& at) const
+{
+    Vec3 d = Minus(at, place);
+    return {Dot(m_frame.x, d), Dot(m_frame.y, d), Dot(m_frame.z, d)};
+}
+
+float Novistador::Dot(const Vec3& a, const Vec3& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+Vec3 Novistador::Normalized(const Vec3& v)
+{
+    float l = std::sqrt(Length2(v));
+    return l > 1e-6f ? Vec3{v[0] / l, v[1] / l, v[2] / l} : Vec3{0.0f, 1.0f, 0.0f};
+}
+
+// v turned about the unit `axis` by `angle` (PSMTXRotAxisRad)
+static Vec3 TurnedAbout(const Vec3& v, const Vec3& axis, float angle)
+{
+    float c = std::cos(angle), s = std::sin(angle), d = axis[0] * v[0] + axis[1] * v[1] + axis[2] * v[2];
+    Vec3 cross = {axis[1] * v[2] - axis[2] * v[1], axis[2] * v[0] - axis[0] * v[2], axis[0] * v[1] - axis[1] * v[0]};
+    return {v[0] * c + cross[0] * s + axis[0] * d * (1 - c), v[1] * c + cross[1] * s + axis[1] * d * (1 - c),
+            v[2] * c + cross[2] * s + axis[2] * d * (1 - c)};
+}
+
+void Novistador::TurnFrameLocal(int axis, float angle)
+{
+    // PSMTXConcat(mat, Rot(axis, angle)): turned about its own axis
+    const Vec3 about = axis == 0 ? m_frame.x : axis == 1 ? m_frame.y : m_frame.z;
+    m_frame.x = TurnedAbout(m_frame.x, about, angle);
+    m_frame.y = TurnedAbout(m_frame.y, about, angle);
+    m_frame.z = TurnedAbout(m_frame.z, about, angle);
+}
+
+void Novistador::TiltTo(const Vec3& normal, float rate)
+{
+    // its up axis turned toward `normal` by `rate` of the angle between (the axis their cross product), about the room's frame
+    m_surface = true;
+    Vec3 up = Normalized(m_frame.y);
+    Vec3 axis = {up[1] * normal[2] - up[2] * normal[1], up[2] * normal[0] - up[0] * normal[2], up[0] * normal[1] - up[1] * normal[0]};
+    float angle = std::acos(std::clamp(Dot(up, normal), -1.0f, 1.0f));
+    if (angle > 0.001f && Length2(axis) > 1e-12f)
+    {
+        axis = Normalized(axis);
+        m_frame.x = TurnedAbout(m_frame.x, axis, angle * rate);
+        m_frame.y = TurnedAbout(m_frame.y, axis, angle * rate);
+        m_frame.z = TurnedAbout(m_frame.z, axis, angle * rate);
+    }
+}
+
+void Novistador::SetWallMatrix(World& world)
+{
+    // em2dSetWallMatrix: onto the surface along its normal (500 mm out to 2 m in), its up turned 0.3 of the way to it
+    Vec3 now = Plus(place, m_travel), at, normal;
+    Vec3 a = Plus(now, {m_wallNormal[0] * 500.0f, m_wallNormal[1] * 500.0f, m_wallNormal[2] * 500.0f});
+    Vec3 b = Plus(now, {m_wallNormal[0] * -2000.0f, m_wallNormal[1] * -2000.0f, m_wallNormal[2] * -2000.0f});
+    if (world.SceneryHit(a, b, at, normal))
+    {
+        m_travel = Minus(at, place);
+        m_wallNormal = normal;
+    }
+    TiltTo(m_wallNormal, 0.3f);
+}
+
+bool Novistador::SetWallMatrix2(World& world, float rate)
+{
+    // em2dSetWallMatrix2: four probes round its feet (800 mm up to 600 mm down, 1.4 m out each way) give the surface's normal; its
+    // up turned `rate` of the way to it; then onto the surface under it (700 mm either way), lifted by how far the normal turns
+    // under it. False when it found no surface under it
+    Vec3 now = Plus(place, m_travel), sum{};
+    const Vec3 ends[4] = {{0.0f, -600.0f, 1400.0f}, {0.0f, -600.0f, -1400.0f}, {-1400.0f, -600.0f, 0.0f}, {1400.0f, -600.0f, 0.0f}};
+    for (const Vec3& end : ends)
+    {
+        Vec3 at, normal;
+        if (world.SceneryHit(Plus(now, Apply({0.0f, 800.0f, 0.0f})), Plus(now, Apply(end)), at, normal))
+            sum = Plus(sum, normal);
+    }
+    if (sum[0] == 0.0f && sum[1] == 0.0f && sum[2] == 0.0f)
+        sum[1] = 1.0f;
+    m_wallNormal = Normalized(sum);
+    TiltTo(m_wallNormal, rate);
+    Vec3 at, normal;
+    if (!world.SceneryHit(Plus(now, Apply({0.0f, 700.0f, 0.0f})), Plus(now, Apply({0.0f, -700.0f, 0.0f})), at, normal))
+        return false;
+    float lift = std::sin(std::acos(std::clamp(Dot(normal, m_wallNormal), -1.0f, 1.0f))) * 700.0f;
+    m_travel = Plus(Minus(at, place), Apply({0.0f, lift, 0.0f}));
+    return true;
+}
+
+void Novistador::SetFallMatrix()
+{
+    // em2dSetFallMatrix: falling off, its up eased back to straight up (0.2 a frame) to land feet first
+    m_wallNormal = {0.0f, 1.0f, 0.0f};
+    TiltTo(m_wallNormal, 0.2f);
+}
+
+std::uint16_t Novistador::SurfaceMove()
+{
+    // MotionMove with its model's matrix its own: the motion's root travel along its frame (MotionAddSpeed by em->mat); the root
+    // turn left to the routine (the matrix isn't rebuilt from ang while it's on a surface). Its end, or a loop's going round (as
+    // MotionMove's state is for a looping motion)
+    Vec3 before = m_travel;
+    float kept = facing;
+    facing = 0.0f;
+    std::uint16_t ended = Move();
+    facing = kept;
+    m_travel = Plus(before, Apply(Minus(m_travel, before)));
+    return ended ? ended : static_cast<std::uint16_t>(m_looped ? Looped : 0);
+}
+
+bool Novistador::BodyTurn(Mat4& turn) const
+{
+    if (!m_surfaceLast)
+        return false;
+    // its frame against its facing's (RotY(-facing) * frame), as the runtime draws it turned by its facing
+    Vec3 cols[3] = {Turned(m_frame.x, -facing), Turned(m_frame.y, -facing), Turned(m_frame.z, -facing)};
+    turn = {};
+    for (int r = 0; r < 3; r++)
+    {
+        for (int c = 0; c < 3; c++)
+            turn[r][c] = cols[c][r];
+    }
+    turn[3][3] = 1.0f;
+    return true;
+}
+
+float Novistador::PlayerDir(const Vec3& at) const
+{
+    // em2dGetPlDir: the way to `at` about its own up, in its frame
+    Vec3 v = Local(at);
+    return std::atan2(v[0], v[2]);
+}
+
+bool Novistador::WallWalkCheck(World& world)
+{
+    // em2dWallWalkCk (not a flyer): a wall 2 m ahead, or 2 m to a side 1.5 m up, from 500 mm up: up it (W_Walk, from the floor)
+    if (type == 4)
+        return false;
+    const Vec3 a = Plus(place, Apply({0.0f, 500.0f, 0.0f}));
+    const Vec3 ends[3] = {{0.0f, 500.0f, 2000.0f}, {2000.0f, 1500.0f, 0.0f}, {-2000.0f, 1500.0f, 1000.0f}};
+    for (const Vec3& end : ends)
+    {
+        Vec3 at, normal;
+        if (world.SceneryHit(a, Plus(place, Apply(end)), at, normal))
+        {
+            m_wallNormal = {0.0f, 1.0f, 0.0f};
+            m_wallTarget = at;
+            Set(RWWalk, 0, 1);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Novistador::WallFallCheck(World& world) const
+{
+    // em2dWallFallCk: no surface 500 mm ahead under it, nor behind it: the wall ends, it must drop
+    Vec3 at, normal;
+    if (world.SceneryHit(Plus(place, Apply({0.0f, 500.0f, 500.0f})), Plus(place, Apply({0.0f, -1000.0f, 500.0f})), at, normal))
+        return false;
+    return !world.SceneryHit(Plus(place, Apply({0.0f, -500.0f, 500.0f})), Plus(place, Apply({0.0f, -500.0f, -1000.0f})), at, normal);
+}
+
+bool Novistador::FallCheck(World& world)
+{
+    // em2dFallCk: the floor under it more than 250 mm down: off it (W_Fall)
+    float floor;
+    if (!world.FloorHeight(place, floor) || floor > place[1] - 250.0f)
+        return false;
+    m_wallNormal = {0.0f, 1.0f, 0.0f};
+    Set(RWFall);
+    return true;
+}
+
+bool Novistador::ToCeilingCheck(World& world)
+{
+    // em2dToCeilingCk (not a flyer), half the time: a ceiling within 8 m over it (from 500 mm up): up to it (ToCeiling)
+    if (type == 4 || (Rnd(world.Random()) & 1))
+        return false;
+    Vec3 at, normal;
+    if (!world.SceneryHit(Plus(place, {0.0f, 500.0f, 0.0f}), Plus(place, {0.0f, 8000.0f, 0.0f}), at, normal))
+        return false;
+    Set(RToCeiling);
+    return true;
+}
+
+bool Novistador::DownJumpCheck(World& world)
+{
+    // em2dDownJumpCk: on its back, not a flyer, half the time, with a ceiling within 8 m over it: up to it from its back (DownJump)
+    if (!(m_flags & 0x4000) || type == 4 || (Rnd(world.Random()) & 1))
+        return false;
+    Vec3 at, normal;
+    if (!world.SceneryHit(Plus(place, {0.0f, 500.0f, 0.0f}), Plus(place, {0.0f, 8000.0f, 0.0f}), at, normal))
+        return false;
+    Set(RDownJump);
+    return true;
+}
+
+bool Novistador::WallOverCheck(World& world)
+{
+    // em2dWallOverCk: held back (stuckCnt 18 in 20), not a flyer, a wall a metre ahead within 30 degrees of square on: over it
+    if (m_stuck % 20 != 18 || type == 4)
+        return false;
+    Vec3 at, normal;
+    if (!world.SceneryHit(Plus(place, Apply({0.0f, 500.0f, 0.0f})), Plus(place, Apply({0.0f, 500.0f, 1000.0f})), at, normal))
+        return false;
+    float angle = std::atan2(-normal[0], -normal[2]);
+    if (std::fabs(Muku2(facing, angle, Pi)) > 0.52359879f)
+        return false;
+    m_jumpAngle = angle;
+    Set(RWallOver);
+    return true;
+}
+
+bool Novistador::FallCaught(World& world) const
+{
+    // em2dFallCatchCk: dropping onto him: within 1.5 m (flat), from 200 mm under his feet to 2 m over them, he free
+    if (world.PlayerHurtNow() || world.PlayerLife() <= 0 || !(m_flags & 1) || world.PlayerHeld() || m_toPlayer2 > 2250000.0f)
+        return false;
+    float dy = place[1] + m_travel[1] - world.PlayerPlace()[1];
+    return dy <= 2000.0f && dy >= -200.0f;
+}
+
+void Novistador::UpOnto(World& world, int motionNumber, int sequence, bool flipX)
+{
+    // DownJump and ToCeiling: the leap up; airborne 10 frames on, until a surface 1 m over its way is struck: onto it upside down
+    // (turned half about its x or z), the landing, then along the ceiling (W_Walk, or W_Turn180 when he's behind)
+    m_flags |= 0x100;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, motionNumber, sequence, 5, Plain);
+        m_timer = 10;
+        step++;
+        [[fallthrough]];
+    case 1:
+    {
+        if (m_timer)
+        {
+            m_timer--;
+            m_flags |= 0x400;
+        }
+        else
+        {
+            m_flags |= 0x40;
+            m_noHits = true;
+        }
+        Vec3 from = Plus(place, m_travel);
+        Move();
+        Vec3 to = Plus(place, m_travel), at, normal;
+        if (!world.SceneryHit(Plus(from, {0.0f, 1000.0f, 0.0f}), Plus(to, {0.0f, 1000.0f, 0.0f}), at, normal))
+            break;
+        m_travel[1] = at[1] - place[1];
+        m_frame = {Turned({1.0f, 0.0f, 0.0f}, facing), {0.0f, 1.0f, 0.0f}, Turned({0.0f, 0.0f, 1.0f}, facing)};
+        TurnFrameLocal(flipX ? 0 : 2, Pi);
+        m_surface = true;
+        step++;
+        [[fallthrough]];
+    }
+    case 2:
+        Landed(world);
+        m_wallNormal = {0.0f, -1.0f, 0.0f};
+        SetMotion(world, MotionLand, NoSequence, 0, Looping);
+        step++;
+        [[fallthrough]];
+    case 3:
+    {
+        m_flags |= 0x120;
+        Vec3 him = Local(world.PlayerPlace());
+        SetWallMatrix2(world, 1.0f);
+        if (SurfaceMove())
+        {
+            m_wallNormal = {0.0f, -1.0f, 0.0f};
+            Set(him[2] < -500.0f ? RWTurn : RWWalk);
+        }
+        break;
+    }
+    }
+}
+
+void Novistador::WallOver(World& world)
+{
+    // WallOver: turning square onto the low wall, then up and over it with its feet on the surfaces (SetWallMatrix2 0.4); 30
+    // frames on, once on a floor again (its normal over 0.7 up), its facing its frame's and Turn or Walk
+    m_flags |= 0x100;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, MotionClimb, SeqClimb, 10, Looping);
+        step++;
+        [[fallthrough]];
+    case 1:
+        facing = Limit(facing + Muku2(facing, m_jumpAngle, 0.392699093f));
+        Move();
+        if (m_looped)
+            step++;
+        break;
+    case 2:
+        SetMotion(world, MotionClimb, SeqClimb, 10, Looping);
+        m_timer = 30;
+        step++;
+        [[fallthrough]];
+    case 3:
+        m_flags |= 0x20;
+        SetWallMatrix2(world, 0.4f);
+        SurfaceMove();
+        if (m_timer)
+            m_timer--;
+        else if (m_wallNormal[1] > 0.7f)
+        {
+            m_surface = false;
+            facing = std::atan2(m_frame.z[0], m_frame.z[2]);
+            Set(m_targetAngleAbs > Deg120 ? RTurn : RWalk);
+        }
+        break;
+    }
+}
+
+void Novistador::WWait(World& world)
+{
+    // W_Wait: still on the wall or the ceiling; it finds him within 7 m; then, its attack wait out, along (W_Walk), or round when
+    // he's 8 m behind it (W_Turn180)
+    m_flags |= 0x120;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, MotionCrouch, NoSequence, 30, Looping);
+        step++;
+        [[fallthrough]];
+    case 1:
+    {
+        Vec3 him = Local(world.PlayerPlace());
+        SetWallMatrix2(world, 0.4f);
+        SurfaceMove();
+        if (!(m_flags & 0x200))
+        {
+            if (m_toPlayer2 < 49000000.0f)
+                m_flags |= 0x200;
+        }
+        else if (m_attackWait == 0)
+            Set(RWWalk);
+        else if (him[2] < -8000.0f)
+            Set(RWTurn);
+        break;
+    }
+    }
+}
+
+void Novistador::WWalk(World& world)
+{
+    // W_Walk: along the wall or the ceiling, turning (0.098 a frame) to where it climbed for 1-2 s (r_no_3), else to his head; after
+    // 8-11 of its walk's loops on a floor or a ceiling, a wait (W_Wait, 30-59 frames' attack wait). Him in front of it within 2 m
+    // (in its frame, 0-2.2 m up): on a floor the slash (Atk), on the ceiling within 500 mm the spit or the drop, on a wall the slash
+    // (W_Atk). Over him on the ceiling: the spit (within 4 m, half the time) or the drop; walked long, going home, a wall ending
+    // or the room's no-climb point: the drop (W_Fall); round when he's 8 m behind; on a floor beside him: the hop back
+    m_flags |= 0x120;
+    Vec3 him = Local(Plus(world.PlayerPlace(), {0.0f, 1800.0f, 0.0f}));
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, MotionClimb, SeqClimb, 10, Looping);
+        m_walkMode = static_cast<int>(Rnd(world.Random()) & 3);
+        if (sub)
+        {
+            m_turnAngle = PlayerDir(m_wallTarget);
+            m_timer = static_cast<int>(Rnd(world.Random()) % 60) + 60;
+        }
+        else
+        {
+            m_timer = 0;
+            m_turnAngle = m_plDir;
+        }
+        m_timer8 = static_cast<int>(Rnd(world.Random()) & 3) + 8;
+        step++;
+        [[fallthrough]];
+    case 1:
+    {
+        float angle;
+        if (m_timer)
+        {
+            m_timer--;
+            angle = Muku2(0.0f, m_turnAngle, 0.0981747732f);
+            m_turnAngle -= angle;
+        }
+        else
+        {
+            angle = Muku2(0.0f, m_plDir, 0.0981747732f);
+            m_plDir -= angle;
+        }
+        TurnFrameLocal(1, angle);
+        SetWallMatrix2(world, 0.4f);
+        if (SurfaceMove())
+        {
+            if (m_timer8)
+                m_timer8--;
+            else if (m_wallNormal[1] > 0.9f || m_wallNormal[1] < -0.9f)
+            {
+                m_attackWait = static_cast<int>(Rnd(world.Random()) % 30) + 30;
+                Set(RWWait);
+                break;
+            }
+        }
+        const float up = m_wallNormal[1];
+        const Vec3 player = world.PlayerPlace();
+        if ((m_flags & 1) && him[0] > -300.0f && him[0] < 300.0f && him[1] > 0.0f && him[1] < 2200.0f && him[2] > 0.0f && him[2] < 2000.0f)
+        {
+            if (up > 0.9f)
+            {
+                if (!(m_flags & 0x200000))
+                {
+                    LeaveSurface();
+                    Set(RAttack);
+                    break;
+                }
+            }
+            else if (m_toPlayer2 < 250000.0f && up < -0.9f)
+            {
+                Set(std::fabs(place[1] - player[1]) < 4000.0f ? RWPoison : RWFall);
+                break;
+            }
+            else if (up < -0.9f || (up > -0.1f && up < 0.1f))
+            {
+                Set(RWAttack);
+                break;
+            }
+        }
+        if (up < -0.9f && m_toPlayer2 < 250000.0f)
+            Set(std::fabs(place[1] - player[1]) < 4000.0f && Rnd(world.Random()) % 10 > 4 ? RWPoison : RWFall);
+        else if ((m_flags & 0x2000) || (m_flags & 0x8000))
+            Set(RWFall);
+        else
+        {
+            if (him[2] < -8000.0f)
+                Set(RWTurn);
+            if (WallFallCheck(world))
+                Set(RWFall);
+            else if (up > 0.9f && m_toPlayer2 < 1440000.0f && std::fabs(place[1] - player[1]) < 500.0f && m_routeAngleAbs > Deg60 &&
+                     m_routeAngleAbs < Deg110)
+            {
+                LeaveSurface();
+                Set(RBackJump);
+            }
+        }
+        break;
+    }
+    }
+    m_attackCount++;
+}
+
+void Novistador::LeaveSurface()
+{
+    // its facing its frame's way ahead, its matrix the facing's again (on a floor)
+    facing = std::atan2(m_frame.z[0], m_frame.z[2]);
+    m_surface = false;
+}
+
+void Novistador::WAttack(World& world)
+{
+    // W_Atk: the slash from the wall (high when he's 1 m up its frame, else low), its claws on the hit keys (em2d_atk_info's
+    // wall kind); hit, a wait (W_Wait); missed, on along (W_Walk)
+    m_flags |= 0x20;
+    switch (step)
+    {
+    case 0:
+        if (Local(world.PlayerPlace())[1] > 1000.0f)
+            SetMotion(world, MotionWallAttackHigh, SeqWallAttackHigh, 10, Plain);
+        else
+            SetMotion(world, MotionWallAttackLow, SeqWallAttackLow, 10, Plain);
+        m_timer = 10;
+        m_attackCount = 0;
+        m_attackHit = false;
+        step++;
+        [[fallthrough]];
+    case 1:
+        SetWallMatrix2(world, 0.4f);
+        if (SurfaceMove())
+        {
+            if (m_attackHit)
+            {
+                SetAttackWait(world, 100, 75, 60, 45, 30);
+                Set(RWWait);
+            }
+            else
+                Set(RWWalk);
+            break;
+        }
+        if (motion.keyOld.free & 1)
+        {
+            int first = (motion.flags & Mirrored) ? 0xB : 7;
+            for (int part = first; part < first + 3; part++)
+                AttackCheck(world, 1, part);
+        }
+        break;
+    }
+}
+
+void Novistador::WPoison(World& world)
+{
+    // W_AtkPoison: the poison drawn up 30 frames, then spat (frame 23 of its spit, dropping from it: em2dSetPoison type 1); then
+    // a wait (W_Wait)
+    m_flags |= 0x20 | 0x10000;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, MotionCrouch, NoSequence, 10, Looping);
+        m_poisonSound = world.Sound(8, SoundPoison, &place);
+        m_timer = 30;
+        step++;
+        [[fallthrough]];
+    case 1:
+        SetWallMatrix2(world, 0.4f);
+        SurfaceMove();
+        if (m_timer)
+            m_timer--;
+        else
+            step++;
+        break;
+    case 2:
+        SetMotion(world, MotionPoison, SeqPoison, 10, Plain);
+        m_timer = 10;
+        m_attackCount = 0;
+        m_damageTotal = (Rnd(world.Random()) & 1) ? 200 : 0;
+        m_poisonWait = static_cast<int>(Rnd(world.Random()) % 150) + 300;
+        step++;
+        [[fallthrough]];
+    case 3:
+        SetWallMatrix2(world, 0.4f);
+        if (SurfaceMove())
+        {
+            SetAttackWait(world, 100, 75, 60, 45, 30);
+            m_damageTotal = 0;
+            Set(RWWait);
+        }
+        else if (motion.sequenceFrame > 22.7f && motion.sequenceFrame < 23.3f)
+        {
+            world.StopSound(m_poisonSound);
+            Vec3 root = PartPlace(Root);
+            world.Sound(8, SoundSpit, &root);
+            world.Release(SpitOf(PartPlace(Mouth), {0.0f, 0.0f, 0.0f}, 0x2D));
+        }
+        break;
+    }
+}
+
+void Novistador::WTurn(World& world)
+{
+    // W_Turn180: turning round on the surface by its motion's root turn about its own up; then a wait
+    m_flags |= 0x120;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, MotionTurn, SeqTurn, 5, Plain);
+        step++;
+        [[fallthrough]];
+    case 1:
+    {
+        float before = facing;
+        Vec3 travel = m_travel;
+        facing = 0.0f;
+        std::uint16_t ended = Move();
+        float turn = facing;
+        facing = before;
+        m_travel = Plus(travel, Apply(Minus(m_travel, travel)));
+        TurnFrameLocal(1, turn);
+        SetWallMatrix2(world, 0.4f);
+        if (ended)
+            Set(RWWait);
+        break;
+    }
+    }
+}
+
+void Novistador::WallFall(World& world, int next)
+{
+    // EM2D_WALL_FALL: its speed (twice, 20 more down a frame) until the floor: landed, its facing its frame's way, the landing (step
+    // 6); else falling feet first
+    m_travel = Plus(m_travel, m_speed);
+    m_speed[1] -= 20.0f;
+    m_travel = Plus(m_travel, m_speed);
+    float floor;
+    Vec3 at = Plus(place, m_travel);
+    if (world.FloorHeight(at, floor) && at[1] < floor)
+    {
+        m_travel[1] = floor - place[1];
+        LeaveSurface();
+        Landed(world);
+        SetMotion(world, MotionLand, NoSequence, 5, Plain);
+        Move();
+        step = 6;
+        return;
+    }
+    SetFallMatrix();
+    if (next >= 0)
+    {
+        if (SurfaceMove())
+            step = next;
+        return;
+    }
+    SurfaceMove();
+    if (FallCaught(world))
+    {
+        // onto him: on his face half the time, or when he's down to 299, else knocked down
+        m_travel[1] = world.PlayerPlace()[1] - place[1];
+        LeaveSurface();
+        m_noHits = true;
+        Set((Rnd(world.Random()) & 1) || world.PlayerLife() <= 299 ? RJumpAttackHit : RJumpKickHit);
+    }
+}
+
+void Novistador::WFall(World& world)
+{
+    // W_Fall: off the wall or the ceiling (from a floor, a hop up and ahead, else out along its normal at 150 a frame), clinging 6
+    // frames, then falling (onto him if he's under it), landed, Turn or Walk
+    m_flags |= 0x140;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, MotionWallFall, SeqWallFall, 5, Plain);
+        if (m_wallNormal[1] > 0.9f)
+            m_speed = Apply({0.0f, 80.0f, 80.0f});
+        else
+            m_speed = {m_wallNormal[0] * 150.0f, m_wallNormal[1] * 150.0f, m_wallNormal[2] * 150.0f};
+        m_timer = 6;
+        world.Sound(8, SoundDive, &place);
+        step++;
+        [[fallthrough]];
+    case 1:
+        m_flags |= 0x1000;
+        if (m_timer)
+        {
+            m_timer--;
+            SetWallMatrix2(world, 0.4f);
+            SurfaceMove();
+            if (m_timer == 0)
+                step++;
+            break;
+        }
+        WallFall(world, 2);
+        break;
+    case 2:
+        SetMotion(world, MotionWallFallLoop, NoSequence, 5, Looping);
+        step++;
+        [[fallthrough]];
+    case 3:
+        m_flags |= 0x1000;
+        WallFall(world, -1);
+        break;
+    case 6:
+    case 7:
+        step = 7;
+        m_flags &= ~0x40u;
+        if (Move())
+            Set(m_targetAngleAbs > Deg120 ? RTurn : RWalk);
+        break;
+    default: break;
+    }
+}
+
+void Novistador::CWait(World& world)
+{
+    // C_Wait: hanging from the ceiling (set 2); dropped when its placement's flag bit 0 is set, or he comes within 3 m (5 m while
+    // he runs)
+    m_flags |= 0x180;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, MotionHang, NoSequence, 30, Looping);
+        step++;
+        [[fallthrough]];
+    case 1:
+        SurfaceMove();
+        if ((flag & 1) || m_toPlayer2 < (world.PlayerRunning() ? 25000000.0f : 9000000.0f))
+        {
+            m_flags |= 0x200;
+            Set(RCFall);
+        }
+        break;
+    }
+}
+
+void Novistador::CFall(World& world)
+{
+    // C_Fall: letting go of the ceiling, then dropping (200 a frame and 20 more, twice a frame) feet first, onto him if he's under it
+    // (his face half the time or when he's down to 299, else knocked down); landed, Turn or Walk
+    m_flags |= 0x40;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, MotionCeilingFall, NoSequence, 5, Plain);
+        m_timer = 6;
+        world.Sound(8, SoundDive, &place);
+        step++;
+        [[fallthrough]];
+    case 1:
+        m_flags |= 0x1000;
+        if (SurfaceMove())
+            step++;
+        break;
+    case 2:
+        SetMotion(world, MotionWallFallLoop2, NoSequence, 5, Looping);
+        m_speed = {0.0f, -200.0f, 0.0f};
+        step++;
+        [[fallthrough]];
+    case 3:
+        m_flags |= 0x1000;
+        WallFall(world, -1);
+        break;
+    case 6:
+    case 7:
+        step = 7;
+        if (Move())
+            Set(m_targetAngleAbs > Deg120 ? RTurn : RWalk);
+        break;
+    default: break;
+    }
+}
+
+void Novistador::DmWall(World& world)
+{
+    // Dm_Wall (and Die_Wall, dying): shot off the wall: 700 mm out from it, turned over, falling out from it (100 a frame) onto its
+    // back; then WakeupWait, or Die_Down dead
+    m_flags |= 0x40;
+    switch (step)
+    {
+    case 0:
+        m_speed = {m_wallNormal[0] * 100.0f, m_wallNormal[1] * 100.0f, m_wallNormal[2] * 100.0f};
+        m_travel = Plus(m_travel, {m_wallNormal[0] * 700.0f, m_wallNormal[1] * 700.0f, m_wallNormal[2] * 700.0f});
+        TurnFrameLocal(0, Pi);
+        m_surface = true;
+        SetMotion(world, MotionFallBack2, NoSequence, 0, Looping);
+        if (group == 2)
+            world.Sound(8, SoundFlinch, &place);
+        m_flags |= 0x4000;
+        step++;
+        [[fallthrough]];
+    case 1:
+        DownFall(world, 2);
+        break;
+    case 2:
+    case 3:
+        step = 3;
+        m_flags &= ~0x40u;
+        if (Move())
+        {
+            if (hp > 0)
+                Set(RWakeupWait);
+            else
+                SetIn(3, RDieDown);
+        }
+        break;
+    default: break;
+    }
+}
+
+void Novistador::DownFall(World& world, int next)
+{
+    // EM2D_DM_FALL / EM2D_DIE_FALL off a surface: its speed (twice, 20 more down a frame) to the floor, landing on its back
+    m_speed[1] -= 20.0f;
+    m_travel = Plus(m_travel, Plus(m_speed, m_speed));
+    m_airborne = true;
+    float floor;
+    Vec3 at = Plus(place, m_travel);
+    if (world.FloorHeight(at, floor) && at[1] < floor)
+    {
+        m_travel[1] = floor - place[1];
+        LeaveSurface();
+        SetMotion(world, MotionLandBack, SeqLandBack, 5, Plain);
+        Move();
+        world.Sound(8, 5, &place);
+        step = next;
+        return;
+    }
+    SetFallMatrix();
+    SurfaceMove();
+}
+
+void Novistador::DmCeiling(World& world)
+{
+    // Dm_Ceiling (and Die_Ceiling, dying): shot off the ceiling: its fall from it; once its root is under the floor's height,
+    // landed on its back, else from the motion's end dropping (200 a frame) onto its back; then WakeupWait, or Die_Down dead
+    m_flags |= 0x40;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, MotionDmCeiling, NoSequence, 0, Looping);
+        if (group == 2)
+            world.Sound(8, SoundFlinch, &place);
+        m_flags |= 0x4000;
+        step++;
+        [[fallthrough]];
+    case 1:
+    {
+        std::uint16_t ended = SurfaceMove();
+        Vec3 root = Plus(PartPlace(Root), m_travel);
+        float floor;
+        if (world.FloorHeight(root, floor) && root[1] < floor)
+        {
+            m_travel[1] = floor - place[1];
+            LeaveSurface();
+            SetMotion(world, MotionLandBack, SeqLandBack, 5, Plain);
+            Move();
+            Landed(world);
+            step = 4;
+        }
+        else if (ended || m_looped)
+            step++;
+        break;
+    }
+    case 2:
+        m_speed = {0.0f, -200.0f, 0.0f};
+        m_travel[1] = PartPlace(Root)[1] - 250.0f - place[1];
+        SetMotion(world, MotionFallBack2, NoSequence, 0, Looping);
+        step++;
+        [[fallthrough]];
+    case 3:
+        DownFall(world, 4);
+        break;
+    case 4:
+    case 5:
+        step = 5;
+        if (Move())
+        {
+            if (hp > 0)
+                Set(RWakeupWait);
+            else
+                SetIn(3, RDieDown);
+        }
+        break;
+    default: break;
+    }
+}
+
+void Novistador::DieCeiling(World& world)
+{
+    // Die_Ceiling: dead on the ceiling: a metre down from it, turned round, dropping (200 a frame) onto its back; then Die_Down
+    m_flags |= 0x40;
+    switch (step)
+    {
+    case 0:
+        m_speed = {0.0f, -200.0f, 0.0f};
+        m_travel[1] -= 1000.0f;
+        TurnFrameLocal(1, Pi);
+        m_surface = true;
+        SetMotion(world, MotionFallBack2, NoSequence, 0, Looping);
+        m_flags |= 0x4000;
+        step++;
+        [[fallthrough]];
+    case 1:
+        DownFall(world, 2);
+        break;
+    case 2:
+    case 3:
+        step = 3;
+        if (Move())
+            SetIn(3, RDieDown);
+        break;
+    default: break;
+    }
+}
+
+void Novistador::WWalkTest(World& world)
+{
+    // W_WalkTest (set 5): RE4's test of its wall walk: its climb on along whatever surface is under it, for good
+    m_flags |= 0x120;
+    switch (step)
+    {
+    case 0:
+        SetMotion(world, MotionClimb, SeqClimb, 10, Looping);
+        step++;
+        [[fallthrough]];
+    case 1:
+        SetWallMatrix2(world, 0.4f);
+        SurfaceMove();
+        break;
     }
 }
 }  // namespace re4
