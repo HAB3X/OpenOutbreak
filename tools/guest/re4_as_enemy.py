@@ -226,21 +226,66 @@ def bat_nodes(bones):
 SNAKE_PINS = {10: 7, 21: 5}
 
 
-# em36, the Regenerador (its body 0x004, PS2 entry 0: 46 bones, two more past them unused): the chest (2) on node 10, the head (4)
-# on 21. Its limbs are models of their own that em36PartsSet swaps, each whole or as its stump (em36.dat's entries 1-14, the
-# catalogue's sets 1-14; set 2n+1 limb n whole, 2n+2 its stump: the torso, head, right and left arm, right and left leg, and the
-# body over the core (entry 0), whose second is the death's): each set copies the bones its model hangs on (read off their
-# vertices' weights), so the runtime shows one of each pair (re4_regenerador.h's SetShown). Its 128 nodes' body builds as three
-# meshes of 32 matrices or fewer (outbreak_character.PALETTE_MOST)
+# em36, the Regenerador (types 0 and 1: its body 0x004, PS2 entry 0) and the Iron Maiden (types 2 and 3: 0x015, entry 17). Both on
+# the Iron Maiden's skeleton (60 bones, two unused records past them), whose first 46 are the Regenerador's own and whose 46-59 are
+# its spines (em36_spine_parts, grown by its brain: BoneScale): the chest (2) on node 10, the head (4) on 21. Their limbs are
+# models of their own that em36PartsSet swaps, each whole or as its stump (the Regenerador's entries 1-14, the Iron Maiden's 18-31:
+# the catalogue's sets 1-14 either way; set 2n+1 limb n whole, 2n+2 its stump: the torso, head, right and left arm, right and left
+# leg, and the body over the core, whose second is the death's): each set copies the bones either type's model hangs on (read off
+# their vertices' weights), so the runtime shows one of each pair (re4_regenerador.h's SetShown). The body builds as meshes of 32
+# matrices or fewer (outbreak_character.PALETTE_MOST)
 REGEN_PINS = {10: 2, 21: 4}
-REGEN_SETS = ((1, (1, 2, 17, 30, 31)), (2, (1, 2, 17, 30, 31)), (3, (4, 39, 40, 43, 44)), (4, (4, 39, 40)),
-              (5, (7, 8, 9, 10, 32, 33, 34)), (6, (6, 7, 8)), (7, (12, 13, 14, 15, 16, 35, 36, 37)), (8, (12, 13, 14, 27)),
-              (9, (18, 19, 20, 21, 28)), (10, (17, 18, 28)), (11, (22, 23, 24, 25, 29)), (12, (22, 29)),
-              (13, (1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 17, 26, 27, 30, 31, 38, 40, 41, 42)), (14, (1, 17, 30)))
+REGEN_SETS = ((1, (1, 2, 17, 30, 31, 45, 46, 59)), (2, (1, 2, 17, 30, 31)), (3, (4, 39, 40, 43, 44, 47)), (4, (4, 39, 40, 43, 44)),
+              (5, (7, 8, 9, 10, 32, 33, 34, 50, 51)), (6, (6, 7, 8)), (7, (12, 13, 14, 15, 16, 35, 36, 37, 52, 53, 54)),
+              (8, (12, 13, 14, 27)), (9, (18, 19, 20, 21, 28, 55, 56)), (10, (17, 18, 28)), (11, (22, 23, 24, 25, 29, 57, 58)),
+              (12, (22, 29)),
+              (13, (1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 17, 26, 27, 30, 31, 38, 40, 41, 42, 43, 44, 46, 47, 48, 49, 52)),
+              (14, (1, 17, 30)))
+
+
+def _descends(bones, bone, ancestor):
+    """whether `bone` is under `ancestor` in the skeleton"""
+    while bone >= 0:
+        bone = bones[bone][1]
+        if bone == ancestor:
+            return True
+    return False
+
+
+# the bones its two cores (entries 0 and 17) hang on
+REGEN_CORE = (1, 17, 18, 22, 23, 28, 29, 30, 59)
 
 
 def regen_nodes(bones):
-    return pinned_nodes(bones, REGEN_PINS, REGEN_SETS)
+    """em36's layout in 128 nodes or fewer (a model drawn from more overran the PS2's 16 KB scratchpad: the game's draw touched
+    0x70004000 with 164): a bone only one set's model hangs on is that set's own node in place of a copy, and the plain nodes past
+    the zombie's 22 that no model hangs on (their bones each a set's copy) are left out, their children on their parents"""
+    count = {}
+    for _, copied in REGEN_SETS:
+        for bone in copied:
+            count[bone] = count.get(bone, 0) + 1
+    users = {bone: number for number, copied in REGEN_SETS for bone in copied if count[bone] == 1 and bone not in REGEN_CORE}
+
+    def under(bone):
+        return [b for b in range(len(bones)) if b != bone and _descends(bones, b, bone)]
+
+    # (only where everything under the bone is that set's own too, or no model's: a set hidden shrinks its node's whole subtree)
+    used = set(REGEN_CORE) | set(count)
+    own = {bone: number for bone, number in users.items()
+           if all(users.get(b) == number or b not in used for b in under(bone))}
+    layout = pinned_nodes(bones, REGEN_PINS, tuple((n, tuple(b for b in copied if b not in own)) for n, copied in REGEN_SETS))
+    layout = [(outbreak_enemy.SetBone(key, own[key]) if isinstance(key, int) and key in own else key, parent, group)
+              for key, parent, group in layout]
+    keep = [i < 22 or not isinstance(key, int) or key in REGEN_CORE for i, (key, _, _) in enumerate(layout)]
+    index, out = {}, []
+    for i, (key, parent, group) in enumerate(layout):
+        if not keep[i]:
+            continue
+        while parent >= 0 and not keep[parent]:
+            parent = layout[parent][1]
+        index[i] = len(out)
+        out.append((key, index[parent] if parent >= 0 else -1, group))
+    return out
 
 
 def snake_nodes(bones):
@@ -334,10 +379,12 @@ def spider_nodes(bones):
 
 # em25, the Plaga (its body 0x004, PS2 entry 0: 36 bones): drawn by the runtime as RE4's own model (em25/model.efm), not built
 # into an Outbreak enemy's model, so its nodes are its bones'
-MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1, "em2d": 1, "em3c": 1, "em36": 0, "em2e": 0}
+MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1, "em2d": 1, "em3c": 1, "em36": 17, "em2e": 0}
 MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes, "em23": crow_nodes, "em29": bat_nodes, "em24": snake_nodes, "em2d": novistador_nodes, "em3c": armadura_nodes, "em36": regen_nodes, "em2e": spider_nodes}
 # What the Studio's body picker calls a module's bodies ("RE4 emNN type N" for the rest)
 MODULE_NAMES = {"em22": "Colmillos", "em23": "Crow", "em29": "Bat", "em24": "Snake", "em2d": "Novistador", "em3c": "Armadura", "em36": "Regenerador", "em2e": "Spider"}
+# A type's own name where a module's types differ (em36's spined type, its type 2)
+TYPE_NAMES = {"em36:2": "Iron Maiden"}
 # Modules whose body the runtime draws itself: the model's PS2 entry and its textures', written as emNN/model.efm with the id
 # DRAWN_MODEL_BASE + the module's number (em25's 0x2525: src/re4_enemies.cpp's)
 DRAWN_MODELS = {"em25": (0, 1)}
@@ -368,6 +415,11 @@ def skeleton(packs, catalog, module, body):
         return every, bones, enemy_nodes(bones)
     if module not in MODULE_LAYOUTS:
         raise ValueError(f"{module}: no node layout for its bodies yet (re4_as_enemy.MODULE_LAYOUTS)")
+    # every body of a module on its pack's skeleton (MODULE_TYPES': its nodes.txt is the runtime's for all of them); em36's
+    # Regenerador's 46 bones are the first of the Iron Maiden's 60
+    skeleton_entry = MODULE_TYPES.get(module, body)
+    if skeleton_entry != body:
+        every = re4_bin.read(packs.entries(f"{module}.dat")[skeleton_entry])[0]
     return every, every, MODULE_LAYOUTS[module](every)
 
 
@@ -378,7 +430,7 @@ def catalogue():
 def choices(catalog):
     """[{"key", "name"}] of every body there is: each type of the catalogue that has a body ("em10:0"), then each look of
     re4_costumes.py ("salvador")"""
-    out = [{"key": f"{module}:{number}", "name": MODULE_NAMES.get(module, f"RE4 {module} type {number}")}
+    out = [{"key": f"{module}:{number}", "name": TYPE_NAMES.get(f"{module}:{number}", MODULE_NAMES.get(module, f"RE4 {module} type {number}"))}
            for module, info in catalog.items() for number, models in info["types"].items()
            if any(m["role"] == "body" and not m["optional"] for m in models)]
     out += [{"key": f"{module}:0", "name": _box_item(module)["label"]} for module in ETC_BOXES]

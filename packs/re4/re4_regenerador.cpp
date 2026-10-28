@@ -317,7 +317,7 @@ void Regenerador::Init(World& world)
 
 void Regenerador::WeakInit(World& world)
 {
-    // em36WeakInit: two of the five left out (one, half the time and above rank 7; at rank 2 and under the left out are 2 or 3 and
+    // em36WeakInit: two of the five left out (types 0 and 1) (one, half the time and above rank 7; at rank 2 and under the left out are 2 or 3 and
     // another), the fifth only above rank 9; 1000 each, its life their sum
     int a = static_cast<int>(Rnd(world.Random()) & 3), b = static_cast<int>(Rnd(world.Random()) & 3);
     int level = world.GameLevel();
@@ -328,7 +328,7 @@ void Regenerador::WeakInit(World& world)
     int sum = 0;
     for (int i = 0; i < 5; i++)
     {
-        bool out = i == a || i == b || (level <= 9 && i == 4);
+        bool out = !Spined() && (i == a || i == b || (level <= 9 && i == 4));   // (the Iron Maiden has all five)
         weakLife[static_cast<std::size_t>(i)] = out ? 0 : 1000;
         sum += weakLife[static_cast<std::size_t>(i)];
     }
@@ -390,6 +390,10 @@ void Regenerador::Step(World& world, Vec3& travel)
         case RThreat: Threat(world); break;
         case RAttack: Attack(world); break;
         case RCatch: Catch(world); break;
+        case RSpineAttack: SpineAttack(world); break;
+        case RSpineCatchHit: SpineCatchHit(world); break;
+        case RFloorWalk: FloorWalk(world); break;
+        case RFloorSpineAttack: FloorSpineAttack(world); break;
         case RCatchHit: CatchHit(world); break;
         case RLongCatch: LongCatch(world); break;
         case RLongCatchHit: LongCatchHit(world); break;
@@ -402,7 +406,7 @@ void Regenerador::Step(World& world, Vec3& travel)
         case RRegrowArm: RegrowArm(world, false); break;
         case RRegrowArmLying: RegrowArm(world, true); break;
         case RRegrowFoot: RegrowFoot(world); break;
-        default: Set(RWalk); break;     // the spined types' and the room scenes' routines aren't this type's
+        default: Set(RWalk); break;     // (the room scenes' and the ledges' and fences' routines: not ported)
         }
         break;
     case 2:
@@ -436,6 +440,7 @@ void Regenerador::Step(World& world, Vec3& travel)
             world.Sound(8, number, &place);
     }
     Regrow(world);
+    SpineScale(world);
     travel = m_travel;
 }
 
@@ -726,7 +731,7 @@ bool Regenerador::AttackChoice(World& world)
     if (m_findWait == 0 && (m_flags & 1) && !(m_flags2 & 3) && d > 2250000.0f && d < 12250000.0f && dy < 250.0f &&
         (m_flags & 0x800) && m_targetAngleAbs < 0.7853982f)
     {
-        if (level > 9 || (Rnd(world.Random()) % 10 > 7 && level > 1))
+        if (level > 9 || (Rnd(world.Random()) % 10 > (Spined() ? 3u : 7u) && level > 1))
         {
             Set(RLongCatch);
             return true;
@@ -737,12 +742,17 @@ bool Regenerador::AttackChoice(World& world)
         return false;
     if ((m_flags & 1) && !(m_flags2 & 3) && Rnd(world.Random()) % 10 > 4 && (m_flags & 0x804) == 0x800)
     {
-        Set(RCatch);
+        Set(Spined() ? RSpineAttack : RCatch);   // (the Iron Maiden stabs where the Regenerador grabs)
         return true;
     }
     if ((m_flags & 0x1000) && (m_flags2 & 3) != 3)
     {
         Set(RAttack);
+        return true;
+    }
+    if (Spined())
+    {
+        Set(RSpineAttack);
         return true;
     }
     if ((m_flags & 1) && (m_flags2 & 3))
@@ -797,7 +807,10 @@ void Regenerador::Walk(World& world)
     m_flags |= 0x10;
     if (step == 0)
     {
-        SetMotion(world, 0x027, 0x028, 10, Looping);
+        if (Spined())
+            SetMotion(world, 0x02D, 0x02E, 10, Looping);
+        else
+            SetMotion(world, 0x027, 0x028, 10, Looping);
         m_timer = static_cast<int>(Rnd(world.Random()) % 6) + 6;
         m_timer2 = 0;
         step = 1;
@@ -820,6 +833,17 @@ void Regenerador::Walk(World& world)
             Set(RTurn);
         if (!(m_flags & 4) && CanDash(world))
             Set(RDash);
+    }
+    if (Spined() && !RegrowCheck() && world.PlayerLife() > 0)
+    {
+        // its spines' rattle as it walks, every 60 frames
+        if (m_timer2)
+            m_timer2--;
+        else
+        {
+            m_timer2 = 59;
+            world.Sound(8, 0x2E, &place);
+        }
     }
     WalkTail(world);
 }
@@ -1117,7 +1141,7 @@ void Regenerador::LongCatchHit(World& world)
     if (CatchMove(world))
     {
         SetFindWait(world);
-        Set(RCatchHit);
+        Set(Spined() ? RSpineCatchHit : RCatchHit);
         return;
     }
     if (motion.keyOld.free & 1)
@@ -1173,14 +1197,20 @@ void Regenerador::FloorWait(World& world)
     m_flags |= 0xB0;
     if (step == 0)
     {
-        if (Rnd(world.Random()) % 10 > 4)
+        if (Spined() || Rnd(world.Random()) % 10 > 4)
             SetMotion(world, 0x076, 0x077, 10, Looping);
         else
             SetMotion(world, 0x062, NoSequence, 10, Looping);
         step = 1;
     }
     if (Moved())
-        step = 0;
+    {
+        // (the Iron Maiden crawls at him beyond 1.5 m)
+        if (Spined() && m_toPlayer2 > 2250000.0f && world.PlayerLife() > 0)
+            Set(RFloorWalk);
+        else
+            step = 0;
+    }
     else if (m_limbTimer[RightLeg] == 0 && m_limbTimer[LeftLeg] == 0)
         Set(RRegrowFoot);
     else if (!(m_flags2 & 0xC))
@@ -1191,10 +1221,11 @@ void Regenerador::FloorWait(World& world)
         {
             Vec3 v = (m_flags2 & 0x10) ? world.PlayerPlace() : PlayerAhead(world, 10.0f);
             float d = (place[0] - v[0]) * (place[0] - v[0]) + (place[2] - v[2]) * (place[2] - v[2]);
-            if ((m_flags & 1) && d < 36000000.0f && m_targetAngleAbs < 0.5235988f)
+            // (the Iron Maiden's spines from the floor within 1.5 m)
+            if ((m_flags & 1) && (Spined() ? d < 2250000.0f : d < 36000000.0f && m_targetAngleAbs < 0.5235988f))
             {
                 m_wait = 90;
-                Set(RFloorCatch);
+                Set(Spined() ? RFloorSpineAttack : RFloorCatch);
                 return;
             }
         }
@@ -1244,7 +1275,7 @@ void Regenerador::FloorTurn(World& world)
         float d = (place[0] - v[0]) * (place[0] - v[0]) + (place[2] - v[2]) * (place[2] - v[2]);
         if ((m_flags & 1) && d < 16000000.0f && m_targetAngleAbs < 0.5235988f)
         {
-            Set(RFloorCatch);
+            Set(Spined() ? RFloorSpineAttack : RFloorCatch);
             return;
         }
     }
@@ -1524,9 +1555,12 @@ void Regenerador::DamageBig(World& world)
         SetMotion(world, number, NoSequence, 3, Rnd(world.Random()) % 10 > 4 ? MirroredPlain : Plain);
         Voice(world, 0x38);
         world.Sound(8, 0x2A, &place);
+        if (Spined())
+            world.Sound(8, 0x36, &place);
         m_timer = 60;
         step = 1;
     }
+    Twitch(world, true);
     if (Moved())
         Set(CanDash(world) ? RDash : RWalk);
 }
@@ -1543,7 +1577,7 @@ void Regenerador::DamageWeak(World& world, bool lying)
             SetMotion(world, 0x060, 0x061, 3, flip);
         else
             SetMotion(world, 0x093, 0x094, 3, flip);
-        Voice(world, 0x38);
+        DamageVoice(world);
         m_timer = 60;
         step = 1;
     }
@@ -1553,7 +1587,9 @@ void Regenerador::DamageWeak(World& world, bool lying)
             Set((m_flags2 & 0xC) ? RFloorWait : RWakeup);
         else
             Set(CanDash(world) ? RDash : RWalk);
+        return;
     }
+    Twitch(world, true);
 }
 
 void Regenerador::DamageDown(World& world)
@@ -1586,7 +1622,7 @@ void Regenerador::DamageDownJump(World& world)
         else if (Rnd(world.Random()) % 10 > 2)
             Set(RFloorWait);
         else
-            Set(RFloorCatch);
+            Set(Spined() ? RFloorSpineAttack : RFloorCatch);
     }
 }
 
@@ -1599,7 +1635,7 @@ void Regenerador::Die(World& world, int motionNumber, int sequenceNumber)
     case 0:
         SetMotion(world, motionNumber, sequenceNumber, 30, Plain);
         world.EffectOf(Em36Effects, 0x3C, place);
-        Voice(world, 0x38);
+        DamageVoice(world);
         world.ReleasePlayer();
         m_timer = 1;
         m_timer2 = 0;
@@ -1616,7 +1652,9 @@ void Regenerador::Die(World& world, int motionNumber, int sequenceNumber)
             PartsSet(Body, true);
             world.Sound(8, 0x25, &place);
             m_seTimer = 0x97;
+            m_timer = 0;
         }
+        Twitch(world, false);
         break;
     case 2:
         m_timer2 = 150;
@@ -1644,5 +1682,246 @@ void Regenerador::Die(World& world, int motionNumber, int sequenceNumber)
         if (m_seTimer % 30 == 0)
             world.Sound(8, 0x27, &place);
     }
+}
+
+// ---- the Iron Maiden's spines ----------------------------------------------------------------------------------------------
+
+namespace
+{
+// em36_spine_parts and their sizes out: em36_spine_scale0, 1 (flags 0x4000) and 2 (0x8000)
+constexpr int SpineBones[14] = {0x2E, 0x2F, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3A, 0x3B};
+constexpr Vec3 SpineOut[3][14] = {
+    {{3, 3, 3}, {2, 2, 2}, {1.5f, 1.5f, 1.5f}, {4, 4, 4}, {4, 4, 4}, {3, 3, 3}, {4, 4, 4}, {4, 4, 4}, {3, 3, 3}, {2, 1.5f, 2},
+     {2, 1.5f, 2}, {2, 1.5f, 2}, {2, 1.5f, 2}, {4, 4, 4}},
+    {{6, 6, 6}, {2, 2, 2}, {1.5f, 1.5f, 1.5f}, {4, 4, 4}, {4, 4, 4}, {3, 3, 3}, {4, 4, 4}, {4, 4, 4}, {3, 3, 3}, {2, 1.5f, 2},
+     {2, 1.5f, 2}, {2, 1.5f, 2}, {2, 1.5f, 2}, {6, 6, 6}},
+    {{8, 8, 8}, {4, 4, 4}, {3, 3, 3}, {8, 8, 8}, {8, 8, 8}, {6, 6, 6}, {8, 8, 8}, {8, 8, 8}, {6, 6, 6}, {4, 3, 4}, {4, 3, 4},
+     {4, 3, 4}, {4, 3, 4}, {8, 8, 8}},
+};
+}  // namespace
+
+Vec3 Regenerador::BoneScale(int bone) const
+{
+    for (int i = 0; i < 14; i++)
+        if (SpineBones[i] == bone)
+            return m_spineScale[static_cast<std::size_t>(i)];
+    return {1.0f, 1.0f, 1.0f};
+}
+
+void Regenerador::SpineScale(World& world)
+{
+    // em36SpineScaleMove: each spine eased out (0.2 of the way a frame) while flags 0x2000 says so (0x10000 only the right arm's,
+    // 0x31-0x33; 0x20000 only the left's, 0x34-0x36), to its size of the table 0x4000 or 0x8000 picks, and back in otherwise; the
+    // sounds of their coming out (8/0x32) and going in (8/0x33), not while it twitches (0x80000)
+    if (!Spined())
+        return;
+    bool any = false;
+    int table = (m_flags & 0x4000) ? 1 : (m_flags & 0x8000) ? 2 : 0;
+    for (int i = 0; i < 14; i++)
+    {
+        int bone = SpineBones[i];
+        bool out = (m_flags & 0x2000) != 0;
+        if ((m_flags & 0x10000) && static_cast<unsigned>(bone - 0x31) > 2)
+            out = false;
+        if ((m_flags & 0x20000) && static_cast<unsigned>(bone - 0x34) > 2)
+            out = false;
+        float& way = m_spine[static_cast<std::size_t>(i)];
+        way = out ? way * 0.8f + 0.2f : way * 0.8f;
+        any = any || out;
+        const Vec3& to = SpineOut[table][i];
+        m_spineScale[static_cast<std::size_t>(i)] = {1.0f + (to[0] - 1.0f) * way, 1.0f + (to[1] - 1.0f) * way, 1.0f + (to[2] - 1.0f) * way};
+    }
+    if (m_flags & 0x80000)
+    {
+        m_flags &= ~0x40000u;
+        return;
+    }
+    if (any && !(m_flags & 0x40000))
+    {
+        m_flags |= 0x40000;
+        world.Sound(8, 0x32, &place);
+    }
+    else if (!any && (m_flags & 0x40000))
+    {
+        m_flags &= ~0x40000u;
+        world.Sound(8, 0x33, &place);
+    }
+}
+
+void Regenerador::Twitch(World& world, bool count)
+{
+    // em36DmTwitch (em36DieTwitch: its timer not counted): while its timer runs, its spines jerk out at random (all, the big
+    // ones, the biggest, the right arm's, the left arm's) or in
+    m_flags |= 0x80000;
+    if (m_timer == 0)
+        return;
+    if (count)
+        m_timer--;
+    switch (Rnd(world.Random()) % 6)
+    {
+    case 0: m_flags |= 0x2000; break;
+    case 1: m_flags |= 0x6000; break;
+    case 2: m_flags |= 0xA000; break;
+    case 3: m_flags |= 0x22000; break;
+    case 4: m_flags |= 0x12000; break;
+    default: m_flags &= ~0x2000u; break;
+    }
+}
+
+void Regenerador::DamageVoice(World& world)
+{
+    // em36DmVoice: its pain voice, and the Iron Maiden's spines' sound 8/0x36
+    Voice(world, 0x38);
+    if (Spined())
+        world.Sound(8, 0x36, &place);
+}
+
+bool Regenerador::SpineSweep(World& world)
+{
+    // em36AtkCk of attack 1 (em36_atk_tbl's: 1500 mm, 780 of his life): its root swept from last frame against him, once an attack;
+    // his blood (EmSubBloodSet) and the spines' sound 8/0x35
+    Vec3 now = PartWorld(0), was = m_rootOld;
+    m_rootOld = now;
+    if (m_attackHit || world.PlayerLife() <= 0 || world.PlayerHurtNow() || world.PlayerHeld())
+        return false;
+    if (!PlayerInSweep(was, now, 1500.0f, world.PlayerPlace()))
+        return false;
+    m_attackHit = true;
+    world.Sound(8, 0x35, &place);
+    LifeDown(world, 780, false);
+    world.EffectOf(Em36Effects, 0x2D, world.PlayerPlace());
+    return true;
+}
+
+void Regenerador::SpineAttack(World& world)
+{
+    // SpineAtk (0xA3): the spines burst out on its free bit 0 (flags 0xA000: the bigger ones), the stab swept from its root; a hit,
+    // the roar; else the walk
+    m_flags |= 0x10;
+    if (step == 0)
+    {
+        SetMotion(world, 0x0A3, 0x0A4, 5, Plain);
+        m_attackHit = false;
+        m_timer2 = 23;
+        m_rootOld = PartWorld(0);
+        step = 1;
+    }
+    if (Moved())
+    {
+        if (m_attackHit)
+        {
+            m_wait = 0;
+            Set(RThreat);
+        }
+        else
+            Set(RWalk);
+    }
+    else if (motion.keyOld.free & 1)
+    {
+        m_flags |= 0xA000;
+        SpineSweep(world);
+    }
+    else
+        m_rootOld = PartWorld(0);
+}
+
+void Regenerador::SpineCatchHit(World& world)
+{
+    // SpineCatchHit: him reeled onto its spines, 1100 of his life at once; the kill (0x9E, him dead) or the survived (0x9D), its
+    // sound 8/0x35; the spines out (0x6000) 45 frames, or for good once he is dead; survived, let go and the roar
+    m_flags |= 0x10;
+    if (step == 0)
+    {
+        LifeDown(world, 1100, false);
+        SetMotion(world, world.PlayerLife() <= 0 ? 0x09E : 0x09D, NoSequence, 0, Plain);
+        HoldPlayer(world, 0.0f, -50.16f, 887.11f, World::HeldMotion::Strangled);
+        world.Sound(8, 0x35, &place);
+        world.EffectOf(Em36Effects, world.PlayerLife() <= 0 ? 0x45 : 0x44, world.PlayerPlace());
+        m_timer = 10;
+        m_timer2 = 45;
+        step = 1;
+    }
+    bool ended;
+    if (m_timer)
+    {
+        m_timer--;
+        ended = CatchMove(world) != 0;
+    }
+    else
+        ended = Move() != 0;
+    if (m_timer2)
+    {
+        m_timer2--;
+        m_flags |= 0x6000;
+    }
+    if (world.PlayerLife() <= 0)
+        m_flags |= 0x6000;
+    if (ended && world.PlayerLife() > 0)
+    {
+        world.ReleasePlayer();
+        Set(RThreat);
+    }
+}
+
+void Regenerador::FloorWalk(World& world)
+{
+    // D_Walk (0xA1): the Iron Maiden crawling at him, pi/32 a frame; each run of it the quarter turn past 30 degrees, D_Wait within
+    // 1 m (or him dead), the legs' regrowth, or up; meanwhile its spines from the floor within 1.5 m
+    m_flags |= 0xB0;
+    if (step == 0)
+    {
+        SetMotion(world, 0x0A1, 0x0A2, 10, Looping);
+        step = 1;
+    }
+    facing = Limit(facing + Muku(m_target, facing, 0.09817477f));
+    if (Moved())
+    {
+        if (m_targetAngleAbs > 0.5235988f)
+            Set(RFloorTurn);
+        else if (world.PlayerLife() <= 0 || m_toPlayer2 < 1000000.0f)
+            Set(RFloorWait);
+        else if (m_limbTimer[RightLeg] == 0 && m_limbTimer[LeftLeg] == 0)
+            Set(RRegrowFoot);
+        else if (!(m_flags2 & 0xC))
+            Set(RWakeup);
+    }
+    else if (m_wait == 0)
+    {
+        Vec3 v = (m_flags2 & 0x10) || world.GameLevel() <= 2 ? world.PlayerPlace() : PlayerAhead(world, 10.0f);
+        float d = (place[0] - v[0]) * (place[0] - v[0]) + (place[2] - v[2]) * (place[2] - v[2]);
+        if ((m_flags & 1) && d < 2250000.0f)
+        {
+            m_wait = 90;
+            Set(RFloorSpineAttack);
+            return;
+        }
+    }
+    Breath(world);
+}
+
+void Regenerador::FloorSpineAttack(World& world)
+{
+    // D_SpineAtk (0xA5): the spines from the floor on its free bit 0 (0xA000); then 30 frames of D_Wait
+    m_flags |= 0xB0;
+    if (step == 0)
+    {
+        SetMotion(world, 0x0A5, 0x0A6, 5, Plain);
+        m_attackHit = false;
+        m_timer2 = 23;
+        m_rootOld = PartWorld(0);
+        step = 1;
+    }
+    if (Moved())
+    {
+        m_wait = 30;
+        Set(RFloorWait);
+    }
+    else if (motion.keyOld.free & 1)
+    {
+        m_flags |= 0xA000;
+        SpineSweep(world);
+    }
+    else
+        m_rootOld = PartWorld(0);
 }
 }  // namespace re4

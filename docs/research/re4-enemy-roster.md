@@ -97,10 +97,16 @@ yet (route finding, the player aiming at it), and what isn't done yet.
 
 ## The Regenerador (em36), 2026-10-28
 
-- **The body.** em36.dat's entry 0 is the core (hips and legs' roots, 46 bones and two unused records past them); entries 1-14 are
+- **The Regenerador's body.** em36.dat's entry 0 is the core (hips and legs' roots, 46 bones and two unused records past them); entries 1-14 are
   em36PartsSet's swapped models in pairs, whole then stump: the torso, head, right arm, left arm, right leg, left leg, and the
   body over the core (whose second is the death's). Each pair is a node set (copies of the bones its model's vertices hang on), so
-  the brain shows one of each (SetShown). 128 nodes; the body builds as three meshes of 32 matrices or fewer.
+  the brain shows one of each (SetShown). The body builds as meshes of 32 matrices or fewer.
+- **The Iron Maiden** (types 2 and 3) is entry 17 with its own swapped models 18-31 (the same sets 1-14). Its skeleton is the
+  Regenerador's 46 bones and 14 spine bones (46-59, em36_spine_parts) on them, so both types are built on it, in one layout.
+- **The node limit: 128.** A model is drawn with its nodes' matrices in the PS2's 16 KB scratchpad (0x70000000): the layout with
+  both types' sets as copies (164 nodes) crashed the draw touching 0x70004000; 128 drew. regen_nodes keeps it to 122: a bone only
+  one set's model hangs on (and everything under it) is that set's node itself, not a copy, and the plain nodes past the zombie's
+  22 that no model hangs on are left out (WriteLocals takes a node's turn from its bone's world, so its parent can be any node).
 - **A build that crashed and why it wasn't the body.** Builds of it stopped the game's VIF1 at the room's start for a while; the
   cause was a runtime binary older than the patch's tools (the models' heap moved to the extra main memory, de947d9): a Ganado
   built then crashed the same way. Rebuilt, the 252,800-byte body plays.
@@ -108,10 +114,13 @@ yet (route finding, the player aiming at it), and what isn't done yet.
   shot's line (from the shooter's hand 1200 mm up, along his facing and gun elevation +0xBC8: Hit::direction) is met with
   em36's own capsules (YarareAdd's offsets, radii and lengths), a lost limb's switched off (em36YarareCk), the weak points' only
   through the thermal scope. The game's weapon damage is taken first; a weak point's 1000 is put in its place (Hit::taken).
-- **The thermal scope.** RE4 shows and lets the rifles (9, 0xA, 0x28) hit the weak points only with STA_THERMO_GRAPH (the Infrared
+- **The thermal scope (what the weapons side needs to give).** RE4 shows and lets the rifles (9, 0xA, 0x28) hit the weak points only with STA_THERMO_GRAPH (the Infrared
   Scope's view). The weapons side has no Infrared Scope and no scope view: World::ThermalScope is false unless
-  BH_RE4_THERMAL_SCOPE=1. What it needs: RE4's Infrared Scope item fitted to a rifle, a scoped first-person view
-  with the thermal look, and ThermalScope true while it is up.
+  BH_RE4_THERMAL_SCOPE=1. What it needs: RE4's Infrared Scope item, fitted to the Rifle and the semi-auto Rifle (RE4 weapons 9,
+  0xA and the Rifle's scoped 0x28); the scoped first-person view while aiming one; the thermal look in it, the em36 weak points'
+  models (em36.dat's 0x81 with 0x82, on parts 3, 2, 0x2D, 0, 2 at em36WeakInit's offsets) drawn only then; and
+  World::ThermalScope true while it is up (OutbreakWorld's, src/re4_enemies.cpp). The hits need nothing more: a rifle shot's line
+  is already met with the weak points.
 - **Measured in the bar:** walk, grab and bite (HP logged), the arm swing, torso and arm lost and grown back, death by damage; the
   weak points' rule in re4_ganado_test.
 

@@ -1,4 +1,4 @@
-// Resident Evil 4's em36, the Regenerador (types 0 and 1), as RE4 plays it: its routines and the rules between them, read from the
+// Resident Evil 4's em36, the Regenerador (types 0 and 1) and the Iron Maiden (types 2 and 3), as RE4 plays them: its routines and the rules between them, read from the
 // decomp's em36.cpp (reference only; this is our own code) and kept to its numbers. It walks and runs at the player, swings an arm
 // at him (Atk), grabs and bites him (Catch, CatchHit) or stretches its arm to pull him in from range (LongCatch, LongCatchHit);
 // without arms it lunges to bite (LostCatch). A heavy hit tears off the limb it lands on (em36LostParts: torso, head, either arm,
@@ -11,7 +11,11 @@
 // aim) is met with em36's hit capsules (YarareAdd's offsets, radii and lengths on its parts) to find the part, as RE4's hit code
 // does with its own (DamageYarare).
 //
-// Not yet: the Iron Maiden (types 2 and 3: its own body, 62 bones, and its spines); the jump down from ledges and the climb over
+// The Iron Maiden (types 2 and 3) has spines: it never runs; it stabs with them close up (SpineAtk, its 14 spine parts grown out
+// three to eight times: em36SpineScaleMove) where the Regenerador grabs; its stretched grab reels the player onto them
+// (SpineCatchHit: 1100 of his life); from the floor it crawls (D_Walk) and stabs (D_SpineAtk); its spines twitch out as it flinches.
+//
+// Not yet: the jump down from ledges and the climb over
 // fences (em36JumpDownCk, em36FanceOverCk: Outbreak's rooms have no ledge or fence collision kinds); opening doors
 // (em36DoorOpenCk); the partner as a target; the thermal scope's view of the weak points (the Plagas aren't drawn); its
 // tentacles (cObj16) and effects on its own parts; the player's own em36 hold motions (he plays the Ganado's strangle).
@@ -36,6 +40,7 @@ public:
     bool SetShown(int set) const override;
     bool Airborne() const override { return (m_flags & 0x100000) != 0; }   // sinking through the floor as it dies
     bool Hidden() const override { return m_gone; }
+    Vec3 BoneScale(int bone) const override;            // its spines (em36SpineScaleMove)
 
     // The hit part a shot from `from` along `direction` (millimetres; a unit vector) meets first, by em36's hit capsules (the
     // nearest to the line when it meets none): its YARARE number (parts_no), or -1 for a weak point's (its index in `weak`)
@@ -102,6 +107,16 @@ private:
     void DamageDown(World& world);                      // Dm_Down
     void DamageDownJump(World& world);                  // Dm_DownJump
     void Die(World& world, int motionNumber, int sequenceNumber);   // em36DieCore
+    // the Iron Maiden's
+    bool Spined() const { return type >= 2; }
+    void SpineAttack(World& world);                     // SpineAtk
+    void SpineCatchHit(World& world);                   // SpineCatchHit
+    void FloorWalk(World& world);                       // D_Walk
+    void FloorSpineAttack(World& world);                // D_SpineAtk
+    bool SpineSweep(World& world);                      // em36AtkCk of attack 1 (the spines: 1500 mm from its root)
+    void SpineScale(World& world);                      // em36SpineScaleMove
+    void Twitch(World& world, bool count);              // em36DmTwitch, em36DieTwitch
+    void DamageVoice(World& world);                     // em36DmVoice
 
     std::uint32_t m_flags = 0;          // Em36Work::flags: 1 a way to the player, 8 in a damage routine, 0x10 a routine runs, 0x20
                                         // lying, 0x40 no damage reaction, 0x80 on the floor, 0x100 the low crawl lunge, 0x200
@@ -125,5 +140,8 @@ private:
     float m_toPlayer2 = 0;              // l_pl (squared, millimetres)
     Vec3 m_playerLast{}, m_playerPace{};
     Vec3 m_partOld{};                   // the swinging part's place last frame (world_old)
+    std::array<float, 14> m_spine{};    // spine: each spine part's way out (0 in, 1 out)
+    std::array<Vec3, 14> m_spineScale{};// their sizes this frame
+    Vec3 m_rootOld{};                   // its root's place last frame (the spines' sweep)
 };
 }  // namespace re4

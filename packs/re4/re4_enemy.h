@@ -71,6 +71,9 @@ public:
         return false;
     }
     virtual float Scale() const { return 1.0f; }
+    // A bone's own size along its axes (cParts::scale: the Iron Maiden's spines grown out; its children, if it had any, would
+    // grow with it)
+    virtual Vec3 BoneScale(int bone) const { (void)bone; return {1.0f, 1.0f, 1.0f}; }
     virtual Ganado* AsGanado() { return nullptr; }
     virtual const Ganado* AsGanado() const { return nullptr; }
 

@@ -395,9 +395,16 @@ the player 20" a frame, 2300 to 286 in 2 s), swung its arm (2300 -> 805), lost i
 not topped up (3 0, its death model shown). Original game on, nothing of it runs. The weak points are tested offline
 (re4_ganado_test's RegeneradorWeakPoints): the weapons side has no Infrared Scope yet (BH_RE4_THERMAL_SCOPE=1 stands for it) and
 the bar's scenario has no RE4 rifle.
-Not yet: the Iron Maiden (types 2 and 3: its own 62-bone body and its spines), the jump from ledges and the climb over fences (no
+The Iron Maiden (em36 types 2 and 3: the Studio's "Iron Maiden" body) is the same brain with RE4's type branches: it never
+runs, stabs with its spines where the Regenerador grabs (SpineAtk: its 14 spine parts grown out three to eight times, 780 of RE4's
+points), reels the player onto them from range (SpineCatchHit: 1100), crawls and stabs from the floor (D_Walk, D_SpineAtk), and its
+spines jerk out as it flinches; its life is all five Plagas (5000). Seen in the bar: life 5000, its stretched grab, its spine stab
+(2300 -> 805, then 805 -> 0), the arm swing, its torso lost, the spines out in a picture (evidence/iron_maiden_spines_out.png).
+Both types share the Iron Maiden's skeleton (the Regenerador's 46 bones are its first) in one layout of 122 nodes: a model drawn
+from more than 128 overran the PS2's 16 KB scratchpad (164 crashed the draw at 0x70004000).
+Not yet: the jump from ledges and the climb over fences (no
 such collision kinds in Outbreak's rooms), doors, the thermal view of its Plagas (not drawn), its tentacles and the effects on its
-own parts, the player's own em36 hold motions (he plays the Ganado's strangle), the death's sinking squash (it sinks, unsquashed).
+own parts, the Iron Maiden's spine grab seen in the bar (its stretched grab missed), the player's own em36 hold motions (he plays the Ganado's strangle), the death's sinking squash (it sinks, unsquashed).
 
 ## RE4's Novistador (em2d), 2026-10-28
 

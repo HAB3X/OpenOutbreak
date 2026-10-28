@@ -1159,11 +1159,12 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
         // its size (cEm::scale) on the hips' node, so on everything under it
         const float scale = bone == Hips && brain ? brain->Scale() : 1.0f;
         size *= scale;
+        const re4::Vec3 own = bone >= 0 && brain ? brain->BoneScale(bone) : re4::Vec3{1.0f, 1.0f, 1.0f};
         for (int row = 0; row < 3; row++)
         {
             for (int k = 0; k < 3; k++)
             {
-                wr32(at + 16 * row + 4 * k, std::bit_cast<uint32_t>(r[k][row] * size));     // a row: where an axis points
+                wr32(at + 16 * row + 4 * k, std::bit_cast<uint32_t>(r[k][row] * size * own[static_cast<size_t>(row)]));     // a row: where an axis points
             }
         }
         if (zombie && bone != Hips)

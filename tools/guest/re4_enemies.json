@@ -7785,6 +7785,142 @@
      "optional": false,
      "set": 14
     }
+   ],
+   "2": [
+    {
+     "entry": 17,
+     "texture": 32,
+     "name": "EM36_BIN_015",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    },
+    {
+     "entry": 18,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_016",
+     "slot": 2,
+     "role": "torso whole",
+     "optional": false,
+     "set": 1
+    },
+    {
+     "entry": 19,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_017",
+     "slot": 3,
+     "role": "torso lost",
+     "optional": false,
+     "set": 2
+    },
+    {
+     "entry": 20,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_018",
+     "slot": 4,
+     "role": "head whole",
+     "optional": false,
+     "set": 3
+    },
+    {
+     "entry": 21,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_019",
+     "slot": 5,
+     "role": "head lost",
+     "optional": false,
+     "set": 4
+    },
+    {
+     "entry": 22,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_01A",
+     "slot": 6,
+     "role": "right arm whole",
+     "optional": false,
+     "set": 5
+    },
+    {
+     "entry": 23,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_01B",
+     "slot": 7,
+     "role": "right arm lost",
+     "optional": false,
+     "set": 6
+    },
+    {
+     "entry": 24,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_01C",
+     "slot": 8,
+     "role": "left arm whole",
+     "optional": false,
+     "set": 7
+    },
+    {
+     "entry": 25,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_01D",
+     "slot": 9,
+     "role": "left arm lost",
+     "optional": false,
+     "set": 8
+    },
+    {
+     "entry": 26,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_01E",
+     "slot": 10,
+     "role": "right leg whole",
+     "optional": false,
+     "set": 9
+    },
+    {
+     "entry": 27,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_01F",
+     "slot": 11,
+     "role": "right leg lost",
+     "optional": false,
+     "set": 10
+    },
+    {
+     "entry": 28,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_020",
+     "slot": 12,
+     "role": "left leg whole",
+     "optional": false,
+     "set": 11
+    },
+    {
+     "entry": 29,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_021",
+     "slot": 13,
+     "role": "left leg lost",
+     "optional": false,
+     "set": 12
+    },
+    {
+     "entry": 30,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_022",
+     "slot": 14,
+     "role": "body whole",
+     "optional": false,
+     "set": 13
+    },
+    {
+     "entry": 31,
+     "texture": 32,
+     "name": "EM36_BIN_PARTS_SET_023",
+     "slot": 15,
+     "role": "body lost",
+     "optional": false,
+     "set": 14
+    }
    ]
   }
  },
