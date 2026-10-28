@@ -1,6 +1,7 @@
 // Biohazard Outbreak File 2 for Mac: the recompiled executable and its overlays on the PS2 runtime
 #include "cheats.h"
 #include "controls.h"
+#include "guest_weapons.h"
 #include "intro.h"
 #include "menus.h"
 #include "modern_camera.h"
@@ -78,7 +79,10 @@ MOD_OVERRIDE(cheat_ammo, Cheats::Ammo, game_00586500)
 MOD_OVERRIDE(cheat_item_use, Cheats::ItemUse, game_005867a0)
 MOD_OVERRIDE(cheat_gauge_over_time, Cheats::GaugeOverTime, game_0063b1f0)
 MOD_OVERRIDE(cheat_gauge_bite, Cheats::GaugeBite, game_00633950)
-MOD_OVERRIDE(cheat_enemy_damage, Cheats::EnemyDamage, game_00615a40)
+// (an enemy's damage taken off: RE4's head rules, src/guest_weapons.cpp, then the one-hit cheat)
+extern "C" void game_00615a40(Ps2Cpu* c);
+static void CheatEnemyDamage(Ps2Cpu* c) { Cheats::EnemyDamage(c, game_00615a40); }
+extern "C" void cheat_enemy_damage(Ps2Cpu* c) { Mods::Original() ? game_00615a40(c) : GuestWeapons::EnemyDamage(c, CheatEnemyDamage); }
 MOD_OVERRIDE(cheat_player_damage, Cheats::PlayerDamage, game_00634720)
 MOD_OVERRIDE(cheat_death_check, Cheats::DeathCheck, game_00634350)
 MOD_OVERRIDE(cheat_movement, Cheats::Movement, game_006318e0)
@@ -105,6 +109,28 @@ extern "C" void widescreen_set_projection(Ps2Cpu* c) { Widescreen::SetProjection
 // Skip intro movies: the demo overlay's start-up sequences' START check (src/intro.cpp)
 extern "C" void demo_0054f250(Ps2Cpu* c);
 extern "C" void f_001bc2a0(Ps2Cpu* c);
+// Resident Evil 4's weapons and items (src/guest_weapons.cpp), at File 2's functions matching File 1's (docs/mods.md): the
+// characters' update and control step, the reload's pack slot, a weapon fired, the shots' frames, an item used, an attack's
+// sweep, the item messages and icons, a model file's textures, and a hit's damage and critical roll (an RE4 weapon keeps the
+// number of the Outbreak weapon it's made like: its own damage laid for its hits)
+MOD_OVERRIDE(guest_characters_update, GuestWeapons::CharactersUpdate, game_0063eaf0)
+MOD_OVERRIDE(guest_control_step, GuestWeapons::ControlStep, game_0063d780)
+MOD_OVERRIDE(guest_reload_slot, GuestWeapons::ReloadSlot, game_00556ee0)
+MOD_OVERRIDE(guest_fire, GuestWeapons::Fire, game_00551b60)
+MOD_OVERRIDE(guest_shot_frame, GuestWeapons::ShotFrame, game_00552320)
+MOD_OVERRIDE(guest_heal, GuestWeapons::Heal, game_00586940)
+MOD_OVERRIDE(guest_sweep, GuestWeapons::Sweep, game_005acef0)
+MOD_OVERRIDE(guest_message_pickup, GuestWeapons::MessageByKind, game_006bc4b0)
+MOD_OVERRIDE(guest_message_kind, GuestWeapons::MessageByKind, game_006bc850)
+MOD_OVERRIDE(guest_message_status, GuestWeapons::MessageByItem, game_006bd890)
+MOD_OVERRIDE(guest_icon_setup, GuestWeapons::IconSetup, game_006b54d0)
+MOD_OVERRIDE(guest_icon_address, GuestWeapons::IconAddress, game_006b68d0)
+MOD_OVERRIDE(guest_file_read, GuestWeapons::FileRead, f_001a9b30)
+MOD_OVERRIDE(guest_texture_unpack, GuestWeapons::TextureUnpack, f_001aee20)
+MOD_OVERRIDE(guest_texture_take, GuestWeapons::TextureTake, f_001d3a30)
+MOD_OVERRIDE(guest_damage_calc, GuestWeapons::DamageCalc, game_0057ce40)
+MOD_OVERRIDE(guest_critical_roll, GuestWeapons::CriticalRoll, game_0063c390)
+
 extern "C" void boot_sequence_step(Ps2Cpu* c) { Mods::Original() ? f_001bc2a0(c) : Intro::SkipNotice(c, f_001bc2a0, Intro::StartUpFile2); }
 extern "C" void intro_start_pressed(Ps2Cpu* c) { Mods::Original() ? demo_0054f250(c) : Intro::StartPressed(c, demo_0054f250, Intro::File2); }
 
@@ -142,6 +168,7 @@ int main(int argc, char** argv)
     game.typing = Typing::Typing;
     Intro::AddSettings();
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
+    GuestWeapons::Use(GuestWeapons::File2);
     Tsnd::Register();
     Network::RegisterLoadHigh();
     Network::RegisterUsbSearcher();

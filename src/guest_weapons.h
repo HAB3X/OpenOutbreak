@@ -135,9 +135,49 @@ struct Layout
     // player, its +0xF for a partner), and the player's numbers that are also partners' numbers of other weapons
     std::span<const OutbreakWeapon> outbreakWeapons;
     std::span<const OutbreakWeapon> playerMelee;
+    // File 2: an RE4 weapon keeps the weapon number of the Outbreak weapon it's made like (File 2's weapon tables have no
+    // room for numbers of its own), so its rules are found by its item kind, its mine and grenade shots by the kind their
+    // thrower held when they were made, and what File 1's builder writes in an RE4 weapon's own rows (its base damage, its
+    // percentages and no critical hits) is laid for each hit by DamageCalc and CriticalRoll. The game's base damage (s16 by
+    // weapon number) and each enemy kind's percentages (a pointer per kind, enemyKinds of them, to rows of 12 bytes by weapon
+    // number: s16 percent, s16 flag at three distances)
+    bool rulesByKind;
+    uint32_t baseDamage;
+    uint32_t percentTables;
+    uint32_t enemyKinds;
 };
 
+// RE4's healing items and ammunition as both games' patches make them (tools/guest/re4_weapons_outbreak.py's HEALING and
+// AMMO: the same kinds in File 1 and File 2): each healing kind, RE4's life it gives back and whether it raises the maximum,
+// RE4's item id; each ammunition kind and its RE4 item id
+inline constexpr std::array<Layout::Healing, 13> Re4Healing = {{
+    {0x13F, 600, false, 0x06},     // Green Herb (item.cpp's use)
+    {0x140, 0, false, 0x19},       // Red Herb (mixed only)
+    {0x141, 0, false, 0x1C},       // Yellow Herb (mixed only)
+    {0x142, 1300, false, 0x12},    // Green Herb (X2)
+    {0x143, 2400, false, 0x13},    // Green Herb (X3)
+    {0x144, 2400, false, 0x14},    // Mixed Herbs (G+R)
+    {0x145, 600, true, 0x16},      // Mixed Herbs (G+Y)
+    {0x146, 0, false, 0xA8},       // Mixed Herbs (R+Y) (mixed only)
+    {0x147, 2400, true, 0x15},     // Mixed Herbs (G+R+Y)
+    {0x148, 2400, false, 0x05},    // First Aid Spray
+    {0x149, 400, false, 0x08},     // Chicken Egg
+    {0x14A, 800, false, 0x09},     // Brown Chicken Egg
+    {0x14B, 2400, false, 0x0A},    // Gold Chicken Egg
+}};
+inline constexpr std::array<Layout::Ammunition, 8> Re4Ammunition = {{
+    {0x108, 0x46},     // Mine-Darts
+    {0x109, 0x04},     // Handgun Ammo
+    {0x10A, 0x18},     // Shotgun Shells
+    {0x10B, 0x07},     // Rifle Ammo
+    {0x10C, 0x20},     // TMP Ammo
+    {0x10D, 0x00},     // Magnum Ammo
+    {0x10E, 0x1A},     // Handcannon Ammo
+    {0x10F, 0x6A},     // Chicago Typewriter Ammo
+}};
+
 extern const Layout File1;
+extern const Layout File2;
 
 void Use(const Layout& layout);
 
@@ -175,6 +215,14 @@ void TextureTake(Ps2Cpu* c, Ps2Function original);
 // first by RE4's step (60 of 1200: a twentieth, 20 times at most). The game's amounts end at its last kind, so the amount is
 // laid where the game reads it for the call and put back
 void Heal(Ps2Cpu* c, Ps2Function original);
+
+// A hit's damage (0x578300: a0 the enemy, a1 the attacker, a2 the attack record, a3 the reaction byte's address; f12 a
+// multiplier; v0 the damage), where the Layout's rulesByKind is set: an RE4 weapon's hit computed with its own base damage
+// and percentages, laid in the game's tables for the call and put back
+void DamageCalc(Ps2Cpu* c, Ps2Function original);
+// A hit's critical roll (File 2's 0x63C390: a0 the attacker; f0 the damage's multiplier), where rulesByKind is set: none for
+// an RE4 weapon (File 1's builder sets its weapons' critical chance to 0)
+void CriticalRoll(Ps2Cpu* c, Ps2Function original);
 
 // A character's weapon fired (0x5521B0: a0 the character; it makes the shot): the player's noted
 void Fire(Ps2Cpu* c, Ps2Function original);

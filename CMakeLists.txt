@@ -86,7 +86,7 @@ if(FILE1_DISC)
                   FILES 64 ${FILE1_GENERATED})
     add_executable(biohazard-file1 src/file1.cpp ${CONTROL_SOURCES} src/tsnd.cpp src/network.cpp src/loadhigh.cpp src/usbsrch.cpp
                    src/avewrap.cpp src/lobbytrace.cpp src/typing.cpp ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp
-                   src/transplant.cpp src/guest_weapons.cpp src/re4_objects.cpp src/collision_ray.cpp src/re4_ceilings.cpp src/re4_doors.cpp src/re4_windows.cpp src/re4_racks.cpp src/re4_cranks.cpp src/re4_levers.cpp src/re4_floor_switches.cpp src/re4_effects_game.cpp src/re4_enemies.cpp src/re4_random_item.cpp src/re4_enemy_packs.cpp src/re4_pack.cpp src/re4_sound.cpp src/sixty_fps.cpp src/sixty_fps_blend.cpp ${FILE1_TRANSPLANT})
+                   src/transplant.cpp src/guest_weapons.cpp src/guest_weapons_file1.cpp src/re4_objects.cpp src/collision_ray.cpp src/re4_ceilings.cpp src/re4_doors.cpp src/re4_windows.cpp src/re4_racks.cpp src/re4_cranks.cpp src/re4_levers.cpp src/re4_floor_switches.cpp src/re4_effects_game.cpp src/re4_enemies.cpp src/re4_random_item.cpp src/re4_enemy_packs.cpp src/re4_pack.cpp src/re4_sound.cpp src/sixty_fps.cpp src/sixty_fps_blend.cpp ${FILE1_TRANSPLANT})
     if(FILE1_TRANSPLANT)
         target_compile_definitions(biohazard-file1 PRIVATE TRANSPLANT=1)
     endif()
@@ -97,6 +97,7 @@ if(FILE2_DISC)
     ps2_recompile(file2_code CONFIG ${CMAKE_CURRENT_SOURCE_DIR}/config/file2.toml DISC ${FILE2_DISC} EXECUTABLE SLPM_656.92
                   FILES 64)
     add_executable(biohazard-file2 src/file2.cpp ${CONTROL_SOURCES} src/tsnd.cpp src/network.cpp src/loadhigh.cpp src/usbsrch.cpp src/avewrap.cpp src/lobbytrace.cpp src/typing.cpp
-                   ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp)
+                   ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp src/guest_weapons.cpp
+                   src/guest_weapons_file2.cpp src/re4_file2_absent.cpp)
     target_link_libraries(biohazard-file2 PRIVATE file2_code ps2runtime)
 endif()
