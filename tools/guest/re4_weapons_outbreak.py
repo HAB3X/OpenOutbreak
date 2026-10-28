@@ -36,6 +36,7 @@ import bh_archive as archive  # noqa: E402
 import bh_items  # noqa: E402
 import bh_model  # noqa: E402
 import bh_patchfile as patchfile  # noqa: E402
+import bh_pit as pit  # noqa: E402
 import bh_sld  # noqa: E402
 import bh_studio_build  # noqa: E402
 import outbreak_character  # noqa: E402
@@ -390,6 +391,42 @@ def fitted(description):
     return best
 
 
+def item_file(game, arc, which, patches):
+    """the game's item messages (`which` "messages": itmsg.dat's layout) or icons ("icons": itemicon.img's) as `patches`
+    [(disc offset, bytes, variant)] leave them: romdata's member, or the entry of its MOMO container that holds them"""
+    member, entry = getattr(game, which)
+    data = kinds._Patched(dict(arc.open(game.romdata).members())[member], patches).read()
+    if entry is None:
+        return data
+    offset, size = pit.momo(data)[entry]
+    return data[offset:offset + size]
+
+
+def item_file_members(game, arc, patches, messages, icon_img):
+    """{(pack, member): bytes} of the item messages and icons made: their own members, or the MOMO container that holds
+    both as two entries (File 2's pit_comn.dat: the icons then the messages, its last entry) with each entry's own bytes in
+    place and what each has more (the second message table, then the more icons) after the last entry, as src/guest_weapons.cpp
+    finds them: the second table right after the messages, the icons' block from the next 64 byte boundary after it"""
+    (messages_member, messages_entry), (icons_member, icons_entry) = game.messages, game.icons
+    pack = game.romdata.rsplit("/", 1)[1]
+    if messages_entry is None and icons_entry is None:
+        return {(pack, icons_member): icon_img, (pack, messages_member): messages}
+    if messages_member != icons_member or messages_entry is None or icons_entry is None:
+        raise ValueError("the item messages and icons are either two members or two entries of one MOMO container")
+    data = bytearray(kinds._Patched(dict(arc.open(game.romdata).members())[messages_member], patches).read())
+    entries = pit.momo(bytes(data))
+    if messages_entry != len(entries) - 1 or icons_entry != messages_entry - 1 or \
+            entries[icons_entry][0] + entries[icons_entry][1] != entries[messages_entry][0]:
+        raise ValueError("the icons aren't the entry right before the messages, the container's last")
+    for entry, made in ((icons_entry, icon_img), (messages_entry, messages)):
+        offset, size = entries[entry]
+        data[offset:offset + size] = made[:size]
+    end = entries[messages_entry][0] + entries[messages_entry][1]
+    out = bytes(data[:end]) + bytes(messages[entries[messages_entry][1]:])
+    out += bytes(-len(out) % 0x40) + bytes(icon_img[entries[icons_entry][1]:])      # (the icons' block on a 64 byte boundary)
+    return {(pack, messages_member): out + bytes(-len(out) % 0x40)}
+
+
 def messages_with(game, arc, bases, record, name, description, data=None):
     """romdata.afs's itmsg.dat as the base patches (the English patch) leave it, with records `record` (the name) and `record`
     + 0x80 (the description) the RE4 weapon's English text, written as the English patch writes its own (bytes inverted,
@@ -397,12 +434,7 @@ def messages_with(game, arc, bases, record, name, description, data=None):
     HANDGUN's are records 8 and 0x88: the status screen shows their text, "Handgun" and "Official-issue gun of the R.P.D.
     Uses 9mm Parabellum rounds" (the English patch's), for the bar's HANDGUN"""
     if data is None:      # the first weapon's: the file as the base patches leave it
-        node = dict(arc.open(game.romdata).members())["itmsg.dat"]
-        data = bytearray(node.read())
-        for base in bases:
-            for offset, chunk, variant in patchfile.read_patch(base):
-                if variant == 0 and node.offset <= offset < node.offset + node.size:
-                    data[offset - node.offset:offset - node.offset + len(chunk)] = chunk
+        data = item_file(game, arc, "messages", [r for base in bases for r in patchfile.read_patch(base)])
     data = bytearray(data)
     if record is None:
         return bytes(data)
@@ -613,8 +645,7 @@ def weapon_icons(game, arc, packs, catalog, tables, patches):
     import tempfile
 
     import re4_weapons
-    node = dict(arc.open(game.romdata).members())["itemicon.img"]
-    img = kinds._Patched(node, patches).read()
+    img = item_file(game, arc, "icons", patches)
     old, palettes = icons.split(img)
     out, more = [], []
     with tempfile.TemporaryDirectory() as folder:
@@ -875,10 +906,10 @@ def made(iso, bases, weapons=None, items=None, beside=True, drops=(), game=kinds
     catalog.update({spec["item"]["item"]: spec["item"] for spec in ammo_specs})
     (messages, second), icon_img = weapon_icons(game, arc, packs, catalog, [(messages, entries), (second, entries2)],
                                                 base_ranges)
-    new_members[("romdata.afs", "itemicon.img")] = icon_img
     report.append("icons: " + ", ".join(f"{catalog[i]['name']} {table[kinds.ENTRIES_AT + 4 * e + 1]}"
                                         for table, es in ((messages, entries), (second, entries2)) for i, e in es.items()))
-    new_members[("romdata.afs", "itmsg.dat")] = kinds.with_second(messages, second, second_ranges)
+    new_members.update(item_file_members(game, arc, base_ranges, kinds.with_second(messages, second, second_ranges),
+                                         icon_img))
     # the sound bank loaded with the weapon in hand is weaponNN.snd of its number (0x1D6EF0): each RE4 weapon's is made a copy
     # of the Outbreak weapon's it replaces (RE4's own banks aren't decoded), so it sounds as that one did
     sounds = dict(arc.open(game.sounds).members())

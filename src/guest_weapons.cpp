@@ -107,6 +107,9 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .attackButton = 0x20,
                       .reloadMotion = 0x1C,
                       .icons = 0x720AA0,
+                      .iconCount = 117,
+                      .iconFileAt = 0,
+                      .messagesAfterIcons = false,
                       .mineNumber = 0x2F,
                       .mineBlast = 0x6C,
                       .makeAttack = game_005a9960,
@@ -565,13 +568,39 @@ static std::vector<uint8_t> g_moreBytes;   // the icons kept aside, from the fil
 static uint32_t g_moreFile = 0;
 constexpr uint32_t MoreIconsMagic = 0x49344552;   // "RE4I"
 constexpr uint32_t MoreIconsHead = 0x40;
-constexpr uint32_t GameIcons = 117, IconBytes = 0x900, PaletteBytes = 2 * 0x400;
+constexpr uint32_t IconBytes = 0x900, PaletteBytes = 2 * 0x400;
+
+// The more icons' block after the second message table: the messages (the first table, FirstTable bytes) right after the
+// icons, the second table's head and table, then the block from the next 64 byte boundary (tools/guest/re4_weapons_outbreak.py's
+// item_file_members); 0 when the second table isn't there
+namespace
+{
+uint32_t IconsAfterMessages(uint32_t messages);
+}
 
 void IconSetup(Ps2Cpu* c, Ps2Function original)
 {
-    uint32_t file = c->r[5].uw[0];
-    uint32_t after = file + GameIcons * IconBytes + PaletteBytes;
-    if (g_layout != nullptr && rd32(after) == MoreIconsMagic)
+    if (g_layout == nullptr)
+    {
+        original(c);
+        return;
+    }
+    uint32_t file = g_layout->iconFileAt != 0 ? rd32(g_layout->iconFileAt) : c->r[5].uw[0];
+    uint32_t after = file + g_layout->iconCount * IconBytes + PaletteBytes;
+    if (g_layout->messagesAfterIcons)
+    {
+        // (the icons and the messages stay loaded where they are: the more icons are read there, nothing moved)
+        uint32_t block = IconsAfterMessages(after);
+        original(c);
+        g_moreIcons = block != 0 && rd32(block) == MoreIconsMagic ? block + MoreIconsHead : 0;
+        g_moreCount = g_moreIcons != 0 ? rd32(block + 4) : 0;
+        if (Logging() && g_moreCount != 0)
+        {
+            Ps2::Log("guest weapons: %u more icons at %08x", g_moreCount, g_moreIcons);
+        }
+        return;
+    }
+    if (rd32(after) == MoreIconsMagic)
     {
         uint32_t more = rd32(after + 4);
         g_moreBytes.resize(more * IconBytes);
@@ -1913,6 +1942,15 @@ namespace
 {
 constexpr uint32_t FirstTable = 0x4204, SecondHead = 0x40, MessageEntries = 4, RangeCount = 10, CategoryCount = 9;
 constexpr uint32_t SecondMagic = 0x4D344552;   // "RE4M"
+
+uint32_t IconsAfterMessages(uint32_t messages)
+{
+    if (rd32(messages + FirstTable) != SecondMagic)
+    {
+        return 0;
+    }
+    return (messages + FirstTable + SecondHead + FirstTable + 63) & ~63u;
+}
 
 // The second table's address and range bytes when it has `kind`'s message; 0 otherwise
 uint32_t SecondFor(uint32_t messages, uint32_t kind, uint8_t* ranges)

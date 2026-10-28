@@ -52,6 +52,12 @@ struct Layout
     uint32_t attackButton;   // the attack's bit in `pressed`
     uint8_t reloadMotion;    // the motion byte while reloading
     uint32_t icons;          // the item icons' table (+0xC the count, +0x10 an icon's bytes, +0x18 the first icon)
+    // The icon file's own icons; where its setup takes the file (0: its a1; else a word holding it); and whether the item
+    // messages follow the icons in memory (File 2's pit_comn.dat: the icons entry, then the messages entry, the second
+    // message table after them and the more icons after that, from the next 64 byte boundary, read where they are)
+    uint32_t iconCount;
+    uint32_t iconFileAt;
+    bool messagesAfterIcons;
     // The Mine Thrower: its shot's weapon number (a copy of the rocket launcher's data) and its blast's attack number (a copy
     // of the rocket's explosion, 0x6B, with RE4's damage); the game's routines the mine calls
     uint16_t mineNumber;

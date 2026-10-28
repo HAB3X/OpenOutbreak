@@ -34,8 +34,9 @@ class Game:
     them) to its percentages, the weapon parameters (0x44 bytes, `parameter_count`), each item category's first kind and
     count (u16 pairs, 9) and its message entries' first index (bytes, then the end), and the combinations table's room
     (halfwords). Its scenarios (their packs r0NN.afs in `scenario_packs`), the pack holding the item messages and icons
-    (`romdata`), the pack holding the weapons' sound banks weaponNN.snd (`sounds`), and the item class row checked to be
-    a known one before an item file is written (`known_class`: its row and kind)"""
+    (`romdata`), the pack holding the weapons' sound banks weaponNN.snd (`sounds`), the item class row checked to be a
+    known one before an item file is written (`known_class`: its row and kind), and where in romdata the item messages and
+    the item icons are (`messages`, `icons`: a member, and its MOMO container's entry when they are one of its entries)"""
     name: str
     game_bin: str
     game_bin_address: int
@@ -53,6 +54,8 @@ class Game:
     romdata: str
     sounds: str
     known_class: tuple
+    messages: tuple
+    icons: tuple
 
 
 # File 1: GAME.BIN at 0x540000; firearms are kinds 0-32, entries 0-23; the combinations' room 0x7177A0 to 0x717B20, where
@@ -61,7 +64,8 @@ class Game:
 FILE1 = Game(name="file1", game_bin="/PROG/GAME.BIN", game_bin_address=0x540000, attacks=0x6E7C90, base_damage=0x700090,
              percent_tables=0x707390, enemy_kinds=70, parameters=0x6E5940, parameter_count=0x40, categories=0x6FE4E0,
              entry_ranges=0x6FE508, combos_room=0x1C0, scenarios=(1, 2, 28, 35, 41), scenario_packs="/NETBIO00.DAT",
-             romdata="/NETBIO00.DAT/romdata.afs", sounds="/NETBIO01.DAT/adxsnd.afs", known_class=(0x12, 0x190))
+             romdata="/NETBIO00.DAT/romdata.afs", sounds="/NETBIO01.DAT/adxsnd.afs", known_class=(0x12, 0x190),
+             messages=("itmsg.dat", None), icons=("itemicon.img", None))
 GAMES = {g.name: g for g in (FILE1,)}
 
 
