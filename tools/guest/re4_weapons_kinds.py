@@ -12,6 +12,7 @@ re4_weapons_outbreak.py writes (docs/research/re4-weapons.md, "New item kinds", 
 """
 import struct
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -22,12 +23,46 @@ import bh_model  # noqa: E402
 # itmsg.dat: four bytes, the 4th the entry count (116), then 128 four-byte entries (the 4th byte the kind's number in its category), then the names (0x40
 # bytes each, from 0x204) and 0x80 records after each its description
 MESSAGE_SLOTS, ENTRIES_AT, RECORDS_AT, RECORD = 128, 4, 0x204, 0x40
-# GAME.BIN (loaded at 0x540000): each category's first kind and count (u16 pairs) and its message entries' first index (bytes,
-# then the end): firearms are kinds 0-32, entries 0-23
-CATEGORIES, CATEGORY_COUNT = 0x6FE4E0, 9
-ENTRY_RANGES = 0x6FE508
-GAME_BIN_ADDRESS = 0x540000
+CATEGORY_COUNT = 9
 FIREARMS = 0
+
+
+@dataclass(frozen=True)
+class Game:
+    """Where a disc keeps what the RE4 items change. In its game program (`game_bin`, loaded at `game_bin_address`): the
+    attack records (0x20 bytes each), the base damage (s16 by weapon number), a pointer per enemy kind (`enemy_kinds` of
+    them) to its percentages, the weapon parameters (0x44 bytes, `parameter_count`), each item category's first kind and
+    count (u16 pairs, 9) and its message entries' first index (bytes, then the end), and the combinations table's room
+    (halfwords). Its scenarios (their packs r0NN.afs in `scenario_packs`), the pack holding the item messages and icons
+    (`romdata`), the pack holding the weapons' sound banks weaponNN.snd (`sounds`), and the item class row checked to be
+    a known one before an item file is written (`known_class`: its row and kind)"""
+    name: str
+    game_bin: str
+    game_bin_address: int
+    attacks: int
+    base_damage: int
+    percent_tables: int
+    enemy_kinds: int
+    parameters: int
+    parameter_count: int
+    categories: int
+    entry_ranges: int
+    combos_room: int
+    scenarios: tuple
+    scenario_packs: str
+    romdata: str
+    sounds: str
+    known_class: tuple
+
+
+# File 1: GAME.BIN at 0x540000; firearms are kinds 0-32, entries 0-23; the combinations' room 0x7177A0 to 0x717B20, where
+# other data starts (the bar's 234 halfwords in use); File 1 has 70 enemy kinds (docs/research/other-games.md); Kevin's own
+# handgun is class row 0x12, kind 0x190
+FILE1 = Game(name="file1", game_bin="/PROG/GAME.BIN", game_bin_address=0x540000, attacks=0x6E7C90, base_damage=0x700090,
+             percent_tables=0x707390, enemy_kinds=70, parameters=0x6E5940, parameter_count=0x40, categories=0x6FE4E0,
+             entry_ranges=0x6FE508, combos_room=0x1C0, scenarios=(1, 2, 28, 35, 41), scenario_packs="/NETBIO00.DAT",
+             romdata="/NETBIO00.DAT/romdata.afs", sounds="/NETBIO01.DAT/adxsnd.afs", known_class=(0x12, 0x190))
+GAMES = {g.name: g for g in (FILE1,)}
 
 
 def category_of(categories, kind):
@@ -38,8 +73,9 @@ def category_of(categories, kind):
     raise ValueError(f"kind {kind}: in no category")
 
 
-def read_categories(game_bin):
-    return [struct.unpack_from("<2H", game_bin, CATEGORIES - GAME_BIN_ADDRESS + 4 * c) for c in range(CATEGORY_COUNT)]
+def read_categories(game, game_bin):
+    at = game.categories - game.game_bin_address
+    return [struct.unpack_from("<2H", game_bin, at + 4 * c) for c in range(CATEGORY_COUNT)]
 
 
 def grown_categories(categories, kind):
@@ -54,12 +90,13 @@ def grown_categories(categories, kind):
     raise ValueError(f"kind {kind} doesn't follow a category's last kind")
 
 
-def insert_messages(data, game_bin, new, categories):
+def insert_messages(game, data, game_bin, new, categories):
     """(itmsg.dat bytes, GAME.BIN's entry range bytes): `new` [(kind, like_kind)] each given an entry at the end of its
     category's range, a copy of the like kind's (its first bytes: the icon's number, it seems) with the kind's number; the
     entries, names and descriptions after it moved on by one, the range table with them. Returns also {kind: its index}"""
     data = bytearray(data)
-    ranges = list(game_bin[ENTRY_RANGES - GAME_BIN_ADDRESS:ENTRY_RANGES - GAME_BIN_ADDRESS + CATEGORY_COUNT + 1])
+    at = game.entry_ranges - game.game_bin_address
+    ranges = list(game_bin[at:at + CATEGORY_COUNT + 1])
     count = data[3]
     entries = [bytes(data[ENTRIES_AT + 4 * i:ENTRIES_AT + 4 * i + 4]) for i in range(MESSAGE_SLOTS)]
     names = [bytes(data[RECORDS_AT + RECORD * i:RECORDS_AT + RECORD * (i + 1)]) for i in range(MESSAGE_SLOTS)]
@@ -146,10 +183,9 @@ def with_second(first, second, ranges):
 # class rows (0x18 bytes each), the per-class floats (4 bytes each), ten words and the combinations (3 halfwords each)], and
 # the file's head is (offset, size) of its three sections (the classes, the items, the third)
 SECTION, ROW = 0x18, 0x18
-COMBOS_ROOM = 0x1C0      # halfwords: 0x7177A0 to 0x717B20, where other data starts (the bar's 234 in use)
 
 
-def with_class(item_dat, like_kind, kind, capacity=None, number=None, combos=None, weapon=True, fields=None):
+def with_class(game, item_dat, like_kind, kind, capacity=None, number=None, combos=None, weapon=True, fields=None):
     """(item0NN.dat bytes, the new class's number): a class for `kind`, a copy of the like kind's class (a weapon's when
     `weapon`) with this kind, and the magazine and weapon number when given, appended to the classes (its per-class float a
     copy of the like one's). `combos` [(the other kind, the result, the action)]: the class's own combinations, appended to
@@ -181,8 +217,8 @@ def with_class(item_dat, like_kind, kind, capacity=None, number=None, combos=Non
     if combos is not None:
         struct.pack_into("<hh", row, 4, count, len(combos))
         added = b"".join(struct.pack("<3h", *c) for c in combos)
-        if count + 3 * len(combos) > COMBOS_ROOM:
-            raise ValueError(f"the game's combinations table holds {COMBOS_ROOM} halfwords")
+        if count + 3 * len(combos) > game.combos_room:
+            raise ValueError(f"the game's combinations table holds {game.combos_room} halfwords")
     value = d[SECTION + at_floats + 4 * like:SECTION + at_floats + 4 * like + 4]
     end = SECTION + head[1]
     combos_end = SECTION + at_combos + 2 * count
@@ -204,7 +240,7 @@ def with_class(item_dat, like_kind, kind, capacity=None, number=None, combos=Non
     return bytes(d), rows
 
 
-def with_combos(item_dat, more):
+def with_combos(game, item_dat, more):
     """item0NN.dat bytes with the classes of each kind of `more` {kind: [(the other kind, the result, the action)]} given those
     combinations too: the combinations laid again, each class's after another's (a class's +4 its first's halfword index, +6
     how many), the ones no class names (the last: (0, 0, 0)) kept at the end; the sections after them moved on (16 byte places
@@ -226,8 +262,8 @@ def with_combos(item_dat, more):
         struct.pack_into("<hh", d, row + 4, len(laid), len(mine) // 3)
         laid += mine
     laid += [old[i] for i in range(count) if i not in used]
-    if len(laid) > COMBOS_ROOM:
-        raise ValueError(f"the game's combinations table holds {COMBOS_ROOM} halfwords, not {len(laid)}")
+    if len(laid) > game.combos_room:
+        raise ValueError(f"the game's combinations table holds {game.combos_room} halfwords, not {len(laid)}")
     end = SECTION + head[1]
     start = SECTION + at_combos
     new_block = struct.pack(f"<{len(laid)}h", *laid)
