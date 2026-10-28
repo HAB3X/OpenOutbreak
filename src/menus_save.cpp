@@ -5,6 +5,7 @@
 // words are the game's own strings (a table of the save screens' texts, its words at 0x10 and 0x14), found where they were
 // drawn (src/text_map.h)
 #include "menus.h"
+#include "guest_memory.h"
 #include "text_map.h"
 
 namespace Menus
@@ -33,13 +34,13 @@ constexpr int Yes = 0, No = 1;
 
 bool SaveQuestion(Pointer::Screen& screen)
 {
-    uint32_t state = Word(L().state) & 0x1FFFFFF;
+    uint32_t state = GuestMemory::Pointer(Word(L().state));
     if (state == 0 || state >= 0x1FFF000 || Word(state + Shown) == 0)
     {
         return false;
     }
     uint32_t table = L().language != 0 ? Word(L().texts + 4 * Pointer::Byte(L().language)) : L().texts;
-    uint32_t texts = Word((table & 0x1FFFFFF) + 4) & 0x1FFFFFF;
+    uint32_t texts = GuestMemory::Pointer(Word(GuestMemory::Pointer(table) + 4));
     Pointer::Rect yes, no;
     if (!TextMap::Find(Word(texts + YesText), yes) || !TextMap::Find(Word(texts + NoText), no))
     {

@@ -4,6 +4,7 @@
 // 2 the map, 4 and 5 the pause) and a work area whose address the word at 0x24B22C holds. The status screen's handler (File 2
 // 0x6BBDC0) runs the tab up: ITEM 0x6C17D0, SPECIAL 0x6C30C0, FILE 0x6C2D90.
 #include "menus.h"
+#include "guest_memory.h"
 #include "text_map.h"
 
 namespace Menus
@@ -156,7 +157,7 @@ void ItemTargets(Pointer::Screen& screen, uint32_t work)
 void ActionTargets(Pointer::Screen& screen, uint32_t work, bool weapon)
 {
     uint8_t which = Byte(L().actionList);
-    uint32_t list = Word(L().actionLists + 4 * which) & 0x1FFFFFF;
+    uint32_t list = GuestMemory::Pointer(Word(L().actionLists + 4 * which));
     if (list == 0)
     {
         return;
@@ -197,7 +198,7 @@ bool StatusScreen(Pointer::Screen& screen)
     {
         return false;
     }
-    uint32_t work = Word(L().work) & 0x1FFFFFF;
+    uint32_t work = GuestMemory::Pointer(Word(L().work));
     if (work == 0)
     {
         return false;

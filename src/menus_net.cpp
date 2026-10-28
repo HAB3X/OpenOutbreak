@@ -9,6 +9,8 @@
 // cursors.
 #include "menus.h"
 
+#include "guest_memory.h"
+
 #include "ps2/iop.h"
 
 namespace Menus
@@ -93,7 +95,7 @@ uint32_t State()
     {
         return 0;
     }
-    uint32_t state = Word(L().state) & 0x1FFFFFF;
+    uint32_t state = GuestMemory::Pointer(Word(L().state));
     return state != 0 && state < 0x1FFF000 ? state : 0;
 }
 
@@ -192,7 +194,7 @@ bool Browser(Pointer::Screen& screen)
     {
         return false;
     }
-    uint32_t state = Word(L().browserPointer) & 0x1FFFFFF;
+    uint32_t state = GuestMemory::Pointer(Word(L().browserPointer));
     if (state == 0 || state >= 0x1FFFFE0)
     {
         return false;

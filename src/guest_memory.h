@@ -12,6 +12,13 @@ namespace GuestMemory
 {
 constexpr uint32_t Low = 0x100000, Main = 0x2000000, ExtraBase = 0x2000000;
 
+// A pointer word as main memory takes it (the mirrors' and cache bits off): the PS2's 32 MB, or the extra memory kept whole
+inline uint32_t Pointer(uint32_t p)
+{
+    const uint32_t physical = p & 0x1FFFFFFF, extra = ps2_extra_ram();
+    return extra != 0 && physical >= ExtraBase && physical - ExtraBase < extra ? physical : p & 0x1FFFFFF;
+}
+
 // Whether `n` bytes from the guest address `a` are game memory
 inline bool Holds(uint32_t a, uint32_t n)
 {

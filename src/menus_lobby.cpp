@@ -20,6 +20,8 @@
 // 0x5A6810: the list's row byte 0x62E239, the room's cursor 0x62E6EF, its member slots first).
 #include "menus.h"
 
+#include "guest_memory.h"
+
 #include <algorithm>
 
 namespace Menus
@@ -153,7 +155,7 @@ bool Front(uint32_t part) { return Word(part + Depth) == InFront; }
 template <typename Piece>
 void Pieces(uint32_t part, Piece piece)
 {
-    uint32_t at = Word(L().graphics + 4 * static_cast<uint32_t>(Half(part + Graphic))) & 0x1FFFFFF;
+    uint32_t at = GuestMemory::Pointer(Word(L().graphics + 4 * static_cast<uint32_t>(Half(part + Graphic))));
     if (at == 0)
     {
         return;
@@ -319,7 +321,7 @@ bool Lobby(Pointer::Screen& screen)
         uint32_t cursor = 0;
         if (IsItemStep(step))
         {
-            cursor = Word(part + CursorWord) & 0x1FFFFFF;
+            cursor = GuestMemory::Pointer(Word(part + CursorWord));
         }
         else if (L().roomRows != 0 && step == L().roomRows)
         {
@@ -390,7 +392,7 @@ bool Lobby(Pointer::Screen& screen)
 
 void LobbyCursor(Ps2Cpu* c, LobbyEngine engine, void (*original)(Ps2Cpu*))
 {
-    uint32_t a0 = c->r[4].uw[0] & 0x1FFFFFF, a1 = c->r[5].uw[0], a2 = c->r[6].uw[0] & 0xFF, a3 = c->r[7].uw[0] & 0xFF;
+    uint32_t a0 = GuestMemory::Pointer(c->r[4].uw[0]), a1 = c->r[5].uw[0], a2 = c->r[6].uw[0] & 0xFF, a3 = c->r[7].uw[0] & 0xFF;
     switch (engine)
     {
     case LobbyEngine::Byte:
@@ -401,7 +403,7 @@ void LobbyCursor(Ps2Cpu* c, LobbyEngine engine, void (*original)(Ps2Cpu*))
         break;
     case LobbyEngine::List:
         // The row in the window (a1), as far as the window or the list goes
-        Keep({a1 & 0x1FFFFFF, 1, static_cast<int>(std::min(a2, a3)) - 1, false});
+        Keep({GuestMemory::Pointer(a1), 1, static_cast<int>(std::min(a2, a3)) - 1, false});
         break;
     }
     original(c);

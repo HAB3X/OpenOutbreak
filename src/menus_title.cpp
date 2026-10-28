@@ -8,6 +8,8 @@
 // picture; the title rows from record 4, File 2 0x5507B0 makes them), each shown while its byte from 0x74 is set.
 #include "menus.h"
 
+#include "guest_memory.h"
+
 #include <cstring>
 
 namespace Menus
@@ -94,7 +96,7 @@ uint32_t State()
     {
         return 0;
     }
-    uint32_t state = Word(L().state) & 0x1FFFFFF;
+    uint32_t state = GuestMemory::Pointer(Word(L().state));
     return state != 0 && state < 0x1FFF000 ? state : 0;
 }
 
@@ -158,7 +160,7 @@ bool TwoRowSubmenu(Pointer::Screen& screen)
 
 uint32_t SubState()
 {
-    uint32_t sub = Word(L().subState) & 0x1FFFFFF;
+    uint32_t sub = GuestMemory::Pointer(Word(L().subState));
     return sub != 0 && sub < 0x1FFF000 ? sub : 0;
 }
 

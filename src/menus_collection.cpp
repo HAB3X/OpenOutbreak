@@ -6,6 +6,7 @@
 // (both games draw them alike: 8 cells a row 72 apart, two rows shown). The questions' Yes and No are found where the game
 // drew them (src/text_map.h), the choice the state's byte 5 in File 1 (0 Yes; 0x553740 toggles it).
 #include "menus.h"
+#include "guest_memory.h"
 #include "text_map.h"
 
 namespace Menus
@@ -63,7 +64,7 @@ uint32_t State()
     {
         return L().state;
     }
-    uint32_t state = Word(L().stateWord) & 0x1FFFFFF;
+    uint32_t state = GuestMemory::Pointer(Word(L().stateWord));
     return state != 0 && state < 0x1FFF000 ? state : 0;
 }
 

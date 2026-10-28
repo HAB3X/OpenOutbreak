@@ -1,5 +1,6 @@
 #include "controls.h"
 
+#include "guest_memory.h"
 #include "menus.h"
 #include "text_map.h"
 
@@ -158,7 +159,7 @@ uint32_t OptionsState()
     {
         return 0;
     }
-    uint32_t state = Word(g_layout.optionsState) & 0x1FFFFFF;
+    uint32_t state = GuestMemory::Pointer(Word(g_layout.optionsState));
     return state != 0 && state < 0x1FFFFF0 ? state : 0;
 }
 

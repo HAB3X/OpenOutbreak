@@ -6,6 +6,7 @@
 // 8-byte entry: its x (a float) and y (16 bits) from the keyboard's place. The pointer over a key puts the cursor on its cell
 // as the game's own move does (0x552A10's lookups), a click also presses the confirm, which types the key.
 #include "menus.h"
+#include "guest_memory.h"
 #include "typing.h"
 
 #include <cstring>
@@ -48,14 +49,14 @@ bool SoftKeyboard(Pointer::Screen& screen)
     {
         return false;
     }
-    uint32_t work = Word(L().work) & 0x1FFFFFF;
-    uint32_t layout = work != 0 ? Word(work) & 0x1FFFFFF : 0;
+    uint32_t work = GuestMemory::Pointer(Word(L().work));
+    uint32_t layout = work != 0 ? GuestMemory::Pointer(Word(work)) : 0;
     if (work == 0 || layout == 0 || Byte(work + 0x33) != 0 || Byte(work + 0x2a) != 0)
     {
         return false; // the sub-window or the text line has the cursor: the keys aren't where it moves
     }
-    uint32_t characters = Word(layout) & 0x1FFFFFF, places = Word(layout + 4) & 0x1FFFFFF;
-    uint32_t cells = Word(layout + 8) & 0x1FFFFFF, extras = Word(layout + 12) & 0x1FFFFFF;
+    uint32_t characters = GuestMemory::Pointer(Word(layout)), places = GuestMemory::Pointer(Word(layout + 4));
+    uint32_t cells = GuestMemory::Pointer(Word(layout + 8)), extras = GuestMemory::Pointer(Word(layout + 12));
     float x0 = Float(work + X), y0 = Short(work + Y);
     screen.name = "software keyboard";
     screen.moveSound = L().move;

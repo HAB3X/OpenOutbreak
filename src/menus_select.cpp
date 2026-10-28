@@ -8,6 +8,7 @@
 // the arrows one picture, the cards and portraits theirs. The selects move by their left and right (each with its own
 // animation, so the pointer presses them rather than writing the selection), and choose by the confirm.
 #include "menus.h"
+#include "guest_memory.h"
 #include "text_map.h"
 
 #include <cmath>
@@ -108,7 +109,7 @@ uint32_t SelectState()
     {
         return 0;
     }
-    uint32_t state = Word(L().state) & 0x1FFFFFF;
+    uint32_t state = GuestMemory::Pointer(Word(L().state));
     return state != 0 && state < 0x1FFF000 ? state : 0;
 }
 
@@ -210,7 +211,7 @@ bool Select(Pointer::Screen& screen)
 bool Difficulty(Pointer::Screen& screen)
 {
     uint32_t state = SelectState();
-    uint32_t title = Word(L().titleState) & 0x1FFFFFF;
+    uint32_t title = GuestMemory::Pointer(Word(L().titleState));
     if (state == 0 || title == 0 || Byte(state + L().screen) != DifficultySelect)
     {
         return false;
