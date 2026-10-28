@@ -6,6 +6,7 @@
 #include "re4_effects_game.h"
 #include "re4_enemy_packs.h"
 #include "re4_box.h"
+#include "re4_ceilings.h"
 #include "re4_ganado.h"
 #include "re4_plaga.h"
 #include "re4_objects_parts.h"
@@ -43,6 +44,8 @@ namespace Parts = Re4Objects::Parts;
 // +0xC4
 constexpr uint32_t Enemies = 0x3FFCA0, EnemySize = 0xD90, EnemyCount = 50;
 constexpr uint32_t Model = 0x34, Place = 0x38, Hp = 0x544, Velocity = 0x4E4, Action = 0x520, Stage = 8;
+// a character's radius against the room's walls (centimetres, a float: 50 for every one measured in the bar)
+constexpr uint32_t WallRadius = 0x1B8;
 constexpr uint8_t StageMade = 0, StageScene = 5;
 // The record's kind at +3 (1 a zombie) and class at +0xBBA (the placement's class byte, which picks the zombie's model: the
 // bar's six live records matched their placements' classes, and no other byte did)
@@ -118,6 +121,8 @@ struct Slot
     // collision: the record's place and life are the Plaga's meanwhile, the host drawn lying where it fell (`corpse...`)
     int rider = 0;
     re4::Vec3 corpsePlace{};
+    float wallRadius = 0;      // the record's own radius against the walls while its brain sets another (WallRadius)
+    bool wallRadiusSet = false;
     float corpseFacing = 0;
 };
 
@@ -246,6 +251,34 @@ public:
     bool LineClear(const re4::Vec3& from, const re4::Vec3& to) override
     {
         return !Parts::WallBetween(from[0] / 10.0f, from[2] / 10.0f, to[0] / 10.0f, to[2] / 10.0f, from[1] / 10.0f, 0, 0);
+    }
+    // the walls file, the ground file and the room's ceilings (src/re4_ceilings.h), the nearest
+    bool SceneryHit(const re4::Vec3& from, const re4::Vec3& to, re4::Vec3& at, re4::Vec3& normal) override
+    {
+        const float a[3] = {from[0] / 10.0f, from[1] / 10.0f, from[2] / 10.0f}, b[3] = {to[0] / 10.0f, to[1] / 10.0f, to[2] / 10.0f};
+        CollisionRay::Hit best, hit;
+        if (Parts::WallHit(a, b, hit))
+        {
+            best = hit;
+        }
+        if (Parts::GroundHit(a, b, hit) && hit.along < best.along)
+        {
+            best = hit;
+        }
+        if (Re4Ceilings::Hit(a, b, hit) && hit.along < best.along)
+        {
+            best = hit;
+        }
+        if (best.along > 1.0f)
+        {
+            return false;
+        }
+        for (int k = 0; k < 3; k++)
+        {
+            at[static_cast<size_t>(k)] = best.at[k] * 10.0f;
+            normal[static_cast<size_t>(k)] = best.normal[k];
+        }
+        return true;
     }
     std::uint32_t Random() override
     {
@@ -1019,6 +1052,26 @@ void WriteLocals(const Pack& pack, uint32_t table, const std::vector<re4::Mat4>&
             }
         }
     }
+    re4::Mat4 turn;
+    if (brain != nullptr && brain->BodyTurn(turn))
+    {
+        // its body turned beyond its facing (on a wall, on a ceiling): every bone turned about its feet
+        for (size_t i = 0; i < count; i++)
+        {
+            if (pack.nodeBone[i] == -1)
+            {
+                continue;
+            }
+            re4::Mat4 m = node[i];
+            for (int r = 0; r < 3; r++)
+            {
+                for (int k = 0; k < 4; k++)
+                {
+                    node[i][r][k] = turn[r][0] * m[0][k] + turn[r][1] * m[1][k] + turn[r][2] * m[2][k];
+                }
+            }
+        }
+    }
     size_t last = zombie ? std::min(count, ZombieLaidOut) : count;
     for (size_t i = 2; i < last; i++)    // nodes 0 and 1, the roots, stay where the game has them
     {
@@ -1318,6 +1371,23 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
         Parts::SetFacing(e, ganado.facing);
     }
     wr8(e + OffFloor, ganado.Airborne() ? 1 : 0);
+    // its radius against the walls (+0x1B8, centimetres: measured, 50 for every character; a Novistador kept 17 cm off a wall with
+    // it at 2, 65 cm with it as it was) by its brain's mode, the game's own kept to put back
+    const float radius = ganado.WallRadius();
+    if (radius >= 0.0f)
+    {
+        if (!slot.wallRadiusSet)
+        {
+            slot.wallRadius = ReadFloat(e + WallRadius);
+            slot.wallRadiusSet = true;
+        }
+        WriteFloat(e + WallRadius, radius / 10.0f);
+    }
+    else if (slot.wallRadiusSet)
+    {
+        WriteFloat(e + WallRadius, slot.wallRadius);
+        slot.wallRadiusSet = false;
+    }
     if (ganado.SetAside() || ganado.Untargetable())
     {
         wr32(e + EnemyFlags, rd32(e + EnemyFlags) | (ganado.SetAside() ? SetAsideFlag : 0u) | (ganado.Untargetable() ? UntargetableFlag : 0u));

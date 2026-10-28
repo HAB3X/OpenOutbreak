@@ -92,6 +92,7 @@ public:
     bool PlayerRunning() override { return false; }
     bool PlayerFired() override { return false; }
     bool LineClear(const re4::Vec3&, const re4::Vec3&) override { return true; }
+    bool SceneryHit(const re4::Vec3&, const re4::Vec3&, re4::Vec3&, re4::Vec3&) override { return false; }
     std::uint32_t Random() override { return 1; }
     int GameLevel() override { return 5; }
     bool OtherGanadoNear(const re4::Ganado&, float) override { return false; }

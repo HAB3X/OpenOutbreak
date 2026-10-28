@@ -49,6 +49,16 @@ public:
     // Whether it is drawn at all (RE4's invisible_factor faded to nothing: a bat between its death and its coming back), and
     // its model's size (cEm::scale: em29's 1.5)
     virtual bool Hidden() const { return false; }
+    // Its body's radius against the room's walls (millimetres; RE4's atari size and scenario check by mode: a Novistador walking
+    // a wall none, falling or hanging 210), or -1 for the game's own
+    virtual float WallRadius() const { return -1.0f; }
+    // Its body turned beyond its facing (RE4's em->mat when a routine keeps the model's matrix itself: a Novistador on a wall or
+    // a ceiling): the turn applied to its posed bones about its feet, in its model space (x across, y up, z ahead); false for none
+    virtual bool BodyTurn(Mat4& turn) const
+    {
+        (void)turn;
+        return false;
+    }
     virtual float Scale() const { return 1.0f; }
     virtual Ganado* AsGanado() { return nullptr; }
     virtual const Ganado* AsGanado() const { return nullptr; }

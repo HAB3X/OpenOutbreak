@@ -111,6 +111,9 @@ public:
     virtual void ShockDoor(int object, const Vec3& from) = 0;
     // SatMgr.getFloor: the floor's height under `at`, the highest at most 600 mm over it; false for none
     virtual bool FloorHeight(const Vec3& at, float& height) = 0;
+    // SatMgr.hitCheck: the nearest of the room's walls, floors and ceilings the segment from -> to crosses: where, and that surface's
+    // normal facing `from`; false for none
+    virtual bool SceneryHit(const Vec3& from, const Vec3& to, Vec3& at, Vec3& normal) = 0;
     // em10DootAtkCk: another Ganado is bashing a door or a window (one at a time)
     virtual bool OtherGanadoBashing(const Ganado& self) = 0;
     // The Ganado is climbing through (or jumping down from) the window this frame: RE4 lets it by the window's own collision

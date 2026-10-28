@@ -303,7 +303,7 @@ void MoveGroundTop(int32_t first, int count, float by)
     }
 }
 
-// The walls file's triangle `t` as CollisionRay reads one
+// A collision file's triangle `t` (the walls' or the ground's) as CollisionRay reads one
 static bool WallTriangle(uint32_t triangles, int32_t t, CollisionRay::Triangle& out)
 {
     uint32_t tri = triangles + Triangle * static_cast<uint32_t>(t);
@@ -328,6 +328,18 @@ bool WallHit(const float (&a)[3], const float (&b)[3], CollisionRay::Hit& hit, i
     int32_t skipAt = total - skipFirst;
     return CollisionRay::Cast(a, b, total, [&](int t, CollisionRay::Triangle& out)
                               { return !(t >= skipAt && t < skipAt + skipCount) && WallTriangle(triangles, t, out); }, hit);
+}
+
+bool GroundHit(const float (&a)[3], const float (&b)[3], CollisionRay::Hit& hit)
+{
+    auto [triangles, total] = GroundTriangles();
+    return CollisionRay::Cast(a, b, total, [&](int t, CollisionRay::Triangle& out) { return WallTriangle(triangles, t, out); }, hit);
+}
+
+uint32_t WallsFile()
+{
+    uint32_t cells = rd32(g_layout->walls);
+    return cells < FileCells || rd32(cells - FileCells) != WallsMagic ? 0 : cells - FileCells;
 }
 
 float WallCrossing(const float (&a)[3], const float (&b)[3], int32_t skipFirst, int skipCount)

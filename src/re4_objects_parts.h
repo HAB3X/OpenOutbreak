@@ -95,6 +95,10 @@ bool WallBetween(float ax, float az, float bx, float bz, float y, int32_t skipFi
 float WallCrossing(const float (&a)[3], const float (&b)[3], int32_t skipFirst = 0, int skipCount = 0);
 // The same with where it crosses and the wall's normal facing a (CollisionRay::Cast on the walls file); false for none
 bool WallHit(const float (&a)[3], const float (&b)[3], CollisionRay::Hit& hit, int32_t skipFirst = 0, int skipCount = 0);
+// The same on the ground file's triangles (the floors, the stairs' slopes)
+bool GroundHit(const float (&a)[3], const float (&b)[3], CollisionRay::Hit& hit);
+// The room's walls file in the game's memory (its 40 byte header first), 0 when there's none
+uint32_t WallsFile();
 // The characters' and enemies' records in the room being played, `visit(record, isCharacter)` each
 template <typename Visit> void EachBody(Visit visit)
 {

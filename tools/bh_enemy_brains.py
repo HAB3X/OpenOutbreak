@@ -105,6 +105,12 @@ def made(game, scenario, edits, re4_disc):
     edits = copy.deepcopy(edits)
     chosen = []      # (the enemy's change, its kind, its class, its choice)
     disc_enemies = None
+    ceilings = {}    # {room member: the Studio's ceiling height or None} of the rooms with an enemy that walks ceilings (em2d)
+    studio_ceilings = {member: spec.pop("ceiling") for member, spec in edits.get("rooms", {}).items() if "ceiling" in spec}
+    for member, spec in edits.get("rooms", {}).items():
+        for change in list(spec.get("enemies", {}).values()) + spec.get("new_enemies", []):
+            if str(change.get("body", "")).split(":")[0] == "em2d":
+                ceilings[member] = studio_ceilings.get(member)
     for spec in edits.get("rooms", {}).values():
         for number, change in spec.get("enemies", {}).items():
             pick = choice(change)
@@ -188,6 +194,14 @@ def made(game, scenario, edits, re4_disc):
     folder = pack_folder()
     motions = sum(re4_as_enemy.pack_written(packs, folder, module=m) for m in sorted(modules))
     (folder / "brains.txt").write_text(brains)
+    if ceilings:
+        import re4_ceilings
+
+        for member, height in sorted(ceilings.items()):
+            room = member.lower().replace(".rdt", "")
+            count = re4_ceilings.write(folder, game, scenario, room, height)
+            report.append(f"RE4 bodies and brains: {room}'s ceilings for the Novistadors: {count} triangles from its model"
+                          + (f", the Studio's height {height} elsewhere" if height is not None else ""))
     (folder / "em10" / "brains.txt").unlink(missing_ok=True)    # (where builds before the modules wrote it: the runtime's fallback)
     report.append(f"RE4 bodies and brains: {len(chosen)} enemies in {len(slot)} classes; the packs ({', '.join(sorted(modules))}: "
                   f"{motions} motions) and brains.txt written to {folder}")
