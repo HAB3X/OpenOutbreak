@@ -8057,5 +8057,30 @@
     }
    ]
   }
+ },
+ "em26": {
+  "shift": -4,
+  "types": {
+   "0": [
+    {
+     "entry": 0,
+     "texture": 1,
+     "name": "EM26_BIN_004",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    }
+   ],
+   "1": [
+    {
+     "entry": 0,
+     "texture": 2,
+     "name": "EM26_BIN_004",
+     "slot": 1,
+     "role": "body",
+     "optional": false
+    }
+   ]
+  }
  }
 }

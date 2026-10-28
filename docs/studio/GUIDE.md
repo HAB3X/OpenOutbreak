@@ -66,6 +66,8 @@ Everything is undoable (⌘Z) and saved as you go (`work/studio/`).
   - The set and flag are the enemy edit's re4_set and re4_flag.
 - **The Spider** (RE4's small crawling spider, two colours: types 0 and 1) crawls about the floor, or with RE4 set 1 on the wall it
   faces. Walking over it squashes it, and any hit kills it.
+- **The Cow** (RE4's village cattle, two hides: types 0 and 1) stands chewing and lowing. Hurt it enough and it butts whoever
+  stands by its head.
 - **The Armadura** (RE4's suit of armour with a Plaga in it) is among the Resident Evil 4 bodies (File 1): types 0 and 1 the light
   armour, 2 and 3 the dark one (1 and 3 with the second weapon). It swings and kicks; shoot its head and the Plaga bursts out
   (the light armour's spits and bites, the dark one's bites the player's head off). RE4 set 1 makes it stand still as armour

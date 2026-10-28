@@ -11,7 +11,7 @@ BIO4DAT.AFS packs (surveyed 2026-10-27: entries by tag, each model's bone count 
 | em23 | the crow | 1,067 | 190 KB, BIN 3, FCV 19 | 24, 11, 7 |
 | em24 | the snake (jumps from a box, or coils) | 619 | 200 KB, BIN 2, FCV 17 | 15, 1 |
 | em25 | the parasite out of a host's head (Plaga) | 1,852 | 714 KB, BIN 2, FCV 32 | 36, 10 |
-| em26 | the cow (the village's cattle: waits, lows, kicks when hurt) | 589 | 213 KB, BIN 1, FCV 9 | 27 |
+| em26 | the cow (the village's cattle: chews, lows, butts when hurt): ported | 589 | 213 KB, BIN 1, FCV 9 | 27 |
 | em27 | the lake fish | 1,028 | 57 KB | 10 |
 | em28 | the chicken | 796 | 124 KB | 19, 1 |
 | em29 | the bats | 1,300 | 95 KB | 12 |
@@ -426,3 +426,21 @@ legs; it dies to his step or any hit). The brain is re4::Spider (packs/re4/re4_s
   evidence/spider_floor.jpg (before and after the squash), spider_wall.jpg.
 - **Not yet:** its effects (EFF_EM2E: the squash, the splat on a wall).
 
+## em26, the cow: ported (2026-10-28)
+
+Identified by its model (em26.dat entry 0: a 27-bone cow, two hides) and its code (em26.cpp: chewing, lowing, the butt once
+hurt). The brain is re4::Cow (packs/re4/re4_cow.h).
+- **Body.** Its 27 bones, the body (YarareInit's part 2, bone 1) on node 10, the head (part 5, bone 4) on 21: two hit spheres.
+  Half the herd plays its motions mirrored (RE4's random flag 0x10). Out of the partners' and the aim's way (EM_STATUS_LOCKOFF).
+- **What RE4 does with it:** chews (motion 8, looping, its breath now and then), one loop's end in four lows (motion 9, its
+  voice 4); a hit (not the incendiary, the flash, the mine, 0x16, 0x2A or the knife) takes its damage, a hit on its head or its
+  tail or one in five flinches it (0xA body, 0xB / 0x10 head, 0xC tail); once it has taken over 500 in all (RE4 never resets
+  it) and the player stands within 1 m of its head, level with it, it butts to his side (0xE / 0xF with sequences 0x16 / 0x17:
+  em26_atk_info, 300, never his last life); dead, it drops its item and collapses (0xD with its sequence by its set number), the
+  corpse staying.
+- **Measured in the bar:** a cow chewed and lowed by the window; the partners' kicks flinched it; Kevin put beside its head
+  once it was hurt was butted down (575 a time, never below 2; measured with the 500 lowered to 0 in a test build, the hurt
+  partners can't run up reliably in the bar); a test build's first hit killed it and it collapsed and lay there; Original game
+  on, none of it ran. Pictures: evidence/cow_butt_a.png, cow_butt_b.png, cow_dying.png, cow_dead.png.
+- **Not yet:** its effects (EFF_EM26), fire's death and the darkened corpse, a sphere on its tail (part 0x18: the tail flinch
+  only comes by the one-in-five). Outbreak's shoves (a partner's) push it about as they push a zombie; RE4's cow is not pushed.
