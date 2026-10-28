@@ -35,8 +35,13 @@ class Game:
     count (u16 pairs, 9) and its message entries' first index (bytes, then the end), and the combinations table's room
     (halfwords). Its scenarios (their packs r0NN.afs in `scenario_packs`), the pack holding the item messages and icons
     (`romdata`), the pack holding the weapons' sound banks weaponNN.snd (`sounds`), the item class row checked to be a
-    known one before an item file is written (`known_class`: its row and kind), and where in romdata the item messages and
-    the item icons are (`messages`, `icons`: a member, and its MOMO container's entry when they are one of its entries)"""
+    known one before an item file is written (`known_class`: its row and kind), where in romdata the item messages and the
+    item icons are (`messages`, `icons`: a member, and its MOMO container's entry when they are one of its entries), and
+    whether an RE4 weapon gets a weapon number of its own (`own_numbers`: its own attack record, base damage, percentages,
+    parameters and sound bank) or keeps the number of the Outbreak weapon it's made like (File 2: its weapon parameter
+    table has no free rows; src/guest_weapons.cpp then finds its rules by its kind and lays its damage for each hit), and the
+    item kinds of its own the game gives an RE4 weapon instead of File 1's (`kinds`: (File 1's, this game's) pairs, where File
+    1's are a kind this game's messages name: File 2 names firearm kinds 0xC and 0xF-0x12)"""
     name: str
     game_bin: str
     game_bin_address: int
@@ -56,6 +61,8 @@ class Game:
     known_class: tuple
     messages: tuple
     icons: tuple
+    own_numbers: bool
+    kinds: tuple = ()
 
 
 # File 1: GAME.BIN at 0x540000; firearms are kinds 0-32, entries 0-23; the combinations' room 0x7177A0 to 0x717B20, where
@@ -65,8 +72,18 @@ FILE1 = Game(name="file1", game_bin="/PROG/GAME.BIN", game_bin_address=0x540000,
              percent_tables=0x707390, enemy_kinds=70, parameters=0x6E5940, parameter_count=0x40, categories=0x6FE4E0,
              entry_ranges=0x6FE508, combos_room=0x1C0, scenarios=(1, 2, 28, 35, 41), scenario_packs="/NETBIO00.DAT",
              romdata="/NETBIO00.DAT/romdata.afs", sounds="/NETBIO01.DAT/adxsnd.afs", known_class=(0x12, 0x190),
-             messages=("itmsg.dat", None), icons=("itemicon.img", None))
-GAMES = {g.name: g for g in (FILE1,)}
+             messages=("itmsg.dat", None), icons=("itemicon.img", None), own_numbers=True)
+# File 2: BIN/2.DAT at 0x543000; each address matched to File 1's by the code that forms it (docs/mods.md, "RE4 weapons and
+# items: File 2"); 72 enemy kinds (the pointer table's length), 0x46 weapon parameter rows, the combinations' room 0x75DD60
+# to 0x75E120 (the next address the code forms); its item messages and icons are pit_comn.dat's entries 4 and 3 (the same
+# layouts as File 1's itmsg.dat and itemicon.img) and its sound banks weaponNN.snd are romdata's
+FILE2 = Game(name="file2", game_bin="/BIN/2.DAT", game_bin_address=0x543000, attacks=0x729490, base_damage=0x740E90,
+             percent_tables=0x74BF30, enemy_kinds=72, parameters=0x726F90, parameter_count=0x46, categories=0x73F2F0,
+             entry_ranges=0x73F318, combos_room=0x1E0, scenarios=(6, 10, 15, 20, 21, 22, 23, 26, 27, 29, 30, 40),
+             scenario_packs="/NETBIO00.DAT", romdata="/NETBIO00.DAT/romdata.afs", sounds="/NETBIO00.DAT/romdata.afs",
+             known_class=(0x12, 0x190), messages=("pit_comn.dat", 4), icons=("pit_comn.dat", 3), own_numbers=False,
+             kinds=((0xC, 0x16), (0xF, 0x1A), (0x10, 0x1B), (0x11, 0x24), (0x12, 0x25)))
+GAMES = {g.name: g for g in (FILE1, FILE2)}
 
 
 def category_of(categories, kind):
@@ -326,7 +343,7 @@ def _list_object(body, root):
     bone `root`: the game builds its model id list (0x3ACBF0 the count, 0x3ACBF4 the ids, at 0x1D6230) from this list's count
     (0x1A2090) and entries (0x1A20C0), so an object missing from it is never drawn"""
     flags, count, size = struct.unpack_from("<III", body, 12)
-    if flags != 0x80000000 or size != 12 + 4 * count:
+    if flags not in (0x80000000, 0) or size != 12 + 4 * count:     # (File 2's flags are 0)
         raise ValueError(f"the AHI's first node isn't the objects' list ({flags:#x}, {count}, {size})")
     body[12 + size:12 + size] = struct.pack("<i", root)
     struct.pack_into("<II", body, 16, count + 1, size + 4)
