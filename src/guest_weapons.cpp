@@ -33,6 +33,67 @@ extern "C" void game_00555f80(Ps2Cpu* c);
 extern "C" void game_005815c0(Ps2Cpu* c);
 extern "C" void game_00561270(Ps2Cpu* c);
 
+namespace
+{
+// Outbreak's own weapons as the nearest RE4 kind, by the weapon number a character holds (+0xCA8: the class's +0xE for the
+// player, its +0xF for a partner; File 1's classes of every scenario and the attack records' +0x12 type, 0x6E7C90: 3 a
+// firearm, 1 melee, 6 an explosion, 0 a push). RE4's numbers: WEP_INFO's (tools/guest/re4_weapons.json's weapon_number:
+// Punisher 1, Handgun 2, Red9 3, Blacktail 4, Broken Butterfly 5, Killer7 6, Shotgun 7, Striker 8, Rifle 9, semi-auto
+// Rifle 0xA, TMP 0xB, Chicago Typewriter 0xC, Rocket Launcher 0xD, Handcannon 0xF, Knife 0x10, Matilda 0x11, Hand Grenade
+// 0x13, Incendiary Grenade 0x16, Flash Grenade 0x17, Riot Gun 0x21); the decomp's em10.cpp names the others: 0, 0x14 and
+// 0x22-0x25 the hand-to-hand blows (em10DmSetWep00, 0x25 the palm strike), 0x12/0x13 the grenade blasts and 0x2D the mine
+// (the heavy weapons' reaction, em10.cpp:1644), 0x17 the flash (em10.cpp:1843)
+constexpr std::array<OutbreakWeapon, 36> File1Weapons = {{
+    {0x01, 0x02},  // the HANDGUN (Beretta-like, 140 a hit): RE4's Handgun
+    {0x33, 0x02},  // Mark's handgun as a partner holds it
+    {0x02, 0x02},  // the Handgun SG: a 9 mm handgun
+    {0x07, 0x03},  // Kevin's .45 (450 a hit, three times the HANDGUN): the strongest of RE4's 1-4, the Red9
+    {0x09, 0x11},  // the Burst Handgun: RE4's burst handgun, the Matilda
+    {0x04, 0x06},  // the Magnum Handgun (an automatic magnum): the Killer7
+    {0x05, 0x05},  // the Magnum Revolver: the Broken Butterfly
+    {0x0B, 0x0B},  // the submachine gun: the TMP
+    {0x0C, 0x07},  // the Shotgun
+    {0x0F, 0x0A},  // the Assault Rifle: the nearest of RE4's rifles to an automatic one, the semi-auto Rifle
+    {0x14, 0x0D},  // the Rocket Launcher (attack type 6)
+    {0x16, 0x13},  // the grenade launcher's explosive round (type 6): a grenade's blast
+    {0x18, 0x13},  // its acid round (type 6): a blast
+    {0x1A, 0x17},  // its gas round (type 6): it stuns, as the flash does
+    {0x1D, 0x16},  // the Molotov Cocktail (type 6): the Incendiary Grenade
+    {0x1C, 0x16},  // the Flame Spray: fire, the Incendiary Grenade's
+    {0x1E, 0x02},  // the Nail Gun (a firearm, light): a handgun's hit
+    {0x1F, 0x10},  // the knives (Survival, Folding, Kitchen) as the player holds them: the Knife
+    {0x20, 0x10},  // the Folding Knife as a partner holds it
+    {0x21, 0x10},  // the Kitchen Knife as a partner holds it (0x21 is also the player's poles: below, by +0xE)
+    {0x22, 0x14},  // the Iron Pipe (a partner's): a blunt blow, RE4's 0x14
+    {0x23, 0x14},  // the Bent Iron Pipe (a partner's)
+    {0x24, 0x14},  // the Broken Iron Pipe (a partner's)
+    {0x25, 0x14},  // the Long Pole (a partner's)
+    {0x29, 0x14},  // the Deck Brush (a partner's)
+    {0x2A, 0x14},  // the Wooden Pole (a partner's)
+    {0x2B, 0x14},  // the Stick (a partner's)
+    {0x2C, 0x10},  // the Spear (a partner's): a blade, the Knife's
+    {0x32, 0x14},  // the Spanner (a partner's)
+    {0x35, 0x24},  // the Hammer (a partner's): the heaviest blow of 0x22-0x25 short of the palm strike's flight, 0x24
+    {0x36, 0x14},  // the Crutches (a partner's)
+    {0x37, 0x14},  // the Stun Rod (a partner's)
+    {0x38, 0x24},  // the Concrete Chunk (a partner's)
+    {0x3E, 0x14},  // the Broken Crutch (a partner's)
+    {0x27, 0x14},  // the Spanner (the player's)
+    {0x2A, 0x14},  // the Stun Rod (the player's)
+}};
+// The player's numbers (+0xE) that are also partners' numbers (+0xF) of other weapons: told apart by the character being
+// the player (slot 0)
+constexpr std::array<OutbreakWeapon, 7> File1PlayerMelee = {{
+    {0x20, 0x14},  // the Iron Pipes
+    {0x21, 0x14},  // the Long Pole, the Crutches
+    {0x23, 0x14},  // the Deck Brush, Wooden Pole, Stick
+    {0x24, 0x10},  // the Spear: a blade
+    {0x29, 0x24},  // the Hammer and the Concrete Chunk: the heaviest blow of 0x22-0x25 short of the palm strike's flight
+    {0x2B, 0x13},  // the Medicine Bottle (Gray), thrown: an explosive liquid, a grenade's blast
+    {0x2C, -1},    // the Medicine Bottle (Yellow), thrown: acid, nothing like it in RE4
+}};
+}
+
 const Layout File1 = {.playMode = 0x3065C2,
                       .frame = 0x23BA98,
                       .characters = 0x476DD0,
@@ -94,7 +155,12 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .loadBufferAt = 0x3065DC,
                       .textureScratch = 0x180000,
                       .modelsHeapSizeAt = 0x2821AC,
-                      .modelsHeapTaken = 0x19EAC4};
+                      .modelsHeapTaken = 0x19EAC4,
+                      .enemies = 0x3FFCA0,
+                      .enemySize = 0xD90,
+                      .enemyCount = 50,
+                      .outbreakWeapons = File1Weapons,
+                      .playerMelee = File1PlayerMelee};
 
 namespace
 {
@@ -154,68 +220,6 @@ constexpr std::array<Rules, 17> Weapons = {{
     {0x2F, 40, 103, false, Head::Plain, 0xE, 0x36, 0x46},     // the Mine Thrower (0x36, weapon 0xE; its dart's hit, its blast 0x2D)
 }};
 
-// Outbreak's own weapons as the nearest RE4 kind, by the weapon number a character holds (+0xCA8: the class's +0xE for the
-// player, its +0xF for a partner; File 1's classes of every scenario and the attack records' +0x12 type, 0x6E7C90: 3 a
-// firearm, 1 melee, 6 an explosion, 0 a push). RE4's numbers: WEP_INFO's (tools/guest/re4_weapons.json's weapon_number:
-// Punisher 1, Handgun 2, Red9 3, Blacktail 4, Broken Butterfly 5, Killer7 6, Shotgun 7, Striker 8, Rifle 9, semi-auto
-// Rifle 0xA, TMP 0xB, Chicago Typewriter 0xC, Rocket Launcher 0xD, Handcannon 0xF, Knife 0x10, Matilda 0x11, Hand Grenade
-// 0x13, Incendiary Grenade 0x16, Flash Grenade 0x17, Riot Gun 0x21); the decomp's em10.cpp names the others: 0, 0x14 and
-// 0x22-0x25 the hand-to-hand blows (em10DmSetWep00, 0x25 the palm strike), 0x12/0x13 the grenade blasts and 0x2D the mine
-// (the heavy weapons' reaction, em10.cpp:1644), 0x17 the flash (em10.cpp:1843)
-struct OutbreakWeapon
-{
-    uint16_t number;
-    int8_t re4;
-};
-constexpr std::array<OutbreakWeapon, 36> OutbreakWeapons = {{
-    {0x01, 0x02},  // the HANDGUN (Beretta-like, 140 a hit): RE4's Handgun
-    {0x33, 0x02},  // Mark's handgun as a partner holds it
-    {0x02, 0x02},  // the Handgun SG: a 9 mm handgun
-    {0x07, 0x03},  // Kevin's .45 (450 a hit, three times the HANDGUN): the strongest of RE4's 1-4, the Red9
-    {0x09, 0x11},  // the Burst Handgun: RE4's burst handgun, the Matilda
-    {0x04, 0x06},  // the Magnum Handgun (an automatic magnum): the Killer7
-    {0x05, 0x05},  // the Magnum Revolver: the Broken Butterfly
-    {0x0B, 0x0B},  // the submachine gun: the TMP
-    {0x0C, 0x07},  // the Shotgun
-    {0x0F, 0x0A},  // the Assault Rifle: the nearest of RE4's rifles to an automatic one, the semi-auto Rifle
-    {0x14, 0x0D},  // the Rocket Launcher (attack type 6)
-    {0x16, 0x13},  // the grenade launcher's explosive round (type 6): a grenade's blast
-    {0x18, 0x13},  // its acid round (type 6): a blast
-    {0x1A, 0x17},  // its gas round (type 6): it stuns, as the flash does
-    {0x1D, 0x16},  // the Molotov Cocktail (type 6): the Incendiary Grenade
-    {0x1C, 0x16},  // the Flame Spray: fire, the Incendiary Grenade's
-    {0x1E, 0x02},  // the Nail Gun (a firearm, light): a handgun's hit
-    {0x1F, 0x10},  // the knives (Survival, Folding, Kitchen) as the player holds them: the Knife
-    {0x20, 0x10},  // the Folding Knife as a partner holds it
-    {0x21, 0x10},  // the Kitchen Knife as a partner holds it (0x21 is also the player's poles: below, by +0xE)
-    {0x22, 0x14},  // the Iron Pipe (a partner's): a blunt blow, RE4's 0x14
-    {0x23, 0x14},  // the Bent Iron Pipe (a partner's)
-    {0x24, 0x14},  // the Broken Iron Pipe (a partner's)
-    {0x25, 0x14},  // the Long Pole (a partner's)
-    {0x29, 0x14},  // the Deck Brush (a partner's)
-    {0x2A, 0x14},  // the Wooden Pole (a partner's)
-    {0x2B, 0x14},  // the Stick (a partner's)
-    {0x2C, 0x10},  // the Spear (a partner's): a blade, the Knife's
-    {0x32, 0x14},  // the Spanner (a partner's)
-    {0x35, 0x24},  // the Hammer (a partner's): the heaviest blow of 0x22-0x25 short of the palm strike's flight, 0x24
-    {0x36, 0x14},  // the Crutches (a partner's)
-    {0x37, 0x14},  // the Stun Rod (a partner's)
-    {0x38, 0x24},  // the Concrete Chunk (a partner's)
-    {0x3E, 0x14},  // the Broken Crutch (a partner's)
-    {0x27, 0x14},  // the Spanner (the player's)
-    {0x2A, 0x14},  // the Stun Rod (the player's)
-}};
-// The player's numbers (+0xE) that are also partners' numbers (+0xF) of other weapons: told apart by the character being
-// the player (slot 0)
-constexpr std::array<OutbreakWeapon, 7> PlayerMelee = {{
-    {0x20, 0x14},  // the Iron Pipes
-    {0x21, 0x14},  // the Long Pole, the Crutches
-    {0x23, 0x14},  // the Deck Brush, Wooden Pole, Stick
-    {0x24, 0x10},  // the Spear: a blade
-    {0x29, 0x24},  // the Hammer and the Concrete Chunk: the heaviest blow of 0x22-0x25 short of the palm strike's flight
-    {0x2B, 0x13},  // the Medicine Bottle (Gray), thrown: an explosive liquid, a grenade's blast
-    {0x2C, -1},    // the Medicine Bottle (Yellow), thrown: acid, nothing like it in RE4
-}};
 
 // An enemy's hit spheres: a table of 20 byte entries (offset x, y, z and radius floats, then the bone) at +0x1D8, their
 // count at +0x1E0; the hit routines (0x54A040's loop and its copies) keep the sphere hit nearest the shot and store its
@@ -223,7 +227,7 @@ constexpr std::array<OutbreakWeapon, 7> PlayerMelee = {{
 // attacker in a1). A zombie's (kind 1) three spheres: on bone 0x15 (radius 25, 137 up: the head), 10 (the chest) and 3 (the
 // legs)
 constexpr uint32_t Spheres = 0x1D8, SphereCount = 0x1E0, SphereSize = 20, SphereBone = 16, HitSphere = 0x13E, Damage = 0x138;
-constexpr uint32_t Position = 0x38, Kind = 3, EnemyHitPoints = 0x544;
+constexpr uint32_t Position = 0x38, Kind = 3;
 constexpr uint8_t ZombieKind = 1, ZombieHead = 0x15;
 constexpr float SixMetres = 600.0f;   // Outbreak's units are centimetres (0x578300's distance bands: 200, 600)
 
@@ -453,7 +457,7 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
     const bool near = d2 < SixMetres * SixMetres;
     // an enemy the Ganado runs, or a hit that hands it to RE4's death, has its effects played by src/re4_enemies.cpp, after
     // the Ganado decides whether its head comes off
-    const int hpNow = static_cast<int16_t>(rd16(enemy + EnemyHitPoints));
+    const int hpNow = static_cast<int16_t>(rd16(enemy + g_layout->hitPoints));
     if (table == 0 || sphere >= rd8(enemy + SphereCount) || rd8(table + SphereSize * sphere + SphereBone) != ZombieHead)
     {
         if (!Re4Enemies::PlaysHitEffects(enemy, hpNow - damage <= 0))
@@ -654,7 +658,7 @@ int Re4WeaponOf(uint32_t attacker, uint32_t enemy)
     }
     if (slot == 0)
     {
-        for (const OutbreakWeapon& w : PlayerMelee)
+        for (const OutbreakWeapon& w : g_layout->playerMelee)
         {
             if (w.number == number)
             {
@@ -662,7 +666,7 @@ int Re4WeaponOf(uint32_t attacker, uint32_t enemy)
             }
         }
     }
-    for (const OutbreakWeapon& w : OutbreakWeapons)
+    for (const OutbreakWeapon& w : g_layout->outbreakWeapons)
     {
         if (w.number == number)
         {
@@ -694,9 +698,9 @@ constexpr float MineSpeed = 150.0f, BlastReach = 200.0f;
 constexpr int16_t MineFlight = 210;
 constexpr int MineFuse = 150, FirstBeep = 1, BeepStart = 17, BeepLeast = 5;
 constexpr uint8_t BlastSound = 0x0C;   // the launchers' rounds' hit (0x6D5610's table: shot 0x16, blast 0x64, 0x0C)
-// The enemies (0x3FFCA0, 0xD90 bytes, 50): +0 alive, +0x38 the place, +0x92 the facing (a turn is 0x10000), +0x544 the hit
-// points (s16). A dart sticks to the enemy whose middle is nearest it (within 80) when it hit one (+0x114's +3 2)
-constexpr uint32_t Enemies = 0x3FFCA0, EnemySize = 0xD90, EnemyCount = 50, EnemyFacing = 0x92, EnemyHp = 0x544;
+// The enemies (Layout::enemies): +0 alive, +0x38 the place, +0x92 the facing (a turn is 0x10000), the hit points (s16) at the
+// Layout's hitPoints. A dart sticks to the enemy whose middle is nearest it (within 80) when it hit one (+0x114's +3 2)
+constexpr uint32_t EnemyFacing = 0x92;
 constexpr float RideReach = 80.0f;
 // RE4's own sounds (the RE4 pack's sound/ folder, src/re4_sound.h): the beep SndCall(1, 5) and the blast SndCall(1, 0x14),
 // pl00.snd's block 1; the dart striking SndCall(2, 0x14), the Mine Thrower's bank wep14.snd, block 2
@@ -922,10 +926,10 @@ uint32_t NearestEnemy(const float* place)
 {
     uint32_t best = 0;
     float bestD = RideReach * RideReach;
-    for (uint32_t n = 0; n < EnemyCount; n++)
+    for (uint32_t n = 0; n < g_layout->enemyCount; n++)
     {
-        uint32_t e = Enemies + n * EnemySize;
-        if (rd8(e) == 0 || static_cast<int16_t>(rd16(e + EnemyHp)) <= 0)
+        uint32_t e = g_layout->enemies + n * g_layout->enemySize;
+        if (rd8(e) == 0 || static_cast<int16_t>(rd16(e + g_layout->hitPoints)) <= 0)
         {
             continue;
         }
@@ -1006,7 +1010,7 @@ void StuckFrame(Ps2Cpu* c, Mine& m)
 {
     if (m.enemy != 0)
     {
-        if (rd8(m.enemy) == 0 || static_cast<int16_t>(rd16(m.enemy + EnemyHp)) <= 0)
+        if (rd8(m.enemy) == 0 || static_cast<int16_t>(rd16(m.enemy + g_layout->hitPoints)) <= 0)
         {
             Explode(c, m);    // (R1_Parent: the enemy it rides on dead)
             return;

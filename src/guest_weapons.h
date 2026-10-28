@@ -16,9 +16,17 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
 
 namespace GuestWeapons
 {
+// An Outbreak weapon number and the RE4 weapon it hits as (RE4's WEP_INFO number, -1 none)
+struct OutbreakWeapon
+{
+    uint16_t number;
+    int8_t re4;
+};
+
 struct Layout
 {
     uint32_t playMode;       // u8: 0 single play
@@ -112,6 +120,15 @@ struct Layout
     // from the stored size (0x1A02C0)
     uint32_t modelsHeapSizeAt;
     uint32_t modelsHeapTaken;
+    // The enemies' records: the table, a record's size and the count (+0 alive, +0x38 the place, +0x92 the facing; the hit
+    // points at hitPoints, as a character's)
+    uint32_t enemies;
+    uint32_t enemySize;
+    uint32_t enemyCount;
+    // Outbreak's own weapons as the nearest RE4 kind, by the weapon number a character holds (the class's +0xE for the
+    // player, its +0xF for a partner), and the player's numbers that are also partners' numbers of other weapons
+    std::span<const OutbreakWeapon> outbreakWeapons;
+    std::span<const OutbreakWeapon> playerMelee;
 };
 
 extern const Layout File1;
