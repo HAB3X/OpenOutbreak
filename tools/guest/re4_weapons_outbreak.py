@@ -27,6 +27,8 @@ import struct
 import sys
 from pathlib import Path
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "ps2-native-runtime" / "tools"))
@@ -477,6 +479,21 @@ def _turned(points, cos, sin):
     return [(x * cos - z * sin, y, x * sin + z * cos) for x, y, z in points]
 
 
+# RE4's item pictures doubled for Outbreak's light. The GS modulates a texel by the vertex colour the lighting writes, 0x80
+# being 1.0 (Cv = Ct x Cf / 128, up to 0xFF), so RE4 paints its pictures for light up to twice: its Green Herb's leaf averages
+# (69, 71, 52) where Outbreak's own herb's is (160, 174, 133), and in the bar's light RE4's herbs drew near black beside it.
+# Each channel times 2, saturating at 255; the alpha as it is. Items only (floor and hand: one OBJS object): the enemies'
+# bodies are left as they are
+ITEM_LIGHT = 2
+
+
+def _lit_as_outbreak(image):
+    """`image` with its colour channels times ITEM_LIGHT, saturating at 255"""
+    r, g, b, a = image.convert("RGBA").split()
+    r, g, b = (c.point(lambda v: min(255, v * ITEM_LIGHT)) for c in (r, g, b))
+    return Image.merge("RGBA", (r, g, b, a))
+
+
 def weapon_into_objects(objs, kind, parts, hold="grip"):
     """OBJS bytes with object `kind`'s mesh made the RE4 weapon `parts` ([(positions, normals, uvs, strips, image)] in RE4
     millimetres): scaled, its grip put where the old object's was (`hold` "blade": a knife turned about y first, its
@@ -522,7 +539,7 @@ def weapon_into_objects(objs, kind, parts, hold="grip"):
     positions, normals, uvs, strips = [], [], [], []
     for (pos, _, uv, part_strips, image), moved, nrm in zip(parts, scaled, turned_normals):
         name = len(entries)
-        stream = bh_sld.pack(tm2.restyle(template, image))
+        stream = bh_sld.pack(tm2.restyle(template, _lit_as_outbreak(image)))
         tex += struct.pack("<I", len(stream)) + stream
         entries.append(None)
         new_ten = bytearray(ten[old_ref])
@@ -597,8 +614,6 @@ def weapon_icons(arc, packs, catalog, tables, patches):
     game's own icons left as they are. A weapon is drawn from its side (re4_weapons.render), an ammunition box from above
     and a side, as RE4's inventory shows it"""
     import tempfile
-
-    from PIL import Image
 
     import re4_weapons
     node = dict(arc.open("/NETBIO00.DAT/romdata.afs").members())["itemicon.img"]

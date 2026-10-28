@@ -626,6 +626,20 @@ twentieth of that (20 times at most). Outbreak's virus gauge is left as Outbreak
 Seen in the bar: Kevin at 500 of 2300 used a Green Herb: 1650; two Green Herbs combined into Green Herb (X2) (kind 0x142);
 a Red and a Yellow Herb into Mixed Herbs (R+Y) (0x146); Mixed Herbs (G+R+Y) used: the maximum 2300 to 2415, life full.
 
+### RE4's item pictures doubled for Outbreak's light (tools/guest/re4_weapons_outbreak.py ITEM_LIGHT, 2026-10-28)
+
+RE4's floor items drew much darker than Outbreak's beside them in the same light (the bar; Outbreak's herb, RE4's Green and
+Yellow Herbs, Outbreak's Handgun Rounds box and RE4's Handgun Ammo side by side, the Studio camera). Not the cause, each
+tried: the vertex colours (kind 11: every OBJS01 item, Outbreak's own too, holds 0, 0, 0, 255: items are lit at run time),
+the normals (unit and outward on both; negated on the RE4 herb, no change), the materials (byte copies of the like kind's)
+and the mesh head's count word (Outbreak's is its nodes plus one, ours the nodes; made the same, no change). The cause is
+the pictures: the GS modulates a texel by the vertex colour the lighting writes, 0x80 being 1.0 (up to 0xFF), and RE4
+paints for light up to twice: its Green Herb's leaf averages (69, 71, 52), Outbreak's herb's (160, 174, 133). Every RE4
+item picture (floor and hand: one OBJS object each) is written with its colour channels doubled, saturating at 255 (the
+Handgun Ammo's red box: 0.1% of its texels reach 255, its print still read). The enemies' bodies are left as they are. The
+herb's pot isn't mistextured: RE4's herb has one colour picture, an atlas (the leaf left, the stem and the dark pot right,
+part 0's u 171-252), the other two its leaves' mask and a grey 32 x 32.
+
 ### The models' heap: each scenario gets only the RE4 kinds it can show
 
 The game takes a models' heap of 0xE00000 bytes at start-up (0x19EA50, from the top of its 22 MB heap by 0x18D6B0; its
