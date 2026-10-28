@@ -306,12 +306,21 @@ def armadura_nodes(bones):
     return pinned_nodes(bones, ARMADURA_PINS)
 
 
+# em2e, the small spider (its body 0x004, PS2 entry 0: 4 bones, its legs 2 and 3 on its body 1): the body on node 21 (its one
+# hit box, YarareInit's part 1, Enemy::HitSpheres 1)
+SPIDER_PINS = {21: 1}
+
+
+def spider_nodes(bones):
+    return pinned_nodes(bones, SPIDER_PINS)
+
+
 # em25, the Plaga (its body 0x004, PS2 entry 0: 36 bones): drawn by the runtime as RE4's own model (em25/model.efm), not built
 # into an Outbreak enemy's model, so its nodes are its bones'
-MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1, "em2d": 1, "em3c": 1}
-MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes, "em23": crow_nodes, "em29": bat_nodes, "em24": snake_nodes, "em2d": novistador_nodes, "em3c": armadura_nodes}
+MODULE_TYPES = {"em25": 0, "em22": 0, "em23": 1, "em29": 0, "em24": 1, "em2d": 1, "em3c": 1, "em2e": 0}
+MODULE_LAYOUTS = {"em25": bone_nodes, "em22": dog_nodes, "em23": crow_nodes, "em29": bat_nodes, "em24": snake_nodes, "em2d": novistador_nodes, "em3c": armadura_nodes, "em2e": spider_nodes}
 # What the Studio's body picker calls a module's bodies ("RE4 emNN type N" for the rest)
-MODULE_NAMES = {"em22": "Colmillos", "em23": "Crow", "em29": "Bat", "em24": "Snake", "em2d": "Novistador", "em3c": "Armadura"}
+MODULE_NAMES = {"em22": "Colmillos", "em23": "Crow", "em29": "Bat", "em24": "Snake", "em2d": "Novistador", "em3c": "Armadura", "em2e": "Spider"}
 # Modules whose body the runtime draws itself: the model's PS2 entry and its textures', written as emNN/model.efm with the id
 # DRAWN_MODEL_BASE + the module's number (em25's 0x2525: src/re4_enemies.cpp's)
 DRAWN_MODELS = {"em25": (0, 1)}

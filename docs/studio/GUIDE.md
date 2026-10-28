@@ -64,6 +64,8 @@ Everything is undoable (⌘Z) and saved as you go (`work/studio/`).
     crates exist, nothing opens it but its RE4 flag 1, which opens it from the start: without it the snake waits for good.
     Any other set (say 2) makes it a free snake.
   - The set and flag are the enemy edit's re4_set and re4_flag.
+- **The Spider** (RE4's small crawling spider, two colours: types 0 and 1) crawls about the floor, or with RE4 set 1 on the wall it
+  faces. Walking over it squashes it, and any hit kills it.
 - **The Armadura** (RE4's suit of armour with a Plaga in it) is among the Resident Evil 4 bodies (File 1): types 0 and 1 the light
   armour, 2 and 3 the dark one (1 and 3 with the second weapon). It swings and kicks; shoot its head and the Plaga bursts out
   (the light armour's spits and bites, the dark one's bites the player's head off). RE4 set 1 makes it stand still as armour

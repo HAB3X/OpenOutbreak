@@ -383,3 +383,17 @@ The brain is re4::Armadura (packs/re4/re4_armadura.h); its header lists what is 
 - **Not yet:** the ambush grab (set 2: its escape is the action button), doors, its effects (EFF_EM3C), the partner, the
   kick's mirrored knock-down (from behind). Set 1 stands still until its RE4 flag bit 0, as RE4's room scripts set it.
 
+## em2e, the small spider: ported (2026-10-28)
+
+Identified by its model (em2e.dat entry 0: a 4-bone spider, two textures) and its code (no motions: em2eFootMove swings its
+legs; it dies to his step or any hit). The brain is re4::Spider (packs/re4/re4_spider.h).
+- **Body.** Its 4 bones, the body (1) on node 21: one hit sphere. Out of the partners' and the aim's way (EM_STATUS_LOCKOFF).
+- **What RE4 does with it:** waiting, crawling (10 mm a frame) and turning at random, its legs swinging; set 0 on the floor,
+  any other on the surface 2 m ahead of it (em2eSetWallMatrix: walking the wall, its body turned to it, no wall collision).
+  On the floor the player's step within 40 cm squashes it (RE4's STA_PL_SE_FOOT, his footstep: here, his moving this frame);
+  any hit kills it.
+- **Measured in the bar:** three spiders crawled about the floor; Kevin set onto one squashed it (its sound 4); three placed
+  with set 1 went onto the window wall and crawled on it; Original game on, none of it ran. Pictures:
+  evidence/spider_floor.jpg (before and after the squash), spider_wall.jpg.
+- **Not yet:** its effects (EFF_EM2E: the squash, the splat on a wall).
+
