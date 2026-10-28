@@ -107,6 +107,11 @@ struct Layout
     uint32_t loadRoomSize;
     uint32_t loadBufferAt;
     uint32_t textureScratch;
+    // The models' heap (header 0x292290): start-up (0x19EA50) stores its size (u32 at 0x2821AC, 0xE00000), takes that much
+    // from the top of the 22 MB heap (0x18D6B0: a0 the size; v0 the block, returning to 0x19EAC4) and builds the heap there
+    // from the stored size (0x1A02C0)
+    uint32_t modelsHeapSizeAt;
+    uint32_t modelsHeapTaken;
 };
 
 extern const Layout File1;
@@ -175,6 +180,14 @@ int Re4PlayerLife();
 // patch didn't make (made() builds a scenario's drop kinds only when it has RE4 enemies), no free item record; and in the
 // original game and network play
 bool DropItem(int re4Item, int count, float x, float y, float z);
+
+// A block taken from a heap's top (0x18D6B0: a0 the size; v0 the block): the models' heap, which every scenario's models are
+// built into, is made ModelsHeapSize in the runtime's extra main memory (Ps2GameInfo::extraRamMb, at 0x02000000) instead of
+// 14 MB of the 22 MB heap: RE4's items in every scenario left the bar 86 KB of its 14 MB and hung its first cutscene. Every
+// other block, and the game without the extra memory, as the game takes it
+void HeapTop(Ps2Cpu* c, Ps2Function original);
+// The models' heap's size in the extra memory: twice the game's 14 MB, leaving 4 MB of the 32 for what else may go there
+constexpr uint32_t ModelsHeapSize = 0x1C00000;
 
 // An attack's sweep over a target (0x5AA9B0, from the attacks' step 0x5A9DB0 for a shape of spheres: a0 the attack, a2 its
 // shape): a grenade's blast reaches as far as RE4's (6 m the hand grenade's, 2.5 m the incendiary's fire, 15 m the flash);

@@ -47,6 +47,8 @@ not = []
 "0x1a96e0" = "guest_file_read"
 "0x1ae810" = "guest_texture_unpack"
 "0x1d0250" = "guest_texture_take"
+# A block from a heap's top: the models' heap made in the extra main memory, twice as big (src/guest_weapons.h, HeapTop)
+"0x18d6b0" = "guest_heap_top"
 # The 3D's projection (SetPerspective): its aspect widescreen's while the picture is (src/widescreen.cpp)
 "0x18f0e0" = "widescreen_set_projection"
 # A model's skeleton walk (a0 a node, a1 its parent's world matrix): each node's world matrix made from its local one and its

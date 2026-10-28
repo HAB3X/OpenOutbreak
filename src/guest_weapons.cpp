@@ -92,7 +92,9 @@ const Layout File1 = {.playMode = 0x3065C2,
                       .loadRoomAt = 0x3065D8,
                       .loadRoomSize = 0x5C0000,
                       .loadBufferAt = 0x3065DC,
-                      .textureScratch = 0x180000};
+                      .textureScratch = 0x180000,
+                      .modelsHeapSizeAt = 0x2821AC,
+                      .modelsHeapTaken = 0x19EAC4};
 
 namespace
 {
@@ -1608,6 +1610,19 @@ int Re4BulletNumTotal(int re4Ammo)
         }
     });
     return total;
+}
+
+void HeapTop(Ps2Cpu* c, Ps2Function original)
+{
+    constexpr uint32_t ExtraRamBase = 0x02000000;
+    if (g_layout == nullptr || c->r[31].uw[0] != g_layout->modelsHeapTaken || ps2_extra_ram() < ModelsHeapSize)
+    {
+        original(c);
+        return;
+    }
+    wr32(g_layout->modelsHeapSizeAt, ModelsHeapSize);   // (the size the heap is built with, read again after this call)
+    c->r[2].ud[0] = ExtraRamBase;
+    Ps2::Log("guest weapons: the models' heap is %u MB at %08x (the extra main memory)", ModelsHeapSize >> 20, ExtraRamBase);
 }
 
 int Re4PlayerLife()

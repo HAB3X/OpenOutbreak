@@ -160,6 +160,8 @@ MOD_OVERRIDE(guest_icon_setup, GuestWeapons::IconSetup, game_006a5cb0)
 MOD_OVERRIDE(guest_icon_address, GuestWeapons::IconAddress, game_006a71b0)
 // (the shots' frames: the Mine Thrower's dart runs RE4's mine)
 MOD_OVERRIDE(guest_shot_frame, GuestWeapons::ShotFrame, game_00552940)
+// (a block from a heap's top: the models' heap made bigger in the extra main memory)
+MOD_OVERRIDE(guest_heap_top, GuestWeapons::HeapTop, f_0018d6b0)
 // (a character's weapon fired: the player's noted, GuestWeapons::PlayerFiredThisFrame)
 MOD_OVERRIDE(guest_fire, GuestWeapons::Fire, game_005521b0)
 // (an item used: RE4's healing items give RE4's life back)
@@ -238,6 +240,9 @@ int main(int argc, char** argv)
     // VIF1 and VU1 on a thread of their own (runtime.h's vu1Thread): its VIF1 codes have no interrupt bit, and VU1 was most of
     // the EE's time in its 3D
     game.vu1Thread = 1;
+    // 32 MB of main memory beyond the PS2's (runtime.h's extraRamMb): the models' heap is made there, 28 MB where the game's is
+    // 14 (src/guest_weapons.h, HeapTop)
+    game.extraRamMb = 32;
     // Drawn by Metal at 4x unless the player chooses otherwise (OpenGL where there's no Apple GPU): Metal makes the GS's rules
     // exactly, and its replay of the heaviest scene (the zoo with zombies) takes a quarter to two fifths of an M4's GPU at 4x, an
     // estimated half to two thirds of a base M1's (docs/PERFORMANCE.md); a 1280 x 960 window on a Retina screen shows 4x's

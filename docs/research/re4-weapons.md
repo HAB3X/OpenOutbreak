@@ -654,8 +654,21 @@ Studio's item edits and new items; the test build's items beside their like kind
 placed, the healing items RE4's drop sources can drop (RandomItemCk: the spray, Green and Red Herbs) where it has RE4
 enemies or crates, and every mix of its healing items. Nothing carries over between scenarios in single play. The classes
 and messages stay in every scenario. Measured in the bar: the Blacktail, Handgun Ammo and a Green Herb placed, with the drop
-kinds: OBJS01 1.27 MB, 773 KB of the models' heap free, the cutscene passed. Every new kind in one room still overflows
-(86 KB free, the cutscene hung): a larger models' heap needs more guest memory (planned).
+kinds: OBJS01 1.27 MB, 773 KB of the models' heap free, the cutscene passed. Every new kind in one room still overflowed
+(86 KB free, the cutscene hung).
+
+The models' heap in extra main memory (2026-10-28): the runtime maps a game's Ps2GameInfo::extraRamMb (File 1: 32) at
+0x02000000 and main memory's mirrors (0x22, 0x32, 0x82, 0xA2000000), the game still told a PS2's 32 MB. The recompiled
+loads and stores reach it as any mapped address; the DMAC (DmaHost: chains, REF tags, SPR, IPU, the MFIFO ring), the IOP's
+transfers (SIF, the memory card's, the pad's, the CD's and file reads, their bounds) and --control's peek, poke and ram
+(FILE.extra beside the 32 MB) take its addresses whole through EePhysical and EeFits, which with no extra memory are the old
+masks and bounds exactly (every 32-bit address compared, 0 mismatches; two runs of the same build already differ in 3.6 MB
+of RAM and their GS records, so whole runs can't be compared). src/guest_weapons.cpp's HeapTop takes start-up's call of
+0x18D6B0 (returning to 0x19EAC4) and gives the models' heap ModelsHeapSize (28 MB, twice the game's) at 0x02000000; the
+22 MB heap keeps its 14 MB. In the bar: every RE4 kind built (all weapons, ammunition, healing items, eggs) 14.3 MB used and
+14 MB free, the first cutscene passed; the models drawn; a memory card formatted, saved at the results and loaded at the
+next start (Single Play Data: 7 minutes, Kevin 100%). The Original game keeps the game's 14 MB heap at 0x10B91C0, and File 2
+(no extra memory) boots and plays its opening.
 
 
 
