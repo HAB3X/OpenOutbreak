@@ -69,6 +69,9 @@ void GaugeOverTime(Ps2Cpu* c, Ps2Function original); // the virus gauge's rise w
 void GaugeBite(Ps2Cpu* c, Ps2Function original);     // a bite's infection (a0 a character)
 void EnemyDamage(Ps2Cpu* c, Ps2Function original);   // a hit's damage to an enemy (a0 the enemy)
 void PlayerDamage(Ps2Cpu* c, Ps2Function original);  // an enemy attack's damage to a character (a0 the character)
+// Whether the player is spared enemies' damage now ("Enemies don't damage you" or "Enemies can't touch you"): for the enemies
+// whose blows don't go through the game's own damage (RE4's: src/re4_enemies.cpp)
+bool PlayerSpared();
 void DeathCheck(Ps2Cpu* c, Ps2Function original);    // the death check (a0 a character)
 void SinglePlay(Ps2Cpu* c, Ps2Function original);    // "is this single play" (the executable's)
 void Movement(Ps2Cpu* c, Ps2Function original);      // the movement routine (a0 a character or an enemy)

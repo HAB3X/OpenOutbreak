@@ -1,6 +1,7 @@
 // Resident Evil 4's enemies in Outbreak (re4_enemies.h)
 #include "re4_enemies.h"
 
+#include "cheats.h"
 #include "guest_weapons.h"
 #include "re4_effects_game.h"
 #include "re4_enemy_packs.h"
@@ -383,6 +384,10 @@ public:
         uint32_t player = Player();
         int max = rd16(player + CharacterHpMax);
         int hp = points <= 0 ? 0 : std::max(1, static_cast<int>(std::lround(points * static_cast<float>(max) / Re4Life)));
+        if (Cheats::PlayerSpared() && hp < static_cast<int16_t>(rd16(player + CharacterHp)))
+        {
+            return;     // (the cheats spare him RE4's blows as the game's own: its holds still play)
+        }
         wr16(player + CharacterHp, static_cast<uint16_t>(hp));
     }
     void PlayerHeadLost() override
@@ -507,6 +512,10 @@ public:
     int MashCount() override { return g_hold.mash; }
     void HurtPlayer(int points) override
     {
+        if (Cheats::PlayerSpared())
+        {
+            return;
+        }
         uint32_t player = Player();
         int max = rd16(player + CharacterHpMax);
         int hp = static_cast<int16_t>(rd16(player + CharacterHp));

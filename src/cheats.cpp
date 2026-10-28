@@ -840,6 +840,8 @@ void EnemyDamage(Ps2Cpu* c, Ps2Function original)
     original(c);
 }
 
+bool PlayerSpared() { return On(RowNoEnemyDamage) || On(RowUntouchable); }
+
 void PlayerDamage(Ps2Cpu* c, Ps2Function original)
 {
     // Code Master's code makes the function leave as it does in network play: the hit's flag (+0x13F) cleared, no damage
