@@ -605,7 +605,12 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
         }
         Log("%s (%s): %s", game->title, game->executable, line.c_str());
     }
-    for (const std::string& patch : g_options.patches)
+    std::vector<std::string> patches = g_options.patches;
+    if (const char* own = game->patch != nullptr ? game->patch() : nullptr; own != nullptr && *own != 0)
+    {
+        patches.push_back(own);
+    }
+    for (const std::string& patch : patches)
     {
         if (!DiscLoadPatch(patch))
         {
