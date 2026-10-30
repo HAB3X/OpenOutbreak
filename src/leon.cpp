@@ -40,6 +40,11 @@ constexpr uint8_t LeonType = 0, LeonCostume = 1;
 // (0x5604C0), the height and weight formatted into its buffer (0x5622B1), "???" (0x5604F0); "\x81\x40" the card's own
 // full-width space
 constexpr uint32_t NameAt = 0x03FFFF00;
+// The status screen's name labels: a cell of cockpit.tex picture 0 each, 8 bytes a character type from type 0's (u, v, width,
+// height, 4 zeroes; the game's module's data, seen in play): type 0's is KEVIN's cell, his the free cell his patch writes
+// LEON into (tools/guest/re4_leon.py's NAME_CELL). Changed only when it holds one of the two, so nothing else is written
+constexpr uint32_t NameLabels = 0x6FE63C;
+constexpr uint8_t KevinLabel[8] = {176, 144, 48, 16, 0, 0, 0, 0}, LeonLabel[8] = {120, 132, 48, 16, 0, 0, 0, 0};
 const char Name[] = "LEON";
 struct CardLine
 {
@@ -127,6 +132,14 @@ void SelectStep(Ps2Cpu* c, Ps2Function original)
         wr16(SetupNpc, 0);
         Ps2::Log("leon: chosen (character type %u, costume %u)", LeonType, LeonCostume);
     }
+}
+
+void Frame()
+{
+    const bool his = g_patched && rd8(SetupType) == LeonType && rd8(SetupCostume) == LeonCostume;
+    uint8_t* label = ps2_mem + NameLabels;
+    if (std::memcmp(label, his ? KevinLabel : LeonLabel, sizeof KevinLabel) == 0)
+        std::memcpy(label, his ? LeonLabel : KevinLabel, sizeof KevinLabel);
 }
 
 bool Highlighted()

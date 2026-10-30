@@ -9,8 +9,11 @@ when it's missing). It holds:
 - his model in costume 1's slots: P00_01.nbd (play) and EP00_01.nbd (scenes), re4_costumes.py's "leon-nojacket";
 - his figure in the character select's ninth slot: select.tex's figure strip (picture 6, 512x256: nine 56x128 figures
   over their nine blue glows) has the special characters' white silhouette there; his figure and its glow take its place:
-  RE4's own handgun stance (STANCE) with his handgun in his hand, seen from a little to his right. The select.tex the English patch builds is the base (its button hints, a version for each
-  kind of pad), so this patch's select.tex has them too.
+  RE4's own handgun stance (STANCE) with his handgun in his hand, seen from a little to his right;
+- his name on the status screen: "LEON" in a free cell of cockpit.tex's name labels (src/leon.cpp points type 0's label
+  there while he plays).
+Both .tex files are built over the English patch's (its button hints, a version for each kind of pad), so this patch's
+have them too.
 """
 import json
 import sys
@@ -40,6 +43,11 @@ COSTUMES = ("P00_01.nbd", "EP00_01.nbd")
 SELECT = "romdata.afs/select.tex"
 STRIP, SLOT, FIGURE = 6, 8, (56, 128)   # the figure strip's picture, the special characters' slot, a figure's size
 FEET, HEIGHT = 124, 118                 # where the others' feet are and how tall they stand (measured: 116-121)
+# The status screen's name labels: cockpit.tex picture 0, a 48 x 16 cell each (the table at 0x6FE63C, src/leon.cpp). His in a
+# free cell, made of the others' letters: (from u, to u, v) of L (ALYSSA's), E (KEVIN's), O (YOKO's), N (KEVIN's)
+COCKPIT, NAMES = "romdata.afs/cockpit.tex", 0
+NAME_CELL = (120, 132, 48, 16)
+LETTERS = ((196, 205, 240), (186, 196, 144), (226, 236, 208), (211, 223, 144))
 # his pose: the handgun's pack (wep01.dat, the weapon's motions on his skeleton) motion entry 7 at its first frame, the gun
 # held up by his face, and the handgun (its entry 2, textured by its TPL 1) carried by his right hand (pl00's bone 10: the
 # pack's own muzzle flash, entry 6, is skinned to bones 9 and 10 and stands where the gun's muzzle does)
@@ -130,23 +138,41 @@ def glow(fig, like):
     return out
 
 
-def select_patches(arc, fig):
-    """[(disc offset, bytes, variant)]: select.tex as the English patch builds it, each of its versions, his figure and glow
-    in the strip's ninth slot"""
-    keys = bh_pictures.key_names("file1")
-    edits = [p for p in bh_pictures.spec("file1") if p["file"] == SELECT]
-    container = bh_pictures.Container(arc, SELECT)
-    offset, raw, stream, packed = container.blob(0)
-    files = tm2.files(stream)
-    strip = files[STRIP][1][0]
-    variants = (1, 2, 3) if any("key" in e for p in edits for e in p.get("edit", [])) else (0,)
-    image = strip.image().convert("RGBA")
+def with_figure(image, fig):
+    """the figure strip `image` with his figure and its glow in the ninth slot"""
     shine = glow(fig, image.crop((0, FIGURE[1], FIGURE[0], 2 * FIGURE[1])))
     x = SLOT * FIGURE[0]
     image.paste(Image.new("RGBA", FIGURE, (0, 0, 0, 0)), (x, 0))
     image.paste(Image.new("RGBA", FIGURE, (0, 0, 0, 0)), (x, FIGURE[1]))
     image.alpha_composite(fig, (x, 0))
     image.alpha_composite(shine, (x, FIGURE[1]))
+    return image
+
+
+def with_name(image):
+    """the status screen's names picture `image` with LEON in its free cell (NAME_CELL), made of the others' letters"""
+    letters = [image.crop((x0, y, x1, y + NAME_CELL[3])) for x0, x1, y in LETTERS]
+    width = sum(letter.width for letter in letters)
+    x, y, w, h = NAME_CELL
+    if image.crop((x, y, x + w, y + h)).getchannel("A").getbbox() is not None:
+        raise SystemExit(f"cockpit.tex: the cell {NAME_CELL} for his name isn't free")
+    at = x + (w - width) // 2
+    for letter in letters:
+        image.alpha_composite(letter, (at, y))
+        at += letter.width
+    return image
+
+
+def english_tex(arc, member, tim, edit):
+    """[(disc offset, bytes, variant)]: the .tex `member` as the English patch builds it, each of its versions (a kind of pad
+    each where its pictures have button hints), its picture `tim` changed by `edit` (an RGBA image to an RGBA image)"""
+    keys = bh_pictures.key_names("file1")
+    edits = [p for p in bh_pictures.spec("file1") if p["file"] == member]
+    container = bh_pictures.Container(arc, member)
+    offset, raw, stream, packed = container.blob(0)
+    files = tm2.files(stream)
+    picture = files[tim][1][0]
+    variants = (1, 2, 3) if any("key" in e for p in edits for e in p.get("edit", [])) else (0,)
     out = []
     for variant in variants:
         new = bytearray(stream)
@@ -154,12 +180,14 @@ def select_patches(arc, fig):
             pic = files[p["tim"]][1][p.get("pic", 0)]
             edited, mask = bh_pictures.apply_edits(pic.image(), p.get("edit", []), variant, keys)
             new[pic.img_at:pic.img_at + pic.img_size] = pic.encoded(edited, mask)
-        new[strip.img_at:strip.img_at + strip.img_size] = strip.encoded(image)
+        # (his change over the English one's, when it edits the same picture)
+        shown = tm2.Picture(bytes(new), picture.start).image().convert("RGBA")
+        new[picture.img_at:picture.img_at + picture.img_size] = picture.encoded(edit(shown))
         data = sld.pack(bytes(new)) if packed else bytes(new)
         if packed and len(data) > len(raw):
             data = sld.pack_smallest(bytes(new))
         if len(data) > len(raw):
-            raise SystemExit(f"select.tex: {len(data)} bytes compressed, its room {len(raw)}")
+            raise SystemExit(f"{member}: {len(data)} bytes compressed, its room {len(raw)}")
         out.append((container.node.offset + offset, data + bytes(len(raw) - len(data)), variant))
     return out
 
@@ -170,7 +198,9 @@ def write(re4, out):
     arc = archive.Archive("file1")
     romdata = dict(arc.open("/NETBIO00.DAT/romdata.afs").members())
     Path(out).parent.mkdir(parents=True, exist_ok=True)
-    write_patch(str(out), costumes(packs, romdata) + select_patches(arc, figure(packs)))
+    fig = figure(packs)
+    write_patch(str(out), costumes(packs, romdata) + english_tex(arc, SELECT, STRIP, lambda image: with_figure(image, fig))
+                + english_tex(arc, COCKPIT, NAMES, with_name))
 
 
 def main(argv):
@@ -183,7 +213,7 @@ def main(argv):
     if not re4:
         raise SystemExit("no Resident Evil 4 disc: give its path, or put it in local.json as \"re4\"")
     write(re4, out)
-    print(f"Leon: {len(COSTUMES)} costume models and select.tex's figure -> {out}")
+    print(f"Leon: {len(COSTUMES)} costume models, select.tex's figure and cockpit.tex's name -> {out}")
     return 0
 
 

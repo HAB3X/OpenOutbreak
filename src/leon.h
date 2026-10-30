@@ -21,6 +21,9 @@ const char* Patch();
 void SelectStep(Ps2Cpu* c, Ps2Function original);
 // An NPC's name (0x1C0180: a0 the entry): "LEON" for his
 void NpcName(Ps2Cpu* c, Ps2Function original);
+// Each game frame: type 0's status screen name label (KEVIN) pointed at his (LEON, his patch's) while he's the one playing
+// (the setup block's type 0 in costume 1, his slot), back at KEVIN otherwise
+void Frame();
 // A string drawn (the text function's a0 the string): while his entry is chosen, his card's lines for the special
 // characters' card's ("NPC", "Age: ?"...); then `next`
 void Text(Ps2Cpu* c, Ps2Function next);
