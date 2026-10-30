@@ -4,8 +4,8 @@ skeleton.
 
     re4_costumes.py RE4_ISO CATALOG.json GAME COSTUME OUT_DIR [WHICH ...]
 
-COSTUME is the costume of GAME's romdata.afs to build on ("P00_00.nbd", Kevin's); WHICH picks types ("em10:0") or looks
-("salvador"), all of both when none. Each is a character mod for the launcher: a folder in OUT_DIR ("RE4 em10 type 0",
+COSTUME is the costume of GAME's romdata.afs to build on ("P00_00.nbd", Kevin's); WHICH picks types ("em10:0"), looks
+("salvador") or player looks ("leon"), every type and enemy look when none. Each is a character mod for the launcher: a folder in OUT_DIR ("RE4 em10 type 0",
 "RE4 Dr Salvador (chainsaw)") holding the model named as the costume it replaces (the launcher takes the costume from the
 name). A type is drawn as RE4 draws it by default (the catalog's models that aren't optional). The model is stood up to
 the costume's height and feet (the costume's skeleton is what the game animates); a line each says whether it fits the
@@ -61,6 +61,17 @@ LOOKS = {
 }
 
 
+# RE4's player characters as costumes: models of a player pack (pl00.dat Leon's) named by entry, each with its TPL. Not
+# enemies, so not in LOOKS (whose looks are the Studio's enemy bodies too). Leon's village look, each drawn from pl00.dat
+# and looked at: his body (entry 0, 123 bones, with TPL 1), his head (2), face (4) and hair (5) with TPL 3, and the leather
+# jacket (6, TPL 1); 7-10 and 12 are the stump, a wound decal, a dark head piece and a bullet, not worn
+PLAYER_LOOKS = {
+    "leon": {"name": "Leon S. Kennedy", "pack": "pl00",
+             "models": [{"entry": 0, "texture": 1}, {"entry": 2, "texture": 3}, {"entry": 4, "texture": 3},
+                        {"entry": 5, "texture": 3}, {"entry": 6, "texture": 1}]},
+}
+
+
 def stood(parts, template):
     """`parts` scaled and moved to stand as the template's model does: the same height, the feet as low"""
     chunks = {c[0]: c for c in bh_nbd.chunks(template)}
@@ -91,6 +102,11 @@ def look_parts(packs, catalog, look):
     return parts
 
 
+def player_parts(packs, look):
+    """a player look's parts (no grips), a texture each"""
+    return [(*part, None) for part in re4_enemies.by_texture(packs, look["pack"], look["models"])]
+
+
 def main(argv):
     if len(argv) < 6:
         print(__doc__)
@@ -106,6 +122,8 @@ def main(argv):
     for which in chosen:
         if which in LOOKS:
             parts, title = look_parts(packs, catalog, LOOKS[which]), f"RE4 {LOOKS[which]['name']}"
+        elif which in PLAYER_LOOKS:
+            parts, title = player_parts(packs, PLAYER_LOOKS[which]), f"RE4 {PLAYER_LOOKS[which]['name']}"
         else:
             module, number = which.split(":")
             parts, title = type_parts(packs, catalog, module, number), f"RE4 {module} type {number}"
