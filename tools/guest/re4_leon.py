@@ -8,17 +8,16 @@ the patch after the English one when it's in the RE4 pack's folder (src/leon.h's
 when it's missing). It holds:
 - his model in costume 1's slots: P00_01.nbd (play) and EP00_01.nbd (scenes), re4_costumes.py's "leon-nojacket";
 - his figure in the character select's ninth slot: select.tex's figure strip (picture 6, 512x256: nine 56x128 figures
-  over their nine blue glows) has the special characters' white silhouette there; his figure, posed with his arms down,
-  and its glow take its place. The select.tex the English patch builds is the base (its button hints, a version for each
+  over their nine blue glows) has the special characters' white silhouette there; his figure and its glow take its place:
+  RE4's own handgun stance (STANCE) with his handgun in his hand, seen from a little to his right. The select.tex the English patch builds is the base (its button hints, a version for each
   kind of pad), so this patch's select.tex has them too.
 """
 import json
-import math
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -31,6 +30,8 @@ import preview  # noqa: E402
 import re4_bin  # noqa: E402
 import re4_costumes  # noqa: E402
 import re4_enemies  # noqa: E402
+import re4_motion  # noqa: E402
+import re4_player_motion  # noqa: E402
 import tm2  # noqa: E402
 from bh_patchfile import write_patch  # noqa: E402
 
@@ -39,9 +40,14 @@ COSTUMES = ("P00_01.nbd", "EP00_01.nbd")
 SELECT = "romdata.afs/select.tex"
 STRIP, SLOT, FIGURE = 6, 8, (56, 128)   # the figure strip's picture, the special characters' slot, a figure's size
 FEET, HEIGHT = 124, 118                 # where the others' feet are and how tall they stand (measured: 116-121)
-# his arms from RE4's T pose lowered about the shoulders (pl00.dat's upper arms, bones 7 and 13)
-ARMS = ((7, -1), (13, 1))
-ARM_DROP = math.radians(72)
+# his pose: the handgun's pack (wep01.dat, the weapon's motions on his skeleton) motion entry 7 at its first frame, the gun
+# held up by his face, and the handgun (its entry 2, textured by its TPL 1) carried by his right hand (pl00's bone 10: the
+# pack's own muzzle flash, entry 6, is skinned to bones 9 and 10 and stands where the gun's muzzle does)
+STANCE = ("wep01.dat", 7, 0)
+GUN = ("wep01", {"entry": 2, "texture": 1}, 10)
+YAW = -30                                # degrees: turned a little, as the others stand
+# the render is unlit (preview draws textures only): brightened and given contrast to stand with the others' lit figures
+BRIGHTNESS, CONTRAST = 1.45, 1.2
 
 
 def pack_patch():
@@ -66,40 +72,35 @@ def costumes(packs, romdata):
     return out
 
 
+def _triangles(strips):
+    return [(s[i], s[i + 1], s[i + 2]) for s in strips for i in range(len(s) - 2)]
+
+
 def figure(packs):
-    """his figure: 56x128 RGBA, his arms lowered, standing as the others do"""
+    """his figure: 56x128 RGBA, in his handgun stance, standing as the others do"""
     look = re4_costumes.PLAYER_LOOKS[LOOK]
     bones = re4_bin.read(packs.entries(f"{look['pack']}.dat")[look["models"][0]["entry"]])[0]
-    parent = [b[1] for b in bones]
-
-    def chain(root):
-        out, grown = {root}, True
-        while grown:
-            grown = False
-            for i, p in enumerate(parent):
-                if p in out and i not in out:
-                    out.add(i)
-                    grown = True
-        return out
-
-    arms = []
-    for upper, side in ARMS:
-        c, s = math.cos(side * -ARM_DROP), math.sin(side * -ARM_DROP)
-        arms.append((chain(upper), np.array(re4_bin.joint(bones, upper), float),
-                     np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])))
+    pack, entry, frame = STANCE
+    world = re4_motion.posed(bones, re4_motion.Motion(re4_player_motion.pack_motion(packs, entry, pack)), frame)
+    # a vertex is skinned from where its bones rest: the skeleton's rest places summed (its bones have no rest turns)
+    rest = []
+    for i, bone in enumerate(bones):
+        rest.append(np.array(bone[2], float) + (rest[bone[1]] if bone[1] >= 0 else 0))
     meshes = []
     for positions, _, uvs, strips, image, weights in re4_enemies.by_texture(packs, look["pack"], look["models"], with_weights=True):
         posed = []
         for p, w in zip(positions, weights):
             p, total, out = np.array(p, float), 0.0, np.zeros(3)
             for bone, weight in w:
-                q = next((j + r @ (p - j) for bones_of, j, r in arms if bone in bones_of), p)
-                out += weight * q
+                out += weight * (world[bone] @ np.array([*(p - rest[bone]), 1.0]))[:3]
                 total += weight
             posed.append(tuple(out / total if total else p))
-        meshes.append((posed, uvs, [(s[i], s[i + 1], s[i + 2]) for s in strips for i in range(len(s) - 2)], image))
+        meshes.append((posed, uvs, _triangles(strips), image))
+    module, model, hand = GUN
+    for positions, _, uvs, strips, image in re4_enemies.by_texture(packs, module, [model]):
+        meshes.append(([tuple((world[hand] @ np.array([*p, 1.0]))[:3]) for p in positions], uvs, _triangles(strips), image))
     work = Path("/tmp") / "re4_leon_figure.png"
-    preview.render(meshes, str(work), size=768, yaw_list=(0,))
+    preview.render(meshes, str(work), size=768, yaw_list=(YAW,))
     shot = Image.open(work).convert("RGBA")
     work.unlink()
     # the background is what's connected to the corner in its colour: a pixel of him in that colour stays his
@@ -108,12 +109,14 @@ def figure(packs):
     alpha = Image.fromarray(np.any(np.array(shot)[:, :, :3] != background[:3], axis=2).astype(np.uint8) * 255).copy()
     ImageDraw.floodfill(alpha, (0, 0), 128)
     alpha = alpha.point(lambda v: 0 if v == 128 else 255)
+    shot = ImageEnhance.Contrast(ImageEnhance.Brightness(shot.convert("RGB")).enhance(BRIGHTNESS)).enhance(CONTRAST).convert("RGBA")
     shot.putalpha(alpha)
     shot = shot.crop(alpha.getbbox())
-    width = max(1, round(shot.width * HEIGHT / shot.height))
-    shot = shot.resize((width, HEIGHT), Image.LANCZOS)
+    scale = min(HEIGHT / shot.height, (FIGURE[0] - 2) / shot.width)     # (as tall as the others, within his slot's width)
+    width, height = max(1, round(shot.width * scale)), max(1, round(shot.height * scale))
+    shot = shot.resize((width, height), Image.LANCZOS)
     fig = Image.new("RGBA", FIGURE, (0, 0, 0, 0))
-    fig.alpha_composite(shot, ((FIGURE[0] - width) // 2, FEET - HEIGHT))
+    fig.alpha_composite(shot, ((FIGURE[0] - width) // 2, FEET - height))
     return fig
 
 
