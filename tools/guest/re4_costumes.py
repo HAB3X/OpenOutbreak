@@ -24,7 +24,7 @@ import re4_enemies  # noqa: E402
 
 # bones of a costume a guest's vertices aren't given to: Kevin's 23-26, small bones at the face (eyes and mouth) that
 # Kevin's own face moves on, which would pull a guest's face about
-FACE_BONES = {"P00_00.nbd": (23, 24, 25, 26)}
+FACE_BONES = {name: (23, 24, 25, 26) for name in ("P00_00.nbd", "P00_01.nbd", "EP00_00.nbd", "EP00_01.nbd")}   # one skeleton
 
 # Weapons as the decomp's em10.cpp gives them (numbers the decomp's, the catalog's shift puts them in the PS2 pack):
 # em10MakeWeapon takes each one's model and texture from the module's weapon table (em10_set.cpp's Em10WeaponSet: mot[41..72],
@@ -69,6 +69,11 @@ PLAYER_LOOKS = {
     "leon": {"name": "Leon S. Kennedy", "pack": "pl00",
              "models": [{"entry": 0, "texture": 1}, {"entry": 2, "texture": 3}, {"entry": 4, "texture": 3},
                         {"entry": 5, "texture": 3}, {"entry": 6, "texture": 1}]},
+    # without the jacket (RE4's later look: the black top and holster harness): what fits a smaller costume slot, Kevin's
+    # second (P00_01.nbd, 293,440 bytes; with the jacket 350,016, its geometry, not its textures, the excess)
+    "leon-nojacket": {"name": "Leon S. Kennedy (no jacket)", "pack": "pl00",
+                      "models": [{"entry": 0, "texture": 1}, {"entry": 2, "texture": 3}, {"entry": 4, "texture": 3},
+                                 {"entry": 5, "texture": 3}]},
 }
 
 
