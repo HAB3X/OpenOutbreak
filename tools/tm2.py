@@ -30,6 +30,10 @@ class Picture:
         kind = self.clut_type & 0x3F
         step = {1: 2, 2: 3, 3: 4}[kind]
         colors = [_color(raw[i * step:(i + 1) * step], kind) for i in range(len(raw) // step)]
+        if kind == 3:
+            # alpha as this game's palettes keep it, 255 opaque (restyle writes it so): their alphas run 0-255 (File 1's
+            # character select's pictures, its first scenario's), not the PS2's 0-128; read doubled, 130 was taken for opaque
+            colors = [c[:3] + (raw[i * 4 + 3],) for i, c in enumerate(colors)]
         if self.img_type == 5 and self.clut_type & 0x80 == 0 and len(colors) == 256:
             # CSM1: the PS2's palette order swaps blocks 8-15 and 16-23 of every 32 entries
             colors = [colors[(i & ~0x18) | ((i & 0x08) << 1) | ((i & 0x10) >> 1)] for i in range(256)]

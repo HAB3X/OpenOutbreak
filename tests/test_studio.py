@@ -220,6 +220,19 @@ class Pictures(unittest.TestCase):
         self.assertEqual(tm2.pictures(new)[0].image().getpixel((3, 3))[0] > 150, True)
 
 
+    def test_palette_alpha_is_read_as_the_game_keeps_it(self):
+        # this game's palettes keep 255 as opaque (tm2.restyle), so 130 is half see-through: File 1's character select's
+        # figure strip (select.tex picture 6) holds 0 to 255; read doubled, 130 was taken for opaque and a figure encoded
+        # with it was drawn half see-through
+        import bh_pictures
+
+        offset, raw, stream, packed = bh_pictures.Container(archive.Archive("file1"), "romdata.afs/select.tex").blob(0)
+        strip = tm2.files(stream)[6][1][0]
+        stored = sorted({strip.data[strip.clut_at + i * 4 + 3] for i in range(256)})
+        self.assertEqual(sorted({a for _, _, _, a in strip.palette()}), stored)
+        self.assertGreater(stored[-2], 128)
+
+
     def test_a_24_bit_picture_decodes(self):
         # File 1's r001_d50.sld (texture 383) is a 64 x 64 picture of three bytes a pixel (TIM2 image type 2): the 3D view asked for it and got an error
         member = dict(archive.Archive("file1").open("/NETBIO00.DAT/r001.afs").members())["r001_d50.sld"]
