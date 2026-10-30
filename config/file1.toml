@@ -56,6 +56,8 @@ not = []
 "0x192c00" = "re4_skeleton_walk"
 # The frame's draw phase (the task list run after the logic): 60 fps animation's halfway picture drawn first (src/sixty_fps.h)
 "0x1aed60" = "sixty_draw_phase"
+# An NPC's name (a0 the special characters' entry): Leon's for his (src/leon.h)
+"0x1c0180" = "leon_npc_name"
 
 # The code overlays: PROG/*.BIN, each a 0x40 byte "MWo3" header (its number, load address, code size, data size, bss size)
 # then its code and data, loaded whole at its load address. The code runs from the header's end for the code size the header
@@ -73,7 +75,7 @@ base = "0x540000"
 text = ["0x540040", "0x557c00"]
 # The cheats (src/cheats.cpp): the collection's "can it be bought" check and the scenario select's functions reading the
 # unlocked scenarios; Skip intro movies (src/intro.cpp): the start-up sequences' START check
-overrides = { "0x540cb0" = "intro_start_pressed", "0x554ec0" = "cheat_available", "0x542640" = "cheat_scenario_select_a", "0x54dc10" = "cheat_scenario_select_b", "0x54e2f0" = "cheat_scenario_select_c", "0x54ee40" = "cheat_scenario_select_d" }
+overrides = { "0x540cb0" = "intro_start_pressed", "0x554ec0" = "cheat_available", "0x542640" = "cheat_scenario_select_a", "0x54dc10" = "cheat_scenario_select_b", "0x54e2f0" = "cheat_scenario_select_c", "0x54ee40" = "cheat_scenario_select_d", "0x545ab0" = "leon_select_step" }
 extra = [
     "0x5536a0", "0x555050",
 ]

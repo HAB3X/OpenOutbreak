@@ -13,6 +13,7 @@
 #include "re4_effects_game.h"
 #include "re4_enemies.h"
 #include "restroom_mirrors.h"
+#include "leon.h"
 #include "sixty_fps.h"
 #include "text_map.h"
 #include "transplant.h"
@@ -176,6 +177,9 @@ MOD_OVERRIDE(guest_message_status, GuestWeapons::MessageByItem, game_006ade30)
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)
 MOD_OVERRIDE(cheat_available, Cheats::Available, demo_00554ec0)
 MOD_OVERRIDE(cheat_scenario_select_a, Cheats::ScenarioSelect, demo_00542640)
+// Leon on the character select, through the special characters' list (src/leon.h)
+MOD_OVERRIDE(leon_select_step, Leon::SelectStep, demo_00545ab0)
+MOD_OVERRIDE(leon_npc_name, Leon::NpcName, f_001c0180)
 MOD_OVERRIDE(cheat_scenario_select_b, Cheats::ScenarioSelect, demo_0054dc10)
 MOD_OVERRIDE(cheat_scenario_select_c, Cheats::ScenarioSelect, demo_0054e2f0)
 MOD_OVERRIDE(cheat_scenario_select_d, Cheats::ScenarioSelect, demo_0054ee40)
