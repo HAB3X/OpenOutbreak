@@ -74,7 +74,9 @@ extern "C" void single_partner_pick_item(Ps2Cpu* c) { Mods::Original() ? single_
 // The executable's text functions: where each string is drawn is kept for the pointer (src/text_map.h)
 extern "C" void f_001b43c0(Ps2Cpu* c);
 extern "C" void f_001b5fb0(Ps2Cpu* c);
-extern "C" void text_draw(Ps2Cpu* c) { TextMap::Draw(c, f_001b43c0); }
+static void TextMapDraw(Ps2Cpu* c) { TextMap::Draw(c, f_001b43c0); }
+// a string drawn: Leon's card's lines in the special characters' card's (src/leon.h), then the pointer's map of it
+extern "C" void text_draw(Ps2Cpu* c) { Mods::Original() ? TextMapDraw(c) : Leon::Text(c, TextMapDraw); }
 extern "C" void text_draw_net(Ps2Cpu* c) { TextMap::Draw(c, f_001b5fb0); }
 
 // The main loop's frame, then the menus' sounds the pointer owes them (src/pointer.h) and Resident Evil 4's room objects used (src/re4_objects.h)
@@ -247,6 +249,7 @@ int main(int argc, char** argv)
     // 32 MB of main memory beyond the PS2's (runtime.h's extraRamMb): the models' heap is made there, 28 MB where the game's is
     // 14 (src/guest_weapons.h, HeapTop)
     game.extraRamMb = 32;
+    game.patch = Leon::Patch;
     // Drawn by Metal at 4x unless the player chooses otherwise (OpenGL where there's no Apple GPU): Metal makes the GS's rules
     // exactly, and its replay of the heaviest scene (the zoo with zombies) takes a quarter to two fifths of an M4's GPU at 4x, an
     // estimated half to two thirds of a base M1's (docs/PERFORMANCE.md); a 1280 x 960 window on a Retina screen shows 4x's

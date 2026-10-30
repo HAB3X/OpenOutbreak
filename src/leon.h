@@ -4,18 +4,24 @@
 // names under it (f_001c0180 the name of an entry). Leon is that list's entry 127, an unlock bit no NPC row reaches (the
 // table's rows and the name table's 90 end well before it): set in the collection's mask (0x301D60 + 12, bit 127) only while
 // the select screens are up, so the select's own list holds him and no save ever does.
-// Chosen, he plays as character type 0 (Kevin's abilities) in costume 1, the slot his model is built into (tools/guest/
-// re4_costumes.py's "leon-nojacket" in P00_01.nbd and EP00_01.nbd); the setup block's NPC number is left 0, so the game
-// loads his model as a character's, not an NPC's. Off in the original game (MOD_OVERRIDE).
+// Chosen, he plays as character type 0 (Kevin's abilities) in costume 1, the slot his model is built into; the setup block's
+// NPC number is left 0, so the game loads his model as a character's, not an NPC's. His model and his figure in the
+// carousel's ninth slot are on the disc through his patch (tools/guest/re4_leon.py: built from the player's RE4 disc into the
+// RE4 pack's folder). Off in the original game (MOD_OVERRIDE, and his patch isn't laid).
 #pragma once
 
 #include "ps2/recomp.h"
 
 namespace Leon
 {
+// His patch (Ps2GameInfo's patch): the RE4 pack's leon-file1.patch, when it's there and the game isn't the original
+const char* Patch();
 // The select's step (the overlay's 0x545AB0: a0 the select's control block, a1 its state): his unlock bit kept while the
 // character select is up, and the setup block made his when his entry is chosen
 void SelectStep(Ps2Cpu* c, Ps2Function original);
 // An NPC's name (0x1C0180: a0 the entry): "LEON" for his
 void NpcName(Ps2Cpu* c, Ps2Function original);
+// A string drawn (the text function's a0 the string): while his entry is chosen, his card's lines for the special
+// characters' card's ("NPC", "Age: ?"...); then `next`
+void Text(Ps2Cpu* c, Ps2Function next);
 }

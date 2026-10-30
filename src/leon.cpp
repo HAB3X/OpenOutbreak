@@ -1,9 +1,14 @@
 #include "leon.h"
 
+#include "mods.h"
+#include "re4_pack.h"
+
 #include "ps2/iop.h"
 #include "ps2/runtime.h"
 
 #include <cstring>
+#include <filesystem>
+#include <string>
 
 namespace Leon
 {
@@ -21,13 +26,34 @@ constexpr uint32_t Entry = 127;
 // The control block's (a0's) choice: +12 the carousel's figure (8 the special characters), +13 the special list's entry
 constexpr uint32_t Figure = 12, SpecialChoice = 13;
 constexpr uint8_t SpecialFigure = 8;
+// The select's sprites (the state's +11636, 72 bytes each) and their colour (+68: RGBA, 0x80 a channel's 1.0): the figure strip's
+// ninth figure is sprite 10, which the select's step (0x546500) colours FF FF FF FF while it's highlighted, the special
+// characters' silhouette's white flash (seen: the others stay 80 80 80 FF), which doubles a figure's colour and alpha
+constexpr uint32_t Sprites = 11636, SpriteSize = 72, SpriteColour = 68, SpecialFigureSprite = 10;
+constexpr uint32_t FigureColour = 0xFF808080;
 // The setup block the select fills (game_005ba5a0 copies it into the characters' records): the player's character type,
 // costume, and NPC number + 1 (0: none)
 constexpr uint32_t SetupType = 0x2F88B8, SetupCostume = 0x2F88BC, SetupNpc = 0x2F88C0;
 constexpr uint8_t LeonType = 0, LeonCostume = 1;
-// His name where the game reads its strings: the extra main memory's last page, past the models' heap (src/guest_weapons.h)
+// His strings where the game reads them: the extra main memory's last page, past the models' heap (src/guest_weapons.h). His
+// card's lines in the special characters' card's place, as the select draws them for an NPC (seen): "NPC" (0x5604B8), "Age: ?"
+// (0x5604C0), the height and weight formatted into its buffer (0x5622B1), "???" (0x5604F0); "\x81\x40" the card's own
+// full-width space
 constexpr uint32_t NameAt = 0x03FFFF00;
 const char Name[] = "LEON";
+struct CardLine
+{
+    uint32_t npcString;
+    const char* his;
+};
+const CardLine Card[] = {
+    {0x5604B8, "AGENT"},
+    {0x5604C0, "Age: 27"},
+    {0x5622B1, "Height:178cm\x81\x40Weight: 70kg"},
+    {0x5604F0, "A U.S. agent, armed\nwith a handgun."},
+};
+uint32_t g_control = 0;   // the select's control block (SelectStep's a0)
+bool g_patched = false;   // his patch is laid (Patch): without it he'd have Kevin's costume, so he isn't offered
 
 uint32_t SelectState()
 {
@@ -55,18 +81,40 @@ void KeepBit(bool wanted)
 }
 }  // namespace
 
+const char* Patch()
+{
+    static std::string path;
+    if (Mods::Original() || Re4Pack::Folder().empty())
+        return nullptr;
+    const std::filesystem::path patch = Re4Pack::Folder() / "leon-file1.patch";
+    std::error_code error;
+    if (!std::filesystem::exists(patch, error))
+    {
+        Ps2::Log("leon: no %s (tools/guest/re4_leon.py builds it): he isn't on the select", patch.c_str());
+        return nullptr;
+    }
+    path = patch.string();
+    g_patched = true;
+    return path.c_str();
+}
+
 void SelectStep(Ps2Cpu* c, Ps2Function original)
 {
     const uint32_t control = c->r[4].uw[0];
+    g_control = control;
     const uint32_t state = SelectState();
     const uint8_t screen = state ? rd8(state + 4) : 0;
     // his bit only while the scenario and character selects are up: the character select's list holds him; the partners'
     // select (and every save) never sees it
-    KeepBit(screen == ScenarioSelect || screen == CharacterSelect);
+    KeepBit(g_patched && (screen == ScenarioSelect || screen == CharacterSelect));
     const uint8_t typeBefore = rd8(SetupType);
     const uint16_t npcBefore = rd16(SetupNpc);
     original(c);
-    if (!state || screen != CharacterSelect || rd8(control + Figure) != SpecialFigure)
+    if (!state || screen != CharacterSelect || !g_patched)
+        return;
+    // his figure (his patch's, in the silhouette's place) drawn as the others are, highlighted or not
+    wr32(state + Sprites + SpecialFigureSprite * SpriteSize + SpriteColour, FigureColour);
+    if (rd8(control + Figure) != SpecialFigure)
         return;
     const uint8_t choice = rd8(control + SpecialChoice);
     if (choice >= rd32(state + ListCount) || rd32(state + ListEntries + 4 * choice) != Entry)
@@ -79,6 +127,35 @@ void SelectStep(Ps2Cpu* c, Ps2Function original)
         wr16(SetupNpc, 0);
         Ps2::Log("leon: chosen (character type %u, costume %u)", LeonType, LeonCostume);
     }
+}
+
+bool Highlighted()
+{
+    const uint32_t state = SelectState();
+    if (!state || rd8(state + 4) != CharacterSelect || !g_control || rd8(g_control + Figure) != SpecialFigure)
+        return false;
+    const uint8_t choice = rd8(g_control + SpecialChoice);
+    return choice < rd32(state + ListCount) && rd32(state + ListEntries + 4 * choice) == Entry;
+}
+
+void Text(Ps2Cpu* c, Ps2Function next)
+{
+    if (Highlighted() && 0x02000000u + ps2_extra_ram() >= NameAt + 0x100)
+    {
+        uint32_t at = NameAt + sizeof Name;
+        for (const CardLine& line : Card)
+        {
+            const size_t bytes = std::strlen(line.his) + 1;
+            if (c->r[4].uw[0] == line.npcString)
+            {
+                std::memcpy(ps2_mem + at, line.his, bytes);
+                c->r[4].ud[0] = at;
+                break;
+            }
+            at += static_cast<uint32_t>(bytes);
+        }
+    }
+    next(c);
 }
 
 void NpcName(Ps2Cpu* c, Ps2Function original)

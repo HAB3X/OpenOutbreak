@@ -276,7 +276,7 @@ class Studio:
         models.update(re4_player_motions(self.game, edits, bool(enemy_members)))
         edits = re4_object_areas(self.game, self.scenario, edits)
         sound_report = re4_sounds_written(edits)
-        effects_report = re4_effects_written(bool(enemy_members) or weapon_items is not None)
+        effects_report = re4_effects_written(bool(enemy_members) or weapon_items is not None) + re4_leon_written(self.game)
         report = studio_build.compose(self.game, scenery_as_models(self.game, self.scenario, edits), str(out), base,
                                       members={**enemy_members, **weapon_members, **models, **repainted(self.game, self.scenario, edits),
                                                **moved_start(self.game, self.scenario, edits)},
@@ -813,6 +813,21 @@ def re4_effects_written(wanted):
     folder = bh_enemy_brains.pack_folder()
     re4_effects.write_pack(re4_enemies.Packs(re4_disc()), folder, re4_effects.PLAYED_PACKS)
     return [f"RE4 effects: {', '.join(re4_effects.PLAYED_PACKS)} written to {folder}/effects"]
+
+
+def re4_leon_written(game):
+    """[a report line] once Leon's patch (tools/guest/re4_leon.py: his model and his figure on File 1's select) is written into
+    the RE4 pack's folder, where File 1 lays it from, when it isn't there yet"""
+    import re4_leon
+
+    if game != "file1" or re4_leon.pack_patch().exists():
+        return []
+    try:
+        disc = re4_disc()
+    except ValueError as error:     # (a build without RE4 is a build: he's left off the select, and the report says why)
+        return [f"Leon: not on the select ({error})"]
+    re4_leon.write(disc, re4_leon.pack_patch())
+    return [f"Leon: his patch written to {re4_leon.pack_patch()}"]
 
 
 def re4_sounds_written(edits):
