@@ -36,6 +36,18 @@ constexpr uint8_t SpecialFigure = 8;
 // characters' silhouette's white flash (seen: the others stay 80 80 80 FF), which doubles a figure's colour and alpha
 constexpr uint32_t Sprites = 11636, SpriteSize = 72, SpriteColour = 68, SpecialFigureSprite = 10;
 constexpr uint32_t FigureColour = 0xFF808080;
+// The portrait on the select's right side: sprite 18, +2 shown, +48 its picture (select.tex's 7-14, one a character), drawn by
+// the select's step (0x546500) through its sprite draw (0x548A00), which it skips for the special characters' figure; his is
+// the picture his patch appends, 27 (tools/guest/re4_leon.py's portrait)
+constexpr uint32_t PortraitSprite = 18, SpriteShown = 2, SpritePicture = 48;
+constexpr uint16_t HisPortrait = 27;
+constexpr uint32_t SpriteDrawAt = 0x548A00;
+// The select's pictures loaded (0x1D5500: a0 a table of where each TIM2 file is in the .tex, a1 where they go, a2 how many,
+// each the texture 16896 + its number): select.tex's 27 (the demo overlay's table at 0x559540), his the 28th, at the end of
+// the original's 1484992 bytes on the .tex's 0x80 (tools/guest/re4_leon.py's portrait and TEX_ALIGN), from his table in the
+// extra memory's last page
+constexpr uint32_t SelectTextures = 0x559540, SelectTextureCount = 27, HisTextureAt = 0x16A900;
+constexpr uint32_t HisTextureTable = 0x03FFFE00;
 // The setup block the select fills (game_005ba5a0 copies it into the characters' records): the player's character type,
 // costume, and NPC number + 1 (0: none)
 constexpr uint32_t SetupType = 0x2F88B8, SetupCostume = 0x2F88BC, SetupNpc = 0x2F88C0;
@@ -146,6 +158,25 @@ const char* Patch(const char* const* given, int count)
     return path.c_str();
 }
 
+bool Highlighted();
+
+// His portrait on the select's right side while he's highlighted, drawn by the select's own sprite draw (0x548A00) before the
+// select's step draws the rest, as the others' is (the step skips it for the special characters' figure)
+void DrawPortrait(Ps2Cpu* c, uint32_t state)
+{
+    if (!state || rd8(state + 4) != CharacterSelect || !Highlighted())
+        return;
+    const uint32_t portrait = state + Sprites + PortraitSprite * SpriteSize;
+    wr16(portrait + SpriteShown, 1);
+    wr16(portrait + SpritePicture, HisPortrait);
+    const Ps2Cpu saved = *c;
+    c->r[4].sd[0] = static_cast<int32_t>(state);
+    c->r[5].sd[0] = static_cast<int32_t>(portrait);
+    c->r[6].sd[0] = 1;
+    ps2_call(c, SpriteDrawAt);
+    *c = saved;
+}
+
 void SelectStep(Ps2Cpu* c, Ps2Function original)
 {
     const uint32_t control = c->r[4].uw[0];
@@ -155,6 +186,7 @@ void SelectStep(Ps2Cpu* c, Ps2Function original)
     // his bit only while the scenario and character selects are up: the character select's list holds him; the partners'
     // select (and every save) never sees it
     KeepBit(g_patched && (screen == ScenarioSelect || screen == CharacterSelect));
+    DrawPortrait(c, state);
     const uint8_t typeBefore = rd8(SetupType);
     const uint16_t npcBefore = rd16(SetupNpc);
     original(c);
@@ -227,6 +259,19 @@ void MotionStart(Ps2Cpu* c, Ps2Function original)
                 break;
             }
         }
+    }
+    original(c);
+}
+
+void TexturesLoad(Ps2Cpu* c, Ps2Function original)
+{
+    if (g_patched && c->r[4].uw[0] == SelectTextures && c->r[6].uw[0] == SelectTextureCount &&
+        0x02000000u + ps2_extra_ram() >= HisTextureTable + 4 * (SelectTextureCount + 1))
+    {
+        std::memcpy(ps2_mem + HisTextureTable, ps2_mem + SelectTextures, 4 * SelectTextureCount);
+        wr32(HisTextureTable + 4 * SelectTextureCount, HisTextureAt);
+        c->r[4].ud[0] = HisTextureTable;
+        c->r[6].ud[0] = SelectTextureCount + 1;
     }
     original(c);
 }

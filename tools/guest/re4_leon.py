@@ -11,6 +11,7 @@ grows are moved to the end of the disc, so it carries the English patch's ranges
 - his figure in the character select's ninth slot: select.tex's figure strip (picture 6, 512x256: nine 56x128 figures
   over their nine blue glows) has the special characters' white silhouette there; his figure and its glow take its place:
   RE4's own handgun stance (STANCE) with his handgun in his hand, seen from a little to his right;
+- his portrait on the select's right side: select.tex's picture 27, from RE4's own art of him (PORTRAIT_ART);
 - his name on the status screen: "LEON" in a free cell of cockpit.tex's name labels (src/leon.cpp points type 0's label
   there while he plays);
 - his RE4 motions (MOTIONS) added to the motion banks that hold the Kevin motions they stand for;
@@ -37,9 +38,11 @@ import outbreak_character  # noqa: E402
 import preview  # noqa: E402
 import re4_bin  # noqa: E402
 import re4_costumes  # noqa: E402
+import re4_effects  # noqa: E402
 import re4_enemies  # noqa: E402
 import re4_motion  # noqa: E402
 import re4_player_motion  # noqa: E402
+import re4_tpl  # noqa: E402
 import tm2  # noqa: E402
 
 LOOK = "leon"                  # (with his jacket: bigger than costume 1's slots, which the patch grows)
@@ -50,6 +53,14 @@ TAG = ("romdata.afs", "LEON.TAG")
 SELECT = "romdata.afs/select.tex"
 STRIP, SLOT, FIGURE = 6, 8, (56, 128)   # the figure strip's picture, the special characters' slot, a figure's size
 FEET, HEIGHT = 124, 118                 # where the others' feet are and how tall they stand (measured: 116-121)
+# His portrait on the select's right side, where each character's is drawn from select.tex's pictures 7-14 (the portrait
+# sprite's picture: the select's sprite 18, src/leon.cpp) and a special character has none: his, appended as select.tex's
+# picture 27, from RE4's Mercenaries character select card of him (omk_t0.dat's EFF, texture 14: 256 x 128, on its side)
+PORTRAITS, PORTRAIT_SIZE, TEX_ALIGN = 7, 256, 0x80
+PORTRAIT_AT = 0x16A900          # where in select.tex his is (src/leon.cpp's HisTextureAt: the game's own table has the 27 others')
+PORTRAIT_ART = ("omk_t0.dat", 0, 14)
+# (upright: from just above his head, its full width, down to his shoulders: as large in his picture as the others are in theirs)
+PORTRAIT_HEADROOM, PORTRAIT_HEIGHT = 2, 120
 # His motions in place of Kevin's (type 0's): Kevin's motion id (the record's lower and upper body, measured in the bar: 100
 # standing, 101 walking, 103 running, 107 stopping; with a gun 235 raising it, 234 aiming, 233 firing) -> RE4's (pack, entry):
 # his empty-handed set (wep00.dat, whose archive numbers are its entries + 4: its table's idle 0x04, walk 0x05, run 0x07) and
@@ -165,6 +176,28 @@ def with_figure(image, fig):
     return image
 
 
+def portrait(packs):
+    """his portrait for the select's right side: RE4's own picture of him (the Mercenaries' character select card, PORTRAIT_ART:
+    stored on its side and mirrored), head to chest, in a picture the size of the others' (256 x 256), as they stand in theirs"""
+    pack, entry, texture = PORTRAIT_ART
+    tpl = re4_effects.eff(re4_player_motion.pack_entries(packs, pack)[entry][1])["textures"][texture]["tpl"]
+    card = re4_tpl.image(tpl, re4_tpl.textures(tpl)[0]).convert("RGBA").rotate(270, expand=True).transpose(Image.FLIP_LEFT_RIGHT)
+    top = card.getchannel("A").getbbox()[1]
+    him = card.crop((0, max(0, top - PORTRAIT_HEADROOM), card.width, top - PORTRAIT_HEADROOM + PORTRAIT_HEIGHT))
+    scale = PORTRAIT_SIZE / max(him.size)
+    him = him.resize((round(him.width * scale), round(him.height * scale)), Image.LANCZOS)
+    out = Image.new("RGBA", (PORTRAIT_SIZE, PORTRAIT_SIZE), (0, 0, 0, 0))
+    out.alpha_composite(him, ((PORTRAIT_SIZE - him.width) // 2, PORTRAIT_SIZE - him.height))
+    return out
+
+
+def with_portrait(stream, picture):
+    """[a TIM2 file]: Kevin's portrait's (PORTRAITS' first) repainted with `picture`, its own palette made of its colours"""
+    files = tm2.files(stream)
+    start, end = files[PORTRAITS][0], files[PORTRAITS + 1][0]
+    return [tm2.restyle(bytes(stream[start:end]).rstrip(b"\0"), picture)]
+
+
 def with_name(image):
     """the status screen's names picture `image` with LEON in its free cell (NAME_CELL), made of the others' letters"""
     letters = [image.crop((x0, y, x1, y + NAME_CELL[3])) for x0, x1, y in LETTERS]
@@ -179,10 +212,10 @@ def with_name(image):
     return image
 
 
-def english_tex(arc, member, tim, edit):
+def english_tex(arc, member, tim, edit, appended=None):
     """{("romdata.afs", member): {variant: bytes}}: the .tex `member` as the English patch builds it, each of its versions (a
     kind of pad each where its pictures have button hints; 0 alone where none), its picture `tim` changed by `edit` (an RGBA
-    image to an RGBA image); the versions padded to one size"""
+    image to an RGBA image), and `appended(stream)`'s TIM2 files (bytes each) after its last; the versions padded to one size"""
     keys = bh_pictures.key_names("file1")
     edits = [p for p in bh_pictures.spec("file1") if p["file"] == member]
     container = bh_pictures.Container(arc, member)
@@ -201,6 +234,11 @@ def english_tex(arc, member, tim, edit):
         # (his change over the English one's, when it edits the same picture)
         shown = tm2.Picture(bytes(new), picture.start).image().convert("RGBA")
         new[picture.img_at:picture.img_at + picture.img_size] = picture.encoded(edit(shown))
+        for added in (appended(stream) if appended else ()):
+            new += bytes(-len(new) % TEX_ALIGN)                # (a .tex's TIM2 files start on its alignment, zeros between)
+            if member == SELECT and len(new) != PORTRAIT_AT:
+                raise SystemExit(f"select.tex: his portrait would be at {len(new):#x}, src/leon.cpp loads it from {PORTRAIT_AT:#x}")
+            new += added
         data = sld.pack(bytes(new)) if packed else bytes(new)
         versions[variant] = original[:offset] + data + original[offset + len(raw):]
     longest = max(len(v) for v in versions.values())
@@ -242,7 +280,9 @@ def members(packs, arc):
     fig = figure(packs)
     motions = bank_motions(packs, romdata)
     banks = {("romdata.afs", name): re4_player_motion.with_motions(romdata[name].read(), added, name) for name, added in motions.items()}
-    return {**costumes(packs, romdata), **english_tex(arc, SELECT, STRIP, lambda image: with_figure(image, fig)),
+    face = portrait(packs)
+    return {**costumes(packs, romdata),
+            **english_tex(arc, SELECT, STRIP, lambda image: with_figure(image, fig), lambda stream: with_portrait(stream, face)),
             **english_tex(arc, COCKPIT, NAMES, with_name), **banks, TAG: b"Leon S. Kennedy: tools/guest/re4_leon.py\n"}, motions
 
 

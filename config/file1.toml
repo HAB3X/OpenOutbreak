@@ -58,6 +58,7 @@ not = []
 "0x1aed60" = "sixty_draw_phase"
 # An NPC's name (a0 the special characters' entry): Leon's for his (src/leon.h)
 "0x1c0180" = "leon_npc_name"
+"0x1d5500" = "leon_textures_load"
 
 # The code overlays: PROG/*.BIN, each a 0x40 byte "MWo3" header (its number, load address, code size, data size, bss size)
 # then its code and data, loaded whole at its load address. The code runs from the header's end for the code size the header

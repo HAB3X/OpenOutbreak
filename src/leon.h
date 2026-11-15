@@ -24,6 +24,8 @@ void SelectStep(Ps2Cpu* c, Ps2Function original);
 // A character's motion started (0x55B6D0: a0 the record, a1 its bank's pointer, a2 the motion id, a3 the half): his RE4
 // motion in place of Kevin's while he plays
 void MotionStart(Ps2Cpu* c, Ps2Function original);
+// A screen's pictures loaded (0x1D5500: a0 the table of where each is, a2 how many): his portrait added to the select's
+void TexturesLoad(Ps2Cpu* c, Ps2Function original);
 // An NPC's name (0x1C0180: a0 the entry): "LEON" for his
 void NpcName(Ps2Cpu* c, Ps2Function original);
 // Each game frame: type 0's status screen name label (KEVIN) pointed at his (LEON, his patch's) while he's the one playing
