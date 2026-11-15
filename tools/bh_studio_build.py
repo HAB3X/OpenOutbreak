@@ -33,7 +33,8 @@ def container_of_pack(arc, pack):
 
 
 def compose(game, edits, out_path, base_patches=(), members=None, pictures=None):
-    """Builds OUT_PATH; returns the report lines. `members` {(pack, name): bytes} are laid as they are besides the edits (a member of any size);
+    """Builds OUT_PATH; returns the report lines. `members` {(pack, name): bytes} are laid as they are besides the edits (a member of any size;
+    {variant: bytes}, all one size, for a member with a version for each kind of pad: the first is laid, the rest over it at its new place);
     `pictures` {pack: [.sld bytes]} are new pictures for a scenario's pack, laid after its own (the pack's first members are its pictures, numbered in
     order, and its _h.bin's first word counts them; the rest are found by their names, listed in the _h.bin after the counts, so they can move on)"""
     replacements = dict(members or {})
@@ -71,8 +72,14 @@ def compose(game, edits, out_path, base_patches=(), members=None, pictures=None)
         else:
             for offset, data, _ in [x for x in stream if x[2] == 0 and ranges[path][0] <= x[0] < ranges[path][0] + ranges[path][1]]:
                 ropes[path].patch_original(offset, data)
-    by_pack = {}
+    by_pack, by_variant = {}, {}
     for (pack, member), data in replacements.items():
+        if isinstance(data, dict):
+            versions = list(data.values())
+            if len({len(v) for v in versions}) != 1:
+                raise ValueError(f"{pack}/{member}: its versions aren't one size")
+            by_variant[(pack, member)] = data
+            data = versions[0]
         path = container_of_pack(disc.arc, pack)
         rope = ropes[path]
         inner = rope.member(pack)
@@ -100,10 +107,23 @@ def compose(game, edits, out_path, base_patches=(), members=None, pictures=None)
         shown = ", ".join(members[:3]) + (f" and {len(members) - 3} more" if len(members) > 3 else "")
         report.append(f"{pack}: {len(members)} files rebuilt ({shown})")
     placed = {path: disc.move(path, rope) for path, rope in ropes.items()}
+    # each version of a member that has one for each kind of pad, over the first at the member's new place
+    for (pack, member), versions in by_variant.items():
+        path = container_of_pack(disc.arc, pack)
+        _, entries, _, _, _ = ropes[path].afs()
+        pack_at = entries[ropes[path].index_of(pack)][0]
+        inner = ropes[path].member(pack)
+        _, inner_entries, _, _, _ = inner.afs()
+        at = disc.moved[path][0] + pack_at + inner_entries[inner.index_of(member)][0]
+        for variant, data in versions.items():
+            disc.extra.append(("variant", None, at, data, variant))
     # the variant ranges at their file's new places
     extra = []
     for item in disc.extra:
         _, path, offset, data, variant = item
+        if path is None:            # (already at its new place)
+            extra.append((offset, ("data", data), variant))
+            continue
         base = disc.moved[path][0]
         for position, original, length in ropes[path].original_positions(offset, len(data)):
             extra.append((base + position, ("data", data[original - offset:original - offset + length]), variant))

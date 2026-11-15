@@ -6,7 +6,12 @@
 #include "ps2/iop.h"
 #include "ps2/runtime.h"
 
+#include <algorithm>
 #include <cstring>
+#include <fstream>
+#include <iterator>
+#include <utility>
+#include <vector>
 #include <filesystem>
 #include <string>
 
@@ -84,13 +89,42 @@ void KeepBit(bool wanted)
         g_bitSet = false;
     }
 }
+
+// A patch file's head: its magic and version (3: files moved, ps2-native-runtime's disc.cpp)
+constexpr uint32_t PatchMagic = 0x54415044, MovingVersion = 3;
+// The member his patch adds to romdata.afs (tools/guest/re4_leon.py's TAG): its name in a moving patch is his
+constexpr char Tag[] = "LEON.TAG";
+
+// (version, whether it names his marker) of the patch file at `path`; version 0 when it can't be read
+std::pair<uint32_t, bool> PatchKind(const char* path)
+{
+    std::ifstream file(path, std::ios::binary);
+    std::vector<char> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    uint32_t head[2] = {};
+    if (data.size() < sizeof head)
+        return {0, false};
+    std::memcpy(head, data.data(), sizeof head);
+    if (head[0] != PatchMagic)
+        return {0, false};
+    const char *begin = data.data(), *end = begin + data.size();
+    return {head[1], std::search(begin, end, Tag, Tag + sizeof Tag - 1) != end};
+}
 }  // namespace
 
-const char* Patch()
+const char* Patch(const char* const* given, int count)
 {
     static std::string path;
     if (Mods::Original() || Re4Pack::Folder().empty())
         return nullptr;
+    for (int i = 0; i < count; i++)
+    {
+        const auto [version, his] = PatchKind(given[i]);
+        if (version != MovingVersion)
+            continue;
+        g_patched = his;
+        Ps2::Log("leon: %s moves the disc's files, %s", given[i], his ? "with him in it" : "without him: he isn't on the select");
+        return nullptr;
+    }
     const std::filesystem::path patch = Re4Pack::Folder() / "leon-file1.patch";
     std::error_code error;
     if (!std::filesystem::exists(patch, error))

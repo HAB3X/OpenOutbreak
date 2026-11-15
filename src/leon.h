@@ -14,8 +14,10 @@
 
 namespace Leon
 {
-// His patch (Ps2GameInfo's patch): the RE4 pack's leon-file1.patch, when it's there and the game isn't the original
-const char* Patch();
+// His patch (Ps2GameInfo's patch): the RE4 pack's leon-file1.patch, when it's there and the game isn't the original. A
+// given patch that moves the disc's files (a Studio build) moves the one his patch moves too, so his isn't laid over it: he's
+// on when it carries his marker (the Studio's build made with him), off when it doesn't
+const char* Patch(const char* const* given, int count);
 // The select's step (the overlay's 0x545AB0: a0 the select's control block, a1 its state): his unlock bit kept while the
 // character select is up, and the setup block made his when his entry is chosen
 void SelectStep(Ps2Cpu* c, Ps2Function original);

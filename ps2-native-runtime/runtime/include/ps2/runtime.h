@@ -145,9 +145,10 @@ typedef struct Ps2GameInfo
     // made bigger by an override). The game still sees a PS2's 32 MB (GetMemorySize); the DMAC, the IOP's transfers and
     // --control reach the region as main memory. 0: none (at most 224, below the hardware registers at 0x10000000)
     int extraRamMb;
-    // Optional. A disc patch of the game's own, laid after --patch's: asked once the settings are read, before the disc is
-    // read through the patches (a patch a setting decides, built where the player's machine keeps it). NULL or "": none
-    const char* (*patch)(void);
+    // Optional. A disc patch of the game's own, laid after --patch's (`given`, `count` of them, in order): asked once the
+    // settings are read, before the disc is read through the patches (a patch a setting decides, built where the player's
+    // machine keeps it). NULL or "": none
+    const char* (*patch)(const char* const* given, int count);
 } Ps2GameInfo;
 
 #define PS2_WIDESCREEN_OFF 1

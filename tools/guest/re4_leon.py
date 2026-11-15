@@ -4,14 +4,16 @@
     re4_leon.py [OUT.patch [RE4_ISO]]   OUT defaults to the RE4 pack's leon-file1.patch, RE4_ISO to local.json's "re4"
 
 The select offers him as a special character (src/leon.h): chosen, he plays as character type 0 in costume 1. File 1 lays
-the patch after the English one when it's in the RE4 pack's folder (src/leon.h's Patch; the Studio's build writes it there
-when it's missing). It holds:
-- his model in costume 1's slots: P00_01.nbd (play) and EP00_01.nbd (scenes), re4_costumes.py's "leon-nojacket";
+the patch after the English one when it's in the RE4 pack's folder (src/leon.h's Patch); a Studio build lays his members in its
+own patch instead (they're cached beside it, cached_members). It's built by tools/bh_studio_build.py's compose: the files it
+grows are moved to the end of the disc, so it carries the English patch's ranges in them too. It holds:
+- his model, his jacket on, in costume 1's slots: P00_01.nbd (play) and EP00_01.nbd (scenes), grown past their sizes;
 - his figure in the character select's ninth slot: select.tex's figure strip (picture 6, 512x256: nine 56x128 figures
   over their nine blue glows) has the special characters' white silhouette there; his figure and its glow take its place:
   RE4's own handgun stance (STANCE) with his handgun in his hand, seen from a little to his right;
 - his name on the status screen: "LEON" in a free cell of cockpit.tex's name labels (src/leon.cpp points type 0's label
-  there while he plays).
+  there while he plays);
+- LEON.TAG, a member of romdata.afs the game never reads: his marker (TAG).
 Both .tex files are built over the English patch's (its button hints, a version for each kind of pad), so this patch's
 have them too.
 """
@@ -36,10 +38,12 @@ import re4_enemies  # noqa: E402
 import re4_motion  # noqa: E402
 import re4_player_motion  # noqa: E402
 import tm2  # noqa: E402
-from bh_patchfile import write_patch  # noqa: E402
 
-LOOK = "leon-nojacket"
+LOOK = "leon"                  # (with his jacket: bigger than costume 1's slots, which the patch grows)
 COSTUMES = ("P00_01.nbd", "EP00_01.nbd")
+# A member of romdata.afs only his patch has (the game never reads it): File 1 knows by its name that a patch carries him
+# (src/leon.cpp's Tag: a Studio build made with him)
+TAG = ("romdata.afs", "LEON.TAG")
 SELECT = "romdata.afs/select.tex"
 STRIP, SLOT, FIGURE = 6, 8, (56, 128)   # the figure strip's picture, the special characters' slot, a figure's size
 FEET, HEIGHT = 124, 118                 # where the others' feet are and how tall they stand (measured: 116-121)
@@ -66,17 +70,14 @@ def pack_patch():
 
 
 def costumes(packs, romdata):
-    """[(disc offset, bytes, 0)]: his model over each costume 1 slot, the slot's own skeleton kept"""
+    """{("romdata.afs", member): bytes}: his model in each costume 1 slot, the slot's own skeleton kept (any size: the patch
+    grows the member)"""
     parts = re4_costumes.player_parts(packs, re4_costumes.PLAYER_LOOKS[LOOK])
-    out = []
+    out = {}
     for name in COSTUMES:
-        node = romdata[name]
-        template = node.read()
-        data = outbreak_character.build(template, re4_costumes.stood(parts, template),
-                                        skip_bones=re4_costumes.FACE_BONES[name])
-        if len(data) > node.size:
-            raise SystemExit(f"{name}: his model is {len(data)} bytes, the slot {node.size}")
-        out.append((node.offset, data, 0))
+        template = romdata[name].read()
+        out[("romdata.afs", name)] = outbreak_character.build(template, re4_costumes.stood(parts, template),
+                                                              skip_bones=re4_costumes.FACE_BONES[name])
     return out
 
 
@@ -164,16 +165,18 @@ def with_name(image):
 
 
 def english_tex(arc, member, tim, edit):
-    """[(disc offset, bytes, variant)]: the .tex `member` as the English patch builds it, each of its versions (a kind of pad
-    each where its pictures have button hints), its picture `tim` changed by `edit` (an RGBA image to an RGBA image)"""
+    """{("romdata.afs", member): {variant: bytes}}: the .tex `member` as the English patch builds it, each of its versions (a
+    kind of pad each where its pictures have button hints; 0 alone where none), its picture `tim` changed by `edit` (an RGBA
+    image to an RGBA image); the versions padded to one size"""
     keys = bh_pictures.key_names("file1")
     edits = [p for p in bh_pictures.spec("file1") if p["file"] == member]
     container = bh_pictures.Container(arc, member)
+    original = container.node.read()
     offset, raw, stream, packed = container.blob(0)
     files = tm2.files(stream)
     picture = files[tim][1][0]
     variants = (1, 2, 3) if any("key" in e for p in edits for e in p.get("edit", [])) else (0,)
-    out = []
+    versions = {}
     for variant in variants:
         new = bytearray(stream)
         for p in edits:
@@ -184,23 +187,47 @@ def english_tex(arc, member, tim, edit):
         shown = tm2.Picture(bytes(new), picture.start).image().convert("RGBA")
         new[picture.img_at:picture.img_at + picture.img_size] = picture.encoded(edit(shown))
         data = sld.pack(bytes(new)) if packed else bytes(new)
-        if packed and len(data) > len(raw):
-            data = sld.pack_smallest(bytes(new))
-        if len(data) > len(raw):
-            raise SystemExit(f"{member}: {len(data)} bytes compressed, its room {len(raw)}")
-        out.append((container.node.offset + offset, data + bytes(len(raw) - len(data)), variant))
-    return out
+        versions[variant] = original[:offset] + data + original[offset + len(raw):]
+    longest = max(len(v) for v in versions.values())
+    return {("romdata.afs", member.split("/")[-1]): {k: v + bytes(longest - len(v)) for k, v in versions.items()}}
 
 
-def write(re4, out):
-    """the patch from the RE4 disc `re4` into `out`"""
-    packs = re4_enemies.Packs(re4)
-    arc = archive.Archive("file1")
+def members(packs, arc):
+    """{(pack, member): bytes or {variant: bytes}}: everything of his the patch lays (tools/bh_studio_build.py's compose)"""
     romdata = dict(arc.open("/NETBIO00.DAT/romdata.afs").members())
-    Path(out).parent.mkdir(parents=True, exist_ok=True)
     fig = figure(packs)
-    write_patch(str(out), costumes(packs, romdata) + english_tex(arc, SELECT, STRIP, lambda image: with_figure(image, fig))
-                + english_tex(arc, COCKPIT, NAMES, with_name))
+    return {**costumes(packs, romdata), **english_tex(arc, SELECT, STRIP, lambda image: with_figure(image, fig)),
+            **english_tex(arc, COCKPIT, NAMES, with_name), TAG: b"Leon S. Kennedy: tools/guest/re4_leon.py\n"}
+
+
+def cached_members(re4, fresh=False):
+    """members() of the RE4 disc `re4`, kept in the RE4 pack's folder beside the patch (his figure takes a while to render): built
+    when there are none yet, when they're older than this tool, or when `fresh`"""
+    import pickle
+
+    cache = pack_patch().with_suffix(".members")
+    if not fresh and cache.exists() and cache.stat().st_mtime > Path(__file__).stat().st_mtime:
+        with open(cache, "rb") as f:
+            return pickle.load(f)
+    built = members(re4_enemies.Packs(re4), archive.Archive("file1"))
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    with open(cache, "wb") as f:
+        pickle.dump(built, f)
+    return built
+
+
+def write(re4, out, english=ROOT / "build" / "english-file1.patch"):
+    """the patch from the RE4 disc `re4` into `out`: his members, the English patch laid under them (its ranges in the files
+    the patch moves are in the patch's moved files, since the game no longer reads their old places)"""
+    import bh_studio_build
+
+    if not Path(english).exists():
+        raise SystemExit(f"no English patch at {english}: ./run.sh file1 --english builds it")
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    report = bh_studio_build.compose("file1", {}, str(out), base_patches=[str(english)],
+                                     members=cached_members(re4, fresh=True))
+    for line in report:
+        print(line)
 
 
 def main(argv):
