@@ -212,19 +212,25 @@ def character_banks(game, packs):
         character = int(low[3])
         if character not in CHARACTERS:
             continue
-        data = bytearray(node.read())
-        for motion_id, (lower, upper) in baked[CHARACTERS[character][1]].items():
-            table, group = divmod(motion_id, 100)
-            _room_for(data, table, GROUP * (group + 1))
-            at, count = bh_motion.tables(data)[table]
-            first = at + 4 * GROUP * group
-            if any(o != -1 for o in struct.unpack_from(f"<{GROUP}i", data, first)):
-                raise ValueError(f"{name}: motion {motion_id} is taken")
-            data += bytes(-len(data) % 4)
-            struct.pack_into("<2i", data, first, len(data), len(data) + len(lower))
-            data += lower + upper
-        out[("romdata.afs", name)] = bytes(data)
+        out[("romdata.afs", name)] = with_motions(node.read(), baked[CHARACTERS[character][1]], name)
     return out
+
+
+def with_motions(bank, motions, name="the bank"):
+    """the bank file `bank` with `motions` {motion id: (lower, upper) encoded} added, each id's lower and upper body entries
+    pointing at them (at the bank's end, word aligned) and its face and hands left -1; an id the bank already has is an error"""
+    data = bytearray(bank)
+    for motion_id, (lower, upper) in motions.items():
+        table, group = divmod(motion_id, 100)
+        _room_for(data, table, GROUP * (group + 1))
+        at, count = bh_motion.tables(data)[table]
+        first = at + 4 * GROUP * group
+        if any(o != -1 for o in struct.unpack_from(f"<{GROUP}i", data, first)):
+            raise ValueError(f"{name}: motion {motion_id} is taken")
+        data += bytes(-len(data) % 4)
+        struct.pack_into("<2i", data, first, len(data), len(data) + len(lower))
+        data += lower + upper
+    return bytes(data)
 
 
 def main(argv):
