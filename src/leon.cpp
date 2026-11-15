@@ -49,6 +49,15 @@ constexpr uint32_t NameAt = 0x03FFFF00;
 // height, 4 zeroes; the game's module's data, seen in play): type 0's is KEVIN's cell, his the free cell his patch writes
 // LEON into (tools/guest/re4_leon.py's NAME_CELL). Changed only when it holds one of the two, so nothing else is written
 constexpr uint32_t NameLabels = 0x6FE63C;
+// His motions in place of Kevin's: Kevin's id -> his (tools/guest/re4_leon.py's MOTIONS and his_ids: his RE4 motions, added to
+// the banks holding Kevin's), for a record of his (its type and costume) and its lower and upper body (halves 0 and 1: his
+// have no face and hands, which keep Kevin's)
+constexpr uint32_t RecordType = 0xB98, RecordCostume = 0xBBC, UpperBody = 1;
+struct MotionSwap
+{
+    uint16_t kevin, his;
+};
+const MotionSwap Motions[] = {{100, 636}, {107, 636}, {101, 637}, {103, 638}, {235, 639}, {234, 640}, {233, 641}};
 constexpr uint8_t KevinLabel[8] = {176, 144, 48, 16, 0, 0, 0, 0}, LeonLabel[8] = {120, 132, 48, 16, 0, 0, 0, 0};
 const char Name[] = "LEON";
 struct CardLine
@@ -203,6 +212,23 @@ void Text(Ps2Cpu* c, Ps2Function next)
         }
     }
     next(c);
+}
+
+void MotionStart(Ps2Cpu* c, Ps2Function original)
+{
+    const uint32_t record = c->r[4].uw[0], half = c->r[7].uw[0];
+    if (g_patched && half <= UpperBody && rd8(record + RecordType) == LeonType && rd8(record + RecordCostume) == LeonCostume)
+    {
+        for (const MotionSwap& swap : Motions)
+        {
+            if (c->r[6].uw[0] == swap.kevin)
+            {
+                c->r[6].ud[0] = swap.his;
+                break;
+            }
+        }
+    }
+    original(c);
 }
 
 void NpcName(Ps2Cpu* c, Ps2Function original)

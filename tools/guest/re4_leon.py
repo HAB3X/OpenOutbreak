@@ -13,11 +13,13 @@ grows are moved to the end of the disc, so it carries the English patch's ranges
   RE4's own handgun stance (STANCE) with his handgun in his hand, seen from a little to his right;
 - his name on the status screen: "LEON" in a free cell of cockpit.tex's name labels (src/leon.cpp points type 0's label
   there while he plays);
+- his RE4 motions (MOTIONS) added to the motion banks that hold the Kevin motions they stand for;
 - LEON.TAG, a member of romdata.afs the game never reads: his marker (TAG).
 Both .tex files are built over the English patch's (its button hints, a version for each kind of pad), so this patch's
 have them too.
 """
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -28,6 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "ps2-native-runtime" / "tools"))
 import bh_archive as archive  # noqa: E402
+import bh_motion  # noqa: E402
 import bh_pictures  # noqa: E402
 import bh_sld as sld  # noqa: E402
 import outbreak_character  # noqa: E402
@@ -47,6 +50,18 @@ TAG = ("romdata.afs", "LEON.TAG")
 SELECT = "romdata.afs/select.tex"
 STRIP, SLOT, FIGURE = 6, 8, (56, 128)   # the figure strip's picture, the special characters' slot, a figure's size
 FEET, HEIGHT = 124, 118                 # where the others' feet are and how tall they stand (measured: 116-121)
+# His motions in place of Kevin's (type 0's): Kevin's motion id (the record's lower and upper body, measured in the bar: 100
+# standing, 101 walking, 103 running, 107 stopping; with a gun 235 raising it, 234 aiming, 233 firing) -> RE4's (pack, entry):
+# his empty-handed set (wep00.dat, whose archive numbers are its entries + 4: its table's idle 0x04, walk 0x05, run 0x07) and
+# his handgun's (wep01.dat: the aim straight ahead 34, its shot 37, the raise 30). Each is baked once on his skeleton
+# (re4_player_motion.for_character) and added at HIS_MOTIONS + its place in this table to every bank holding Kevin's id that's
+# Kevin's own (pl00_*) or every character's (the guns' rf*, rm*, pc_*); src/leon.cpp plays his for Kevin's while he plays
+PLAYER_BANKS = ("pl00_", "rf", "rm", "pc_")      # Kevin's banks and every character's (the guns'); not the enemies'
+MOTIONS = {100: ("wep00.dat", 0), 107: ("wep00.dat", 0), 101: ("wep00.dat", 1), 103: ("wep00.dat", 3),
+           235: ("wep01.dat", 30), 234: ("wep01.dat", 34), 233: ("wep01.dat", 37)}
+# (table 6's 636-646: held by no bank he adds to, neither Kevin's, whose 600-627 are re4_player_motion's, nor the guns', whose
+# table 6 runs 600-635 and 647-675; and named by none of the 12 action tables at 0x6F4B70's pointers, read in the bar)
+HIS_MOTIONS = 636
 # The status screen's name labels: cockpit.tex picture 0, a 48 x 16 cell each (the table at 0x6FE63C, src/leon.cpp). His in a
 # free cell, made of the others' letters: (from u, to u, v) of L (ALYSSA's), E (KEVIN's), O (YOKO's), N (KEVIN's)
 COCKPIT, NAMES = "romdata.afs/cockpit.tex", 0
@@ -192,12 +207,43 @@ def english_tex(arc, member, tim, edit):
     return {("romdata.afs", member.split("/")[-1]): {k: v + bytes(longest - len(v)) for k, v in versions.items()}}
 
 
+def his_ids():
+    """{Kevin's motion id: his} (MOTIONS' sources each at their own id: the same source, the same id)"""
+    sources = list(dict.fromkeys(MOTIONS.values()))
+    return {kevin: HIS_MOTIONS + sources.index(source) for kevin, source in MOTIONS.items()}
+
+
+def bank_motions(packs, romdata):
+    """{bank member: {his motion id: (lower, upper) encoded}}: his motions for each bank that holds a Kevin id they stand for"""
+    ids = his_ids()
+    baked = {}
+    for source, his in {source: ids[kevin] for kevin, source in MOTIONS.items()}.items():
+        pack, entry = source
+        baked[his] = tuple(m.encode() for m in re4_player_motion.for_character(packs, "leon", re4_player_motion.pack_motion(packs, entry, pack)))
+    out = {}
+    for name, node in romdata.items():
+        low = name.lower()
+        if not low.endswith(".bin") or not low.startswith(PLAYER_BANKS):
+            continue
+        try:
+            held = {t * 100 + i // re4_player_motion.GROUP for t, i, _ in bh_motion.bank(node.read()) if t}
+        except (ValueError, struct.error):
+            continue                                    # (not a motion bank)
+        wanted = {ids[kevin]: baked[ids[kevin]] for kevin in MOTIONS if kevin in held}
+        if wanted:
+            out[name] = wanted
+    return out
+
+
 def members(packs, arc):
-    """{(pack, member): bytes or {variant: bytes}}: everything of his the patch lays (tools/bh_studio_build.py's compose)"""
+    """({(pack, member): bytes or {variant: bytes}}: everything of his the patch lays (tools/bh_studio_build.py's compose),
+    bank_motions(): his motions, which are in the first's banks too, for a build that lays banks of its own to add)"""
     romdata = dict(arc.open("/NETBIO00.DAT/romdata.afs").members())
     fig = figure(packs)
+    motions = bank_motions(packs, romdata)
+    banks = {("romdata.afs", name): re4_player_motion.with_motions(romdata[name].read(), added, name) for name, added in motions.items()}
     return {**costumes(packs, romdata), **english_tex(arc, SELECT, STRIP, lambda image: with_figure(image, fig)),
-            **english_tex(arc, COCKPIT, NAMES, with_name), TAG: b"Leon S. Kennedy: tools/guest/re4_leon.py\n"}
+            **english_tex(arc, COCKPIT, NAMES, with_name), **banks, TAG: b"Leon S. Kennedy: tools/guest/re4_leon.py\n"}, motions
 
 
 def cached_members(re4, fresh=False):
@@ -225,7 +271,7 @@ def write(re4, out, english=ROOT / "build" / "english-file1.patch"):
         raise SystemExit(f"no English patch at {english}: ./run.sh file1 --english builds it")
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     report = bh_studio_build.compose("file1", {}, str(out), base_patches=[str(english)],
-                                     members=cached_members(re4, fresh=True))
+                                     members=cached_members(re4, fresh=True)[0])
     for line in report:
         print(line)
 

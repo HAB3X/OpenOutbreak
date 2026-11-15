@@ -276,10 +276,10 @@ class Studio:
         models.update(re4_player_motions(self.game, edits, bool(enemy_members)))
         edits = re4_object_areas(self.game, self.scenario, edits)
         sound_report = re4_sounds_written(edits)
-        leon_members, leon_report = re4_leon_members(self.game)
+        (leon_members, leon_motions), leon_report = re4_leon_members(self.game)
         effects_report = re4_effects_written(bool(enemy_members) or weapon_items is not None) + leon_report
         report = studio_build.compose(self.game, scenery_as_models(self.game, self.scenario, edits), str(out), base,
-                                      members={**leon_members, **enemy_members, **weapon_members, **models,
+                                      members={**leon_members, **with_leon_motions({**enemy_members, **weapon_members, **models}, leon_motions),
                                                **repainted(self.game, self.scenario, edits),
                                                **moved_start(self.game, self.scenario, edits)},
                                       pictures={f"r{self.scenario:03d}.afs": pictures} if pictures else None)
@@ -818,18 +818,30 @@ def re4_effects_written(wanted):
 
 
 def re4_leon_members(game):
-    """({(pack, member): bytes or {variant: bytes}} of Leon's (tools/guest/re4_leon.py: his model, his figure and name, his
-    marker), [a report line]) for a File 1 build: laid in this build's patch, File 1 doesn't lay his own over it
+    """((re4_leon.members' members and bank motions), [a report line]) for a File 1 build: laid in this build's patch, File 1 doesn't lay his own over it
     (src/leon.h's Patch)"""
     import re4_leon
 
     if game != "file1":
-        return {}, []
+        return ({}, {}), []
     try:
         disc = re4_disc()
     except ValueError as error:     # (a build without RE4 is a build: he's left off the select, and the report says why)
-        return {}, [f"Leon: not on the select ({error})"]
+        return ({}, {}), [f"Leon: not on the select ({error})"]
     return re4_leon.cached_members(disc), ["Leon: on the select"]
+
+
+def with_leon_motions(members, leon_motions):
+    """`members` with Leon's motions (re4_leon.bank_motions) added to the banks this build lays itself (its RE4 motions':
+    re4_player_motion.character_banks), whose bytes replace his patch's"""
+    import re4_player_motion
+
+    out = dict(members)
+    for name, added in leon_motions.items():
+        key = ("romdata.afs", name)
+        if key in out:
+            out[key] = re4_player_motion.with_motions(out[key], added, name)
+    return out
 
 
 def re4_sounds_written(edits):

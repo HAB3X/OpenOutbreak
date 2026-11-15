@@ -21,6 +21,9 @@ const char* Patch(const char* const* given, int count);
 // The select's step (the overlay's 0x545AB0: a0 the select's control block, a1 its state): his unlock bit kept while the
 // character select is up, and the setup block made his when his entry is chosen
 void SelectStep(Ps2Cpu* c, Ps2Function original);
+// A character's motion started (0x55B6D0: a0 the record, a1 its bank's pointer, a2 the motion id, a3 the half): his RE4
+// motion in place of Kevin's while he plays
+void MotionStart(Ps2Cpu* c, Ps2Function original);
 // An NPC's name (0x1C0180: a0 the entry): "LEON" for his
 void NpcName(Ps2Cpu* c, Ps2Function original);
 // Each game frame: type 0's status screen name label (KEVIN) pointed at his (LEON, his patch's) while he's the one playing
