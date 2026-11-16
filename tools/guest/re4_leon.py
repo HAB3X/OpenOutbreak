@@ -14,6 +14,7 @@ grows are moved to the end of the disc, so it carries the English patch's ranges
 - his portrait on the select's right side: select.tex's picture 27, from RE4's own art of him (PORTRAIT_ART);
 - his name on the status screen: "LEON" in a free cell of cockpit.tex's name labels (src/leon.cpp points type 0's label
   there while he plays);
+- his voice: his own RE4 lines (LINES) in pl00_vo.afs's empty files after Kevin's, played for Kevin's ad-libs;
 - his RE4 motions (MOTIONS) added to the motion banks that hold the Kevin motions they stand for;
 - LEON.TAG, a member of romdata.afs the game never reads: his marker (TAG).
 Both .tex files are built over the English patch's (its button hints, a version for each kind of pad), so this patch's
@@ -73,6 +74,22 @@ MOTIONS = {100: ("wep00.dat", 0), 107: ("wep00.dat", 0), 101: ("wep00.dat", 1), 
 # (table 6's 636-646: held by no bank he adds to, neither Kevin's, whose 600-627 are re4_player_motion's, nor the guns', whose
 # table 6 runs 600-635 and 647-675; and named by none of the 12 action tables at 0x6F4B70's pointers, read in the bar)
 HIS_MOTIONS = 636
+# His voice for Kevin's ad-libs: his own lines from RE4 in NETBIO01.DAT's pl00_vo.afs (Kevin's lines, the game's voice
+# partition 5: src/leon.cpp plays his for Kevin's while he plays), in its empty files from VOICE_FIRST on (607-996 are empty;
+# the game knows the archive as 997 files: one past them isn't played), in LINES' order, ADX as Kevin's are (24 kHz mono,
+# tools/bh_adx.py). A line is one of his in RE4's radio calls (commN_NN.adx: where he says it, in
+# seconds, found by Whisper and his voice's pitch against Hunnigan's), or one of his own sounds (pl00.snd's block 1). Their
+# order is src/leon.cpp's VoiceLine
+VOICE_ARCHIVE = ("pl00_vo.afs", 997)
+VOICE_FIRST = 607
+VOICE_RATE, VOICE_PEAK = 24000, 30000       # (Kevin's: 24 kHz, peaks at nearly full scale)
+LINES = (("got it", ("comm1_03b.adx", 18.0, 19.0)), ("understood", ("comm1_02.adx", 12.95, 13.6)),
+         ("loud and clear", ("comm1_01.adx", 5.0, 7.0)), ("yeah", ("comm1_05.adx", 19.9, 20.9)),
+         ("fill me in", ("comm1_05.adx", 3.8, 5.0)), ("interesting", ("comm1_05.adx", 33.0, 34.2)),
+         ("great", ("comm1_11.adx", 11.0, 11.9)), ("got it, i'm on my way", ("comm1_10.adx", 13.0, 14.5)),
+         ("just my luck", ("comm2_01.adx", 24.36, 25.56)), ("what are you talking about", ("comm3_03.adx", 10.96, 11.88)),
+         ("story of my life", ("comm3_05.adx", 22.24, 24.04)), ("i'd rather not hear it", ("comm1_11.adx", 2.6, 4.4)),
+         ("whatever that means", ("comm1_05.adx", 28.0, 29.8)), ("wait", 54), ("follow me", 55), ("ha", 16), ("ugh", 9))
 # The status screen's name labels: cockpit.tex picture 0, a 48 x 16 cell each (the table at 0x6FE63C, src/leon.cpp). His in a
 # free cell, made of the others' letters: (from u, to u, v) of L (ALYSSA's), E (KEVIN's), O (YOKO's), N (KEVIN's)
 COCKPIT, NAMES = "romdata.afs/cockpit.tex", 0
@@ -245,6 +262,50 @@ def english_tex(arc, member, tim, edit, appended=None):
     return {("romdata.afs", member.split("/")[-1]): {k: v + bytes(longest - len(v)) for k, v in versions.items()}}
 
 
+def _resampled(x, rate):
+    t = np.arange(0, len(x) / rate, 1 / VOICE_RATE)
+    return np.interp(t, np.arange(len(x)) / rate, x)
+
+
+def _trimmed(x, rate, quiet=0.06, margin=0.04):
+    """`x` from just before its first loud part to just after its last (its quiet edges, the call's hiss, cut)"""
+    frame = int(rate * 0.01)
+    loud = [i for i in range(0, len(x) - frame, frame) if np.abs(x[i:i + frame]).max() > quiet * np.abs(x).max()]
+    if not loud:
+        raise ValueError("a line of his with nothing in it")
+    pad = int(rate * margin)
+    return x[max(0, loud[0] - pad):min(len(x), loud[-1] + frame + pad)]
+
+
+def voice_line(packs, source):
+    """int16 samples at VOICE_RATE of a line of his (LINES' source), as loud as Kevin's"""
+    import bh_adx
+    import re4_sound
+
+    if isinstance(source, int):
+        bank = next(node for n, node in packs.members if n == re4_sound.PLAYER_BANK and node.size).read()
+        rate, pcm = re4_sound.render(bank, 1, source)
+        x = np.asarray(pcm, float)
+    else:
+        name, start, end = source
+        rate, pcm = bh_adx.decode(next(node for n, node in packs.members if n == name and node.size).read())
+        x = pcm.astype(float).mean(0)[int(start * rate):int(end * rate)]
+    x = _resampled(_trimmed(x, rate), rate)
+    return np.clip(x * VOICE_PEAK / np.abs(x).max(), -32768, 32767).astype(np.int16)
+
+
+def voice(packs, arc):
+    """{(pl00_vo.afs, member): ADX bytes}: his lines in the archive's empty files from VOICE_FIRST"""
+    import bh_adx
+
+    archive_name, kevins = VOICE_ARCHIVE
+    files = dict(arc.open("/NETBIO01.DAT").members())[archive_name].members()
+    if len(files) != kevins or any(node.size for _, node in files[VOICE_FIRST:VOICE_FIRST + len(LINES)]):
+        raise SystemExit(f"{archive_name} hasn't {kevins} files, empty from {VOICE_FIRST}: src/leon.cpp's lines of his would be wrong")
+    return {(archive_name, f"m{VOICE_FIRST + i:04d}"): bh_adx.encode(voice_line(packs, source), VOICE_RATE)
+            for i, (_, source) in enumerate(LINES)}
+
+
 def his_ids():
     """{Kevin's motion id: his} (MOTIONS' sources each at their own id: the same source, the same id)"""
     sources = list(dict.fromkeys(MOTIONS.values()))
@@ -281,7 +342,7 @@ def members(packs, arc):
     motions = bank_motions(packs, romdata)
     banks = {("romdata.afs", name): re4_player_motion.with_motions(romdata[name].read(), added, name) for name, added in motions.items()}
     face = portrait(packs)
-    return {**costumes(packs, romdata),
+    return {**costumes(packs, romdata), **voice(packs, arc),
             **english_tex(arc, SELECT, STRIP, lambda image: with_figure(image, fig), lambda stream: with_portrait(stream, face)),
             **english_tex(arc, COCKPIT, NAMES, with_name), **banks, TAG: b"Leon S. Kennedy: tools/guest/re4_leon.py\n"}, motions
 

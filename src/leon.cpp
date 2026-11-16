@@ -48,6 +48,24 @@ constexpr uint32_t SpriteDrawAt = 0x548A00;
 // extra memory's last page
 constexpr uint32_t SelectTextures = 0x559540, SelectTextureCount = 27, HisTextureAt = 0x16A900;
 constexpr uint32_t HisTextureTable = 0x03FFFE00;
+// The player's voice, Kevin's: CRI's ADX partition 5, adxsnd.afs's vo00100.afs (his 1000 lines). His lines are in partition
+// 1, NETBIO01.DAT's pl00_vo.afs, in its empty files from 607 (tools/guest/re4_leon.py's LINES, in this order: the game knows
+// that archive as its 997 files). HisLineFor holds the line of his for each of Kevin's, a letter each ('A' his first),
+// made by tools/guest/re4_leon_voice_map.py from Kevin's lines' words (his grunts for Kevin's, "Wait." for "wait!", "Follow
+// me." for "come on!"...)
+constexpr uint32_t KevinVoice = 5, KevinLines = 1000, HisVoice = 1, HisFirstLine = 607;
+constexpr char HisLineFor[] =
+    "PQQNNNNNNIIINNNNNNNNNNNKNNNIINNNNNNNPQQPNONNNNNNPQQPNNIINNNNNNNNNNNNNNNNNNNNNQPQNNNNKKDCABJNANNNNNNN"
+    "ABDCABDCAQNNNNINNPQNNNNNNNNNNNQQPNNNNNNNABDCABDCABNNNNNQPQQPOOOOOOOOHHOOOOHHHHOOPQQPQBPCAPDCABPPQQPQ"
+    "EPQQPEEPQQPFQPQQPQOFFKEEQFFJOOFPQQPOOOOLNOMLONNLMPOOKNQLMLMLMLMLMQQPQQIINNNNNQQPNNAOMPQQPQMLMLMLMLML"
+    "ABQCQQDQQBDCABDCAOOCAIINPQQPQBOCHBDCPQMLQLMQMLMLMLMKMLPQQPQQJJJLMLEEENNNJJJJJJJQQBDCEEEEEEJJGIQOEQQP"
+    "NFJQQJNQPQDNNJMKAKMLMLMJNKAKAONPANQLANOLNKQQJQDCPQPNPPQNNNQPQQPQQGGGGGGGGQPQQPQQIIIINQPPPKKKKKKKQKKQ"
+    "FJJNIQAPQQHPPPQPPQQPPIPQQIPIIIQPQQPQQPQQPJOIQQPQQPQQPQQPQQPQJOAQPQQPQQOQQPQQPQQPAJALMKAKJKOOINONQLPC"
+    "OOOKOONNNNOOOOOOOOOONNAKOOOOAKOOOOOOOOOOOONNNNNNNNNNNNAKNNNNNNQQQQOOOOOOOOOOOOOOOKOOOOOOOOOONNAKAKJJ"
+    "JJAJJJJJJJNCABGLJLDLMLMNJEMLNNJNFLFNGGFKJKENPKENNKAKFEFOJJOOMLIKEBANOKMLMKAKOFOFFHHHQQIQOKIOKKJKANPG"
+    "GPNGPPNJIKKQNKMNJFONNLOCJKNNHHAKQKQNNNOOOOQPPNNJJNQQNGJGNKOKNPNKJJJNOKMNNKAOJJMNQKEQQBAOMINKNNGKAFJL"
+    "NKGLAKGOOODKAKMKANANFPJJAKANAOAJAKMQAQONJIPKOIAOIKDOAKDJJJJJJJJJJJJJJPAKAKPNANAJJJAJNOACOOAGQKQNAKDC";
+static_assert(sizeof HisLineFor == KevinLines + 1, "a line of his for each of Kevin's");
 // The setup block the select fills (game_005ba5a0 copies it into the characters' records): the player's character type,
 // costume, and NPC number + 1 (0: none)
 constexpr uint32_t SetupType = 0x2F88B8, SetupCostume = 0x2F88BC, SetupNpc = 0x2F88C0;
@@ -272,6 +290,19 @@ void TexturesLoad(Ps2Cpu* c, Ps2Function original)
         wr32(HisTextureTable + 4 * SelectTextureCount, HisTextureAt);
         c->r[4].ud[0] = HisTextureTable;
         c->r[6].ud[0] = SelectTextureCount + 1;
+    }
+    original(c);
+}
+
+void VoiceStart(Ps2Cpu* c, Ps2Function original)
+{
+    const uint32_t file = c->r[6].uw[0];
+    if (g_patched && c->r[5].uw[0] == KevinVoice && file < KevinLines && rd8(SetupType) == LeonType &&
+        rd8(SetupCostume) == LeonCostume)
+    {
+        c->r[5].ud[0] = HisVoice;
+        c->r[6].ud[0] = HisFirstLine + static_cast<uint32_t>(HisLineFor[file] - 'A');
+        Ps2::Log("leon: his line %u for Kevin's %u", c->r[6].uw[0], file);
     }
     original(c);
 }

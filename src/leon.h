@@ -26,6 +26,9 @@ void SelectStep(Ps2Cpu* c, Ps2Function original);
 void MotionStart(Ps2Cpu* c, Ps2Function original);
 // A screen's pictures loaded (0x1D5500: a0 the table of where each is, a2 how many): his portrait added to the select's
 void TexturesLoad(Ps2Cpu* c, Ps2Function original);
+// A voice's stream started (CRI's ADXT_StartAfs, 0x1331D0: a0 the stream, a1 the partition, a2 its file): his line in place
+// of Kevin's ad-lib while he plays
+void VoiceStart(Ps2Cpu* c, Ps2Function original);
 // An NPC's name (0x1C0180: a0 the entry): "LEON" for his
 void NpcName(Ps2Cpu* c, Ps2Function original);
 // Each game frame: type 0's status screen name label (KEVIN) pointed at his (LEON, his patch's) while he's the one playing
