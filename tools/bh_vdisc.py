@@ -169,10 +169,11 @@ class Rope:
         table = self.read(8, 8 * count + 8)
         entries = [list(struct.unpack_from("<II", table, 8 * i)) for i in range(count)]
         name_at, name_size = struct.unpack_from("<II", table, 8 * count)
-        names = []
         if name_at and name_size >= 48 * count:
             block = self.read(name_at, 48 * count)
             names = [block[i * 48:i * 48 + 32].split(b"\0")[0].decode("latin-1") for i in range(count)]
+        else:
+            names = [f"m{i:04d}" for i in range(count)]     # (an archive with no name table: its members as bh_archive names them)
         return count, entries, name_at, name_size, names
 
     def index_of(self, name):
@@ -233,6 +234,8 @@ class Rope:
         data = Rope(self.disc, [Piece(0, len(data), bytes(data))]) if isinstance(data, (bytes, bytearray)) else Rope(self.disc, list(data.pieces))
         size = data.size
         data.pad()
+        if not name_at:
+            return self._insert_nameless(index, count, entries, name, data, size)
         at = entries[index][0] if index < count else name_at
         old_names = self.read(name_at, 48 * count)
         record = bytearray(old_names[48 * min(index, count - 1):48 * min(index, count - 1) + 48])
@@ -252,6 +255,23 @@ class Rope:
         for j, (o, s) in enumerate(entries):
             struct.pack_into("<II", header, 8 + 8 * j, o, s)
         struct.pack_into("<II", header, 8 + 8 * (count + 1), name_at + data.size, 48 * (count + 1))
+        self.write(0, bytes(header))
+        return self.size
+
+    def _insert_nameless(self, index, count, entries, name, data, size):
+        """insert_member for an archive with no name table: only at its end (its members are known by their numbers, which
+        a member put before others would change), its data after its last member's sectors, the count and the table written"""
+        if index != count or name != f"m{count:04d}":
+            raise ValueError(f"{name}: an archive with no names takes a new member only as its next number, m{count:04d}")
+        end = max(o + (s + SECTOR - 1) // SECTOR * SECTOR for o, s in entries)
+        self.pieces = self.slice(0, end).pieces + data.pieces
+        self._merge()
+        entries.append([end, size])
+        header = bytearray(self.read(0, 8 + 8 * (count + 1) + 8))
+        struct.pack_into("<I", header, 4, count + 1)
+        for j, (o, s) in enumerate(entries):
+            struct.pack_into("<II", header, 8 + 8 * j, o, s)
+        struct.pack_into("<II", header, 8 + 8 * (count + 1), 0, 0)
         self.write(0, bytes(header))
         return self.size
 

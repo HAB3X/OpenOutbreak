@@ -206,6 +206,39 @@ class Enemies(unittest.TestCase):
         self.assertEqual(sorted(bh_enemies.kinds_of("file1")), sorted(k for k in range(70) if routine[k]))
 
 
+class Voices(unittest.TestCase):
+    def test_an_adx_written_is_one_the_game_reads_as_its_own(self):
+        # Kevin's "Hey there!" (File 1's vo00100.afs, 25) read and written again: the same size and header as the game's, and
+        # within ADX's own error (its 4 bit steps)
+        import bh_adx
+        import numpy as np
+
+        voices = dict(archive.Archive("file1").open("/NETBIO01.DAT").members())["adxsnd.afs"]
+        clip = dict(voices.members())["vo00100.afs"].members()[25][1].read()
+        rate, pcm = bh_adx.decode(clip)
+        again = bh_adx.encode(pcm[0], rate)
+        self.assertEqual((len(again), again[:bh_adx.HEAD]), (len(clip), clip[:bh_adx.HEAD]))
+        heard = bh_adx.decode(again)[1][0].astype(float)
+        noise = ((heard - pcm[0]) ** 2).sum()
+        self.assertGreater(10 * np.log10((pcm[0].astype(float) ** 2).sum() / noise), 30)
+
+    def test_a_member_added_to_an_archive_without_names(self):
+        # NETBIO01.DAT's pl00_vo.afs has no name table: a member goes after its last, the rest where they were
+        import bh_vdisc
+
+        disc = bh_vdisc.VDisc("file1")
+        inner = disc.open("/NETBIO01.DAT").member("pl00_vo.afs")
+        count, entries, _, _, _ = inner.afs()
+        before = inner.read(entries[25][0], 64)
+        inner.add_member(f"m{count:04d}", b"new" * 100)
+        count2, entries2, name_at, _, names = inner.afs()
+        self.assertEqual((count2, names[-1], name_at), (count + 1, f"m{count:04d}", 0))
+        self.assertEqual(inner.read(entries2[-1][0], 3), b"new")
+        self.assertEqual(inner.read(entries2[25][0], 64), before)
+        with self.assertRaises(ValueError):
+            inner.add_member("m0000", b"x")
+
+
 class Pictures(unittest.TestCase):
     def test_restyle_round_trips_through_the_game_codec(self):
         from PIL import Image
