@@ -387,7 +387,7 @@ def main(argv):
     if not re4:
         raise SystemExit("no Resident Evil 4 disc: give its path, or put it in local.json as \"re4\"")
     write(re4, out)
-    print(f"Leon: {len(COSTUMES)} costume models, select.tex's figure and cockpit.tex's name -> {out}")
+    print(f"Leon: his model, select figure and portrait, name, motions and voice -> {out}")
     return 0
 
 

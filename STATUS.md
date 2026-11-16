@@ -232,9 +232,12 @@ Added to match RaccoonRecomp's Resident Evil Outbreak Recompiled:
 - Character mods in the games (tools/bh_character_patch.py, a second --patch made at each start): the model over the
   costume's member of romdata.afs. Seen: Kevin as the Hello Kitty mod in File 2's zoo. A model bigger than the costume is left
   out: changing the AFS table's size crashes File 2's boot at 2 s (open).
-- Leon S. Kennedy as a costume (tools/guest/re4_costumes.py's PLAYER_LOOKS: RE4's pl00.dat body, head, face, hair and
-  village jacket on Kevin's skeleton, 349,824 bytes, fits P00_00.nbd). Seen in File 1's bar walking as Kevin, with Leon's RE4
-  motions already his for RE4 actions. His face is RE4's 128x128 texture: at the bar's camera distance it reads coarse.
+- Leon S. Kennedy, File 1's ninth character (src/leon.h, tools/guest/re4_leon.py; his patch built from your RE4 disc into the
+  RE4 pack's folder, or laid by a Studio build): his RE4 model with his jacket, his select figure (RE4's handgun stance) and
+  portrait (RE4's Mercenaries art), his card and status name, his RE4 idle/walk/run/aim/shot motions, his RE4 voice for Kevin's
+  ad-libs (lines picked by meaning: tools/guest/re4_leon_voice_map.py). He plays on Kevin's type (abilities, partners).
+  Open: the ad-libs' subtitles still show Kevin's words (typed into 0x01FFFD20 from 0x1B331C's caller: its source not found
+  yet); the release app doesn't build his patch (its builder doesn't carry the RE4 tools).
 - Not done: ultrawide and HUD placement, the launcher's background video.
 
 ## The Mac apps
