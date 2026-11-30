@@ -544,7 +544,7 @@ class FunctionEmitter:
             if i.target in self.setjmps:
                 # The host's place is kept here, in the caller's frame, for longjmp to come back to (ps2_longjmp); the game's
                 # setjmp keeps the registers
-                call = f"if (_setjmp(*ps2_setjmp_buffer(c, {u32(4)})) == 0) {call}"
+                call = f"if (PS2_HOST_SETJMP(*ps2_setjmp_buffer(c, {u32(4)})) == 0) {call}"
             return self.delay(i) + [f"c->r[31].sd[0] = (s32)0x{i.addr + 8:08x}u;", call]
         if k == "jr":
             if i.rs == 31:

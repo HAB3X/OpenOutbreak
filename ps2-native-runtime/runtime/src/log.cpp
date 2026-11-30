@@ -1,11 +1,8 @@
 #include "runtime.h"
 
-#include <mach/mach.h>
-#include <mach/mach_time.h>
-#include <mach/thread_policy.h>
+#include "platform.h"
+
 #include <mutex>
-#include <execinfo.h>
-#include <fcntl.h>
 #include <set>
 #include <unistd.h>
 
@@ -48,27 +45,29 @@ void Fatal(const char* format, ...)
         }
     }
     Backtrace();
+    ExitNow(1);
+}
+
+void ExitNow(int code)
+{
     fflush(stderr);
-    _exit(1);
+    Platform::FlushStderr();
+    _exit(code);
 }
 
 // The host's call stack: recompiled functions are named by their guest addresses, so this is the guest's call stack too
 void Backtrace()
 {
-    void* frames[64];
-    int n = backtrace(frames, 64);
-    char** names = backtrace_symbols(frames, n);
     std::string line;
-    for (int i = 0; i < n; i++)
+    for (const std::string& frame : Platform::CallStack())
     {
-        const char* f = strstr(names[i], "f_");
-        if (f != nullptr && strlen(f) >= 10)
+        const size_t f = frame.find("f_");
+        if (f != std::string::npos && frame.size() - f >= 10)
         {
-            line += std::string(f, 10) + " ";
+            line += frame.substr(f, 10) + " ";
         }
     }
     fprintf(stderr, "[ps2] guest stack: %s\n", line.c_str());
-    free(names);
 }
 
 namespace
@@ -94,16 +93,15 @@ void WriteAll(int fd, const char* data, size_t size)
     }
 }
 
-// stderr's writes: to the terminal (or wherever stderr went) and to the log file, written as they come so a crash loses none
-int TeeWrite(void*, const char* data, int size)
+// stderr's writes to the log file (besides where stderr went: Platform::TeeStderr), written as they come so a crash loses none
+void LogSink(const char* data, size_t size)
 {
-    WriteAll(STDERR_FILENO, data, static_cast<size_t>(size));
     if (g_logFile >= 0)
     {
-        const size_t before = g_logFileBytes.fetch_add(static_cast<size_t>(size));
-        if (before + static_cast<size_t>(size) <= LogFileLimit)
+        const size_t before = g_logFileBytes.fetch_add(size);
+        if (before + size <= LogFileLimit)
         {
-            WriteAll(g_logFile, data, static_cast<size_t>(size));
+            WriteAll(g_logFile, data, size);
         }
         else if (before <= LogFileLimit)
         {
@@ -111,7 +109,6 @@ int TeeWrite(void*, const char* data, int size)
             WriteAll(g_logFile, full, sizeof(full) - 1);
         }
     }
-    return size;
 }
 }
 
@@ -125,29 +122,28 @@ void LogToFile(const std::string& settingsDir)
     {
         fs::rename(dir / "latest.log", dir / "previous.log", ec);
     }
-    const int fd = open((dir / "latest.log").c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC, 0644);
+    const std::string path = (dir / "latest.log").string();
+    const int fd = Platform::OpenLogFile(path);
     if (fd < 0)
     {
-        Log("the log file %s can't be written: %s", (dir / "latest.log").c_str(), strerror(errno));
+        Log("the log file %s can't be written: %s", path.c_str(), strerror(errno));
         return;
     }
-    FILE* tee = funopen(nullptr, nullptr, TeeWrite, nullptr, nullptr);
-    if (tee == nullptr)
-    {
-        close(fd);
-        Log("the log file can't be set up: %s", strerror(errno));
-        return;
-    }
-    setvbuf(tee, nullptr, _IONBF, 0);
     {
         std::lock_guard<std::mutex> lock(g_logLock);
         g_logFile = fd;
-        stderr = tee;
+        if (!Platform::TeeStderr(LogSink))
+        {
+            g_logFile = -1;
+            close(fd);
+            fprintf(stderr, "[ps2] the log file can't be set up: %s\n", strerror(errno));
+            return;
+        }
     }
     const time_t now = time(nullptr);
     char when[64];
     strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", localtime(&now));
-    Log("log started %s (%s)", when, (dir / "latest.log").c_str());
+    Log("log started %s (%s)", when, path.c_str());
 }
 
 int LogFileDescriptor() { return g_logFile; }
@@ -164,9 +160,8 @@ namespace
 struct CountedThread
 {
     ThreadRole role;
-    // A send right of our own (mach_thread_self's): the name stays this thread's after it ends, when its time stops at the
-    // last read
-    mach_port_t port;
+    // The thread's own handle for its CPU time: it stays this thread's after it ends, when its time stops at the last read
+    Platform::ThreadHandle handle;
     double seconds;
 };
 std::mutex g_countedLock;
@@ -184,23 +179,11 @@ void ThreadOnFrameDeadline()
     {
         return;
     }
-    // A vblank's period; half of it the work, done within the period, and the thread preemptible
-    mach_timebase_info_data_t timebase;
-    mach_timebase_info(&timebase);
-    const double period = 1e9 / 59.94 * timebase.denom / timebase.numer;
-    thread_time_constraint_policy_data_t policy;
-    policy.period = static_cast<uint32_t>(period);
-    policy.computation = static_cast<uint32_t>(period / 2);
-    policy.constraint = static_cast<uint32_t>(period);
-    policy.preemptible = TRUE;
-    mach_port_t self = mach_thread_self();
-    kern_return_t result = thread_policy_set(self, THREAD_TIME_CONSTRAINT_POLICY, reinterpret_cast<thread_policy_t>(&policy),
-                                             THREAD_TIME_CONSTRAINT_POLICY_COUNT);
-    mach_port_deallocate(mach_task_self(), self);
-    if (result != KERN_SUCCESS && Once("realtime"))
+    std::string why;
+    if (!Platform::ThreadOnDeadline(why) && Once("realtime"))
     {
-        // (Logged and gone on with: the thread keeps the interactive class)
-        Log("threads: the time constraint policy wasn't given (%d): the interactive class only", result);
+        // (Logged and gone on with: the thread keeps its ordinary scheduling)
+        Log("threads: %s", why.c_str());
     }
 }
 
@@ -213,7 +196,7 @@ void ThreadCounted(ThreadRole role)
     }
     counted = true;
     std::lock_guard<std::mutex> lock(g_countedLock);
-    g_counted.push_back({role, mach_thread_self(), 0.0});
+    g_counted.push_back({role, Platform::CurrentThreadHandle(), 0.0});
 }
 
 double ThreadsCpuSeconds(ThreadRole role)
@@ -226,12 +209,10 @@ double ThreadsCpuSeconds(ThreadRole role)
         {
             continue;
         }
-        thread_basic_info_data_t info;
-        mach_msg_type_number_t count = THREAD_BASIC_INFO_COUNT;
-        if (thread_info(t.port, THREAD_BASIC_INFO, reinterpret_cast<thread_info_t>(&info), &count) == KERN_SUCCESS)
+        const double seconds = Platform::ThreadCpuSeconds(t.handle);
+        if (seconds >= 0)
         {
-            t.seconds = info.user_time.seconds + info.system_time.seconds +
-                        (info.user_time.microseconds + info.system_time.microseconds) / 1e6;
+            t.seconds = seconds;
         }
         total += t.seconds;
     }

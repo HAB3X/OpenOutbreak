@@ -91,8 +91,8 @@ bool IopFree(u32 at);
 // A semaphore signalled from the IOP's side (a module's completion), and the EE's memory
 void KernelSignalSema(int id);
 u8* EeMemory(u32 address);
-void Log(const char* format, ...) __attribute__((format(printf, 1, 2)));
-[[noreturn]] void Fatal(const char* format, ...) __attribute__((format(printf, 1, 2)));
+void Log(const char* format, ...) __attribute__((format(PS2_PRINTF_FORMAT, 1, 2)));
+[[noreturn]] void Fatal(const char* format, ...) __attribute__((format(PS2_PRINTF_FORMAT, 1, 2)));
 bool Once(const std::string& key);
 // Whether --log asked for the IOP's detail (a module's own, logged only then)
 bool IopLogging();

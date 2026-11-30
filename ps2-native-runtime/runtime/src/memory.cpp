@@ -3,81 +3,59 @@
 // handler names the guest address.
 #include "runtime.h"
 
-#include <csignal>
-#include <execinfo.h>
-#include <fcntl.h>
-#include <sys/mman.h>
-#include <unistd.h>
+#include "platform.h"
 
 u8* ps2_mem = nullptr;
 u32 Ps2::g_extraRamSize = 0;
 
 namespace Ps2
 {
-static void MapAt(int fd, u32 offset, u32 size)
+namespace
 {
-    void* at = mmap(ps2_mem + offset, size, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0);
-    if (at == MAP_FAILED)
+// Main memory's mirrors: the kernel's segments (kseg0, kseg1) and the uncached and accelerated views
+constexpr u32 Mirrors[] = {0x00000000u, 0x20000000u, 0x30000000u, 0x80000000u, 0xA0000000u};
+
+std::vector<u32> MirrorsAt(u32 offset)
+{
+    std::vector<u32> places;
+    for (u32 mirror : Mirrors)
     {
-        Fatal("couldn't map main memory at 0x%08x", offset);
+        places.push_back(mirror + offset);
     }
+    return places;
 }
 
-static void FaultHandler(int sig, siginfo_t* info, void*)
+void ReportFault(const void* address, const char* kind)
 {
-    u8* at = static_cast<u8*>(info->si_addr);
+    const u8* at = static_cast<const u8*>(address);
     if (ps2_mem != nullptr && at >= ps2_mem && at < ps2_mem + 0x100000000ull)
     {
-        fprintf(stderr, "\n[ps2] %s: the guest touched unmapped address 0x%08llx\n", sig == SIGBUS ? "SIGBUS" : "SIGSEGV",
+        fprintf(stderr, "\n[ps2] %s: the guest touched unmapped address 0x%08llx\n", kind,
                 static_cast<unsigned long long>(at - ps2_mem));
     }
     else
     {
-        fprintf(stderr, "\n[ps2] %s at host address %p\n", sig == SIGBUS ? "SIGBUS" : "SIGSEGV", info->si_addr);
+        fprintf(stderr, "\n[ps2] %s at host address %p\n", kind, address);
     }
     if (t_cpu != nullptr)
     {
         fprintf(stderr, "[ps2] ra=%08x sp=%08x a0=%08x a1=%08x v0=%08x\n", t_cpu->r[31].uw[0], t_cpu->r[29].uw[0],
                 t_cpu->r[4].uw[0], t_cpu->r[5].uw[0], t_cpu->r[2].uw[0]);
     }
-    void* frames[48];
-    int n = backtrace(frames, 48);
-    backtrace_symbols_fd(frames, n, 2);
+    fflush(stderr);
+    Platform::WriteCallStack(2);
     // (stderr's writes above reached the log file too; the frames are written to fd 2 directly)
     if (LogFileDescriptor() >= 0)
     {
-        backtrace_symbols_fd(frames, n, LogFileDescriptor());
+        Platform::WriteCallStack(LogFileDescriptor());
     }
-    signal(sig, SIG_DFL);
-    raise(sig);
+}
 }
 
 void MemoryInit(u32 extraRamMb)
 {
-    void* base = mmap(nullptr, 0x100000000ull, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
-    if (base == MAP_FAILED)
-    {
-        Fatal("couldn't reserve the EE's address space");
-    }
-    ps2_mem = static_cast<u8*>(base);
-
-    char name[64];
-    snprintf(name, sizeof(name), "/ps2ram.%d", static_cast<int>(getpid()));
-    int fd = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
-    if (fd < 0)
-    {
-        Fatal("shm_open failed");
-    }
-    shm_unlink(name);
-    if (ftruncate(fd, RamSize) != 0)
-    {
-        Fatal("ftruncate failed");
-    }
-    for (u32 mirror : {0x00000000u, 0x20000000u, 0x30000000u, 0x80000000u, 0xA0000000u})
-    {
-        MapAt(fd, mirror, RamSize);
-    }
-    close(fd);
+    std::vector<Platform::MemoryBlock> blocks = {{RamSize, MirrorsAt(0), "main memory"},
+                                                 {ScratchpadSize, {ScratchpadBase}, "the scratchpad"}};
     // The game's extra memory: a second region after the PS2's 32 MB, at the same mirrors
     if (extraRamMb != 0)
     {
@@ -86,35 +64,10 @@ void MemoryInit(u32 extraRamMb)
             Fatal("extra main memory of %u MB reaches the hardware registers (224 at most)", extraRamMb);
         }
         g_extraRamSize = extraRamMb << 20;
-        snprintf(name, sizeof(name), "/ps2ram.%d.extra", static_cast<int>(getpid()));
-        int extra = shm_open(name, O_RDWR | O_CREAT | O_EXCL, 0600);
-        if (extra < 0)
-        {
-            Fatal("shm_open failed (extra main memory)");
-        }
-        shm_unlink(name);
-        if (ftruncate(extra, g_extraRamSize) != 0)
-        {
-            Fatal("ftruncate failed (extra main memory)");
-        }
-        for (u32 mirror : {0x00000000u, 0x20000000u, 0x30000000u, 0x80000000u, 0xA0000000u})
-        {
-            MapAt(extra, mirror + ExtraRamBase, g_extraRamSize);
-        }
-        close(extra);
+        blocks.push_back({g_extraRamSize, MirrorsAt(ExtraRamBase), "extra main memory"});
     }
-    // The scratchpad
-    if (mmap(ps2_mem + ScratchpadBase, ScratchpadSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0) ==
-        MAP_FAILED)
-    {
-        Fatal("couldn't map the scratchpad");
-    }
-
-    struct sigaction sa = {};
-    sa.sa_sigaction = FaultHandler;
-    sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
-    sigaction(SIGSEGV, &sa, nullptr);
-    sigaction(SIGBUS, &sa, nullptr);
+    ps2_mem = Platform::MapGuestSpace(blocks);
+    Platform::HandleFaults(ReportFault);
 }
 
 extern "C" uint32_t ps2_extra_ram(void) { return g_extraRamSize; }

@@ -4,12 +4,8 @@
 // server), sending and receiving, a receive that waits for data, the peer's FIN before and during a receive, an abort.
 // Exits non-zero on any failure
 #include "../../src/iop/avetcp.h"
+#include "../../src/iop/hostnet.h"
 #include "../../src/runtime.h"
-
-#include <arpa/inet.h>
-#include <netinet/in.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 #include <chrono>
 #include <cstdio>
@@ -18,9 +14,18 @@
 #include <thread>
 
 using namespace Ps2;
+namespace Net = Ps2::AveTcp::Net;
 
 namespace
 {
+// 127.0.0.1 in network order
+const u32 Loopback = [] {
+    const u8 bytes[4] = {127, 0, 0, 1};
+    u32 address;
+    std::memcpy(&address, bytes, 4);
+    return address;
+}();
+
 int g_failures = 0;
 
 void Check(bool ok, const std::string& what)
@@ -38,33 +43,27 @@ class Server
 public:
     Server()
     {
-        fd_ = socket(AF_INET, SOCK_STREAM, 0);
-        sockaddr_in a{};
-        a.sin_family = AF_INET;
-        a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        if (bind(fd_, reinterpret_cast<sockaddr*>(&a), sizeof(a)) != 0 || listen(fd_, 4) != 0)
+        listener_ = Net::Listen(Loopback, port_);
+        if (listener_ == Net::NoSocket)
         {
-            std::perror("test server");
+            std::printf("test server: %s\n", Net::ErrorText(Net::LastError()).c_str());
             std::exit(2);
         }
-        socklen_t size = sizeof(a);
-        getsockname(fd_, reinterpret_cast<sockaddr*>(&a), &size);
-        port_ = a.sin_port;
     }
-    ~Server() { close(fd_); }
+    ~Server() { Net::Close(listener_); }
     u16 Port() const { return port_; } // network order
     // The next connection, served by `serve` on its own thread
-    std::thread Serve(std::function<void(int)> serve)
+    std::thread Serve(std::function<void(Net::Socket)> serve)
     {
         return std::thread([this, serve] {
-            const int c = accept(fd_, nullptr, nullptr);
+            const Net::Socket c = Net::Accept(listener_);
             serve(c);
-            close(c);
+            Net::Close(c);
         });
     }
 
 private:
-    int fd_ = -1;
+    Net::Socket listener_ = Net::NoSocket;
     u16 port_ = 0;
 };
 
@@ -79,7 +78,7 @@ void Clear() { std::memset(IopMemory(g_in), 0, 0x40); }
 s16 Open(u16 port)
 {
     Clear();
-    AveTcp::W32(g_in, htonl(INADDR_LOOPBACK));
+    AveTcp::W32(g_in, Loopback);
     AveTcp::W16(g_in + 4, port);
     return Api(0x4110);
 }
@@ -157,9 +156,9 @@ s16 HandleCall(u16 code, s16 handle)
 
 void OptionsTest(Server& server)
 {
-    std::thread peer = server.Serve([](int c) {
+    std::thread peer = server.Serve([](Net::Socket c) {
         char b;
-        recv(c, &b, 1, 0);
+        Net::Receive(c, &b, 1, false);
     });
     const s16 h = Open(server.Port());
     Check(h >= 0, "open: a handle");
@@ -185,14 +184,14 @@ void OptionsTest(Server& server)
 
 void DataTest(Server& server)
 {
-    std::thread peer = server.Serve([](int c) {
+    std::thread peer = server.Serve([](Net::Socket c) {
         char b[16];
-        const ssize_t n = recv(c, b, sizeof(b), 0);
-        send(c, b, static_cast<size_t>(n), 0);
+        const long n = Net::Receive(c, b, sizeof(b), false);
+        Net::Send(c, b, static_cast<size_t>(n));
         // A reply that comes later: the receive waits for it
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
-        send(c, "later", 5, 0);
-        recv(c, b, 1, 0);
+        Net::Send(c, "later", 5);
+        Net::Receive(c, b, 1, false);
         // FIN: a receive after it gets -10
     });
     const s16 h = Open(server.Port());
@@ -214,7 +213,7 @@ void DataTest(Server& server)
 
 void ClosedWhileWaiting(Server& server)
 {
-    std::thread peer = server.Serve([](int) { std::this_thread::sleep_for(std::chrono::milliseconds(300)); });
+    std::thread peer = server.Serve([](Net::Socket) { std::this_thread::sleep_for(std::chrono::milliseconds(300)); });
     const s16 h = Open(server.Port());
     Check(StatusUntil(h, [](u16 state, u16) { return state == 4; }), "established");
     std::string text;

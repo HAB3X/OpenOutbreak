@@ -2,6 +2,8 @@
 // hardware, and the main thread at the executable's entry point. The host's main thread runs the presenter.
 #include "runtime.h"
 
+#include "platform.h"
+
 #include "ps2/runtime.h"
 #include "ui/menus.h"
 #include "hw/replace.h"
@@ -486,8 +488,7 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
     }
     // ~/Library/Application Support/<the game's folder>/: the settings, the disc's path, and the memory cards in memcards/.
     // A game that names its folder takes over the runtime's default one (PS2 Native Runtime/<executable>) if it's there
-    const char* home = getenv("HOME");
-    std::string support = std::string(home != nullptr ? home : ".") + "/Library/Application Support/";
+    std::string support = Platform::SettingsRoot();
     std::string fallback = support + "PS2 Native Runtime/" + game->executable;
     bool chosen = !g_options.settingsDir.empty(); // --settings
     if (!chosen)
@@ -663,8 +664,7 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
         });
         replay.detach();
         PresenterRun();
-        fflush(stderr);
-        _exit(0);
+        ExitNow(0);
     }
     if (!g_options.gsReplayFile.empty())
     {
@@ -694,8 +694,7 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
         });
         replay.detach();
         PresenterRun();
-        fflush(stderr);
-        _exit(0);
+        ExitNow(0);
     }
     IopInit();
     SoundInit();
@@ -717,6 +716,5 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
     ee.detach();
     PresenterRun();
     SoundStop();
-    fflush(stderr);
-    _exit(0);
+    ExitNow(0);
 }
