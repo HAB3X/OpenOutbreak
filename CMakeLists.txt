@@ -3,8 +3,8 @@ project(biohazard_outbreak_mac VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 
-# Windows, built with MinGW-w64 (docs/building-windows.md): the C and C++ runtimes and winpthreads linked into each program,
-# so a game's folder needs only SDL3.dll beside it. The disc's recompile (Python) runs on the build machine either way
+# Windows, built with MinGW-w64 (docs/building-windows.md): the C and C++ runtimes and winpthreads linked into each program
+# (the runtime does it for the programs built on it; this for the tests too), so a game's folder needs only SDL3.dll beside it. The disc's recompile (Python) runs on the build machine either way
 if(MINGW)
     string(APPEND CMAKE_EXE_LINKER_FLAGS " -static")
 endif()
@@ -121,13 +121,14 @@ if(FILE2_DISC)
     target_link_libraries(biohazard-file2 PRIVATE ${FILE2_CODE})
 endif()
 
-# Windows: SDL3.dll copied beside each game, which loads it from its own folder
+# Windows: each game's manifest (UTF-8 paths, long paths, DPI) and SDL3.dll beside it (the runtime's ps2_windows_program;
+# nothing on other systems). Its SDL3.dll step names SDL3::SDL3, which find_package makes visible only in the folder that
+# found it: found here too
 if(WIN32)
-    foreach(game biohazard-file1 biohazard-file2)
-        if(TARGET ${game})
-            add_custom_command(TARGET ${game} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:${game}> $<TARGET_FILE_DIR:${game}>
-                COMMAND_EXPAND_LISTS)
-        endif()
-    endforeach()
+    find_package(SDL3 REQUIRED CONFIG)
 endif()
+foreach(game biohazard-file1 biohazard-file2)
+    if(TARGET ${game})
+        ps2_windows_program(${game})
+    endif()
+endforeach()
