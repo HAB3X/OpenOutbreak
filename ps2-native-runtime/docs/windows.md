@@ -31,13 +31,13 @@ The toolchain file sets `CMAKE_SYSTEM_NAME Windows`, the `x86_64-w64-mingw32-` c
 
 ## Where the hosts differ
 
-Two small interfaces hold everything that differs, each with one file for macOS and one for Windows. The rest of the runtime
-is the same code on both.
+Two small interfaces hold everything that differs. Windows has one file for each; macOS and Linux share a POSIX file and add
+a small one of their own (docs/linux.md). The rest of the runtime is the same code on all of them.
 
-| interface | macOS | Windows |
-|---|---|---|
-| `runtime/src/platform.h` | `platform_mac.cpp` | `platform_win32.cpp` |
-| `runtime/src/iop/hostnet.h` | `iop/hostnet_mac.cpp` | `iop/hostnet_win32.cpp` |
+| interface | macOS | Linux | Windows |
+|---|---|---|---|
+| `runtime/src/platform.h` | `platform_posix.cpp` + `platform_mac.cpp` | `platform_posix.cpp` + `platform_linux.cpp` | `platform_win32.cpp` |
+| `runtime/src/iop/hostnet.h` | `iop/hostnet_posix.cpp` + `iop/hostnet_mac.cpp` | `iop/hostnet_posix.cpp` + `iop/hostnet_linux.cpp` | `iop/hostnet_win32.cpp` |
 
 ### The EE's address space (`MapGuestSpace`)
 
