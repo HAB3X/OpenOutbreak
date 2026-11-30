@@ -477,6 +477,15 @@ docs/research/re4-enemy-roster.md has the details, and why it's hosted as a zomb
 - `work/` (ignored) holds files extracted from the discs for analysis.
 - REOF2 (no licence) is read-only reference; reo (MIT) may be used with credit; libthanatos and OBTool are GPL (read-only).
 
+## Intel Macs (x86_64), 2026-12-01 (branch `port-intel-mac`)
+
+Both games build as x86_64 programs (`build-x86_64/`, docs/building-intel-mac.md) and, run under Rosetta 2 on an M4, reach
+their title menus and play into a scenario (File 1 J's Bar, File 2 the zoo) at 30 frames a second with sound (the runs'
+`--audio-dump`), on Metal and, for File 1, on OpenGL. `tools/make_app.py --arch x86_64|universal` makes Intel and universal
+apps. Not done: a real Intel Mac (its AMD or Intel GPU gets the OpenGL renderer), a release for Intel (the bundled Python's
+Pillow and NumPy are arm64 only), the launcher bundled universal. The recompiler now writes r0 read as 64 bits as a 64-bit
+zero (a 64-bit shift of an `int` 0 was undefined C).
+
 ## Camera extras (branch `camera`), 2026-10-23
 
 Three optional Camera tab rows, described in `docs/mods.md` ("Three optional camera rows"): Wall probes (on), Look-angle boom

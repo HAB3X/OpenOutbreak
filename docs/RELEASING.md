@@ -20,7 +20,9 @@ python3 tools/make_app.py file1 --release --disc "/path/to/file1.iso"
 python3 tools/make_app.py file2 --release --disc "/path/to/file2.iso"
 ```
 
-(`--out DIR` puts them elsewhere; the default is `build/dist`.) Each one:
+(`--out DIR` puts them elsewhere; the default is `build/dist`. `--arch x86_64` or `--arch universal` makes them for Intel
+Macs too, but a release for Intel is blocked for now by the bundled Python's arm64-only Pillow and NumPy:
+[building-intel-mac.md](building-intel-mac.md).) Each one:
 
 1. Copies the program and SDL3 into the app (`Contents/Frameworks`, `@rpath`, the build's rpaths taken out), the launcher
    (`tools/app_launcher.sh`) as its executable, the trimmed Python with Pillow and NumPy (`Contents/Resources/python`), the
