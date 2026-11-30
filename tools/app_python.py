@@ -2,18 +2,28 @@
 (docs/adr/0001-english-patch-in-the-app.md says why): a trimmed copy of this Mac's python.org Python 3.13 framework with
 Pillow and NumPy, made relocatable. Used by make_app.py --release.
 
-    copy(dest) -> [(licence file, its name in the app's licences)]
+    copy(dest, archs=("arm64",), wheels=None) -> [(licence file, its name in the app's licences)]
     python3 tools/app_python.py DEST      (to try it on its own)
+
+wheels: a folder of Pillow and NumPy wheels for the processors this Mac's install lacks (for an Intel or universal app on
+Apple silicon: pip download --only-binary=:all: --platform macosx_10_13_x86_64 --python-version 3.13 pillow==X numpy==Y,
+the installed versions). Their Mach-Os are joined with the installed ones file by file; a library only one processor's
+build carries (NumPy's OpenBLAS on Intel, Pillow's zlib under another name) goes in as it is, loaded only by that
+processor's code.
 
 dest gets the layout of a Python prefix: bin/python3, lib/libpython3.13.dylib, lib/python3.13 (the standard library less
 its tests, IDLE, Tk, curses and SSL, which the builder doesn't use), lib/python3.13/site-packages (Pillow and NumPy only, less
-their tests). Every Mach-O is thinned to arm64, refers to the libraries beside it (never /Library/Frameworks), and is signed
+their tests). Every Mach-O keeps the code of the app's processors only (arm64; x86_64 or both for an Intel or universal
+app, which needs Pillow and NumPy installed with x86_64 code: python.org's Python is universal2, but pip installs their
+wheels for this Mac's processor alone), refers to the libraries beside it (never /Library/Frameworks), and is signed
 ad hoc; the .py files are compiled (unchecked-hash .pyc) so the app never writes into itself. The launcher runs it with
 PYTHONHOME=dest and a clean environment.
 """
 import shutil
 import subprocess
 import sys
+import tempfile
+import zipfile
 from pathlib import Path
 
 SOURCE = Path("/Library/Frameworks/Python.framework/Versions/3.13")
@@ -56,7 +66,46 @@ def _dist_info(package):
     return found[0]
 
 
-def copy(dest):
+def _version(dist_info):
+    return dist_info.name.removesuffix(".dist-info").split("-", 1)[1]
+
+
+def _join_wheels(site, wheels, archs):
+    """Gives the copied packages' Mach-Os the processors they lack from wheels (see the top): same relative path, joined
+    with lipo; a Mach-O only the wheel has is added as it is."""
+    with tempfile.TemporaryDirectory() as unpacked:
+        unpacked = Path(unpacked)
+        for package in PACKAGES:
+            name = {"PIL": "pillow", "numpy": "numpy"}[package]
+            found = sorted(Path(wheels).glob(f"{name}-*.whl"))
+            if len(found) != 1:
+                raise SystemExit(f"{wheels}: expected one {name} wheel, found {[f.name for f in found]}")
+            want = _version(_dist_info(package))
+            if found[0].name.split("-")[1] != want:
+                raise SystemExit(f"{found[0].name}: not the installed {name} {want}")
+            with zipfile.ZipFile(found[0]) as z:
+                z.extractall(unpacked)
+        for other in sorted(p for p in unpacked.rglob("*") if p.is_file() and is_macho(p)):
+            relative = other.relative_to(unpacked)
+            if relative.parts[0] not in PACKAGES or "tests" in relative.parts:
+                continue
+            mine = site / relative
+            if not mine.exists():
+                mine.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(other, mine)
+                continue
+            have, adds = run("lipo", "-archs", str(mine)).split(), run("lipo", "-archs", str(other)).split()
+            if set(adds) & set(have):
+                raise SystemExit(f"{relative}: the wheel's {' '.join(adds)} code overlaps the installed {' '.join(have)}")
+            if set(adds) & set(archs):
+                # each processor's slice has its own build machine's rpaths: take them out before joining, because
+                # install_name_tool works on every slice of a joined file at once and refuses an rpath one slice lacks
+                _strip_rpaths(mine)
+                _strip_rpaths(other)
+                run("lipo", "-create", str(mine), str(other), "-output", str(mine))
+
+
+def copy(dest, archs=("arm64",), wheels=None):
     if not (SOURCE / "Python").exists():
         raise SystemExit(f"{SOURCE}: no Python {VERSION} framework (python.org's installer puts it there)")
     for package in PACKAGES:
@@ -74,17 +123,30 @@ def copy(dest):
     for package in PACKAGES:
         shutil.copytree(SITE / package, site / package, ignore=_ignore)
         shutil.copytree(_dist_info(package), site / _dist_info(package).name)
+    if wheels:
+        _join_wheels(site, wheels, archs)
 
     machos = [p for p in dest.rglob("*") if p.is_file() and not p.is_symlink() and is_macho(p)]
+    # a library only one processor's wheel carries is loaded only by that processor's code
+    single = {p for p in machos if wheels and ".dylibs" in p.parts
+              and len(run("lipo", "-archs", str(p)).split()) == 1} if wheels else set()
+    lacking = [f"{path.relative_to(dest)}: {' '.join(have)}" for path in machos if path not in single
+               for have in [run("lipo", "-archs", str(path)).split()] if not set(archs) <= set(have)]
+    if lacking:
+        raise SystemExit(f"the Python's Mach-Os lack code for {' and '.join(archs)} ({len(lacking)} of {len(machos)}; "
+                         f"they have only what's listed):\n" + "\n".join(lacking[:10]))
+    for path in single:  # one processor's own library, for a processor the app doesn't have
+        if run("lipo", "-archs", str(path)).split()[0] not in archs:
+            path.unlink()
+    machos = [p for p in machos if p.exists()]
     for path in machos:
-        if "arm64" not in run("lipo", "-archs", str(path)).split():
-            raise SystemExit(f"{path}: no arm64 code")
-        if run("lipo", "-archs", str(path)).strip() != "arm64":
-            run("lipo", "-thin", "arm64", str(path), "-output", str(path))
+        if path in single:
+            continue
+        if sorted(run("lipo", "-archs", str(path)).split()) != sorted(archs):
+            extract = [option for a in archs for option in ("-extract", a)]
+            run("lipo", str(path), *(extract if len(archs) > 1 else ["-thin", archs[0]]), "-output", str(path))
     for path in machos:  # the rpaths of the machines they were built on (Pillow's libjpeg has its CI's)
-        for rpath in rpaths(path):
-            if not rpath.startswith("@"):
-                run("install_name_tool", "-delete_rpath", rpath, str(path))
+        _strip_rpaths(path)
     framework = str(SOURCE / "Python")
     run("install_name_tool", "-id", f"@rpath/{LIBPYTHON}", str(dest / "lib" / LIBPYTHON))
     run("install_name_tool", "-change", framework, f"@rpath/{LIBPYTHON}", "-add_rpath", "@executable_path/../lib",
@@ -111,6 +173,13 @@ def copy(dest):
     return [(STDLIB / "LICENSE.txt", "python/LICENSE.txt"),
             (_dist_info("PIL") / "licenses" / "LICENSE", "pillow/LICENSE"),
             (_dist_info("numpy") / "LICENSE.txt", "numpy/LICENSE.txt")]
+
+
+def _strip_rpaths(path):
+    """Takes out a Mach-O's rpaths that name a folder on the machine it was built on (keeps the @-relative ones)."""
+    for rpath in rpaths(path):
+        if not rpath.startswith("@"):
+            run("install_name_tool", "-delete_rpath", rpath, str(path))
 
 
 def rpaths(binary):

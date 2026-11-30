@@ -41,6 +41,8 @@ cmake --build build
 ./run.sh file2 --english
 ```
 
+For Intel Macs (x86_64) and universal apps: [docs/building-intel-mac.md](docs/building-intel-mac.md).
+
 ## Credits
 
 - Snippy: Outbreak ModernCam
