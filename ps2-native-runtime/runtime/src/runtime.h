@@ -77,14 +77,17 @@ enum LogChannel
     LogInput = 1 << 11,
 };
 extern u32 g_logMask;
-void Log(const char* format, ...) __attribute__((format(printf, 1, 2)));
+void Log(const char* format, ...) __attribute__((format(PS2_PRINTF_FORMAT, 1, 2)));
 #define PS2_LOG(channel, ...)                                                                                                  \
     do                                                                                                                         \
     {                                                                                                                          \
         if (::Ps2::g_logMask & (channel))                                                                                      \
             ::Ps2::Log(__VA_ARGS__);                                                                                           \
     } while (0)
-[[noreturn]] void Fatal(const char* format, ...) __attribute__((format(printf, 1, 2)));
+[[noreturn]] void Fatal(const char* format, ...) __attribute__((format(PS2_PRINTF_FORMAT, 1, 2)));
+// The program ended at once with CODE (no destructors or atexit: other threads are still running), after what was written to
+// stderr has reached the log file
+[[noreturn]] void ExitNow(int code);
 // The guest's call stack (from the host's) to the log
 void Backtrace();
 // From now on everything written to stderr also goes to SETTINGS/logs/latest.log (the run before's kept as previous.log),

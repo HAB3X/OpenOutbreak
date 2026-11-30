@@ -13,15 +13,7 @@
 // 0x10D2C and 0xD204): the handle at 0, the option at 2, the value's size at 4, the value's address at 8.
 #include "avetcp.h"
 
-#include <arpa/inet.h>
-#include <cerrno>
-#include <fcntl.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <poll.h>
-#include <sys/ioctl.h>
-#include <sys/socket.h>
-#include <unistd.h>
+#include "hostnet.h"
 
 #include <algorithm>
 #include <array>
@@ -55,7 +47,7 @@ enum Reason : u8
 struct Tcp
 {
     bool used = false;
-    int fd = -1;
+    Net::Socket socket = Net::NoSocket;
     TcpState state = Closed;
     Reason reason = None;
     bool sentFin = false;
@@ -74,15 +66,14 @@ std::array<Tcp, TcpHandles> g_tcp;
 
 std::string AddressText(u32 address, u16 port)
 {
-    in_addr a{address};
-    return std::string(inet_ntoa(a)) + ":" + std::to_string(ntohs(port));
+    return Net::AddressText(address) + ":" + std::to_string(Net::NetToHost16(port));
 }
 
 void Drop(Tcp& t)
 {
-    if (t.fd >= 0)
+    if (t.socket != Net::NoSocket)
     {
-        close(t.fd);
+        Net::Close(t.socket);
     }
     t = Tcp{};
 }
@@ -97,24 +88,39 @@ Tcp* Find(u32 in)
     return &g_tcp[handle];
 }
 
+// Why a connection went down, from its socket's error (a refused connect is a reset: the peer's RST)
+Reason ReasonFor(const Net::Error& error)
+{
+    switch (error.kind)
+    {
+    case Net::Failure::TimedOut:
+        return TimedOut;
+    case Net::Failure::Reset:
+    case Net::Failure::Refused:
+        return Reset;
+    default:
+        return Other;
+    }
+}
+
 // Where a connection is now, from its socket: a connect finished or failed, the peer closed or reset it
 void Update(Tcp& t)
 {
-    if (t.fd < 0)
+    if (t.socket == Net::NoSocket)
     {
         return;
     }
     if (t.state == SynSent)
     {
-        pollfd p{t.fd, POLLOUT, 0};
-        if (poll(&p, 1, 0) <= 0)
+        // Done when the socket is writable, or failed when it holds an error (read once: reading clears it), which Windows
+        // may show without the socket being writable
+        const bool writable = Net::Ready(t.socket, true, 0);
+        const Net::Error error = Net::PendingError(t.socket);
+        if (!writable && error.kind == Net::Failure::None)
         {
             return;
         }
-        int error = 0;
-        socklen_t size = sizeof(error);
-        getsockopt(t.fd, SOL_SOCKET, SO_ERROR, &error, &size);
-        if (error == 0)
+        if (error.kind == Net::Failure::None)
         {
             t.state = Established;
             Log("AVE-TCP: connected to %s", AddressText(t.remote, t.remotePort).c_str());
@@ -122,29 +128,31 @@ void Update(Tcp& t)
         else
         {
             t.state = Closed;
-            t.reason = error == ETIMEDOUT ? TimedOut : (error == ECONNREFUSED || error == ECONNRESET) ? Reset : Other;
-            Log("AVE-TCP: connecting to %s failed: %s", AddressText(t.remote, t.remotePort).c_str(), strerror(error));
+            t.reason = ReasonFor(error);
+            Log("AVE-TCP: connecting to %s failed: %s", AddressText(t.remote, t.remotePort).c_str(),
+                Net::ErrorText(error).c_str());
         }
         return;
     }
     if (t.state == Established || t.state == FinWait1 || t.state == FinWait2)
     {
-        int waiting = 0;
-        if (ioctl(t.fd, FIONREAD, &waiting) == 0 && waiting > 0)
+        if (Net::BytesWaiting(t.socket) > 0)
         {
             return;
         }
         u8 byte;
-        const ssize_t got = recv(t.fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT);
+        const long got = Net::Receive(t.socket, &byte, 1, true);
+        const Net::Error error = Net::LastError();
         if (got == 0)
         {
             t.state = t.sentFin ? Closed : CloseWait;
         }
-        else if (got < 0 && errno != EAGAIN && errno != EWOULDBLOCK)
+        else if (got < 0 && error.kind != Net::Failure::WouldBlock)
         {
             t.state = Closed;
-            t.reason = errno == ETIMEDOUT ? TimedOut : errno == ECONNRESET ? Reset : Other;
-            Log("AVE-TCP: the connection to %s went down: %s", AddressText(t.remote, t.remotePort).c_str(), strerror(errno));
+            t.reason = ReasonFor(error);
+            Log("AVE-TCP: the connection to %s went down: %s", AddressText(t.remote, t.remotePort).c_str(),
+                Net::ErrorText(error).c_str());
         }
     }
 }
@@ -179,45 +187,32 @@ s16 Open(u32 in)
     {
         return ErrorNoHandle;
     }
-    const int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0)
+    const Net::Socket socket = Net::OpenTcp();
+    if (socket == Net::NoSocket)
     {
         return ErrorNoHandle;
     }
-    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
-    const int on = 1;
-    setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
-    if (localPort != 0)
+    if (localPort != 0 && !Net::Bind(socket, localPort))
     {
-        sockaddr_in local{};
-        local.sin_family = AF_INET;
-        local.sin_port = localPort;
-        if (bind(fd, reinterpret_cast<sockaddr*>(&local), sizeof(local)) != 0)
-        {
-            close(fd);
-            return ErrorInUse;
-        }
+        Net::Close(socket);
+        return ErrorInUse;
     }
-    sockaddr_in to{};
-    to.sin_family = AF_INET;
-    to.sin_addr.s_addr = remote;
-    to.sin_port = remotePort;
     Tcp& t = *free;
     t = Tcp{};
     t.used = true;
-    t.fd = fd;
+    t.socket = socket;
     t.remote = remote;
     t.remotePort = remotePort;
     t.localPort = localPort;
     t.state = SynSent;
     Log("AVE-TCP: connecting to %s (handle %d)", AddressText(remote, remotePort).c_str(),
         static_cast<int>(free - g_tcp.begin()));
-    if (connect(fd, reinterpret_cast<sockaddr*>(&to), sizeof(to)) != 0 && errno != EINPROGRESS)
+    if (!Net::Connect(socket, remote, remotePort))
     {
-        const int error = errno;
-        Log("AVE-TCP: connecting to %s failed: %s", AddressText(remote, remotePort).c_str(), strerror(error));
+        const Net::Error error = Net::LastError();
+        Log("AVE-TCP: connecting to %s failed: %s", AddressText(remote, remotePort).c_str(), Net::ErrorText(error).c_str());
         Drop(t);
-        return error == ECONNREFUSED ? ErrorClosing : ErrorTimeout;
+        return error.kind == Net::Failure::Refused ? ErrorClosing : ErrorTimeout;
     }
     return static_cast<s16>(free - g_tcp.begin());
 }
@@ -231,18 +226,15 @@ s16 Status(u32 in, u32 out)
         return ErrorHandle;
     }
     Update(*t);
-    int waiting = 0, queued = 0, room = 0;
-    socklen_t size = sizeof(int);
-    if (t->fd >= 0)
+    int waiting = 0, room = 0;
+    if (t->socket != Net::NoSocket)
     {
-        ioctl(t->fd, FIONREAD, &waiting);
-        getsockopt(t->fd, SOL_SOCKET, SO_NWRITE, &queued, &size);
-        size = sizeof(int);
-        getsockopt(t->fd, SOL_SOCKET, SO_SNDBUF, &room, &size);
+        waiting = Net::BytesWaiting(t->socket);
+        room = Net::SendRoom(t->socket);
     }
     W16(out, static_cast<u16>(t->state));
     W16(out + 2, 0);
-    W16(out + 4, static_cast<u16>(std::clamp(room - queued, 0, 0x7FFF)));
+    W16(out + 4, static_cast<u16>(std::clamp(room, 0, 0x7FFF)));
     W16(out + 6, static_cast<u16>(std::clamp(waiting, 0, 0x7FFF)));
     return ReasonResult(*t);
 }
@@ -271,21 +263,22 @@ s16 Send(u32 in)
         const u8* data = IopMemory(R32(in + 0x10 + k * 8));
         for (u32 done = 0; done < length;)
         {
-            const ssize_t n = send(t->fd, data + done, length - done, 0);
+            const long n = Net::Send(t->socket, data + done, length - done);
             if (n > 0)
             {
                 done += static_cast<u32>(n);
                 continue;
             }
-            if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
+            const Net::Error error = Net::LastError();
+            if (n < 0 && error.kind == Net::Failure::WouldBlock)
             {
-                pollfd p{t->fd, POLLOUT, 0};
-                poll(&p, 1, 1000);
+                Net::Ready(t->socket, true, 1000);
                 continue;
             }
-            Log("AVE-TCP: sending to %s failed: %s", AddressText(t->remote, t->remotePort).c_str(), strerror(errno));
+            Log("AVE-TCP: sending to %s failed: %s", AddressText(t->remote, t->remotePort).c_str(),
+                Net::ErrorText(error).c_str());
             t->state = Closed;
-            t->reason = errno == ECONNRESET ? Reset : Other;
+            t->reason = error.kind == Net::Failure::Reset ? Reset : Other;
             return ErrorClosing;
         }
         total += length;
@@ -317,13 +310,14 @@ s16 Receive(u32 in, u32 out)
     bool waited = false;
     for (;;)
     {
-        const ssize_t got = recv(t->fd, buffer, length, MSG_DONTWAIT);
+        const long got = Net::Receive(t->socket, buffer, length, false);
+        const Net::Error error = Net::LastError();
         if (got > 0)
         {
-            PS2_LOG(LogIop, "AVE-TCP: %zd bytes received from %s", got, AddressText(t->remote, t->remotePort).c_str());
+            PS2_LOG(LogIop, "AVE-TCP: %ld bytes received from %s", got, AddressText(t->remote, t->remotePort).c_str());
             return static_cast<s16>(got);
         }
-        if (got < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
+        if (got < 0 && error.kind == Net::Failure::WouldBlock)
         {
             // The game's thread waits in the module's receive as it would on the console (the whole game waits here: the
             // runtime serves an RPC on the caller's thread)
@@ -332,15 +326,15 @@ s16 Receive(u32 in, u32 out)
                 Log("AVE-TCP: waiting for data from %s", AddressText(t->remote, t->remotePort).c_str());
                 waited = true;
             }
-            pollfd p{t->fd, POLLIN, 0};
-            poll(&p, 1, -1);
+            Net::Ready(t->socket, false, -1);
             continue;
         }
         if (got < 0)
         {
             t->state = Closed;
-            t->reason = errno == ETIMEDOUT ? TimedOut : errno == ECONNRESET ? Reset : Other;
-            Log("AVE-TCP: the connection to %s went down: %s", AddressText(t->remote, t->remotePort).c_str(), strerror(errno));
+            t->reason = ReasonFor(error);
+            Log("AVE-TCP: the connection to %s went down: %s", AddressText(t->remote, t->remotePort).c_str(),
+                Net::ErrorText(error).c_str());
             return ErrorNoData;
         }
         // The peer's FIN
@@ -355,12 +349,13 @@ s16 Receive(u32 in, u32 out)
 // past 1 and other options are -13. Option 0x2001 is kept for the game to read back and not applied: the Mac's TCP has no
 // switch for it per connection (its delayed acknowledgements are system-wide), and it changes only when a peer hears ACKs
 // An option of the Mac's socket set; a failure logged (the connection goes on without it, as the game can't be told)
-void SetSocketOption(const Tcp& t, int level, int name, int value, const char* what)
+void SetSocketOption(const Tcp& t, Net::Option option, int value)
 {
-    if (setsockopt(t.fd, level, name, &value, sizeof(value)) != 0)
+    const char* name = "";
+    if (!Net::SetOption(t.socket, option, value, name))
     {
-        Log("AVE-TCP: %s on the connection to %s not set: %s", what, AddressText(t.remote, t.remotePort).c_str(),
-            strerror(errno));
+        Log("AVE-TCP: %s on the connection to %s not set: %s", name, AddressText(t.remote, t.remotePort).c_str(),
+            Net::ErrorText(Net::LastError()).c_str());
     }
 }
 
@@ -397,18 +392,18 @@ s16 Option(u16 code, u32 in)
     *kept = option == 8 ? static_cast<u32>(static_cast<s16>(static_cast<u16>(set << 1)) >> 1) : set;
     if (option == 0x2008)
     {
-        SetSocketOption(*t, IPPROTO_TCP, TCP_NODELAY, static_cast<int>(set), "TCP_NODELAY");
+        SetSocketOption(*t, Net::Option::NoDelay, static_cast<int>(set));
     }
     else if (option == 8)
     {
         // The module probes every min(idle, 75) seconds and gives up after about 8 unanswered (0xC088), as BSD's TCP does
         const int idle = static_cast<s32>(t->keepAlive);
-        SetSocketOption(*t, SOL_SOCKET, SO_KEEPALIVE, idle > 0 ? 1 : 0, "SO_KEEPALIVE");
+        SetSocketOption(*t, Net::Option::KeepAlive, idle > 0 ? 1 : 0);
         if (idle > 0)
         {
-            SetSocketOption(*t, IPPROTO_TCP, TCP_KEEPALIVE, idle, "TCP_KEEPALIVE");
-            SetSocketOption(*t, IPPROTO_TCP, TCP_KEEPINTVL, std::min(idle, 75), "TCP_KEEPINTVL");
-            SetSocketOption(*t, IPPROTO_TCP, TCP_KEEPCNT, 8, "TCP_KEEPCNT");
+            SetSocketOption(*t, Net::Option::KeepIdle, idle);
+            SetSocketOption(*t, Net::Option::KeepInterval, std::min(idle, 75));
+            SetSocketOption(*t, Net::Option::KeepCount, 8);
         }
     }
     return 0;
@@ -422,12 +417,9 @@ s16 Info(u32 in, u32 out)
     {
         return ErrorHandle;
     }
-    sockaddr_in local{};
-    socklen_t size = sizeof(local);
-    getsockname(t->fd, reinterpret_cast<sockaddr*>(&local), &size);
     W32(out, t->remote);
     W16(out + 4, t->remotePort);
-    W16(out + 6, local.sin_port);
+    W16(out + 6, Net::LocalPort(t->socket));
     return 0;
 }
 
@@ -448,15 +440,15 @@ s16 Close(u16 code, u32 in)
         Drop(*t);
         return 0;
     case 0x4114:
-        shutdown(t->fd, SHUT_WR);
+        Net::ShutdownSend(t->socket);
         t->sentFin = true;
         t->state = t->state == CloseWait ? LastAck : FinWait1;
         return 0;
     case 0x4115:
     {
-        linger hard{1, 0};
-        setsockopt(t->fd, SOL_SOCKET, SO_LINGER, &hard, sizeof(hard));
         Log("AVE-TCP: the connection to %s aborted", AddressText(t->remote, t->remotePort).c_str());
+        Net::Abort(t->socket);
+        t->socket = Net::NoSocket;
         Drop(*t);
         return 0;
     }

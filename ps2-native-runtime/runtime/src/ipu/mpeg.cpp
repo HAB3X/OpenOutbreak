@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace Ps2::Ipu
 {
@@ -68,7 +69,7 @@ struct IdctMatrix
         {
             for (int k = 0; k < 8; k++)
             {
-                double c = (k == 0 ? std::sqrt(0.5) : 1.0) / 2 * std::cos((2 * n + 1) * k * M_PI / 16);
+                double c = (k == 0 ? std::sqrt(0.5) : 1.0) / 2 * std::cos((2 * n + 1) * k * std::numbers::pi / 16);
                 t[n][k] = static_cast<s32>(std::lround(c * (1 << kIdctBits)));
             }
         }
@@ -371,8 +372,8 @@ void InverseDctReference(const s32 in[64], double out[64])
                 {
                     double cu = u == 0 ? std::sqrt(0.5) : 1.0;
                     double cv = v == 0 ? std::sqrt(0.5) : 1.0;
-                    sum += cu * cv / 4 * in[v * 8 + u] * std::cos((2 * x + 1) * u * M_PI / 16) *
-                           std::cos((2 * y + 1) * v * M_PI / 16);
+                    sum += cu * cv / 4 * in[v * 8 + u] * std::cos((2 * x + 1) * u * std::numbers::pi / 16) *
+                           std::cos((2 * y + 1) * v * std::numbers::pi / 16);
                 }
             }
             out[y * 8 + x] = sum;

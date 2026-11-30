@@ -12,6 +12,8 @@
 // its own register context and stack.
 #include "runtime.h"
 
+#include "platform.h"
+
 #include "ps2/runtime.h"
 #include "ui/menus.h"
 
@@ -74,7 +76,7 @@ struct Thread
     u32 arg = 0;
     Ps2Cpu cpu = {};
     std::condition_variable cv;
-    jmp_buf exitJump;
+    ps2_host_jmp_buf exitJump;
     bool interruptsEnabled = true;
 };
 
@@ -284,11 +286,12 @@ void Preempt(std::unique_lock<std::mutex>& lock)
 
 void ThreadMain(Thread* t);
 
-// The thread's host thread ends: back to its start (ThreadMain) with nothing of the guest's on the host stack
-void LeaveThread(std::unique_lock<std::mutex>& lock, Thread* self)
+// The thread's host thread ends: back to its start (ThreadMain) with nothing of the guest's on the host stack. Never inlined:
+// Windows' PS2_HOST_LONGJMP may not be in the function whose PS2_HOST_SETJMP it goes back to (WaitTurn's in ThreadMain)
+__attribute__((noinline)) void LeaveThread(std::unique_lock<std::mutex>& lock, Thread* self)
 {
     lock.unlock();
-    longjmp(self->exitJump, 1);
+    PS2_HOST_LONGJMP(self->exitJump);
 }
 
 void StartHostThread(Thread* t)
@@ -304,7 +307,7 @@ void ThreadMain(Thread* t)
         std::unique_lock<std::mutex> lock(g_lock);
         WaitTurn(lock, t);
     }
-    if (setjmp(t->exitJump) == 0)
+    if (PS2_HOST_SETJMP(t->exitJump) == 0)
     {
         t_cpu = &t->cpu;
         PS2_LOG(LogThread, "thread %d starts at %08x", t->id, t->entry);
@@ -1210,7 +1213,7 @@ void KernelRunMain()
     }
     std::thread(TimerThread).detach();
     t_cpu = &t->cpu;
-    if (setjmp(t->exitJump) == 0)
+    if (PS2_HOST_SETJMP(t->exitJump) == 0)
     {
         extern u32 g_entryPoint;
         ps2_call(&t->cpu, g_entryPoint);
@@ -1295,8 +1298,7 @@ extern "C" void ps2_syscall(Ps2Cpu* c, u32 pc)
     case 0x04: // Exit
         Log("the game called Exit(%d)", static_cast<s32>(Arg(c, 0)));
         Backtrace();
-        fflush(stderr);
-        _exit(0);
+        ExitNow(0);
     case 0x10: // AddIntcHandler(cause, handler, next, arg)
     {
         u32 cause = Arg(c, 0);
@@ -1583,10 +1585,7 @@ extern "C" void ps2_syscall(Ps2Cpu* c, u32 pc)
                // minutes, bits 21-31, daylight saving included), which games add to the clock's GMT (the cdvd's ReadClock)
         if (Arg(c, 0) != 0)
         {
-            time_t now = time(nullptr);
-            struct tm local;
-            localtime_r(&now, &local);
-            s32 offset = static_cast<s32>(local.tm_gmtoff / 60);
+            s32 offset = static_cast<s32>(Platform::UtcOffsetSeconds(time(nullptr)) / 60);
             Write32(Arg(c, 0), (1u << 16) | ((static_cast<u32>(offset) & 0x7FF) << 21));
         }
         Ret(c, 0);

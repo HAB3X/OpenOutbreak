@@ -1,0 +1,2 @@
+// A runtime program's resources on Windows (ps2_windows_program): its manifest
+1 24 "@PS2_WINDOWS_MANIFEST@"

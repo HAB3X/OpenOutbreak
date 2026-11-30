@@ -7,6 +7,14 @@
 #include <stdint.h>
 #include <string.h>
 
+// The printf format the runtime's logging takes, for the compiler's checks: C99's (MinGW's compiler checks the old Microsoft
+// C library's by default, which has no %zu; the Universal C Runtime the program uses takes it)
+#if defined(_WIN32)
+#define PS2_PRINTF_FORMAT gnu_printf
+#else
+#define PS2_PRINTF_FORMAT printf
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -307,7 +315,21 @@ void ps2_ctc1(Ps2Cpu* c, int reg, u32 value);
 // caller's frame (ps2_setjmp_buffer, by the guest buffer's address) besides the registers the game's setjmp keeps, and longjmp,
 // once the game's code has put the registers back, goes back to that place (ps2_longjmp): the same stack's frames unwound, or
 // another stack's (a game's own threads, switched by longjmp)
-jmp_buf* ps2_setjmp_buffer(Ps2Cpu* c, u32 buffer);
+//
+// The host's place is a ps2_host_jmp_buf, kept and gone back to by PS2_HOST_SETJMP and PS2_HOST_LONGJMP, which restore the
+// registers and nothing else: the frames between are another stack's as often as not (ps2_switch_stack), so nothing may
+// walk them. macOS's _setjmp and _longjmp do that; on Windows the C library's longjmp unwinds the frames by their SEH
+// records, which a switched stack's don't have, so the compiler's own pair is used there (docs/windows.md)
+#if defined(_WIN32)
+typedef void* ps2_host_jmp_buf[5];
+#define PS2_HOST_SETJMP(buf) __builtin_setjmp(buf)
+#define PS2_HOST_LONGJMP(buf) __builtin_longjmp(buf, 1)
+#else
+typedef jmp_buf ps2_host_jmp_buf;
+#define PS2_HOST_SETJMP(buf) _setjmp(buf)
+#define PS2_HOST_LONGJMP(buf) _longjmp(buf, 1)
+#endif
+ps2_host_jmp_buf* ps2_setjmp_buffer(Ps2Cpu* c, u32 buffer);
 __attribute__((noreturn)) void ps2_longjmp(Ps2Cpu* c, u32 buffer);
 // A game's switch to a new stack of its own (its own threads, started by setting SP and jumping): the code at pc runs with SP
 // at sp on a host stack of its own (one for each guest stack, kept), and where it returns to after (RA), as JR RA would

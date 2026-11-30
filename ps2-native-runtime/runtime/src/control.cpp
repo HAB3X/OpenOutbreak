@@ -27,11 +27,8 @@
 #include "runtime.h"
 #include "ui/menus.h"
 
+#include "platform.h"
 #include "ps2/runtime.h"
-
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <cstring>
@@ -272,7 +269,7 @@ void Handle(const std::string& line)
     }
     else if (command == "quit")
     {
-        _exit(0);
+        ExitNow(0);
     }
     else if (!command.empty())
     {
@@ -283,37 +280,9 @@ void Handle(const std::string& line)
 
 void ControlStart(const std::string& path)
 {
-    unlink(path.c_str());
-    if (mkfifo(path.c_str(), 0600) != 0)
+    if (!Platform::ServeCommandLines(path, Handle))
     {
         Log("--control: cannot make %s", path.c_str());
-        return;
     }
-    std::thread([path] {
-        for (;;)
-        {
-            // Opened for reading and writing, so it never sees an end of file when a writer closes
-            int fd = open(path.c_str(), O_RDWR);
-            if (fd < 0)
-            {
-                return;
-            }
-            std::string line;
-            char c;
-            while (read(fd, &c, 1) == 1)
-            {
-                if (c == '\n')
-                {
-                    Handle(line);
-                    line.clear();
-                }
-                else
-                {
-                    line += c;
-                }
-            }
-            close(fd);
-        }
-    }).detach();
 }
 }

@@ -9,15 +9,9 @@
 // Biohazard Outbreak File 2's disc); each function says where it was read.
 #include "avetcp.h"
 
-#include <arpa/inet.h>
-#include <ifaddrs.h>
-#include <net/if.h>
-#include <net/route.h>
-#include <netinet/in.h>
-#include <resolv.h>
+#include "hostnet.h"
+
 #include <string>
-#include <sys/socket.h>
-#include <sys/sysctl.h>
 #include <vector>
 
 namespace Ps2::AveTcp
@@ -30,82 +24,15 @@ std::recursive_mutex& StackLock()
 
 namespace
 {
-// --- the Mac's network
-struct HostNetwork
-{
-    u32 address = 0;   // network order, as the stack keeps addresses
-    u32 mask = 0;
-    u32 broadcast = 0;
-    u32 router = 0;
-    u32 dns[2] = {};
-    std::string domain;
-};
+// --- the host's network
+using Net::HostNetwork;
 
-// The default route's gateway and interface (the routing table as sysctl gives it), and that interface's IPv4 address
 HostNetwork ReadHostNetwork()
 {
-    HostNetwork net;
-    int mib[6] = {CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, RTF_GATEWAY};
-    size_t size = 0;
-    unsigned index = 0;
-    if (sysctl(mib, 6, nullptr, &size, nullptr, 0) == 0 && size > 0)
-    {
-        std::vector<char> table(size);
-        if (sysctl(mib, 6, table.data(), &size, nullptr, 0) == 0)
-        {
-            for (size_t at = 0; at < size;)
-            {
-                auto* rtm = reinterpret_cast<rt_msghdr*>(table.data() + at);
-                auto* dst = reinterpret_cast<sockaddr_in*>(rtm + 1);
-                if ((rtm->rtm_addrs & RTA_DST) && (rtm->rtm_addrs & RTA_GATEWAY) && dst->sin_family == AF_INET &&
-                    dst->sin_addr.s_addr == 0)
-                {
-                    auto* gw = reinterpret_cast<sockaddr_in*>(reinterpret_cast<char*>(dst) +
-                                                              ((dst->sin_len + 3) & ~3u));
-                    if (gw->sin_family == AF_INET)
-                    {
-                        net.router = gw->sin_addr.s_addr;
-                        index = rtm->rtm_index;
-                        break;
-                    }
-                }
-                at += rtm->rtm_msglen;
-            }
-        }
-    }
-    ifaddrs* list = nullptr;
-    if (getifaddrs(&list) == 0)
-    {
-        for (ifaddrs* a = list; a != nullptr; a = a->ifa_next)
-        {
-            if (a->ifa_addr == nullptr || a->ifa_addr->sa_family != AF_INET || (a->ifa_flags & IFF_LOOPBACK) ||
-                !(a->ifa_flags & IFF_UP) || (index != 0 && if_nametoindex(a->ifa_name) != index))
-            {
-                continue;
-            }
-            net.address = reinterpret_cast<sockaddr_in*>(a->ifa_addr)->sin_addr.s_addr;
-            net.mask = reinterpret_cast<sockaddr_in*>(a->ifa_netmask)->sin_addr.s_addr;
-            net.broadcast = net.address | ~net.mask;
-            break;
-        }
-        freeifaddrs(list);
-    }
-    struct __res_state state = {};
-    if (res_ninit(&state) == 0)
-    {
-        for (int n = 0, k = 0; n < state.nscount && k < 2; n++)
-        {
-            if (state.nsaddr_list[n].sin_family == AF_INET)
-            {
-                net.dns[k++] = state.nsaddr_list[n].sin_addr.s_addr;
-            }
-        }
-        net.domain = state.defdname;
-        res_ndestroy(&state);
-    }
+    HostNetwork net = Net::ReadHost();
     if (net.address == 0)
     {
-        Log("AVE-TCP: the Mac has no IPv4 address on its default route's interface: the network looks down to the game");
+        Log("AVE-TCP: the host has no IPv4 address on its default route's interface: the network looks down to the game");
     }
     return net;
 }
@@ -186,8 +113,7 @@ s16 SetAddress(u32 in, bool set)
     }
     if (set)
     {
-        in_addr a{g_stack.address[0]};
-        Log("AVE-TCP: the interface's address set to %s", inet_ntoa(a));
+        Log("AVE-TCP: the interface's address set to %s", Net::AddressText(g_stack.address[0]).c_str());
     }
     return 0;
 }
@@ -196,9 +122,8 @@ s16 SetAddress(u32 in, bool set)
 // table routes the Mac's sockets, so they're taken as done
 s16 Route(u32 in, bool add)
 {
-    in_addr destination{R32(in)}, gateway{R32(in + 4)};
-    std::string d = inet_ntoa(destination);
-    PS2_LOG(LogIop, "AVE-TCP: route %s %s via %s", add ? "added" : "deleted", d.c_str(), inet_ntoa(gateway));
+    PS2_LOG(LogIop, "AVE-TCP: route %s %s via %s", add ? "added" : "deleted", Net::AddressText(R32(in)).c_str(),
+            Net::AddressText(R32(in + 4)).c_str());
     return 0;
 }
 
@@ -355,8 +280,7 @@ s16 Dhcp(u16 code, u32 in, u32 out)
         W32(g_stack.dhcpOut[0], g_stack.host.address);
         W32(g_stack.dhcpOut[1], g_stack.host.mask);
         W32(g_stack.dhcpOut[2], g_stack.host.broadcast);
-        in_addr a{g_stack.host.address};
-        Log("AVE-TCP: DHCP bound to the Mac's address %s", inet_ntoa(a));
+        Log("AVE-TCP: DHCP bound to the host's address %s", Net::AddressText(g_stack.host.address).c_str());
         return 0;
     }
     case 0x417A: // export 13: the state after a step of the client

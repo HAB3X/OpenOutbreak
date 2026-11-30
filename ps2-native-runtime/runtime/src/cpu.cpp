@@ -1,11 +1,12 @@
 // Calls by address (the function table), COP0 and the FPU's control registers, and the instructions that stop the program
 #include "runtime.h"
 
+#include "platform.h"
+
 #include <algorithm>
 #include <map>
 #include <memory>
 #include <mutex>
-#include <sys/mman.h>
 
 namespace Ps2
 {
@@ -139,7 +140,7 @@ namespace
 std::mutex g_jumpLock;
 struct Place
 {
-    jmp_buf buf;
+    ps2_host_jmp_buf buf;
 };
 std::map<u32, std::unique_ptr<Place>> g_jumps;
 
@@ -163,12 +164,18 @@ __attribute__((noreturn)) void RunOnStack(void* arg)
     }
 }
 
+// FUNCTION(ARG) called with the stack pointer at TOP (16-byte aligned), as the host's calling convention passes a first
+// argument; it never returns (it leaves by PS2_HOST_LONGJMP), so nothing of this frame is kept
 __attribute__((noreturn)) void CallOnHostStack(u8* top, void (*function)(void*), void* arg)
 {
 #if defined(__aarch64__)
     asm volatile("mov sp, %0\n\tmov x0, %2\n\tblr %1\n\tbrk #1" : : "r"(top), "r"(function), "r"(arg) : "memory");
+#elif defined(__x86_64__) && defined(_WIN32)
+    // Windows x64: the argument in rcx, and the 32 bytes of shadow space the callee may use above its return address
+    asm volatile("mov %0, %%rsp\n\tsub $32, %%rsp\n\tcall *%1\n\tud2" : : "r"(top), "r"(function), "c"(arg) : "memory");
 #elif defined(__x86_64__)
-    asm volatile("mov %0, %%rsp\n\tmov %2, %%rdi\n\tcall *%1\n\tud2" : : "r"(top), "r"(function), "r"(arg) : "memory");
+    // System V: the argument in rdi
+    asm volatile("mov %0, %%rsp\n\tcall *%1\n\tud2" : : "r"(top), "r"(function), "D"(arg) : "memory");
 #else
 #error "a host stack switch for this processor"
 #endif
@@ -176,7 +183,7 @@ __attribute__((noreturn)) void CallOnHostStack(u8* top, void (*function)(void*),
 }
 }
 
-extern "C" jmp_buf* ps2_setjmp_buffer(Ps2Cpu* c, u32 buffer)
+extern "C" ps2_host_jmp_buf* ps2_setjmp_buffer(Ps2Cpu* c, u32 buffer)
 {
     (void)c;
     std::lock_guard<std::mutex> lock(g_jumpLock);
@@ -191,7 +198,7 @@ extern "C" jmp_buf* ps2_setjmp_buffer(Ps2Cpu* c, u32 buffer)
 extern "C" void ps2_longjmp(Ps2Cpu* c, u32 buffer)
 {
     (void)c;
-    jmp_buf* place = nullptr;
+    ps2_host_jmp_buf* place = nullptr;
     {
         std::lock_guard<std::mutex> lock(g_jumpLock);
         auto it = g_jumps.find(buffer & 0x1FFFFFFF);
@@ -204,7 +211,7 @@ extern "C" void ps2_longjmp(Ps2Cpu* c, u32 buffer)
     {
         Fatal("longjmp to %08x: no setjmp kept a place there (a setjmp reached by an indirect call?)", buffer);
     }
-    _longjmp(*place, 1);
+    PS2_HOST_LONGJMP(*place);
 }
 
 extern "C" void ps2_switch_stack(Ps2Cpu* c, u32 sp, u32 pc)
@@ -215,14 +222,12 @@ extern "C" void ps2_switch_stack(Ps2Cpu* c, u32 sp, u32 pc)
         u8*& slot = g_stacks[sp & 0x1FFFFFFF];
         if (slot == nullptr)
         {
-            void* p = mmap(nullptr, HostStackSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-            if (p == MAP_FAILED)
+            // The lowest page left inaccessible: an overflow faults instead of running into other memory
+            slot = Platform::AllocateStack(HostStackSize, 16384);
+            if (slot == nullptr)
             {
                 Fatal("no memory for a host stack for the guest's stack at %08x", sp);
             }
-            // The lowest page left unmapped: an overflow faults instead of running into other memory
-            mprotect(p, 16384, PROT_NONE);
-            slot = static_cast<u8*>(p);
             PS2_LOG(LogThread, "a host stack for the guest's stack at %08x", sp);
         }
         stack = slot;
