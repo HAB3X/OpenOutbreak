@@ -46,9 +46,15 @@ cmake --build build-windows > build-windows/build.log 2>&1; echo $?
 grep -E "error|FAILED" build-windows/build.log | cut -c1-200 | head
 ```
 
-This makes `build-windows/biohazard-file1.exe` and `biohazard-file2.exe` with `SDL3.dll` copied beside them, and the
-disc-free tests (`partner_ai_brain_test.exe` and the others). The programs are linked `-static`: libgcc, libstdc++ and
+This makes `build-windows/biohazard-file1.exe` and `biohazard-file2.exe` with `SDL3.dll` copied beside them and the
+runtime's manifest in each (`ps2_windows_program`: UTF-8 file paths, long paths, per-monitor DPI), and the disc-free tests (`partner_ai_brain_test.exe` and the others). The programs are linked `-static`: libgcc, libstdc++ and
 winpthreads are inside them, so SDL3.dll is the only DLL they need besides Windows's own.
+
+On Windows the game's settings, keys and saves are in `%APPDATA%\PS2 Native Runtime\<the disc's executable>` (the
+runtime's choice; `ps2-native-runtime/docs/windows.md` has the runtime's side of the port).
+
+GNU ld reads static libraries once, left to right, and the runtime's VU1 translator reads tables in the game's recompiled
+code, so on MinGW each game links its code and the runtime as one group (`$<LINK_GROUP:RESCAN,...>`, in `CMakeLists.txt`).
 
 gcc is about four times slower than clang on the generated code (File 2's `code_000.c` at -O1: 5.6 s against 1.2 s; the
 largest VU1 file 17.5 s against 3.8 s), but a whole build is still minutes on a 10-core Mac, so the build uses gcc.
@@ -111,7 +117,7 @@ reads `objdump` and the licence files from the Mac's paths (MinGW's `COPYING`, S
 
 Checked on 2026-12-01, on an Apple-silicon Mac (macOS 26), Wine 8.17 (x86_64 under Rosetta, winemac's OpenGL):
 
-- Both games cross-build and link (the whole Windows build, both discs, about 3 minutes with gcc on 10 cores). The programs
+- Both games cross-build and link (the whole Windows build, both discs, 2.5-3 minutes with gcc on 10 cores). The programs
   load only Windows's own DLLs (KERNEL32, WS2_32, IPHLPAPI, AVRT, the Universal C Runtime's `api-ms-win-crt-*`) and SDL3.dll.
   Homebrew's MinGW-w64 targets the Universal C Runtime: Windows 10 and later have it; Windows 7 and 8 need Microsoft's UCRT
   update.
