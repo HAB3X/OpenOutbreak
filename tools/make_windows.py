@@ -6,7 +6,7 @@ File 2 (file2). Run it on the build machine, a Mac with MinGW-w64; nothing in it
 
 Each game's folder, Biohazard-Outbreak-File1-Windows (or -File2-) in --out (default BUILD/dist), zipped beside it:
 
-    biohazard-fileN.exe   the game (the C and C++ runtimes linked in: the build's -static)
+    biohazard-fileN.exe   the game (the C and C++ runtimes linked in: the build's -static), its debug information stripped (about half the size)
     SDL3.dll              SDL 3, which the game loads from its own folder
     Play.cmd              what the player opens: tools/windows_play.py with the folder's Python
     english-patch/        the English patch builder's files (the same set as the Mac app's: tools/make_app.py)
@@ -40,10 +40,11 @@ import make_app  # noqa: E402
 GAMES = {"file1": {"name": "Biohazard Outbreak", "exe": "biohazard-file1.exe", "folder": "Biohazard-Outbreak-File1-Windows"},
          "file2": {"name": "Biohazard Outbreak File 2", "exe": "biohazard-file2.exe", "folder": "Biohazard-Outbreak-File2-Windows"}}
 OBJDUMP = "x86_64-w64-mingw32-objdump"
+STRIP = "x86_64-w64-mingw32-strip"
 SDL_LICENCE = Path.home() / "Developer/sdl3-mingw64/share/licenses/SDL3/LICENSE.txt"
 MINGW_LICENCE = Path("/opt/homebrew/opt/mingw-w64/COPYING")
 # The DLLs Windows itself has (the game's imports other than SDL3.dll must all be among them)
-SYSTEM_DLLS = {"advapi32.dll", "bcrypt.dll", "comdlg32.dll", "dnsapi.dll", "gdi32.dll", "imm32.dll", "iphlpapi.dll",
+SYSTEM_DLLS = {"advapi32.dll", "avrt.dll", "bcrypt.dll", "comdlg32.dll", "dnsapi.dll", "gdi32.dll", "imm32.dll", "iphlpapi.dll",
                "kernel32.dll", "msvcrt.dll", "ole32.dll", "oleaut32.dll", "opengl32.dll", "setupapi.dll", "shell32.dll",
                "shlwapi.dll", "user32.dll", "uuid.dll", "version.dll", "winmm.dll", "ws2_32.dll", "dwmapi.dll", "ntdll.dll"}
 SYSTEM_DLL_PREFIXES = ("api-ms-win-",)
@@ -155,6 +156,8 @@ def make(game, build, out, python_source):
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
     shutil.copy2(program, folder / program.name)
+    # (the build's debug information left out: about half the size)
+    subprocess.run([STRIP, "--strip-debug", str(folder / program.name)], check=True)
     shutil.copy2(sdl, folder / "SDL3.dll")
     builder = folder / "english-patch"
     digest = hashlib.sha256()
