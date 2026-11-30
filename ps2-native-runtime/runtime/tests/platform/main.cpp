@@ -178,33 +178,32 @@ void StackTest()
 }
 
 // --- the address space
+// A word written and read at guest addresses through volatile accesses: to the compiler two different addresses never hold
+// the same bytes, so with plain ones it may read a mirror before the write to the other address (clang 21 at -O2 on arm64
+// Linux did: the mirror read 0)
+void Poke(u32 at, u32 value) { *reinterpret_cast<volatile u32*>(ps2_mem + at) = value; }
+u32 Peek(u32 at) { return *reinterpret_cast<volatile const u32*>(ps2_mem + at); }
+
 void MemoryTest()
 {
     MemoryInit(16);
     const u32 word = 0xC0FFEE42;
-    std::memcpy(ps2_mem + 0x00100000, &word, 4);
+    Poke(0x00100000, word);
     bool mirrors = true;
     for (u32 mirror : {0x20000000u, 0x30000000u, 0x80000000u, 0xA0000000u})
     {
-        u32 seen;
-        std::memcpy(&seen, ps2_mem + mirror + 0x00100000, 4);
-        mirrors = mirrors && seen == word;
+        mirrors = mirrors && Peek(mirror + 0x00100000) == word;
     }
     Check(mirrors, "memory: a store to main memory seen at its four mirrors");
     const u32 other = 0x12345678;
-    std::memcpy(ps2_mem + 0xA1FFFFFC, &other, 4);
-    u32 seen;
-    std::memcpy(&seen, ps2_mem + 0x01FFFFFC, 4);
-    Check(seen == other, "memory: main memory's last word through kseg1");
-    std::memcpy(ps2_mem + 0x82000010, &word, 4);
-    std::memcpy(&seen, ps2_mem + 0x02000010, 4);
-    Check(seen == word && g_extraRamSize == (16u << 20), "memory: the extra 16 MB at its mirrors");
-    std::memcpy(ps2_mem + 0x02FFFFFC, &other, 4);
-    std::memcpy(&seen, ps2_mem + 0x32FFFFFC, 4);
-    Check(seen == other, "memory: the extra memory's last word");
-    std::memcpy(ps2_mem + ScratchpadBase + ScratchpadSize - 4, &word, 4);
-    std::memcpy(&seen, ps2_mem + ScratchpadBase + ScratchpadSize - 4, 4);
-    Check(seen == word, "memory: the scratchpad");
+    Poke(0xA1FFFFFC, other);
+    Check(Peek(0x01FFFFFC) == other, "memory: main memory's last word through kseg1");
+    Poke(0x82000010, word);
+    Check(Peek(0x02000010) == word && g_extraRamSize == (16u << 20), "memory: the extra 16 MB at its mirrors");
+    Poke(0x02FFFFFC, other);
+    Check(Peek(0x32FFFFFC) == other, "memory: the extra memory's last word");
+    Poke(ScratchpadBase + ScratchpadSize - 4, word);
+    Check(Peek(ScratchpadBase + ScratchpadSize - 4) == word, "memory: the scratchpad");
 }
 
 // --- the children: each ends the program as a fault or an exit does

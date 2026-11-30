@@ -124,12 +124,21 @@ if(WIN32)
         target_link_options(ps2runtime PUBLIC -static)
     endif()
 elseif(APPLE)
-    target_sources(ps2runtime PRIVATE runtime/src/platform_mac.cpp runtime/src/iop/hostnet_mac.cpp runtime/src/presentmetal.mm
-                   runtime/src/ui/overlaymetal.mm)
+    target_sources(ps2runtime PRIVATE runtime/src/platform_posix.cpp runtime/src/platform_mac.cpp runtime/src/iop/hostnet_posix.cpp
+                   runtime/src/iop/hostnet_mac.cpp runtime/src/presentmetal.mm runtime/src/ui/overlaymetal.mm)
     set_source_files_properties(runtime/src/presentmetal.mm runtime/src/ui/overlaymetal.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(ps2runtime PUBLIC resolv "-framework QuartzCore")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # (docs/linux.md) OpenGL is loaded through SDL (SDL_GL_GetProcAddress), so nothing links libGL
+    find_package(Threads REQUIRED)
+    target_sources(ps2runtime PRIVATE runtime/src/platform_posix.cpp runtime/src/platform_linux.cpp runtime/src/iop/hostnet_posix.cpp
+                   runtime/src/iop/hostnet_linux.cpp runtime/src/presentnometal.cpp)
+    target_link_libraries(ps2runtime PUBLIC Threads::Threads resolv ${CMAKE_DL_LIBS})
+    # The program's own functions in its dynamic symbol table, so a crash's call stack (backtrace_symbols) names them: the
+    # recompiled functions' names are their guest addresses (log.cpp's Backtrace)
+    target_link_options(ps2runtime PUBLIC -rdynamic)
 else()
-    message(FATAL_ERROR "ps2-native-runtime builds for macOS and Windows")
+    message(FATAL_ERROR "ps2-native-runtime builds for macOS, Windows and Linux")
 endif()
 target_include_directories(ps2runtime PUBLIC runtime/include PRIVATE runtime/src)
 target_link_libraries(ps2runtime PUBLIC ps2hw SDL3::SDL3)

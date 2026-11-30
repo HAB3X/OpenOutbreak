@@ -1,5 +1,6 @@
-// What differs between the hosts the runtime runs on: macOS (platform_mac.cpp) and Windows (platform_win32.cpp). The rest of
-// the runtime is the same code on both; docs/windows.md says why each piece is done the way it is on Windows
+// What differs between the hosts the runtime runs on: macOS and Linux (platform_posix.cpp, with each one's own scheduling,
+// thread times and settings folder in platform_mac.cpp and platform_linux.cpp) and Windows (platform_win32.cpp). The rest of
+// the runtime is the same code on all; docs/windows.md and docs/linux.md say why each piece is done the way it is there
 #pragma once
 
 #include "ps2/recomp.h"
@@ -51,7 +52,7 @@ double ThreadCpuSeconds(ThreadHandle thread);
 // From now on whatever is written to stderr (the runtime's, SDL's) still goes where stderr went and is handed to SINK too;
 // whether that could be set up (the reason in errno's text when not)
 bool TeeStderr(void (*sink)(const char* data, size_t size));
-// What was written to stderr so far has reached the sink: for a program about to end at once (macOS's tee is synchronous;
+// What was written to stderr so far has reached the sink: for a program about to end at once (macOS's and Linux's tee is synchronous;
 // Windows' goes through a pipe and a thread)
 void FlushStderr();
 // A file for the log, opened for appending from the start (UTF-8 path): its descriptor, or -1
@@ -59,13 +60,13 @@ int OpenLogFile(const std::string& path);
 
 // --- places and time
 // The folder the runtime keeps each game's settings folder in, ending in a separator (UTF-8): ~/Library/Application Support/
-// on macOS, %APPDATA%\ on Windows
+// on macOS, %APPDATA%\ on Windows, $XDG_DATA_HOME/ (~/.local/share/) on Linux
 std::string SettingsRoot();
 // The local time's offset from UTC at NOW, in seconds east (daylight saving included)
 long UtcOffsetSeconds(time_t now);
 
 // --- --control's command channel (control.cpp)
 // Lines written to the channel named PATH handed to HANDLE, one at a time, on a thread of its own, for as long as the program
-// runs: a FIFO at PATH on macOS, the named pipe \\.\pipe\<PATH's file name> on Windows. Whether the channel was made
+// runs: a FIFO at PATH on macOS and Linux, the named pipe \\.\pipe\<PATH's file name> on Windows. Whether the channel was made
 bool ServeCommandLines(const std::string& path, void (*handle)(const std::string& line));
 }

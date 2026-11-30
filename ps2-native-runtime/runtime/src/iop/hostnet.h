@@ -1,6 +1,7 @@
 // The host's network as AVE-TCP's stand-in uses it (avetcp*.cpp): its sockets, its address and router, its DNS servers.
-// hostnet_mac.cpp has macOS's (BSD sockets, the routing table, the resolver's configuration), hostnet_win32.cpp Windows'
-// (Winsock, the IP Helper's adapters). Addresses and ports are in network order throughout, as the stack keeps them
+// hostnet_posix.cpp has macOS's and Linux's (BSD sockets, the resolver's configuration; the default route from
+// hostnet_mac.cpp's routing table or hostnet_linux.cpp's /proc/net/route), hostnet_win32.cpp Windows' (Winsock, the IP
+// Helper's adapters). Addresses and ports are in network order throughout, as the stack keeps them
 #pragma once
 
 #include "ps2/recomp.h"
@@ -27,7 +28,7 @@ struct HostNetwork
 };
 HostNetwork ReadHost();
 
-// A socket: macOS's descriptor or Windows' SOCKET
+// A socket: macOS's and Linux's descriptor or Windows' SOCKET
 using Socket = intptr_t;
 constexpr Socket NoSocket = -1;
 

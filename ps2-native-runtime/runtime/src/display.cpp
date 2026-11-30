@@ -861,7 +861,9 @@ void DisplayClose()
         SDL_DestroyWindow(g_window);
         g_window = nullptr;
     }
-    SDL_Quit();
+    // No SDL_Quit: the program ends straight after (ExitNow), and the render thread (it never ends) still holds its OpenGL
+    // context. SDL_Quit unloads the OpenGL library under it, and with Mesa's llvmpipe on Linux the driver's own threads,
+    // still waiting inside the unloaded library, crashed (SIGSEGV at a code address in libgallium) before the program ended
 }
 }
 

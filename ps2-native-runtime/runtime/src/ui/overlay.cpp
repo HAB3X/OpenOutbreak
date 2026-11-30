@@ -17,12 +17,15 @@
 #include "../../third_party/stb/stb_truetype.h"
 
 // The fonts' files in the program (PS2_FONTS_DIR is the runtime's fonts folder, set by the build), in the read-only data:
-// Mach-O's section and its C names' underscore, or Windows' (PE's .rdata, C names as they are)
+// Mach-O's section and its C names' underscore, Windows' (PE's .rdata), or ELF's .rodata (Linux), C names as they are
 #if defined(__APPLE__)
 #define PS2_FONT_SECTION ".section __DATA,__const\n"
 #define PS2_FONT_PREFIX "_"
-#else
+#elif defined(_WIN32)
 #define PS2_FONT_SECTION ".section .rdata,\"dr\"\n"
+#define PS2_FONT_PREFIX ""
+#else
+#define PS2_FONT_SECTION ".section .rodata\n"
 #define PS2_FONT_PREFIX ""
 #endif
 #define PS2_FONT(symbol, file)                                                                                                 \

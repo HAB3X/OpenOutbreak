@@ -445,6 +445,14 @@ The wolf-dogs run on their own brain, re4::Colmillo (packs/re4/re4_dog.h), with 
 
 docs/research/re4-enemy-roster.md has the details, and why it's hosted as a zombie (kind 1) and not as Outbreak's dog.
 
+## Linux (branch `port-linux`), 2026-12-01
+
+Both games build for Linux on x86_64 and arm64 with clang (docs/building-linux.md; the runtime's side in
+ps2-native-runtime/docs/linux.md). In a Lima VM on an M4 (Ubuntu 26.04, Mesa's llvmpipe drawing on the CPU, headless), each
+game on each architecture reached a scenario in play with sound at 26-29 frames a second. Not tried: a real Linux PC or GPU,
+a window, sound through a device, controllers, online. The English patch can't be built on Linux yet: its pictures use
+macOS's fonts.
+
 ## In progress
 
 - Speed (2026-10-17): zoo 6 to 15 fps, Training Ground 24-26, loads 3 to 14+; fixes in the runtime (EFU in the VU1 translation, pixel-overlap batching); details in docs/TEST_REPORT.md. 30 in the 3D scenes still needs fewer destination copies (Metal renderer).
