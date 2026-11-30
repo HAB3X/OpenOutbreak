@@ -8,8 +8,6 @@
 
 #include "ps2/iop.h"
 
-#include <arpa/inet.h>
-
 #include <map>
 #include <mutex>
 #include <vector>
@@ -74,7 +72,9 @@ void Opened(s32 handle, u16 remotePort)
     {
         return;
     }
-    const u16 port = ntohs(remotePort);
+    // network order is big endian: its first byte in memory is the high one, on any host
+    const u8* bytes = reinterpret_cast<const u8*>(&remotePort);
+    const u16 port = static_cast<u16>((bytes[0] << 8) | bytes[1]);
     if (port == HttpsPort)
     {
         g_connections.erase(handle);
