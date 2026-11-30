@@ -189,6 +189,23 @@ void ApplyVolume()
 std::mutex g_pendingLock;
 std::map<int, int> g_pending;
 
+// The game's settings' saved choices (options.txt) are set on the game's side at its first vertical blank (MenusGameVblank)
+std::atomic<bool> g_savedGameApplied{false};
+
+// A saved choice's index among the setting's choices; -1 when none is saved (or the saved text is no longer a choice)
+int SavedGameChoice(const Ps2GameSetting& setting)
+{
+    auto found = g_savedGame.find(GameKey(setting));
+    for (int c = 0; found != g_savedGame.end() && c < ChoiceCount(setting); c++)
+    {
+        if (found->second == setting.choices[c])
+        {
+            return c;
+        }
+    }
+    return -1;
+}
+
 int GameChoice(int index)
 {
     {
@@ -200,6 +217,12 @@ int GameChoice(int index)
         }
     }
     const Ps2GameSetting& setting = g_game->settings[index];
+    // Until the game has set its saved choices (and always for a launcher's --menu-json, where the game never runs), the
+    // saved choice is the one in force: the game's own value is still its default
+    if (const int saved = g_savedGameApplied ? -1 : SavedGameChoice(setting); saved >= 0)
+    {
+        return saved;
+    }
     return setting.get != nullptr ? setting.get() : 0;
 }
 
@@ -1682,19 +1705,13 @@ void MenusGameVblank()
     for (int i = 0; i < g_game->settingCount; i++)
     {
         const Ps2GameSetting& setting = g_game->settings[i];
-        auto found = g_savedGame.find(GameKey(setting));
-        if (found == g_savedGame.end() || setting.set == nullptr)
+        const int saved = SavedGameChoice(setting);
+        if (saved >= 0 && setting.set != nullptr)
         {
-            continue;
-        }
-        for (int c = 0; c < ChoiceCount(setting); c++)
-        {
-            if (found->second == setting.choices[c])
-            {
-                setting.set(c);
-            }
+            setting.set(saved);
         }
     }
+    g_savedGameApplied = true;
 }
 
 bool MenusOpen() { return g_open; }
