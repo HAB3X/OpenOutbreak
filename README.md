@@ -41,6 +41,8 @@ cmake --build build
 ./run.sh file2 --english
 ```
 
+Windows (cross-built from a Mac with MinGW-w64; tried under Wine, not yet on a Windows PC): [docs/building-windows.md](docs/building-windows.md).
+
 ## Credits
 
 - Snippy: Outbreak ModernCam

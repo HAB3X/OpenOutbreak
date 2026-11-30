@@ -19,4 +19,5 @@ Biohazard Outbreak and File 2 belong to Capcom. No game data is included.
 ## References
 
 - [reo](https://github.com/sp00nznet/reo) by sp00nznet and [REOF2](https://github.com/caprado/REOF2) by caprado.
+- Outbreak-PC by GalaxyNostalgia (public domain): its MSYS2 build steps shaped docs/building-windows.md's Windows recipe.
 - [obsrv.org](https://obsrv.org) for keeping Outbreak online.
