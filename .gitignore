@@ -1,5 +1,6 @@
 # Build output
 build/
+build-windows/
 __pycache__/
 *.pyc
 .DS_Store
