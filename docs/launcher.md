@@ -98,7 +98,8 @@ cmake --build build-launcher
 python3 tools/make_app.py qt-launcher [--release]   # Biohazard Outbreak Launcher.app, both games inside
 ```
 
-`make_app.py qt-launcher` puts the launcher, both games (each one built), SDL3, Qt (with `macdeployqt`), the Python and the
+The app is called "Biohazard Outbreak Launcher", the SwiftUI launcher's name too (`make_app.py launcher`): make them into
+different folders. `make_app.py qt-launcher` puts the launcher, both games (each one built), SDL3, Qt (with `macdeployqt`), the Python and the
 builder into one app, signs it ad hoc and checks that nothing in it loads from outside the system or the app. `--release`
 also checks that the app's Python makes the same English patch as the repository's, byte for byte, and zips it as
 `Biohazard-Outbreak-macOS.zip`. An Intel or universal app (`--arch x86_64|universal`) needs a launcher built with a Qt for
