@@ -7,7 +7,7 @@
 
 namespace Re4Pack
 {
-// The pack's folder: $BH_RE4_PACK, else the launcher's (~/Library/Application Support/Biohazard Outbreak Launcher/Packs/re4,
-// where the Studio's build writes it) when it's there; empty when there is none
+// The pack's folder: $BH_RE4_PACK, else the launcher's (Biohazard Outbreak Launcher/Packs/re4 in the settings root,
+// ps2_settings_root: where the Studio's build writes it) when it's there; empty when there is none
 std::filesystem::path Folder();
 }

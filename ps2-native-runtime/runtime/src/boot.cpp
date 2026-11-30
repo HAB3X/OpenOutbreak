@@ -718,3 +718,9 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
     SoundStop();
     ExitNow(0);
 }
+
+extern "C" const char* ps2_settings_root(void)
+{
+    static const std::string root = Ps2::Platform::SettingsRoot();
+    return root.c_str();
+}

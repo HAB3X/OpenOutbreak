@@ -73,8 +73,8 @@ typedef struct Ps2GameInfo
     int settingCount;
     const Ps2GameAction* actions;
     int actionCount;
-    // Optional. The settings folder's name in ~/Library/Application Support (the saves, the options, the disc's path);
-    // NULL: "PS2 Native Runtime/<executable>"
+    // Optional. The settings folder's name in the settings root (ps2_settings_root: the saves, the options, the disc's
+    // path); NULL: "PS2 Native Runtime/<executable>"
     const char* folder;
     // Optional. Nonzero: the game's own pause menu is kept. The menu key (Escape) is then Start (a game with controls of its own has none: it binds Escape itself), F10 opens the PC options, a gamepad's Back is Select,
     // and the PC menus have no pause menu of their own: their Options (with an Extras tab for the game's Extras and Pause
@@ -290,6 +290,15 @@ extern "C"
 #endif
     void
     ps2_open_settings(void);
+
+// The folder the games' settings folders are in, ending in a separator (UTF-8): ~/Library/Application Support/ on macOS,
+// %APPDATA%\ on Windows, $XDG_DATA_HOME/ (~/.local/share/) on Linux. Other programs' folders beside them (a launcher's) are
+// found from it too. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    const char*
+    ps2_settings_root(void);
 
 // Ps2GameInfo::mouseStick's value for the mouse's motion taken by the game itself (ps2_take_mouse_motion)
 #define PS2_MOUSE_LOOK 3

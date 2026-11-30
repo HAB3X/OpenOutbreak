@@ -61,7 +61,18 @@ def pack_folder():
     folder = os.environ.get("BH_RE4_PACK")
     if folder:
         return Path(folder)
-    return Path.home() / "Library" / "Application Support" / "Biohazard Outbreak Launcher" / "Packs" / "re4"
+    return settings_root() / "Biohazard Outbreak Launcher" / "Packs" / "re4"
+
+
+def settings_root():
+    """The folder the games' settings folders are in: the runtime's ps2_settings_root (platform_mac.cpp, platform_win32.cpp,
+    platform_linux.cpp)"""
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support"
+    if sys.platform == "win32":
+        return Path(os.environ["APPDATA"])
+    data = os.environ.get("XDG_DATA_HOME", "")
+    return Path(data) if data.startswith("/") else Path.home() / ".local" / "share"
 
 
 def choice(change):
