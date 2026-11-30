@@ -126,11 +126,8 @@ def readme(game, bundled_python):
 
 
 def licences(folder, found):
-    fonts = make_app.runtime_dir() / "runtime/fonts"
-    found = list(found) + [(SDL_LICENCE, "sdl3/LICENSE.txt"), (MINGW_LICENCE, "mingw-w64/COPYING"),
-                           (fonts / "OFL-Fredoka.txt", "fonts/OFL-Fredoka.txt"),
-                           (fonts / "LICENSE-LuckiestGuy.txt", "fonts/LICENSE-LuckiestGuy.txt"),
-                           (fonts / "README.md", "fonts/README.md"),
+    found = list(found) + make_app.font_licences() + [
+                           (SDL_LICENCE, "sdl3/LICENSE.txt"), (MINGW_LICENCE, "mingw-w64/COPYING"),
                            (make_app.runtime_dir() / "runtime/third_party/stb/LICENSE.txt", "stb/LICENSE.txt"),
                            (ROOT / "LICENSE", "biohazard-outbreak/LICENSE")]
     for source, name in found:
@@ -143,7 +140,8 @@ def licences(folder, found):
         "  sdl3/       SDL 3 (zlib)\r\n"
         "  mingw-w64/  the MinGW-w64 runtime and winpthreads linked into the game (ZPL 2.1 and others; GCC's own runtime\r\n"
         "              is under the GCC Runtime Library Exception, which needs no notice)\r\n"
-        "  fonts/      Luckiest Guy (Apache 2.0) and Fredoka (SIL Open Font License 1.1)\r\n"
+        "  fonts/      Luckiest Guy (Apache 2.0) and Fredoka (SIL Open Font License 1.1): the menus' and the patch's pictures';\r\n"
+        "              Arimo, Archivo Narrow, Barlow, Nunito Sans and Inter (SIL Open Font License 1.1): the patch's pictures'\r\n"
         "  stb/        stb_truetype (public domain or MIT)\r\n"
         "  python/, pillow/, numpy/: Python 3.13 (PSF License), Pillow (MIT-CMU) and NumPy (BSD 3-Clause), when the folder\r\n"
         "              carries them: they make the English patch on your computer\r\n")

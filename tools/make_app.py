@@ -325,21 +325,26 @@ def copy_builder(builder, files):
     (builder / "VERSION").write_text(f"{VERSION} {digest.hexdigest()[:16]}\n")
 
 
+def font_licences():
+    """[(licence file, name in licenses/)] of every font a download carries: the runtime's (the PC menus') and
+    translations/fonts (the English patch's pictures')."""
+    fonts = runtime_dir() / "runtime/fonts"
+    return [(fonts / "OFL-Fredoka.txt", "fonts/OFL-Fredoka.txt"),
+            (fonts / "LICENSE-LuckiestGuy.txt", "fonts/LICENSE-LuckiestGuy.txt"),
+            (fonts / "README.md", "fonts/README.md"),
+            *[(p, f"fonts/{p.name}") for p in sorted((ROOT / "translations/fonts").glob("OFL-*.txt"))],
+            (ROOT / "translations/fonts/README.md", "fonts/README-pictures.md")]
+
+
 def licences(resources, libraries, python_licences):
     """Contents/Resources/licenses: Python's, Pillow's, NumPy's, each bundled library's (its Homebrew package's LICENSE.txt),
     the fonts' and stb_truetype's."""
     folder = resources / "licenses"
-    fonts = runtime_dir() / "runtime/fonts"
     found = list(python_licences)
     for library in libraries:  # /opt/homebrew/Cellar/sdl3/3.4.16/lib/libSDL3.0.dylib: the package is lib's parent
         package = library.parent.parent
         found.append((package / "LICENSE.txt", f"{package.parent.name}/LICENSE.txt"))
-    found += [(fonts / "OFL-Fredoka.txt", "fonts/OFL-Fredoka.txt"),
-              (fonts / "LICENSE-LuckiestGuy.txt", "fonts/LICENSE-LuckiestGuy.txt"),
-              (fonts / "README.md", "fonts/README.md"),
-              *[(p, f"fonts/{p.name}") for p in sorted((ROOT / "translations/fonts").glob("OFL-*.txt"))],
-              (ROOT / "translations/fonts/README.md", "fonts/README-pictures.md"),
-              (runtime_dir() / "runtime/third_party/stb/LICENSE.txt", "stb/LICENSE.txt")]
+    found += font_licences() + [(runtime_dir() / "runtime/third_party/stb/LICENSE.txt", "stb/LICENSE.txt")]
     for source, name in found:
         if not source.exists():
             sys.exit(f"{source}: missing licence")
