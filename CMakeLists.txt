@@ -132,3 +132,10 @@ foreach(game biohazard-file1 biohazard-file2)
         ps2_windows_program(${game})
     endif()
 endforeach()
+
+# The launcher (launcher-qt/: the install wizard and the launcher window, Qt 6). Off by default, so the games build without
+# Qt; it also builds on its own (docs/launcher.md)
+option(BH_BUILD_LAUNCHER "Build the Qt launcher (launcher-qt/) with the games" OFF)
+if(BH_BUILD_LAUNCHER)
+    add_subdirectory(launcher-qt)
+endif()

@@ -6,6 +6,10 @@ ad hoc, as Apple silicon needs.
     python3 tools/make_app.py file1|file2|both [--out DIR] [--disc PATH] [--arch arm64|x86_64|universal]
     python3 tools/make_app.py file1|file2|both --release [--out DIR] [--disc PATH] [--arch ...]
     python3 tools/make_app.py launcher [--release] [--out DIR] [--arch ...]
+    python3 tools/make_app.py qt-launcher [--release] [--out DIR] [--arch ...] [--launcher-build DIR]
+
+qt-launcher: one app, "Biohazard Outbreak Launcher", whose executable is the Qt launcher (launcher-qt/, docs/launcher.md)
+with both games, Qt, the Python and the English patch builder inside it; its install wizard takes the player's disc.
 
 For this Mac (the default, on the Desktop): the app starts the game with the disc image from local.json (or --disc) and the
 English patch built here from that disc and translations/ (tools/bh_build_patch.py), with the game's title logo as its icon.
@@ -146,20 +150,13 @@ def join(files, archs, output):
         run("lipo", "-create", *thin, "-output", str(output))
 
 
-def bundle(game, out, launcher, arch):
-    """The app's skeleton: the program in Contents/MacOS with each non-system library it loads in Contents/Frameworks (its
-    install name @rpath/NAME), the launcher as the app's executable, the Info.plist; each for --arch's processors (one
-    processor's build each, joined). Returns (app, [the libraries' files, the first processor's])."""
-    g = GAMES[game]
-    archs = ARCHS[arch]
-    builds = [build_binary(game, a) for a in archs]
-    app = out / f"{g['name']}.app"
-    if app.exists():
-        shutil.rmtree(app)
+def add_program(app, exe, builds, archs):
+    """A program (one build per processor in archs' order: copied, or joined with lipo) into the app's Contents/MacOS, with
+    each non-system library it loads in Contents/Frameworks (its install name @rpath/NAME) and the build's rpaths replaced by
+    Frameworks'. Returns {library name: [each processor's file]}."""
     macos, frameworks = app / "Contents/MacOS", app / "Contents/Frameworks"
-    for d in (macos, frameworks, app / "Contents/Resources"):
-        d.mkdir(parents=True)
-    program = macos / g["exe"]
+    for d in (macos, frameworks):
+        d.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         slices, libraries = [], {}  # libraries: {name: [each processor's file]}
         for binary, a in zip(builds, archs):
@@ -173,12 +170,29 @@ def bundle(game, out, launcher, arch):
                 run("install_name_tool", "-delete_rpath", rpath, str(slice_))
             run("install_name_tool", "-add_rpath", "@executable_path/../Frameworks", str(slice_))
             slices.append(slice_)
-        join(slices, archs, program)
+        join(slices, archs, macos / exe)
     for name, files in libraries.items():
         if len(files) != len(archs):
             sys.exit(f"{name}: loaded by only some of the builds ({', '.join(map(str, files))})")
-        join(files, archs, frameworks / name)
-        run("install_name_tool", "-id", f"@rpath/{name}", str(frameworks / name))
+        if not (frameworks / name).exists():
+            join(files, archs, frameworks / name)
+            run("install_name_tool", "-id", f"@rpath/{name}", str(frameworks / name))
+    return libraries
+
+
+def bundle(game, out, launcher, arch):
+    """The app's skeleton: the program in Contents/MacOS with each non-system library it loads in Contents/Frameworks (its
+    install name @rpath/NAME), the launcher as the app's executable, the Info.plist; each for --arch's processors (one
+    processor's build each, joined). Returns (app, [the libraries' files, the first processor's])."""
+    g = GAMES[game]
+    archs = ARCHS[arch]
+    builds = [build_binary(game, a) for a in archs]
+    app = out / f"{g['name']}.app"
+    if app.exists():
+        shutil.rmtree(app)
+    macos = app / "Contents/MacOS"
+    (app / "Contents/Resources").mkdir(parents=True)
+    libraries = add_program(app, g["exe"], builds, archs)
     (macos / "Biohazard").write_text(launcher)
     (macos / "Biohazard").chmod(0o755)
     plist = {
@@ -209,11 +223,13 @@ def minimum_macos(binary):
 
 
 def sign_and_check(app):
-    """Signed ad hoc (each library and the game's program, then the bundle), the signature verified, and no Mach-O in the app
-    loading anything from outside the system or the app. (The program is signed again because only arm64 links come signed:
-    an x86_64 or universal one isn't.)"""
+    """Signed ad hoc (each plug-in, library and program, then the bundle), the signature verified, and no Mach-O in the app
+    loading anything from outside the system or the app. (The programs are signed again because only arm64 links come
+    signed: an x86_64 or universal one isn't.)"""
     programs = [p for p in (app / "Contents/MacOS").iterdir() if app_python.is_macho(p)]
-    for code in [*(app / "Contents/Frameworks").iterdir(), *programs]:
+    plugins = app / "Contents/PlugIns"  # the Qt launcher's (macdeployqt): inside-out, before the bundle
+    plugins = [p for p in plugins.rglob("*") if p.is_file() and app_python.is_macho(p)] if plugins.is_dir() else []
+    for code in [*plugins, *(app / "Contents/Frameworks").iterdir(), *programs]:
         run("codesign", "--force", "--sign", "-", str(code))
     run("codesign", "--force", "--sign", "-", str(app))
     run("codesign", "--verify", "--deep", "--strict", str(app))
@@ -221,7 +237,7 @@ def sign_and_check(app):
     for path in app.rglob("*"):
         if path.is_file() and not path.is_symlink() and app_python.is_macho(path):
             outside += [f"{path.relative_to(app)}: {r}" for r in references(path)
-                        if not r.startswith(SYSTEM + ("@rpath/", "@loader_path/"))]
+                        if not r.startswith(SYSTEM + ("@rpath/", "@loader_path/", "@executable_path/"))]
             outside += [f"{path.relative_to(app)}: rpath {r}" for r in app_python.rpaths(path) if not r.startswith("@")]
     if outside:
         sys.exit("still loaded from outside the app:\n" + "\n".join(outside))
@@ -297,6 +313,17 @@ def builder_files(game):
     return files
 
 
+def copy_builder(builder, files):
+    """The builder's files ({path in the folder: the file}) copied into `builder`, with its VERSION: this release's and a
+    digest of the files, so a patch is made again when the translations or tools change."""
+    digest = hashlib.sha256()
+    for name, source in sorted(files.items()):
+        (builder / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, builder / name)
+        digest.update(name.encode() + b"\0" + source.read_bytes())
+    (builder / "VERSION").write_text(f"{VERSION} {digest.hexdigest()[:16]}\n")
+
+
 def licences(resources, libraries, python_licences):
     """Contents/Resources/licenses: Python's, Pillow's, NumPy's, each bundled library's (its Homebrew package's LICENSE.txt),
     the fonts' and stb_truetype's."""
@@ -335,13 +362,7 @@ def make_release(game, out, disc, arch, wheels=None):
     resources = app / "Contents/Resources"
     python_licences = app_python.copy(resources / "python", ARCHS[arch], wheels)
     builder = resources / "english-patch"
-    digest = hashlib.sha256()
-    for name, source in sorted(builder_files(game).items()):
-        (builder / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, builder / name)
-        digest.update(name.encode() + b"\0" + source.read_bytes())
-    # The patch is made again when this changes: an app with other translations or tools
-    (builder / "VERSION").write_text(f"{VERSION} {digest.hexdigest()[:16]}\n")
+    copy_builder(builder, builder_files(game))
     run(str(resources / "python/bin/python3"), "-m", "compileall", "-q", "--invalidation-mode", "unchecked-hash",
         str(builder), env=app_python.environment(resources / "python"))
     licences(resources, libraries, python_licences)
@@ -439,14 +460,166 @@ def make_launcher(out, games, release, arch):
         print(f"{archive}: {archive.stat().st_size / 1e6:.1f} MB")
 
 
+# --- the Qt launcher (launcher-qt/, docs/launcher.md) ---------------------------------------------------------------------
+
+QT_APP = {"name": "Biohazard Outbreak Launcher", "id": "org.biohazardoutbreak.launcher", "exe": "biohazard-launcher",
+          "zip": "Biohazard-Outbreak-macOS.zip"}
+# The Qt plug-ins the launcher needs on macOS: the platform's, and the Mac look
+QT_MAC_PLUGINS = ["platforms/libqcocoa.dylib", "styles/libqmacstyle.dylib"]
+# Qt's licences (LGPL 3 and the GPL 3 it builds on): the LICENSES folder of Qt's source, the same for every platform's Qt
+QT_LICENCES = Path(os.environ.get("QT_LICENSES", Path.home() / "Developer/qt6-mingw64/qtbase-src/LICENSES"))
+
+
+def thin_copy(binary, archs, output):
+    """A copy of a Mach-O with only archs' code (a universal launcher made into an arm64 app keeps only arm64)."""
+    have = run("lipo", "-archs", str(binary)).split()
+    missing = [a for a in archs if a not in have]
+    if missing:
+        sys.exit(f"{binary}: has no {', '.join(missing)} code (it has {', '.join(have)}): build it with a Qt for those "
+                 "processors (docs/launcher.md)")
+    if sorted(have) == sorted(archs):
+        shutil.copy2(binary, output)
+    else:
+        run("lipo", str(binary), *[o for a in archs for o in ("-extract", a)], "-output", str(output))
+
+
+def homebrew_licences(frameworks):
+    """[(licence file, name in licenses/)] of the Homebrew libraries macdeployqt copied next to Qt (ICU, PCRE2, ...): each
+    package's own LICENSE or COPYING files, found from the library's name in Homebrew's lib."""
+    found = []
+    for library in sorted(frameworks.glob("*.dylib")):
+        source = Path("/opt/homebrew/lib") / library.name
+        if not source.exists():
+            continue
+        package = source.resolve().parent.parent  # /opt/homebrew/Cellar/NAME/VERSION
+        files = [p for p in package.iterdir() if p.is_file() and p.name.upper().startswith(("LICENSE", "LICENCE", "COPYING"))]
+        found += [(f, f"{package.parent.name}/{f.name}") for f in files]
+    return found
+
+
+def make_qt_launcher(out, release, arch, launcher_build, disc, wheels=None):
+    """One app with the Qt launcher as its executable and both games beside it (each one whose build there is), Qt's
+    frameworks and plug-ins (macdeployqt), the Python and the English patch builder; signed ad hoc and checked as the games'
+    apps are. --release zips it after checking that its Python builds the same English patch as this folder's builder."""
+    archs = ARCHS[arch]
+    launcher = Path(launcher_build) / QT_APP["exe"]
+    if not launcher.exists():
+        sys.exit(f"{launcher}: not built (cmake -S launcher-qt -B {launcher_build} && cmake --build {launcher_build})")
+    app = out / f"{QT_APP['name']}.app"
+    if app.exists():
+        shutil.rmtree(app)
+    contents = app / "Contents"
+    resources = contents / "Resources"
+    resources.mkdir(parents=True)
+    games = [g for g in GAMES if all((BUILDS[a] / GAMES[g]["exe"]).exists() for a in archs)]
+    if not games:
+        sys.exit(f"neither game is built for {arch} ({', '.join(str(BUILDS[a]) for a in archs)})")
+    libraries, programs = {}, []
+    for game in games:
+        builds = [build_binary(game, a) for a in archs]
+        libraries.update(add_program(app, GAMES[game]["exe"], builds, archs))
+        programs += builds
+    program = contents / "MacOS" / QT_APP["exe"]
+    thin_copy(launcher, archs, program)
+    plist = {
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleExecutable": QT_APP["exe"],
+        "CFBundleIconFile": "AppIcon",
+        "CFBundleIdentifier": QT_APP["id"],
+        "CFBundleInfoDictionaryVersion": "6.0",
+        "CFBundleName": "Biohazard Outbreak",
+        "CFBundleDisplayName": QT_APP["name"],
+        "CFBundlePackageType": "APPL",
+        "CFBundleShortVersionString": VERSION,
+        "CFBundleVersion": VERSION,
+        "LSApplicationCategoryType": "public.app-category.action-games",
+        "LSMinimumSystemVersion": max((minimum_macos(b) for b in programs), key=lambda v: tuple(map(int, v.split(".")))),
+        "NSHighResolutionCapable": True,
+        "GCSupportsControllerUserInteraction": True,
+    }
+    (contents / "Info.plist").write_bytes(plistlib.dumps(plist))
+    # Qt's frameworks and the libraries they load (Homebrew's ICU, PCRE2, ...), with qt.conf; of the plug-ins only the two
+    # the launcher uses (macdeployqt would add every one Homebrew has: Qt Quick's virtual keyboard, PDF...)
+    qt_plugins = Path(run("qtpaths", "--query", "QT_INSTALL_PLUGINS").strip())
+    plugins = []
+    for plugin in QT_MAC_PLUGINS:
+        plugins.append(contents / "PlugIns" / plugin)
+        plugins[-1].parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(qt_plugins / plugin, plugins[-1])
+    run("macdeployqt", str(app), "-no-plugins", *[f"-executable={p}" for p in plugins])
+    # Qt's plug-ins from the app only (without it, Qt also looks in Homebrew's folder, where they load Homebrew's Qt)
+    (resources / "qt.conf").write_text("[Paths]\nPlugins = PlugIns\n")
+    # The build's and Homebrew's own rpaths left in the launcher and the libraries copied: nothing may be looked for there
+    for binary in [program, *(contents / "Frameworks").rglob("*")]:
+        if binary.is_file() and not binary.is_symlink() and app_python.is_macho(binary):
+            for rpath in app_python.rpaths(binary):
+                if not rpath.startswith("@"):
+                    run("install_name_tool", "-delete_rpath", rpath, str(binary))
+    python_licences = app_python.copy(resources / "python", archs, wheels)
+    builder = resources / "english-patch"
+    files = {}
+    for game in games:
+        files.update(builder_files(game))
+    copy_builder(builder, files)
+    run(str(resources / "python/bin/python3"), "-m", "compileall", "-q", "--invalidation-mode", "unchecked-hash",
+        str(builder), env=app_python.environment(resources / "python"))
+    licences(resources, [files_[0] for files_ in libraries.values()], python_licences)
+    extra = [(QT_LICENCES / "LGPL-3.0-only.txt", "qt/LGPL-3.0-only.txt"), (QT_LICENCES / "GPL-3.0-only.txt", "qt/GPL-3.0-only.txt")]
+    for source, name in extra + homebrew_licences(contents / "Frameworks"):
+        if not source.exists():
+            sys.exit(f"{source}: missing licence (QT_LICENSES names Qt's LICENSES folder)")
+        (resources / "licenses" / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, resources / "licenses" / name)
+    with open(resources / "licenses/README.txt", "a") as readme:
+        readme.write("  qt/      Qt 6 (LGPL 3, which builds on the GPL 3): the launcher's windows. Qt's source is at\n"
+                     "           https://download.qt.io/official_releases/qt/ ; the launcher links it dynamically\n"
+                     "  others   the libraries Qt loads, each with its own licence\n")
+    make_icon.write_icns(make_icon.draw_plain("launcher", runtime_dir() / "runtime/fonts/Fredoka-Bold.ttf", "FILE 1+2"),
+                         resources / "AppIcon.icns")
+    sign_and_check(app)
+    print(app)
+    if release:
+        if "file1" not in games:
+            sys.exit("qt-launcher --release: the check needs File 1's build and disc")
+        check_qt_launcher(app, "file1", disc)
+        archive = out / QT_APP["zip"]
+        archive.unlink(missing_ok=True)
+        run("ditto", "-c", "-k", "--keepParent", str(app), str(archive))
+        print(f"{archive}: {archive.stat().st_size / 1e6:.1f} MB (the app {app_python.size(app) / 1e6:.0f} MB)")
+
+
+def check_qt_launcher(app, game, disc):
+    """The app's own Python, with only the system's PATH, must build the same English patch from its builder as this
+    folder's builder does (the launcher runs it so: launcher-qt/src/starter.cpp), and leave the signature good."""
+    resources = app / "Contents/Resources"
+    with tempfile.TemporaryDirectory(prefix="bh-qt-release-check-") as tmp:
+        settings = Path(tmp) / "settings"
+        run(str(app / "Contents/MacOS" / GAMES[game]["exe"]), "--disc", str(disc), "--disc-check", "--headless",
+            "--settings", str(settings))
+        env = {**app_python.environment(resources / "python"), "HOME": tmp, f"{game.upper()}_DISC": str(disc),
+               "BH_SETTINGS": str(settings), "PS2_RUNTIME_DIR": str(resources / "english-patch/ps2-native-runtime")}
+        theirs, here = Path(tmp) / "app.patch", Path(tmp) / "here.patch"
+        subprocess.run([str(resources / "python/bin/python3"), str(resources / "english-patch/tools/bh_build_patch.py"),
+                        game, str(theirs)], check=True, stdout=subprocess.DEVNULL, env=env)
+        subprocess.run([sys.executable, str(ROOT / "tools/bh_build_patch.py"), game, str(here)], check=True,
+                       stdout=subprocess.DEVNULL,
+                       env={**os.environ, f"{game.upper()}_DISC": str(disc), "BH_SETTINGS": str(settings)})
+        if here.read_bytes() != theirs.read_bytes():
+            sys.exit(f"{app.name}: its English patch differs from this folder's builder's")
+        run("codesign", "--verify", "--deep", "--strict", str(app))
+    print(f"{app.name}: its Python makes the same English patch as this folder's builder, byte for byte")
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("game", choices=["file1", "file2", "both", "launcher"])
+    p.add_argument("game", choices=["file1", "file2", "both", "launcher", "qt-launcher"])
     p.add_argument("--release", action="store_true", help="the apps to share, zipped (see the top of this file)")
     p.add_argument("--out")
     p.add_argument("--disc", help="the disc image (default local.json's); --release only checks the app with it")
     p.add_argument("--arch", choices=list(ARCHS), default="arm64", help="the processors the app runs on (arm64)")
     p.add_argument("--python-wheels", help="--release: Pillow and NumPy wheels for the processors this Mac lacks")
+    p.add_argument("--launcher-build", default=str(ROOT / "build-launcher"),
+                   help="qt-launcher: the launcher's build folder (build-launcher)")
     a = p.parse_args()
     out = Path(a.out or (RELEASE_OUT if a.release else Path.home() / "Desktop"))
     out.mkdir(parents=True, exist_ok=True)
@@ -454,6 +627,12 @@ def main():
         make_launcher(out, out, a.release, a.arch)
         return
     local = json.loads((ROOT / "local.json").read_text()) if (ROOT / "local.json").exists() else {}
+    if a.game == "qt-launcher":
+        disc = Path(a.disc or local.get("file1") or os.environ.get("FILE1_DISC", ""))
+        if a.release and not disc.is_file():
+            sys.exit("qt-launcher --release: no File 1 disc image to check it with (--disc, local.json or $FILE1_DISC)")
+        make_qt_launcher(out, a.release, a.arch, a.launcher_build, disc, a.python_wheels)
+        return
     for game in ("file1", "file2") if a.game == "both" else (a.game,):
         disc = Path(a.disc or local.get(game) or os.environ.get(f"{game.upper()}_DISC", ""))
         if not disc.is_file():
