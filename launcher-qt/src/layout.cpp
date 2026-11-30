@@ -49,9 +49,11 @@ void SetShippedDefaults(Layout& layout)
     clean.insert(QStringLiteral("HOME"), QDir::homePath());
     layout.pythonEnvironment = clean;
 #elif defined(Q_OS_WIN)
-    // The folder: the embeddable Python in python\, isolated (-I) as english-patch\tools\windows_play.py ran it
+    // The folder: the embeddable Python in python\, isolated (-I) as english-patch\tools\windows_play.py ran it; a folder made
+    // without one (a developer's) uses python.exe from the PATH
     layout.builderFolder = here.filePath(QStringLiteral("english-patch"));
-    layout.python = here.filePath(QStringLiteral("python/python.exe"));
+    const QString own = here.filePath(QStringLiteral("python/python.exe"));
+    layout.python = QFileInfo::exists(own) ? own : QStringLiteral("python");
     layout.pythonOptions = {QStringLiteral("-I")};
     layout.pythonEnvironment = QProcessEnvironment::systemEnvironment();
 #else
