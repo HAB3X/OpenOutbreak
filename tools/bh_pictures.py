@@ -43,17 +43,17 @@ import bh_archive as archive
 import bh_sld as sld
 import tm2
 
+# {name in pictures.toml: (font file, the variable font's named weight or None)}. The files ship with every download
+# (translations/fonts/README.md: which Mac font each replaced, and their licences), so every system builds the same patch.
 FONTS = {
-    "din": "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf",
-    "dinalt": "/System/Library/Fonts/Supplemental/DIN Alternate Bold.ttf",
-    "arialnarrow": "/System/Library/Fonts/Supplemental/Arial Narrow Bold.ttf",
-    "arial": "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-    "avenir": ("/System/Library/Fonts/Avenir Next.ttc", 2),  # Demi Bold
-    "avenircond": ("/System/Library/Fonts/Avenir Next Condensed.ttc", 2),
-    "helvetica": ("/System/Library/Fonts/HelveticaNeue.ttc", 0),
-    "fredoka": "ps2-runtime:runtime/fonts/Fredoka-SemiBold.ttf",
-    "luckiest": "ps2-runtime:runtime/fonts/LuckiestGuy-Regular.ttf",
-    "unicode": "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",  # the arrows
+    "din": ("translations/fonts/BarlowCondensed-Bold.ttf", None),
+    "arialnarrow": ("translations/fonts/ArchivoNarrow-Variable.ttf", "Bold"),
+    "arial": ("translations/fonts/Arimo-Variable.ttf", "Bold"),
+    "avenir": ("translations/fonts/NunitoSans-Variable.ttf", "SemiBold"),
+    "helvetica": ("translations/fonts/Inter-Variable.ttf", "Regular"),
+    "fredoka": ("ps2-runtime:runtime/fonts/Fredoka-SemiBold.ttf", None),
+    "luckiest": ("ps2-runtime:runtime/fonts/LuckiestGuy-Regular.ttf", None),
+    "unicode": ("translations/fonts/Arimo-Variable.ttf", "Bold"),  # the key caps' arrows
 }
 BUTTONS = {"circle", "cross", "triangle", "square", "l1", "r1", "l2", "r2", "start", "select", "up", "down", "left", "right",
            "updown", "leftright", "dpad"}
@@ -134,13 +134,15 @@ def key_names(game):
 # --- drawing ---------------------------------------------------------------------------------------------------------------
 
 def font(name, size):
-    path = FONTS[name]
-    index = 0
-    if isinstance(path, tuple):
-        path, index = path
+    path, weight = FONTS[name]
     if path.startswith("ps2-runtime:"):
-        path = str(archive.runtime_tools().parent / path.split(":", 1)[1])
-    return ImageFont.truetype(path, size, index=index)
+        path = archive.runtime_tools().parent / path.split(":", 1)[1]
+    else:
+        path = archive.REPO / path
+    f = ImageFont.truetype(str(path), size)
+    if weight:
+        f.set_variation_by_name(weight)
+    return f
 
 
 def _color(value):

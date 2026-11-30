@@ -310,6 +310,7 @@ def builder_files(game):
         files[f"config/{config}"] = ROOT / "config" / config
     files["src/controls.cpp"] = ROOT / "src/controls.cpp"  # the controls' defaults: bh_pictures reads its table
     files.update({f"ps2-native-runtime/runtime/fonts/{p.name}": p for p in (runtime_dir() / "runtime/fonts").glob("*.ttf")})
+    files.update({f"translations/fonts/{p.name}": p for p in (ROOT / "translations/fonts").glob("*.ttf")})
     return files
 
 
@@ -336,6 +337,8 @@ def licences(resources, libraries, python_licences):
     found += [(fonts / "OFL-Fredoka.txt", "fonts/OFL-Fredoka.txt"),
               (fonts / "LICENSE-LuckiestGuy.txt", "fonts/LICENSE-LuckiestGuy.txt"),
               (fonts / "README.md", "fonts/README.md"),
+              *[(p, f"fonts/{p.name}") for p in sorted((ROOT / "translations/fonts").glob("OFL-*.txt"))],
+              (ROOT / "translations/fonts/README.md", "fonts/README-pictures.md"),
               (runtime_dir() / "runtime/third_party/stb/LICENSE.txt", "stb/LICENSE.txt")]
     for source, name in found:
         if not source.exists():
@@ -348,7 +351,8 @@ def licences(resources, libraries, python_licences):
         "  pillow/  Pillow (MIT-CMU), with the licences of the libraries in it (FreeType, HarfBuzz, libjpeg, libpng, ...)\n"
         "  numpy/   NumPy (BSD 3-Clause), with the licences of what it bundles\n"
         "  sdl3/    SDL 3 (zlib)\n"
-        "  fonts/   Luckiest Guy (Apache 2.0) and Fredoka (SIL Open Font License 1.1): the PC menus' and the patch's pictures'\n"
+        "  fonts/   Luckiest Guy (Apache 2.0) and Fredoka (SIL Open Font License 1.1): the PC menus' and the patch's pictures';\n"
+        "           Arimo, Archivo Narrow, Barlow, Nunito Sans and Inter (SIL Open Font License 1.1): the patch's pictures'\n"
         "  stb/     stb_truetype (public domain or MIT)\n")
 
 

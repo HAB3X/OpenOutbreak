@@ -59,8 +59,10 @@ the patch it builds must equal, byte for byte, the one the repository's builder 
 - The build Mac needs the python.org Python 3.13 with Pillow and NumPy installed (`tools/app_python.py` says so if not).
 - The builder may only use what the app's Python has: the standard library less its tests, Tk, curses and SSL, plus Pillow
   and NumPy. A new import of something else fails the release check (`make_app.py --release`), not the player.
-- The builder reads macOS's own fonts (`/System/Library/Fonts`, on every Mac). A font macOS downloads on demand would not
-  be there: only fonts in `/System/Library/Fonts` may be used.
+- The builder draws only in fonts the download carries (`translations/fonts`, free fonts under the SIL Open Font License,
+  and the runtime's `runtime/fonts`), so Windows and Linux build the patch too. Until 2026-12-01 it read macOS's own fonts
+  (`/System/Library/Fonts`), which other systems lack and which can't be shipped; translations/fonts/README.md says which
+  free font replaced which.
 - On the first launch macOS may ask whether the app may access the folder the disc image is in (Documents, Desktop,
   Downloads): the builder is a separate process, and the game reads the disc again on later launches without the file
   dialog. One "Allow" covers both.
