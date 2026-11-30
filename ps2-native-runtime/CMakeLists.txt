@@ -1,12 +1,24 @@
 cmake_minimum_required(VERSION 3.20)
-project(ps2_native_runtime C CXX OBJCXX)
+project(ps2_native_runtime C CXX)
+# Metal and its Objective-C++ are Apple's; elsewhere OpenGL draws (docs/windows.md)
+if(APPLE)
+    enable_language(OBJCXX)
+elseif(WIN32)
+    enable_language(RC)
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_STANDARD 11)
 
+# SDL3 from its install prefix (CMAKE_PREFIX_PATH or SDL3_DIR). Python runs the recompiler (recomp/*.py) and the disc tool
+# at build time: a host program, the build machine's own even when cross-compiling (the toolchain's
+# CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER), or PS2_PYTHON's
 find_package(SDL3 REQUIRED CONFIG)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+# Flags only clang knows (gcc, MinGW's compiler, has no float-cast-overflow option: its casts are the processor's anyway)
+set(PS2_CLANG_ONLY $<$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>>:-fno-strict-float-cast-overflow>)
 
 set(PS2_RUNTIME_ROOT ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
 set(PS2_PYTHON ${Python3_EXECUTABLE} CACHE INTERNAL "")
@@ -26,15 +38,20 @@ add_library(ps2hw STATIC
     hw/hw/bc7.cpp
     hw/hw/gl.cpp
     hw/hw/gldevice.cpp
-    hw/hw/metaldevice.mm
     hw/hw/hwgs.cpp
     hw/hw/replace.cpp
     hw/png.cpp
 )
+if(APPLE)
+    target_sources(ps2hw PRIVATE hw/hw/metaldevice.mm)
+    set_source_files_properties(hw/hw/metaldevice.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(ps2hw PUBLIC "-framework Metal" "-framework Foundation")
+else()
+    target_sources(ps2hw PRIVATE hw/hw/nometal.cpp)
+endif()
 target_include_directories(ps2hw PUBLIC hw)
-target_link_libraries(ps2hw PUBLIC SDL3::SDL3 "-framework Metal" "-framework Foundation")
-set_source_files_properties(hw/hw/metaldevice.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-target_compile_options(ps2hw PRIVATE -O2 -fno-strict-float-cast-overflow -Wno-deprecated-declarations)
+target_link_libraries(ps2hw PUBLIC SDL3::SDL3)
+target_compile_options(ps2hw PRIVATE -O2 ${PS2_CLANG_ONLY} -Wno-deprecated-declarations)
 
 # The runtime: memory, the kernel, the hardware registers, the DMAC, the IOP and the presenter
 add_library(ps2runtime STATIC
@@ -43,7 +60,6 @@ add_library(ps2runtime STATIC
     runtime/src/disc.cpp
     runtime/src/display.cpp
     runtime/src/presentgl.cpp
-    runtime/src/presentmetal.mm
     runtime/src/dmac.cpp
     runtime/src/gs.cpp
     runtime/src/gsrecord.cpp
@@ -88,7 +104,6 @@ add_library(ps2runtime STATIC
     runtime/src/ui/mouseart.cpp
     runtime/src/ui/overlay.cpp
     runtime/src/ui/overlaygl.cpp
-    runtime/src/ui/overlaymetal.mm
     runtime/src/ui/overlayrender.cpp
 )
 # The PC menus' fonts are built into the program (runtime/fonts)
@@ -96,10 +111,46 @@ set(ps2_fonts ${CMAKE_CURRENT_SOURCE_DIR}/runtime/fonts)
 set_source_files_properties(runtime/src/ui/overlay.cpp PROPERTIES
     COMPILE_DEFINITIONS "PS2_FONTS_DIR=\"${ps2_fonts}\""
     OBJECT_DEPENDS "${ps2_fonts}/LuckiestGuy-Regular.ttf;${ps2_fonts}/Fredoka-SemiBold.ttf;${ps2_fonts}/Fredoka-Bold.ttf")
+# What differs between the hosts: platform.h's interface, one file for each
+if(WIN32)
+    target_sources(ps2runtime PRIVATE runtime/src/platform_win32.cpp runtime/src/iop/hostnet_win32.cpp
+                   runtime/src/presentnometal.cpp)
+    # Winsock (AVE-TCP's sockets), the adapters' addresses (the default route's interface)
+    target_link_libraries(ps2runtime PUBLIC ws2_32 iphlpapi avrt)
+    # The C library's localtime_r and gmtime_r (MinGW's time.h has them behind this)
+    target_compile_definitions(ps2runtime PRIVATE _POSIX_THREAD_SAFE_FUNCTIONS NOMINMAX)
+    # MinGW's own libraries (libstdc++, libgcc, winpthread) linked in, so a program needs only SDL3.dll beside it
+    if(MINGW)
+        target_link_options(ps2runtime PUBLIC -static)
+    endif()
+elseif(APPLE)
+    target_sources(ps2runtime PRIVATE runtime/src/platform_mac.cpp runtime/src/iop/hostnet_mac.cpp runtime/src/presentmetal.mm
+                   runtime/src/ui/overlaymetal.mm)
+    set_source_files_properties(runtime/src/presentmetal.mm runtime/src/ui/overlaymetal.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(ps2runtime PUBLIC resolv "-framework QuartzCore")
+else()
+    message(FATAL_ERROR "ps2-native-runtime builds for macOS and Windows")
+endif()
 target_include_directories(ps2runtime PUBLIC runtime/include PRIVATE runtime/src)
-target_link_libraries(ps2runtime PUBLIC ps2hw SDL3::SDL3 resolv "-framework QuartzCore")
-set_source_files_properties(runtime/src/presentmetal.mm runtime/src/ui/overlaymetal.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+target_link_libraries(ps2runtime PUBLIC ps2hw SDL3::SDL3)
 target_compile_options(ps2runtime PRIVATE -O2 -g -Wall -Wno-unused-function)
+
+# ps2_windows_program(TARGET): what a program built on the runtime needs on Windows (nothing elsewhere): its manifest
+# (runtime/windows/program.manifest: UTF-8 as the narrow code page, so the runtime's UTF-8 paths work with fopen; long paths;
+# per-monitor DPI), and SDL3.dll copied beside it
+function(ps2_windows_program target)
+    if(NOT WIN32)
+        return()
+    endif()
+    set(PS2_WINDOWS_MANIFEST ${PS2_RUNTIME_ROOT}/runtime/windows/program.manifest)
+    set(rc ${CMAKE_CURRENT_BINARY_DIR}/${target}.rc)
+    configure_file(${PS2_RUNTIME_ROOT}/runtime/windows/program.rc.in ${rc} @ONLY)
+    target_sources(${target} PRIVATE ${rc})
+    set_source_files_properties(${rc} PROPERTIES OBJECT_DEPENDS ${PS2_WINDOWS_MANIFEST})
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL3::SDL3> $<TARGET_FILE_DIR:${target}>
+        VERBATIM)
+endfunction()
 
 # The IPU's test on a real movie (runtime/tests/ipu/main.cpp): built when asked, `ninja ps2_ipu_movie`
 add_executable(ps2_ipu_movie EXCLUDE_FROM_ALL
@@ -108,14 +159,25 @@ add_executable(ps2_ipu_movie EXCLUDE_FROM_ALL
     runtime/tests/ipu/player.cpp
     runtime/tests/ipu/sfd.cpp
     runtime/tests/no_game.cpp
+    runtime/tests/no_vu1.cpp
 )
 target_link_libraries(ps2_ipu_movie PRIVATE ps2runtime)
+ps2_windows_program(ps2_ipu_movie)
 target_compile_options(ps2_ipu_movie PRIVATE -O2 -g -Wall)
 
 # AVE-TCP's stand-in against a local server (runtime/tests/avetcp/main.cpp): `ninja ps2_avetcp_test`, then run it
-add_executable(ps2_avetcp_test EXCLUDE_FROM_ALL runtime/tests/avetcp/main.cpp runtime/tests/no_game.cpp)
+add_executable(ps2_avetcp_test EXCLUDE_FROM_ALL runtime/tests/avetcp/main.cpp runtime/tests/no_game.cpp runtime/tests/no_vu1.cpp)
 target_link_libraries(ps2_avetcp_test PRIVATE ps2runtime)
+ps2_windows_program(ps2_avetcp_test)
 target_compile_options(ps2_avetcp_test PRIVATE -O2 -g -Wall)
+
+# The host's own parts (platform.h): the address space, the stack switches and longjmps, the fault handler, the log, the thread
+# times (runtime/tests/platform/main.cpp): `ninja ps2_platform_test`, then run it
+add_executable(ps2_platform_test EXCLUDE_FROM_ALL runtime/tests/platform/main.cpp runtime/tests/no_vu1.cpp)
+target_link_libraries(ps2_platform_test PRIVATE ps2runtime)
+ps2_windows_program(ps2_platform_test)
+target_include_directories(ps2_platform_test PRIVATE runtime/src)
+target_compile_options(ps2_platform_test PRIVATE -O2 -g -Wall)
 
 # ps2_recompile(TARGET CONFIG file.toml DISC image EXECUTABLE name [FILES n] [GENERATED folder GENERATED_DEPENDS files...])
 #
@@ -168,7 +230,8 @@ function(ps2_recompile target)
     target_link_libraries(${target} PUBLIC ps2runtime)
     # MIPS integer arithmetic wraps; the generated code is big, so it's optimised but not hard
     target_compile_options(${target} PRIVATE -O1 -fwrapv -fno-strict-aliasing -Wno-unused-label -Wno-unused-variable
-                           -Wno-parentheses-equality -Wno-unused-value -Wno-tautological-compare)
+                           -Wno-unused-value -Wno-tautological-compare
+                           $<$<OR:$<C_COMPILER_ID:Clang>,$<C_COMPILER_ID:AppleClang>>:-Wno-parentheses-equality>)
 
     # VU1's programs, translated from the executable's .vutext (recomp/vutranslate.py; hw/ee/vu1translate.h)
     set(vu1 ${out}/vu1programs.cpp)
@@ -183,5 +246,5 @@ function(ps2_recompile target)
         VERBATIM)
     target_sources(${target} PRIVATE ${vu1})
     set_source_files_properties(${vu1} PROPERTIES COMPILE_OPTIONS
-        "-O2;-g0;-std=c++20;-ffp-contract=off;-fno-strict-float-cast-overflow;-Wno-unused-variable;-Wno-unused-label;-Wno-unused-but-set-variable")
+        "-O2;-g0;-std=c++20;-ffp-contract=off;${PS2_CLANG_ONLY};-Wno-unused-variable;-Wno-unused-label;-Wno-unused-but-set-variable")
 endfunction()

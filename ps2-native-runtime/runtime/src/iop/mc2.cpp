@@ -75,7 +75,7 @@ void BackUp(const fs::path& card)
     }
     if (ec)
     {
-        Log("mc2: no backup of the card: %s: %s", folder.c_str(), ec.message().c_str());
+        Log("mc2: no backup of the card: %s: %s", folder.string().c_str(), ec.message().c_str());
         return;
     }
     std::sort(backups.begin(), backups.end());
@@ -95,7 +95,7 @@ void BackUp(const fs::path& card)
     const fs::path backup = folder / (card.stem().string() + " " + stamp + ".ps2");
     if (!fs::copy_file(card, backup, fs::copy_options::overwrite_existing, ec))
     {
-        Log("mc2: no backup of the card: %s: %s", backup.c_str(), ec.message().c_str());
+        Log("mc2: no backup of the card: %s: %s", backup.string().c_str(), ec.message().c_str());
         return;
     }
     backups.push_back(backup);
@@ -104,7 +104,7 @@ void BackUp(const fs::path& card)
         fs::remove(backups.front(), ec);
         backups.erase(backups.begin());
     }
-    Log("mc2: the card backed up: %s", backup.c_str());
+    Log("mc2: the card backed up: %s", backup.string().c_str());
 }
 
 enum : u32
@@ -647,14 +647,14 @@ private:
             }
             if (!blank)
             {
-                Fatal("mc2: can't make the card %s", path.c_str());
+                Fatal("mc2: can't make the card %s", path.string().c_str());
             }
-            Log("mc2: a blank card made: %s", path.c_str());
+            Log("mc2: a blank card made: %s", path.string().c_str());
         }
         u64 size = fs::file_size(path, ec);
         if (ec || size != u64(RawPage) * CardPages)
         {
-            Fatal("mc2: the card %s is %llu bytes; an 8 MB card's image is %u (16384 pages of 528)", path.c_str(),
+            Fatal("mc2: the card %s is %llu bytes; an 8 MB card's image is %u (16384 pages of 528)", path.string().c_str(),
                   static_cast<unsigned long long>(size), RawPage * CardPages);
         }
         if (!made)
@@ -664,9 +664,9 @@ private:
         image_.open(path, std::ios::binary | std::ios::in | std::ios::out);
         if (!image_)
         {
-            Fatal("mc2: can't open the card %s", path.c_str());
+            Fatal("mc2: can't open the card %s", path.string().c_str());
         }
-        Log("mc2: the card in slot 1 is %s", path.c_str());
+        Log("mc2: the card in slot 1 is %s", path.string().c_str());
         return image_;
     }
 

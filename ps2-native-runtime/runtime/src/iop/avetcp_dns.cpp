@@ -10,15 +10,10 @@
 // export 8) the ticket at 0.
 #include "avetcp.h"
 
-#include <arpa/inet.h>
-#include <netdb.h>
-#include <netinet/in.h>
-#include <poll.h>
-#include <sys/socket.h>
-#include <unistd.h>
+#include "hostnet.h"
 
-#include <cstdlib>
 #include <memory>
+#include <random>
 #include <string>
 #include <thread>
 #include <vector>
@@ -141,35 +136,22 @@ void Resolve(std::shared_ptr<Ticket> ticket, std::vector<u32> servers)
     s16 result = TimedOut;
     if (servers.empty())
     {
-        addrinfo hints{};
-        hints.ai_family = AF_INET;
-        addrinfo* list = nullptr;
         result = -1;
-        if (getaddrinfo(ticket->host.c_str(), nullptr, &hints, &list) == 0)
-        {
-            for (addrinfo* a = list; a != nullptr; a = a->ai_next)
-            {
-                addresses.push_back(reinterpret_cast<sockaddr_in*>(a->ai_addr)->sin_addr.s_addr);
-            }
-            freeaddrinfo(list);
-        }
+        addresses = Net::LookUp(ticket->host);
     }
-    const int fd = servers.empty() ? -1 : socket(AF_INET, SOCK_DGRAM, 0);
-    for (int attempt = 0; fd >= 0 && attempt < Tries * static_cast<int>(servers.size()) && result == TimedOut; attempt++)
+    const Net::Socket socket = servers.empty() ? Net::NoSocket : Net::OpenUdp();
+    std::random_device random;
+    for (int attempt = 0; socket != Net::NoSocket && attempt < Tries * static_cast<int>(servers.size()) && result == TimedOut;
+         attempt++)
     {
         const u32 server = servers[attempt % servers.size()];
-        const u16 id = static_cast<u16>(arc4random());
+        const u16 id = static_cast<u16>(random());
         const std::vector<u8> query = Query(ticket->host, id);
-        sockaddr_in to{};
-        to.sin_family = AF_INET;
-        to.sin_port = htons(53);
-        to.sin_addr.s_addr = server;
-        sendto(fd, query.data(), query.size(), 0, reinterpret_cast<sockaddr*>(&to), sizeof(to));
-        pollfd p{fd, POLLIN, 0};
-        while (poll(&p, 1, AnswerMilliseconds) > 0)
+        Net::SendTo(socket, query.data(), query.size(), server, Net::HostToNet16(53));
+        while (Net::Ready(socket, false, AnswerMilliseconds))
         {
             std::vector<u8> answer(1500);
-            const ssize_t got = recv(fd, answer.data(), answer.size(), 0);
+            const long got = Net::Receive(socket, answer.data(), answer.size(), false);
             if (got <= 0)
             {
                 break;
@@ -183,9 +165,9 @@ void Resolve(std::shared_ptr<Ticket> ticket, std::vector<u32> servers)
             }
         }
     }
-    if (fd >= 0)
+    if (socket != Net::NoSocket)
     {
-        close(fd);
+        Net::Close(socket);
     }
     if (!addresses.empty())
     {
@@ -201,8 +183,7 @@ void Resolve(std::shared_ptr<Ticket> ticket, std::vector<u32> servers)
     ticket->done = true;
     if (result > 0)
     {
-        in_addr first{ticket->addresses[0]};
-        Log("AVE-TCP: %s is %s", ticket->host.c_str(), inet_ntoa(first));
+        Log("AVE-TCP: %s is %s", ticket->host.c_str(), Net::AddressText(ticket->addresses[0]).c_str());
     }
     else
     {
@@ -220,9 +201,8 @@ s16 DnsCall(u16 code, u32 in, u32 out)
     {
         g_dns.servers[0] = R32(in + 4);
         g_dns.servers[1] = R32(in + 8);
-        in_addr a{g_dns.servers[0]}, b{g_dns.servers[1]};
-        std::string first = inet_ntoa(a);
-        Log("AVE-TCP: the DNS servers are %s and %s", first.c_str(), inet_ntoa(b));
+        Log("AVE-TCP: the DNS servers are %s and %s", Net::AddressText(g_dns.servers[0]).c_str(),
+            Net::AddressText(g_dns.servers[1]).c_str());
         return 0;
     }
     case 0x4182: // export 6

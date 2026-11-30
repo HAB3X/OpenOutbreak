@@ -9,12 +9,13 @@ S32 = "c->r[{}].sw[0]"
 U32 = "c->r[{}].uw[0]"
 
 
+# r0 as a 64-bit zero: a plain 0 is a C int, and an int shifted by 32 or more (dsll32, dsllv) is undefined
 def s64(n):
-    return "0" if n == 0 else S64.format(n)
+    return "(s64)0" if n == 0 else S64.format(n)
 
 
 def u64(n):
-    return "0" if n == 0 else U64.format(n)
+    return "(u64)0" if n == 0 else U64.format(n)
 
 
 def s32(n):
@@ -544,7 +545,7 @@ class FunctionEmitter:
             if i.target in self.setjmps:
                 # The host's place is kept here, in the caller's frame, for longjmp to come back to (ps2_longjmp); the game's
                 # setjmp keeps the registers
-                call = f"if (_setjmp(*ps2_setjmp_buffer(c, {u32(4)})) == 0) {call}"
+                call = f"if (PS2_HOST_SETJMP(*ps2_setjmp_buffer(c, {u32(4)})) == 0) {call}"
             return self.delay(i) + [f"c->r[31].sd[0] = (s32)0x{i.addr + 8:08x}u;", call]
         if k == "jr":
             if i.rs == 31:

@@ -16,14 +16,22 @@
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "../../third_party/stb/stb_truetype.h"
 
-// The fonts' files in the program (PS2_FONTS_DIR is the runtime's fonts folder, set by the build)
+// The fonts' files in the program (PS2_FONTS_DIR is the runtime's fonts folder, set by the build), in the read-only data:
+// Mach-O's section and its C names' underscore, or Windows' (PE's .rdata, C names as they are)
+#if defined(__APPLE__)
+#define PS2_FONT_SECTION ".section __DATA,__const\n"
+#define PS2_FONT_PREFIX "_"
+#else
+#define PS2_FONT_SECTION ".section .rdata,\"dr\"\n"
+#define PS2_FONT_PREFIX ""
+#endif
 #define PS2_FONT(symbol, file)                                                                                                 \
-    __asm__(".section __DATA,__const\n"                                                                                        \
-            ".globl _" #symbol "\n"                                                                                            \
-            "_" #symbol ":\n"                                                                                                  \
+    __asm__(PS2_FONT_SECTION                                                                                                   \
+            ".globl " PS2_FONT_PREFIX #symbol "\n"                                                                             \
+            PS2_FONT_PREFIX #symbol ":\n"                                                                                      \
             ".incbin \"" PS2_FONTS_DIR "/" file "\"\n"                                                                         \
-            ".globl _" #symbol "_end\n"                                                                                        \
-            "_" #symbol "_end:\n"                                                                                              \
+            ".globl " PS2_FONT_PREFIX #symbol "_end\n"                                                                         \
+            PS2_FONT_PREFIX #symbol "_end:\n"                                                                                  \
             ".byte 0\n"                                                                                                        \
             ".text\n");                                                                                                        \
     extern "C" const unsigned char symbol[];                                                                                   \

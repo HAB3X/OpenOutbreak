@@ -15,8 +15,9 @@ import recomp  # noqa: E402
 import selfdecrypt  # noqa: E402
 import vutranslate  # noqa: E402
 from analysis import Program  # noqa: E402
-from codegen import FunctionEmitter  # noqa: E402
+from codegen import FunctionEmitter, emit_plain  # noqa: E402
 from image import CodeImage  # noqa: E402
+from r5900 import decode as decode_r5900  # noqa: E402
 from vudecode import decode  # noqa: E402
 
 NOP = 0x00000000
@@ -72,6 +73,24 @@ class VuStickyReadTest(unittest.TestCase):
     def test_fsset_and_an_immediate_dont(self):
         self.assertFalse(self.reads(0x15, 0xFC0))
         self.assertFalse(self.reads(0x16, 0x040, ibit=True))
+
+
+class ZeroRegisterShiftTest(unittest.TestCase):
+    """r0 in a 64-bit shift is a 64-bit zero: a C int 0 shifted by 32 or more is undefined, and compilers make what they like
+    of it (a garbage register on one processor, 0 on another)"""
+
+    @staticmethod
+    def special(funct, rd, rt, sa=0, rs=0):
+        return emit_plain(decode_r5900((rs << 21) | (rt << 16) | (rd << 11) | (sa << 6) | funct, 0), None)
+
+    def test_dsll32_of_r0(self):
+        c = self.special(60, rd=3, rt=0, sa=16)  # dsll32 v1, zero, 16
+        self.assertNotRegex(c, r"\(0 <<")
+        self.assertIn("(u64)0 << 48", c)
+
+    def test_dsllv_of_r0(self):
+        c = self.special(20, rd=3, rt=0, rs=4)  # dsllv v1, zero, a0
+        self.assertNotRegex(c, r"\(0 <<")
 
 
 class OverlayTest(unittest.TestCase):

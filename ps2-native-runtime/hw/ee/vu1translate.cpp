@@ -230,7 +230,7 @@ public:
         }
 
         // The values: flags as MAC sources (vu1jit.h), the old values and results in flight
-        slots = {};
+        slots = Slots{};
         const u32 vf0[4] = {0, 0, 0, 0x3F800000};
         if (std::memcmp(vu.vf[0].u, vf0, 16) != 0 || (vu.statusFlag & 0xF) != StatusLow(vu.macFlag) ||
             (st.pending.status & 0xF) != StatusLow(st.pending.mac) || !MacSource(vu.macFlag, slots.visibleMac) ||
