@@ -3,6 +3,12 @@ project(biohazard_outbreak_mac VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 
+# Windows, built with MinGW-w64 (docs/building-windows.md): the C and C++ runtimes and winpthreads linked into each program,
+# so a game's folder needs only SDL3.dll beside it. The disc's recompile (Python) runs on the build machine either way
+if(MINGW)
+    string(APPEND CMAKE_EXE_LINKER_FLAGS " -static")
+endif()
+
 # The runtime: its folder in this repository, or a checkout of its own next to it
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/ps2-native-runtime/CMakeLists.txt)
     set(PS2_RUNTIME_DEFAULT ${CMAKE_CURRENT_SOURCE_DIR}/ps2-native-runtime)
@@ -100,4 +106,15 @@ if(FILE2_DISC)
                    ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp src/guest_weapons.cpp
                    src/guest_weapons_file2.cpp src/re4_file2_absent.cpp)
     target_link_libraries(biohazard-file2 PRIVATE file2_code ps2runtime)
+endif()
+
+# Windows: SDL3.dll copied beside each game, which loads it from its own folder
+if(WIN32)
+    foreach(game biohazard-file1 biohazard-file2)
+        if(TARGET ${game})
+            add_custom_command(TARGET ${game} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:${game}> $<TARGET_FILE_DIR:${game}>
+                COMMAND_EXPAND_LISTS)
+        endif()
+    endforeach()
 endif()
