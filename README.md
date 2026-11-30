@@ -41,6 +41,8 @@ cmake --build build
 ./run.sh file2 --english
 ```
 
+Linux (x86_64 and arm64): [docs/building-linux.md](docs/building-linux.md).
+
 ## Credits
 
 - Snippy: Outbreak ModernCam
