@@ -1,6 +1,6 @@
-# Build output
+# Build output (build-x86_64/: the Intel build, docs/building-intel-mac.md)
 build/
-build-windows/
+build-*/
 __pycache__/
 *.pyc
 .DS_Store

@@ -2,12 +2,14 @@
 (docs/adr/0001-english-patch-in-the-app.md says why): a trimmed copy of this Mac's python.org Python 3.13 framework with
 Pillow and NumPy, made relocatable. Used by make_app.py --release.
 
-    copy(dest) -> [(licence file, its name in the app's licences)]
+    copy(dest, archs=("arm64",)) -> [(licence file, its name in the app's licences)]
     python3 tools/app_python.py DEST      (to try it on its own)
 
 dest gets the layout of a Python prefix: bin/python3, lib/libpython3.13.dylib, lib/python3.13 (the standard library less
 its tests, IDLE, Tk, curses and SSL, which the builder doesn't use), lib/python3.13/site-packages (Pillow and NumPy only, less
-their tests). Every Mach-O is thinned to arm64, refers to the libraries beside it (never /Library/Frameworks), and is signed
+their tests). Every Mach-O keeps the code of the app's processors only (arm64; x86_64 or both for an Intel or universal
+app, which needs Pillow and NumPy installed with x86_64 code: python.org's Python is universal2, but pip installs their
+wheels for this Mac's processor alone), refers to the libraries beside it (never /Library/Frameworks), and is signed
 ad hoc; the .py files are compiled (unchecked-hash .pyc) so the app never writes into itself. The launcher runs it with
 PYTHONHOME=dest and a clean environment.
 """
@@ -56,7 +58,7 @@ def _dist_info(package):
     return found[0]
 
 
-def copy(dest):
+def copy(dest, archs=("arm64",)):
     if not (SOURCE / "Python").exists():
         raise SystemExit(f"{SOURCE}: no Python {VERSION} framework (python.org's installer puts it there)")
     for package in PACKAGES:
@@ -76,11 +78,15 @@ def copy(dest):
         shutil.copytree(_dist_info(package), site / _dist_info(package).name)
 
     machos = [p for p in dest.rglob("*") if p.is_file() and not p.is_symlink() and is_macho(p)]
+    lacking = [f"{path.relative_to(dest)}: {' '.join(have)}" for path in machos
+               for have in [run("lipo", "-archs", str(path)).split()] if not set(archs) <= set(have)]
+    if lacking:
+        raise SystemExit(f"the Python's Mach-Os lack code for {' and '.join(archs)} ({len(lacking)} of {len(machos)}; "
+                         f"they have only what's listed):\n" + "\n".join(lacking[:10]))
     for path in machos:
-        if "arm64" not in run("lipo", "-archs", str(path)).split():
-            raise SystemExit(f"{path}: no arm64 code")
-        if run("lipo", "-archs", str(path)).strip() != "arm64":
-            run("lipo", "-thin", "arm64", str(path), "-output", str(path))
+        if sorted(run("lipo", "-archs", str(path)).split()) != sorted(archs):
+            extract = [option for a in archs for option in ("-extract", a)]
+            run("lipo", str(path), *(extract if len(archs) > 1 else ["-thin", archs[0]]), "-output", str(path))
     for path in machos:  # the rpaths of the machines they were built on (Pillow's libjpeg has its CI's)
         for rpath in rpaths(path):
             if not rpath.startswith("@"):
