@@ -42,6 +42,7 @@ cmake --build build
 ```
 
 For Intel Macs (x86_64) and universal apps: [docs/building-intel-mac.md](docs/building-intel-mac.md).
+Windows (cross-built from a Mac with MinGW-w64; tried under Wine, not yet on a Windows PC): [docs/building-windows.md](docs/building-windows.md).
 
 ## Credits
 

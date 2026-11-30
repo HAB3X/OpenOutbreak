@@ -3,6 +3,12 @@ project(biohazard_outbreak_mac VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 
+# Windows, built with MinGW-w64 (docs/building-windows.md): the C and C++ runtimes and winpthreads linked into each program
+# (the runtime does it for the programs built on it; this for the tests too), so a game's folder needs only SDL3.dll beside it. The disc's recompile (Python) runs on the build machine either way
+if(MINGW)
+    string(APPEND CMAKE_EXE_LINKER_FLAGS " -static")
+endif()
+
 # The runtime: its folder in this repository, or a checkout of its own next to it
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/ps2-native-runtime/CMakeLists.txt)
     set(PS2_RUNTIME_DEFAULT ${CMAKE_CURRENT_SOURCE_DIR}/ps2-native-runtime)
@@ -57,6 +63,19 @@ endif()
 # The keyboard and mouse: the keys' modes and the pointer over the games' menus (src/controls.h, src/pointer.h, src/menus.h)
 set(CONTROL_SOURCES src/controls.cpp src/pointer.cpp src/text_map.cpp src/menus.cpp src/menus_title.cpp src/menus_save.cpp src/menus_net.cpp src/menus_lobby.cpp src/menus_play.cpp src/menus_select.cpp src/menus_collection.cpp src/menus_keyboard.cpp)
 
+# A game's recompiled code and the runtime: the runtime's VU1 translator reads the tables in the game's code (its
+# vu1programs.cpp), so each needs the other. Apple's linker finds symbols in any order; GNU ld (MinGW) reads static libraries
+# once, left to right, so there they are one group it reads until nothing new is found
+macro(game_code_libraries variable code)
+    if(APPLE)
+        set(${variable} ${code} ps2runtime)
+    else()
+        set(${variable} "$<LINK_GROUP:RESCAN,${code},ps2runtime,ps2hw>")
+    endif()
+endmacro()
+game_code_libraries(FILE1_CODE file1_code)
+game_code_libraries(FILE2_CODE file2_code)
+
 # Your own disc images (Japan), either or both: each game is its own program
 set(FILE1_DISC "" CACHE FILEPATH "Your Biohazard Outbreak (Japan, SLPM-65428) disc image")
 set(FILE2_DISC "" CACHE FILEPATH "Your Biohazard Outbreak File 2 (Japan, SLPM-65692) disc image")
@@ -90,7 +109,7 @@ if(FILE1_DISC)
     if(FILE1_TRANSPLANT)
         target_compile_definitions(biohazard-file1 PRIVATE TRANSPLANT=1)
     endif()
-    target_link_libraries(biohazard-file1 PRIVATE file1_code ps2runtime re4_pack)
+    target_link_libraries(biohazard-file1 PRIVATE ${FILE1_CODE} re4_pack)
 endif()
 
 if(FILE2_DISC)
@@ -99,5 +118,17 @@ if(FILE2_DISC)
     add_executable(biohazard-file2 src/file2.cpp ${CONTROL_SOURCES} src/tsnd.cpp src/network.cpp src/loadhigh.cpp src/usbsrch.cpp src/avewrap.cpp src/lobbytrace.cpp src/typing.cpp
                    ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp src/guest_weapons.cpp
                    src/guest_weapons_file2.cpp src/re4_file2_absent.cpp)
-    target_link_libraries(biohazard-file2 PRIVATE file2_code ps2runtime)
+    target_link_libraries(biohazard-file2 PRIVATE ${FILE2_CODE})
 endif()
+
+# Windows: each game's manifest (UTF-8 paths, long paths, DPI) and SDL3.dll beside it (the runtime's ps2_windows_program;
+# nothing on other systems). Its SDL3.dll step names SDL3::SDL3, which find_package makes visible only in the folder that
+# found it: found here too
+if(WIN32)
+    find_package(SDL3 REQUIRED CONFIG)
+endif()
+foreach(game biohazard-file1 biohazard-file2)
+    if(TARGET ${game})
+        ps2_windows_program(${game})
+    endif()
+endforeach()

@@ -464,4 +464,5 @@ def main():
             make(game, out, disc, a.arch)
 
 
-main()
+if __name__ == "__main__":
+    main()

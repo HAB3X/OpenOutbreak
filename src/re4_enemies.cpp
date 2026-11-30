@@ -14,6 +14,7 @@
 #include "re4_random_item.h"
 #include "re4_sound.h"
 
+#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstdio>
