@@ -396,4 +396,5 @@ def main():
         (make_release if a.release else make)(game, out, disc)
 
 
-main()
+if __name__ == "__main__":
+    main()
