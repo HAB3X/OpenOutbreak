@@ -117,6 +117,10 @@ if(WIN32)
     target_link_libraries(ps2runtime PUBLIC ws2_32 iphlpapi avrt)
     # The C library's localtime_r and gmtime_r (MinGW's time.h has them behind this)
     target_compile_definitions(ps2runtime PRIVATE _POSIX_THREAD_SAFE_FUNCTIONS NOMINMAX)
+    # MinGW's own libraries (libstdc++, libgcc, winpthread) linked in, so a program needs only SDL3.dll beside it
+    if(MINGW)
+        target_link_options(ps2runtime PUBLIC -static)
+    endif()
 elseif(APPLE)
     target_sources(ps2runtime PRIVATE runtime/src/platform_mac.cpp runtime/src/iop/hostnet_mac.cpp runtime/src/presentmetal.mm
                    runtime/src/ui/overlaymetal.mm)
@@ -136,14 +140,22 @@ add_executable(ps2_ipu_movie EXCLUDE_FROM_ALL
     runtime/tests/ipu/player.cpp
     runtime/tests/ipu/sfd.cpp
     runtime/tests/no_game.cpp
+    runtime/tests/no_vu1.cpp
 )
 target_link_libraries(ps2_ipu_movie PRIVATE ps2runtime)
 target_compile_options(ps2_ipu_movie PRIVATE -O2 -g -Wall)
 
 # AVE-TCP's stand-in against a local server (runtime/tests/avetcp/main.cpp): `ninja ps2_avetcp_test`, then run it
-add_executable(ps2_avetcp_test EXCLUDE_FROM_ALL runtime/tests/avetcp/main.cpp runtime/tests/no_game.cpp)
+add_executable(ps2_avetcp_test EXCLUDE_FROM_ALL runtime/tests/avetcp/main.cpp runtime/tests/no_game.cpp runtime/tests/no_vu1.cpp)
 target_link_libraries(ps2_avetcp_test PRIVATE ps2runtime)
 target_compile_options(ps2_avetcp_test PRIVATE -O2 -g -Wall)
+
+# The host's own parts (platform.h): the address space, the stack switches and longjmps, the fault handler, the log, the thread
+# times (runtime/tests/platform/main.cpp): `ninja ps2_platform_test`, then run it
+add_executable(ps2_platform_test EXCLUDE_FROM_ALL runtime/tests/platform/main.cpp runtime/tests/no_vu1.cpp)
+target_link_libraries(ps2_platform_test PRIVATE ps2runtime)
+target_include_directories(ps2_platform_test PRIVATE runtime/src)
+target_compile_options(ps2_platform_test PRIVATE -O2 -g -Wall)
 
 # ps2_recompile(TARGET CONFIG file.toml DISC image EXECUTABLE name [FILES n] [GENERATED folder GENERATED_DEPENDS files...])
 #

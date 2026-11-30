@@ -501,7 +501,8 @@ bool ServeCommandLines(const std::string& path, void (*handle)(const std::string
         std::string line;
         for (HANDLE pipe = first; pipe != INVALID_HANDLE_VALUE; pipe = open())
         {
-            if (ConnectNamedPipe(pipe, nullptr) || GetLastError() == ERROR_PIPE_CONNECTED)
+            // (A writer that came before this wait is connected already, and may have written and gone: its lines are read)
+            if (ConnectNamedPipe(pipe, nullptr) || GetLastError() == ERROR_PIPE_CONNECTED || GetLastError() == ERROR_NO_DATA)
             {
                 char buffer[512];
                 DWORD n = 0;
