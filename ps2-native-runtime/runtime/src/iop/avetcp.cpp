@@ -306,7 +306,7 @@ void ModuleLoaded(const std::string& name)
         Lock lock(StackLock());
         g_glue.ethernet = true;
         g_glue.changed = true;
-        Log("AVE-TCP: the Mac's network is Sony's network adaptor (device %u)", AdaptorId);
+        Log("AVE-TCP: this computer's network is Sony's network adaptor (device %u)", AdaptorId);
     }
 }
 
@@ -406,7 +406,7 @@ s32 Init(u32 parameters)
     DnsReset();
     g_stack = Stack{};
     g_stack.started = true;
-    Log("AVE-TCP: started on the Mac's network");
+    Log("AVE-TCP: started on this computer's network");
     return 0;
 }
 
