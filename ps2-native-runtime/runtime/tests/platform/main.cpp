@@ -278,6 +278,13 @@ void ChildTests(const char* self)
               text.str().find("line 199 of the log") != std::string::npos,
           "log: a log file in a folder with a non-ASCII name has every line written before an immediate exit");
     Check(out.find("[ps2] the last line") != std::string::npos, "log: and stderr has them too");
+    // The runtime opens its files by UTF-8 paths with fopen: on Windows the program's manifest makes UTF-8 the code page
+    FILE* f = std::fopen((LogFolder() / "logs" / "latest.log").string().c_str(), "rb");
+    Check(f != nullptr, "files: fopen opens a UTF-8 path with non-ASCII characters");
+    if (f != nullptr)
+    {
+        std::fclose(f);
+    }
     fs::remove_all(LogFolder(), ec);
 }
 

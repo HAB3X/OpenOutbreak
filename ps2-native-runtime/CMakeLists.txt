@@ -3,6 +3,8 @@ project(ps2_native_runtime C CXX)
 # Metal and its Objective-C++ are Apple's; elsewhere OpenGL draws (docs/windows.md)
 if(APPLE)
     enable_language(OBJCXX)
+elseif(WIN32)
+    enable_language(RC)
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -133,6 +135,23 @@ target_include_directories(ps2runtime PUBLIC runtime/include PRIVATE runtime/src
 target_link_libraries(ps2runtime PUBLIC ps2hw SDL3::SDL3)
 target_compile_options(ps2runtime PRIVATE -O2 -g -Wall -Wno-unused-function)
 
+# ps2_windows_program(TARGET): what a program built on the runtime needs on Windows (nothing elsewhere): its manifest
+# (runtime/windows/program.manifest: UTF-8 as the narrow code page, so the runtime's UTF-8 paths work with fopen; long paths;
+# per-monitor DPI), and SDL3.dll copied beside it
+function(ps2_windows_program target)
+    if(NOT WIN32)
+        return()
+    endif()
+    set(PS2_WINDOWS_MANIFEST ${PS2_RUNTIME_ROOT}/runtime/windows/program.manifest)
+    set(rc ${CMAKE_CURRENT_BINARY_DIR}/${target}.rc)
+    configure_file(${PS2_RUNTIME_ROOT}/runtime/windows/program.rc.in ${rc} @ONLY)
+    target_sources(${target} PRIVATE ${rc})
+    set_source_files_properties(${rc} PROPERTIES OBJECT_DEPENDS ${PS2_WINDOWS_MANIFEST})
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL3::SDL3> $<TARGET_FILE_DIR:${target}>
+        VERBATIM)
+endfunction()
+
 # The IPU's test on a real movie (runtime/tests/ipu/main.cpp): built when asked, `ninja ps2_ipu_movie`
 add_executable(ps2_ipu_movie EXCLUDE_FROM_ALL
     runtime/tests/ipu/ee.cpp
@@ -143,17 +162,20 @@ add_executable(ps2_ipu_movie EXCLUDE_FROM_ALL
     runtime/tests/no_vu1.cpp
 )
 target_link_libraries(ps2_ipu_movie PRIVATE ps2runtime)
+ps2_windows_program(ps2_ipu_movie)
 target_compile_options(ps2_ipu_movie PRIVATE -O2 -g -Wall)
 
 # AVE-TCP's stand-in against a local server (runtime/tests/avetcp/main.cpp): `ninja ps2_avetcp_test`, then run it
 add_executable(ps2_avetcp_test EXCLUDE_FROM_ALL runtime/tests/avetcp/main.cpp runtime/tests/no_game.cpp runtime/tests/no_vu1.cpp)
 target_link_libraries(ps2_avetcp_test PRIVATE ps2runtime)
+ps2_windows_program(ps2_avetcp_test)
 target_compile_options(ps2_avetcp_test PRIVATE -O2 -g -Wall)
 
 # The host's own parts (platform.h): the address space, the stack switches and longjmps, the fault handler, the log, the thread
 # times (runtime/tests/platform/main.cpp): `ninja ps2_platform_test`, then run it
 add_executable(ps2_platform_test EXCLUDE_FROM_ALL runtime/tests/platform/main.cpp runtime/tests/no_vu1.cpp)
 target_link_libraries(ps2_platform_test PRIVATE ps2runtime)
+ps2_windows_program(ps2_platform_test)
 target_include_directories(ps2_platform_test PRIVATE runtime/src)
 target_compile_options(ps2_platform_test PRIVATE -O2 -g -Wall)
 
