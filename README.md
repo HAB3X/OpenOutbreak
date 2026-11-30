@@ -45,6 +45,8 @@ Windows (cross-built from a Mac with MinGW-w64; tried under Wine, not yet on a W
 
 For Intel Macs (x86_64) and universal apps: [docs/building-intel-mac.md](docs/building-intel-mac.md).
 
+The launcher and install wizard for macOS, Windows and Linux (Qt 6, `launcher-qt/`): [docs/launcher.md](docs/launcher.md).
+
 ## Credits
 
 - Snippy: Outbreak ModernCam

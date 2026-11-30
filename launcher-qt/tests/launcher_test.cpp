@@ -5,6 +5,7 @@
 //   BH_TEST_GAMES      the folder with the games' programs     BH_TEST_BUILDER  the repository (or an english-patch folder)
 //   BH_TEST_PYTHON     the Python with Pillow and NumPy        BH_TEST_WORK     an empty folder for the settings
 //   BH_TEST_FILE1_DISC File 1's disc image                     BH_TEST_FAN_DISC a fan-translated File 2 image (optional)
+//   BH_TEST_FILE2_DISC File 2's original disc image (optional: checked as supported)
 //   BH_TEST_LANGUAGE   english (default) or japanese           BH_TEST_GAME_ARGS the game's options for Play, e.g.
 //                                                               "--headless --mute --run-seconds 40"
 #include "disc.h"
@@ -86,6 +87,12 @@ private slots:
         QVERIFY(!notDisc.supported);
         QVERIFY2(notDisc.text.contains(QLatin1String("isn't a PS2 disc image")), qPrintable(notDisc.text));
 
+        if (const QString file2 = Env("BH_TEST_FILE2_DISC"); !file2.isEmpty())
+        {
+            const DiscVerdict original = IdentifyDisc(file2);
+            QVERIFY2(original.supported, qPrintable(original.text));
+            QCOMPARE(original.game, Game::File2);
+        }
         const QString fan = Env("BH_TEST_FAN_DISC");
         if (!fan.isEmpty())
         {
@@ -152,7 +159,9 @@ private slots:
         auto* language = wizard.currentPage()->findChild<QRadioButton*>(japanese ? QStringLiteral("japanese")
                                                                                  : QStringLiteral("english"));
         QVERIFY(language);
-        QTest::mouseClick(language, Qt::LeftButton);
+        // (on its circle: like a check box, a radio button as wide as the page takes clicks on its circle and text only)
+        QTest::mouseClick(language, Qt::LeftButton, {}, QPoint(8, language->height() / 2));
+        QVERIFY(language->isChecked());
         Picture(&wizard, QStringLiteral("4-wizard-language"));
         QTest::mouseClick(next, Qt::LeftButton);
         QCOMPARE(wizard.currentId(), int(InstallWizard::InstallPageId));
