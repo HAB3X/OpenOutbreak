@@ -22,7 +22,8 @@ and zipped as Biohazard-Outbreak-File1-macOS.zip / -File2- in --out (default bui
 --arch: the processors the app runs on. arm64 (the default) takes the program from build/, x86_64 from build-x86_64/
 (docs/building-intel-mac.md), universal joins the two with lipo; SDL3 is taken from what each build was linked with
 (Homebrew's for arm64, ~/Developer/sdl3-x86_64 for x86_64) and joined the same way. The launcher is built for the same
-processors. A release's Python needs Pillow and NumPy with code for each of them (tools/app_python.py says when it hasn't).
+processors. A release's Python needs Pillow and NumPy with code for each of them: --python-wheels DIR gives the wheels for
+the processors this Mac's install lacks (tools/app_python.py says how to fetch them, and stops when they're missing).
 
 Both keep their settings, key bindings and saves where run.sh's runs do (~/Library/Application Support/PS2 Native
 Runtime/<the game's executable>): the runtime's folder doesn't depend on how the game was started. Options can be passed for
@@ -324,7 +325,7 @@ def licences(resources, libraries, python_licences):
         "  stb/     stb_truetype (public domain or MIT)\n")
 
 
-def make_release(game, out, disc, arch):
+def make_release(game, out, disc, arch, wheels=None):
     """The app to share (no disc data in it), checked as a player would launch it, and zipped. Returns the zip."""
     g = GAMES[game]
     launcher = (ROOT / "tools/app_launcher.sh").read_text()
@@ -332,7 +333,7 @@ def make_release(game, out, disc, arch):
         launcher = launcher.replace(key, value)
     app, libraries = bundle(game, out, launcher, arch)
     resources = app / "Contents/Resources"
-    python_licences = app_python.copy(resources / "python", ARCHS[arch])
+    python_licences = app_python.copy(resources / "python", ARCHS[arch], wheels)
     builder = resources / "english-patch"
     digest = hashlib.sha256()
     for name, source in sorted(builder_files(game).items()):
@@ -445,6 +446,7 @@ def main():
     p.add_argument("--out")
     p.add_argument("--disc", help="the disc image (default local.json's); --release only checks the app with it")
     p.add_argument("--arch", choices=list(ARCHS), default="arm64", help="the processors the app runs on (arm64)")
+    p.add_argument("--python-wheels", help="--release: Pillow and NumPy wheels for the processors this Mac lacks")
     a = p.parse_args()
     out = Path(a.out or (RELEASE_OUT if a.release else Path.home() / "Desktop"))
     out.mkdir(parents=True, exist_ok=True)
@@ -456,7 +458,10 @@ def main():
         disc = Path(a.disc or local.get(game) or os.environ.get(f"{game.upper()}_DISC", ""))
         if not disc.is_file():
             sys.exit(f"{game}: no disc image (--disc, local.json or ${game.upper()}_DISC)")
-        (make_release if a.release else make)(game, out, disc, a.arch)
+        if a.release:
+            make_release(game, out, disc, a.arch, a.python_wheels)
+        else:
+            make(game, out, disc, a.arch)
 
 
 main()
