@@ -3,8 +3,9 @@
 the build's program and SDL3 (each non-system library in Contents/Frameworks: nothing is loaded from Homebrew) and are signed
 ad hoc, as Apple silicon needs.
 
-    python3 tools/make_app.py file1|file2|both [--out DIR] [--disc PATH]
-    python3 tools/make_app.py file1|file2|both --release [--out DIR] [--disc PATH]
+    python3 tools/make_app.py file1|file2|both [--out DIR] [--disc PATH] [--arch arm64|x86_64|universal]
+    python3 tools/make_app.py file1|file2|both --release [--out DIR] [--disc PATH] [--arch ...]
+    python3 tools/make_app.py launcher [--release] [--out DIR] [--arch ...]
 
 For this Mac (the default, on the Desktop): the app starts the game with the disc image from local.json (or --disc) and the
 English patch built here from that disc and translations/ (tools/bh_build_patch.py), with the game's title logo as its icon.
@@ -17,6 +18,11 @@ with the Python, Pillow and NumPy it carries (tools/app_python.py) and the build
 it again when the app or the disc changes, or the keys do (bindings.txt newer than the patch: tools/app_launcher.sh). Its icon
 is drawn, not the game's. Each app is checked by launching it as a player would (with --disc's or local.json's disc, headless)
 and zipped as Biohazard-Outbreak-File1-macOS.zip / -File2- in --out (default build/dist).
+
+--arch: the processors the app runs on. arm64 (the default) takes the program from build/, x86_64 from build-x86_64/
+(docs/building-intel-mac.md), universal joins the two with lipo; SDL3 is taken from what each build was linked with
+(Homebrew's for arm64, ~/Developer/sdl3-x86_64 for x86_64) and joined the same way. The launcher is built for the same
+processors. A release's Python needs Pillow and NumPy with code for each of them (tools/app_python.py says when it hasn't).
 
 Both keep their settings, key bindings and saves where run.sh's runs do (~/Library/Application Support/PS2 Native
 Runtime/<the game's executable>): the runtime's folder doesn't depend on how the game was started. Options can be passed for
@@ -50,6 +56,9 @@ GAMES = {
 VERSION = "0.1.0"
 SYSTEM = ("/usr/lib/", "/System/")
 RELEASE_OUT = ROOT / "build" / "dist"
+# Each processor's build folder, and the processors of each --arch
+BUILDS = {"arm64": ROOT / "build", "x86_64": ROOT / "build-x86_64"}
+ARCHS = {"arm64": ("arm64",), "x86_64": ("x86_64",), "universal": ("arm64", "x86_64")}
 
 
 def run(*cmd, **kwargs):
@@ -67,7 +76,7 @@ def runtime_dir():
     return bh_archive.runtime_tools().parent
 
 
-def title_picture(game, disc):
+def title_picture(game, disc, binary):
     """A picture of the game's title screen (work/title-GAME.png), taken by running the game headless if there isn't one."""
     picture = ROOT / "work" / f"title-{game}.png"
     if picture.exists():
@@ -78,7 +87,7 @@ def title_picture(game, disc):
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
     keys = ",".join(f"{t}:Escape:0.3" for t in (20, 27, 34, 41))
-    subprocess.run([str(ROOT / "build" / GAMES[game]["exe"]), "--disc", str(disc), "--headless", "--run-seconds", "52",
+    subprocess.run([str(binary), "--disc", str(disc), "--headless", "--run-seconds", "52",
                     "--key", keys, "--snapshot-at", "50", "--snapshots", str(shots), "--memcards", str(state),
                     "--settings", str(state)], check=True, capture_output=True)
     taken = sorted(shots.glob("*.png"))
@@ -88,13 +97,61 @@ def title_picture(game, disc):
     return picture
 
 
-def bundle(game, out, launcher):
-    """The app's skeleton: the program in Contents/MacOS with each non-system library it loads in Contents/Frameworks (its
-    install name @rpath/NAME), the launcher as the app's executable, the Info.plist. Returns (app, [the libraries' files])."""
-    g = GAMES[game]
-    binary = ROOT / "build" / g["exe"]
+def build_binary(game, arch):
+    """The built program of one processor (BUILDS), checked to be that processor's."""
+    binary = BUILDS[arch] / GAMES[game]["exe"]
     if not binary.exists():
-        sys.exit(f"{binary}: not built (cmake --build build)")
+        sys.exit(f"{binary}: not built (cmake --build {BUILDS[arch].name})")
+    if run("lipo", "-archs", str(binary)).split() != [arch]:
+        sys.exit(f"{binary}: not an {arch} program ({run('lipo', '-archs', str(binary)).strip()})")
+    return binary
+
+
+def non_system_libraries(binary):
+    """{reference: the file} of the libraries outside the system a single-processor Mach-O loads, @rpath/ references found
+    through its own rpaths (an x86_64 build's SDL3 is @rpath/libSDL3.0.dylib from ~/Developer/sdl3-x86_64/lib)."""
+    found = {}
+    for reference in references(binary):
+        if reference.startswith(SYSTEM):
+            continue
+        if reference.startswith("@rpath/"):
+            places = [Path(r) / reference.removeprefix("@rpath/") for r in app_python.rpaths(binary) if not r.startswith("@")]
+        else:
+            places = [Path(reference)]
+        library = next((p.resolve() for p in places if p.exists()), None)
+        if library is None:
+            sys.exit(f"{binary}: can't find {reference}")
+        if any(not r.startswith(SYSTEM) for r in references(library)):
+            sys.exit(f"{library}: loads other non-system libraries ({references(library)}): bundle those too")
+        found[reference] = library
+    return found
+
+
+def join(files, archs, output):
+    """One Mach-O at output with each processor's code from files (one per processor, in archs' order): copied for one,
+    joined with lipo for several (each file thinned to its processor first: Homebrew's SDL3 may be universal itself)."""
+    if len(files) == 1:
+        shutil.copy2(files[0], output)
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        thin = []
+        for file, arch in zip(files, archs):
+            slice_ = Path(tmp) / f"{arch}-{file.name}"
+            if run("lipo", "-archs", str(file)).split() == [arch]:
+                shutil.copy2(file, slice_)
+            else:
+                run("lipo", str(file), "-thin", arch, "-output", str(slice_))
+            thin.append(str(slice_))
+        run("lipo", "-create", *thin, "-output", str(output))
+
+
+def bundle(game, out, launcher, arch):
+    """The app's skeleton: the program in Contents/MacOS with each non-system library it loads in Contents/Frameworks (its
+    install name @rpath/NAME), the launcher as the app's executable, the Info.plist; each for --arch's processors (one
+    processor's build each, joined). Returns (app, [the libraries' files, the first processor's])."""
+    g = GAMES[game]
+    archs = ARCHS[arch]
+    builds = [build_binary(game, a) for a in archs]
     app = out / f"{g['name']}.app"
     if app.exists():
         shutil.rmtree(app)
@@ -102,24 +159,25 @@ def bundle(game, out, launcher):
     for d in (macos, frameworks, app / "Contents/Resources"):
         d.mkdir(parents=True)
     program = macos / g["exe"]
-    shutil.copy2(binary, program)
-    libraries = []
-    for reference in references(program):
-        if reference.startswith(SYSTEM):
-            continue
-        library = Path(reference).resolve()
-        if not library.exists():
-            sys.exit(f"{binary}: can't find {reference}")
-        if any(not r.startswith(SYSTEM) for r in references(library)):
-            sys.exit(f"{library}: loads other non-system libraries ({references(library)}): bundle those too")
-        shutil.copy2(library, frameworks / library.name)
-        run("install_name_tool", "-id", f"@rpath/{library.name}", str(frameworks / library.name))
-        run("install_name_tool", "-change", reference, f"@rpath/{library.name}", str(program))
-        libraries.append(library)
-    # Its libraries from the app only: a build's rpaths (Homebrew's lib) would be searched first
-    for rpath in app_python.rpaths(program):
-        run("install_name_tool", "-delete_rpath", rpath, str(program))
-    run("install_name_tool", "-add_rpath", "@executable_path/../Frameworks", str(program))
+    with tempfile.TemporaryDirectory() as tmp:
+        slices, libraries = [], {}  # libraries: {name: [each processor's file]}
+        for binary, a in zip(builds, archs):
+            slice_ = Path(tmp) / f"{a}-{binary.name}"
+            shutil.copy2(binary, slice_)
+            for reference, library in non_system_libraries(binary).items():
+                libraries.setdefault(library.name, []).append(library)
+                run("install_name_tool", "-change", reference, f"@rpath/{library.name}", str(slice_))
+            # Its libraries from the app only: a build's rpaths (Homebrew's lib) would be searched first
+            for rpath in app_python.rpaths(slice_):
+                run("install_name_tool", "-delete_rpath", rpath, str(slice_))
+            run("install_name_tool", "-add_rpath", "@executable_path/../Frameworks", str(slice_))
+            slices.append(slice_)
+        join(slices, archs, program)
+    for name, files in libraries.items():
+        if len(files) != len(archs):
+            sys.exit(f"{name}: loaded by only some of the builds ({', '.join(map(str, files))})")
+        join(files, archs, frameworks / name)
+        run("install_name_tool", "-id", f"@rpath/{name}", str(frameworks / name))
     (macos / "Biohazard").write_text(launcher)
     (macos / "Biohazard").chmod(0o755)
     plist = {
@@ -133,16 +191,16 @@ def bundle(game, out, launcher):
         "CFBundleShortVersionString": VERSION,
         "CFBundleVersion": VERSION,
         "LSApplicationCategoryType": "public.app-category.action-games",
-        "LSMinimumSystemVersion": minimum_macos(binary),
+        "LSMinimumSystemVersion": max((minimum_macos(b) for b in builds), key=lambda v: tuple(map(int, v.split(".")))),
         "NSHighResolutionCapable": True,
         "GCSupportsControllerUserInteraction": True,
     }
     (app / "Contents/Info.plist").write_bytes(plistlib.dumps(plist))
-    return app, libraries
+    return app, [files[0] for files in libraries.values()]
 
 
 def minimum_macos(binary):
-    """The macOS the program was built for at least (its LC_BUILD_VERSION's minos)."""
+    """The macOS a single-processor program was built for at least (its LC_BUILD_VERSION's minos)."""
     for line in run("otool", "-l", str(binary)).splitlines():
         if line.strip().startswith("minos "):
             return line.split()[1]
@@ -150,10 +208,12 @@ def minimum_macos(binary):
 
 
 def sign_and_check(app):
-    """Signed ad hoc (each library, then the bundle), the signature verified, and no Mach-O in the app loading anything from
-    outside the system or the app."""
-    for library in (app / "Contents/Frameworks").iterdir():
-        run("codesign", "--force", "--sign", "-", str(library))
+    """Signed ad hoc (each library and the game's program, then the bundle), the signature verified, and no Mach-O in the app
+    loading anything from outside the system or the app. (The program is signed again because only arm64 links come signed:
+    an x86_64 or universal one isn't.)"""
+    programs = [p for p in (app / "Contents/MacOS").iterdir() if app_python.is_macho(p)]
+    for code in [*(app / "Contents/Frameworks").iterdir(), *programs]:
+        run("codesign", "--force", "--sign", "-", str(code))
     run("codesign", "--force", "--sign", "-", str(app))
     run("codesign", "--verify", "--deep", "--strict", str(app))
     outside = []
@@ -167,7 +227,7 @@ def sign_and_check(app):
     run("touch", str(app))
 
 
-def make(game, out, disc):
+def make(game, out, disc, arch):
     """The app for this Mac: this disc, the English patch built now."""
     g = GAMES[game]
     app, _ = bundle(game, out, f"""#!/bin/sh
@@ -194,13 +254,13 @@ fi
 # The rooms edited with tools/bh_rdt_edit.py, as tools/app_launcher.sh lays them
 [ -f "$SETTINGS/rooms.patch" ] && set -- --patch "$SETTINGS/rooms.patch" "$@"
 exec "$DIR/{g['exe']}" --disc "$DISC" --patch "$DIR/../Resources/english.patch" "$@"
-""")
+""", arch)
     resources = app / "Contents/Resources"
     (resources / "disc.txt").write_text(str(disc) + "\n")
     # The English, from this disc and the translations as they are now (the keys of the settings folder's bindings.txt)
     subprocess.run([sys.executable, str(ROOT / "tools" / "bh_build_patch.py"), game, str(resources / "english.patch")],
                    check=True, stdout=subprocess.DEVNULL, env={**os.environ, f"{game.upper()}_DISC": str(disc)})
-    make_icon.write_icns(make_icon.draw(title_picture(game, disc), game), resources / "AppIcon.icns")
+    make_icon.write_icns(make_icon.draw(title_picture(game, disc, build_binary(game, ARCHS[arch][0])), game), resources / "AppIcon.icns")
     sign_and_check(app)
     # The disc remembered in the game's settings folder too, as a release app's first launch does: the launcher finds it there
     run(str(app / "Contents/MacOS" / g["exe"]), "--disc", str(disc), "--disc-check", "--headless")
@@ -264,15 +324,15 @@ def licences(resources, libraries, python_licences):
         "  stb/     stb_truetype (public domain or MIT)\n")
 
 
-def make_release(game, out, disc):
+def make_release(game, out, disc, arch):
     """The app to share (no disc data in it), checked as a player would launch it, and zipped. Returns the zip."""
     g = GAMES[game]
     launcher = (ROOT / "tools/app_launcher.sh").read_text()
     for key, value in (("@GAME_UPPER@", game.upper()), ("@GAME@", game), ("@EXE@", g["exe"]), ("@NAME@", g["name"])):
         launcher = launcher.replace(key, value)
-    app, libraries = bundle(game, out, launcher)
+    app, libraries = bundle(game, out, launcher, arch)
     resources = app / "Contents/Resources"
-    python_licences = app_python.copy(resources / "python")
+    python_licences = app_python.copy(resources / "python", ARCHS[arch])
     builder = resources / "english-patch"
     digest = hashlib.sha256()
     for name, source in sorted(builder_files(game).items()):
@@ -324,11 +384,13 @@ LAUNCHER = {"name": "Biohazard Outbreak Launcher", "id": "org.biohazardoutbreak.
             "zip": "Biohazard-Outbreak-Launcher-macOS.zip"}
 
 
-def make_launcher(out, games, release):
-    """The launcher (launcher/, SwiftUI) with both games' apps inside it (Contents/Resources/Games, from `games`: the
-    Desktop's for this Mac, build/dist's for the release); the release's zipped."""
-    run("swift", "build", "-c", "release", "--package-path", str(ROOT / "launcher"))
-    binary = Path(run("swift", "build", "-c", "release", "--package-path", str(ROOT / "launcher"), "--show-bin-path").strip())
+def make_launcher(out, games, release, arch):
+    """The launcher (launcher/, SwiftUI) for --arch's processors with both games' apps inside it (Contents/Resources/Games,
+    from `games`: the Desktop's for this Mac, build/dist's for the release, or --out's when given); the release's zipped."""
+    swift = ["swift", "build", "-c", "release", "--package-path", str(ROOT / "launcher")]
+    swift += [option for a in ARCHS[arch] for option in ("--arch", a)]
+    run(*swift)
+    binary = Path(run(*swift, "--show-bin-path").strip())
     binary = binary / "Launcher"
     apps = [games / f"{GAMES[g]['name']}.app" for g in GAMES]
     missing = [a for a in apps if not a.is_dir()]
@@ -382,18 +444,19 @@ def main():
     p.add_argument("--release", action="store_true", help="the apps to share, zipped (see the top of this file)")
     p.add_argument("--out")
     p.add_argument("--disc", help="the disc image (default local.json's); --release only checks the app with it")
+    p.add_argument("--arch", choices=list(ARCHS), default="arm64", help="the processors the app runs on (arm64)")
     a = p.parse_args()
     out = Path(a.out or (RELEASE_OUT if a.release else Path.home() / "Desktop"))
     out.mkdir(parents=True, exist_ok=True)
     if a.game == "launcher":
-        make_launcher(out, RELEASE_OUT if a.release else Path.home() / "Desktop", a.release)
+        make_launcher(out, out, a.release, a.arch)
         return
     local = json.loads((ROOT / "local.json").read_text()) if (ROOT / "local.json").exists() else {}
     for game in ("file1", "file2") if a.game == "both" else (a.game,):
         disc = Path(a.disc or local.get(game) or os.environ.get(f"{game.upper()}_DISC", ""))
         if not disc.is_file():
             sys.exit(f"{game}: no disc image (--disc, local.json or ${game.upper()}_DISC)")
-        (make_release if a.release else make)(game, out, disc)
+        (make_release if a.release else make)(game, out, disc, a.arch)
 
 
 main()
