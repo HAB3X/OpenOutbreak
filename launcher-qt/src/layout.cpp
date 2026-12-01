@@ -17,19 +17,6 @@ QString ProgramSuffix()
 #endif
 }
 
-// The launcher's settings folder: beside the games' own (the runtime's settings root), in a folder of its own
-QString DefaultLauncherFolder()
-{
-#if defined(Q_OS_WIN)
-    const QString root = qEnvironmentVariable("APPDATA");
-#elif defined(Q_OS_MACOS)
-    const QString root = QDir::homePath() + QStringLiteral("/Library/Application Support");
-#else
-    const QString root = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
-#endif
-    return QDir(root).filePath(QStringLiteral("Biohazard Outbreak Launcher"));
-}
-
 // The shipped layouts' builder and Python, relative to the launcher's own program
 void SetShippedDefaults(Layout& layout)
 {
@@ -65,6 +52,19 @@ void SetShippedDefaults(Layout& layout)
 #endif
     layout.launcherFolder = DefaultLauncherFolder();
 }
+}
+
+// The launcher's settings folder: beside the games' own (the runtime's settings root), in a folder of its own
+QString DefaultLauncherFolder()
+{
+#if defined(Q_OS_WIN)
+    const QString root = qEnvironmentVariable("APPDATA");
+#elif defined(Q_OS_MACOS)
+    const QString root = QDir::homePath() + QStringLiteral("/Library/Application Support");
+#else
+    const QString root = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+#endif
+    return QDir(root).filePath(QStringLiteral("Biohazard Outbreak Launcher"));
 }
 
 QString Usage()

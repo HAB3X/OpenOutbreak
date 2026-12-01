@@ -36,3 +36,6 @@ struct Layout
 // The layout from the launcher's arguments (see Usage()); false with `error` set when they're wrong
 bool LayoutFromArguments(const QStringList& arguments, Layout& layout, QString& error);
 QString Usage();
+// The launcher's own folder when --config doesn't name one: "Biohazard Outbreak Launcher" beside the games' settings
+// folders (the runtime's settings root: ps2_settings_root). The Studio writes the RE4 pack in it, where the games read it
+QString DefaultLauncherFolder();

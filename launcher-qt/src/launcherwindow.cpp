@@ -51,8 +51,8 @@ QString LanguageName(Language language)
     return language == Language::English ? QStringLiteral("English") : QStringLiteral("Japanese");
 }
 
-// The RE4 pack's folder as the games look for it (src/re4_pack.cpp: $BH_RE4_PACK, else the launcher's folder under
-// $HOME/Library/Application Support); empty when there's none
+// The RE4 pack's folder as the games look for it (src/re4_pack.cpp: $BH_RE4_PACK, else Packs/re4 in the launcher's default
+// folder, whatever --config says); empty when there's none
 QString Re4PackFolder()
 {
     const QString given = qEnvironmentVariable("BH_RE4_PACK");
@@ -60,12 +60,7 @@ QString Re4PackFolder()
     {
         return given;
     }
-    const QString home = qEnvironmentVariable("HOME");
-    if (home.isEmpty())
-    {
-        return {};
-    }
-    const QString folder = home + QStringLiteral("/Library/Application Support/Biohazard Outbreak Launcher/Packs/re4");
+    const QString folder = QDir(DefaultLauncherFolder()).filePath(QStringLiteral("Packs/re4"));
     return QFileInfo(folder).isDir() ? folder : QString();
 }
 
