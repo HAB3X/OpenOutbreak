@@ -281,8 +281,11 @@ def make_launcher_folder(build, launcher_build, out, python_source):
     licences(folder / "licenses", found)
     with open(folder / "licenses/README.txt", "a", newline="") as readme:
         readme.write("  qt/        Qt 6 (LGPL 3, which builds on the GPL 3), with the licences of what it has built in: the\r\n"
-                     "              launcher's windows. Qt's source: https://download.qt.io/official_releases/qt/ ; the\r\n"
-                     "              launcher loads it from its DLLs, which can be replaced\r\n")
+                     "              launcher's windows. Qt 6.12.1, built unchanged from Qt's source\r\n"
+                     "              (https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/) with MinGW-w64. The\r\n"
+                     "              launcher loads it from Qt6Core.dll, Qt6Gui.dll, Qt6Widgets.dll and the plug-ins in\r\n"
+                     "              platforms\\ and styles\\: replace them with your own compatible Qt 6 build for MinGW-w64 x64\r\n"
+                     "              to use it instead. The launcher's source is launcher-qt/ in the game's repository (MIT).\r\n")
     (folder / "README.txt").write_bytes(launcher_readme(python_source is not None).encode())
     archive = out / f"Biohazard-Outbreak-{make_app.VERSION}-Windows-x64.zip"
     archive.unlink(missing_ok=True)

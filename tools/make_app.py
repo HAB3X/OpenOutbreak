@@ -479,6 +479,25 @@ QT_MAC_PLUGINS = ["platforms/libqcocoa.dylib", "styles/libqmacstyle.dylib"]
 QT_LICENCES = Path(os.environ.get("QT_LICENSES", Path.home() / "Developer/qt6-mingw64/qtbase-src/LICENSES"))
 
 
+# What the LGPL asks of an app that carries Qt: the player may put a Qt of their own in its place
+QT_MAC_LGPL = """Qt in this app
+
+The launcher (Contents/MacOS/biohazard-launcher) uses Qt 6.12.1's QtCore, QtGui and QtWidgets, under the GNU Lesser General
+Public License version 3 (LGPL-3.0-only.txt here). Qt was built unchanged from Qt's own source,
+qtbase-everywhere-src-6.12.1.tar.xz from https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/ , for arm64 and
+x86_64 (docs/launcher.md in the game's source says how).
+
+The launcher loads Qt dynamically from Contents/Frameworks (QtCore.framework, QtGui.framework, QtWidgets.framework) and its
+plug-ins from Contents/PlugIns. To use a Qt of your own, a compatible Qt 6 build for the same processors:
+
+  1. replace those frameworks and plug-ins with yours;
+  2. sign the app again, as macOS requires after any change: codesign --force --deep --sign - "Biohazard Outbreak Launcher.app"
+
+The launcher's own source is in the game's repository, launcher-qt/ (MIT licence), so you may also build it yourself against
+any Qt 6.5 or later.
+"""
+
+
 def thin_copy(binary, archs, output):
     """A copy of a Mach-O with only archs' code (a universal launcher made into an arm64 app keeps only arm64)."""
     have = run("lipo", "-archs", str(binary)).split()
@@ -504,6 +523,16 @@ def homebrew_licences(frameworks):
         files = [p for p in package.iterdir() if p.is_file() and p.name.upper().startswith(("LICENSE", "LICENCE", "COPYING"))]
         found += [(f, f"{package.parent.name}/{f.name}") for f in files]
     return found
+
+
+def launcher_qt(launcher_build):
+    """The Qt the launcher was built with (its CMakeCache's Qt6_DIR, PREFIX/lib/cmake/Qt6): its frameworks and plug-ins go
+    into the app, so they match what the launcher links. A universal app needs a universal Qt (docs/launcher.md)."""
+    cache = Path(launcher_build) / "CMakeCache.txt"
+    for line in cache.read_text().splitlines() if cache.exists() else []:
+        if line.startswith("Qt6_DIR:"):
+            return Path(line.split("=", 1)[1]).parent.parent.parent
+    sys.exit(f"{cache}: no Qt6_DIR (configure the launcher: docs/launcher.md)")
 
 
 def make_qt_launcher(out, release, arch, launcher_build, disc, wheels=None):
@@ -549,13 +578,14 @@ def make_qt_launcher(out, release, arch, launcher_build, disc, wheels=None):
     (contents / "Info.plist").write_bytes(plistlib.dumps(plist))
     # Qt's frameworks and the libraries they load (Homebrew's ICU, PCRE2, ...), with qt.conf; of the plug-ins only the two
     # the launcher uses (macdeployqt would add every one Homebrew has: Qt Quick's virtual keyboard, PDF...)
-    qt_plugins = Path(run("qtpaths", "--query", "QT_INSTALL_PLUGINS").strip())
+    qt = launcher_qt(launcher_build)
+    qt_plugins = Path(run(str(qt / "bin/qtpaths"), "--query", "QT_INSTALL_PLUGINS").strip())
     plugins = []
     for plugin in QT_MAC_PLUGINS:
         plugins.append(contents / "PlugIns" / plugin)
         plugins[-1].parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(qt_plugins / plugin, plugins[-1])
-    run("macdeployqt", str(app), "-no-plugins", *[f"-executable={p}" for p in plugins])
+    run(str(qt / "bin/macdeployqt"), str(app), "-no-plugins", *[f"-executable={p}" for p in plugins])
     # Qt's plug-ins from the app only (without it, Qt also looks in Homebrew's folder, where they load Homebrew's Qt)
     (resources / "qt.conf").write_text("[Paths]\nPlugins = PlugIns\n")
     # The build's and Homebrew's own rpaths left in the launcher and the libraries copied: nothing may be looked for there
@@ -573,16 +603,17 @@ def make_qt_launcher(out, release, arch, launcher_build, disc, wheels=None):
     run(str(resources / "python/bin/python3"), "-m", "compileall", "-q", "--invalidation-mode", "unchecked-hash",
         str(builder), env=app_python.environment(resources / "python"))
     licences(resources, [files_[0] for files_ in libraries.values()], python_licences)
-    extra = [(QT_LICENCES / "LGPL-3.0-only.txt", "qt/LGPL-3.0-only.txt"), (QT_LICENCES / "GPL-3.0-only.txt", "qt/GPL-3.0-only.txt")]
+    # Qt's licences, those of the libraries built into it included (FreeType, HarfBuzz, libpng, PCRE2, zlib...)
+    extra = [(p, f"qt/{p.name}") for p in sorted(QT_LICENCES.glob("*.txt"))]
     for source, name in extra + homebrew_licences(contents / "Frameworks"):
         if not source.exists():
             sys.exit(f"{source}: missing licence (QT_LICENSES names Qt's LICENSES folder)")
         (resources / "licenses" / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, resources / "licenses" / name)
+    (resources / "licenses/qt/REPLACING-QT.txt").write_text(QT_MAC_LGPL)
     with open(resources / "licenses/README.txt", "a") as readme:
-        readme.write("  qt/      Qt 6 (LGPL 3, which builds on the GPL 3): the launcher's windows. Qt's source is at\n"
-                     "           https://download.qt.io/official_releases/qt/ ; the launcher links it dynamically\n"
-                     "  others   the libraries Qt loads, each with its own licence\n")
+        readme.write("  qt/      Qt 6 (LGPL 3, which builds on the GPL 3), with the licences of what it has built in: the\n"
+                     "           launcher's windows. How to use your own Qt in its place: qt/REPLACING-QT.txt\n")
     make_icon.write_icns(make_icon.draw_plain("launcher", runtime_dir() / "runtime/fonts/Fredoka-Bold.ttf", "FILE 1+2"),
                          resources / "AppIcon.icns")
     sign_and_check(app)
