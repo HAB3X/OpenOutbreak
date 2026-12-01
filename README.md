@@ -1,14 +1,39 @@
-# Biohazard Outbreak for Mac
+# Biohazard Outbreak PC
 
-Resident Evil Outbreak File 1 and File 2 (the Japanese releases) running natively on Mac. Recompiled, not emulated. Both
-games are in English and play online on [obsrv.org](https://obsrv.org).
+Biohazard Outbreak File 1 and File 2 for PC: the Japanese PS2 releases of Resident Evil Outbreak, recompiled to native
+code for macOS, Windows and Linux. Not emulated. Both games are in English and play online on [obsrv.org](https://obsrv.org).
 
 Not affiliated with Capcom or Sony. You need your own discs; no game data is included.
+
+## Download
+
+From the [latest release](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest):
+
+| System | Download | Needs | Tested how |
+|---|---|---|---|
+| macOS, Apple silicon and Intel | [Biohazard-Outbreak-0.2.0-macOS.zip](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-macOS.zip) | macOS 26 or later | On a real Apple-silicon Mac (M4), English patch included. Intel only under Rosetta 2 on that Mac, not on a real Intel Mac |
+| Windows 10 and 11, x64 | [Biohazard-Outbreak-0.2.0-Windows-x64.zip](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-Windows-x64.zip) | 64-bit Windows 10 or 11 | Only under Wine on a Mac, not on a Windows PC. The English patch step is untested on Windows |
+| Linux, x86_64 | [Biohazard-Outbreak-0.2.0-Linux-x86_64.tar.gz](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-Linux-x86_64.tar.gz) | glibc 2.43 or later (Ubuntu 26.04), Qt 6, Python 3 with Pillow and NumPy | In a virtual machine (Ubuntu 26.04) with software rendering, under Rosetta 2 |
+| Linux, arm64 | [Biohazard-Outbreak-0.2.0-Linux-arm64.tar.gz](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-Linux-arm64.tar.gz) | the same as x86_64 | In a virtual machine (Ubuntu 26.04) with software rendering |
+
+You also need a disc image of the Japanese File 1 (SLPM-65428) and/or File 2 (SLPM-65692 v1.03).
+
+1. Unpack the download and open the launcher ("Biohazard Outbreak Launcher" on a Mac, "Biohazard Outbreak.exe" on
+   Windows, `biohazard-launcher` on Linux). The first time, macOS asks you to allow it in System Settings › Privacy &
+   Security › Open Anyway; Windows may say "Windows protected your PC" (More info › Run anyway).
+2. The install wizard asks for your disc image and makes the English patch from it (about a minute).
+3. Press Play.
+
+On Linux, first install the launcher's and the patch builder's packages:
+`sudo apt install libqt6widgets6 qt6-qpa-plugins python3 python3-pil python3-numpy`.
+
+More help: [docs/PLAYING.md](docs/PLAYING.md). Bugs: [KNOWN BUGS.md](KNOWN%20BUGS.md) ·
+[report one](https://github.com/HAB3X/Biohazard-Outbreak-PC/issues/new/choose).
 
 ## Features
 
 - Both games in one launcher, in English
-- Widescreen, 4x resolution, Metal renderer
+- Widescreen, 4x resolution; Metal on Apple silicon, OpenGL elsewhere
 - 60 fps animation (File 1, experimental)
 - Keyboard and mouse like RE4/RE5 on PC, fully rebindable; PlayStation or Xbox controllers
 - Snippy's ModernCam (over the shoulder), first person and cheats
@@ -17,19 +42,6 @@ Not affiliated with Capcom or Sony. You need your own discs; no game data is inc
 - Skip intro movies, save backups, save profiles
 - Optional smarter partner AI
 - Online: login, lobby and rooms
-
-## Playing
-
-You need an Apple-silicon Mac on macOS 26+ and a disc image of the Japanese File 1 (SLPM-65428) and/or File 2 (SLPM-65692
-v1.03).
-
-1. Download `Biohazard-Outbreak-Launcher-macOS.zip` from [Releases](https://github.com/HAB3X/Biohazard-Outbreak-Mac/releases).
-2. Open it. The first time, go to System Settings › Privacy & Security › Open Anyway.
-3. The launcher finds your disc images, or drop them on the window.
-4. Press Play.
-
-More help: [docs/PLAYING.md](docs/PLAYING.md). Bugs: [KNOWN BUGS.md](KNOWN%20BUGS.md) ·
-[report one](https://github.com/HAB3X/Biohazard-Outbreak-Mac/issues/new/choose).
 
 ## Building
 

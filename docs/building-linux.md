@@ -52,18 +52,10 @@ Settings, memory cards and logs go in `~/.local/share/<the game's folder>/` (or 
 
 ### English
 
-`./run.sh file1 --english` builds the English patch from your disc, then plays with it. **On Linux this does not work yet**:
-the patch builder (`tools/bh_pictures.py`) draws the translated pictures with macOS's own fonts (DIN, Arial, Avenir, Helvetica
-Neue, Arial Unicode from `/System/Library/Fonts`). Until it has fonts it can carry, build the patch on a Mac and copy it over:
-
-```sh
-# on a Mac, in this repository
-PS2_RUNTIME_DIR=$PWD/ps2-native-runtime FILE1_DISC=/path/to/file1.iso python3 tools/bh_build_patch.py file1 english-file1.patch
-# on Linux
-build/biohazard-file1 --disc /path/to/file1.iso --patch english-file1.patch
-```
-
-The patch is the same file on every system.
+`./run.sh file1 --english` builds the English patch from your disc, then plays with it. The builder needs Python 3 with
+Pillow and NumPy (`python3-pil python3-numpy`); its pictures use the free fonts in `translations/fonts`, which ship with
+the game. On Ubuntu 26.04 (Python 3.14, Pillow 12.1, NumPy 2.3) it builds both patches. They differ slightly from a
+Mac's (another Pillow and FreeType draw the pictures), which doesn't matter: each player builds their own.
 
 ### x86_64 from an arm64 machine
 
@@ -76,26 +68,33 @@ configure. Two snags seen on Ubuntu 26.04:
   `libsndfile1:arm64=1.2.2-4 libsndfile1:amd64=1.2.2-4`.
 - `libxtst-dev:amd64` clashes with arm64's copy of one manual page. Leave it out and build SDL with `-DSDL_X11_XTEST=OFF`.
 
-## Packaging (decided, not built yet)
+## Packaging
 
-A Linux release would be one folder per game and architecture, shipped as a `.tar.gz`:
+`tools/make_linux.py` makes the release's folder and tarball for one processor, with the Qt launcher (docs/launcher.md)
+and both games. Build the games and the launcher (`cmake -S launcher-qt -B build-launcher -G Ninja`, with the x86_64
+toolchain file for x86_64; Qt 6 from `qt6-base-dev`), install `patchelf`, then:
+
+```sh
+PS2_RUNTIME_DIR=$PWD/ps2-native-runtime python3 tools/make_linux.py --arch x86_64 --build build \
+    --launcher-build build-launcher --sdl $HOME/sdl3 --out dist
+```
 
 ```
-Biohazard-Outbreak-File1-Linux-x86_64/
-  biohazard-file1        the game, debug information stripped, RPATH $ORIGIN/lib
+Biohazard-Outbreak-Linux-x86_64/         packed as Biohazard-Outbreak-VERSION-Linux-x86_64.tar.gz
+  biohazard-launcher     what the player opens: the install wizard and launcher, on the system's Qt 6
+  biohazard-file1, -2    the games, debug information stripped, finding SDL in lib/ (RUNPATH $ORIGIN/lib)
   lib/libSDL3.so.0       SDL 3 (it loads X11, Wayland, PipeWire, PulseAudio and ALSA itself when they are there)
-  play.sh                finds the disc (asking the first time), builds the English patch when it is due, starts the game
   english-patch/         the patch builder's files (the same set as the Mac app's: tools/make_app.py builder_files)
   licenses/              SDL (zlib), the fonts (Apache 2.0, SIL OFL 1.1), stb (public domain or MIT), this project (MIT)
-  README.txt
+  README.txt             what to install, and the oldest glibc the programs need
 ```
 
-- The game links only to glibc, libstdc++, libgcc and SDL. It should be built on the oldest distribution it is meant for
-  (glibc is compatible forwards only).
-- The patch builder uses the system's Python 3 with Pillow and NumPy (`python3-pil python3-numpy` on Debian and Ubuntu).
-  `play.sh` would do what `tools/windows_play.py` does on Windows (branch port-windows-game), which could serve both once
-  the two branches are merged.
-- It is blocked by the fonts above: the player's machine can't build the patch until the builder carries free fonts.
+- The tool stops if any ELF file loads something other than `lib/`, glibc, libstdc++, libgcc or (the launcher only) Qt 6
+  and OpenGL.
+- The player installs Qt and Python from their distribution: `libqt6widgets6 qt6-qpa-plugins python3 python3-pil
+  python3-numpy` on Debian and Ubuntu. The launcher runs the system's `python3` for the English patch.
+- Built on Ubuntu 26.04, the programs need glibc 2.43 or later (glibc is compatible forwards only). Building on an older
+  distribution would reach more systems.
 - Follow-ups: an AppImage (one file, runs on most distributions) or a Flatpak (sandboxed, needs the disc folder granted).
 
 ## How it was tested

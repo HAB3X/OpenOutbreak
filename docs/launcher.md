@@ -102,8 +102,30 @@ The app is called "Biohazard Outbreak Launcher", the SwiftUI launcher's name too
 different folders. `make_app.py qt-launcher` puts the launcher, both games (each one built), SDL3, Qt (with `macdeployqt`), the Python and the
 builder into one app, signs it ad hoc and checks that nothing in it loads from outside the system or the app. `--release`
 also checks that the app's Python makes the same English patch as the repository's, byte for byte, and zips it as
-`Biohazard-Outbreak-macOS.zip`. An Intel or universal app (`--arch x86_64|universal`) needs a launcher built with a Qt for
-those processors: Homebrew's isn't one (see "What wasn't done").
+`Biohazard-Outbreak-VERSION-macOS.zip`. The app carries the Qt the launcher was built with (the launcher build's `Qt6_DIR`).
+
+**A universal Mac app** (`--arch universal`, what releases are) needs a universal Qt: Homebrew's is arm64 only. qtbase
+6.12.1 is built once from the same checksum-checked source as Windows's (below), for both processors in one build, with
+its own copies of the libraries it uses (nothing from Homebrew), into `~/Developer/qt6-macos-universal/6.12.1` (about 20
+minutes on 10 cores, 120 MB installed):
+
+```sh
+cmake -S qtbase-src -B qtbase-build -G Ninja -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+      -DCMAKE_IGNORE_PREFIX_PATH="/opt/homebrew;/usr/local" -DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF \
+      -DCMAKE_INSTALL_PREFIX=$HOME/Developer/qt6-macos-universal/6.12.1 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
+      -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF -DFEATURE_sql=OFF -DFEATURE_network=OFF -DFEATURE_dbus=OFF \
+      -DFEATURE_printsupport=OFF -DFEATURE_concurrent=OFF -DFEATURE_openssl=OFF -DFEATURE_zstd=OFF -DFEATURE_icu=OFF \
+      -DFEATURE_glib=OFF -DFEATURE_system_zlib=OFF -DFEATURE_system_png=OFF -DFEATURE_system_jpeg=OFF \
+      -DFEATURE_system_harfbuzz=OFF -DFEATURE_system_freetype=OFF -DFEATURE_system_pcre2=OFF \
+      -DFEATURE_system_doubleconversion=OFF -DFEATURE_system_textmarkdownreader=OFF
+cmake --build qtbase-build && cmake --install qtbase-build
+cmake -S launcher-qt -B build-launcher -G Ninja -DCMAKE_PREFIX_PATH=$HOME/Developer/qt6-macos-universal/6.12.1 \
+      -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_BUILD_TYPE=Release
+```
+
+One universal build was chosen over joining two single-processor Qt builds with `lipo`: Qt supports it directly, both
+halves are the same Qt by construction, and `macdeployqt` then copies frameworks that are already universal. An arm64-only
+app made from it keeps universal Qt frameworks (only the launcher is thinned), which costs some size.
 
 Or with the games, from the top level: `cmake -S . -B build -DBH_BUILD_LAUNCHER=ON -DCMAKE_PREFIX_PATH=$(brew --prefix qt) ...`.
 
@@ -192,13 +214,20 @@ Checked on 2026-12-01 on an Apple-silicon Mac (macOS 26), Qt 6.12.1:
 
 Not checked:
 
-- **Real Windows and Linux.** Nothing has run on a Windows PC. The Linux build hasn't been made: the Linux VM belonged to
-  the Linux port's work while this was written.
-- **The English patch on Windows and Linux.** Separately from Wine, the patch builder draws its pictures with macOS's own
-  fonts (`tools/bh_pictures.py`, `/System/Library/Fonts`): on Windows and Linux it stops ("cannot open resource") until it
-  carries or finds fonts of its own. Until then, Japanese is the setup that works there.
-- **Intel and universal Mac apps.** Homebrew's Qt is arm64 only. A universal launcher needs a universal Qt (Qt's own macOS
-  package, or qtbase built from source with `CMAKE_OSX_ARCHITECTURES="arm64;x86_64"`); `make_app.py qt-launcher --arch
-  universal` says so when the launcher lacks a processor.
+- **Real Windows and Linux.** Nothing has run on a Windows PC or a real Linux PC (see release 0.2.0 below).
+- **The English patch under Wine** (above): the builder itself now works on Windows and Linux (free fonts,
+  `translations/fonts`), proven on Linux.
 - **Clicks by a person.** The tests click real widgets, but offscreen: the key capture on the Controls page (a real key
   press), file dialogs and the look in the system's own style weren't tried by hand.
+
+## Release 0.2.0 (2026-12-01)
+
+The launcher is what all four downloads open (docs/RELEASING.md). `launcher_test` passed for both games
+(`BH_TEST_GAME=file1|file2`):
+
+- **macOS**: in English, on arm64 from the build, and inside a copy of the unzipped universal release app with no
+  builder or Python given, so the wizard used the app's own Python (its patch identical to the repository's).
+- **Linux** (the Lima VM, Ubuntu 26.04, Qt 6.10.2 from Ubuntu): in English with the system's Python, Pillow and NumPy, on
+  arm64 and on x86_64 (Rosetta), the games drawing through SDL's offscreen driver.
+- **Windows under Wine 8.17**: in Japanese, from the unzipped release folder.
+
