@@ -1,7 +1,7 @@
 # The launcher: the install wizard and the launcher window, in Qt 6 Widgets, for macOS, Windows and Linux (docs/launcher.md).
 # Its own project, so the games build without Qt; the top-level CMakeLists.txt adds it with -DBH_BUILD_LAUNCHER=ON.
 cmake_minimum_required(VERSION 3.21)
-project(biohazard_launcher VERSION 0.1.0 LANGUAGES CXX)
+project(biohazard_launcher VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

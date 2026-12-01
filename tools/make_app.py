@@ -58,7 +58,7 @@ GAMES = {
     "file2": {"name": "Biohazard Outbreak File 2", "id": "org.biohazardoutbreak.mac.file2", "exe": "biohazard-file2",
               "code": "SLPM_656.92", "zip": "Biohazard-Outbreak-File2-macOS.zip"},
 }
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 SYSTEM = ("/usr/lib/", "/System/")
 RELEASE_OUT = ROOT / "build" / "dist"
 # Each processor's build folder, and the processors of each --arch
@@ -472,7 +472,7 @@ def make_launcher(out, games, release, arch):
 # --- the Qt launcher (launcher-qt/, docs/launcher.md) ---------------------------------------------------------------------
 
 QT_APP = {"name": "Biohazard Outbreak Launcher", "id": "org.biohazardoutbreak.launcher", "exe": "biohazard-launcher",
-          "zip": "Biohazard-Outbreak-macOS.zip"}
+          "zip": f"Biohazard-Outbreak-{VERSION}-macOS.zip"}
 # The Qt plug-ins the launcher needs on macOS: the platform's, and the Mac look
 QT_MAC_PLUGINS = ["platforms/libqcocoa.dylib", "styles/libqmacstyle.dylib"]
 # Qt's licences (LGPL 3 and the GPL 3 it builds on): the LICENSES folder of Qt's source, the same for every platform's Qt

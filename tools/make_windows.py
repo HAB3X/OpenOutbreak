@@ -284,7 +284,7 @@ def make_launcher_folder(build, launcher_build, out, python_source):
                      "              launcher's windows. Qt's source: https://download.qt.io/official_releases/qt/ ; the\r\n"
                      "              launcher loads it from its DLLs, which can be replaced\r\n")
     (folder / "README.txt").write_bytes(launcher_readme(python_source is not None).encode())
-    archive = out / f"{LAUNCHER_FOLDER}.zip"
+    archive = out / f"Biohazard-Outbreak-{make_app.VERSION}-Windows-x64.zip"
     archive.unlink(missing_ok=True)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for path in sorted(folder.rglob("*")):
