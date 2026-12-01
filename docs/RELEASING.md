@@ -1,66 +1,127 @@
-# Making the ready-made apps
+# Making a release
 
-`tools/make_app.py --release` makes the apps to share: `Biohazard-Outbreak-File1-macOS.zip` and
-`Biohazard-Outbreak-File2-macOS.zip`, each with one app. Why they're made this way: [adr/0001](adr/0001-english-patch-in-the-app.md).
+A release is four downloads, one per system. Each holds the launcher (`launcher-qt/`: an install wizard, then the
+launcher window) with both games beside it:
+
+| Download | System | Made by |
+|---|---|---|
+| `Biohazard-Outbreak-VERSION-macOS.zip` | macOS 26 or later, Apple silicon and Intel (one universal app) | `tools/make_app.py qt-launcher --release` |
+| `Biohazard-Outbreak-VERSION-Windows-x64.zip` | Windows 10 and 11, x64 | `tools/make_windows.py launcher` |
+| `Biohazard-Outbreak-VERSION-Linux-x86_64.tar.gz` | Linux, x86_64 | `tools/make_linux.py --arch x86_64` |
+| `Biohazard-Outbreak-VERSION-Linux-arm64.tar.gz` | Linux, 64-bit ARM | `tools/make_linux.py --arch arm64` |
+
+None of them holds any of the discs' data. Each builds the English patch from the player's own disc on the player's
+computer, with a Python it carries (Mac, Windows) or the system's (Linux). Why: [adr/0001](adr/0001-english-patch-in-the-app.md).
+The version is `VERSION` in `tools/make_app.py` (the CMake projects carry it too).
+
+Everything below runs on one Apple-silicon Mac. The Windows build is cross-compiled with MinGW-w64. The Linux builds are
+made in a Lima virtual machine (Ubuntu 26.04 arm64; x86_64 through Debian's multiarch packages and Rosetta).
 
 ## What the build Mac needs
 
-- The build of both games (`cmake --build build`), configured with the runtime that has `--disc-check` (runtime commit
-  10180a9 or later, branch `biohazard-release`). The runtime copy in this repository's `ps2-native-runtime/` must be brought
-  up to it before a release is made from it.
-- The python.org Python 3.13 (`/Library/Frameworks/Python.framework/Versions/3.13`) with Pillow and NumPy installed in it:
-  the app's Python is copied from it (`tools/app_python.py`).
-- Homebrew's SDL3 (copied into the apps with its licence).
-- Both disc images: each app is checked by a first launch with its disc.
+- Both disc images, the Japanese File 1 (SLPM-65428) and File 2 v1.03 (SLPM-65692), named in `local.json`.
+- The python.org Python 3.13 with Pillow and NumPy (`tools/app_python.py` copies it into the Mac app), and the Intel wheels
+  of the same Pillow and NumPy in a folder (`--python-wheels`).
+- SDL 3.4.16: Homebrew's (arm64) and an x86_64 build (`docs/building-intel-mac.md`).
+- qtbase 6.12.1 built universal (arm64 and x86_64) from Qt's source (`docs/launcher.md`). Homebrew's Qt is arm64 only.
+- For Windows: Homebrew's `mingw-w64`, SDL 3 and qtbase 6.12.1 built with it, and a folder with Python 3.13's Windows
+  embeddable package and the Pillow and NumPy Windows wheels (`--python`; `docs/building-windows.md`, `docs/launcher.md`).
+- For Linux: the VM with clang, an SDL 3 build per processor, `qt6-base-dev` (both `:arm64` and `:amd64`) and `patchelf`
+  (`docs/building-linux.md`).
 
-## Making them
+## Building
+
+From the release commit, every build made fresh from the original discs (File 1's build reads File 2's disc too, for its
+transplanted enemies):
 
 ```sh
-python3 tools/make_app.py file1 --release --disc "/path/to/file1.iso"
-python3 tools/make_app.py file2 --release --disc "/path/to/file2.iso"
+cmake -S . -B build -G Ninja -DFILE1_DISC=... -DFILE2_DISC=... && cmake --build build                  # macOS arm64
+cmake -S . -B build-x86_64 -G Ninja -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+      -DCMAKE_PREFIX_PATH=$HOME/Developer/sdl3-x86_64 -DFILE1_DISC=... -DFILE2_DISC=... && cmake --build build-x86_64
+cmake -S launcher-qt -B build-launcher -G Ninja -DCMAKE_PREFIX_PATH=$HOME/Developer/qt6-macos-universal/6.12.1 \
+      -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_BUILD_TYPE=Release && cmake --build build-launcher
+cmake -S . -B build-windows -G Ninja -DCMAKE_TOOLCHAIN_FILE=mingw-w64-toolchain.cmake \
+      -DCMAKE_PREFIX_PATH=$HOME/Developer/sdl3-mingw64 -DFILE1_DISC=... -DFILE2_DISC=... && cmake --build build-windows
+$HOME/Developer/qt6-mingw64/6.12.1/bin/qt-cmake -S launcher-qt -B build-launcher-windows -G Ninja \
+      -DCMAKE_BUILD_TYPE=Release && cmake --build build-launcher-windows
 ```
 
-(`--out DIR` puts them elsewhere; the default is `build/dist`. `--arch x86_64` or `--arch universal` makes them for Intel
-Macs too, but a release for Intel is blocked for now by the bundled Python's arm64-only Pillow and NumPy:
-[building-intel-mac.md](building-intel-mac.md).) Each one:
+In the Linux VM, for each processor: the games as `docs/building-linux.md` says (x86_64 with
+`-DCMAKE_TOOLCHAIN_FILE=tools/linux-x86_64-clang.cmake`), and the launcher from `launcher-qt/` the same way.
 
-1. Copies the program and SDL3 into the app (`Contents/Frameworks`, `@rpath`, the build's rpaths taken out), the launcher
-   (`tools/app_launcher.sh`) as its executable, the trimmed Python with Pillow and NumPy (`Contents/Resources/python`), the
-   English patch builder's files (`Contents/Resources/english-patch`), the licences (`Contents/Resources/licenses`) and an
-   icon drawn from the game's name (the dev apps' icon is the game's title logo: not for sharing).
-2. Signs it ad hoc and checks that no Mach-O in it loads anything outside the system or the app.
-3. Launches it as a first launch would (a new settings folder, `PATH=/usr/bin:/bin`, headless for 3 seconds): the English
-   patch it builds must equal byte for byte the one `tools/bh_build_patch.py` makes here from the same disc and bindings.
-4. Zips it with `ditto` (keeping the signature) and prints the sizes.
+Run the tests in each build folder: `ctest`, then the runtime's own programs (`ninja ps2_platform_test ps2_avetcp_test`,
+and run them). Under Wine, `ps2_platform_test` skips its thread-time check.
 
-## Checking them as a player
+## Packaging
 
-On the same Mac, from the zips (not the folder they were made in):
+```sh
+python3 tools/make_app.py qt-launcher --release --arch universal --launcher-build build-launcher \
+        --python-wheels $HOME/Developer/outbreak-release-deps/macos-x86_64 --out build/mac-pkg
+python3 tools/make_windows.py launcher --build build-windows --launcher-build build-launcher-windows \
+        --python $HOME/Developer/outbreak-release-deps/windows --out build/win-pkg
+# in the VM, for arm64 and x86_64:
+PS2_RUNTIME_DIR=$PWD/ps2-native-runtime python3 tools/make_linux.py --arch ARCH --build BUILD \
+        --launcher-build LAUNCHER_BUILD --sdl SDL_INSTALL --out OUT
+```
 
-- Unzip into a new folder and launch with a new settings folder, e.g.
-  `open -n -a "DIR/Biohazard Outbreak File 2.app" --args --settings /tmp/new --headless --snapshots /tmp/shots --snapshot-at 30,45`
-  (make `/tmp/shots` first). The file dialog asks for the disc; a wrong disc is said and forgotten; then the patch's window,
-  then the game.
-- `otool -L` on `Contents/MacOS/biohazard-file*` and `Contents/Frameworks/*`: only `/usr/lib`, `/System` and `@rpath`.
-- The first launch from Finder needs System Settings > Privacy & Security > Open Anyway (ad hoc signature); a disc image in
-  Documents, Desktop or Downloads gets macOS's folder access question.
+Each tool stops when something is missing or wrong, and checks what it made:
+
+- **Mac** (`make_app.py`): the launcher, both games, SDL 3, Qt's frameworks and two plug-ins, the Python and the builder
+  go in one app, signed ad hoc. Every Mach-O in it may load only the system's libraries or the app's own. The app's Python
+  must make the same English patch, byte for byte, as the repository's builder does from the same disc.
+- **Windows** (`make_windows.py`): every program and DLL in the folder may load only Windows's own DLLs or the folder's.
+- **Linux** (`make_linux.py`): every ELF file may load only the folder's `lib/`, the C and C++ runtimes, and (the launcher
+  only) the system's Qt 6 and OpenGL. The README it writes names the oldest glibc the programs run on.
+
+Each download carries the licences of what it bundles in `licenses/` (the Mac app: `Contents/Resources/licenses`):
+SDL 3 (zlib), Qt (LGPL 3, with all of Qt's licences and how to put in your own Qt), the MinGW-w64 runtime (Windows),
+Python, Pillow and NumPy (Mac and Windows), the fonts (Apache 2.0 and SIL OFL 1.1), stb_truetype, and this project (MIT).
+
+## Checking them
+
+Every check runs headless: no window opens. Game runs go one at a time.
+
+- **The launcher on each system.** `launcher_test` (docs/launcher.md) sets a game up from nothing through the wizard,
+  visits every launcher page, switches Original game on and off, and presses Play. Run it once per game
+  (`BH_TEST_GAME=file1` or `file2`). Under Wine, set it up in Japanese (`BH_TEST_LANGUAGE=japanese`; see "Not yet checked").
+- **The games.** Run each one headless from the title to a scenario in play, with `--fps` (the frame rate) and
+  `--audio-dump` (the sound, measured afterwards). The key script and snapshot times are in `STATUS.md`'s 0.2.0 entry.
+- **The Mac zip as a player gets it.** Unzip it into a new folder (`ditto -x -k`) and check the signature
+  (`codesign --verify --deep --strict`). Put `launcher_test` in a copy of the app's `Contents/MacOS` and leave
+  `BH_TEST_BUILDER` and `BH_TEST_PYTHON` unset: the wizard then builds the English patch with the app's own Python, as a
+  player's first launch does, into a new settings folder. Then start the Intel half of a game with `arch -x86_64`.
+- **Linux's English patch.** Build it in the VM with the system's Python, Pillow and NumPy. It differs slightly from the
+  Mac's (other Pillow and FreeType versions draw the pictures); that is expected.
+
+A Mac player's first launch from Finder needs System Settings > Privacy & Security > Open Anyway (the signature is ad
+hoc), and a disc image in Documents, Desktop or Downloads gets macOS's folder access question. Windows shows SmartScreen's
+"Windows protected your PC" (More info > Run anyway) for an unsigned program.
+
+## Publishing
+
+The tag is `vVERSION`. The four files go on the GitHub release with the release notes. `README.md`'s Download table links
+to them through `releases/latest`, so their names must match the table's.
 
 ## Release notes (a starting point)
 
 ```
-Biohazard Outbreak File 1 and File 2 for Mac 0.1.0
+Biohazard Outbreak File 1 and File 2 0.2.0: Mac, Windows and Linux
 
 The Japanese PS2 releases of Biohazard Outbreak (SLPM-65428) and Biohazard Outbreak File 2 (SLPM-65692, v1.03), recompiled
-to native Mac code: in English, with keyboard and mouse controls in the style of the PC Resident Evil 4 and 5, and online on
-obsrv.org with your own forum account.
+to native code for macOS, Windows and Linux: in English, with keyboard and mouse controls in the style of the PC
+Resident Evil 4 and 5, and online on obsrv.org.
 
-You need an Apple-silicon Mac with macOS 26 or later and your own disc image of the Japanese release. Unzip, open the app
-(the first time: System Settings > Privacy & Security > Open Anyway), choose your disc image, and wait while the English patch
-is made from it (less than a minute). The apps contain the games' recompiled code but none of the discs' data.
+Download the file for your system, unpack it and open the launcher. Its wizard asks for your disc image and makes the
+English patch from it (about a minute). The downloads contain the games' recompiled code but none of the discs' data.
 
-Bundled: Python 3.13 (PSF License), Pillow (MIT-CMU) and NumPy (BSD), which make the English patch on your Mac; SDL 3 (zlib);
-the fonts Luckiest Guy (Apache 2.0) and Fredoka (SIL OFL 1.1); stb_truetype (public domain). Their licences are in each app's
-Contents/Resources/licenses.
-
-Known issues: docs/PLAYING.md.
+Bundled: ... (each library and its licence). Known issues: docs/PLAYING.md.
 ```
+
+## Not yet checked
+
+- **Real Windows.** Everything for Windows ran under Wine 8.17 on the Mac. Under that Wine the bundled NumPy can't load
+  (`ucrtbase.dll.crealf` is missing from Wine 8.17; Windows 10 and 11 have it), so the English step of the wizard is
+  untested on Windows.
+- **Real Intel Macs.** The Intel half ran under Rosetta 2 on Apple silicon, where Metal draws. An Intel Mac's own GPU gets
+  the OpenGL renderer.
+- **Real Linux PCs and GPUs.** The VM draws with Mesa's llvmpipe on the CPU, through SDL's offscreen driver.
