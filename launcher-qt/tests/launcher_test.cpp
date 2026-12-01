@@ -107,10 +107,16 @@ private slots:
     void WizardThenLauncherThenPlay()
     {
         const QString work = Env("BH_TEST_WORK");
-        const QString file1 = Env("BH_TEST_FILE1_DISC");
-        if (work.isEmpty() || file1.isEmpty() || Env("BH_TEST_GAMES").isEmpty())
+        // The game set up and played: File 1, or File 2 with BH_TEST_GAME=file2 (each from its own disc)
+        Game game = Game::File1;
+        if (!Env("BH_TEST_GAME").isEmpty())
         {
-            QSKIP("BH_TEST_WORK, BH_TEST_GAMES or BH_TEST_FILE1_DISC isn't set");
+            QVERIFY2(GameFromId(Env("BH_TEST_GAME"), game), "BH_TEST_GAME is file1 or file2");
+        }
+        const QString disc = Env(game == Game::File2 ? "BH_TEST_FILE2_DISC" : "BH_TEST_FILE1_DISC");
+        if (work.isEmpty() || disc.isEmpty() || Env("BH_TEST_GAMES").isEmpty())
+        {
+            QSKIP("BH_TEST_WORK, BH_TEST_GAMES or the game's BH_TEST_FILE1_DISC / BH_TEST_FILE2_DISC isn't set");
         }
         const bool japanese = Env("BH_TEST_LANGUAGE") == QLatin1String("japanese");
         QStringList arguments = {QStringLiteral("launcher"),      QStringLiteral("--games"),  Env("BH_TEST_GAMES"),
@@ -133,7 +139,7 @@ private slots:
         const GamePrograms programs(layout);
         MessageWatcher messages;
 
-        // The wizard: welcome, the disc (a fan translation refused, then File 1), the language, the install, the end
+        // The wizard: welcome, the disc (a fan translation refused, then the game's), the language, the install, the end
         InstallWizard wizard(layout, store, programs, std::nullopt);
         wizard.show();
         QVERIFY(QTest::qWaitForWindowExposed(&wizard));
@@ -151,9 +157,9 @@ private slots:
             QVERIFY(!next->isEnabled());
             Picture(&wizard, QStringLiteral("2-wizard-disc-fan-translation-refused"));
         }
-        path->setText(QDir::toNativeSeparators(file1));
+        path->setText(QDir::toNativeSeparators(disc));
         QVERIFY2(next->isEnabled(), qPrintable(verdict->text()));
-        Picture(&wizard, QStringLiteral("3-wizard-disc-file1"));
+        Picture(&wizard, QStringLiteral("3-wizard-disc-%1").arg(QLatin1String(Info(game).id)));
         QTest::mouseClick(next, Qt::LeftButton);
         QCOMPARE(wizard.currentId(), int(InstallWizard::LanguagePageId));
         auto* language = wizard.currentPage()->findChild<QRadioButton*>(japanese ? QStringLiteral("japanese")
@@ -180,7 +186,7 @@ private slots:
         QTest::mouseClick(wizard.button(QWizard::FinishButton), Qt::LeftButton);
         QCOMPARE(wizard.result(), int(QDialog::Accepted));
 
-        const std::optional<Installation> installed = store.Installed(Game::File1);
+        const std::optional<Installation> installed = store.Installed(game);
         QVERIFY(installed);
         QCOMPARE(installed->language, japanese ? Language::Japanese : Language::English);
         QCOMPARE(QFileInfo::exists(QDir(installed->settingsFolder).filePath(QStringLiteral("english.patch"))), !japanese);
@@ -189,6 +195,8 @@ private slots:
         LauncherWindow window(layout, store, programs);
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* chosen = window.findChild<QRadioButton*>(QLatin1String(Info(game).id));
+        QVERIFY(chosen && chosen->isChecked());
         int number = 8;
         for (const char* page : {"Play", "Graphics", "Sound", "Controls", "Mods", "Online", "Advanced"})
         {
@@ -201,7 +209,7 @@ private slots:
         // (on its box: a check box takes clicks on its box and text only, and this one is as wide as the page)
         const QPoint box(8, original->height() / 2);
         QTest::mouseClick(original, Qt::LeftButton, {}, box);
-        GameMenu check(programs, Game::File1);
+        GameMenu check(programs, game);
         QVERIFY2(check.Load(error), qPrintable(error));
         const auto originalValue = [&check] {
             for (const MenuRow& row : check.Page(QStringLiteral("Gameplay"))->rows)
