@@ -2,7 +2,11 @@
 
 ## You need
 
-- An Apple-silicon Mac (M1 or later) on macOS 26 or later
+- One of these computers:
+  - a Mac on macOS 26 or later, Apple silicon or Intel;
+  - a Windows 10 or 11 PC, 64-bit (x64);
+  - a Linux PC, x86_64 or 64-bit ARM, with glibc 2.43 or later (Ubuntu 26.04 or newer), Qt 6, and Python 3 with Pillow
+    and NumPy (`sudo apt install libqt6widgets6 qt6-qpa-plugins python3 python3-pil python3-numpy`).
 - A disc image (`.iso`, or `.cue` + `.bin`) of your own Japanese copy:
   - File 1: SLPM-65428
   - File 2: SLPM-65692, v1.03
@@ -11,19 +15,24 @@ Other versions (USA, Europe) aren't supported. obsrv.org only accepts the Japane
 
 ## First run
 
-1. Unzip `Biohazard-Outbreak-Launcher-macOS.zip` and move the launcher anywhere (Applications is fine).
-2. Open it. macOS blocks it the first time: System Settings › Privacy & Security › Open Anyway.
-3. The launcher looks for your disc images in Downloads, Documents and the Desktop. Or drop them on its window.
-4. Press Play. The English patch is made from your disc the first time (under a minute).
+1. Download the file for your computer from the [latest release](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest)
+   and unpack it anywhere.
+2. Open the launcher: "Biohazard Outbreak Launcher" on a Mac, "Biohazard Outbreak.exe" on Windows, `biohazard-launcher`
+   on Linux. The first time, macOS blocks it (System Settings › Privacy & Security › Open Anyway), and Windows may show
+   "Windows protected your PC" (More info › Run anyway).
+3. The install wizard asks for your disc image and the language. In English it makes the English patch from your disc
+   (about a minute). Add the other game the same way from the launcher's Play page.
+4. Choose File 1 or File 2 and press Play.
 
 If macOS asks whether the app may access a folder, click Allow: that's where your disc image is.
 
 ## The launcher
 
-- **Settings** (slider icon): the same settings as the in-game F10 menu, plus Saves.
-- **Mods** (puzzle icon): drop in HD texture packs and character mods, switch them on or off.
-- **Saves**: profiles, portable saves, and backups you can put back.
-- **Discs**: change or add a disc image.
+- **Play**: choose the game, add a game, and start it.
+- **Graphics, Sound, Controls**: the same settings as the in-game F10 menu.
+- **Mods**: Original game (everything as on the PS2), HD texture packs and character mods.
+- **Online**: the DNS server used for obsrv.org.
+- **Advanced**: the game's settings folder and options for testing.
 
 ## Controls
 
@@ -53,8 +62,13 @@ your forum ID and password. Details: [network.md](network.md).
 
 ## Where your files are
 
-`~/Library/Application Support/PS2 Native Runtime/SLPM_654.28` (File 1) or `SLPM_656.92` (File 2). In Finder: Go › Go to
-Folder.
+Each game has its own settings folder, `SLPM_654.28` (File 1) or `SLPM_656.92` (File 2), in:
+
+- macOS: `~/Library/Application Support/PS2 Native Runtime/` (in Finder: Go › Go to Folder);
+- Windows: `%APPDATA%\PS2 Native Runtime\`;
+- Linux: `~/.local/share/PS2 Native Runtime/` (or `$XDG_DATA_HOME`).
+
+The launcher's Advanced page shows the folder it uses.
 
 | What | File |
 |---|---|
@@ -64,10 +78,12 @@ Folder.
 
 ## If something goes wrong
 
-Send `logs/latest.log` with your [bug report](https://github.com/HAB3X/Biohazard-Outbreak-Mac/issues/new/choose). After a
+Send `logs/latest.log` with your [bug report](https://github.com/HAB3X/Biohazard-Outbreak-PC/issues/new/choose). After a
 crash and a restart, the crash is in `logs/previous.log`. Known bugs: [KNOWN BUGS.md](../KNOWN%20BUGS.md).
 
 ## Licences
 
-Biohazard Outbreak belongs to Capcom. The apps include Python, Pillow, NumPy, SDL 3, Luckiest Guy, Fredoka and stb_truetype;
-their licences are in each app's `Contents/Resources/licenses`.
+Biohazard Outbreak belongs to Capcom. The downloads include SDL 3, Qt, the fonts Luckiest Guy, Fredoka, Arimo, Archivo
+Narrow, Barlow, Nunito Sans and Inter, and stb_truetype; the Mac and Windows downloads also include Python, Pillow and
+NumPy, and the Windows one the MinGW-w64 runtime. Their licences are in `licenses/` (on a Mac:
+`Contents/Resources/licenses` inside the app).

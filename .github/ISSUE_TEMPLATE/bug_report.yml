@@ -15,7 +15,7 @@ body:
         5. File 2's collection: clicking a tab picks the wrong one.
         6. The map can't be scrolled or zoomed with the mouse.
 
-        Full list: [KNOWN BUGS.md](https://github.com/HAB3X/Biohazard-Outbreak-Mac/blob/main/KNOWN%20BUGS.md).
+        Full list: [KNOWN BUGS.md](https://github.com/HAB3X/Biohazard-Outbreak-PC/blob/main/KNOWN%20BUGS.md).
   - type: dropdown
     id: game
     attributes:

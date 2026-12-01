@@ -105,7 +105,7 @@ to them through `releases/latest`, so their names must match the table's.
 ## Release notes (a starting point)
 
 ```
-Biohazard Outbreak File 1 and File 2 0.2.0: Mac, Windows and Linux
+Biohazard Outbreak File 1 and File 2 for PC 0.2.0
 
 The Japanese PS2 releases of Biohazard Outbreak (SLPM-65428) and Biohazard Outbreak File 2 (SLPM-65692, v1.03), recompiled
 to native code for macOS, Windows and Linux: in English, with keyboard and mouse controls in the style of the PC

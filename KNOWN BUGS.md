@@ -1,6 +1,6 @@
 # Known bugs
 
-Found something else? [Report it](https://github.com/HAB3X/Biohazard-Outbreak-Mac/issues/new/choose).
+Found something else? [Report it](https://github.com/HAB3X/Biohazard-Outbreak-PC/issues/new/choose).
 
 **Online**
 1. Starting a scenario from an online room isn't confirmed yet.
