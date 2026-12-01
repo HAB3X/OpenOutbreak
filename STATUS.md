@@ -445,13 +445,45 @@ The wolf-dogs run on their own brain, re4::Colmillo (packs/re4/re4_dog.h), with 
 
 docs/research/re4-enemy-roster.md has the details, and why it's hosted as a zombie (kind 1) and not as Outbreak's dog.
 
+## Release 0.2.0: Mac, Windows and Linux (branch `release-0.2.0`), 2026-12-01
+
+The project is now "Biohazard Outbreak PC". Branches merged: port-intel-mac, port-windows-runtime, port-windows-game,
+port-linux, port-launcher and port-fonts. Four downloads, each the Qt launcher with both games (docs/RELEASING.md): a
+universal Mac app, a Windows x64 folder, and Linux x86_64 and arm64 folders (`tools/make_linux.py`, new). Fixed on the
+way: the RE4 pack is found on Windows and Linux (the runtime gives games its settings root, `ps2_settings_root`), the
+network log no longer says "the Mac's network" everywhere, the Windows folder carries the new fonts' licences, and the
+Mac app carries the Qt it was built with (qtbase 6.12.1 built universal from source).
+
+Checked headless on an M4, every game run from the title into a scenario in play with sound (`--audio-dump` RMS in the
+thousands, peaks at full scale). Keys: Escape at 20, 27, 34, 41 s; E at 52, 56, 61, 65, 69, 73 s; then File 1 Escape at
+90 and 100 s and W at 118 s, File 2 W at 100 s, D at 110 s, W at 112 s. Evidence: the side-session notes'
+evidence-release/.
+
+| System | How | File 1 | File 2 |
+|---|---|---|---|
+| macOS arm64 | build, Metal at 4x | bar in play, 29.3 fps | Training Ground in play, 29.5 fps |
+| macOS x86_64 | build and the release app's Intel half, Rosetta 2 | bar in play, 29.1 fps | Training Ground, 29.6 fps (app: 29.3) |
+| Windows x64 | the release folder under Wine 8.17, OpenGL | bar in play, 27.9 fps | Training Ground, 28.6 fps |
+| Linux arm64 / x86_64 | the release folders in the Lima VM, llvmpipe at 1x | bar in play, 22.3 / 20.2 fps | Training Ground in play, 22.5 / 22.7 fps |
+
+The Linux frame rates are low because another agent's compilers kept the VM busy (load average above 20); the Linux
+port's own runs on an idle VM gave 26-29. Key times were stretched (twice as late; File 2 a longer script with more E presses).
+
+`launcher_test` passed for both games on each system: on the Mac in English inside the unzipped release app (its own
+Python built a patch identical to the repository's), on Linux in English with the system's Python (the free fonts work),
+under Wine in Japanese. ctest and the runtime's own tests pass on every build; `ps2_platform_test`'s thread-time check
+fails when the Mac is overloaded (it passed when the load fell).
+
+Not tested: a real Windows PC (and the English patch step on Windows: Wine 8.17 lacks `ucrtbase.crealf`), a real Intel
+Mac and its GPU, real Linux hardware and GPUs, controllers, sound devices on Windows and Linux, online from Windows or
+Linux. Linux builds need glibc 2.43 (Ubuntu 26.04).
+
 ## Linux (branch `port-linux`), 2026-12-01
 
 Both games build for Linux on x86_64 and arm64 with clang (docs/building-linux.md; the runtime's side in
 ps2-native-runtime/docs/linux.md). In a Lima VM on an M4 (Ubuntu 26.04, Mesa's llvmpipe drawing on the CPU, headless), each
 game on each architecture reached a scenario in play with sound at 26-29 frames a second. Not tried: a real Linux PC or GPU,
-a window, sound through a device, controllers, online. The English patch can't be built on Linux yet: its pictures use
-macOS's fonts.
+a window, sound through a device, controllers, online. The English patch builds on Linux since the free fonts (0.2.0).
 
 ## In progress
 
