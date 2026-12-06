@@ -36,7 +36,7 @@ app and folder; the old commands still make the old ones.
 | Controls | the games' Controls page: options, every key (click, then press a key or mouse button) and the controller | through the game (`bindings.txt`) |
 | Mods | Original game at the top, then the Gameplay (partner AI, skip intros), Camera (ModernCam, first person) and Cheats pages, the RE4 pack's state, a note on the data fixes | through the game (`options.txt`) |
 | Online | how Network Play on obsrv.org works, and the DNS server (`--dns`) | `launcher.ini` |
-| Advanced | the disc, language and folders; open the settings and logs folders; run the wizard; make the English patch again | |
+| Advanced | the disc, language and folders; open the settings and logs folders; run the wizard; make the English patch again; use a PCSX2 memory card (its saves become the game's, the card they replace kept in `memcards/backups`) | |
 
 The settings pages show the game chosen on the Play page. They are the games' own PC menus (F10 in the game): the launcher
 reads them with the game's `--menu-json` and changes them with `--menu-set` and `--menu-bind`, so a change in the launcher

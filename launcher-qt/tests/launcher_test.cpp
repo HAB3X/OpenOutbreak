@@ -8,6 +8,7 @@
 //   BH_TEST_FILE2_DISC File 2's original disc image (optional: checked as supported)
 //   BH_TEST_LANGUAGE   english (default) or japanese           BH_TEST_GAME_ARGS the game's options for Play, e.g.
 //                                                               "--headless --mute --run-seconds 40"
+#include "cardimport.h"
 #include "disc.h"
 #include "launcherwindow.h"
 #include "layout.h"
@@ -25,6 +26,7 @@
 #include <QProgressBar>
 #include <QRadioButton>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
 
@@ -72,6 +74,70 @@ private:
     }
 
 private slots:
+    // A PCSX2 card is brought in as the game's card: wrong files refused with the game's card untouched, a right one put in
+    // place, and the card it replaces kept in the backups folder
+    void MemoryCardImport()
+    {
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        // A file that can't be written is left short, and the checks below then refuse it
+        const auto write = [&](const QString& name, qint64 size, const QByteArray& head, char fill) -> QString {
+            QFile file(QDir(work.path()).filePath(name));
+            if (file.open(QIODevice::WriteOnly))
+            {
+                QByteArray bytes(size, fill);
+                bytes.replace(0, head.size(), head);
+                file.write(bytes);
+            }
+            return file.fileName();
+        };
+        const QByteArray name = "Sony PS2 Memory Card Format 1.2.0.0";
+        const QString good = write(QStringLiteral("good.ps2"), CardImageBytes, name, 'a');
+        const QString newer = write(QStringLiteral("newer.ps2"), CardImageBytes, name, 'b');
+        const QString small = write(QStringLiteral("small.ps2"), 8 * 1024 * 1024, name, 'c');
+        const QString notCard = write(QStringLiteral("not.ps2"), CardImageBytes, "Some other file", 'd');
+        QVERIFY(CardImageProblem(good).isEmpty());
+        QVERIFY(!CardImageProblem(small).isEmpty());
+        QVERIFY(!CardImageProblem(notCard).isEmpty());
+        QVERIFY(!CardImageProblem(QDir(work.path()).filePath(QStringLiteral("missing.ps2"))).isEmpty());
+
+        const QString game = QDir(work.path()).filePath(QStringLiteral("game"));
+        const QString card = QDir(game).filePath(QStringLiteral("memcards/port0.ps2"));
+        const QDir backups(QDir(game).filePath(QStringLiteral("memcards/backups")));
+        QString error;
+
+        // Refused: nothing is made
+        QVERIFY(!ImportCard(small, game, error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(!QFileInfo::exists(card));
+
+        // The first card: put in place, no backup (there was nothing to keep)
+        QVERIFY2(ImportCard(good, game, error), qPrintable(error));
+        QCOMPARE(QFileInfo(card).size(), CardImageBytes);
+        QCOMPARE(backups.entryList(QDir::Files).size(), 0);
+
+        // A second: the first is kept as a backup, with the first's bytes
+        QVERIFY2(ImportCard(newer, game, error), qPrintable(error));
+        QCOMPARE(backups.entryList(QDir::Files).size(), 1);
+        QFile now(card);
+        QVERIFY(now.open(QIODevice::ReadOnly));
+        QCOMPARE(now.read(64).mid(40, 1), QByteArray("b"));
+        QFile kept(backups.filePath(backups.entryList(QDir::Files).first()));
+        QVERIFY(kept.open(QIODevice::ReadOnly));
+        QCOMPARE(kept.read(64).mid(40, 1), QByteArray("a"));
+
+        // A third in the same second: a second backup, the first still there
+        QVERIFY2(ImportCard(good, game, error), qPrintable(error));
+        QCOMPARE(backups.entryList(QDir::Files).size(), 2);
+
+        // A refused file leaves the game's card as it was
+        QVERIFY(!ImportCard(notCard, game, error));
+        QFile after(card);
+        QVERIFY(after.open(QIODevice::ReadOnly));
+        QCOMPARE(after.read(64).mid(40, 1), QByteArray("a"));
+        QVERIFY(!QFileInfo::exists(card + QStringLiteral(".importing")));
+    }
+
     void DiscVerdicts()
     {
         const QString file1 = Env("BH_TEST_FILE1_DISC");

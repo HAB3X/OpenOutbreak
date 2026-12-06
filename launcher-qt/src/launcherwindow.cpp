@@ -1,5 +1,6 @@
 #include "launcherwindow.h"
 
+#include "cardimport.h"
 #include "graphics.h"
 #include "menuview.h"
 #include "wizard.h"
@@ -12,6 +13,7 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -75,7 +77,7 @@ LauncherWindow::LauncherWindow(const Layout& layout, Store& store, const GamePro
     : QMainWindow(parent), m_layout(layout), m_store(store), m_programs(programs),
       m_starter(new GameStarter(layout, programs, this))
 {
-    setWindowTitle(QStringLiteral("Biohazard Outbreak Launcher"));
+    setWindowTitle(QStringLiteral("OpenOutbreak"));
     auto* central = new QWidget(this);
     auto* layoutBox = new QVBoxLayout(central);
 
@@ -190,7 +192,7 @@ QWidget* LauncherWindow::MakePlayPage()
 {
     auto* page = new QWidget;
     auto* layout = new QVBoxLayout(page);
-    layout->addWidget(Title(QStringLiteral("Biohazard Outbreak"), page, 2.0));
+    layout->addWidget(Title(QStringLiteral("OpenOutbreak"), page, 2.0));
     layout->addWidget(Paragraph(QStringLiteral("Choose the game to play. The other pages show its settings."), page));
     auto* cards = new QHBoxLayout;
     m_choice = new QButtonGroup(page);
@@ -364,8 +366,12 @@ QWidget* LauncherWindow::MakeAdvancedPage()
     auto* wizard = new QPushButton(QStringLiteral("Run the install wizard…"), page);
     auto* patch = new QPushButton(QStringLiteral("Make the English patch again"), page);
     patch->setToolTip(QStringLiteral("The patch is made again the next time you press Play."));
+    auto* card = new QPushButton(QStringLiteral("Use a PCSX2 memory card…"), page);
+    card->setToolTip(QStringLiteral("Brings the saves from a PCSX2 memory card (a .ps2 file) into this game. The card it "
+                                    "replaces is kept in the saves' backups folder."));
     more->addWidget(wizard);
     more->addWidget(patch);
+    more->addWidget(card);
     more->addStretch(1);
     layout->addLayout(more);
     layout->addStretch(1);
@@ -383,6 +389,7 @@ QWidget* LauncherWindow::MakeAdvancedPage()
         }
     });
     connect(wizard, &QPushButton::clicked, this, [this] { RunWizard(std::nullopt); });
+    connect(card, &QPushButton::clicked, this, [this] { ImportMemoryCard(); });
     connect(patch, &QPushButton::clicked, this, [this] {
         const std::optional<Installation> installed = m_store.Installed(m_game);
         if (installed && installed->language == Language::English)
@@ -392,6 +399,47 @@ QWidget* LauncherWindow::MakeAdvancedPage()
         }
     });
     return page;
+}
+
+// The saves from a PCSX2 card (a .ps2 file) become this game's card; the card they replace is kept
+void LauncherWindow::ImportMemoryCard()
+{
+    const std::optional<Installation> installed = m_store.Installed(m_game);
+    if (!installed)
+    {
+        m_status->setText(QStringLiteral("Set this game up first: there are no saves to bring in until it is."));
+        return;
+    }
+    const QString file = QFileDialog::getOpenFileName(this, QStringLiteral("Choose a PCSX2 memory card"), QDir::homePath(),
+                                                      QStringLiteral("PS2 memory cards (*.ps2);;All files (*)"));
+    if (file.isEmpty())
+    {
+        return;
+    }
+    const QString problem = CardImageProblem(file);
+    if (!problem.isEmpty())
+    {
+        QMessageBox::warning(this, QStringLiteral("Memory card"), problem);
+        return;
+    }
+    const auto answer = QMessageBox::question(
+        this, QStringLiteral("Memory card"),
+        QStringLiteral("Use this card for %1? Its saves replace the ones the game has now (those are kept in the backups "
+                       "folder). Close the game first if it is running.")
+            .arg(QLatin1String(Info(m_game).title)));
+    if (answer != QMessageBox::Yes)
+    {
+        return;
+    }
+    QString error;
+    if (ImportCard(file, installed->settingsFolder, error))
+    {
+        m_status->setText(QStringLiteral("The memory card is in. The saves it replaced are in the backups folder."));
+    }
+    else
+    {
+        QMessageBox::warning(this, QStringLiteral("Memory card"), error);
+    }
 }
 
 // --- the state shown --------------------------------------------------------------------------------------------------

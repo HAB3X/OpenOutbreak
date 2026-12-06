@@ -42,7 +42,7 @@ class IntroPage : public QWizardPage
 public:
     explicit IntroPage(const Layout& layout)
     {
-        setTitle(QStringLiteral("Welcome to Biohazard Outbreak"));
+        setTitle(QStringLiteral("Welcome to OpenOutbreak"));
         setSubTitle(QStringLiteral("This wizard sets up a game from your own disc image, in English or in Japanese."));
         auto* layoutBox = new QVBoxLayout(this);
         layoutBox->addWidget(Paragraph(
@@ -311,7 +311,7 @@ InstallWizard::InstallWizard(const Layout& layout, Store& store, const GameProgr
                              QWidget* parent)
     : QWizard(parent), m_layout(layout), m_store(store), m_programs(programs), m_wanted(wanted)
 {
-    setWindowTitle(QStringLiteral("Biohazard Outbreak install wizard"));
+    setWindowTitle(QStringLiteral("OpenOutbreak install wizard"));
     setWizardStyle(QWizard::ModernStyle);
     setOption(QWizard::NoBackButtonOnLastPage);
     setOption(QWizard::NoCancelButtonOnLastPage);

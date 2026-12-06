@@ -14,7 +14,7 @@ struct LauncherApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Biohazard Outbreak") {
+        WindowGroup("OpenOutbreak") {
             RootView()
                 .environmentObject(model)
                 .frame(minWidth: 960, minHeight: 600)

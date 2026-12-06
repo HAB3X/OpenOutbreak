@@ -12,6 +12,7 @@ find_package(Qt6 6.5 QUIET COMPONENTS Test)
 
 # Everything but main(): the program and the tests link it
 add_library(launcher_core STATIC
+    src/cardimport.cpp
     src/disc.cpp
     src/games.cpp
     src/graphics.cpp

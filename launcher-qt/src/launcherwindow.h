@@ -54,6 +54,7 @@ private:
     QWidget* MakeModsPage();
     QWidget* MakeOnlinePage();
     QWidget* MakeAdvancedPage();
+    void ImportMemoryCard();
     MenuView* AddMenuView(const QStringList& pages, const QSet<QString>& hidden = {});
     void AddPage(const QString& name, const QIcon& icon, QWidget* page);
 
