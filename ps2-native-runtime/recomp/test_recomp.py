@@ -112,6 +112,14 @@ class OverlayTest(unittest.TestCase):
         self.assertIn("f_00100000(c);", c)       # the executable's, direct
         self.assertNotIn("void f_00500040", c)   # the body isn't named as the executable's
 
+    def test_replaced_function_body_is_only_a_call_to_the_ported_source(self):
+        names = {0x500040: "ov_00500040", 0x500060: "ov_00500060"}
+        c = FunctionEmitter(self.program, 0x500040, 0x500060, names, {}, prefix="ov",
+                            replaced={0x500040: "ported_thing"}).emit()
+        self.assertIn("void ov_00500040(Ps2Cpu* c)", c)   # still the function's name, so calls and overrides reach it
+        self.assertIn("ported_thing(c);", c)
+        self.assertNotIn("ov_00500060(c);", c)             # none of the original instructions are emitted
+
     def test_calls_into_unknown_code_go_through_ps2_call(self):
         code = overlay(words(jal(0x600000), NOP, JR_RA, NOP))
         p = Program(code, {})

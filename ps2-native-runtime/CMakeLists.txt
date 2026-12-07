@@ -194,7 +194,7 @@ target_compile_options(ps2_platform_test PRIVATE -O2 -g -Wall)
 # from the disc, or the config's generated overlays, read from GENERATED: made at build time from GENERATED_DEPENDS) to C in
 # the build folder, and makes a library of it. Nothing of the game's goes in a source folder.
 function(ps2_recompile target)
-    cmake_parse_arguments(ARG "" "CONFIG;DISC;EXECUTABLE;FILES;GENERATED" "GENERATED_DEPENDS" ${ARGN})
+    cmake_parse_arguments(ARG "" "CONFIG;DISC;EXECUTABLE;FILES;GENERATED;REPLACE" "GENERATED_DEPENDS" ${ARGN})
     if(NOT ARG_FILES)
         set(ARG_FILES 48)
     endif()
@@ -227,11 +227,16 @@ function(ps2_recompile target)
     if(ARG_GENERATED)
         set(generated --generated ${ARG_GENERATED})
     endif()
+    # REPLACE: a TOML file of functions the game's own ported source stands in for (recomp.py's --replace)
+    set(replace)
+    if(ARG_REPLACE)
+        set(replace --replace ${ARG_REPLACE})
+    endif()
     add_custom_command(
         OUTPUT ${sources} ${out}/funcs.h
         COMMAND ${PS2_PYTHON} ${PS2_RUNTIME_ROOT}/recomp/recomp.py ${ARG_CONFIG} ${elf} ${out} --files ${ARG_FILES}
-                --disc ${ARG_DISC} ${generated}
-        DEPENDS ${elf} ${ARG_CONFIG} ${recomp_py} ${PS2_RUNTIME_ROOT}/tools/disc.py ${ARG_GENERATED_DEPENDS}
+                --disc ${ARG_DISC} ${generated} ${replace}
+        DEPENDS ${elf} ${ARG_CONFIG} ${ARG_REPLACE} ${recomp_py} ${PS2_RUNTIME_ROOT}/tools/disc.py ${ARG_GENERATED_DEPENDS}
         COMMENT "Recompiling ${ARG_EXECUTABLE}"
         VERBATIM)
     add_library(${target} STATIC ${sources})

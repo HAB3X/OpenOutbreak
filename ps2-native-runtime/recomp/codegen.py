@@ -412,7 +412,7 @@ def branch_condition(i):
 
 
 class FunctionEmitter:
-    def __init__(self, program, start, end, names, overrides, setjmps=frozenset(), encrypted=False, prefix="f"):
+    def __init__(self, program, start, end, names, overrides, setjmps=frozenset(), encrypted=False, prefix="f", replaced=None):
         self.p = program
         # The generated body's C name is <prefix>_XXXXXXXX: f for the executable, an overlay's name for its functions (an
         # override replaces the function in names, the body keeps this name for it to call)
@@ -425,6 +425,9 @@ class FunctionEmitter:
         # Code that decrypts parts of itself as it runs (an overlay the config marks): a word that isn't an instruction
         # stops the game if it's reached, instead of the recompile
         self.encrypted = encrypted
+        # Functions the game's own code replaces with ported source (the config's [replace]): address -> the C function that
+        # stands in for the body, which is then only a call to it, so every call, override and table entry still reaches it
+        self.replaced = replaced or {}
 
     def plain(self, i):
         if i.name == "unknown" and self.encrypted:
@@ -441,6 +444,9 @@ class FunctionEmitter:
         return f"ps2_call(c, 0x{target:08x}u);"
 
     def emit(self):
+        if self.start in self.replaced:
+            return "\n".join([f"void {self.prefix}_{self.start:08x}(Ps2Cpu* c)", "{", f"    PS2_ENTER(0x{self.start:08x}u);",
+                              f"    {self.replaced[self.start]}(c);", "}"])
         p = self.p
         reached = sorted(p.reachable(self.start, self.end))
         reached_set = set(reached)

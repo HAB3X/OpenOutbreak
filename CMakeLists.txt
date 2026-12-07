@@ -100,9 +100,18 @@ if(FILE1_DISC AND FILE2_DISC)
     set(FILE1_TRANSPLANT ${transplant}/transplant_blob.c)
 endif()
 
+# The games' own ported source (a private folder that is not part of this repository): functions of the games the decompilation
+# has matched, which stand in for the recompiled ones. The folder's CMakeLists.txt sets DECOMP_FILE1_SOURCES and
+# DECOMP_FILE2_SOURCES (each game's source files), DECOMP_INCLUDES, and DECOMP_FILE1_REPLACE and DECOMP_FILE2_REPLACE, the
+# TOML files recomp.py's --replace reads. Without the folder the games are the recompiled code alone.
+set(DECOMP_PORT_DIR "" CACHE PATH "The games' own ported source (private); empty for the recompiled code alone")
+if(DECOMP_PORT_DIR)
+    add_subdirectory(${DECOMP_PORT_DIR} decomp-port)
+endif()
+
 if(FILE1_DISC)
     ps2_recompile(file1_code CONFIG ${CMAKE_CURRENT_SOURCE_DIR}/config/file1.toml DISC ${FILE1_DISC} EXECUTABLE SLPM_654.28
-                  FILES 64 ${FILE1_GENERATED})
+                  FILES 64 ${FILE1_GENERATED} REPLACE ${DECOMP_FILE1_REPLACE})
     add_executable(biohazard-file1 src/file1.cpp ${CONTROL_SOURCES} src/tsnd.cpp src/network.cpp src/loadhigh.cpp src/usbsrch.cpp
                    src/avewrap.cpp src/lobbytrace.cpp src/typing.cpp ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp
                    src/transplant.cpp src/guest_weapons.cpp src/guest_weapons_file1.cpp src/leon.cpp src/re4_objects.cpp src/collision_ray.cpp src/re4_ceilings.cpp src/re4_doors.cpp src/re4_windows.cpp src/re4_racks.cpp src/re4_cranks.cpp src/re4_levers.cpp src/re4_floor_switches.cpp src/re4_effects_game.cpp src/re4_enemies.cpp src/re4_random_item.cpp src/re4_enemy_packs.cpp src/re4_pack.cpp src/re4_sound.cpp src/sixty_fps.cpp src/sixty_fps_blend.cpp ${FILE1_TRANSPLANT})
@@ -110,15 +119,23 @@ if(FILE1_DISC)
         target_compile_definitions(biohazard-file1 PRIVATE TRANSPLANT=1)
     endif()
     target_link_libraries(biohazard-file1 PRIVATE ${FILE1_CODE} re4_pack)
+    if(DECOMP_FILE1_SOURCES)
+        target_sources(biohazard-file1 PRIVATE ${DECOMP_FILE1_SOURCES})
+        target_include_directories(biohazard-file1 PRIVATE ${DECOMP_INCLUDES})
+    endif()
 endif()
 
 if(FILE2_DISC)
     ps2_recompile(file2_code CONFIG ${CMAKE_CURRENT_SOURCE_DIR}/config/file2.toml DISC ${FILE2_DISC} EXECUTABLE SLPM_656.92
-                  FILES 64)
+                  FILES 64 REPLACE ${DECOMP_FILE2_REPLACE})
     add_executable(biohazard-file2 src/file2.cpp ${CONTROL_SOURCES} src/tsnd.cpp src/network.cpp src/loadhigh.cpp src/usbsrch.cpp src/avewrap.cpp src/lobbytrace.cpp src/typing.cpp
                    ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp src/guest_weapons.cpp
                    src/guest_weapons_file2.cpp src/re4_file2_absent.cpp)
     target_link_libraries(biohazard-file2 PRIVATE ${FILE2_CODE})
+    if(DECOMP_FILE2_SOURCES)
+        target_sources(biohazard-file2 PRIVATE ${DECOMP_FILE2_SOURCES})
+        target_include_directories(biohazard-file2 PRIVATE ${DECOMP_INCLUDES})
+    endif()
 endif()
 
 # Windows: each game's manifest (UTF-8 paths, long paths, DPI) and SDL3.dll beside it (the runtime's ps2_windows_program;
