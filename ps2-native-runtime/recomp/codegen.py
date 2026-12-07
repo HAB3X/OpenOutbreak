@@ -428,6 +428,7 @@ class FunctionEmitter:
         # Functions the game's own code replaces with ported source (the config's [replace]): address -> the C function that
         # stands in for the body, which is then only a call to it, so every call, override and table entry still reaches it
         self.replaced = replaced or {}
+        self.body_name = None
 
     def plain(self, i):
         if i.name == "unknown" and self.encrypted:
@@ -445,8 +446,20 @@ class FunctionEmitter:
 
     def emit(self):
         if self.start in self.replaced:
-            return "\n".join([f"void {self.prefix}_{self.start:08x}(Ps2Cpu* c)", "{", f"    PS2_ENTER(0x{self.start:08x}u);",
-                              f"    {self.replaced[self.start]}(c);", "}"])
+            # The recompiled body is kept (as <name>_recompiled) beside the ported source: PS2_RECOMPILED_ONLY=1 in the
+            # environment runs the recompiled one, so a game's two versions can be told apart on the same program
+            name = f"{self.prefix}_{self.start:08x}"
+            self.body_name = f"{name}_recompiled"
+            body = self.emit_body()
+            ported = self.replaced[self.start]
+            return "\n".join([f"void {ported}(Ps2Cpu* c);", "static " + body, "", f"void {name}(Ps2Cpu* c)", "{",
+                              "    if (PS2_UNLIKELY(ps2_ported_mode != 0))",
+                              f"        ps2_ported_other_mode(c, {self.body_name}, {ported}, 0x{self.start:08x}u);",
+                              "    else", f"        {ported}(c);", "}"])
+        self.body_name = None
+        return self.emit_body()
+
+    def emit_body(self):
         p = self.p
         reached = sorted(p.reachable(self.start, self.end))
         reached_set = set(reached)
@@ -469,7 +482,7 @@ class FunctionEmitter:
         slot_labels = labels & delay_slots
         for a in slot_labels:
             labels.add(a + 4)
-        lines = [f"void {self.prefix}_{self.start:08x}(Ps2Cpu* c)", "{", f"    PS2_ENTER(0x{self.start:08x}u);"]
+        lines = [f"void {self.body_name or self.prefix + '_' + format(self.start, '08x')}(Ps2Cpu* c)", "{", f"    PS2_ENTER(0x{self.start:08x}u);"]
         a_prev = None
         for a in reached:
             if a in delay_slots:

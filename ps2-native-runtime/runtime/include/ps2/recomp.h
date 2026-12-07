@@ -297,6 +297,12 @@ static inline void ps2_sdr(Ps2Cpu* c, int rt, u32 a)
 // ---------------------------------------------------------------------------------------------------------------------------
 // Control: indirect calls by address, the kernel, interrupts
 void ps2_call(Ps2Cpu* c, u32 address);
+
+// How the functions the game's own ported source stands in for (the recompiler's [replace]) run: 0 the ported source (the
+// default); PS2_PORTED_MODE=recompiled in the environment, 1 the recompiled body; PS2_PORTED_MODE=verify, 2 both, one after the
+// other from the same state, the two compared and the recompiled one's result kept (slow: for testing the ported source)
+extern int ps2_ported_mode;
+void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Function ported, u32 address);
 void ps2_syscall(Ps2Cpu* c, u32 pc);
 void ps2_break(Ps2Cpu* c, u32 pc);
 // A word of an encrypted overlay that isn't an instruction, reached as it is on the disc (recomp.py): a stop

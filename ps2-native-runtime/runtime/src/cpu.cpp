@@ -1,4 +1,9 @@
 // Calls by address (the function table), COP0 and the FPU's control registers, and the instructions that stop the program
+#include <vector>
+#include <cstring>
+#include <cstdio>
+#include <atomic>
+#include <cstdlib>
 #include "runtime.h"
 
 #include "platform.h"
@@ -95,6 +100,125 @@ const Ps2OverlayFunction* FindOverlayFunction(u32 address)
 }
 
 using namespace Ps2;
+
+// Set before the game runs: how the functions a game's own ported source stands in for run (recomp.h)
+extern "C" int ps2_ported_mode = [] {
+    const char* v = std::getenv("PS2_PORTED_MODE");
+    if (v == nullptr)
+        return 0;
+    return std::strcmp(v, "recompiled") == 0 ? 1 : std::strcmp(v, "verify") == 0 ? 2 : 0;
+}();
+
+namespace
+{
+// The main memory and the registers the callers rely on, kept for the verify mode's comparison
+struct Snapshot
+{
+    std::vector<u8> memory;
+    Ps2Cpu cpu;
+};
+
+constexpr u32 VerifyMemoryBytes = 0x2000000;
+
+void Take(Snapshot& s, const Ps2Cpu* c)
+{
+    s.memory.assign(ps2_mem, ps2_mem + VerifyMemoryBytes);
+    s.cpu = *c;
+}
+
+void Put(const Snapshot& s, Ps2Cpu* c)
+{
+    std::memcpy(ps2_mem, s.memory.data(), VerifyMemoryBytes);
+    *c = s.cpu;
+}
+}
+
+extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Function ported, u32 address)
+{
+    if (ps2_ported_mode == 1)
+    {
+        recompiled(c);
+        return;
+    }
+    // Both, from the same state: the recompiled one's result stays, the ported one's is compared with it. PS2_VERIFY_FUNCTIONS
+    // (hex addresses, commas between) narrows it to those functions: running one twice from a restored memory is only right for
+    // a function that touches nothing but main memory (not the disc, the sound, the graphics or the other threads)
+    static const std::vector<u32> only = [] {
+        std::vector<u32> list;
+        if (const char* v = std::getenv("PS2_VERIFY_FUNCTIONS"))
+            for (const char* p = v; *p != '\0';)
+            {
+                char* end = nullptr;
+                const unsigned long a = std::strtoul(p, &end, 16);
+                if (end == p)
+                    break;
+                list.push_back(static_cast<u32>(a));
+                p = *end == ',' ? end + 1 : end;
+            }
+        return list;
+    }();
+    if (!only.empty() && std::find(only.begin(), only.end(), address) == only.end())
+    {
+        ported(c);
+        return;
+    }
+    static thread_local Snapshot before, rec, again;
+    static std::atomic<unsigned> calls{0}, mismatches{0};
+    Take(before, c);
+    recompiled(c);
+    Take(rec, c);
+    // The recompiled one again, from the same state: what differs between its two runs (the other threads' and the hardware's
+    // writes) is not the ported source's to match
+    Put(before, c);
+    recompiled(c);
+    Take(again, c);
+    Put(before, c);
+    ported(c);
+    // The registers the game's callers rely on after a call: the results, the saved registers, the stack and global pointers
+    bool differs = false;
+    const int regs[] = {2, 16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30};
+    for (int r : regs)
+    {
+        if (c->r[r].uw[0] != rec.cpu.r[r].uw[0])
+        {
+            std::fprintf(stderr, "[verify] %08x: register r%d ported %08x recompiled %08x\n", address, r, c->r[r].uw[0],
+                         rec.cpu.r[r].uw[0]);
+            differs = true;
+        }
+    }
+    if (c->f[0].u != rec.cpu.f[0].u && std::memcmp(&c->f[0], &rec.cpu.f[0], 4) != 0)
+    {
+        std::fprintf(stderr, "[verify] %08x: f0 ported %08x recompiled %08x\n", address, c->f[0].u, rec.cpu.f[0].u);
+        differs = true;
+    }
+    // Memory below the stack pointer the call began with is the callee's dead scratch: left out
+    const u32 stackTop = before.cpu.r[29].uw[0] & 0x1FFFFFF;
+    const u32 stackLow = stackTop > 0x10000 ? stackTop - 0x10000 : 0;
+    unsigned shown = 0, total = 0;
+    for (u32 i = 0; i < VerifyMemoryBytes; i++)
+    {
+        if (ps2_mem[i] != rec.memory[i] && rec.memory[i] == again.memory[i] && !(i >= stackLow && i < stackTop))
+        {
+            if (shown < 4)
+            {
+                std::fprintf(stderr, "[verify] %08x: memory %08x ported %02x recompiled %02x (a0=%08x a1=%08x a2=%08x)\n", address, i,
+                             ps2_mem[i], rec.memory[i], before.cpu.r[4].uw[0], before.cpu.r[5].uw[0], before.cpu.r[6].uw[0]);
+                shown++;
+            }
+            total++;
+            differs = true;
+        }
+    }
+    if (total > shown)
+        std::fprintf(stderr, "[verify] %08x: %u bytes of memory differ\n", address, total);
+    const unsigned n = ++calls;
+    if (differs)
+        ++mismatches;
+    if (n % 500 == 0)
+        std::fprintf(stderr, "[verify] %u calls checked, %u differ\n", n, mismatches.load());
+    // Carry on from the recompiled one's result
+    Put(rec, c);
+}
 
 extern "C" void ps2_call(Ps2Cpu* c, u32 address)
 {
