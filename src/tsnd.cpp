@@ -246,12 +246,28 @@ void Message(int port, u8 status, u8 data1, u8 data2) { Hsyn::PutMsg(port, statu
 // --------------------------------------------------------------------------------------------------------------- the waits
 void DmaThread();
 
+// Waits for what the sound's ticks will bring (the condition holds). In a lockstep replay nothing else makes the samples, so the wait
+// makes them itself
+template <class Ready>
+void WaitSound(Lock& lock, Ready ready)
+{
+    if (SoundLockstep())
+    {
+        while (!ready())
+        {
+            SoundLockstepAdvance();
+        }
+        return;
+    }
+    g.ran.wait(lock, ready);
+}
+
 // DelayATick(1) (0x1138) on the RPC thread: the DMA thread runs while it waits; it goes on as the next tick ends
 void DelayTick(Lock& lock)
 {
     DmaThread();
     u64 tick = g.ticks;
-    g.ran.wait(lock, [&] { return g.ticks != tick; });
+    WaitSound(lock, [&] { return g.ticks != tick; });
 }
 
 // DelayThread(20) (allstop_voice's): until the sound's next sample
@@ -265,7 +281,7 @@ void DelaySample(Lock& lock)
         SoundRemoveTimer(timer);
         g.ran.notify_all();
     });
-    g.ran.wait(lock, [&] { return done; });
+    WaitSound(lock, [&] { return done; });
 }
 
 // --------------------------------------------------------------------------------------------------------------- the ports
@@ -1286,7 +1302,7 @@ void PutState(RpcCall& c)
         if (data == 0 && pending != 0)
         {
             DmaThread();
-            g.ran.wait(lock, DmaIdle);
+            WaitSound(lock, DmaIdle);
             pending = 0;
         }
         SetResult(g.putResult, 0, pending);

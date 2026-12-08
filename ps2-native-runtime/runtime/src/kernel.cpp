@@ -158,6 +158,20 @@ double GameSpeed()
 // since the last blank only lets a loop that waits on the clock between two blanks get on
 std::atomic<long long> g_replayBlankWallNs{0};
 std::condition_variable g_idleCv;
+// A lockstep replay's time (replay.cpp: ReplayLockstep) in bus cycles: moved on by the timer thread alone, when every thread waits
+std::atomic<u64> g_lockstepCycles{0};
+// Whether anything is waiting for the guest's side (interrupts, an alarm, work asked of it): ps2_irq_pending says so too, except in
+// a lockstep replay, where it is always set so that every poll point is counted
+std::atomic<bool> g_workPending{false};
+std::atomic<u32> g_lockstepPolls{0};
+// A guest thread that reads the hardware's registers over and over is waiting for the hardware: it asks for time to move on
+// (g_lockstepStepWanted) and waits until the timer thread has taken the step (g_lockstepSteps counts them)
+bool g_lockstepStepWanted = false;
+u64 g_lockstepSteps = 0;
+std::condition_variable g_lockstepStepped;
+std::atomic<u32> g_lockstepReads{0};
+// The timer thread's own (its handlers read registers too, and must not wait for themselves)
+thread_local bool t_lockstepTimer = false;
 // The vertical blank's edges the timer thread has made (each blank's start, then its end: an odd count is a blank begun) and
 // those taken. Counted, not flagged: a holder kept from its poll points for longer than a field (a long transfer, the host
 // busy elsewhere) takes the ones it missed one after another instead of as one, so the game counts every blank, as on the
@@ -216,7 +230,9 @@ void UpdatePending()
             }
         }
     }
-    ps2_irq_pending = any ? 1 : 0;
+    g_workPending = any;
+    // A lockstep replay's guest calls the service at every poll point, to count them (LockstepPoll)
+    ps2_irq_pending = any || ReplayLockstep() ? 1 : 0;
 }
 
 Thread* BestReady()
@@ -589,10 +605,124 @@ void ServiceLocked(std::unique_lock<std::mutex>& lock)
 // The timer thread: vertical blanks at the TV's rate, alarms, and the handlers while every thread waits
 double g_vblankRate = 59.94;
 
+// Nobody holds the processor, or its holder waits for the render thread: the handlers run here, on the timer thread (the lock held)
+void ServiceWhileIdle(std::unique_lock<std::mutex>& lock)
+{
+    if ((g_current == nullptr || g_holderWaiting) && !g_idleHandling)
+    {
+        g_idleHandling = true;
+        ServiceLocked(lock);
+        g_idleHandling = false;
+        g_idleHandled.notify_all();
+        if (g_current == nullptr)
+        {
+            Dispatch();
+        }
+    }
+}
+
+// A lockstep replay's timer: the game's time (g_lockstepCycles) moves on only while every guest thread waits, to the earliest of the
+// next vertical blank, the next alarm and the next event of the EE's timers; so every event meets the guest at the same point of
+// its run in every run. A game that never waits (a loop on a register for the blank) is let go on by force after a while of the
+// host's time, counted (ReplayForcedBlank): such a run is not repeatable
+// A guest that waits on memory alone (a flag its handler sets) can't be told from one that computes for a long while: only the
+// host's time says, so the patience is long
+constexpr auto LockstepPatience = std::chrono::milliseconds(2000);
+// The register reads, without time moving on, that say a game waits for the hardware
+constexpr u32 LockstepSpinReads = 400;
+// The poll points (backward branches, calls into the runtime), without time moving on, that say a game waits: about a frame's work
+// of the tightest loops. A game that waits for the IOP's answer on a flag in memory loops this many times each blank
+constexpr u32 LockstepSpinPolls = 1000000;
+
+void LockstepTimerThread()
+{
+    const u64 perBlank = static_cast<u64>(147456000.0 / g_vblankRate);
+    // The blank lasts about 22 lines of 525
+    const u64 blankLength = perBlank * 22 / 525;
+    u64 nextBlank = perBlank;
+    for (;;)
+    {
+        std::unique_lock<std::mutex> lock(g_lock);
+        const bool waited = g_idleCv.wait_for(lock, LockstepPatience, [] {
+            return (g_current == nullptr && !g_idleHandling) || g_lockstepStepWanted;
+        });
+        if (g_pauseWanted)
+        {
+            g_pauseCv.wait_for(lock, std::chrono::milliseconds(10));
+            continue;
+        }
+        const bool idle = g_current == nullptr && !g_idleHandling;
+        if (!waited)
+        {
+            ReplayForcedBlank();
+        }
+        else if (idle)
+        {
+            // What is pending now is the game's before any time passes; a thread it wakes holds the processor again
+            UpdatePending();
+            ServiceWhileIdle(lock);
+            if (g_current != nullptr)
+            {
+                continue;
+            }
+        }
+        const u64 now = g_lockstepCycles.load();
+        // The timers' events due by now are raised; they say when the next is
+        lock.unlock();
+        const u64 timers = IoTimerEvents();
+        lock.lock();
+        u64 event = nextBlank;
+        if (waited)
+        {
+            for (const Alarm& a : g_alarms)
+            {
+                if (a.due > now)
+                {
+                    event = std::min(event, a.due);
+                }
+            }
+            if (timers > now)
+            {
+                event = std::min(event, timers);
+            }
+        }
+        g_lockstepCycles = std::max(now, event);
+        if (event >= nextBlank)
+        {
+            g_vblankEdges++;
+            UpdatePending();
+            lock.unlock();
+            IopUpdate();
+            lock.lock();
+            g_lockstepCycles += blankLength;
+            g_vblankEdges++;
+            nextBlank += perBlank;
+        }
+        lock.unlock();
+        IoTimerEvents();
+        lock.lock();
+        UpdatePending();
+        ServiceWhileIdle(lock);
+        g_lockstepReads = 0;
+        if (g_lockstepStepWanted)
+        {
+            g_lockstepStepWanted = false;
+            g_lockstepSteps++;
+            g_lockstepStepped.notify_all();
+        }
+    }
+}
+
 void TimerThread()
 {
     ThreadOnFrameDeadline();
     ThreadCounted(ThreadRole::Timer);
+    if (ReplayLockstep())
+    {
+        t_lockstepTimer = true;
+        LockstepTimerThread();
+        return;
+    }
     using clock = std::chrono::steady_clock;
     auto next = clock::now();
     for (;;)
@@ -645,18 +775,7 @@ void TimerThread()
             std::unique_lock<std::mutex> lock(g_lock);
             g_vblankEdges++;
             UpdatePending();
-            if ((g_current == nullptr || g_holderWaiting) && !g_idleHandling)
-            {
-                // Nobody holds the processor, or its holder waits for the render thread: the handlers run here
-                g_idleHandling = true;
-                ServiceLocked(lock);
-                g_idleHandling = false;
-                g_idleHandled.notify_all();
-                if (g_current == nullptr)
-                {
-                    Dispatch();
-                }
-            }
+            ServiceWhileIdle(lock);
         }
     }
 }
@@ -1132,6 +1251,10 @@ extern "C" void ps2_set_speed(double speed)
 u64 BusCycles()
 {
     // The game's time: the wall clock's less the time paused (standing still while it's paused)
+    if (ReplayLockstep())
+    {
+        return g_lockstepCycles.load();
+    }
     if (ReplayActive())
     {
         const long long perBlank = static_cast<long long>(1e9 / g_vblankRate);
@@ -1251,6 +1374,7 @@ void KernelRunMain()
     {
         std::lock_guard<std::mutex> lock(g_lock);
         g_current = t;
+        UpdatePending();
     }
     std::thread(TimerThread).detach();
     t_cpu = &t->cpu;
@@ -1265,11 +1389,54 @@ void KernelRunMain()
 u32 g_entryPoint = 0;
 }
 
+namespace Ps2
+{
+namespace
+{
+// The guest thread waits for time to move on: the timer thread takes the next step (the next event's time) and says so
+void LockstepWaitForStep()
+{
+    g_lockstepReads = 0;
+    g_lockstepPolls = 0;
+    std::unique_lock<std::mutex> lock(g_lock);
+    g_lockstepStepWanted = true;
+    g_idleCv.notify_all();
+    const u64 before = g_lockstepSteps;
+    g_lockstepStepped.wait(lock, [before] { return g_lockstepSteps != before; });
+}
+}
+
+void LockstepRegisterRead()
+{
+    if (!ReplayLockstep() || t_lockstepTimer || g_inInterrupt > 0 || ++g_lockstepReads < LockstepSpinReads)
+    {
+        return;
+    }
+    LockstepWaitForStep();
+}
+
+// A poll point in a lockstep replay with nothing pending: counted, and enough of them without time moving on say the game waits
+void LockstepPoll()
+{
+    if (!ReplayLockstep() || t_lockstepTimer || g_inInterrupt > 0 || ++g_lockstepPolls < LockstepSpinPolls)
+    {
+        return;
+    }
+    LockstepWaitForStep();
+}
+}
+
 using namespace Ps2;
 
 extern "C" void ps2_irq_service(Ps2Cpu* c)
 {
     (void)c;
+    if (!g_workPending.load(std::memory_order_relaxed))
+    {
+        // Only a lockstep replay calls with nothing pending (UpdatePending)
+        LockstepPoll();
+        return;
+    }
     std::unique_lock<std::mutex> lock(g_lock);
     if (g_inInterrupt > 0)
     {

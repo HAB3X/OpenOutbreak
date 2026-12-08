@@ -106,7 +106,7 @@ extern "C" int ps2_ported_mode = [] {
     const char* v = std::getenv("PS2_PORTED_MODE");
     if (v == nullptr)
         return 0;
-    return std::strcmp(v, "recompiled") == 0 ? 1 : std::strcmp(v, "verify") == 0 ? 2 : 0;
+    return std::strcmp(v, "recompiled") == 0 ? 1 : std::strcmp(v, "verify") == 0 ? 2 : std::strcmp(v, "select") == 0 ? 3 : 0;
 }();
 
 namespace
@@ -133,32 +133,94 @@ void Put(const Snapshot& s, Ps2Cpu* c)
 }
 }
 
+namespace
+{
+// What a run did with each function the game's own ported source stands in for (not the default mode: the ported source runs
+// there with nothing counted): the calls, those compared (verify mode) and those whose comparison differed
+struct PortedCount
+{
+    u64 calls = 0;
+    u64 checked = 0;
+    u64 differed = 0;
+};
+std::mutex g_portedLock;
+std::map<u32, PortedCount> g_portedCounts;
+
+void CountPorted(u32 address, bool checked, bool differed)
+{
+    std::lock_guard<std::mutex> guard(g_portedLock);
+    PortedCount& n = g_portedCounts[address];
+    n.calls++;
+    n.checked += checked ? 1 : 0;
+    n.differed += differed ? 1 : 0;
+}
+}
+
+namespace Ps2
+{
+void PortedReport(const char* path)
+{
+    std::lock_guard<std::mutex> guard(g_portedLock);
+    if (FILE* f = std::fopen(path, "w"))
+    {
+        std::fprintf(f, "# address calls checked differed\n");
+        for (const auto& [address, n] : g_portedCounts)
+        {
+            std::fprintf(f, "%08x %llu %llu %llu\n", address, static_cast<unsigned long long>(n.calls),
+                         static_cast<unsigned long long>(n.checked), static_cast<unsigned long long>(n.differed));
+        }
+        std::fclose(f);
+    }
+}
+}
+
+namespace
+{
+// The hex addresses in an environment variable, commas between
+std::vector<u32> AddressList(const char* name)
+{
+    std::vector<u32> list;
+    if (const char* v = std::getenv(name))
+        for (const char* p = v; *p != '\0';)
+        {
+            char* end = nullptr;
+            const unsigned long a = std::strtoul(p, &end, 16);
+            if (end == p)
+                break;
+            list.push_back(static_cast<u32>(a));
+            p = *end == ',' ? end + 1 : end;
+        }
+    return list;
+}
+}
+
 extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Function ported, u32 address)
 {
+    if (ps2_ported_mode == 3)
+    {
+        // PS2_PORTED_MODE=select: the ported source runs for the functions in PS2_PORTED_ONLY (all when it is not set) except
+        // those in PS2_PORTED_SKIP, the recompiled body for the rest (to find which converted function breaks a run)
+        static const std::vector<u32> only = AddressList("PS2_PORTED_ONLY");
+        static const std::vector<u32> skip = AddressList("PS2_PORTED_SKIP");
+        const bool use = (only.empty() || std::find(only.begin(), only.end(), address) != only.end()) &&
+                         std::find(skip.begin(), skip.end(), address) == skip.end();
+        CountPorted(address, false, false);
+        (use ? ported : recompiled)(c);
+        return;
+    }
     if (ps2_ported_mode == 1)
     {
+        CountPorted(address, false, false);
         recompiled(c);
         return;
     }
     // Both, from the same state: the recompiled one's result stays, the ported one's is compared with it. PS2_VERIFY_FUNCTIONS
     // (hex addresses, commas between) narrows it to those functions: running one twice from a restored memory is only right for
     // a function that touches nothing but main memory (not the disc, the sound, the graphics or the other threads)
-    static const std::vector<u32> only = [] {
-        std::vector<u32> list;
-        if (const char* v = std::getenv("PS2_VERIFY_FUNCTIONS"))
-            for (const char* p = v; *p != '\0';)
-            {
-                char* end = nullptr;
-                const unsigned long a = std::strtoul(p, &end, 16);
-                if (end == p)
-                    break;
-                list.push_back(static_cast<u32>(a));
-                p = *end == ',' ? end + 1 : end;
-            }
-        return list;
-    }();
+    static const std::vector<u32> only = AddressList("PS2_VERIFY_FUNCTIONS");
     if (!only.empty() && std::find(only.begin(), only.end(), address) == only.end())
     {
+        CountPorted(address, false, false);
         ported(c);
         return;
     }
@@ -225,6 +287,7 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
         if (k == 1 || k == 10 || k == 100 || k == 1000)
             std::fprintf(stderr, "[verify] %08x: %u calls checked\n", address, k);
     }
+    CountPorted(address, true, differs);
     if (differs)
         ++mismatches;
     if (n % 500 == 0)

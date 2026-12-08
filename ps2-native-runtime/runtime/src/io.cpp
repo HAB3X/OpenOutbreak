@@ -427,6 +427,7 @@ extern "C" u32 ps2_io_read32(u32 a)
     {
         return VuMemoryRead32(a);
     }
+    LockstepRegisterRead();
     return Read32Io(a);
 }
 extern "C" u64 ps2_io_read64(u32 a)

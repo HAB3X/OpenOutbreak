@@ -54,6 +54,12 @@ void SoundSetTimer(u32 samples, std::function<void()> tick);
 int SoundAddTimer(u32 samples, std::function<void()> tick);
 void SoundRemoveTimer(int id);
 
+// A lockstep replay (a headless run of a scripted replay, whose time is the game's vertical blanks) has no thread making samples: they
+// are made as the game's time passes (one blank's worth at each blank). A server that must wait for the sound's next tick or sample
+// while it holds the sound lock makes them itself instead, a step at a time, until what it waits for has happened
+bool SoundLockstep();
+void SoundLockstepAdvance();
+
 // Host-side voices mixed into the SPU2's 48 kHz output: the function adds `frames` frames of its own (left, right, 16 bit scale)
 // into `stereo`, which holds the SPU2's samples of those frames, before they're clamped and played. It's called under the sound
 // lock, as the samples are made (a few hundred frames at a time), so it must not wait for the game. An ID to remove it by

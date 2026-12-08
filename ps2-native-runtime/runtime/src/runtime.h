@@ -7,6 +7,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <functional>
 #include <string>
 #include <vector>
@@ -539,6 +540,9 @@ u8* IopMem();
 
 // --- sound/output.cpp: the SPU2's output (ps2/sound.h)
 void SoundInit();
+// A lockstep replay's sound (ReplayLockstep): no thread; each vertical blank makes the samples of its length, the driver's timer
+// ticking among them, so the ticks come at the same points of the game's run every time
+void SoundReplayStep(u64 blank);
 // The WAV file finished
 void SoundStop();
 // The PC menus' pause: nothing made meanwhile (the driver's timer stands still with the SPU2); the output's gain (0-1: the
@@ -563,9 +567,24 @@ void PadVblank();
 // and written out at the end
 void ReplayInit();
 bool ReplayActive();
+// A headless replay runs in lockstep: the game's time is the vertical blanks and the hardware's events counted, not the host's
+// clock. The time moves on only when every guest thread waits (or, after a wait too long for the host to still be working at
+// it, by force: counted, and reported at the end), the render thread and the sound are caught up before each step, and the
+// console's clock starts at a fixed date. Two runs of one script then do the same, instruction for instruction.
+bool ReplayLockstep();
+// The wall clock the game reads (the cdvd's ReadClock): the host's, or a replay's fixed date moved on by its blanks
+time_t ReplayTime();
+// A blank the lockstep timer made without every thread waiting (the report's count of how many)
+void ReplayForcedBlank();
+// A guest thread's read of a register a loop may wait on (kernel.cpp): in a lockstep replay, enough of them without time moving on
+// say the game waits for the hardware, and time moves on
+void LockstepRegisterRead();
 u64 ReplayBlankCount();
 void ReplayVblank();
 void ReplayFinish();
+// What the run did with each function the game's own ported source stands in for, written to a file (cpu.cpp): the address, the
+// calls, those compared, those that differed. Asked for with PS2_PORTED_REPORT=FILE, written when a replay ends
+void PortedReport(const char* path);
 // A port's buttons (PS2 bits, 1 = pressed: select, L3, R3, start, up, right, down, left, L2, R2, L1, R1, triangle, circle,
 // cross, square) and sticks (right x, right y, left x, left y; 0x80 is the centre)
 void PadSetInput(u32 port, u32 pressed, const u8 sticks[4]);

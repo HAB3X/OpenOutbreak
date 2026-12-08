@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""The one-command regression for the games' own ported source (the private ~/Developer/outbreak-port-decomp).
+
+    decomp_check.py [--games file1,file2] [--script FILE] [--blanks N] [--hash-every N] [--build DIR] [--drafts-build DIR]
+                    [--port DIR] [--out DIR] [--skip-drafts]
+
+For each game it runs the same scripted replay (tools/replay_run.py, in lockstep: the game's time is its vertical blanks, so a
+run repeats exactly) and checks, in order:
+  1. repeatable: two runs with the ported source in place give the same hashes of the game's memory;
+  2. equivalent: a run with the recompiled code alone (PS2_PORTED_MODE=recompiled) gives the same hashes as the ported one;
+  3. covered: how many of the converted functions (the port folder's GAME-replace.toml) the replay called, by the recompiled
+     run's counts (PS2_PORTED_REPORT), and which it never reached;
+  4. verified: in the build with the guarded drafts (--drafts-build), PS2_PORTED_MODE=verify runs each draft that touches only
+     main memory (the port folder's GAME-drafts-verify.txt plus GAME-verify.txt) both ways from one state and compares the
+     registers and memory; any that differ are listed as NON_EQUIVALENT, with how many times each was checked.
+Exit status 0 when 1, 2 and 4 pass. The whole tool holds the shared game slot while it runs. Pictures and logs stay in --out.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SLOT = os.path.expanduser("~/Developer/outbreak-decomp/scratch-search/slot.py")
+TABLE = {"file1": "f1", "file2": "f2"}
+
+
+def hold_slot():
+    """Re-runs this tool inside one hold of the shared game slot (each replay then does not wait for it again)."""
+    if os.path.exists(SLOT) and not os.environ.get("REPLAY_SLOT_HELD"):
+        env = dict(os.environ, REPLAY_SLOT_HELD="1")
+        os.execve(sys.executable, [sys.executable, SLOT, "-k", "game", "-n", "3", "--", sys.executable] + sys.argv, env)
+
+
+def addresses(path):
+    """The addresses a replace table or a verify list names."""
+    if not os.path.exists(path):
+        return []
+    text = open(path).read()
+    if path.endswith(".toml"):
+        return sorted({int(m, 16) for m in re.findall(r'^"0x([0-9a-f]+)"\s*=', text, re.M)})
+    return sorted({int(a, 16) for a in text.strip().split(",") if a})
+
+
+def read_report(path):
+    counts = {}
+    if os.path.exists(path):
+        for line in open(path):
+            if line.startswith("#") or not line.strip():
+                continue
+            a, calls, checked, differed = line.split()
+            counts[int(a, 16)] = (int(calls), int(checked), int(differed))
+    return counts
+
+
+def replay(args, game, build, tag, runs, mode, vs_mode=None, extra=None, verify_list=None):
+    command = [sys.executable, os.path.join(ROOT, "tools", "replay_run.py"), game, "--script", args.script, "--blanks",
+               str(args.blanks), "--hash-every", str(args.hash_every), "--build", build, "--out", args.out, "--tag", tag,
+               "--runs", str(runs), "--mode", mode, "--ported-report"]
+    if vs_mode is not None:
+        command += ["--vs-mode", vs_mode]
+    env = dict(os.environ)
+    if verify_list:
+        env["PS2_VERIFY_FUNCTIONS"] = verify_list
+    result = subprocess.run(command, capture_output=True, text=True, env=env)
+    line = next((l for l in result.stdout.splitlines() if l.startswith("{")), None)
+    if line is None:
+        sys.exit(f"{game} {tag}: replay_run failed:\n{result.stdout}\n{result.stderr}")
+    return json.loads(line), result.stdout.strip().splitlines()[-1]
+
+
+def check_game(args, game):
+    short = TABLE[game]
+    result = {"game": game}
+    print(f"== {game}")
+    # 1 and 2: repeatable, and the same as the recompiled code alone
+    report, said = replay(args, game, args.build, "ported-", 2, "", vs_mode="recompiled")
+    forced = sum(r["forced"] or 0 for r in report["runs"])
+    runs = report["runs"]
+    first = report["first"]
+    # run 1 and 2 are the ported source; the third is the recompiled code
+    second = replay_compare(args, game, "ported-run1", "ported-run2")
+    third = replay_compare(args, game, "ported-run1", "ported-vs-recompiled")
+    result["forced_blanks"] = forced
+    result["repeatable"] = second is None and forced == 0
+    result["equivalent"] = third is None
+    print(f"  repeatable: {'yes' if result['repeatable'] else 'NO'}"
+          + (f" (first difference at blank {second[0]}, {second[1]})" if second else "")
+          + (f" ({forced} blanks forced)" if forced else ""))
+    print(f"  ported = recompiled: {'yes' if third is None else 'NO'}"
+          + (f" (first difference at blank {third[0]}, {third[1]})" if third else ""))
+    # 3: coverage by the recompiled run's counts
+    counts = read_report(os.path.join(args.out, f"{game}-ported-vs-recompiled", "ported.txt"))
+    table = addresses(os.path.join(args.port, f"{short}-replace.toml"))
+    called = [a for a in table if counts.get(a, (0, 0, 0))[0] > 0]
+    result["converted"] = len(table)
+    result["called"] = len(called)
+    result["never_called"] = [f"{a:08x}" for a in table if a not in called]
+    print(f"  converted functions called by the replay: {len(called)} of {len(table)}")
+    # 4: the drafts, verified
+    if not args.skip_drafts:
+        pure = sorted(set(addresses(os.path.join(args.port, f"{short}-drafts-verify.txt")))
+                      | set(addresses(os.path.join(args.port, f"{short}-verify.txt"))))
+        drafts = addresses(os.path.join(args.port, f"{short}-drafts-replace.toml"))
+        report, said = replay(args, game, args.drafts_build, "verify-", 1, "verify",
+                              verify_list=",".join(f"{a:x}" for a in pure))
+        counts = read_report(os.path.join(args.out, f"{game}-verify-run1", "ported.txt"))
+        checked = [a for a in pure if counts.get(a, (0, 0, 0))[1] > 0]
+        differ = [a for a in pure if counts.get(a, (0, 0, 0))[2] > 0]
+        result["drafts"] = len(drafts)
+        result["verifiable"] = len(pure)
+        result["verified"] = len(checked)
+        result["non_equivalent"] = [f"{a:08x}" for a in differ]
+        print(f"  guarded drafts {len(drafts)}; those that touch only main memory {len(pure)}; checked by the replay "
+              f"{len(checked)}; differ (NON_EQUIVALENT): {len(differ)}")
+        for a in differ:
+            print(f"    {a:08x}: {counts[a][2]} of {counts[a][1]} checks differed")
+    return result
+
+
+def replay_compare(args, game, one, other):
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import replay_run
+    return replay_run.compare(os.path.join(args.out, f"{game}-{one}", "hashes.txt"),
+                              os.path.join(args.out, f"{game}-{other}", "hashes.txt"), args.blanks)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--games", default="file1,file2")
+    ap.add_argument("--script", default=os.path.join(ROOT, "tests", "replay", "file1_bar.txt"))
+    ap.add_argument("--blanks", type=int, default=3600)
+    ap.add_argument("--hash-every", type=int, default=60)
+    ap.add_argument("--build", default=os.path.join(ROOT, "build"), help="the build with the matched functions ported")
+    ap.add_argument("--drafts-build", default=os.path.join(ROOT, "build-drafts"),
+                    help="the build made with -DDECOMP_DRAFTS=ON (the guarded drafts as well)")
+    ap.add_argument("--port", default=os.path.expanduser("~/Developer/outbreak-port-decomp"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "build", "decomp-check"))
+    ap.add_argument("--skip-drafts", action="store_true")
+    args = ap.parse_args()
+    hold_slot()
+    os.makedirs(args.out, exist_ok=True)
+    results = [check_game(args, g) for g in args.games.split(",")]
+    json.dump(results, open(os.path.join(args.out, "summary.json"), "w"), indent=1)
+    bad = [r["game"] for r in results if not (r["repeatable"] and r["equivalent"] and not r.get("non_equivalent"))]
+    print("OK" if not bad else f"FAILED: {', '.join(bad)}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

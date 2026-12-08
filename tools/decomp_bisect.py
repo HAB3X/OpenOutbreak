@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Finds the converted functions that make a replay differ from the recompiled code (or crash), by running the game with chosen
+subsets of them (the runtime's PS2_PORTED_MODE=select, PS2_PORTED_ONLY).
+
+    decomp_bisect.py GAME --script FILE [--blanks N] [--hash-every N] [--build DIR] [--port DIR] [--out DIR]
+                     [--candidates FILE] [--strict] [--max-bad N]
+
+The reference is a run with the recompiled code alone (PS2_PORTED_MODE=recompiled). A run with a set of converted functions is
+bad when it exits with an error, or its hashes differ from the reference's: the small regions (the frame counter and the camera
+block) only, or all of main memory with --strict. With every candidate on, a bad run is narrowed down: the smallest prefix of the
+list that is bad names a bad function, which is set aside, and the search goes on without it. Prints the bad functions (address,
+first blank and region of the difference) as JSON on the last line. Hold the shared game slot around the whole tool
+(`slot.py -k game -n 3 -- ...`, with REPLAY_SLOT_HELD=1).
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import replay_run  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def run(args, name, env_extra):
+    out = os.path.join(args.out, f"{args.game}-{name}")
+    os.makedirs(os.path.join(out, "settings"), exist_ok=True)
+    hashes = os.path.join(out, "hashes.txt")
+    if os.path.exists(hashes):
+        os.remove(hashes)
+    command = [os.path.join(args.build, f"biohazard-{args.game}"), "--disc", replay_run.DISCS[args.game], "--headless", "--mute",
+               "--scale", "1", "--settings", os.path.join(out, "settings"), "--memcards", os.path.join(out, "cards"),
+               "--replay", args.script, "--hash", replay_run.REGIONS[args.game], "--hash-all", str(args.hash_every),
+               "--hash-file", hashes, "--run-vblanks", str(args.blanks)]
+    log = os.path.join(out, "log.txt")
+    with open(log, "w") as f:
+        result = subprocess.run(command, stdout=f, stderr=subprocess.STDOUT, env=dict(os.environ, **env_extra))
+    ok = result.returncode == 0 and os.path.exists(hashes)
+    if not ok:
+        text = open(log, errors="replace").read()
+        why = re.search(r"(SIGBUS|SIGSEGV|SIGILL|Fatal|fatal)[^\n]{0,120}", text)
+        return None, why.group(0) if why else f"exit {result.returncode}"
+    return hashes, None
+
+
+def difference(args, reference, hashes):
+    base, order = replay_run.load(reference)
+    other, _ = replay_run.load(hashes)
+    for key in order:
+        if key[0] > args.blanks:
+            break
+        if not args.strict and key[1].startswith("ram"):
+            continue
+        if other.get(key) != base[key]:
+            return key
+    return None
+
+
+def bad(args, tag, functions, reference):
+    """None when a run with these converted functions on matches the reference, else why not."""
+    hashes, why = run(args, tag, {"PS2_PORTED_MODE": "select", "PS2_PORTED_ONLY": ",".join(f"{a:x}" for a in functions) or "0"})
+    if hashes is None:
+        return f"crash: {why}"
+    key = difference(args, reference, hashes)
+    return None if key is None else f"differs at blank {key[0]}, {key[1]}"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("game", choices=["file1", "file2"])
+    ap.add_argument("--script", required=True)
+    ap.add_argument("--blanks", type=int, default=9500)
+    ap.add_argument("--hash-every", type=int, default=60)
+    ap.add_argument("--build", default=os.path.join(ROOT, "build"))
+    ap.add_argument("--port", default=os.path.expanduser("~/Developer/outbreak-port-decomp"))
+    ap.add_argument("--table", default=None, help="the replace table (default GAME-replace.toml in --port)")
+    ap.add_argument("--out", default=os.path.join(ROOT, "build", "bisect"))
+    ap.add_argument("--candidates", help="a file of hex addresses, commas or lines (default: the replace table's)")
+    ap.add_argument("--strict", action="store_true", help="all of main memory must match, not only the frame counter and the camera")
+    ap.add_argument("--max-bad", type=int, default=40)
+    args = ap.parse_args()
+    short = {"file1": "f1", "file2": "f2"}[args.game]
+    if args.candidates:
+        candidates = [int(a, 16) for a in re.split(r"[,\s]+", open(args.candidates).read().strip()) if a]
+    else:
+        table = args.table or os.path.join(args.port, f"{short}-replace.toml")
+        candidates = sorted({int(m, 16) for m in re.findall(r'^"0x([0-9a-f]+)"\s*=', open(table).read(), re.M)})
+    os.makedirs(args.out, exist_ok=True)
+    reference, why = run(args, "reference", {"PS2_PORTED_MODE": "recompiled"})
+    if reference is None:
+        sys.exit(f"the reference run (recompiled code alone) failed: {why}")
+    found = {}
+    pending = list(candidates)
+    result = bad(args, "all", pending, reference)
+    print(f"{args.game}: all {len(pending)} converted functions on: {result or 'same as the recompiled code'}", flush=True)
+    step = 0
+    while result is not None and pending and len(found) < args.max_bad:
+        lo, hi = 1, len(pending)   # the smallest prefix that is bad (the whole list is)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            step += 1
+            if bad(args, f"step{step}", pending[:mid], reference) is None:
+                lo = mid + 1
+            else:
+                hi = mid
+        culprit = pending[lo - 1]
+        step += 1
+        alone = bad(args, f"step{step}", [culprit], reference)
+        found[f"{culprit:08x}"] = alone or "bad only together with the functions before it"
+        print(f"  {culprit:08x}: {found[f'{culprit:08x}']}", flush=True)
+        pending.remove(culprit)
+        result = bad(args, "rest", pending, reference) if pending else None
+        step += 1
+        print(f"  without it ({len(pending)} left): {result or 'same as the recompiled code'}", flush=True)
+    print(json.dumps({"game": args.game, "candidates": len(candidates), "bad": found, "good": len(pending),
+                      "clean": result is None}))
+    return 0 if result is None else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
