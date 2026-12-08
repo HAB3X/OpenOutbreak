@@ -5,9 +5,11 @@
 
 #include "online_lan.h"
 #include "online_protocol.h"
+#include "online_rankings.h"
 #include "online_socket.h"
 
 #include <atomic>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -25,6 +27,9 @@ struct ServerOptions
     // The test verbs (ADMIN PS2JOIN: a PS2 player enters a room, as the server's own lobby would tell it), off on a real server
     bool admin = false;
     // Announce this server on the local network (src/online_lan.h): to the broadcast address, or to `announceTarget` for a test
+    // Fastest-clear rankings and the Daily Challenge (null: this server keeps none). Its verifier replays runs; without one runs are kept pending
+    std::shared_ptr<Rankings> rankings;
+    std::function<uint32_t()> today;   // the day number the Daily Challenge is for (null: the clock's, UTC); a test sets it
     bool announce = false;
     std::string announceTarget = "255.255.255.255";
     int announcePort = LanPort;
