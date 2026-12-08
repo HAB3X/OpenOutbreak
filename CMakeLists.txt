@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(biohazard_outbreak_mac VERSION 0.2.0 LANGUAGES C CXX)
+project(biohazard_outbreak_mac VERSION 0.3.0 LANGUAGES C CXX)
 
 # A compiler cache, when ccache is installed: the generated game code is the same in every worktree, so a build that changes only the
 # hooks reuses the rest (set BH_NO_CCACHE in the environment to leave it off)

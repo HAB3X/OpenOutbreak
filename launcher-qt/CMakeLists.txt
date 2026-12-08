@@ -1,7 +1,9 @@
 # The launcher: the install wizard and the launcher window, in Qt 6 Widgets, for macOS, Windows and Linux (docs/launcher.md).
 # Its own project, so the games build without Qt; the top-level CMakeLists.txt adds it with -DBH_BUILD_LAUNCHER=ON.
 cmake_minimum_required(VERSION 3.21)
-project(biohazard_launcher VERSION 0.2.0 LANGUAGES CXX)
+project(biohazard_launcher VERSION 0.3.0 LANGUAGES CXX)
+# A "-test1" after the numbers marks a test build (src/update.cpp); a CMake version cannot carry it
+set(BH_VERSION_SUFFIX "-test1")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,7 +28,7 @@ add_library(launcher_core STATIC
 target_include_directories(launcher_core PUBLIC src)
 target_link_libraries(launcher_core PUBLIC Qt6::Widgets)
 # The version the update check compares releases with
-target_compile_definitions(launcher_core PUBLIC BH_LAUNCHER_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(launcher_core PUBLIC BH_LAUNCHER_VERSION="${PROJECT_VERSION}${BH_VERSION_SUFFIX}")
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(launcher_core PRIVATE -Wall -Wextra)
 endif()

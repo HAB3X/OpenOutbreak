@@ -58,7 +58,7 @@ GAMES = {
     "file2": {"name": "Biohazard Outbreak File 2", "id": "org.biohazardoutbreak.mac.file2", "exe": "biohazard-file2",
               "code": "SLPM_656.92", "zip": "Biohazard-Outbreak-File2-macOS.zip"},
 }
-VERSION = "0.2.0"
+VERSION = "0.3.0-test1"
 SYSTEM = ("/usr/lib/", "/System/")
 RELEASE_OUT = ROOT / "build" / "dist"
 # Each processor's build folder, and the processors of each --arch
