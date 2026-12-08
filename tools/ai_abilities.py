@@ -164,6 +164,17 @@ def share(g, log, a):
     print("events:", *[l for l in seen if "give" in l or "heal" in l], sep="\n  ")
 
 
+def sharefull(g, log, a):
+    """The share check with the player's first two slots filled (items put there): a partner can give them an item only if their
+    slots (Your inventory slots) leave room"""
+    S.wait_game(log, 3)
+    base = g.record(0) + g.L["pack"]
+    g.poke(base, 81 if g.name == "file1" else 126, 1)
+    g.poke(base + 1, 82 if g.name == "file1" else 127, 1)
+    print("player's slots now", g.pack(0))
+    share(g, log, a)
+
+
 def ammo(g, log, a):
     """The player's gun in hand emptied, a partner carrying ammunition for it."""
     S.wait_game(log, 5)
@@ -274,7 +285,7 @@ def tour(g, log, a):
         heal(g, log, a)
 
 
-CHECKS = {"tour": tour, "follow": follow, "commands": commands, "dump": dump, "share": share, "ammo": ammo, "heal": heal, "keys": keys}
+CHECKS = {"sharefull": sharefull, "tour": tour, "follow": follow, "commands": commands, "dump": dump, "share": share, "ammo": ammo, "heal": heal, "keys": keys}
 
 if __name__ == "__main__":
     main()
