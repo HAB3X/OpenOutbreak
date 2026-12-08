@@ -4,6 +4,9 @@
 #include "partner_ai_world.h"
 
 #include <algorithm>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
 
 namespace Inventory
 {
@@ -19,6 +22,19 @@ constexpr uint32_t ExtraFirst = 5;     // pack byte of the first of the slots in
 constexpr int MostExtras = 4;          // what the game's Yoko path keeps there
 constexpr uint32_t ScreenPlayer = 5, ScreenCells = 0x3109;
 constexpr uint8_t FakeKind = KindYoko;
+
+// With $BH_INV_LOG set, the status screen's calls are written to the game's log (to see what the screen asks, and when)
+void Trace(const Layout& layout, const char* what, uint32_t player)
+{
+    static const bool on = std::getenv("BH_INV_LOG") != nullptr;
+    if (on)
+    {
+        const uint32_t screen = rd32(layout.screen);
+        std::fprintf(stderr, "[inventory] %s player=%u cells=%u mode=%u kind=%u\n", what, player,
+                     player < 4 && screen != 0 ? rd8(screen + 0x3109 + player) : 0, rd8(layout.world->playMode),
+                     player < 4 ? rd8(layout.world->characters + layout.world->characterSize * player + layout.kind) : 0);
+    }
+}
 
 const char* const SizeLabels[] = {"Game's own", "2", "3", "5", "6", "7", "8", nullptr};
 constexpr int SizeValues[] = {0, 2, 3, 5, 6, 7, 8};
@@ -259,8 +275,10 @@ void StatusBuild(Ps2Cpu* c, const Layout& layout, Ps2Function original)
         original(c);
         return;
     }
+    Trace(layout, "build before", player);
     AsBackpackCarriers(c, layout, PlayerBit(player), original);
     const uint32_t screen = rd32(layout.screen);
+    Trace(layout, "build after", player);
     if (rd8(layout.snapshot + player) == 0) // (a stored copy of the player's items is drawn as it was kept)
     {
         wr8(screen + ScreenCells + player, static_cast<uint8_t>(Cells(layout, record, slots)));
@@ -269,11 +287,13 @@ void StatusBuild(Ps2Cpu* c, const Layout& layout, Ps2Function original)
 
 void StatusPlayerArgument(Ps2Cpu* c, const Layout& layout, Ps2Function original)
 {
+    Trace(layout, "player function", c->r[4].uw[0]);
     AsBackpackCarriers(c, layout, PlayerBit(c->r[4].uw[0]), original);
 }
 
 void StatusShownPlayer(Ps2Cpu* c, const Layout& layout, Ps2Function original)
 {
+    Trace(layout, "shown player function", rd8(rd32(layout.screen) + ScreenPlayer));
     AsBackpackCarriers(c, layout, PlayerBit(rd8(rd32(layout.screen) + ScreenPlayer)), original);
 }
 
@@ -281,6 +301,7 @@ void StatusAllPlayers(Ps2Cpu* c, const Layout& layout, Ps2Function original)
 {
     // The layout makes the panel Yoko's size where a player's cell count is her 8, so a player with more than four slots has 8 for
     // the layout's run; the count that fits the slots is put back after
+    Trace(layout, "layout", 0);
     const uint32_t screen = rd32(layout.screen);
     uint8_t counts[Players];
     bool raised[Players] = {};
