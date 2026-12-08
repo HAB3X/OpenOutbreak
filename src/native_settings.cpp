@@ -306,7 +306,18 @@ void TitleWindow(Ps2Cpu* c, int x0, int y0, int x1, int y1)
 {
     // Over a screen of the game's (the difficulty select) the panel is solid, so nothing of that screen shows through it; over the main
     // menu's picture it is a dim glass
-    Box(c, x0, y0, x1, y1, g.overlay ? 0x80402010u : 0x50301008u);
+    if (g.overlay)
+    {
+        // (one box over the character select shows it through: stacked, they hide what is behind, the game's own difficulty frames included)
+        for (int i = 0; i < 8; i++)
+        {
+            Box(c, x0, y0, x1, y1, 0x80402010u);
+        }
+    }
+    else
+    {
+        Box(c, x0, y0, x1, y1, 0x50301008u);
+    }
     Box(c, x0, y0, x1, y0 + 3, 0x80C09060u);
     Box(c, x0, y1 - 3, x1, y1, 0x80C09060u);
     Box(c, x0, y0, x0 + 3, y1, 0x80C09060u);
