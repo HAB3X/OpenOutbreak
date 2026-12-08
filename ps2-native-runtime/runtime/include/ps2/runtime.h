@@ -304,6 +304,13 @@ extern "C"
     void
     ps2_set_gamepad_light(int red, int green, int blue);
 
+// Text put on the system clipboard (an address or a room code to share)
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_clipboard(const char* text);
+
 // The least time between the starts of two taps, in the game's frames (0: none, the default). A tap shorter than the
 // game's frame is shown to it for whole frames, and taps close together one after the other; for a menu that ignores input for a
 // while after each move, this keeps quick taps from falling in that time (each waits its turn). A key held isn't spaced. Any thread
