@@ -17,7 +17,6 @@ namespace Lobby
 {
 namespace
 {
-constexpr int RoomsPerArea = 6;
 constexpr int SlotsPerRoom = 20;
 constexpr int AfterGameArea = 51; // where the games keep a player between a match and the next lobby
 
@@ -55,6 +54,7 @@ struct Server::State
         int player = 0;         // the player number in the slot, from 1
         int game = 0;
         bool alive = true;
+        bool ours = false;      // said hello: an OpenOutbreak game, not a PS2 one
     };
     struct Rule
     {
@@ -93,9 +93,18 @@ struct Server::State
     std::vector<Area> areas;
     std::map<int, Slot> slots; // by (area * 100 + room) * 100 + slot
     int nextClient = 1, nextId = 0, nextGame = 1, nextHandle = 1;
+    int roomsPerArea = 6;
 
-    State()
+    State() { ConfigureAreas(false); }
+
+    void ConfigureAreas(bool file1)
     {
+        roomsPerArea = file1 ? 10 : 6;
+        if (file1)
+        {
+            areas = {{"East Town", "<BODY><SIZE=3>standard rules<END>", true, 0}, {"West Town", "<BODY><SIZE=3>individual games<END>", true, 0}};
+            return;
+        }
         areas = {{"Free Area", "<BODY><SIZE=3>Join games or make your own<END>", true, 0},
                  {"Nightmare", "<BODY><SIZE=3>Nightmare mode is on<END>", true, 1},
                  {"Survival", "<BODY><SIZE=3>Friendly fire is on<END>", true, 2},
@@ -128,6 +137,16 @@ struct Server::State
         if (kind == 4)
         {
             rules.push_back({"infinity", false, 1, offOn});
+        }
+        if (settings.extras)
+        {
+            // OpenOutbreak's additions, drawn by the game's own Rule screen. The numbers are the choices of the Difficulty rows (src/rules.cpp)
+            rules.push_back({"custom difficulty", true, 0, offOn});
+            rules.push_back({"virus gauge rise", true, 2, {"x0 (none)", "x0.5", "x1", "x1.5", "x2", "x3"}});
+            rules.push_back({"virus gauge per bite", true, 2, {"x0 (none)", "x0.5", "x1", "x1.5", "x2", "x3"}});
+            rules.push_back({"damage taken", true, 2, {"x0.5", "x0.75", "x1", "x1.5", "x2", "x4"}});
+            rules.push_back({"scenario timer speed", true, 2, {"x0.5", "x0.75", "x1", "x1.5", "x2"}});
+            rules.push_back({"ai partners", true, 0, offOn});
         }
         return rules;
     }
@@ -170,6 +189,43 @@ struct Server::State
             }
         }
         return 0;
+    }
+
+    // A player in the slot who is not one of ours (a PS2 player): the additions are fixed and the original rules apply
+    bool LegacyIn(int area, int room, int slot) const
+    {
+        for (const auto& c : clients)
+        {
+            if (c->loggedIn && c->area == area && c->room == room && c->slot == slot && slot != 0 && !c->ours)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Whether a rule may be changed now: the area's own rules as the original server set them; the additions only while no PS2 player is in, and the
+    // four numbers only while custom difficulty is on
+    bool Changeable(int area, int room, int slot, size_t rule)
+    {
+        const Slot& s = SlotAt(area, room, slot);
+        if (rule >= s.rules.size())
+        {
+            return false;
+        }
+        const std::string& name = s.rules[rule].name;
+        const bool addition = name == "custom difficulty" || name == "virus gauge rise" || name == "virus gauge per bite" || name == "damage taken" ||
+                              name == "scenario timer speed" || name == "ai partners";
+        if (!addition)
+        {
+            return s.rules[rule].changeable;
+        }
+        if (LegacyIn(area, room, slot))
+        {
+            return false;
+        }
+        const bool number = name == "virus gauge rise" || name == "virus gauge per bite" || name == "damage taken" || name == "scenario timer speed";
+        return !number || RuleByName(s, "custom difficulty") == 1;
     }
 
     int CountInSlot(int area, int room, int slot) const
@@ -477,7 +533,7 @@ struct Server::State
     // The two blobs the File 2 start-up asks for in pieces (their table has not been read: the games take it empty)
     Bytes Blob(const Frame& f)
     {
-        const size_t size = 0x25D;
+        const size_t size = settings.file1 ? 0x125D : 0x25D;
         Bytes blob(size, 0xFF);
         for (size_t at = 0; at + 3 < size; at += 0x40)
         {
@@ -522,10 +578,14 @@ struct Server::State
 
     Bytes GameDifficultyPayload(const Slot& s)
     {
-        Bytes p(34, 0);
-        p[1] = 0x20;
+        Bytes p(settings.file1 ? 18 : 34, 0);
+        p[1] = settings.file1 ? 0x10 : 0x20;
         p[2] = 0x01;
         p[3] = static_cast<uint8_t>(RuleByName(s, "difficulty level"));
+        if (settings.file1)
+        {
+            return p;
+        }
         p[4] = static_cast<uint8_t>(RuleByName(s, "friendly fire"));
         p[7] = static_cast<uint8_t>(RuleByName(s, "nightmare"));
         p[8] = static_cast<uint8_t>(RuleByName(s, "infinity"));
@@ -642,6 +702,7 @@ struct Server::State
         const int area = c.area, room = c.room, slot = c.slot;
         switch (f.cmd)
         {
+        case HelloCommand: c.ours = true; Reply(c, f, {1}); break;
         case Cmd::Timeouts: Reply(c, f, {0x00, 0x09, 0x01, 0x2C, 0x00, 0x00, 0x02, 0x58}); break;
         case Cmd::Timeouts2: Reply(c, f, {0x00, 0x00, 0x03, 0x84, 0x00, 0x00, 0x07, 0x08, 0x00, 0x00}); break;
         case Cmd::CheckRandom:
@@ -687,7 +748,9 @@ struct Server::State
             Reply(c, f, {});
             break;
         }
-        case Cmd::Unknown6881: Reply(c, f, {0x03, 0, 0, 2, 0x5D, 0, 0, 0, 4, 0, 0, 2, 0x5D}); break;
+        case Cmd::Unknown6881:
+            Reply(c, f, settings.file1 ? Bytes{0x01, 0, 0, 0x12, 0x5D} : Bytes{0x03, 0, 0, 2, 0x5D, 0, 0, 0, 4, 0, 0, 2, 0x5D});
+            break;
         case Cmd::Unknown6882: Reply(c, f, Blob(f)); break;
         case Cmd::Rankings: Reply(c, f, Rankings(f)); break;
         case Cmd::Unknown6181: Reply(c, f, {}); break;
@@ -731,22 +794,24 @@ struct Server::State
             TellAreaCounts(left);
             break;
         }
-        case Cmd::RoomCount: Reply(c, f, {0, RoomsPerArea}); break;
-        case Cmd::RoomPlayers:
-        case Cmd::Unknown6308: Reply(c, f, RoomPlayersPayload(area, number())); break;
+        case Cmd::RoomCount: Reply(c, f, {0, static_cast<uint8_t>(roomsPerArea)}); break;
+        case Cmd::RoomPlayers: Reply(c, f, RoomPlayersPayload(area, number())); break;
+        case Cmd::Unknown6308:
+            Reply(c, f, settings.file1 ? Bytes{f.payload.size() > 0 ? f.payload[0] : uint8_t(0), f.payload.size() > 1 ? f.payload[1] : uint8_t(1), 0x00, 0x02, 0x81, 0x40} : RoomPlayersPayload(area, number()));
+            break;
         case Cmd::RoomStatus:
         {
             const int n = number();
             Bytes p;
             Put16(p, static_cast<unsigned>(n));
-            Put8(p, n == 1 ? AreaOpen : AreaClosed);
+            Put8(p, n == 1 || settings.file1 ? AreaOpen : AreaClosed);
             Reply(c, f, p);
             break;
         }
         case Cmd::RoomName:
         {
             const int n = number();
-            Reply(c, f, TextPayload(static_cast<unsigned>(n), n == 1 ? "free" : "R" + std::to_string(n - 1)));
+            Reply(c, f, TextPayload(static_cast<unsigned>(n), n == 1 && !settings.file1 ? "free" : "R" + std::to_string(settings.file1 ? n : n - 1)));
             break;
         }
         case Cmd::RoomEnter:
@@ -813,9 +878,8 @@ struct Server::State
         }
         case Cmd::RuleAttributes:
         {
-            const Slot& s = SlotAt(area, room, number());
             const size_t rule = static_cast<size_t>(byteAt(2));
-            Reply(c, f, {static_cast<uint8_t>(rule), static_cast<uint8_t>(rule < s.rules.size() && s.rules[rule].changeable ? 1 : 0)});
+            Reply(c, f, {static_cast<uint8_t>(rule), static_cast<uint8_t>(Changeable(area, room, number(), rule) ? 1 : 0)});
             break;
         }
         case Cmd::ChoiceName:
@@ -878,7 +942,7 @@ struct Server::State
             {
                 Slot& s = SlotAt(area, room, slot);
                 const size_t rule = static_cast<size_t>(byteAt(0));
-                if (rule < s.rules.size() && byteAt(1) < static_cast<int>(s.rules[rule].choices.size()))
+                if (Changeable(area, room, slot, rule) && byteAt(1) < static_cast<int>(s.rules[rule].choices.size()))
                 {
                     s.rules[rule].value = byteAt(1);
                 }
@@ -1064,7 +1128,7 @@ struct Server::State
             Put8(p, d);
             Put8(p, e);
             Put16(p, 2);
-            Put16(p, static_cast<unsigned>(settings.gamePort));
+            Put16(p, static_cast<unsigned>(settings.gamePort != 0 ? settings.gamePort : settings.file1 ? 8690 : 8590));
             Put16(p, 0);
             Put16(p, 0x1E00);
             Reply(c, f, p);
@@ -1145,6 +1209,7 @@ bool Server::Start(int port, bool loopbackOnly, const Settings& settings)
         return false;
     }
     s.settings = settings;
+    s.ConfigureAreas(settings.file1);
     int bound = port;
     s.listener = Online::Listen(bound, loopbackOnly);
     if (s.listener == Online::NoSocket)
@@ -1216,6 +1281,22 @@ bool Server::Start(int port, bool loopbackOnly, const Settings& settings)
         while (st.running)
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            if (st.settings.file1)
+            {
+                // File 1's East Town starts a game by itself when its wait ends
+                std::lock_guard<std::mutex> guard(st.lock);
+                for (const auto& c : st.clients)
+                {
+                    if (c->loggedIn && c->area == 1 && c->slot != 0 && c->host && c->game == 0)
+                    {
+                        const State::Slot& slot = st.SlotAt(c->area, c->room, c->slot);
+                        if (slot.status == SlotOpen && slot.deadline != 0 && NowMs() >= slot.deadline)
+                        {
+                            st.StartGame(*c);
+                        }
+                    }
+                }
+            }
             if (++ticks % 150 != 0)
             {
                 continue;
@@ -1290,6 +1371,16 @@ std::vector<SlotView> Server::Slots()
             }
         }
         v.players = static_cast<int>(v.members.size());
+        if (s.settings.extras)
+        {
+            v.custom = State::RuleByName(slot, "custom difficulty") == 1;
+            v.numbers[0] = State::RuleByName(slot, "virus gauge rise");
+            v.numbers[1] = State::RuleByName(slot, "virus gauge per bite");
+            v.numbers[2] = State::RuleByName(slot, "damage taken");
+            v.numbers[3] = State::RuleByName(slot, "scenario timer speed");
+            v.aiPartners = State::RuleByName(slot, "ai partners") == 1;
+            v.legacyPlayer = s.LegacyIn(v.area, v.room, v.slot);
+        }
         out.push_back(v);
     }
     return out;

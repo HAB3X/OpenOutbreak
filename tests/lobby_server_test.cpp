@@ -316,6 +316,78 @@ int main()
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     CHECK(server.Slots().empty() || server.Slots()[0].members.size() <= 1);
 
+    // ---- OpenOutbreak's additions to the Rule screen's list, and a PS2 player in the game ----
+    {
+        Server extra;
+        Settings extraSettings;
+        extraSettings.extras = true;
+        CHECK(extra.Start(0, true, extraSettings));
+        Player ours, ps2;
+        CHECK(ours.Login(extra.Port(), "Kevin"));
+        CHECK(ps2.Login(extra.Port(), "Mark"));
+        Frame g;
+        CHECK(ours.Ask(HelloCommand, {}, g));        // a PS2 game never says this
+        CHECK(ours.Ask(Cmd::AreaSelect, {0, 2}, g) && ps2.Ask(Cmd::AreaSelect, {0, 2}, g));
+        CHECK(ours.Ask(Cmd::RoomEnter, {0, 1}, g) && ps2.Ask(Cmd::RoomEnter, {0, 1}, g));
+        CHECK(ours.Ask(Cmd::SlotCreate, {0, 5}, g));
+        CHECK(ours.Ask(Cmd::RuleCount, {0, 5}, g) && g.payload[0] == 4 + 6);   // the area's four, our six
+        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 4}, g) && g.payload[1] == 1);  // custom difficulty may be switched
+        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 5}, g) && g.payload[1] == 0);  // its numbers are fixed until it is on
+        CHECK(ours.Ask(Cmd::SetRule, {5, 4}, g));                                   // (ignored: fixed)
+        CHECK(ours.Ask(Cmd::SetRule, {4, 1}, g));                                   // custom on
+        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 5}, g) && g.payload[1] == 1);
+        CHECK(ours.Ask(Cmd::SetRule, {5, 4}, g) && ours.Ask(Cmd::SetRule, {7, 5}, g)); // virus x2, damage x4
+        CHECK(ours.Ask(Cmd::SetRule, {9, 1}, g));                                   // AI partners on
+        CHECK(ours.Ask(Cmd::Unknown6504, {1}, g));
+        {
+            const std::vector<SlotView> views = extra.Slots();
+            CHECK(views.size() == 1 && views[0].customActive() && views[0].numbers[0] == 4 && views[0].numbers[2] == 5 && views[0].aiPartners &&
+                  !views[0].legacyPlayer);
+        }
+        // A PS2 player joins: the original rules apply and the additions are fixed
+        {
+            const uint16_t id = 40;
+            Bytes join = {0, 5};
+            PutBytes(join, Pack("", id));
+            ps2.Send(Query, Cmd::SlotJoin, join, id);
+            CHECK(ps2.Expect(Cmd::SlotJoin, g) && !g.error);
+        }
+        {
+            const std::vector<SlotView> views = extra.Slots();
+            CHECK(views.size() == 1 && views[0].legacyPlayer && !views[0].customActive());
+        }
+        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 4}, g) && g.payload[1] == 0);   // greyed now
+        CHECK(ours.Ask(Cmd::SetRule, {4, 0}, g));
+        CHECK(extra.Slots()[0].custom);                                             // the host's choice is kept, but not applied
+        extra.Stop();
+    }
+
+    // ---- File 1: two areas, ten rooms, its own start-up data and game server port ----
+    {
+        Server one;
+        Settings oneSettings;
+        oneSettings.file1 = true;
+        CHECK(one.Start(0, true, oneSettings));
+        Player p;
+        CHECK(p.Login(one.Port(), "Leon"));
+        Frame g;
+        CHECK(p.Ask(Cmd::AreaCount, {}, g) && g.payload[1] == 2);
+        CHECK(p.Ask(Cmd::AreaName, {0, 1}, g) && Text(g, 0) == "East Town");
+        CHECK(p.Ask(Cmd::AreaName, {0, 2}, g) && Text(g, 0) == "West Town");
+        CHECK(p.Ask(Cmd::AreaSelect, {0, 1}, g));
+        CHECK(p.Ask(Cmd::RoomCount, {}, g) && g.payload[1] == 10);
+        CHECK(p.Ask(Cmd::RoomStatus, {0, 7}, g) && g.payload[2] == 3);
+        CHECK(p.Ask(Cmd::RoomName, {0, 3}, g) && Text(g, 0) == "R3");
+        CHECK(p.Ask(Cmd::Unknown6881, {}, g) && g.payload.size() == 5 && g.payload[3] == 0x12);
+        CHECK(p.Ask(Cmd::Unknown6308, {0, 2}, g) && g.payload.size() == 6 && g.payload[4] == 0x81);
+        CHECK(p.Ask(Cmd::RoomEnter, {0, 1}, g));
+        CHECK(p.Ask(Cmd::SlotCreate, {0, 1}, g));
+        CHECK(p.Ask(Cmd::RuleCount, {0, 1}, g) && g.payload[0] == 3);   // players, wait, difficulty only
+        CHECK(p.Ask(Cmd::GameDifficulty, {}, g) && g.payload.size() == 18 && g.payload[1] == 0x10);
+        CHECK(p.Ask(Cmd::GameServerInfo, {}, g) && g.payload[8] == 0x21 && g.payload[9] == 0xF2);   // 8690
+        one.Stop();
+    }
+
     server.Stop();
     std::printf(g_failures == 0 ? "lobby_server_test: ok\n" : "lobby_server_test: %d failures\n", g_failures);
     return g_failures == 0 ? 0 : 1;

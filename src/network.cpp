@@ -120,8 +120,9 @@ const LobbyTarget& Target()
     static const LobbyTarget target = ReadLobbyTarget();
     return target;
 }
-constexpr u16 LobbyPortOnTheWire = 0x0820;  // 8200 (0x2008) in network order
-constexpr u16 GamePortOnTheWire = 0x8E21;   // 8590 (0x218E) in network order
+// The ports in network order as the guest holds them: File 2's lobby 8200 (0x2008) and game server 8590 (0x218E), File 1's 8300 (0x206C) and 8690 (0x21F2)
+constexpr u16 LobbyPortOnTheWire = 0x0820, Lobby1PortOnTheWire = 0x6C20;
+constexpr u16 GamePortOnTheWire = 0x8E21, Game1PortOnTheWire = 0xF221;
 }
 
 bool LobbyRedirected() { return Target().set; }
@@ -133,12 +134,12 @@ void RedirectLobby(u32& address, u16& port)
     {
         return;
     }
-    if (port == LobbyPortOnTheWire)
+    if (port == LobbyPortOnTheWire || port == Lobby1PortOnTheWire)
     {
         address = t.address;
         port = t.lobbyPort;
     }
-    else if (port == GamePortOnTheWire)
+    else if (port == GamePortOnTheWire || port == Game1PortOnTheWire)
     {
         address = t.address;
         port = t.gamePort;
