@@ -166,7 +166,7 @@ def share(g, log, a):
 
 def sharefull(g, log, a):
     """The share check with the player's first two slots filled (items put there): a partner can give them an item only if their
-    slots (Your inventory slots) leave room"""
+    slots (Your item slots) leave room"""
     S.wait_game(log, 3)
     base = g.record(0) + g.L["pack"]
     g.poke(base, 81 if g.name == "file1" else 126, 1)
@@ -234,7 +234,7 @@ def summary(values):
 
 
 def follow(g, log, a):
-    """The player runs away for a few seconds and stands: how far the partners stay (Partner follow distance)."""
+    """The player runs away for a few seconds and stands: how far the partners stay (Partner follow range)."""
     S.wait_game(log, 5)
     run = g.run
     run.key("Left_Shift+W", 4.0)
@@ -245,7 +245,7 @@ def follow(g, log, a):
 
 
 def commands(g, log, a):
-    """The player runs away, then calls "This way!": the time each partner takes to come within 300 (Partners obey your calls)."""
+    """The player runs away, then calls "This way!": the time each partner takes to come within 300 (Partner obeys calls)."""
     S.wait_game(log, 5)
     run = g.run
     run.key("Left_Shift+W", 5.0)
@@ -267,8 +267,8 @@ def commands(g, log, a):
 
 
 def tour(g, log, a):
-    """Several checks in one game, before the enemies come in: the player running off and standing (Partner follow distance), "This
-    way!" from afar (Partners obey your calls); then the player hurt (Partners give you items) and a partner hurt (Partners heal
+    """Several checks in one game, before the enemies come in: the player running off and standing (Partner follow range), "This
+    way!" from afar (Partner obeys calls); then the player hurt (Partner gives items) and a partner hurt (Partners heal
     themselves)"""
     import copy
     short = copy.copy(a)

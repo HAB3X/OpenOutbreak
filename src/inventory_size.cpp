@@ -157,7 +157,7 @@ unsigned PlayerBit(uint32_t player) { return player < static_cast<uint32_t>(Play
 
 void AddSettings()
 {
-    static const char* const Names[Players] = {"Your inventory slots", "Partner 1 inventory slots", "Partner 2 inventory slots", "Partner 3 inventory slots"};
+    static const char* const Names[Players] = {"Your item slots", "Partner 1 item slots", "Partner 2 item slots", "Partner 3 item slots"};
     static const char* const Descriptions[Players] = {"The items you carry, 2 to 8 (the game's own is 4)", "The items your first partner carries, 2 to 8",
                                                       "The items your second partner carries, 2 to 8", "The items your third partner carries, 2 to 8"};
     for (int n = 0; n < Players; n++)

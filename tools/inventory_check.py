@@ -48,8 +48,8 @@ def main():
     ap.add_argument("--keys", default="Right,Right,Right,Right,Down,Right", help="keys pressed on the status screen, a picture after each")
     ap.add_argument("--as-yoko", action="store_true", help="the player's kind byte set to Yoko's (6) once in play: how the game itself shows her extra cells")
     a = ap.parse_args()
-    settings = [f"Gameplay: Your inventory slots = {a.slots}", f"Gameplay: Partner 1 inventory slots = {a.partner}",
-                f"Gameplay: Partner 2 inventory slots = {a.partner}"]
+    settings = [f"Gameplay: Your item slots = {a.slots}", f"Gameplay: Partner 1 item slots = {a.partner}",
+                f"Gameplay: Partner 2 item slots = {a.partner}"]
     run, log = start(a.game, settings, a.out, a.scale)
     g = A.Game(a.game, run)
     try:

@@ -21,7 +21,7 @@ int g_mode = -1, g_fold = -1, g_keyItems = -1, g_healing = -1, g_share = -1, g_d
 
 bool On(int row) { return ModSettings::Choice(row) != 0; }
 bool ImprovedChosen() { return g_mode >= 0 && ModSettings::Choice(g_mode) != 0; }
-// The abilities folded under "Advanced partner settings"
+// The abilities folded under "Advanced partners"
 bool AdvancedShown() { return ImprovedChosen() && ModSettings::Shown(g_fold); }
 
 int AddRow(const char* group, const char* name, const char* description, const char* const* choices, int initial, bool (*visible)())
@@ -41,22 +41,22 @@ void AddSettings()
     g_aggression = AddRow(nullptr, "Partner aggression",
                           "How readily partners fight: only what attacks, or all", AggressionLabels, 1,
                           ImprovedChosen);
-    g_follow = AddRow(nullptr, "Partner follow distance", "How far you can get before a partner comes back", FollowLabels, 1,
+    g_follow = AddRow(nullptr, "Partner follow range", "How far you can get before a partner comes back", FollowLabels, 1,
                       ImprovedChosen);
-    g_keyItems = AddRow(nullptr, "Partners take key items",
+    g_keyItems = AddRow(nullptr, "Partner key items",
                         "Story items a partner finds: leave, keep or hand over",
                         KeyItemLabels, 0, ImprovedChosen);
-    g_fold = ModSettings::AddFold(Tab, nullptr, "Advanced partner settings", "Show or hide the switch for each ability", ImprovedChosen, AlsoTab);
-    g_healing = AddRow(nullptr, "Partners heal themselves", "A hurt partner uses the recovery items it carries", OffOn, 1,
+    g_fold = ModSettings::AddFold(Tab, nullptr, "Advanced partners", "Show or hide the switch for each ability", ImprovedChosen, AlsoTab);
+    g_healing = AddRow(nullptr, "Partner self-healing", "A hurt partner uses the recovery items it carries", OffOn, 1,
                        AdvancedShown);
-    g_share = AddRow(nullptr, "Partners give you items",
+    g_share = AddRow(nullptr, "Partner gives items",
                      "A partner gives you herbs when hurt, ammo when empty", OffOn, 1,
                      AdvancedShown);
-    g_doors = AddRow(nullptr, "Partners follow via doors", "Partners follow you through doors (never locked ones)", OffOn, 1,
+    g_doors = AddRow(nullptr, "Partner uses doors", "Partners follow you through doors (never locked ones)", OffOn, 1,
                      AdvancedShown);
-    g_weapons = AddRow(nullptr, "Partners use their guns", "Partners take out a gun, reload, and fire at once", OffOn,
+    g_weapons = AddRow(nullptr, "Partner uses guns", "Partners take out a gun, reload, and fire at once", OffOn,
                        1, AdvancedShown);
-    g_commands = AddRow(nullptr, "Partners obey your calls", "Partners answer Go!, This way! and Help me!", OffOn, 1,
+    g_commands = AddRow(nullptr, "Partner obeys calls", "Partners answer Go!, This way! and Help me!", OffOn, 1,
                         AdvancedShown);
 }
 
