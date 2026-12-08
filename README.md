@@ -73,6 +73,13 @@ Online (File 2, against a local test server; nothing is connected). The pages fo
 | ![Waiting room](docs/images/game/online-room-file2.png) | |
 | The waiting room: ready, vote, chat | |
 
+Choosing an OpenOutbreak server in the browser hands over to the game's own online screens, driven by the server's own lobby (File 2, headless run on this machine against `lobby_server_main`; the PS2 servers still go to the game's own login). The console's questions (the NET file, the memory card) are answered for the player.
+
+| | |
+|---|---|
+| ![Room list](docs/images/game/online-original-room-list-file2.png) | ![Waiting room](docs/images/game/online-original-waiting-room-file2.png) |
+| The game's own ROOM LIST with a room made on our lobby | Its own waiting room, with the rule set, partners, difficulty, players and the hidden address on the window |
+
 ![SMAA](docs/images/game/smaa-compare.png)
 
 SMAA anti-aliasing, off and on.
