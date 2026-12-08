@@ -132,9 +132,13 @@ bool Gs::SqueezeForWidescreen(DrawState& state, const Vertex* vertexes, u32 coun
             Right
         };
         const s32 centre = (x0 + x1) / 2;
-        const s32 gap = 12 * 16;
-        const bool touches = hudLast_.valid && x0 <= hudLast_.x1 + gap && x1 >= hudLast_.x0 - gap &&
-                             std::min(y1, hudLast_.y1) - std::max(y0, hudLast_.y0) > std::min(y1 - y0, hudLast_.y1 - hudLast_.y0) / 2;
+        // Small things (letters, icons) next to one another, and anything inside the box drawn just before it, go together
+        const s32 gap = 12 * 16, small = 40 * 16;
+        const bool isSmall = x1 - x0 <= small && y1 - y0 <= small;
+        const bool across = hudLast_.valid && x0 <= hudLast_.x1 + gap && x1 >= hudLast_.x0 - gap &&
+                            std::min(y1, hudLast_.y1) - std::max(y0, hudLast_.y0) > std::min(y1 - y0, hudLast_.y1 - hudLast_.y0) / 2;
+        const bool inside = hudLast_.valid && x0 >= hudLast_.x0 && x1 <= hudLast_.x1 && y0 >= hudLast_.y0 && y1 <= hudLast_.y1;
+        const bool touches = inside || (across && isSmall && hudLast_.small);
         s32 place = Middle;
         if (touches)
         {
@@ -148,7 +152,7 @@ bool Gs::SqueezeForWidescreen(DrawState& state, const Vertex* vertexes, u32 coun
         {
             place = Right;
         }
-        hudLast_ = {true, x0, x1, y0, y1, place};
+        hudLast_ = {true, x0, x1, y0, y1, place, isSmall};
         if (place == Left)
         {
             anchor = middle - width / 2;

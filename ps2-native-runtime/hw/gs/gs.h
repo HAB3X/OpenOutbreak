@@ -776,6 +776,7 @@ private:
         bool valid = false;
         s32 x0 = 0, x1 = 0, y0 = 0, y1 = 0;
         s32 place = 1;
+        bool small = false;
     } hudLast_;
     std::array<u32, 4> shownBuffers_ = {~0u, ~0u, ~0u, ~0u};
     std::array<u32, 8> targets_ = {~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};

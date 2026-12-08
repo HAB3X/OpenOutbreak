@@ -1035,10 +1035,11 @@ extern "C" float ps2_widescreen_factor(void) { return Ps2::g_factor; }
 // thread, between its frames' draw and kick)
 extern "C" void ps2_set_hud_zone(int on)
 {
+    // (every picture: the GS forgets the last piece of the picture before)
     static std::atomic<int> last{-1};
-    if (last.exchange(on != 0 ? 1 : 0) == (on != 0 ? 1 : 0))
+    if (last.exchange(on != 0 ? 1 : 0) != (on != 0 ? 1 : 0) && Ps2::g_hudPlacement != 0)
     {
-        return;
+        Ps2::Log("graphics: the HUD in play is %s", on != 0 ? "up" : "gone");
     }
     Ps2::RenderCall([=] { Ps2::Hw().gs->SetHudZone(on != 0); });
 }
