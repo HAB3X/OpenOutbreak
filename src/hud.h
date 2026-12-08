@@ -1,0 +1,39 @@
+// Things drawn on the game's picture every frame, in the game's own look: its solid boxes and its font, through the drawing functions the
+// settings screens use (src/native_settings.h). Features register a drawing function here (the performance counter, markers, hints,
+// results); the frame hook runs them before the game closes its frame, and not while one of our own screens is up.
+#pragma once
+
+#include "ps2/recomp.h"
+
+#include <cstdint>
+#include <string>
+
+namespace Hud
+{
+// A colour as the game's boxes and font take it: 0x80 is a channel's full value, r, g, b of 0 to 255
+constexpr uint32_t Rgb(int r, int g, int b, int a = 0x80)
+{
+    return (static_cast<uint32_t>(a) << 24) | (static_cast<uint32_t>(b / 2) << 16) | (static_cast<uint32_t>(g / 2) << 8) | static_cast<uint32_t>(r / 2);
+}
+
+// Where the game counts its own frames (a word of its memory: the frames it has run its game logic, 30 a second as it was)
+struct Layout
+{
+    uint32_t gameFrame;
+};
+void Use(const Layout& layout);
+
+// A function drawn each frame (at most 16)
+using Draw = void (*)(Ps2Cpu* c);
+void Add(Draw draw);
+
+// Run by the frame hook (src/mods.cpp)
+void Frame(Ps2Cpu* c);
+
+// The game's frame counter now
+uint32_t GameFrames();
+
+// Drawing in the picture's 640 x 448: a solid box, and text at size 0x14 by default (10 pixels a letter)
+void Box(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba);
+void Text(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& text, int size = 0x14);
+}

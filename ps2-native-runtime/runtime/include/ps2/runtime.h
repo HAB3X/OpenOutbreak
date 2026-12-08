@@ -228,6 +228,18 @@ extern "C"
 #endif
     int
     ps2_take_key(int* scancode);
+// A game's own screen takes the pad: while on, the game is given a still pad, and ps2_read_pad gives the buttons held (PS2 bits, in the order
+// select, l3, r3, start, up, right, down, left, l2, r2, l1, r1, triangle, circle, cross, square from bit 0). Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_capture_pad(int on);
+#ifdef __cplusplus
+extern "C"
+#endif
+    int
+    ps2_read_pad(void);
 #define PS2_MOUSE_WHEEL_UP 100
 #define PS2_MOUSE_WHEEL_DOWN 101
 #ifdef __cplusplus
@@ -319,9 +331,11 @@ typedef struct Ps2SettingsRow
     int maximum;
     int bar;                 // 1 when the values are numbers in a row (a volume): drawn as a bar
     int enabled;             // 0 when it can't be changed now
+    int changed;             // 1 when it is not the value it starts with (a reset puts that back)
 } Ps2SettingsRow;
 int ps2_settings_open(void);       // for the pause settings in play
 int ps2_settings_open_title(void); // for the main menu's settings (the cheats switch and the like)
+int ps2_settings_open_rules(void); // the main menu's settings with only the Rules page (the scenario select's Rules screen)
 const char* ps2_settings_page_title(int page);
 int ps2_settings_row_count(int page);
 int ps2_settings_row(int page, int row, Ps2SettingsRow* out);
@@ -335,6 +349,8 @@ const char* ps2_settings_binding_key(int page, int row, int column);
 const char* ps2_settings_binding_pad(int page, int row);
 void ps2_settings_bind(int page, int row, int column, int source, int code);
 void ps2_settings_clear_key(int page, int row, int column);
+// A choice or slider put back to the value it starts with (when that is known: Ps2SettingsRow's changed)
+void ps2_settings_reset_row(int page, int row);
 #ifdef __cplusplus
 }
 #endif

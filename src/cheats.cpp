@@ -9,11 +9,14 @@
 
 #include "game_pad.h"
 #include "mod_settings.h"
+#include "rules.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstdio>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace Cheats
@@ -616,7 +619,17 @@ void Add(Row row, const char* group, const char* name, const char* description, 
 uint32_t ItemRecord(Ps2Cpu* c) { return g_layout->items + (c->r[4].uw[0] & 0xFF) * ItemSize; }
 }
 
-void Use(const Layout& layout) { g_layout = &layout; }
+namespace
+{
+// The rules act in single play, with or without the cheats' switch
+bool SinglePlayNow() { return g_layout != nullptr && rd8(g_layout->playMode) == 0; }
+}
+
+void Use(const Layout& layout)
+{
+    g_layout = &layout;
+    Rules::UseSinglePlay(SinglePlayNow);
+}
 
 void AddSettings()
 {
@@ -810,6 +823,15 @@ void GaugeOverTime(Ps2Cpu* c, Ps2Function original)
     const uint32_t gauge = c->r[4].uw[0] + F().gauge;
     const uint32_t before = rd32(gauge);
     original(c);
+    if (const float rate = Rules::VirusRate(); rate != 1.0f)
+    {
+        // The rule: the rise the update made, scaled
+        const int32_t rise = static_cast<int32_t>(rd32(gauge)) - static_cast<int32_t>(before);
+        if (rise > 0)
+        {
+            wr32(gauge, static_cast<uint32_t>(static_cast<int32_t>(before) + static_cast<int32_t>(static_cast<float>(rise) * rate)));
+        }
+    }
     if (!Single())
     {
         return;
@@ -834,6 +856,14 @@ void GaugeBite(Ps2Cpu* c, Ps2Function original)
     const uint32_t gauge = c->r[4].uw[0] + F().gauge;
     const uint32_t before = rd32(gauge);
     original(c);
+    if (const float rate = Rules::BiteInfection(); rate != 1.0f)
+    {
+        const int32_t rise = static_cast<int32_t>(rd32(gauge)) - static_cast<int32_t>(before);
+        if (rise > 0)
+        {
+            wr32(gauge, static_cast<uint32_t>(static_cast<int32_t>(before) + static_cast<int32_t>(static_cast<float>(rise) * rate)));
+        }
+    }
     if (On(RowNoZombieBitten))
     {
         wr32(gauge, before); // the bite's store removed
@@ -864,7 +894,19 @@ void PlayerDamage(Ps2Cpu* c, Ps2Function original)
         wr8(c->r[4].uw[0] + HitFlag, 0);
         return;
     }
+    const uint32_t record = c->r[4].uw[0];
+    const int16_t before = F().hp != 0 ? static_cast<int16_t>(rd16(record + F().hp)) : 0;
     original(c);
+    if (const float k = Rules::DamageTaken(); k != 1.0f && F().hp != 0)
+    {
+        // The rule: the hit points lost to this hit, scaled (at least 1 when a hit lost any)
+        const int16_t after = static_cast<int16_t>(rd16(record + F().hp));
+        if (after < before)
+        {
+            const int lost = std::max(1, static_cast<int>(static_cast<float>(before - after) * k + 0.5f));
+            wr16(record + F().hp, static_cast<uint16_t>(std::max(0, before - lost)));
+        }
+    }
 }
 
 void DeathCheck(Ps2Cpu* c, Ps2Function original)
@@ -904,7 +946,29 @@ void Timers(Ps2Cpu* c, Ps2Function original)
     {
         return;
     }
-    original(c);
+    // The rule: a faster or slower clock: the countdown runs more or fewer times than the game asks (the registers put back between runs)
+    // (each timer keeps its own remainder, so a slower clock slows every timer and does not stop some)
+    static std::unordered_map<uint32_t, float> remainders;
+    const float pressure = Rules::TimePressure();
+    if (pressure == 1.0f)
+    {
+        original(c);
+        return;
+    }
+    float& carry = remainders[c->r[4].uw[0]];
+    carry += pressure;
+    const int runs = static_cast<int>(carry);
+    carry -= static_cast<float>(runs);
+    const Ps2Cpu saved = *c;
+    for (int i = 0; i < runs; i++)
+    {
+        *c = saved;
+        original(c);
+    }
+    if (runs == 0)
+    {
+        *c = saved;
+    }
 }
 
 void Collision(Ps2Cpu* c, Ps2Function original)
