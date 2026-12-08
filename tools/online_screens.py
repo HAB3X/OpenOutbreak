@@ -222,7 +222,7 @@ def scenarios(game):
                     ("key", "Right")] * buttons + [("key", "E"), ("wait", 1), ("snap", "r05-help")] + down(7) + [("key", "E"), ("wait", 1), ("snap", "r06-help-unfolded"),
                     ("key", "Escape"), ("wait", 1)] + [("key", "Left")] * buttons + [("key", "E"), ("wait", 1), ("snap", "r07-host")] + down(3) + [("key", "Right")] * 3 + [
                     ("wait", 1), ("snap", "r08-host-custom"), ("key", "Escape"), ("wait", 1), ("key", "Up"), ("key", "E"), ("wait", 1), ("snap", "r09-name-entry"),
-                    ("key", "Right"), ("key", "E"), ("wait", 1)] + down(4) + [("key", "E"), ("wait", 4), ("snap", "r10-room")],
+                    ("key", "Right"), ("key", "E"), ("wait", 1), ("snap", "r09b-after-cancel")] + down(4) + [("key", "E"), ("wait", 4), ("snap", "r10-room")],
         # every screen once, with a name set from the keyboard
         "tour": [("wait", 2), ("snap", "01-browser-no-name"), ("key", "E"), ("wait", 1), ("snap", "02-name-entry")] + name_keys + [
                  ("snap", "03-name-typed")] + to_ok(cursor) + [("wait", 1), ("snap", "04-browser-named")] + down(row(game, "ps2")) + [

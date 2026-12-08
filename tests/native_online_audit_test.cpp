@@ -349,7 +349,7 @@ int main()
         };
         room.a = 0;
         room.b = 1;   // Say something: opens the entry
-        room.top = 228;
+        room.top = 234;
         room.effect = [](int) { return Look().entryOpen; };
         Run(room);
 

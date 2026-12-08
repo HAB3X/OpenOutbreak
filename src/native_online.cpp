@@ -498,7 +498,7 @@ struct Chosen
 };
 
 constexpr int Visible = 11;
-constexpr int RoomListTop = 228, RoomListRows = 4;   // (the waiting room's buttons: under its window, four at a time)
+constexpr int RoomListTop = 234, RoomListRows = 4;   // (the waiting room's buttons: under its window, four at a time)
 // A region's tag: the row and the button in it
 constexpr int TagSteps = 16;
 
@@ -2077,7 +2077,7 @@ void PaintRoom(Ps2Cpu* c, const std::vector<Row>& rows)
     {
         Hud::Text(c, 504, 57, White, std::to_string(room.players) + "/ " + std::to_string(room.maxPlayers) + "P");
     }
-    WindowBox(c, RowsLeft, 84, RowsRight, 222);
+    WindowBox(c, RowsLeft, 84, RowsRight, 228);
     int y = 92;
     const int x = RowsLeft + 14;
     if (!room.id.empty())
@@ -2116,16 +2116,16 @@ void PaintRoom(Ps2Cpu* c, const std::vector<Row>& rows)
         y += 18;
         Hud::Text(c, x, y, Good, Fit(RoomKind(room), 58), 0x12);
     }
-    Hud::Box(c, x, 172, RowsRight - 14, 173, Line);
+    Hud::Box(c, x, 187, RowsRight - 14, 188, Line);
     const int shown = 2;
     const int first = std::max(0, static_cast<int>(g.chat.size()) - shown);
     for (int i = 0; first + i < static_cast<int>(g.chat.size()); i++)
     {
-        Hud::Text(c, x, 178 + i * 19, White, Fit(g.chat[static_cast<size_t>(first + i)], 58), 0x12);
+        Hud::Text(c, x, 191 + i * 18, White, Fit(g.chat[static_cast<size_t>(first + i)], 58), 0x12);
     }
     if (g.chat.empty())
     {
-        Hud::Text(c, x, 178, Dim, "Nobody has said anything yet.", 0x12);
+        Hud::Text(c, x, 191, Dim, "Nobody has said anything yet.", 0x12);
     }
     PaintList(c, g.roomList, rows, RoomListTop, RoomListRows);
     if (!rows.empty())
