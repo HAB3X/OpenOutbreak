@@ -30,4 +30,7 @@ void QuickTurnFrame();
 void DoorAddSettings();
 // 37: a box behind the subtitles (comfort_subtitle.cpp)
 void SubtitleAddSettings();
+// 60: hold a key to list the controls (comfort_bindings.cpp)
+void BindingsAddSettings();
+void BindingsControls(std::vector<Ps2GameControl>& controls, int playMode);
 }

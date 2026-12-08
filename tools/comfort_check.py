@@ -25,7 +25,7 @@ def main():
     ap.add_argument("script")
     ap.add_argument("--out", default=f"/private/tmp/claude-501/comfort/{os.getpid()}")
     ap.add_argument("--keep", action="store_true", help="keep the memory card and settings of an earlier run in --out")
-    ap.add_argument("--on", action="append", default=[], help="a Comfort row switched on before the game starts (its name)")
+    ap.add_argument("--on", action="append", default=[], help="a Comfort row set before the game starts: its name, or name=choice (On when none)")
     ap.add_argument("--args", default="", help="more options for the game")
     a = ap.parse_args()
     out = Path(a.out)
@@ -36,7 +36,8 @@ def main():
     if a.on:
         with open(out / "card" / "options.txt", "a") as f:
             for name in a.on:
-                f.write(f"Comfort: {name} = On\n")
+                name, _, label = name.partition("=")
+                f.write(f"Comfort: {name} = {label or 'On'}\n")
     (out / "shots").mkdir(exist_ok=True)
     extra = ["--mute", "--scale", "4", *a.args.split()]
     r = ai_scenario.Run(a.game, out, {}, extra)

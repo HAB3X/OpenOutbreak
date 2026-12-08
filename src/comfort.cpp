@@ -56,6 +56,7 @@ void AddSettings()
 {
     ReadoutAddSettings();
     SubtitleAddSettings();
+    BindingsAddSettings();
     QuickTurnAddSettings();
     PauseAddSettings();
     DoorAddSettings();
@@ -64,7 +65,11 @@ void AddSettings()
     UnlockAddSettings();
 }
 
-void AddControls(std::vector<Ps2GameControl>& controls, int playMode) { QuickTurnControls(controls, playMode); }
+void AddControls(std::vector<Ps2GameControl>& controls, int playMode)
+{
+    QuickTurnControls(controls, playMode);
+    BindingsControls(controls, playMode);
+}
 
 void SettingsFolder(const char* folder) { RememberFolder(folder != nullptr ? folder : ""); }
 

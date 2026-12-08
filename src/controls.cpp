@@ -48,7 +48,7 @@ const Ps2GameControl Controls[] = {
     {"reload", "Reload", "l1", "R", Play},
     {"adlib", "Ad-lib", "square", "Space", Play},
     {"map", "Map", "triangle", "M", Play},
-    {"appeal_shift", "Appeal shift: call a partner (hold)", "l2", "F", Play},
+    {"appeal_shift", "Appeal shift: call a partner (hold)", "l2", "F", Play, 1},
     {"appeal_go", "Appeal: Go!", "right_up", "1", Play},
     {"appeal_come", "Appeal: This way!", "right_down", "2", Play},
     {"appeal_help", "Appeal: Help me!", "right_left", "3", Play},
