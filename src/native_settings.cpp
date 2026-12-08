@@ -534,7 +534,7 @@ namespace Lay
 constexpr int x0 = 16, y0 = 56, x1 = 624, y1 = 424;
 constexpr int listLeft = x0 + 16, listRight = x0 + 174, divider = x0 + 182, rowsLeft = x0 + 198, rowsRight = x1 - 28;
 constexpr int top = 92, line = 24, shown = 11, tabTop = 90, tabPitch = 40;
-constexpr int cellWidth = 84, charWidth = 10; // (the font moves on half its size for each letter: 10 at size 20)
+constexpr int cellWidth = 76, charWidth = 10; // (the font moves on half its size for each letter: 10 at size 20)
 }
 
 // A colour as the game's solid boxes and font take it: 0x80 is a channel's full value, so r, g, b of 0 to 255 are halved
@@ -978,6 +978,24 @@ std::vector<std::string> Wrap(const std::string& text, int chars)
     }
     return lines;
 }
+}
+
+// A key's name as the cells show it: the side first as a letter, the mouse's buttons short ("Left Ctrl" is "L Ctrl", "Mouse Right" "Mouse R")
+std::string ShortKey(std::string key)
+{
+    auto swap = [&](const char* from, const char* to) {
+        if (key.rfind(from, 0) == 0)
+        {
+            key = std::string(to) + key.substr(std::string(from).size());
+        }
+    };
+    if (key == "Mouse Left" || key == "Mouse Right" || key == "Mouse Middle")
+    {
+        return "Mouse " + key.substr(6, 1);
+    }
+    swap("Left ", "L ");
+    swap("Right ", "R ");
+    return key;
 }
 
 bool Open() { return g.open; }
@@ -1475,8 +1493,9 @@ void Paint(Ps2Cpu* c)
         }
         if (info.kind == 3)
         {
-            const int labelChars = (pr - columns * (cellWidth + 8) - (rowsL + 10)) / charWidth;
-            Text(c, rowsL + 10, y, labelColour, Fit(info.label, labelChars));
+            // (a binding's label is drawn a size smaller than the others', so the long ones ("Action, check, pick up") fit before the cells)
+            const int labelChars = (pr - columns * (cellWidth + 8) - (rowsL + 10)) / 9;
+            Text(c, rowsL + 10, y + 1, labelColour, Fit(info.label, labelChars), 0x12);
             for (int col = 0; col < columns; col++)
             {
                 const int cx1 = pr - (columns - 1 - col) * (cellWidth + 8), cx0 = cx1 - cellWidth;
@@ -1497,8 +1516,10 @@ void Paint(Ps2Cpu* c)
                     key = "(none)";
                     colour = Dim;
                 }
-                key = Fit(key, cellWidth / charWidth - 1);
-                Text(c, cx0 + (cellWidth - static_cast<int>(key.size()) * charWidth) / 2, y, colour, key);
+                key = ShortKey(key);
+                const int keySize = key.size() <= 7 ? 0x14 : key.size() <= 8 ? 0x12 : 0x10; // a longer name a size smaller, to fit its cell
+                key = Fit(key, (cellWidth - 4) / (keySize / 2));
+                Text(c, cx0 + (cellWidth - static_cast<int>(key.size()) * (keySize / 2)) / 2, y + (keySize < 0x14 ? 1 : 0), colour, key, keySize);
             }
         }
         else if (info.kind == 2)
