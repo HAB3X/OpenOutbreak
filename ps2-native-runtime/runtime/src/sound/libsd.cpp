@@ -106,6 +106,11 @@ void SdSetCoreAttr(u16 entry, u16 value)
     }
 }
 
+void SoundSetVoiceBus(s32 voice, SoundBus bus)
+{
+    Spu2::SetVoiceBus(voice, bus);
+}
+
 void SdVoiceTransWrite(u32 address, const void* data, u32 size)
 {
     u16* memory = Spu2::Memory();

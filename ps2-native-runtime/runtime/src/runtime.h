@@ -520,6 +520,11 @@ void SoundStop();
 // master volume, 0 when muted; the WAV file keeps what's made)
 void SoundPause(bool paused);
 void SoundSetGain(float gain);
+// The playback device by its name (SDL's; "" the system's default): the names now present (none with --mute or --headless), the
+// device chosen (it may be set before SoundInit; playing, the output moves to it at once) and what is chosen
+std::vector<std::string> SoundDevices();
+void SoundSetDevice(const std::string& name);
+const std::string& SoundDeviceName();
 
 // --- sound/libsd.cpp
 // The game's LIBSD.IRX loaded (its file, or its image in the IOP's memory): its tables of the reverb's presets are kept for

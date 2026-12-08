@@ -18,6 +18,32 @@ namespace Ps2
 {
 std::unique_lock<std::recursive_mutex> SoundLock();
 
+// The player's mix: what a game plays is sent to one of four buses, each with a volume of the player's (0 to 1; 1 leaves the
+// game's own mix as it was, bit for bit). A synthesizer port's voices (Hsyn::SetPortBus) and an ADX stream's channels
+// (SoundSetStreamBus, by the stream's number in the order the game made them) are the sources. Any thread, live
+enum class SoundBus : u8
+{
+    Music,
+    Effects,
+    Voice,
+    Ui,
+    Count,
+};
+void SoundSetBusGain(SoundBus bus, float gain);
+float SoundBusGain(SoundBus bus);
+void SoundSetStreamBus(s32 stream, SoundBus bus);
+// The bus an SPU2 voice (core * 24 + voice) plays on from now: set when a driver keys it on
+void SoundSetVoiceBus(s32 voice, SoundBus bus);
+// What each bus has played since the meter was last read: its loudest sample and its root mean square, 16 bit scale (the meter
+// only runs once SoundMeterEnable(true) was called; reading it clears it)
+struct SoundBusLevel
+{
+    float peak;
+    float rms;
+};
+void SoundMeterEnable(bool on);
+SoundBusLevel SoundBusMeter(SoundBus bus);
+
 // The IOP's hardware timer for the driver's thread: the function runs every so many of the SPU2's samples (48,000 a second)
 void SoundSetTimer(u32 samples, std::function<void()> tick);
 // More timers of the same kind (another module's alarm): an ID to remove it by

@@ -5,6 +5,7 @@
 // module's (PSM_* 0x1530-0x29B0, PSMMIX_* 0x2B50-0x3C60, PSMOUT_* 0x3C60-0x4700, PSMSLT_* 0x4700-0x4D60, RCV_* 0x6F70-0x8960)
 #include "cri_adx.h"
 #include "ps2/sound.h"
+#include "../sound/bus.h"
 
 #include <algorithm>
 #include <cstring>
@@ -56,6 +57,7 @@ struct Psm
     std::array<s32, 2> volumes = {};
     std::array<s32, 2> pans = {};
     s32 mix = -1;      // the core whose mixer has its channels, -1 none (+0x48)
+    SoundBus bus = SoundBus::Music; // the player's bus its channels play on (not the module's)
 };
 
 namespace
@@ -73,6 +75,7 @@ struct Mixer
     s32 core = 0;
     std::array<Sj*, Taps> taps = {};
     std::array<std::array<s32, 2>, Taps> volumes = {};
+    std::array<SoundBus, Taps> buses = {}; // the player's bus each tap plays on
     std::array<Sj*, 2> outs = {};
     s32 total = 0; // the outputs' bytes (+0xC)
 };
@@ -280,28 +283,40 @@ void MixerSetVolume(Mixer& m, s32 tap, s32 side, s32 volume)
     }
 }
 
-// psmmix_sji_to_tmpbuf3: a tap's 256 samples added at a volume (255 as they are, 128 and 64 by shifts, others times v / 256)
-void MixTap(s32* sum, u32 samples, s32 volume)
+// psmmix_sji_to_tmpbuf3: a tap's 256 samples added at a volume (255 as they are, 128 and 64 by shifts, others times v / 256),
+// then at the player's gain for the tap's bus (the sample as it was when that is 1). Side 0 is the left output, 1 the right
+void MixTap(s32* sum, u32 samples, s32 volume, SoundBus bus, s32 side)
 {
+    s32 busGain = Bus::Gain(bus);
+    bool meter = Bus::MeterOn();
     for (u32 i = 0; i < BlockBytes / 2; i++)
     {
         s32 v = Sample(samples + i * 2);
         switch (volume)
         {
         case 255:
-            sum[i] += v;
             break;
         case 0:
+            v = 0;
             break;
         case 128:
-            sum[i] += v >> 1;
+            v >>= 1;
             break;
         case 64:
-            sum[i] += v >> 2;
+            v >>= 2;
             break;
         default:
-            sum[i] += (v * volume) >> 8;
+            v = (v * volume) >> 8;
             break;
+        }
+        if (busGain != Bus::Unity)
+        {
+            v = static_cast<s32>((static_cast<s64>(v) * busGain) >> 15);
+        }
+        sum[i] += v;
+        if (meter)
+        {
+            Bus::Meter(bus, side == 0 ? v : 0, side == 0 ? 0 : v);
         }
     }
 }
@@ -341,7 +356,7 @@ void MixBlock(Mixer& m)
             s32 sum[BlockBytes / 2] = {};
             for (const Taken& t : taken)
             {
-                MixTap(sum, t.chunk.data, m.volumes[t.tap][side]);
+                MixTap(sum, t.chunk.data, m.volumes[t.tap][side], m.buses[t.tap], side);
             }
             // psmmix_clip_dat3: to +-0x7FFF
             s16 clipped[BlockBytes / 2];
@@ -794,6 +809,21 @@ void PsmSetPan(Psm* psm, s32 channel, s32 pan)
     SetTapVolumes(psm, channel, left, right);
 }
 
+void PsmSetBus(Psm* psm, SoundBus bus)
+{
+    psm->bus = bus;
+    if (ValidMix(psm->mix))
+    {
+        for (s32 ch = 0; ch < psm->channels; ch++)
+        {
+            if (psm->taps[ch] >= 0 && psm->taps[ch] < Taps)
+            {
+                g_psm.mixers[psm->mix].buses[psm->taps[ch]] = bus;
+            }
+        }
+    }
+}
+
 void PsmSetMix(Psm* psm, s32 mix)
 {
     if (mix < 0 || mix >= 2 || mix == psm->mix)
@@ -816,6 +846,10 @@ void PsmSetMix(Psm* psm, s32 mix)
     for (s32 ch = 0; ch < psm->channels; ch++)
     {
         psm->taps[ch] = MixerAllocTap(g_psm.mixers[mix], psm->rings[ch].get());
+        if (psm->taps[ch] < Taps)
+        {
+            g_psm.mixers[mix].buses[psm->taps[ch]] = psm->bus;
+        }
     }
     psm->mix = mix;
 }

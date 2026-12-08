@@ -80,6 +80,7 @@ struct Port
     u8 priorityBase = 0;  // +0: added to a sample's priority
     u8 maxVoices = 0x30;  // +1
     u8 type = 0;          // +3: 0 MIDI, 1 SE (not done)
+    SoundBus bus = SoundBus::Effects; // the player's bus its voices play on (not the module's)
     u16 volume = 0x100;   // +0x14
     u8 voices = 0;        // +0x16: voices playing
     std::array<Channel, 16> channels;

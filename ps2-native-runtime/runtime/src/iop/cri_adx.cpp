@@ -81,6 +81,8 @@ struct Module
     std::array<std::unique_ptr<Sj>, SjCount> sjs;
 };
 Module g_module;
+// The player's bus each stream (by its number: the order the game made them in) plays on (ps2/sound.h SoundSetStreamBus)
+std::array<SoundBus, 16> g_streamBus = {};
 
 u32 Read32(u32 iopAddress)
 {
@@ -224,6 +226,7 @@ void RnaCreate(Words& w)
         }
         PsmSetChannels(o.psm, channels);
         PsmSetRate(o.psm, 48000);
+        PsmSetBus(o.psm, g_streamBus[i]);
         o.used = true;
         w[0] = Handle(RnaTable, 0x20, i);
         PS2_LOG(LogIop, "CRI ADX: stream %zu made: %d channels", i, channels);
@@ -593,4 +596,24 @@ void Start(const std::vector<std::string>& args)
 }
 
 void Register() { IopRegisterModule("CRI_ADX_Driver", Start); }
+
+void SetStreamBus(s32 stream, SoundBus bus)
+{
+    if (stream < 0 || stream >= static_cast<s32>(g_streamBus.size()))
+    {
+        Fatal("CRI ADX: a bus asked for stream %d (the module keeps %zu)", stream, g_streamBus.size());
+    }
+    auto lock = SoundLock();
+    g_streamBus[static_cast<size_t>(stream)] = bus;
+    RnaObject& o = g_module.rna[static_cast<size_t>(stream)];
+    if (o.used && o.psm != nullptr)
+    {
+        PsmSetBus(o.psm, bus);
+    }
+}
+}
+
+namespace Ps2
+{
+void SoundSetStreamBus(s32 stream, SoundBus bus) { CriAdx::SetStreamBus(stream, bus); }
 }

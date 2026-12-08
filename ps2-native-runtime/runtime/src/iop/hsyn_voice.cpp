@@ -683,6 +683,8 @@ void KeyOn(Voice& v)
 {
     Core& core = g_cores[v.core];
     u32 bit = Bit(v);
+    // The player's mix: the voice plays on its port's bus (the voice's number is the SPU2's)
+    SoundSetVoiceBus(v.core * 24 + v.index, v.port->bus);
     UpdateVolume(v);
     if (v.vag != 0)
     {

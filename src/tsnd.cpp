@@ -89,6 +89,18 @@ struct Autoload
 };
 constexpr std::array<Autoload, 1> Autoloads = {{{0, 0, 0, 0}}};
 
+// The player's bus (ps2/sound.h) a bank slot's voices play on, by what the game loads into each slot (sebank.c, scenario.c): 0 the
+// menus' sounds, 1 to 3 the common, scenario and room banks, 4 to 7 the players' voices, 8 to 11 their weapons, 12 the voices of
+// the NPCs and enemies, 13 the enemies' sounds
+SoundBus PortBus(int port)
+{
+    if (port == 0)
+    {
+        return SoundBus::Ui;
+    }
+    return (port >= 4 && port <= 7) || port == 12 ? SoundBus::Voice : SoundBus::Effects;
+}
+
 // PortInfo (0x6420, 24 bytes each, one a synthesizer port)
 struct PortInfo
 {
@@ -1339,7 +1351,12 @@ void Start(const std::vector<std::string>&)
         for (int port = 0; port < SePorts; port++)
         {
             Hsyn::SetVolume(port, 0x100);
+            Hsyn::SetPortBus(port, PortBus(port));
         }
+        // The game's three ADX streams (made in this order, options.c): the music, the ambience and the spoken lines
+        SoundSetStreamBus(0, SoundBus::Music);
+        SoundSetStreamBus(1, SoundBus::Effects);
+        SoundSetStreamBus(2, SoundBus::Voice);
         // TsndInitDma (0xA40): 64 bytes of silence at 0x5080, its first block looping on itself (flags 7)
         u8 silence[0x40] = {};
         silence[1] = 7;

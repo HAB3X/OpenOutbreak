@@ -39,6 +39,8 @@ using Clock = std::chrono::steady_clock;
 // Select); and the game's own settings' choices by their tab and name
 int g_masterVolume = 10;
 bool g_muteInBackground = true;
+// The playback device chosen by its name ("" the system's default; options.txt's audio_device)
+std::string g_audioDevice;
 bool g_pauseInBackground = true;
 int g_promptChoice = 0;
 std::atomic<bool> g_backIsSelect{false};
@@ -85,6 +87,7 @@ void SaveOptions()
            "# mouse_speed: 25, 50, 75, 100, 125, 150, 200 or 300 (%). The game's own settings follow, by their tab and name\n";
     static const char* const Prompts[] = {"automatic", "keyboard", "playstation", "xbox", "switch"};
     out << "master_volume = " << g_masterVolume << "\n";
+    out << "audio_device = " << g_audioDevice << "\n";
     out << "mute_in_background = " << (g_muteInBackground ? 1 : 0) << "\n";
     out << "pause_in_background = " << (g_pauseInBackground ? 1 : 0) << "\n";
     out << "prompts = " << Prompts[std::clamp(g_promptChoice, 0, 4)] << "\n";
@@ -125,6 +128,10 @@ void ReadOptions()
         if (name == "master_volume")
         {
             g_masterVolume = std::clamp(atoi(value.c_str()), 0, 10);
+        }
+        else if (name == "audio_device")
+        {
+            g_audioDevice = value;
         }
         else if (name == "mute_in_background")
         {
@@ -1031,6 +1038,31 @@ void BuildOptions()
     volume.minimum = 0;
     volume.maximum = 10;
     sound.rows.push_back(volume);
+    // The devices present now (the page is built each time the settings open); a saved device that isn't there stays chosen, marked
+    std::vector<std::string> devices = {"System default"};
+    std::vector<std::string> deviceNames = {""};
+    for (const std::string& name : SoundDevices())
+    {
+        devices.push_back(name);
+        deviceNames.push_back(name);
+    }
+    if (std::find(deviceNames.begin(), deviceNames.end(), g_audioDevice) == deviceNames.end())
+    {
+        devices.push_back(g_audioDevice + " (not found)");
+        deviceNames.push_back(g_audioDevice);
+    }
+    sound.rows.push_back(Choice(
+        "Output device", "Where the sound plays; the system's default follows the computer's own choice",
+        [deviceNames] {
+            auto at = std::find(deviceNames.begin(), deviceNames.end(), g_audioDevice);
+            return static_cast<int>(at - deviceNames.begin());
+        },
+        [deviceNames](int v) {
+            g_audioDevice = deviceNames[static_cast<size_t>(v)];
+            SoundSetDevice(g_audioDevice);
+            SaveOptions();
+        },
+        devices));
     sound.rows.push_back(Toggle("Mute in the background", "No sound while the game's window isn't the one in front",
                                 &g_muteInBackground, ApplyVolume));
     AddGameRows(sound, "Sound");
@@ -1996,6 +2028,7 @@ void MenusInit()
 {
     ReadOptions();
     ApplyVolume();
+    SoundSetDevice(g_audioDevice);
 }
 
 void MenusGameVblank()
