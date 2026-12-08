@@ -96,6 +96,12 @@ def play(players, steps):
             players[who].snap(arg)
 
 
+def to_button(who, row, col):
+    """From wherever the browser's cursor is to the button `col` of row `row` (row 0: Playing as, Show; row 1: Host, Join, Refresh, [Quick join,] Lobby, Help; then the servers)"""
+    steps = keys(who, *(["Up"] * 6 + ["Left"] * 8 + ["Down"] * row + ["Left"] * 8 + ["Right"] * col))
+    return steps
+
+
 def keys(who, *names):
     return [(who, "key", n) for n in names]
 
@@ -130,7 +136,9 @@ def main():
         return 1
     players = {"A": Player(game, out / "a", "Kevin"), "B": Player(game, out / "b", "Mark")}
     # A's list holds the server (so it can host there); B's holds only the PS2 server: it joins by the address it is told
-    (out / "a" / "card" / "online.txt").write_text(f"server=Test server|127.0.0.1|{port}\n")
+    # The names are set in the file (the keyboard flow of naming is covered by tools/online_screens.py's tour); A's list holds the server
+    (out / "a" / "card" / "online.txt").write_text(f"username=Kevin\nserver=Test server|127.0.0.1|{port}\n")
+    (out / "b" / "card" / "online.txt").write_text("username=Mark\n")
     results = []
 
     def check(step, ok, evidence):
@@ -148,14 +156,9 @@ def main():
         play(players, keys("A", "Down") + [("A", "wait", 1)] + keys("A", "E") + [("A", "wait", 3)])
         play(players, keys("B", "Down") + [("B", "wait", 1)] + keys("B", "E") + [("B", "wait", 3)])
 
-        # Names: the browser's first row opens the keyboard
-        for who, name in (("A", "Kevin"), ("B", "Mark")):
-            typing, cursor = typed(who, name)
-            ok = [(who, "key", s[1]) for s in screens.to_ok(cursor)]
-            play(players, keys(who, "E") + [(who, "wait", 1)] + typing + ok + [(who, "wait", 2), (who, "snap", "named")])
-
         # A hosts: the host page's rows (Server, Room name, Scenario, Difficulty, [Game mode,] Players, rule set, four numbers, options, Open the room)
-        host = keys("A", "Down", "E") + [("A", "wait", 2), ("A", "snap", "host-page")]
+        host = to_button("A", 1, 0) + keys("A", "E") + [("A", "wait", 2), ("A", "snap", "host-page")]
+        host = [("A", "wait", 2), ("A", "snap", "browser")] + host
         host += keys("A", "Down", "Down", "Right", "Right")                 # Scenario: two on from the first
         host += keys("A", "Down", "Right", "Right", "Right")                # Difficulty: Custom
         if game == "file1":
@@ -177,11 +180,11 @@ def main():
         what = address if a.join == "address" else room_code("127.0.0.1", port)
 
         # B joins by the address (or the room code)
-        join = keys("B", "Down", "Right", "E") + [("B", "wait", 1), ("B", "snap", "join-entry")]
+        join = [("B", "wait", 2), ("B", "snap", "browser")] + to_button("B", 1, 1) + keys("B", "E") + [("B", "wait", 1), ("B", "snap", "join-entry")]
         typing, cursor = typed("B", what)
         join += typing + [("B", "key", s[1]) for s in screens.to_ok(cursor)] + [("B", "wait", 3), ("B", "snap", "join-added")]
         # the server's rooms are loaded; the room is the row after the server's
-        join += keys("B", *(["Down"] * (screens.row(game, "room1") - 1))) + [("B", "wait", 2), ("B", "snap", "join-room-row")]
+        join += to_button("B", 3, 0)[:-8] + keys("B", "Down") + [("B", "wait", 2), ("B", "snap", "join-room-row")]   # row 2 the PS2 server, 3 the one just added, 4 its room
         join += keys("B", "E") + [("B", "wait", 4), ("B", "snap", "room-joined")]
         play(players, join)
         joined = found("B", r"online: room entered: .*")
