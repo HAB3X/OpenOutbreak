@@ -4,6 +4,8 @@
 
 #include "mod_settings.h"
 
+#include "ps2/runtime.h"
+
 #include <cstdio>
 #include <vector>
 
@@ -36,6 +38,8 @@ constexpr int Count = sizeof(Table) / sizeof(Table[0]);
 int g_row = -1;
 int g_found[Count];
 int g_before[Count]; // each row's choice when Classic was chosen (-1: none kept)
+int g_promptsBefore = -1; // the button prompts' choice then
+constexpr int PlayStationPrompts = 2; // (ps2_prompt_choice: 0 automatic, 1 keyboard, 2 PlayStation)
 bool g_looked = false;
 
 void Look()
@@ -78,7 +82,7 @@ int Read()
             return 0;
         }
     }
-    return found > 0 ? 1 : 0;
+    return found > 0 && ps2_prompt_choice() == PlayStationPrompts ? 1 : 0;
 }
 
 void Write(int choice)
@@ -87,6 +91,8 @@ void Write(int choice)
     const bool classic = Read() == 1;
     if (choice == 1 && !classic)
     {
+        g_promptsBefore = ps2_prompt_choice();
+        ps2_set_prompt_choice(PlayStationPrompts);
         for (int i = 0; i < Count; i++)
         {
             if (g_found[i] >= 0)
@@ -98,6 +104,7 @@ void Write(int choice)
     }
     else if (choice == 0 && classic)
     {
+        ps2_set_prompt_choice(g_promptsBefore >= 0 && g_promptsBefore != PlayStationPrompts ? g_promptsBefore : 0);
         // Back to what they were (or, when the game started in Classic, to the modern choices)
         for (int i = 0; i < Count; i++)
         {
@@ -116,8 +123,8 @@ const char* const Choices[] = {"Modern", "Classic (PS2)", nullptr};
 
 void AddSettings()
 {
-    g_row = ModSettings::Add({"Controls", "Control scheme", "Control scheme",
-                              "Classic (PS2): the game's own fixed cameras, its own three aiming angles, its own pad and 30 frames a second, as on the PS2. "
+    g_row = ModSettings::Add({"Controls", "Scheme", "Control scheme",
+                              "Classic (PS2): the game's own fixed cameras, its own three aiming angles, its own pad, the PlayStation button prompts and 30 frames a second, as on the PS2. "
                               "Modern gives your own camera and aiming choices back. Changing any of those rows by hand makes this Modern",
                               Choices, 0, Read, Write});
 }
