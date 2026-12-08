@@ -268,6 +268,7 @@ int ReadRoom()
 void WriteRoom(int choice)
 {
     const uint32_t key = Key();
+    std::fprintf(stderr, "jukebox: choice %d for room key %08x\n", choice, key);
     if (key == 0)
     {
         return;
@@ -349,14 +350,25 @@ bool InPlay()
 void Apply(Ps2Cpu* c)
 {
     Load();
-    if (g_layout == nullptr || !g_apply || !InPlay())
+    if (g_layout == nullptr || !g_apply)
     {
+        return;
+    }
+    if (!InPlay())
+    {
+        static int waited = 0;
+        if (waited++ % 150 == 0)
+        {
+            std::fprintf(stderr, "jukebox: a track is waiting for the game to be in play (%u tasks, first %08x)\n",
+                         rd32(g_layout->taskCount), rd32(g_layout->taskList));
+        }
         return; // (kept until the game is back in play)
     }
     g_apply = false;
     const uint32_t key = Key();
     if (key == 0)
     {
+        std::fprintf(stderr, "jukebox: no room to start music in\n");
         return;
     }
     int file = FileFor(key);
