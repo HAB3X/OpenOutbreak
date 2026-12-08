@@ -15,6 +15,7 @@
 #include "restroom_mirrors.h"
 #include "leon.h"
 #include "hud.h"
+#include "jukebox.h"
 #include "native_settings.h"
 #include "sixty_fps.h"
 #include "text_map.h"
@@ -105,6 +106,10 @@ extern "C" void re4_enemy_frame(Ps2Cpu* c) { Re4Enemies::EnemyFrame(c, ZombieFra
 MOD_OVERRIDE(re4_enemy_spheres, Re4Enemies::EnemySpheres, game_005ab840)
 // the aim's target finder: an RE4 box only when no enemy would do
 MOD_OVERRIDE(re4_aim_target, Re4Enemies::AimTarget, game_0062d6a0)
+
+// The jukebox (src/jukebox.cpp): a stream's music request and the script op that plays music
+MOD_OVERRIDE(jukebox_request, Jukebox::RequestStream, f_001b87f0)
+MOD_OVERRIDE(jukebox_script_music, Jukebox::ScriptMusic, game_0065d5f0)
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
 extern "C" void f_0019ecb0(Ps2Cpu* c);
@@ -296,6 +301,8 @@ int main(int argc, char** argv)
     NativeSettings::UseTitle(g_nativeTitle);
     static const Hud::Layout hud = {0x23ba98};
     Hud::Use(hud);
+    static const Jukebox::Layout jukebox = {"file1", 0x306590, 0x1b87f0};
+    Jukebox::Use(jukebox);
     static const NativeSettings::SelectLayout select = {"PROG/DEMO.BIN", 0x3065fc, 4, 0x23be34, 0xe};
     NativeSettings::UseSelect(select);
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);

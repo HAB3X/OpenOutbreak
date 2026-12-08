@@ -4,6 +4,7 @@
 #include "language.h"
 #include "packs.h"
 #include "hud.h"
+#include "jukebox.h"
 #include "native_settings.h"
 #include "perf_counter.h"
 #include "rules.h"
@@ -44,6 +45,7 @@ int ModeNamed(const Ps2GameInfo& game, const char* name)
 static const char* SettingsReady(const char* settingsDir)
 {
     Packs::Prepare(settingsDir);
+    Jukebox::Prepare(settingsDir);
     return Language::Patch(settingsDir);
 }
 
@@ -57,6 +59,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Packs::AddSettings();
     Rules::AddSettings();
     PerfCounter::AddSettings();
+    Jukebox::AddSettings();
     Language::AddSettings();
     game.extraPatch = SettingsReady;
 

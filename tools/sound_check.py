@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Checks of the jukebox and of the music under cutscenes, headless and muted (the runtime makes the samples at the clock's pace and
+--audio-dump writes them), through tools/ai_scenario.py's Run.
+
+    sound_check.py GAME ROOMCHOICE OUT [--seconds S]
+
+GAME         file1 (J's Bar, Kevin) or file2 (the zoo)
+ROOMCHOICE   the jukebox's "Music in every room" label to set before the start ("Original" for none)
+OUT          a folder for the run (settings, the audio dump, the log)
+
+It writes OUT/audio.wav and OUT/game.log, and prints the jukebox lines the game logged, then the dump's loudness every second (RMS of
+each channel in 16 bit units): a track that plays is a steady number, silence is near 0."""
+import array
+import math
+import os
+import shutil
+import sys
+import time
+import wave
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_scenario as scenario  # noqa: E402
+
+
+def loudness(path, step=1.0):
+    """[(second, left RMS, right RMS)] of a 16 bit stereo WAV"""
+    with wave.open(str(path)) as w:
+        rate, frames = w.getframerate(), w.getnframes()
+        data = array.array("h")
+        data.frombytes(w.readframes(frames))
+    out, size = [], int(rate * step)
+    for start in range(0, frames - size + 1, size):
+        left = data[start * 2:(start + size) * 2:2]
+        right = data[start * 2 + 1:(start + size) * 2:2]
+        rms = lambda s: math.sqrt(sum(v * v for v in s) / max(1, len(s)))
+        out.append((start / rate, rms(left), rms(right)))
+    return out
+
+
+def main(argv):
+    game, choice, out = argv[1], argv[2], Path(argv[3])
+    seconds = float(argv[argv.index("--seconds") + 1]) if "--seconds" in argv else 20.0
+    shutil.rmtree(out, ignore_errors=True)
+    (out / "card").mkdir(parents=True)
+    if choice != "Original":
+        (out / "card" / "options.txt").write_text(f"Sound: Music in every room = {choice}\n")
+    run = scenario.Run(game, out, {}, ["--audio-dump", str(out / "audio.wav"), "--mute"])
+    try:
+        (scenario.to_bar if game == "file1" else scenario.to_zoo)(run)
+        time.sleep(seconds)
+    finally:
+        run.quit()
+    for line in (out / "game.log").read_text(errors="replace").splitlines():
+        if line.startswith("jukebox:"):
+            print(line)
+    for second, left, right in loudness(out / "audio.wav"):
+        print(f"{second:6.0f}s  L {left:7.0f}  R {right:7.0f}")
+
+
+if __name__ == "__main__":
+    main(sys.argv)

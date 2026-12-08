@@ -7,6 +7,7 @@
 #include "modern_camera.h"
 #include "mods.h"
 #include "hud.h"
+#include "jukebox.h"
 #include "native_settings.h"
 #include "network.h"
 #include "partner_ai.h"
@@ -162,6 +163,10 @@ extern "C" void f_001b7130(Ps2Cpu* c);
 extern "C" void text_draw(Ps2Cpu* c) { TextMap::Draw(c, f_001b5090); }
 extern "C" void text_draw_net(Ps2Cpu* c) { TextMap::Draw(c, f_001b7130); }
 
+// The jukebox (src/jukebox.cpp): a stream's music request and the script op that plays music
+MOD_OVERRIDE(jukebox_request, Jukebox::RequestStream, f_001b9800)
+MOD_OVERRIDE(jukebox_script_music, Jukebox::ScriptMusic, game_0066eb00)
+
 // The main loop's frame, then the menus' sounds the pointer owes them (src/pointer.h)
 extern "C" void f_001ba1d0(Ps2Cpu* c);
 extern "C" void game_frame(Ps2Cpu* c)
@@ -239,6 +244,8 @@ int main(int argc, char** argv)
     NativeSettings::UseTitle(g_nativeTitle);
     static const Hud::Layout hud = {0x24aca0};
     Hud::Use(hud);
+    static const Jukebox::Layout jukebox = {"file2", 0x3137a0, 0x1b9800};
+    Jukebox::Use(jukebox);
     static const NativeSettings::SelectLayout select = {"BIN/1.DAT", 0x24b080, 8, 0x24b070, 0xe};
     NativeSettings::UseSelect(select);
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
