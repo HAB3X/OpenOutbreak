@@ -126,8 +126,8 @@ extern "C" void sixty_skeleton_walk(Ps2Cpu* c) { SixtyFps::SkeletonWalk(c, f_001
 // are File 2's twins of File 1's (found by name in the decomp's maps), its window's sprite list the one at 0x740160
 static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x196050, .setBlend = 0x1aea70, .solidBox = 0x1ab530,
                                                         .fontOrder = 0x1b5010, .fontPalette = 0x1b5040, .fontColour = 0x1b5050,
-                                                        .fontSize = 0x1b4fd0, .fontCursor = 0x1b4ff0, .fontShadow = 0x1b5030,
-                                                        .fontList = 0x2ac540, .drawString = 0x1b5090,
+                                                        .fontSize = 0x1b4fd0, .fontCursor = 0x1b4ff0, .drawString = 0x1b5090,
+                                                        .fontShadow = 0x1b5030, .fontList = 0x2ac540,
                                                         .menuState = 0x767250, .padRecord = 0x3135f0, .actionWord = 0x491360,
                                                         .leaveFlag = 0x491364, .leaveFirst = 0x6be350, .leaveSecond = 0x6bb0f0,
                                                         .soundMove = 0x1b7fd0, .soundChoose = 0x1b7fb0, .soundBack = 0x1b7fc0,

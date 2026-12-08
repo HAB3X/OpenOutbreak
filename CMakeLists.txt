@@ -53,8 +53,11 @@ add_executable(collision_ray_test tests/collision_ray_test.cpp src/collision_ray
 target_include_directories(collision_ray_test PRIVATE src)
 add_test(NAME collision_ray COMMAND collision_ray_test)
 # The native screens drawn without a game (tests/ui_preview.cpp, tools/ui_render.py): the screens' drawing code against a settings model read from a file
-add_executable(ui_preview tests/ui_preview.cpp src/native_settings.cpp src/mod_settings.cpp)
-target_include_directories(ui_preview PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
+# (a development tool for the Mac: it uses setenv, which MinGW lacks)
+if(NOT WIN32)
+    add_executable(ui_preview tests/ui_preview.cpp src/native_settings.cpp src/mod_settings.cpp)
+    target_include_directories(ui_preview PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
+endif()
 
 # The online room directory (src/online_protocol.h): its messages, sockets, server and client, and the mock server the Online screens are tried against
 add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_server.cpp src/online_client.cpp src/online_session.cpp src/online_lan.cpp src/online_upnp.cpp src/online_code.cpp src/online_rankings.cpp src/lobby_wire.cpp src/lobby_server.cpp src/game_relay.cpp)

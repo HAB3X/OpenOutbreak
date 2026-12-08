@@ -247,7 +247,7 @@ extern "C" void widescreen_set_projection(Ps2Cpu* c) { Widescreen::SetProjection
 // overlay's (0x720BE0 the options state, 0x3063E0 the pad record, 0x48C020 the action word, 0x48C024 the leave flag)
 static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x195970, .setBlend = 0x1ae430, .solidBox = 0x1aae10,
                                                         .fontOrder = 0x1b4340, .fontPalette = 0x1b4370, .fontColour = 0x1b4380,
-                                                        .fontSize = 0x1b4300, .fontCursor = 0x1b4320, .fontShadow = 0x1b4360, .fontList = 0x29cd80, .drawString = 0x1b43c0,
+                                                        .fontSize = 0x1b4300, .fontCursor = 0x1b4320, .drawString = 0x1b43c0, .fontShadow = 0x1b4360, .fontList = 0x29cd80,
                                                         .menuState = 0x720be0, .padRecord = 0x3063e0, .actionWord = 0x48c020,
                                                         .leaveFlag = 0x48c024, .leaveFirst = 0x6ae930, .leaveSecond = 0x6ab4e0,
                                                         .soundMove = 0x1b6ec0, .soundChoose = 0x1b6ea0, .soundBack = 0x1b6eb0,

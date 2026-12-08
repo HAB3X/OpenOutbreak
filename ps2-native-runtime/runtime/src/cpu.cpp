@@ -104,7 +104,8 @@ using namespace Ps2;
 extern "C" thread_local int ps2_verify_running;
 
 // Set before the game runs: how the functions a game's own ported source stands in for run (recomp.h)
-extern "C" int ps2_ported_mode = [] {
+// Declared extern "C" in ps2/recomp.h: GCC rejects an initializer on a definition that says extern itself
+int ps2_ported_mode = [] {
     const char* v = std::getenv("PS2_PORTED_MODE");
     if (v == nullptr)
         return 0;

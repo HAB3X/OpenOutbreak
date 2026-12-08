@@ -53,10 +53,9 @@ void ProfileWrite(int choice)
 std::string Stamp()
 {
     const std::time_t now = std::time(nullptr);
-    std::tm local{};
-    localtime_r(&now, &local);
+    const std::tm* local = std::localtime(&now);
     char text[32];
-    std::strftime(text, sizeof(text), "%Y-%m-%d %H-%M-%S", &local);
+    std::strftime(text, sizeof(text), "%Y-%m-%d %H-%M-%S", local);
     return text;
 }
 

@@ -23,10 +23,9 @@ void MakeReport()
 {
     const fs::path root = ps2_settings_dir();
     const std::time_t now = std::time(nullptr);
-    std::tm local{};
-    localtime_r(&now, &local);
+    const std::tm* local = std::localtime(&now);
     char stamp[32];
-    std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H-%M-%S", &local);
+    std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H-%M-%S", local);
     const fs::path folder = root / "reports" / stamp;
     std::error_code ec;
     fs::create_directories(folder, ec);
