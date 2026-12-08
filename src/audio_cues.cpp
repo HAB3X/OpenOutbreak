@@ -169,6 +169,11 @@ void Frame(Ps2Cpu* c, const PartnerAi::Layout& game)
     const uint32_t head = Pointer::Word(c->r[28].uw[0] - AreaListFromGp);
     if (!GuestMemory::Holds(head, 64))
     {
+        static int said = 0;
+        if (said++ % 600 == 0)
+        {
+            Ps2::Log("cues: no area list: gp %08x, the word at gp - %u is %08x", c->r[28].uw[0], AreaListFromGp, head);
+        }
         return;
     }
     if (head != g_lastHead)
