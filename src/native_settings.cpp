@@ -1239,7 +1239,7 @@ std::string Blurb(const char* title)
     const std::string t = title;
     if (t == "Controls") return "Keys, mouse and controller buttons. Choose a key slot and press the new key.";
     if (t == "Camera") return "How the camera frames the action: original, modern or first person.";
-    if (t == "Game settings") return "How the game plays: partners, intro movies and the scenario.";
+    if (t == "Gameplay") return "How the game plays: the partners' AI, inventory slots, intro movies and the scenario.";
     if (t == "Cheats") return "Cheats for single play. Online they work only for the host.";
     if (t == "Display") return "The window, the picture's quality and its look.";
     if (t == "Audio") return "Volumes and the sound mode.";
@@ -1249,11 +1249,7 @@ std::string Blurb(const char* title)
 }
 
 // A short name for the pill tabs
-std::string ShortName(const char* title)
-{
-    const std::string t = title;
-    return Upper(t == "Game settings" ? "Game" : title);
-}
+std::string ShortName(const char* title) { return Upper(title); }
 
 // The picture beside the rows for what they change: a strip of greys for brightness and gamma, a crosshair for the crosshair rows
 void Preview(Ps2Cpu* c, int x0, int y0, int x1, int y1, const std::string& label, int place, int maximum)

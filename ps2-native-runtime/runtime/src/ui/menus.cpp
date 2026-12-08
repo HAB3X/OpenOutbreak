@@ -657,7 +657,7 @@ std::vector<std::string> GameTabs(const std::vector<std::string>& except)
 
 std::string Times(int n) { return std::to_string(n) + "×"; }
 
-// A game with the "outbreak" menu theme has its Options as one set of tabs: Controls, Camera, Game settings (the game's own and its
+// A game with the "outbreak" menu theme has its Options as one set of tabs: Controls, Camera, Gameplay (the game's own and its
 // cheats), Display, Audio, Language, and Default (a button per tab to put it back as it was at first, and one for everything)
 bool OutbreakLayout() { return g_game != nullptr && g_game->menuTheme != nullptr && std::string(g_game->menuTheme) == "outbreak"; }
 
@@ -670,9 +670,9 @@ void ResetTab(const std::string& page)
     }
     else
     {
-        ResetPage(page == "Game settings" ? "Gameplay" : page == "Audio" ? "Sound" : page);
+        ResetPage(page == "Audio" ? "Sound" : page);
     }
-    ResetGameSettings(page == "Game settings" ? "Gameplay" : page == "Audio" ? "Sound" : page.c_str());
+    ResetGameSettings(page == "Audio" ? "Sound" : page.c_str());
 }
 
 void ArrangeOutbreakTabs()
@@ -792,9 +792,9 @@ void ArrangeOutbreakTabs()
     }
     for (Page& page : g_pages)
     {
-        page.title = page.title == "Gameplay" ? "Game settings" : page.title == "Sound" ? "Audio" : page.title;
+        page.title = page.title == "Sound" ? "Audio" : page.title;
     }
-    static const char* const Order[] = {"Controls", "Camera", "Game settings", "Difficulty", "Cheats", "Display", "Audio", "Language", "Default"};
+    static const char* const Order[] = {"Controls", "Camera", "Gameplay", "Difficulty", "Cheats", "Display", "Audio", "Language", "Default"};
     // Any other tab of the game's comes after Language and before Default
     auto rank = [](const std::string& title) {
         for (size_t i = 0; i < std::size(Order); i++)

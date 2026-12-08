@@ -1,7 +1,7 @@
 // The settings screen drawn by the game itself, in the game's own pause menu: File 1's in-play options screen is taken over here.
 // Its tick and its draw are ours, so nothing is an overlay: panels are the game's solid-rectangle sprite and text its font
 // engine, input is the game's own pad record, and the sounds are its own. The rows are the PC settings' model read as text
-// (ps2/runtime.h's ps2_settings_*): tabs Controls, Camera, Game settings, Display, Audio, Language and Default.
+// (ps2/runtime.h's ps2_settings_*): tabs Controls, Camera, Gameplay, Display, Audio, Language and Default.
 #pragma once
 
 #include "ps2/recomp.h"
