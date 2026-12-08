@@ -1398,9 +1398,17 @@ void LockstepPoll()
 
 using namespace Ps2;
 
+extern "C" thread_local int ps2_verify_running = 0;
+
 extern "C" void ps2_irq_service(Ps2Cpu* c)
 {
     (void)c;
+    // The verify mode (PS2_PORTED_MODE=verify) runs a function three times from one state: no interrupt handler or other thread
+    // runs meanwhile, or each run would meet them at a different point and the comparison would differ for that alone
+    if (ps2_verify_running != 0)
+    {
+        return;
+    }
     if (!g_workPending.load(std::memory_order_relaxed))
     {
         // Only a lockstep replay calls with nothing pending (UpdatePending)

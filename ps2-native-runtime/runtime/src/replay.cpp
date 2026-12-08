@@ -210,6 +210,19 @@ void ReplayVblank()
         PadSetInput(0, pressed, sticks);
     }
     PeekWords(blank);
+    // PS2_REPLAY_DUMP="BLANK:FILE": main memory written whole to FILE at that blank (two runs' files compared byte by byte show
+    // where they first differ)
+    if (const char* dump = std::getenv("PS2_REPLAY_DUMP"))
+    {
+        if (blank == std::strtoull(dump, nullptr, 0) && std::strchr(dump, ':') != nullptr)
+        {
+            if (FILE* f = std::fopen(std::strchr(dump, ':') + 1, "wb"))
+            {
+                std::fwrite(Host(0), 1, 0x2000000, f);
+                std::fclose(f);
+            }
+        }
+    }
     char line[96];
     for (const Options::HashRegion& r : g_options.hashRegions)
     {

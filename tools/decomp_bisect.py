@@ -52,7 +52,7 @@ def difference(args, reference, hashes):
     for key in order:
         if key[0] > args.blanks:
             break
-        if not args.strict and key[1].startswith("ram"):
+        if key[1].startswith("ram") and (not args.strict or key[1] == "ram31"):   # ram31 holds the stack: dead scratch differs
             continue
         if other.get(key) != base[key]:
             return key
@@ -79,7 +79,7 @@ def main():
     ap.add_argument("--table", default=None, help="the replace table (default GAME-replace.toml in --port)")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "bisect"))
     ap.add_argument("--candidates", help="a file of hex addresses, commas or lines (default: the replace table's)")
-    ap.add_argument("--strict", action="store_true", help="all of main memory must match, not only the frame counter and the camera")
+    ap.add_argument("--strict", action="store_true", help="all of main memory but the stack's megabyte must match, not only the frame counter and the camera")
     ap.add_argument("--max-bad", type=int, default=40)
     args = ap.parse_args()
     short = {"file1": "f1", "file2": "f2"}[args.game]

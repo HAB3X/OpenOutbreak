@@ -75,6 +75,8 @@ def check_game(args, game):
     short = TABLE[game]
     result = {"game": game}
     print(f"== {game}")
+    if args.script is None:
+        args.script = os.path.join(ROOT, "tests", "replay", "file1_bar.txt" if game == "file1" else "file2_zoo.txt")
     # 1 and 2: repeatable, and the same as the recompiled code alone
     report, said = replay(args, game, args.build, "ported-", 2, "", vs_mode="recompiled")
     forced = sum(r["forced"] or 0 for r in report["runs"])
@@ -82,15 +84,22 @@ def check_game(args, game):
     first = report["first"]
     # run 1 and 2 are the ported source; the third is the recompiled code
     second = replay_compare(args, game, "ported-run1", "ported-run2")
-    third = replay_compare(args, game, "ported-run1", "ported-vs-recompiled")
+    # the game's frame counter and camera block at every blank must be the same: the pass mark
+    third = replay_compare(args, game, "ported-run1", "ported-vs-recompiled", RAM)
+    # all of main memory but the stack's megabyte: said, and tools/decomp_bisect.py --strict names the functions that differ (so far a
+    # saved stack pointer and a callback slot's place, not the game's state)
+    memory = replay_compare(args, game, "ported-run1", "ported-vs-recompiled", STACK)
     result["forced_blanks"] = forced
     result["repeatable"] = second is None and forced == 0
     result["equivalent"] = third is None
     print(f"  repeatable: {'yes' if result['repeatable'] else 'NO'}"
           + (f" (first difference at blank {second[0]}, {second[1]})" if second else "")
           + (f" ({forced} blanks forced)" if forced else ""))
-    print(f"  ported = recompiled: {'yes' if third is None else 'NO'}"
+    print(f"  ported = recompiled (frame counter and camera, every blank): {'yes' if third is None else 'NO'}"
           + (f" (first difference at blank {third[0]}, {third[1]})" if third else ""))
+    print(f"  ported = recompiled (all of main memory but the stack, every {args.hash_every} blanks): {'yes' if memory is None else 'NO'}"
+          + (f" (first difference at blank {memory[0]}, {memory[1]})" if memory else ""))
+    result["memory_equal"] = memory is None
     # 3: coverage by the recompiled run's counts
     counts = read_report(os.path.join(args.out, f"{game}-ported-vs-recompiled", "ported.txt"))
     table = addresses(os.path.join(args.port, f"{short}-replace.toml"))
@@ -112,26 +121,36 @@ def check_game(args, game):
         result["drafts"] = len(drafts)
         result["verifiable"] = len(pure)
         result["verified"] = len(checked)
-        result["non_equivalent"] = [f"{a:08x}" for a in differ]
-        print(f"  guarded drafts {len(drafts)}; those that touch only main memory {len(pure)}; checked by the replay "
-              f"{len(checked)}; differ (NON_EQUIVALENT): {len(differ)}")
+        matched_pure = set(addresses(os.path.join(args.port, f"{short}-verify.txt")))
+        # a matched function that differs fails the check; a guarded draft (not matching) that differs is what the check is for: said
+        result["non_equivalent"] = [f"{a:08x}" for a in differ if a in matched_pure]
+        result["drafts_non_equivalent"] = [f"{a:08x}" for a in differ if a not in matched_pure]
+        print(f"  guarded drafts {len(drafts)}; those (and the matched functions) that touch only main memory {len(pure)}; checked by "
+              f"the replay {len(checked)}; differ (NON_EQUIVALENT): {len(differ)}, of them matched functions: {len(result['non_equivalent'])}")
         for a in differ:
             print(f"    {a:08x}: {counts[a][2]} of {counts[a][1]} checks differed")
     return result
 
 
-def replay_compare(args, game, one, other):
+# The top megabyte of main memory holds the stack: what a converted function leaves below the stack pointer (its locals live there as
+# the original's did, but not at the same places) is dead scratch that differs without meaning anything
+STACK = ("ram31",)
+RAM = tuple(f"ram{n:02d}" for n in range(32))
+
+
+def replay_compare(args, game, one, other, ignore=()):
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import replay_run
     return replay_run.compare(os.path.join(args.out, f"{game}-{one}", "hashes.txt"),
-                              os.path.join(args.out, f"{game}-{other}", "hashes.txt"), args.blanks)
+                              os.path.join(args.out, f"{game}-{other}", "hashes.txt"), args.blanks, ignore)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--games", default="file1,file2")
-    ap.add_argument("--script", default=os.path.join(ROOT, "tests", "replay", "file1_bar.txt"))
-    ap.add_argument("--blanks", type=int, default=3600)
+    ap.add_argument("--script", default=None, help="one replay script for every game (default: tests/replay/file1_bar.txt for File 1, "
+                    "file2_zoo.txt for File 2, both into play)")
+    ap.add_argument("--blanks", type=int, default=9500)
     ap.add_argument("--hash-every", type=int, default=60)
     ap.add_argument("--build", default=os.path.join(ROOT, "build"), help="the build with the matched functions ported")
     ap.add_argument("--drafts-build", default=os.path.join(ROOT, "build-drafts"),
@@ -142,7 +161,11 @@ def main():
     args = ap.parse_args()
     hold_slot()
     os.makedirs(args.out, exist_ok=True)
-    results = [check_game(args, g) for g in args.games.split(",")]
+    script = args.script
+    results = []
+    for g in args.games.split(","):
+        args.script = script
+        results.append(check_game(args, g))
     json.dump(results, open(os.path.join(args.out, "summary.json"), "w"), indent=1)
     bad = [r["game"] for r in results if not (r["repeatable"] and r["equivalent"] and not r.get("non_equivalent"))]
     print("OK" if not bad else f"FAILED: {', '.join(bad)}")

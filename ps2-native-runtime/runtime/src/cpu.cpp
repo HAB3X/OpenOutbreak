@@ -101,6 +101,8 @@ const Ps2OverlayFunction* FindOverlayFunction(u32 address)
 
 using namespace Ps2;
 
+extern "C" thread_local int ps2_verify_running;
+
 // Set before the game runs: how the functions a game's own ported source stands in for run (recomp.h)
 extern "C" int ps2_ported_mode = [] {
     const char* v = std::getenv("PS2_PORTED_MODE");
@@ -224,7 +226,30 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
         ported(c);
         return;
     }
+    // PS2_VERIFY_LIMIT=N: each function is compared for its first N calls only, the recompiled body alone after that (a function the
+    // game calls tens of thousands of times would take hours)
+    static const unsigned limit = [] {
+        const char* v = std::getenv("PS2_VERIFY_LIMIT");
+        return v != nullptr ? static_cast<unsigned>(std::strtoul(v, nullptr, 0)) : 0u;
+    }();
+    if (limit != 0)
+    {
+        static std::mutex limitLock;
+        static std::map<u32, unsigned> seen;
+        std::lock_guard<std::mutex> guard(limitLock);
+        if (++seen[address] > limit)
+        {
+            CountPorted(address, false, false);
+            recompiled(c);
+            return;
+        }
+    }
     static thread_local Snapshot before, rec, again;
+    struct NoService
+    {
+        NoService() { ps2_verify_running++; }
+        ~NoService() { ps2_verify_running--; }
+    } noService;
     static std::atomic<unsigned> calls{0}, mismatches{0};
     Take(before, c);
     recompiled(c);

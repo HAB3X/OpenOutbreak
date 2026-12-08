@@ -66,14 +66,17 @@ def load(path):
     return rows, order
 
 
-def compare(base_file, other_file, limit=None):
+def compare(base_file, other_file, limit=None, ignore=()):
     """The first (blank, region, base value, other value) where two hash files differ, or None. A run stops a few blanks after its
-    last asked-for one (the stop is made on another thread), so with `limit` the blanks after it are not compared."""
+    last asked-for one (the stop is made on another thread), so with `limit` the blanks after it are not compared; `ignore` names
+    regions left out."""
     base, order = load(base_file)
     other, _ = load(other_file)
     for key in order:
         if limit is not None and key[0] > limit:
             break
+        if key[1] in ignore:
+            continue
         if other.get(key) != base[key]:
             return [key[0], key[1], base[key], other.get(key)]
     return None
