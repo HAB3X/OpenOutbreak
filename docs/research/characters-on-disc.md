@@ -303,3 +303,103 @@ playable has to test each model in its own build, and should set the model befor
     PS2_RUNTIME_DIR=... python3 tools/bh_gallery.py file2 OUTDIR            # per-model pictures, contact sheets, OUTDIR/file2-models.json
     python3 tools/bh_gallery.py --sheets file2 OUTDIR                       # sheets again, named by cheat id
     python3 tools/bh_gallery_game.py file2 OUTDIR 0003 0005                 # in-game tries (the Cheats tab and the model held)
+
+## Every table entry (File 2; File 1 has bits 0-89 and differs only in bit 36's first byte)
+
+Plays as is the first stat byte (0 Kevin, 1 Mark, 2 Jim, 3 George, 4 David, 5 Alyssa, 6 Yoko, 7 Cindy), then the other four, then the speed factor.
+
+| Bit | NPC file | Model id | Name | Group | Plays as | Other stat bytes | Speed |
+|---|---|---|---|---|---|---|---|
+| 0 | N00 | 0001 | Mac | hidden | George | 3 0 3 4 | 1.1 |
+| 1 | N01 | 0002 | Rodrigez | title code | David | 4 0 1 2 | 1.18 |
+| 2 | N02 | 0003 | Conrad | hidden | Kevin | 2 0 3 3 | 1.0 |
+| 3 | N03 | 0004 | Hunk:B | hidden | Kevin | 3 0 4 3 | 1.3 |
+| 4 | N04 | 0005 | Hunk | hidden | Kevin | 5 0 4 2 | 1.3 |
+| 5 | N05 | 0006 | Miguel | hidden | Kevin | 3 0 3 3 | 1.05 |
+| 6 | N07 | 0008 | U.S.S.1 | collection | Kevin | 4 0 4 3 | 1.1 |
+| 7 | N09 | 000a | Arnold | title code | Mark | 5 0 3 1 | 1.22 |
+| 8 | N10 | 000b | Matt | hidden | George | 2 0 3 3 | 0.97 |
+| 9 | N11 | 000c | Billy | hidden | Kevin | 3 0 4 3 | 0.82 |
+| 10 | N12 | 000d | Hursh | collection | George | 3 1 4 3 | 0.9 |
+| 11 | N16 | 0011 | Peter | collection | Jim | 3 0 1 2 | 1.18 |
+| 12 | N17 | 0012 | Marvin | title code | Mark | 3 0 4 4 | 1.0 |
+| 13 | N18 | 0013 | Fred | title code | George | 2 0 3 3 | 1.0 |
+| 14 | N19 | 0014 | Andy | title code | Jim | 3 1 3 3 | 0.83 |
+| 15 | N21 | 0016 | Jean | title code | Jim | 4 0 2 2 | 0.92 |
+| 16 | N22 | 0017 | Tonny | title code | Mark | 4 1 4 2 | 0.91 |
+| 17 | N24 | 0019 | Keeper1 | title code | George | 3 0 3 4 | 1.0 |
+| 18 | N25 | 001a | Keeper2 | title code | David | 3 0 3 3 | 0.95 |
+| 19 | N26 | 001b | Austin | title code | Mark | 3 0 3 3 | 0.88 |
+| 20 | N27 | 001c | Clint | hidden | Mark | 4 0 2 4 | 1.1 |
+| 21 | N28 | 001d | Bone | hidden | Kevin | 2 0 4 3 | 1.0 |
+| 22 | N29 | 001e | Bob | collection | Mark | 5 1 4 2 | 0.98 |
+| 23 | N31 | 0020 | Nathan | title code | David | 3 0 2 3 | 1.12 |
+| 24 | N32 | 0021 | Samuel | title code | Jim | 4 0 3 4 | 1.18 |
+| 25 | N34 | 0023 | Will | collection | Jim | 2 0 4 4 | 0.97 |
+| 26 | N36 | 0025 | Roger | hidden | David | 3 0 3 3 | 1.0 |
+| 27 | N38 | 0027 | Carter | title code | George | 3 0 2 2 | 0.92 |
+| 28 | N39 | 0028 | Greg | collection | George | 6 0 2 3 | 0.85 |
+| 29 | N40 | 0029 | Scholar1 | collection | George | 4 0 2 1 | 0.96 |
+| 30 | N41 | 002a | Scholar2 | collection | George | 3 0 3 3 | 1.0 |
+| 31 | N42 | 002b | Jake | hidden | George | 1 0 2 3 | 0.87 |
+| 32 | N43 | 002c | Gary | hidden | George | 3 0 1 2 | 0.99 |
+| 33 | N44 | 002d | Man9 | hidden | George | 4 0 3 3 | 1.0 |
+| 34 | N46 | 002f | Micky | hidden | Jim | 2 0 3 2 | 0.93 |
+| 35 | N47 | 0030 | Al | title code | George | 3 0 3 3 | 0.87 |
+| 36 | N48 | 0031 | Maskman | title code | Mark | 5 0 4 3 | 1.38 |
+| 37 | N49 | 0032 | Al:B | title code | Kevin | 2 0 2 3 | 1.14 |
+| 38 | N50 | 0033 | Ben | title code | David | 3 0 3 3 | 1.07 |
+| 39 | N52 | 0035 | Regan | title code | Alyssa | 3 0 2 3 | 1.0 |
+| 40 | N53 | 0036 | Regan:B | title code | Yoko | 3 1 6 3 | 0.82 |
+| 41 | N54 | 0037 | Monica | collection | Alyssa | 2 0 2 3 | 0.98 |
+| 42 | N55 | 0038 | Rinda | title code | Cindy | 2 0 3 3 | 0.96 |
+| 43 | N56 | 0039 | Rita | title code | Alyssa | 4 0 2 3 | 1.13 |
+| 44 | N58 | 003b | Mary | hidden | Cindy | 3 0 1 2 | 0.97 |
+| 45 | N59 | 003c | Kate | hidden | Alyssa | 3 0 3 3 | 0.89 |
+| 46 | N62 | 003f | Danny | collection | Kevin | 4 0 1 2 | 1.12 |
+| 47 | N63 | 0040 | Danny:B | collection | Kevin | 5 0 3 1 | 1.16 |
+| 48 | N64 | 0041 | Gill | collection | Mark | 2 0 5 3 | 0.96 |
+| 49 | N65 | 0042 | Gill:B | collection | Mark | 3 0 4 4 | 0.97 |
+| 50 | N73 | 004a | Doctor4 | hidden | George | 4 0 3 3 | 0.92 |
+| 51 | N80 | 0051 | Kurt | title code | George | 3 0 4 3 | 1.0 |
+| 52 | N81 | 0052 | Kurt:B | title code | Jim | 3 1 4 3 | 0.97 |
+| 53 | N82 | 0053 |  | hidden | George | 3 1 2 2 | 1.0 |
+| 54 | N83 | 0054 |  | title code | George | 3 0 3 3 | 1.0 |
+| 55 | N86 | 0057 |  | title code | Cindy | 5 0 4 3 | 0.83 |
+| 56 | N90 | 005b |  | collection | Yoko | 4 0 6 2 | 0.94 |
+| 57 | N100 | 0065 |  | collection | Kevin | 3 0 3 3 | 1.02 |
+| 58 | N101 | 0066 |  | collection | George | 2 0 2 4 | 1.0 |
+| 59 | N102 | 0067 |  | collection | Mark | 5 0 3 2 | 1.21 |
+| 60 | N103 | 0068 |  | collection | George | 3 0 2 3 | 1.05 |
+| 61 | N104 | 0069 |  | collection | Mark | 4 0 3 2 | 1.19 |
+| 62 | N105 | 006a |  | collection | David | 2 0 2 3 | 1.15 |
+| 63 | N106 | 006b |  | collection | George | 2 0 3 1 | 0.84 |
+| 64 | N112 | 0071 |  | collection | Kevin | 5 0 2 3 | 1.18 |
+| 65 | N113 | 0072 |  | collection | Kevin | 4 0 3 2 | 1.21 |
+| 66 | N115 | 0074 |  | hidden | Jim | 3 1 4 3 | 1.09 |
+| 67 | N119 | 0078 |  | collection | George | 4 0 1 2 | 1.11 |
+| 68 | N120 | 0079 |  | collection | George | 3 0 2 4 | 0.96 |
+| 69 | N121 | 007a |  | collection | George | 5 0 4 1 | 1.12 |
+| 70 | N122 | 007b |  | collection | David | 4 0 3 3 | 0.97 |
+| 71 | N123 | 007c |  | collection | Mark | 3 0 2 3 | 0.87 |
+| 72 | N124 | 007d |  | hidden | Jim | 3 0 3 3 | 1.0 |
+| 73 | N125 | 007e |  | hidden | David | 4 0 3 3 | 1.09 |
+| 74 | N126 | 007f |  | hidden | Jim | 2 0 2 4 | 1.0 |
+| 75 | N127 | 0080 |  | hidden | Cindy | 4 0 4 2 | 1.13 |
+| 76 | N128 | 0081 |  | hidden | Alyssa | 2 0 2 3 | 1.0 |
+| 77 | N129 | 0082 |  | hidden | Yoko | 3 0 6 3 | 1.0 |
+| 78 | N130 | 0083 |  | collection | George | 2 0 2 2 | 0.88 |
+| 79 | N132 | 0085 |  | collection | George | 3 0 4 3 | 1.0 |
+| 80 | N134 | 0087 |  | collection | George | 4 0 1 4 | 1.13 |
+| 81 | N136 | 0089 |  | collection | Cindy | 2 0 2 3 | 0.97 |
+| 82 | N138 | 008b |  | collection | Alyssa | 4 0 6 3 | 0.84 |
+| 83 | N140 | 008d |  | collection | George | 4 1 4 4 | 0.91 |
+| 84 | N150 | 0097 |  | collection | Kevin | 2 0 3 3 | 0.94 |
+| 85 | N107 | 006c |  | collection | Kevin | 0 1 6 0 | 1.5 |
+| 86 | N108 | 006d |  | collection | George | 0 0 0 4 | 0.8 |
+| 87 | N109 | 006e |  | collection | Jim | 6 0 6 4 | 1.0 |
+| 88 | N110 | 006f |  | collection | Mark | 6 0 0 4 | 1.5 |
+| 89 | N111 | 0070 |  | collection | David | 6 1 0 0 | 1.32 |
+| 90 | N116 | 0075 |  | title code | Alyssa | 0 0 6 4 | 1.35 |
+| 91 | N117 | 0076 |  | title code | Yoko | 6 1 0 2 | 1.0 |
+| 92 | N118 | 0077 |  | title code | Cindy | 6 0 0 4 | 0.75 |
