@@ -3,7 +3,8 @@
 
     menu_pictures.py GAME --keys Down,Down,E,Down --out DIR [--scale 4] [--set "Tab: Name = Label" ...]
 
-The keys are the runtime's key names (E confirms, Escape backs out, Left and Right change a row). A picture is DIR/shots/NN.png."""
+The keys are the runtime's key names (E confirms, Escape backs out, Left and Right change a row), each optionally KEY:SECONDS to wait
+after it. A key ending in ! takes a picture after it (DIR/shots/NN_KEY.png); without --pictures-only every key does."""
 import argparse
 import shutil
 import sys
@@ -21,6 +22,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--scale", type=int, default=2)
     ap.add_argument("--set", action="append", default=[])
+    ap.add_argument("--pictures-only", action="store_true", help="a picture only after the keys ending in !")
     a = ap.parse_args()
     folder = Path(a.out)
     shutil.rmtree(folder, ignore_errors=True)
@@ -33,10 +35,12 @@ def main():
         run.send("snap 00_title")
         time.sleep(1.5)
         for n, step in enumerate(k for k in a.keys.split(",") if k):
-            key, _, wait = step.partition(":")
+            shoot = step.endswith("!")
+            key, _, wait = step.rstrip("!").partition(":")
             run.key(key, 0.2, wait=float(wait or 1.0))
-            run.send(f"snap {n + 1:02d}_{key}")
-            time.sleep(1.5)
+            if shoot or not a.pictures_only:
+                run.send(f"snap {n + 1:02d}_{key}")
+                time.sleep(1.5)
     finally:
         run.quit()
 
