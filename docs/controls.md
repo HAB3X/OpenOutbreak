@@ -39,8 +39,8 @@ seen (no gun there).
 | Key | Does |
 |---|---|
 | W A S D, arrows | move the cursor |
-| E, Return, right mouse | confirm (○) |
-| Escape, Left Shift, Backspace | back, close (✕) |
+| E, Return | confirm (○) |
+| Escape, Left Shift, Backspace, right mouse | back, close (✕) |
 | Space | △ (information windows) |
 | F | □ |
 | Q, PageUp / R, PageDown | previous / next tab (L1 / R1) |

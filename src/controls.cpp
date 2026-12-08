@@ -27,7 +27,7 @@ const char* const Modes[] = {"Play", "Menus", "Title, movies and cutscenes", "Pa
 // Escape is the game's own pause in play (SELECT's pause menu: the game stops, which it doesn't behind the status screen,
 // START's, on Tab), SELECT again in that menu (closing it), START in the title and CROSS (back) in the other menus, where
 // START is the status screen's own key (Tab): the status screen's cross closes it from its top level. Arrows and WASD are the D-pad in the menus; in play WASD is the left
-// stick. Right click is the confirm in the menus (circle), as Return and E are; the left button points and clicks
+// stick. Right click is back in the menus (cross), as Escape is; the left button points and clicks
 // (src/pointer.h)
 const Ps2GameControl Controls[] = {
     // Play: the game's own roles (its controller settings, type A): circle is the action and, with the weapon ready, the
@@ -64,8 +64,9 @@ const Ps2GameControl Controls[] = {
     {"menu_down", "Down", "down", "Down, S", MenuMode},
     {"menu_left", "Left", "left", "Left, A", MenuMode},
     {"menu_right", "Right", "right", "Right, D", MenuMode},
-    {"menu_confirm", "Confirm (circle)", "circle", "E, Return, Mouse Right", MenuMode},
-    {"menu_back", "Back, close (cross)", "cross", "Escape, Left Shift, Backspace", MenuMode},
+    {"menu_confirm", "Confirm (circle)", "circle", "E, Return", MenuMode, 0, "E, Return, Mouse Right"},
+    {"menu_back", "Back, close (cross)", "cross", "Escape, Left Shift, Backspace, Mouse Right", MenuMode, 0,
+     "Escape, Left Shift, Backspace"},
     {"menu_triangle", "Triangle (info window; closes the map)", "triangle", "Space, M", MenuMode},
     {"menu_square", "Square", "square", "F", MenuMode},
     {"menu_tab_previous", "Previous tab (L1)", "l1", "Q, PageUp", MenuMode},
@@ -79,8 +80,8 @@ const Ps2GameControl Controls[] = {
     {"pause_down", "Down", "down", "Down, S", Pause},
     {"pause_left", "Left, less", "left", "Left, A", Pause},
     {"pause_right", "Right, more", "right", "Right, D", Pause},
-    {"pause_confirm", "Choose", "circle", "E, Return, Mouse Right", Pause},
-    {"pause_back", "Back", "cross", "Backspace, Left Shift", Pause},
+    {"pause_confirm", "Choose", "circle", "E, Return", Pause, 0, "E, Return, Mouse Right"},
+    {"pause_back", "Back", "cross", "Backspace, Left Shift, Mouse Right", Pause, 0, "Backspace, Left Shift"},
     {"pause_close", "Close the pause (SELECT)", "select", "Escape", Pause},
 };
 
