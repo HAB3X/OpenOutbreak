@@ -317,6 +317,23 @@ int main()
     Frames(2);
     CHECK(Username() == "Kevin" && Has("Playing as: Kevin"));
 
+    // --- Join by address: a bad address is refused in words; a good one joins the list and its rooms are asked for
+    Click(200, RowY(RowButtons));
+    Frames(2);
+    CHECK(Has("Server address"));
+    Type("bad address\r");
+    Frames(2);
+    CHECK(Has("That is not an address"));
+    Type("\b\b\b\b\b\b\b\b\b\b\b");
+    Type("localhost:" + std::to_string(server.Port()) + "\r");
+    Frames(2);
+    CHECK(!g_claimed);
+    CHECK(WaitFor("localhost:" + std::to_string(server.Port())));
+    CHECK(Servers().size() == 3);
+    Online::RemoveServer(Servers()[2]);   // (the list is the player's: taken off again)
+    Click(XRefresh, RowY(RowButtons));
+    Frames(2);
+
     // --- A second player makes a room as this name's friend: the screen lists it after a refresh
     peer.Host(local, Game::File2, [] {
         Room room;
