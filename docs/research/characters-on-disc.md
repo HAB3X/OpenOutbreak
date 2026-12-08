@@ -412,8 +412,8 @@ Done and seen working:
 - File 1's offline character select already has a ninth wheel slot for NPCs: it lists every set bit of the save's 128-bit mask (words at
   `0x301D6C`) and shows the first as "MAC, NPC" after Cindy (picture taken with the row below on). Up and down step through the extras.
 - `src/extra_characters.cpp`: a Gameplay row "Extra characters" (File 1 only, Original or All 90) that sets the mask's 90 bits in single play. The unlock stays in the save.
-  It is built; the select shows the slot. Not yet seen: confirming an NPC and playing as it (a test run was in flight when this was parked: `exp4`-style, Right
-  eight times to the NPC slot, E three times, then wait for play), so whether each model plays without a crash is open.
+  It is built; the select shows the slot (Mac, Rodrigez, Conrad seen, pictures in `~/Documents/OpenOutbreak-review/extra-characters/`), and choosing Mac went on to
+  the difficulty screen and into play without a crash. Not checked: that the player's body is Mac's, and the other 89 NPCs.
 
 Not done:
 - File 2's offline select tick (`0x553C30`, decomp `func_00553C30`) never reads the mask (no reference to `D_00301D60` in it); only the online list
