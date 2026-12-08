@@ -11,10 +11,12 @@ From the [latest release](https://github.com/HAB3X/Biohazard-Outbreak-PC/release
 
 | System | Download | Needs | Tested how |
 |---|---|---|---|
-| macOS, Apple silicon and Intel | [Biohazard-Outbreak-0.2.0-macOS.zip](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-macOS.zip) | macOS 26 or later | On a real Apple-silicon Mac (M4), English patch included. Intel only under Rosetta 2 on that Mac, not on a real Intel Mac |
-| Windows 10 and 11, x64 | [Biohazard-Outbreak-0.2.0-Windows-x64.zip](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-Windows-x64.zip) | 64-bit Windows 10 or 11 | Only under Wine on a Mac, not on a Windows PC. The English patch step is untested on Windows |
-| Linux, x86_64 | [Biohazard-Outbreak-0.2.0-Linux-x86_64.tar.gz](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-Linux-x86_64.tar.gz) | glibc 2.43 or later (Ubuntu 26.04), Qt 6, Python 3 with Pillow and NumPy | In a virtual machine (Ubuntu 26.04) with software rendering, under Rosetta 2 |
-| Linux, arm64 | [Biohazard-Outbreak-0.2.0-Linux-arm64.tar.gz](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-Linux-arm64.tar.gz) | the same as x86_64 | In a virtual machine (Ubuntu 26.04) with software rendering |
+| macOS, Apple silicon and Intel | [OpenOutbreak-0.3.0-test1-macOS.zip](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/OpenOutbreak-0.3.0-test1-macOS.zip) | macOS 26 or later | On a real Apple-silicon Mac (M4), English patch included. Intel only under Rosetta 2 on that Mac, not on a real Intel Mac |
+| Windows 10 and 11, x64 | [OpenOutbreak-0.3.0-test1-Windows-x64.zip](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/OpenOutbreak-0.3.0-test1-Windows-x64.zip) | 64-bit Windows 10 or 11 | Only under Wine on a Mac, not on a Windows PC. The English patch step is untested on Windows |
+| Linux, x86_64 | [OpenOutbreak-0.3.0-test1-Linux-x86_64.tar.gz](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/OpenOutbreak-0.3.0-test1-Linux-x86_64.tar.gz) | glibc 2.43 or later (Ubuntu 26.04), Qt 6, Python 3 with Pillow and NumPy | In a virtual machine (Ubuntu 26.04) with software rendering, under Rosetta 2 |
+| Linux, arm64 | [OpenOutbreak-0.3.0-test1-Linux-arm64.tar.gz](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/OpenOutbreak-0.3.0-test1-Linux-arm64.tar.gz) | the same as x86_64 | In a virtual machine (Ubuntu 26.04) with software rendering |
+
+This is **0.3.0 test build 1**, a test build: much of it is seen only in pictures and tests (the list is in the release notes). This build was run on a real Apple-silicon Mac only; the Windows, Linux and Intel Mac downloads were built and checked by tools but not played on those systems. The source of this build is the branch `release-0.3.0-test1`.
 
 You also need a disc image of the Japanese File 1 (SLPM-65428) and/or File 2 (SLPM-65692 v1.03).
 
