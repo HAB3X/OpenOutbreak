@@ -402,6 +402,10 @@ bool OpenWindow(bool hiddenWindow)
         flags |= SDL_WINDOW_FULLSCREEN;
     }
     g_window = SDL_CreateWindow(WindowTitle().c_str(), hiddenWindow ? 1280 : g_windowWidth, hiddenWindow ? 960 : g_windowHeight, flags);
+    if (g_window != nullptr && !hiddenWindow)
+    {
+        SDL_DisableScreenSaver(); // a game played with a controller alone gives the system no key presses: the display must not go to sleep under it
+    }
     if (g_window != nullptr && !hiddenWindow && g_exclusive)
     {
         ApplyFullscreenMode();

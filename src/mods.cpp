@@ -3,6 +3,7 @@
 
 #include "language.h"
 #include "packs.h"
+#include "controller.h"
 #include "hud.h"
 #include "native_settings.h"
 #include "perf_counter.h"
@@ -59,6 +60,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Rules::AddSettings();
     PerfCounter::AddSettings();
     Saves::AddSettings();
+    Controller::AddSettings();
     Language::AddSettings();
     game.extraPatch = SettingsReady;
 
@@ -91,6 +93,7 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
 {
     NativeSettings::SelectFrame(c); // (drawn before the frame is closed)
     Hud::Frame(c);
+    Controller::Frame();
     original(c);
     ModernCamera::Frame();
     Cheats::Frame();

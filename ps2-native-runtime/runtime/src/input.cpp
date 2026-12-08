@@ -1621,6 +1621,27 @@ std::string InputPrompt()
 
 using namespace Ps2;
 
+// The gamepad's light (a DualSense's or DualShock 4's bar): a colour, or red below 0 to give it back to the controller. Other gamepads have none and ignore it
+extern "C" void ps2_set_gamepad_light(int red, int green, int blue)
+{
+    static int last = -2;
+    if (g_gamepad == nullptr)
+    {
+        last = -2;
+        return;
+    }
+    const int now = red < 0 ? -1 : (red << 16) | (green << 8) | blue;
+    if (now == last)
+    {
+        return;
+    }
+    last = now;
+    if (red >= 0 && SDL_GetBooleanProperty(SDL_GetGamepadProperties(g_gamepad), SDL_PROP_GAMEPAD_CAP_RGB_LED_BOOLEAN, false))
+    {
+        SDL_SetGamepadLED(g_gamepad, static_cast<Uint8>(red), static_cast<Uint8>(green), static_cast<Uint8>(blue));
+    }
+}
+
 extern "C" void ps2_press_buttons(uint32_t buttons, double seconds)
 {
     std::lock_guard<std::mutex> lock(g_typedLock);

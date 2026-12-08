@@ -1007,4 +1007,20 @@ void ScenarioSelect(Ps2Cpu* c, Ps2Function original)
         wr32(g_layout->scenarios, word);
     }
 }
+
+bool PlayerHealth(float& fraction)
+{
+    if (g_layout == nullptr || F().hp == 0 || F().hpMax == 0)
+    {
+        return false;
+    }
+    const int16_t most = static_cast<int16_t>(rd16(Record(0) + F().hpMax));
+    if (most <= 0)
+    {
+        return false;
+    }
+    const int16_t now = static_cast<int16_t>(rd16(Record(0) + F().hp));
+    fraction = std::clamp(static_cast<float>(now) / static_cast<float>(most), 0.0f, 1.0f);
+    return true;
+}
 }
