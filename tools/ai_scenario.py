@@ -2,7 +2,7 @@
 """Runs a partner AI scenario headless, several times and side by side, with the game's own AI or this port's, and sums up
 what the partners did (tools/ai_report.py on each run's BH_AI_LOG).
 
-    ai_scenario.py SCENARIO MODE [--seeds N] [--parallel N] [--seconds S] [--out DIR] [--set "Difficulty: Partner aggression = Defensive"]...
+    ai_scenario.py SCENARIO MODE [--seeds N] [--parallel N] [--seconds S] [--out DIR] [--set "Gameplay: Partner aggression = Defensive"]...
 
 SCENARIO  bar-idle      File 1, Outbreak (J's Bar), Kevin, normal: the player stands still from the start of play while
                         the zombies come in; the partners alone stand between them and the player
@@ -10,7 +10,7 @@ SCENARIO  bar-idle      File 1, Outbreak (J's Bar), Kevin, normal: the player st
                         Cindy by name, Go!, Help me!), 12 s apart, then standing still
           zoo-idle      File 2, Wild Things (the zoo), the first character and partners, easy: the player standing still
           zoo-commands  the same with bar-commands' commands
-MODE      Improved or Original (the Difficulty tab's Partner AI row)
+MODE      Improved or Original (the Gameplay tab's Partner AI row)
 --seconds the game time measured from the start of play (240); a run ends early when the partners stop thinking (the
           player's game over): its survived_seconds says when
 --seeds   runs with seeds 0..N-1: the game runs the same for the same input, so a seed (the player's few steps first) is
@@ -249,7 +249,7 @@ def one_run(scenario, mode, seed, folder, seconds, settings=()):
     (folder / "card").mkdir(parents=True)
     (folder / "shots").mkdir()
     (folder / "card" / "options.txt").write_text(
-        f"pause_in_background = 0\nDifficulty: Partner AI = {mode}\n" + "".join(f"{line}\n" for line in settings))
+        f"pause_in_background = 0\nGameplay: Partner AI = {mode}\n" + "".join(f"{line}\n" for line in settings))
     log = folder / "ai.log"
     run = Run(game, folder, {"BH_AI_LOG": str(log)})
     try:

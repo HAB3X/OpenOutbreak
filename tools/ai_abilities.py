@@ -14,7 +14,7 @@ CHECK  dump     the characters' hit points, items in hand and carried, and the i
        commands "This way!" from afar: how long the partners take to come (Obey commands)
        doors    the player goes through a door: do the partners follow into the next room (Open doors)
        fight    zombies come to a standing player: when each partner first shoots (Aggression, Use weapons)
---set  option rows set in the options file, each "Tab: Name = Label" (the game's own: Difficulty: Partner AI = Improved)"""
+--set  option rows set in the options file, each "Tab: Name = Label" (the game's own: Gameplay: Partner AI = Improved)"""
 import argparse
 import json
 import sys
