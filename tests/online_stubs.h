@@ -51,6 +51,22 @@ int Add(const Row& row)
 }
 int Choice(int index) { return g_values[static_cast<size_t>(index)]; }
 void Put(int index, int choice) { g_values[static_cast<size_t>(index)] = choice; }
+int Initial(int index) { return g_rows[static_cast<size_t>(index)].initial; }
+int ChoiceCount(int index)
+{
+    int n = 0;
+    while (g_rows[static_cast<size_t>(index)].choices[n] != nullptr)
+    {
+        n++;
+    }
+    return n;
+}
+}
+
+// (the game side of a new scenario: the scaled enemies forgotten, src/rules_hooks.cpp)
+namespace Rules
+{
+void NewScenario() {}
 }
 
 struct Drawn
