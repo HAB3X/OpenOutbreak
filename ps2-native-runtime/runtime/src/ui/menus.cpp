@@ -1052,7 +1052,7 @@ void BuildOptions()
         deviceNames.push_back(g_audioDevice);
     }
     sound.rows.push_back(Choice(
-        "Output device", "Where the sound plays; the system's default follows the computer's own choice",
+        "Output device", "Where the sound plays",
         [deviceNames] {
             auto at = std::find(deviceNames.begin(), deviceNames.end(), g_audioDevice);
             return static_cast<int>(at - deviceNames.begin());

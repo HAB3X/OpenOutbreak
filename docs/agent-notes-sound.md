@@ -36,3 +36,8 @@ Speech (both games): "Read menus aloud" logs the highlighted menu item; "Read te
 is held until it stops growing).
 Not separable: footsteps and the player's own movement sounds; NPC voices from enemy voices (both bank slot 12).
 Still to check by ear (owner): everything audible.
+
+## Pictures (2026-12-08)
+Made with tools/ui_preview.py (a drawing of the native screens from the game's real rows): ~/Documents/OpenOutbreak-review/audio-buses/ (both games, options and pause,
+three scroll positions) and speech-and-cues/. They show every volume as a bar with its value and the Speech and Cues rows fitting their boxes. Looked at: File 1's three
+options pictures and pause picture, File 2's last scroll position. Not yet: an in-game picture from a running game (tools/sound_pictures.py is untested).

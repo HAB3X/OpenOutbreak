@@ -136,9 +136,9 @@ uint32_t g_lastHead = 0;
 
 void Use()
 {
-    g_doorsRow = ModSettings::Add({"Sound", "Cues", "Door cues", "A low tone from the side a door or an exit is on, faster as you get nearer", OffOn, 0});
-    g_pickupsRow = ModSettings::Add({"Sound", nullptr, "Pickup cues", "A high double tone from the side something to pick up is on, faster as you get nearer", OffOn, 0});
-    g_rangeRow = ModSettings::Add({"Sound", nullptr, "Cue range", "How far away the cues start: about 4, 8 or 15 metres", Ranges, 1});
+    g_doorsRow = ModSettings::Add({"Sound", "Cues", "Door cues", "A low tone from the side a door is on", OffOn, 0});
+    g_pickupsRow = ModSettings::Add({"Sound", nullptr, "Pickup cues", "A high double tone toward things to take", OffOn, 0});
+    g_rangeRow = ModSettings::Add({"Sound", nullptr, "Cue range", "How far the cues reach: near, medium, far", Ranges, 1});
     g_volumeRow = ModSettings::Add({"Sound", nullptr, "Cue volume", "How loud the cues are, 0 to 10", Volumes, 6});
 }
 

@@ -85,11 +85,11 @@ void Use()
     {
         return;
     }
-    g_menusRow = ModSettings::Add({"Sound", "Speech", "Read menus aloud", "The computer's voice says the menu's item the cursor is on, and our settings' rows",
+    g_menusRow = ModSettings::Add({"Sound", "Speech", "Read menus aloud", "The voice says the menu item the cursor is on",
                                    OffOn, 0});
-    g_linesRow = ModSettings::Add({"Sound", nullptr, "Read text aloud", "The computer's voice says the messages, notes and lines the game draws as they appear",
+    g_linesRow = ModSettings::Add({"Sound", nullptr, "Read text aloud", "The voice reads messages and notes aloud",
                                    OffOn, 0});
-    g_speedRow = ModSettings::Add({"Sound", nullptr, "Speech speed", "How fast the voice speaks, as a share of its normal pace", Speeds, 2, nullptr, WriteSpeed});
+    g_speedRow = ModSettings::Add({"Sound", nullptr, "Speech speed", "The voice's pace, as a share of normal", Speeds, 2, nullptr, WriteSpeed});
 }
 
 void Say(const char* utf8)
