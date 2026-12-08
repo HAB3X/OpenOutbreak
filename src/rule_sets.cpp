@@ -27,8 +27,6 @@ std::string g_folder;
 std::array<std::string, Slots + 1> g_text;
 std::array<const char*, Slots + 2> g_labels;
 
-constexpr int KeyF2 = 59, KeyF3 = 60; // SDL's scancodes
-
 void Labels()
 {
     g_text[0] = "Custom";
@@ -85,31 +83,43 @@ std::string Accept(const std::string& name)
     return problem;
 }
 
-void PressSave(Ps2Cpu*)
-{
-    const int now = Matching();
-    NativeSettings::AskText("NAME THIS RULE SET", now >= 0 ? NameOf(now) : std::string(), NameMax, Accept);
-}
+// The two rows that act: a choice that is "Save" or "Delete" when it is stepped to, and is at "-" again when read
+const char* const SaveChoices[] = {"-", "Save", nullptr};
+const char* const DeleteChoices[] = {"-", "Delete", nullptr};
 
-void PressDelete(Ps2Cpu*)
+void WriteSave(int choice)
 {
-    if (const int now = Matching(); now >= 0)
+    if (choice == 1)
     {
-        Delete(now);
+        const int now = Matching();
+        NativeSettings::AskText("NAME THIS RULE SET", now >= 0 ? NameOf(now) : std::string(), NameMax, Accept);
     }
 }
 
-bool CanDelete() { return Matching() >= 0; }
+void WriteDelete(int choice)
+{
+    if (choice == 1)
+    {
+        if (const int now = Matching(); now >= 0)
+        {
+            Delete(now);
+        }
+    }
+}
+
+int ReadNothing() { return 0; }
 }
 
 void AddSettings()
 {
     Labels();
     ModSettings::Add({"Difficulty", "Rule sets", "Rule set",
-                      "Puts back the numbers of a rule set you saved. SAVE SET (F2) keeps the numbers below under a name, DELETE SET (F3) forgets the set shown",
-                      g_labels.data(), 0, ReadRow, WriteRow});
-    NativeSettings::AddFooterButton("SAVE SET", KeyF2, PressSave, nullptr);
-    NativeSettings::AddFooterButton("DELETE SET", KeyF3, PressDelete, CanDelete);
+                      "Puts back the numbers of a rule set you saved; Custom is the numbers as they are now", g_labels.data(), 0, ReadRow, WriteRow});
+    ModSettings::Add({"Difficulty", nullptr, "Save these numbers as a rule set",
+                      "Asks for a name and keeps all the numbers below under it (up to 8 sets; the same name replaces a set)", SaveChoices, 0,
+                      ReadNothing, WriteSave});
+    ModSettings::Add({"Difficulty", nullptr, "Delete the rule set shown", "Forgets the saved set whose numbers are the ones now", DeleteChoices, 0,
+                      ReadNothing, WriteDelete});
 }
 
 void Load(const char* folder)

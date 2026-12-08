@@ -531,7 +531,7 @@ constexpr uint32_t White = Rgb(255, 255, 255), Dim = Rgb(150, 156, 170), Green =
                    OnText = Rgb(110, 235, 130), HeadingText = Rgb(255, 190, 80), Hover = Rgb(255, 255, 255, 0x1C);
 
 // What the pointer can act on: the part of the screen, which tab or row it belongs to, and for an arrow its direction
-enum class Part { Tab, Row, Arrow, Value, Bar, Cell, Back, Track, Yes, No, Start, Footer, AskKey };
+enum class Part { Tab, Row, Arrow, Value, Bar, Cell, Back, Track, Yes, No, Start, AskKey };
 struct Region
 {
     int x0, y0, x1, y1;
@@ -541,16 +541,7 @@ struct Region
 };
 std::vector<Region> g_regions; // as the last frame drew them
 
-// What other modules add to the Difficulty screen: buttons in its foot (with a key each) and a line of text asked for
-// (the rule sets' name); written after Outline, below
-struct FooterButton
-{
-    std::string label;
-    int key;
-    void (*press)(Ps2Cpu*);
-    bool (*enabled)();
-};
-std::vector<FooterButton> g_footer;
+// A line of text asked for on the Difficulty screen (the rule sets' name); written after Outline, below
 bool AskOpen();
 void AskStep(Ps2Cpu* c);
 void AskPaint(Ps2Cpu* c);
@@ -703,13 +694,6 @@ bool Click(Ps2Cpu* c, int x, int y, bool right)
             Play(c, g_layout->soundMove);
         }
         break;
-    case Part::Footer:
-        if (g_footer[static_cast<size_t>(hit->index)].enabled == nullptr || g_footer[static_cast<size_t>(hit->index)].enabled())
-        {
-            Play(c, g_layout->soundChoose);
-            g_footer[static_cast<size_t>(hit->index)].press(c);
-        }
-        break;
     case Part::Start:
         g.start = true;
         Leave(c);
@@ -841,19 +825,7 @@ bool Input(Ps2Cpu* c)
         case KeyEnd:
             Scroll(100000);
             break;
-        default:
-            if (g.overlay)
-            {
-                for (const FooterButton& button : g_footer)
-                {
-                    if (button.key == key && (button.enabled == nullptr || button.enabled()))
-                    {
-                        Play(c, g_layout->soundChoose);
-                        button.press(c);
-                    }
-                }
-            }
-            break;
+        default: break;
         }
     }
     if (g.capWait > 0)
@@ -1862,8 +1834,7 @@ void Paint(Ps2Cpu* c)
                        : chosenInfo.kind == 3 ? "Left/Right: cell  Enter  Del"
                        : g.overlay ? "Left/Right: change  START: play" : chosenInfo.changed != 0 ? "Left/Right: change  Del: reset"
                                               : "Left/Right: change  Back: tabs";
-    const int footerWidth = g.overlay ? 210 + 98 * static_cast<int>(g_footer.size()) : 70;
-    Text(c, rowsL, 399, Dim, Fit(g.overlay && !g_footer.empty() ? "Left/Right: change" : hint, (rowsR - rowsL - footerWidth) / charWidth));
+    Text(c, rowsL, 399, Dim, Fit(hint, (rowsR - rowsL - (g.overlay ? 210 : 70)) / charWidth));
     g_regions.push_back({rowsR - 62, 397, rowsR, 417, Part::Back, 0, 0});
     Outline(c, rowsR - 62, 397, rowsR, 417, Rgb(80, 104, 160), Pill);
     Text(c, rowsR - 51, 399, White, "BACK");
@@ -1873,20 +1844,6 @@ void Paint(Ps2Cpu* c)
         g_regions.push_back({rowsR - 62 - 126, 397, rowsR - 68, 417, Part::Start, 0, 0});
         Outline(c, rowsR - 62 - 126, 397, rowsR - 68, 417, Rgb(255, 255, 255), Rgb(150, 90, 30));
         Text(c, rowsR - 62 - 120, 399, White, "START [S]");
-        int right = rowsR - 62 - 126 - 6;
-        for (size_t i = g_footer.size(); i-- > 0;)
-        {
-            const FooterButton& button = g_footer[i];
-            const bool usable = button.enabled == nullptr || button.enabled();
-            const int left = right - 92;
-            if (usable)
-            {
-                g_regions.push_back({left, 397, right, 417, Part::Footer, static_cast<int>(i), 0});
-            }
-            Outline(c, left, 397, right, 417, Rgb(80, 104, 160), Pill);
-            Text(c, left + (92 - 10 * static_cast<int>(button.label.size())) / 2, 399, usable ? White : Dim, button.label);
-            right = left - 6;
-        }
     }
     if (AskOpen())
     {
@@ -2340,11 +2297,6 @@ void DifficultyStep(Ps2Cpu* c, Ps2Function original)
 }
 
 bool Typing() { return g_ask.open; }
-
-void AddFooterButton(const std::string& label, int key, void (*press)(Ps2Cpu*), bool (*enabled)())
-{
-    g_footer.push_back({label, key, press, enabled});
-}
 
 void AskText(const std::string& title, const std::string& initial, size_t max, std::string (*accept)(const std::string&))
 {

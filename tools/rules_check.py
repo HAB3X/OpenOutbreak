@@ -40,6 +40,7 @@ def main():
     ap.add_argument("--snap", type=float, action="append", default=[])
     ap.add_argument("--keys", action="append", default=[])
     ap.add_argument("--page", type=int, default=0, help="stop on the Custom settings page and take this many pictures of it, a page apart")
+    ap.add_argument("--sets", action="store_true", help="on the Custom page: change a row, save it as a rule set through the name box, change it again, put the set back")
     ap.add_argument("--normal", action="store_true", help="the game's own Normal, not Custom (to compare)")
     a = ap.parse_args()
     out = Path(a.out)
@@ -53,6 +54,43 @@ def main():
     run = ai.Run(a.game, out, {"BH_RULES_LOG": "1"}, ("--mute",))
     try:
         keys = (BAR if a.game == "file1" else ZOO) + ([("E", 10)] if a.normal else CUSTOM if a.game == "file1" else CUSTOM2)
+        if a.sets:
+            ai.to_title_menu(run)
+            for key, wait in (BAR if a.game == "file1" else ZOO) + (CUSTOM if a.game == "file1" else CUSTOM2)[:-1]:
+                run.key(key, wait=wait)
+            def snap(name):
+                time.sleep(1.5)
+                run.send(f"snap {name}")
+                time.sleep(2)
+            snap("sets0-page")
+            for _ in range(5):                      # down to Enemy health, one step up in its bar
+                run.key("Down", wait=0.3)
+            run.key("Right", wait=0.5)
+            for _ in range(5):                      # up to the Rule set row, down two to Save: Right asks for the name
+                run.key("Up", wait=0.3)
+            run.key("Down", wait=0.3)
+            run.key("Right", wait=1)
+            snap("sets1-name-box")
+            for _ in range(3):                      # up to the first row of letters, the second letter
+                run.key("Up", wait=0.3)
+            run.send("tap circle")
+            time.sleep(1)
+            for _ in range(3):                      # back down to OK
+                run.key("Down", wait=0.3)
+            snap("sets2-typed")
+            run.send("tap circle")                   # OK
+            time.sleep(1.5)
+            snap("sets3-saved")
+            for _ in range(4):                      # down to Enemy health again
+                run.key("Down", wait=0.3)
+            run.key("Right", wait=0.5)               # change the row again: the set no longer matches
+            snap("sets4-changed")
+            for _ in range(5):                      # up to the Rule set row
+                run.key("Up", wait=0.3)
+            run.key("Right", wait=0.8)               # the set comes back
+            snap("sets5-restored")
+            print(f"ok: {out}/shots")
+            return
         if a.page:
             # The Difficulty screen's Custom page: through the menus to Custom and Enter, pictures, a page down between them
             ai.to_title_menu(run)
