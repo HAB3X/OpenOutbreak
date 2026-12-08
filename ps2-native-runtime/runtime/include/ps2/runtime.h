@@ -219,6 +219,13 @@ extern "C"
     int
     ps2_take_control_presses(const char* name);
 
+// Whether a "port" control's keys are held down now (Ps2GameControl::press "port"), in its mode. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    int
+    ps2_control_held(const char* name);
+
 // While the game says a menu is up (Ps2GameInfo::menu): the mouse's other buttons' clicks (kind: SDL's button numbers, 2 middle, 3
 // right, 4 and 5 the extra ones) and the wheel's turns (PS2_MOUSE_WHEEL_UP, PS2_MOUSE_WHEEL_DOWN), each with where the mouse was
 // (0-1 over the picture), taken one at a time. The left button's clicks come from ps2_take_click

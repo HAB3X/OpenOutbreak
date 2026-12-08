@@ -1227,10 +1227,10 @@ void InputUpdate(double t, SDL_Window* window)
             }
             if (a.stick == PortControl)
             {
+                std::lock_guard<std::mutex> lock(g_typedLock);
                 bool& was = g_portHeld[a.name];
                 if (held && !was)
                 {
-                    std::lock_guard<std::mutex> lock(g_typedLock);
                     g_portPresses[a.name]++;
                 }
                 was = held;
@@ -1804,6 +1804,13 @@ extern "C" int ps2_take_control_presses(const char* name)
     int presses = found->second;
     found->second = 0;
     return presses;
+}
+
+extern "C" int ps2_control_held(const char* name)
+{
+    std::lock_guard<std::mutex> lock(g_typedLock);
+    auto found = g_portHeld.find(name);
+    return found != g_portHeld.end() && found->second ? 1 : 0;
 }
 
 extern "C" int ps2_take_click(float* x, float* y)
