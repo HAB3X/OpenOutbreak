@@ -123,3 +123,20 @@ Keys tested through `ps2_take_key`: Escape (back), Page Down, End, Home (lists),
 | Item 202: the PS2 chores hidden | both | research only | - | NOT TESTED | docs/research/ps2-chores.md |
 | The screens in the game's Network Play look | both | imitated | picture comparison pending | NOT TESTED in the game | - |
 | 4x pictures of every page, both games | both | pending a game slot | - | NOT TESTED | - |
+
+
+## Second agent's additions (2026-12-08), with what was tested and against what
+
+| Item | State | How tested | Result |
+|---|---|---|---|
+| A lobby server of our own the games' network code can log into (`src/lobby_server.*`, `lobby_wire.*`) | built, File 2 and File 1 editions | `lobby_server_test`: a scripted game client (two logins, area, room, a game with rules, title, password, join, chat, start, host leaving) | ONLY AGAINST OUR OWN CLIENT; no real game has logged in yet |
+| The rule list carries OpenOutbreak's additions (custom difficulty, its four numbers, AI partners), fixed while a PS2 player is in | built (`Settings::extras`) | `lobby_server_test` | ONLY AGAINST OUR OWN CLIENT |
+| File 1's differences (two areas, ten rooms, start-up data, 18-byte game details, port 8690, East Town auto-start) | built, patches not sent | `lobby_server_test`; list in `lobby-file1-differences.md` | ONLY AGAINST OUR OWN CLIENT; the start-up blobs' bytes are a guess |
+| Game server relay (`src/game_relay.*`) | built | `game_relay_test` | WORKS in the test; the match itself is untried |
+| BH_LOBBY redirect of ports 8200, 8300, 8590, 8690 and DNAS answered as passed | built | compiled, not run | NOT TESTED in a game (waiting for a game slot) |
+| Waiting-room verbs on the directory: READY, VOTE, LOCKMAP, SETROOM, KICK, MUTE, DROPPED | built | `online_waiting_room_test` | WORKS against the directory server |
+| The Room page: ready, vote, lock, difficulty, mute and kick rows; the host's address and room code hidden until chosen | built | `native_online_test` (ready mark seen), `native_online_audit_test`, stand-in pictures | WORKS in the test; not seen in the game's own font. No copy button: the runtime has no clipboard call yet |
+| Room codes, join text (code, address, address:port), server history (twenty) and favourites | built | `online_code_test` | WORKS in the test; the browser's own rows for history and favourites are NOT drawn yet |
+| Seed, Daily Challenge day on a room; a run's RESULT with its replay's hash (never `verified` from a message) | formats only | `online_protocol_test` | formats WORK; rankings, replay check and ghost races NOT BUILT |
+| Custom difficulty online: host row, room card, greyed with a PS2 player | host page and Room page rows built (Custom skipped in the cycle while a PS2 player is in); room rules applied on every machine through `Rules::SetRoomRules` | `native_online_test`, `rules_room_test` | ONLY AGAINST THE MOCK |
+| The original screens showing our rooms | NOT DONE: waits on the real game logging into the lobby server | - | NOT TESTED |
