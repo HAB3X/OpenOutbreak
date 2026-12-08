@@ -9,6 +9,7 @@
 // seen use it
 #include "../runtime.h"
 
+#include "../sound/bus.h"
 #include "bitstream.h"
 #include "colour.h"
 #include "mpeg.h"
@@ -489,6 +490,8 @@ void WriteCommand(u32 v)
         }
         return;
     }
+    // The IPU decodes the movies' pictures: the sound is a movie's while it does (sound/bus.h)
+    Bus::NoteMovie();
     g_ipu.busy = true;
     Run();
 }

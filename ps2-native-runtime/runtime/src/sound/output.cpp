@@ -239,6 +239,24 @@ void Meter(SoundBus bus, s32 left, s32 right)
 }
 }
 
+namespace
+{
+// The wall clock's millisecond of the IPU's last picture (0 none), and how long after it a movie still counts as playing
+std::atomic<s64> g_lastMovie{0};
+constexpr s64 MovieHoldMs = 1500;
+s64 NowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+}
+
+namespace Bus
+{
+void NoteMovie() { g_lastMovie.store(NowMs(), std::memory_order_relaxed); }
+bool MovieActive()
+{
+    const s64 last = g_lastMovie.load(std::memory_order_relaxed);
+    return last != 0 && NowMs() - last < MovieHoldMs;
+}
+}
+
 void SoundSetBusGain(SoundBus bus, float gain)
 {
     g_busGains.gain[static_cast<u32>(bus)] = static_cast<s32>(std::clamp(gain, 0.0f, 1.0f) * static_cast<float>(Bus::Unity) + 0.5f);

@@ -26,3 +26,13 @@ copied). Same: the per-sample order (core inputs, voices, core mix with its gate
 volumes, clamps); the reverb (processed at 24 kHz on alternate samples, the 39-tap halfband filters down and up, same-side and
 different-side IIR, four combs, two all-pass filters, ESA..EEA wrap, the IRQ check, writes only while effects are enabled); the ADSR
 and volume-sweep formulas. No difference was found. A listening or recording comparison by the owner is still open.
+
+## Checked (File 1, headless and muted, tools/sound_check.py, 88 s of sound from boot to the bar)
+Default levels: music 35 s sounding, voice 47, movies 22, ambience 35, menu 2; effects, weapons and enemies silent in that stretch.
+With Voice volume 0 and Menu sounds 0 (same input, the game runs the same): voice and menu 0 s sounding; music, movies and ambience
+unchanged (mean level 1611, 1437/1441, 1103/1104). So a bus's row changes only its own bus. Movie sound is carried by the game's own
+streams; the IPU's picture decoding marks a movie as playing and the streams then play on the Movies bus (title movies show up there).
+Speech (both games): "Read menus aloud" logs the highlighted menu item; "Read text aloud" logs the dialogue and notices (typed-out text
+is held until it stops growing).
+Not separable: footsteps and the player's own movement sounds; NPC voices from enemy voices (both bank slot 12).
+Still to check by ear (owner): everything audible.

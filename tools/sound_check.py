@@ -52,7 +52,7 @@ def main():
     levels = {}
     for bus, peak, level in re.findall(r"audio: (\w+) peak (\d+) level (\d+)", log):
         levels.setdefault(bus, []).append((int(peak), int(level)))
-    for bus in ("music", "effects", "voice", "menu"):
+    for bus in ("music", "effects", "voice", "menu", "movies", "weapons", "enemies", "ambience"):
         rows = levels.get(bus, [])
         loud = [lv for _, lv in rows if lv > 0]
         print(f"{bus:8} seconds {len(rows):3}  sounding {len(loud):3}  loudest peak {max((pk for pk, _ in rows), default=0):6}  "

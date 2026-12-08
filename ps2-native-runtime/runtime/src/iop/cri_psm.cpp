@@ -287,6 +287,11 @@ void MixerSetVolume(Mixer& m, s32 tap, s32 side, s32 volume)
 // then at the player's gain for the tap's bus (the sample as it was when that is 1). Side 0 is the left output, 1 the right
 void MixTap(s32* sum, u32 samples, s32 volume, SoundBus bus, s32 side)
 {
+    // While a movie plays the streams carry its sound
+    if (Bus::MovieActive())
+    {
+        bus = SoundBus::Movies;
+    }
     s32 busGain = Bus::Gain(bus);
     bool meter = Bus::MeterOn();
     for (u32 i = 0; i < BlockBytes / 2; i++)

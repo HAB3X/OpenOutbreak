@@ -12,4 +12,8 @@ constexpr u32 Count = static_cast<u32>(SoundBus::Count);
 s32 Gain(SoundBus bus);
 bool MeterOn();
 void Meter(SoundBus bus, s32 left, s32 right);
+// The IPU decoded a picture (a movie is playing: the game's streams carry its sound), and whether one did lately: the streams
+// play on the Movies bus then, whatever bus the game's own sounds give them
+void NoteMovie();
+bool MovieActive();
 }
