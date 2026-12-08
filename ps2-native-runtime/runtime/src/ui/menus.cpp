@@ -561,7 +561,13 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
         }
         if (headings && setting.group != nullptr && (settingGroup == nullptr || std::string(settingGroup) != setting.group))
         {
-            page.rows.push_back(Heading(setting.group));
+            // (a heading is on the page while the first setting under it is)
+            Row heading = Heading(setting.group);
+            if (setting.visible != nullptr)
+            {
+                heading.shown = [i] { return g_game->settings[i].visible() != 0; };
+            }
+            page.rows.push_back(heading);
         }
         settingGroup = setting.group;
         std::vector<std::string> texts;
@@ -573,6 +579,10 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
             setting.name, setting.description != nullptr ? setting.description : "", [i] { return GameChoice(i); },
             [i](int v) { SetGameChoice(i, v); }, texts);
         row.initial = setting.initial;
+        if (setting.visible != nullptr)
+        {
+            row.shown = [i] { return g_game->settings[i].visible() != 0; };
+        }
         page.rows.push_back(row);
     }
     const char* group = nullptr;
