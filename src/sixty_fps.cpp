@@ -176,6 +176,8 @@ void ShowHalfway(Ps2Cpu* c)
 }
 }
 
+bool PlayShown() { return g_layout != nullptr && InPlay(); }
+
 void Use(const Layout& layout)
 {
     g_layout = &layout;

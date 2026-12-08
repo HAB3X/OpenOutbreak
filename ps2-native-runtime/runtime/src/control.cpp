@@ -9,6 +9,7 @@
 //   snap NAME                a picture, NAME.<n>.png in the --snapshots folder, at the next vblank
 //   window NAME              a picture of the window with what's drawn over the game's (the PC menus, a crosshair),
 //                            NAME.png in the --snapshots folder (headless: needs the hidden window, which --ui makes)
+//   display NAME VALUE       a Display tab row set (aspect, hud, autoscale, scale, aa: the numbers display.cpp keeps), as its menu would
 //   peek ADDR [WORDS]        guest words (hex address) to the log
 //   poke ADDR VALUE [BYTES]  a guest store of 1, 2 or 4 BYTES (4) of VALUE (hex) into main memory: to set the state a test
 //                            needs (a save's unlock flags) the way the game's own store would
@@ -135,6 +136,25 @@ void Handle(const std::string& line)
         std::string name;
         in >> name;
         Ui::MenusShotWindow(name.empty() ? "window" : name);
+    }
+    else if (command == "display")
+    {
+        // As the Display tab's rows set them (aspect: 0 4:3, 1 16:9, 2 21:9, 3 32:9, 4 window; hud: 0 centred, 1 edges; autoscale: 0 or 1;
+        // scale: 1-8; aa: the anti-aliasing row's number)
+        std::string what;
+        int value = 0;
+        in >> what >> value;
+        for (const auto& [name, setting] : {std::pair<const char*, DisplaySetting>{"aspect", DisplaySetting::Widescreen},
+                                            {"hud", DisplaySetting::HudPlacement},
+                                            {"autoscale", DisplaySetting::AutoScale},
+                                            {"scale", DisplaySetting::Scale},
+                                            {"aa", DisplaySetting::AntiAliasing}})
+        {
+            if (what == name)
+            {
+                DisplaySet(setting, value);
+            }
+        }
     }
     else if (command == "peek")
     {

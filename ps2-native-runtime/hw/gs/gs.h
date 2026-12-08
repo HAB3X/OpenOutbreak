@@ -535,8 +535,24 @@ public:
     // GIF's paths 2 and 3: for a game whose 3D all comes from VU1) into a buffer the PCRTC shows, except what spans the
     // picture's whole width untextured or with something other than a picture (clears, fades, bars, scanlines, a copy of the
     // frame): that stays as wide as the 16:9 picture
-    void SetWidescreen(bool on) { widescreen_ = on; }
+    // The picture is wider than 4:3 by the squeeze's reciprocal: the 2D is drawn at squeezeNumerator / squeezeDenominator of its width
+    // (3 / 4 for 16:9, 4 / 7 for 21:9)
+    void SetWidescreen(bool on, u32 squeezeNumerator = 3, u32 squeezeDenominator = 4)
+    {
+        widescreen_ = on;
+        squeezeNumerator_ = static_cast<s32>(squeezeNumerator);
+        squeezeDenominator_ = static_cast<s32>(squeezeDenominator);
+    }
     bool widescreen() const { return widescreen_; }
+    // The HUD in play stands at the picture's edges, the left half's at the left edge and the right half's at the right edge,
+    // each keeping its shape, instead of all together about the picture's middle. It applies to the pictures whose 2D is the
+    // HUD in play (the game says which: SetHudZone, from the game's side, in step with the picture's data)
+    void SetHudAtEdges(bool on) { hudAtEdges_ = on; }
+    void SetHudZone(bool on)
+    {
+        hudZone_ = on;
+        hudLast_.valid = false;
+    }
     // The GIF path the data being taken comes on (0-2: paths 1-3), set by the GIF
     u32 sourcePath = 2;
     // HOST_3D's: the primitives now are the 3D whatever their path
@@ -750,6 +766,18 @@ private:
     // Widescreen (gswide.cpp): on; the buffers the PCRTC has shown lately, and those drawn or copied into lately (render
     // targets: a texture read from one is a copy of the frame, not a picture), by base (blocks), newest first
     bool widescreen_ = false;
+    s32 squeezeNumerator_ = 3, squeezeDenominator_ = 4;
+    bool hudAtEdges_ = false;
+    // The 2D now is the HUD in play, and the last primitive of it that was placed (its box in the primitive's coordinates, and its
+    // place: 0 left, 1 middle, 2 right)
+    bool hudZone_ = false;
+    struct HudPlaced
+    {
+        bool valid = false;
+        s32 x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+        s32 place = 1;
+        bool small = false;
+    } hudLast_;
     std::array<u32, 4> shownBuffers_ = {~0u, ~0u, ~0u, ~0u};
     std::array<u32, 8> targets_ = {~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
     // A primitive squeezed for widescreen when it's 2D: its vertexes into squeezed and the state's scissor squeezed (false: it

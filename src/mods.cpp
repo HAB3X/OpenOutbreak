@@ -1,5 +1,6 @@
 // The community mods' installation (mods.h)
 #include "mods.h"
+#include "sixty_fps.h"
 
 #include "language.h"
 #include "packs.h"
@@ -99,6 +100,8 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
 void FrameEnd(Ps2Cpu* c, Ps2Function original)
 {
     NativeSettings::SelectFrame(c); // (drawn before the frame is closed)
+    // The 2D of this picture (drawn as the frame closes) is the HUD in play, for the Display tab's HUD placement
+    ps2_set_hud_zone(SixtyFps::PlayShown() ? 1 : 0);
     Hud::Frame(c);
     Controller::Frame();
     Stats::Frame();
