@@ -24,6 +24,8 @@ struct ServerEntry
     bool directory = true;    // false: a PS2 server (obsrv.org)
     bool saved = false;       // kept in the settings file (the player's own list), and removable
     bool lan = false;         // found on the local network, not on the list
+    bool favourite = false;   // pinned to the top of the browser's list
+    long long lastSeen = 0;   // seconds since 1970 of the last time the player played on it (history), 0 never
     bool operator==(const ServerEntry& other) const { return address == other.address && port == other.port; }
 };
 
@@ -35,10 +37,15 @@ void UseFolder(const std::string& folder);                    // before anything
 const std::string& Username();                                // "" until the player has set one
 // Sets and saves a name; false (with `problem`) when the games' lobbies would not take it
 bool SetUsername(const std::string& name, std::string& problem);
-std::vector<ServerEntry> Servers();                           // the PS2 server, then the player's saved ones
+std::vector<ServerEntry> Servers();                           // the PS2 server, the favourites, then the saved ones by the last time played (newest first)
 // Adds a server by "host" or "host:port" (the name a short form of the address); false with `problem` when the text is no address
 bool AddServer(const std::string& text, ServerEntry& added, std::string& problem);
 void RemoveServer(const ServerEntry& server);
+// What the player typed to join: a room code, "host" or "host:port"; the server it names (not saved) or false with `problem`
+bool ResolveJoinText(const std::string& text, ServerEntry& server, std::string& problem);
+// The player has played on a server: it goes into the list (named by its address if new) with the time, and the history keeps the last twenty that are not favourites
+void NoteVisit(const ServerEntry& server);
+void SetFavourite(const ServerEntry& server, bool favourite);
 
 // Named rule sets, the player's own (kept in the same file): the host picks one for a room, and the room's card shows its name
 struct RuleSet

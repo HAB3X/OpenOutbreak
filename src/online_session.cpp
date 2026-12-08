@@ -1,9 +1,12 @@
 // The Online screens' state apart from drawing (online_session.h)
 #include "online_session.h"
 
+#include "online_code.h"
+
 #include "online_client.h"
 
 #include <algorithm>
+#include <ctime>
 #include <cstdlib>
 #include <fstream>
 
@@ -26,7 +29,7 @@ void Save()
     out << "username=" << g_username << "\n";
     for (const ServerEntry& server : g_saved)
     {
-        out << "server=" << server.name << "|" << server.address << "|" << server.port << "\n";
+        out << "server=" << server.name << "|" << server.address << "|" << server.port << "|" << (server.favourite ? 1 : 0) << "|" << server.lastSeen << "\n";
     }
     for (const RuleSet& set : g_ruleSets)
     {
@@ -103,6 +106,12 @@ void UseFolder(const std::string& folder)
             server.name = value.substr(0, a);
             server.address = value.substr(a + 1, b - a - 1);
             server.port = std::atoi(value.c_str() + b + 1);
+            const size_t c = value.find('|', b + 1), d = c == std::string::npos ? c : value.find('|', c + 1);
+            if (c != std::string::npos)
+            {
+                server.favourite = std::atoi(value.c_str() + c + 1) != 0;
+                server.lastSeen = d == std::string::npos ? 0 : std::atoll(value.c_str() + d + 1);
+            }
             server.saved = true;
             if (PlainAddress(server.address) && server.port > 0 && server.port < 65536 && !server.name.empty())
             {
@@ -186,8 +195,108 @@ std::vector<ServerEntry> Servers()
 {
     std::lock_guard<std::mutex> lock(g_settings);
     std::vector<ServerEntry> all = {Ps2Server()};
-    all.insert(all.end(), g_saved.begin(), g_saved.end());
+    std::vector<ServerEntry> mine = g_saved;
+    std::stable_sort(mine.begin(), mine.end(), [](const ServerEntry& a, const ServerEntry& b) {
+        return a.favourite != b.favourite ? a.favourite : a.lastSeen > b.lastSeen;
+    });
+    all.insert(all.end(), mine.begin(), mine.end());
     return all;
+}
+
+bool ResolveJoinText(const std::string& text, ServerEntry& server, std::string& problem)
+{
+    std::string host;
+    int port = 0;
+    if (LooksLikeRoomCode(text))
+    {
+        if (!ParseRoomCode(text, host, port, problem))
+        {
+            return false;
+        }
+    }
+    else
+    {
+        // "host" or "host:port", as AddServer reads it, without saving
+        std::string trimmed;
+        for (const char ch : text)
+        {
+            if (ch != ' ')
+            {
+                trimmed += ch;
+            }
+        }
+        host = trimmed;
+        port = DirectoryPort;
+        const size_t colon = trimmed.rfind(':');
+        if (colon != std::string::npos)
+        {
+            host = trimmed.substr(0, colon);
+            char* end = nullptr;
+            const long value = std::strtol(trimmed.c_str() + colon + 1, &end, 10);
+            if (*end != '\0' || trimmed.size() == colon + 1 || value < 1 || value > 65535)
+            {
+                problem = "The port is a number from 1 to 65535";
+                return false;
+            }
+            port = static_cast<int>(value);
+        }
+        if (!PlainAddress(host))
+        {
+            problem = host.empty() ? "Type an address or a room code" : "That is not an address or a room code";
+            return false;
+        }
+    }
+    server = ServerEntry();
+    server.name = host;
+    server.address = host;
+    server.port = port;
+    return true;
+}
+
+void NoteVisit(const ServerEntry& visited)
+{
+    std::lock_guard<std::mutex> lock(g_settings);
+    auto it = std::find(g_saved.begin(), g_saved.end(), visited);
+    if (it == g_saved.end())
+    {
+        ServerEntry entry = visited;
+        entry.saved = true;
+        entry.lan = false;
+        g_saved.push_back(entry);
+        it = g_saved.end() - 1;
+    }
+    it->lastSeen = static_cast<long long>(std::time(nullptr));
+    // The history keeps twenty: the oldest that is not a favourite goes
+    int plain = 0;
+    for (const ServerEntry& e : g_saved)
+    {
+        plain += e.favourite ? 0 : 1;
+    }
+    while (plain > 20)
+    {
+        auto oldest = g_saved.end();
+        for (auto e = g_saved.begin(); e != g_saved.end(); ++e)
+        {
+            if (!e->favourite && (oldest == g_saved.end() || e->lastSeen < oldest->lastSeen))
+            {
+                oldest = e;
+            }
+        }
+        g_saved.erase(oldest);
+        plain--;
+    }
+    Save();
+}
+
+void SetFavourite(const ServerEntry& server, bool favourite)
+{
+    std::lock_guard<std::mutex> lock(g_settings);
+    auto it = std::find(g_saved.begin(), g_saved.end(), server);
+    if (it != g_saved.end())
+    {
+        it->favourite = favourite;
+        Save();
+    }
 }
 
 bool AddServer(const std::string& text, ServerEntry& added, std::string& problem)
