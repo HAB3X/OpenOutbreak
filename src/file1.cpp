@@ -286,8 +286,6 @@ int main(int argc, char** argv)
     game.widescreen = PS2_WIDESCREEN_ON;
     BiohazardControls::Apply(game, BiohazardControls::File1);
     game.networkDns = Network::ObsrvDns;
-    game.settings = PartnerAi::Settings;
-    game.settingCount = PartnerAi::SettingCount;
     game.typing = Typing::Typing;
     Intro::AddSettings();
     SixtyFps::Use(g_sixtyFps);

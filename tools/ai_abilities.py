@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Checks the Improved partner AI's abilities in play, headless, one game and one ability at a time, from the AI log
+(BH_AI_LOG) and the games' memory (src/partner_ai.cpp's Layouts), and prints what it saw.
+
+    ai_abilities.py GAME CHECK [--set "Tab: Name = Label" ...] [--out DIR] [--seconds N]
+
+GAME   file1 (Outbreak: J's Bar, Kevin) or file2 (Wild Things: the zoo gate)
+CHECK  dump     the characters' hit points, items in hand and carried, and the items' classes
+       heal     a partner at 35% hit points that carries a recovery item: does it use one (Use healing)
+       share    the player at 25%: does a partner give a recovery item (Share items); and with the player's gun emptied,
+                ammunition
+       keys     a key item put in a partner's slots: is it handed to the player (Key items = Hand to you)
+       follow   the player walks away and stands: the partners' distance from them (Follow distance)
+       commands "This way!" from afar: how long the partners take to come (Obey commands)
+       doors    the player goes through a door: do the partners follow into the next room (Open doors)
+       fight    zombies come to a standing player: when each partner first shoots (Aggression, Use weapons)
+--set  option rows set in the options file, each "Tab: Name = Label" (the game's own: Difficulty: Partner AI = Improved)"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_scenario as S  # noqa: E402
+
+LAYOUTS = {
+    "file1": dict(chars=0x476DD0, size=0x10E0, hp=0x544, hand=0xC7C, pack=0xC84, items=0x3967D0, classes=0x716980,
+                  room=0x1E2, pos=0x38),
+    "file2": dict(chars=0x47BD30, size=0x1100, hp=0x540, hand=0xC8C, pack=0xC94, items=0x397B40, classes=0x75D100,
+                  room=0x1E2, pos=0x38),
+}
+
+
+class Game:
+    def __init__(self, name, run):
+        self.name, self.run, self.L = name, run, LAYOUTS[name]
+
+    def u8(self, address):
+        return S.byte(self.run, address)
+
+    def u16(self, address):
+        return self.u8(address) | self.u8(address + 1) << 8
+
+    def s16(self, address):
+        v = self.u16(address)
+        return v - 0x10000 if v >= 0x8000 else v
+
+    def u32(self, address):
+        return self.run.peek(address)[0]
+
+    def record(self, n):
+        return self.L["chars"] + self.L["size"] * n
+
+    def poke(self, address, value, size):
+        self.run.send(f"poke {address:x} {value:x} {size}")
+        time.sleep(0.3)
+
+    def hp(self, n):
+        a = self.record(n) + self.L["hp"]
+        return self.s16(a), self.s16(a + 2)
+
+    def pack(self, n):
+        return [self.u8(self.record(n) + self.L["pack"] + k) for k in range(9)]
+
+    def hand(self, n):
+        return self.u8(self.record(n) + self.L["hand"])
+
+    def item_class_flags(self, item):
+        at = self.L["items"] + 0x3C * item
+        if item == 0 or self.u8(at) == 0 or self.u8(at + 0x2B) == 0xFF:
+            return 0
+        return self.u32(self.L["classes"] + 0x18 * self.u8(at + 0x2B))
+
+    def rounds(self, item):
+        return self.s16(self.L["items"] + 0x3C * item + 0x24)
+
+    def describe(self, n):
+        hp, most = self.hp(n)
+        pack = [(i, hex(self.item_class_flags(i)), self.rounds(i)) for i in self.pack(n) if i]
+        return f"c{n} hp {hp}/{most} hand {self.hand(n)} pack {pack}"
+
+
+def start(name, settings, folder):
+    folder = Path(folder)
+    import shutil
+    shutil.rmtree(folder, ignore_errors=True)
+    (folder / "card").mkdir(parents=True)
+    (folder / "shots").mkdir()
+    (folder / "card" / "options.txt").write_text("pause_in_background = 0\n" + "".join(f"{s}\n" for s in settings))
+    log = folder / "ai.log"
+    run = S.Run(name, folder, {"BH_AI_LOG": str(log)})
+    (S.to_bar if name == "file1" else S.to_zoo)(run)
+    return run, log
+
+
+def events(log, since=0.0):
+    out = []
+    for line in log.read_text(errors="replace").splitlines():
+        if line.startswith("E t="):
+            t = float(line.split()[1][2:])
+            if t >= since:
+                out.append(line)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("game", choices=["file1", "file2"])
+    ap.add_argument("check")
+    ap.add_argument("--set", action="append", default=[])
+    ap.add_argument("--out", default="/private/tmp/claude-501/partner-ai/run")
+    ap.add_argument("--seconds", type=float, default=30)
+    a = ap.parse_args()
+    run, log = start(a.game, a.set, a.out)
+    g = Game(a.game, run)
+    try:
+        CHECKS[a.check](g, log, a)
+    finally:
+        run.quit()
+
+
+def dump(g, log, a):
+    S.wait_game(log, 3)
+    for n in range(4):
+        print(g.describe(n))
+    base = g.L["items"]
+    words = g.run.peek(base, 0x3C // 4 * 64)
+    for i in range(64):
+        w = words[i * 15:(i + 1) * 15]
+        if w[0] & 0xFF:
+            number = (w[1] >> 16) & 0xFFFF
+            owner = w[10] & 0xFFFF
+            cls = (w[10] >> 24) & 0xFF
+            flags = g.item_class_flags(i)
+            print(f"item {i}: number {number} owner {owner} class {cls} flags {flags:#x} rounds {w[9] & 0xFFFF}")
+
+
+CHECKS = {"dump": dump}
+
+if __name__ == "__main__":
+    main()

@@ -10,7 +10,7 @@ SCENARIO  bar-idle      File 1, Outbreak (J's Bar), Kevin, normal: the player st
                         Cindy by name, Go!, Help me!), 12 s apart, then standing still
           zoo-idle      File 2, Wild Things (the zoo), the first character and partners, easy: the player standing still
           zoo-commands  the same with bar-commands' commands
-MODE      New or Original (the PC menus' Gameplay: Partner AI)
+MODE      Improved or Original (the Difficulty tab's Partner AI row)
 --seconds the game time measured from the start of play (240); a run ends early when the partners stop thinking (the
           player's game over): its survived_seconds says when
 --seeds   runs with seeds 0..N-1: the game runs the same for the same input, so a seed (the player's few steps first) is
@@ -248,7 +248,7 @@ def one_run(scenario, mode, seed, folder, seconds):
     shutil.rmtree(folder, ignore_errors=True)
     (folder / "card").mkdir(parents=True)
     (folder / "shots").mkdir()
-    (folder / "card" / "options.txt").write_text(f"pause_in_background = 0\nGameplay: Partner AI = {mode}\n")
+    (folder / "card" / "options.txt").write_text(f"pause_in_background = 0\nDifficulty: Partner AI = {mode}\n")
     log = folder / "ai.log"
     run = Run(game, folder, {"BH_AI_LOG": str(log)})
     try:
@@ -264,7 +264,7 @@ def one_run(scenario, mode, seed, folder, seconds):
 
 def main():
     args = sys.argv[1:]
-    if len(args) < 2 or args[0] not in SCENARIOS or args[1] not in ("New", "Original"):
+    if len(args) < 2 or args[0] not in SCENARIOS or args[1] not in ("Improved", "Original"):
         sys.exit(__doc__)
     opt = {args[i]: args[i + 1] for i in range(2, len(args) - 1, 2)}
     seeds, parallel = int(opt.get("--seeds", 1)), int(opt.get("--parallel", 2))

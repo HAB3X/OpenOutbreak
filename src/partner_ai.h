@@ -55,6 +55,9 @@ struct Layout
     uint32_t route;           // the AI's route code (a0 the record, a1 the point, a2 its room; -1: no way there)
     uint32_t routeGoal;       // three float fields: where the route goes (the route code copies its point there)
     uint32_t planLock;        // u16 field: frames before the plan may be cut short by the game's own events
+    uint32_t admitItem;       // SINGLE's item taking (a0 the record, a1 the item, a2 0, a3 1: from its owner), tidying both
+    uint32_t combineKind;     // the executable's item combining (a0 and a1 the items): 1 or 0x16, a1 loads a0
+    uint32_t fullCount;       // the executable's rounds a gun holds when full (a0 the gun's item)
 };
 
 extern const Layout File1;
@@ -63,7 +66,7 @@ extern const Layout File2;
 // The think override: `c`'s a0 is the partner's record; `original` is the game's think as recompiled
 void Think(Ps2Cpu* c, const Layout& layout, Ps2Function original);
 // The think's perception override (File 1 0x822520, File 2 0x7E9AD0): the game's, then this module's decision put into the
-// game AI's wants, plan and target (the setting below choosing it)
+// game AI's wants, plan and target (when the Improved AI is chosen: src/partner_ai_options.h)
 void Perceive(Ps2Cpu* c, const Layout& layout, Ps2Function original);
 
 // The AI's choice of an item lying in the room to pick up (File 1 0x833250, File 2 0x7E3AA0; a0 the record, a3 where the
@@ -73,8 +76,4 @@ void PickItem(Ps2Cpu* c, const Layout& layout, Ps2Function original);
 // Enemies the AI leaves alone besides the ones the game sets aside: `ignored` asked of each enemy record once a frame (File 1's
 // RE4 boxes: src/re4_enemies.h's IsBox); none by default
 void SetIgnored(bool (*ignored)(uint32_t record));
-
-// The PC menus' Gameplay setting: the partners' AI, this module's (the default) or the game's own
-extern const Ps2GameSetting Settings[];
-extern const int SettingCount;
 }

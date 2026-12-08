@@ -50,6 +50,45 @@ struct Tunables
                                  // switch restarts the attack), unless the worst is on the player and it isn't
 };
 
+// The player's choices for the Improved AI, one per ability (src/partner_ai_options.cpp reads them from the Difficulty tab's
+// "Partner AI" group). The defaults are what the AI did before they were choices
+enum class Aggression : uint8_t
+{
+    Defensive, // fights only what is on or after the player or the partner
+    Balanced,
+    Aggressive, // takes on every enemy about, and shoots for the player sooner
+};
+
+enum class FollowDistance : uint8_t
+{
+    Close,
+    Normal,
+    Far,
+};
+
+// What a partner does with an item that is not a weapon, ammunition or a recovery item (a key, an event item, a file)
+enum class KeyItems : uint8_t
+{
+    LeaveToPlayer, // not picked up: the player's to find (the owner's rule that partners don't move the scenario on)
+    Keep,          // picked up and kept, as the game's own partners do
+    HandOver,      // picked up, then given to the player when beside them
+};
+
+struct Policy
+{
+    bool useHealing = true;    // a hurt partner uses a recovery item it carries, and lets the game's item use run (combining, status cures)
+    bool shareItems = true;    // gives the player a recovery item when they are hurt, and ammunition for their gun when it is nearly empty
+    bool openDoors = true;     // follows the player through the doors into another room
+    bool useWeapons = true;    // takes out the loaded gun it carries, reloads, and shoots at once when an enemy is on the player
+    bool obeyCommands = true;  // answers "Go!", "This way!", "Help me!" and being called by name
+    KeyItems keyItems = KeyItems::LeaveToPlayer;
+    Aggression aggression = Aggression::Balanced;
+    FollowDistance follow = FollowDistance::Normal;
+};
+
+// The tunables the policy's choices (aggression and follow distance) change from the defaults
+Tunables TunablesFor(const Policy& policy);
+
 // The player's commands (the appeal lines' codes in the speaker's record, docs/research/partner-ai.md)
 enum class Command : uint8_t
 {
@@ -85,18 +124,35 @@ enum class ItemCheck : uint8_t
     Look,       // everything: use a recovery item when hurt enough, pick up, swap, reload
 };
 
+// An item a partner gives the player: what it is for, and the item (its index in the game's items)
+enum class ShareKind : uint8_t
+{
+    None,
+    Recovery,   // the player is hurt
+    Ammunition, // the player's gun is nearly empty
+    KeyItem,    // handed over (Policy::keyItems)
+};
+
+struct Share
+{
+    ShareKind kind = ShareKind::None;
+    uint8_t item = 0;
+};
+
 struct Decision
 {
     Intent intent = Intent::Free;
     int target = -1;          // the enemy's index, for Fight
     const char* why = "";
     ItemCheck items = ItemCheck::None;
+    uint16_t lookBits = 0;    // for Look: what the game's item check asks about (partner_ai.cpp's LookFor...)
     bool urgent = false;      // the item check may cut a fight short (hurt, with a recovery item)
     uint32_t pad = 0;         // buttons held this frame instead of the game AI's (src/partner_ai_pad.h; 0: the game's)
     uint32_t pressed = 0;     // and pressed this frame (an attack)
     bool retreat = false;     // go to retreatTo by the game's route code (a partner without a gun, an enemy coming)
     bool newRoute = false;    // retreatTo is a new choice: the route is set again
     Vec retreatTo{};
+    Share share{};            // an item to give the player now
 };
 
 // Shooting an enemy with the gun in hand: the partner turned to face it with the weapon down (right lowers the facing), then
@@ -134,6 +190,7 @@ struct Memory
     bool retreating = false;  // going to a safer node, which, since when
     Vec retreatTo{};
     uint64_t retreatChosen = 0;
+    uint64_t lastShare = 0;   // when an item was last given to the player (one at a time, a few seconds apart)
 };
 
 // What the partner has: a gun with rounds in it fights what threatens the player; anything else (a knife, a pipe, an empty
@@ -148,5 +205,5 @@ struct Abilities
 Abilities AbilitiesOf(const Character& character);
 
 Decision Decide(const World& world, int partner, const Abilities& abilities, Memory& memory, uint64_t frame,
-                const Tunables& tunables);
+                const Tunables& tunables, const Policy& policy = Policy{});
 }

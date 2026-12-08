@@ -12,9 +12,16 @@ namespace
 constexpr float Far = std::numeric_limits<float>::max();
 
 // A new line from the player (the speech code changing to a command) gives this partner an order for a while
-void TakeCommand(const World& world, int partner, Memory& memory, uint64_t frame, const Tunables& tunables)
+void TakeCommand(const World& world, int partner, Memory& memory, uint64_t frame, const Tunables& tunables, bool obey)
 {
     const uint8_t speech = world.player().speech;
+    if (!obey)
+    {
+        // the game's own AI answers the commands in its own way; the director takes no order from them
+        memory.order = Order::None;
+        memory.lastSpeech = speech;
+        return;
+    }
     if (speech != memory.lastSpeech && speech != 0)
     {
         const uint8_t id = world.characters[partner].id;
@@ -165,7 +172,8 @@ const Enemy* TooClose(const World& world, const Character& me, float space, cons
 
 // What the partner should be doing: fight (a gun, or bare hands against what's on the player), come back to the player,
 // guard them while enemies are about, or leave it to the game
-Decision Intend(const World& world, int partner, const Abilities& abilities, Memory& memory, const Tunables& tunables)
+Decision Intend(const World& world, int partner, const Abilities& abilities, Memory& memory, const Tunables& tunables,
+                const Policy& policy)
 {
     const Character& me = world.characters[partner];
     const Character& player = world.player();
@@ -183,6 +191,12 @@ Decision Intend(const World& world, int partner, const Abilities& abilities, Mem
     const float far = come ? tunables.comeFar : tunables.followFar;
     const float near = come ? tunables.comeNear : tunables.followNear;
     const float distance = Distance(me.position, player.position);
+    if (me.room != player.room && !policy.openDoors)
+    {
+        // the player has gone through a door: the game's own AI decides whether to come after them
+        memory.following = false;
+        return {Intent::Free, -1, "other room"};
+    }
     if (me.room != player.room || distance > far)
     {
         memory.following = true;
@@ -202,18 +216,28 @@ Decision Intend(const World& world, int partner, const Abilities& abilities, Mem
     return {Intent::Free, -1, "near"};
 }
 
+// What the game's item check is asked about: 1 an item to use or pick up, 2 the items carried looked over (combining, curing,
+// recovery items), 4 a better weapon to hold, 8 a reload (docs/research/partner-ai.md, "Items")
+constexpr uint16_t LookPickUp = 1, LookHeal = 2, LookBetterWeapon = 4, LookReload = 8;
+
+uint16_t LookBits(const Policy& policy)
+{
+    return static_cast<uint16_t>(LookPickUp | (policy.useHealing ? LookHeal : 0) |
+                                 (policy.useWeapons ? LookBetterWeapon | LookReload : 0));
+}
+
 // The item check worth asking for now: the gun carried when enemies are about and none is in hand; a recovery item when hurt
 // (urgent: a fight may be cut short for it); while guarding, a look now and then (the game looks on arriving somewhere,
 // which a guarding partner doesn't)
 void AskForItems(Decision& d, const Character& me, const Abilities& abilities, bool enemiesAbout, Memory& memory, uint64_t frame,
-                 const Tunables& tunables)
+                 const Tunables& tunables, const Policy& policy)
 {
     const bool due = frame >= memory.lastLook + tunables.lookFrames;
-    if (enemiesAbout && !abilities.gun && abilities.spareGun && frame >= memory.lastLook + tunables.retryFrames)
+    if (enemiesAbout && policy.useWeapons && !abilities.gun && abilities.spareGun && frame >= memory.lastLook + tunables.retryFrames)
     {
         d.items = ItemCheck::TakeOutGun;
     }
-    else if (abilities.recovery && me.hp < me.hpMax * tunables.hurt && due)
+    else if (policy.useHealing && abilities.recovery && me.hp < me.hpMax * tunables.hurt && due)
     {
         d.items = ItemCheck::Look;
         d.urgent = true;
@@ -222,10 +246,59 @@ void AskForItems(Decision& d, const Character& me, const Abilities& abilities, b
     {
         d.items = ItemCheck::Look;
     }
+    if (d.items == ItemCheck::Look)
+    {
+        d.lookBits = LookBits(policy);
+    }
     if (d.items != ItemCheck::None)
     {
         memory.lastLook = frame;
     }
+}
+
+// Giving the player an item, one at a time a few seconds apart, only when beside them and they have room
+constexpr uint64_t ShareGapFrames = 30 * 6;
+constexpr float ShareReach = 400;
+constexpr float PlayerHurtBelow = 0.5f;
+
+Share ChooseShare(const World& world, int partner, const Memory& memory, uint64_t frame, const Policy& policy)
+{
+    const Character& me = world.characters[static_cast<size_t>(partner)];
+    const Character& player = world.player();
+    const bool handing = policy.keyItems == KeyItems::HandOver;
+    if ((!policy.shareItems && !handing) || frame < memory.lastShare + ShareGapFrames || me.room != player.room ||
+        me.hp <= 0 || player.hp <= 0 || Distance(me.position, player.position) > ShareReach)
+    {
+        return {};
+    }
+    constexpr int OwnItem = CarrySlots; // the character's own item (a herb case, a bag): not given away; what is in it may be
+    for (int slot = 0; slot < PackSize; slot++)
+    {
+        const Item& item = me.pack[static_cast<size_t>(slot)];
+        if (item.id == 0 || slot == OwnItem || player.roomLeft < (FillsTwoSlots(item.classFlags) ? 2 : 1))
+        {
+            continue;
+        }
+        if (handing && slot < CarrySlots && !Consumable(item.classFlags))
+        {
+            return {ShareKind::KeyItem, item.id};
+        }
+        if (!policy.shareItems)
+        {
+            continue;
+        }
+        // a recovery item for a hurt player, unless that leaves the partner hurt with none of its own
+        const bool partnerNeeds = me.hp < me.hpMax * PlayerHurtBelow;
+        if (item.heals && player.hp < player.hpMax * PlayerHurtBelow && !partnerNeeds)
+        {
+            return {ShareKind::Recovery, item.id};
+        }
+        if (item.loadsPlayerGun && world.playerGunLow && !world.playerHasAmmo)
+        {
+            return {ShareKind::Ammunition, item.id};
+        }
+    }
+    return {};
 }
 }
 
@@ -381,17 +454,70 @@ Abilities AbilitiesOf(const Character& character)
     return a;
 }
 
-Decision Decide(const World& world, int partner, const Abilities& abilities, Memory& memory, uint64_t frame,
-                const Tunables& tunables)
+Tunables TunablesFor(const Policy& policy)
 {
-    TakeCommand(world, partner, memory, frame, tunables);
+    Tunables t;
+    switch (policy.aggression)
+    {
+    case Aggression::Defensive:
+        // only what is on or after the player or the partner, however near the rest
+        t.threatToPlayer = 600;
+        t.threatToPartner = 350;
+        t.watchToPlayer = 0;
+        t.watchToPartner = 0;
+        t.goThreat = 0;
+        t.shootRange = 900;
+        t.urgentToPlayer = 350;
+        break;
+    case Aggression::Balanced:
+        break;
+    case Aggression::Aggressive:
+        t.threatToPlayer = 1300;
+        t.threatToPartner = 700;
+        t.watchToPlayer = 1400;
+        t.watchToPartner = 1000;
+        t.goThreat = 3000;
+        t.shootRange = 1800;
+        t.urgentToPlayer = 900;
+        t.badlyHurt = 0.15f;
+        break;
+    }
+    switch (policy.follow)
+    {
+    case FollowDistance::Close:
+        t.followFar = 450;
+        t.followNear = 200;
+        t.comeFar = 200;
+        t.comeNear = 120;
+        break;
+    case FollowDistance::Normal:
+        break;
+    case FollowDistance::Far:
+        t.followFar = 1100;
+        t.followNear = 500;
+        t.comeFar = 400;
+        t.comeNear = 250;
+        break;
+    }
+    return t;
+}
+
+Decision Decide(const World& world, int partner, const Abilities& abilities, Memory& memory, uint64_t frame,
+                const Tunables& tunables, const Policy& policy)
+{
+    TakeCommand(world, partner, memory, frame, tunables, policy.obeyCommands);
     const Character& me = world.characters[partner];
     if (!me.active || me.hp <= 0 || !world.player().active)
     {
         return {Intent::Free, -1, "down"};
     }
-    Decision d = Intend(world, partner, abilities, memory, tunables);
-    AskForItems(d, me, abilities, EnemiesAbout(world, me), memory, frame, tunables);
+    Decision d = Intend(world, partner, abilities, memory, tunables, policy);
+    AskForItems(d, me, abilities, EnemiesAbout(world, me), memory, frame, tunables, policy);
+    d.share = ChooseShare(world, partner, memory, frame, policy);
+    if (d.share.kind != ShareKind::None)
+    {
+        memory.lastShare = frame;
+    }
     const bool canFight = abilities.gun && me.hp >= me.hpMax * tunables.badlyHurt;
     // stepping away goes on until the enemy is farther than the space with some slack, so it doesn't stop and start
     const float space = tunables.personalSpace * (memory.evading ? tunables.evadeSlack : 1.0f);
@@ -429,7 +555,7 @@ Decision Decide(const World& world, int partner, const Abilities& abilities, Mem
         d.pressed = away.pressed;
         d.why = "too close";
     }
-    else if (d.intent == Intent::Fight && abilities.gun && frame >= memory.holdFireUntil &&
+    else if (d.intent == Intent::Fight && policy.useWeapons && abilities.gun && frame >= memory.holdFireUntil &&
              Distance(world.enemies[d.target].position, me.position) < tunables.shootRange &&
              Distance(world.enemies[d.target].position, player.position) < tunables.urgentToPlayer)
     {

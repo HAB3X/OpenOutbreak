@@ -1,6 +1,7 @@
 #include "partner_ai.h"
 
 #include "partner_ai_brain.h"
+#include "partner_ai_options.h"
 #include "partner_ai_telemetry.h"
 #include "partner_ai_world.h"
 
@@ -59,7 +60,10 @@ const Layout File1 = {.name = "file1",
                       .roomNodes = 0x84E2B8,
                       .route = 0x826850,
                       .routeGoal = 0x1010,
-                      .planLock = 0x1070};
+                      .planLock = 0x1070,
+                      .admitItem = 0x8340C0,
+                      .combineKind = 0x583880,
+                      .fullCount = 0x584910};
 
 // File 2 (SLPM-65692): the same code with the fields moved: the update 0x63EAF0 (records at 0x47BD30, 0x1100 bytes; the
 // think, SINGLE's 0x7E99D0, for the CPU flag at +0xBB4; play mode 0x3137D2), enemies at 0x403DB0, 0xDB0 bytes (SINGLE's
@@ -103,21 +107,13 @@ const Layout File2 = {.name = "file2",
                       .roomNodes = 0x805858,
                       .route = 0x7D6770,
                       .routeGoal = 0x102C,
-                      .planLock = 0x108C};
+                      .planLock = 0x108C,
+                      .admitItem = 0x7E4BB0,
+                      .combineKind = 0x588720,
+                      .fullCount = 0x589750};
 
 namespace
 {
-enum Mode : int
-{
-    ModeNew,
-    ModeOriginal,
-};
-std::atomic<int> g_mode{ModeNew};
-
-const char* const ModeNames[] = {"New", "Original", nullptr};
-int GetMode() { return g_mode.load(); }
-void SetMode(int mode) { g_mode.store(mode == ModeOriginal ? ModeOriginal : ModeNew); }
-
 // The game AI's plans (its plan table's order, both games: docs/research/partner-ai.md) and the wants that pick them
 constexpr uint16_t PlanPick = 0;    // nothing: the next plan is picked by the wants
 constexpr uint16_t PlanWait = 1;    // stand facing the player (its move 1) for 15 s, then off to a node (want 4)
@@ -138,8 +134,6 @@ constexpr uint64_t ReplanFrames = 20;
 constexpr uint64_t RepickFrames = 90;
 // The virtual pad's held buttons, after the pressed and released ones
 constexpr uint32_t PadHeld = 8;
-
-const Tunables g_tunables{};
 
 // The frames, counted by the thinks: the characters' update runs them in the records' order, so a record at or before the
 // last one thought for starts a new frame
@@ -201,7 +195,6 @@ bool CheckItems(Ps2Cpu* c, const Layout& layout, uint32_t record, uint16_t what)
 }
 
 constexpr uint16_t LookForBetterWeapon = 4;
-constexpr uint16_t LookAtEverything = 0xF;
 
 // The partner sent to a point of the room the game's way: its plan 2 (to a node by its route) started, the route set to the
 // point by the game's own route code, the route-following move started and the plan put at its following step, as plan 2's
@@ -235,6 +228,76 @@ bool RouteTo(Ps2Cpu* c, const Layout& layout, uint32_t record, const Vec& point,
     return true;
 }
 
+// The game's own function with up to two arguments, its result (the recompiled code's calling convention)
+int32_t CallResult(Ps2Cpu* c, uint32_t address, uint32_t a0, uint32_t a1)
+{
+    CallGame(c, address, a0, a1);
+    return c->r[2].sw[0];
+}
+
+// What the game's item combining says of two items: 1 and 0x16 a box of ammunition that loads the gun (File 1 0x583880: the
+// partners' own reload finds its ammunition so, SINGLE's 0x835300)
+bool AmmunitionLoads(Ps2Cpu* c, const Layout& layout, uint8_t gun, uint8_t ammunition)
+{
+    constexpr int32_t LoadsFromBox = 1, LoadsFromCase = 0x16;
+    const int32_t kind = static_cast<int16_t>(CallResult(c, layout.combineKind, gun, ammunition));
+    return kind == LoadsFromBox || kind == LoadsFromCase;
+}
+
+// Whether the player's gun is nearly empty, and which of what the partners carry would load it
+void MarkAmmunition(Ps2Cpu* c, const Layout& layout, World& world)
+{
+    const Item& gun = world.player().hand;
+    if (!gun.fires)
+    {
+        return;
+    }
+    const int full = static_cast<int16_t>(CallResult(c, layout.fullCount, gun.id, 0));
+    world.playerGunLow = full > 0 && gun.rounds * 3 <= full;
+    if (!world.playerGunLow)
+    {
+        return;
+    }
+    for (const Item& item : world.player().pack)
+    {
+        world.playerHasAmmo = world.playerHasAmmo ||
+                              (item.id != 0 && item.id != gun.id && item.rounds > 0 && AmmunitionLoads(c, layout, gun.id, item.id));
+    }
+    for (Character& character : world.characters)
+    {
+        for (Item& item : character.pack)
+        {
+            item.loadsPlayerGun = character.cpu && item.id != 0 && (item.classFlags & ClassAmmunition) != 0 &&
+                                  AmmunitionLoads(c, layout, gun.id, item.id);
+        }
+    }
+}
+
+// An item given to the player the game's way: its own function for a partner's taking an item (File 1 0x8340C0, File 2
+// 0x7E4BB0: it moves the item to the taker's slots from the character holding it, tidies both and releases the item), called
+// for the player, so the item leaves the partner's slots and joins theirs as if they had taken it
+void Give(Ps2Cpu* c, const Layout& layout, uint32_t record, const Share& share)
+{
+    if (share.kind == ShareKind::None)
+    {
+        return;
+    }
+    constexpr uint32_t TakeFromOwner = 1, NoSecondItem = 0;
+    c->r[4].sd[0] = static_cast<int32_t>(layout.characters);
+    c->r[5].sd[0] = share.item;
+    c->r[6].sd[0] = NoSecondItem;
+    c->r[7].sd[0] = TakeFromOwner;
+    ps2_call(c, layout.admitItem);
+    if (Measuring())
+    {
+        static const char* const Names[] = {"", "give recovery item", "give ammunition", "hand over key item"};
+        char what[64];
+        std::snprintf(what, sizeof(what), "%s item=%d %s", Names[static_cast<int>(share.kind)], share.item,
+                      c->r[2].sw[0] != 0 ? "done" : "refused");
+        NoteEvent(PartnerIndex(layout, record), what, g_frame);
+    }
+}
+
 // A decision put into the game's AI: the wants that pick its next plan, the enemy to fight, and the plan cut short when it
 // isn't the one wanted (as the game cuts its own: the move stopped, then the plan started)
 void Apply(Ps2Cpu* c, const Layout& layout, uint32_t record, const Decision& decision, PartnerState& state)
@@ -246,7 +309,7 @@ void Apply(Ps2Cpu* c, const Layout& layout, uint32_t record, const Decision& dec
     if (decision.items != ItemCheck::None && mayCut && betweenPlans)
     {
         const bool gun = decision.items == ItemCheck::TakeOutGun;
-        const bool started = CheckItems(c, layout, record, gun ? LookForBetterWeapon : LookAtEverything);
+        const bool started = CheckItems(c, layout, record, gun ? LookForBetterWeapon : decision.lookBits);
         if (started)
         {
             state.lastReplan = g_frame;
@@ -340,7 +403,8 @@ void PickItem(Ps2Cpu* c, const Layout& layout, Ps2Function original)
     constexpr uint32_t ObjectItem = 0x40;
     const uint8_t item = rd8(rd32(objectOut) + ObjectItem);
     const uint32_t flags = ItemClassFlags(layout, item);
-    const bool refuse = g_mode.load() == ModeNew && rd8(layout.playMode) == 0 && !Consumable(flags);
+    const bool refuse = Improved() && rd8(layout.playMode) == 0 && !Consumable(flags) &&
+                        CurrentPolicy().keyItems == KeyItems::LeaveToPlayer;
     if (refuse)
     {
         c->r[2].sd[0] = 0; // nothing picked: the player's to find
@@ -352,9 +416,6 @@ void PickItem(Ps2Cpu* c, const Layout& layout, Ps2Function original)
         NoteEvent(PartnerIndex(layout, record), what, g_frame);
     }
 }
-
-const Ps2GameSetting Settings[] = {{"Gameplay", "Partner AI", ModeNames, GetMode, SetMode}};
-const int SettingCount = 1;
 
 void Think(Ps2Cpu* c, const Layout& layout, Ps2Function original)
 {
@@ -385,16 +446,22 @@ void Perceive(Ps2Cpu* c, const Layout& layout, Ps2Function original)
     original(c);
     // Single play only: the game calls the think only then, and this says so again (network play's other players are people)
     constexpr uint8_t SinglePlay = 0;
-    if (g_mode.load() != ModeNew || rd8(layout.playMode) != SinglePlay)
+    if (!Improved() || rd8(layout.playMode) != SinglePlay)
     {
         return;
     }
-    const World world = ReadWorld(layout);
+    const Policy policy = CurrentPolicy();
+    World world = ReadWorld(layout);
+    if (policy.shareItems)
+    {
+        MarkAmmunition(c, layout, world);
+    }
     const int partner = PartnerIndex(layout, record);
     PartnerState& state = g_partners[static_cast<size_t>(partner)];
     const Abilities abilities = AbilitiesOf(world.characters[static_cast<size_t>(partner)]);
-    const Decision decision = Decide(world, partner, abilities, state.memory, g_frame, g_tunables);
+    const Decision decision = Decide(world, partner, abilities, state.memory, g_frame, TunablesFor(policy), policy);
     Apply(c, layout, record, decision, state);
+    Give(c, layout, record, decision.share);
     state.pad = decision.pad;
     state.pressed = decision.pressed;
     state.padFrame = g_frame;

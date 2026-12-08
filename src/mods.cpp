@@ -3,6 +3,7 @@
 
 #include "language.h"
 #include "packs.h"
+#include "partner_ai_options.h"
 
 #include "mod_settings.h"
 #include "modern_camera.h"
@@ -52,6 +53,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Cheats::AddSettings();
     Packs::AddSettings();
     Language::AddSettings();
+    PartnerAi::AddSettings(); // (after the scenario rules' own rows on the Difficulty tab)
     game.extraPatch = SettingsReady;
 
     static std::vector<Ps2GameSetting> settings;

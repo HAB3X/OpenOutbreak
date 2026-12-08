@@ -112,9 +112,14 @@ World ReadWorld(const Layout& layout)
         c.target = rd8(at + layout.aiTarget);
         c.speech = rd8(at + layout.speech);
         c.hand = ReadItem(layout, rd8(at + layout.weapon));
+        c.roomLeft = CarrySlots;
         for (int slot = 0; slot < PackSize; slot++)
         {
             c.pack[slot] = ReadItem(layout, rd8(at + layout.pack + static_cast<uint32_t>(slot)));
+            if (slot < CarrySlots && c.pack[slot].id != 0)
+            {
+                c.roomLeft -= FillsTwoSlots(c.pack[slot].classFlags) ? 2 : 1;
+            }
         }
     }
     for (int n = 0; n < EnemyCount; n++)

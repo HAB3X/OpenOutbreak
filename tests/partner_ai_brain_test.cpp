@@ -473,6 +473,221 @@ void ADownedPartnerDecidesNothing()
 }
 }
 
+// The abilities the player can switch (Policy): each one off, or at another choice, changes the decision it governs and
+// nothing else
+Decision DecideWith(const World& w, bool armed, Memory& memory, const Policy& policy, uint64_t frame = 100, int partner = Partner)
+{
+    Abilities abilities = AbilitiesOf(w.characters[static_cast<size_t>(partner)]);
+    abilities.gun = armed;
+    return Decide(w, partner, abilities, memory, frame, TunablesFor(policy), policy);
+}
+
+void AbilitiesHaveTheOriginalAIsDefaults()
+{
+    const Policy defaults;
+    const Tunables fromPolicy = TunablesFor(defaults);
+    CHECK(fromPolicy.followFar == Defaults.followFar && fromPolicy.followNear == Defaults.followNear);
+    CHECK(fromPolicy.threatToPlayer == Defaults.threatToPlayer && fromPolicy.watchToPlayer == Defaults.watchToPlayer);
+    CHECK(defaults.keyItems == KeyItems::LeaveToPlayer);
+}
+
+void ObeyCommandsOffIgnoresTheAppeals()
+{
+    World w = Bar();
+    w.characters[Partner].position = {1280, 0, 1000}; // 280 away: free unless called
+    w.characters[0].speech = static_cast<uint8_t>(Command::ThisWay);
+    Policy off;
+    off.obeyCommands = false;
+    Memory m;
+    CHECK(DecideWith(w, true, m, off).intent == Intent::Free);
+    CHECK(m.order == Order::None);
+    Memory on;
+    CHECK(DecideWith(w, true, on, Policy{}).intent == Intent::Follow);
+}
+
+void OpenDoorsOffLeavesTheOtherRoomToTheGame()
+{
+    World w = Bar();
+    w.characters[Partner].room = 4;
+    Policy shut;
+    shut.openDoors = false;
+    Memory m;
+    CHECK(DecideWith(w, true, m, shut).intent == Intent::Free);
+    Memory on;
+    CHECK(DecideWith(w, true, on, Policy{}).intent == Intent::Follow);
+    // in the player's room it comes back as always
+    w.characters[Partner].room = 1;
+    w.characters[Partner].position = {1800, 0, 1000};
+    CHECK(DecideWith(w, true, m, shut).intent == Intent::Follow);
+}
+
+void FollowDistanceMovesTheLeash()
+{
+    World w = Bar();
+    w.characters[Partner].position = {1550, 0, 1000}; // 550 from the player
+    Policy close, far;
+    close.follow = FollowDistance::Close;
+    far.follow = FollowDistance::Far;
+    Memory a, b, c;
+    CHECK(DecideWith(w, true, a, close).intent == Intent::Follow);
+    CHECK(DecideWith(w, true, b, Policy{}).intent == Intent::Free);
+    CHECK(DecideWith(w, true, c, far).intent == Intent::Free);
+    w.characters[Partner].position = {2300, 0, 1000}; // 1300
+    Memory d;
+    CHECK(DecideWith(w, true, d, far).intent == Intent::Follow);
+}
+
+void AggressionSetsWhatIsWorthFighting()
+{
+    World w = Bar();
+    AddEnemy(w, 10, 2200, 1000, OtherPartnerRecord); // 1200 from the player, after no one here
+    Policy defensive, aggressive;
+    defensive.aggression = Aggression::Defensive;
+    aggressive.aggression = Aggression::Aggressive;
+    Memory a, b, c;
+    CHECK(DecideWith(w, true, a, defensive).intent == Intent::Guard);
+    CHECK(DecideWith(w, true, b, Policy{}).intent == Intent::Guard);
+    CHECK(DecideWith(w, true, c, aggressive).intent == Intent::Fight);
+    // the defensive partner still defends: an enemy after the player, 500 off
+    AddEnemy(w, 11, 1500, 1000, PlayerRecord);
+    Memory d;
+    CHECK(DecideWith(w, true, d, defensive).intent == Intent::Fight);
+    CHECK(d.target == 11);
+    // and "Go!" takes the defensive partner no further than that
+    World far = Bar();
+    AddEnemy(far, 20, 2600, 1000, OtherPartnerRecord);
+    far.characters[0].speech = static_cast<uint8_t>(Command::Go);
+    Memory e, f;
+    CHECK(DecideWith(far, true, e, defensive).intent != Intent::Fight);
+    CHECK(DecideWith(far, true, f, Policy{}).intent == Intent::Fight);
+}
+
+void UseWeaponsOffTakesNothingOutAndDoesNotShoot()
+{
+    World w = Bar();
+    Character& me = w.characters[Partner];
+    me.pack[4] = Item{.id = 82, .fires = true, .rounds = 15};
+    AddEnemy(w, 10, 3000, 1000, OtherPartnerRecord);
+    Policy off;
+    off.useWeapons = false;
+    Memory m;
+    CHECK(DecideWith(w, false, m, off, 100).items != ItemCheck::TakeOutGun);
+    Memory on;
+    CHECK(DecideWith(w, false, on, Policy{}, 100).items == ItemCheck::TakeOutGun);
+    // the own shots at an enemy on the player (a gun in hand)
+    World s = Bar();
+    AddEnemy(s, 10, 1250, 1000, PlayerRecord);
+    Memory shot, shotOff;
+    CHECK(DecideWith(s, true, shot, Policy{}).pad != 0);
+    CHECK(DecideWith(s, true, shotOff, off).pad == 0);
+    // the look at the items leaves out the swap and the reload
+    World g = Bar();
+    AddEnemy(g, 11, 3000, 1000, OtherPartnerRecord);
+    Memory looks;
+    uint16_t bits = 0;
+    for (uint64_t frame = 1000; frame < 1200; frame++)
+    {
+        const Decision d = DecideWith(g, true, looks, off, frame);
+        if (d.items == ItemCheck::Look)
+        {
+            bits = d.lookBits;
+        }
+    }
+    CHECK(bits == (1 | 2));
+}
+
+void UseHealingOffDoesNotStopToHeal()
+{
+    World w = Bar();
+    Character& me = w.characters[Partner];
+    me.pack[0] = Item{.id = 85, .heals = true};
+    me.hp = 900;
+    Policy off;
+    off.useHealing = false;
+    Memory m;
+    CHECK(DecideWith(w, true, m, off, 1001).items == ItemCheck::None);
+    Memory on;
+    const Decision d = DecideWith(w, true, on, Policy{}, 1001);
+    CHECK(d.items == ItemCheck::Look && d.urgent);
+    CHECK((d.lookBits & 2) != 0);
+}
+
+void SharesARecoveryItemWithAHurtPlayer()
+{
+    World w = Bar();
+    w.characters[0].hp = 600;                           // of 2000
+    w.characters[0].roomLeft = 2;
+    w.characters[Partner].pack[1] = Item{.id = 85, .heals = true, .classFlags = 0x40004};
+    Memory m;
+    Decision d = DecideWith(w, true, m, Policy{}, 1000);
+    CHECK(d.share.kind == ShareKind::Recovery && d.share.item == 85);
+    CHECK(DecideWith(w, true, m, Policy{}, 1010).share.kind == ShareKind::None); // one at a time
+    CHECK(DecideWith(w, true, m, Policy{}, 1000 + 30 * 7).share.kind == ShareKind::Recovery);
+    // not when the player has no room, isn't hurt, or is far off; not when switched off; not when the partner is hurt too
+    Memory a, b, c, e, f;
+    w.characters[0].roomLeft = 0;
+    CHECK(DecideWith(w, true, a, Policy{}, 1000).share.kind == ShareKind::None);
+    w.characters[0].roomLeft = 2;
+    w.characters[0].hp = 1900;
+    CHECK(DecideWith(w, true, b, Policy{}, 1000).share.kind == ShareKind::None);
+    w.characters[0].hp = 600;
+    w.characters[Partner].position = {1500, 0, 1000}; // 500 away
+    CHECK(DecideWith(w, true, c, Policy{}, 1000).share.kind == ShareKind::None);
+    w.characters[Partner].position = {1200, 0, 1000};
+    Policy off;
+    off.shareItems = false;
+    CHECK(DecideWith(w, true, e, off, 1000).share.kind == ShareKind::None);
+    w.characters[Partner].hp = 500;
+    CHECK(DecideWith(w, true, f, Policy{}, 1000).share.kind == ShareKind::None);
+}
+
+void SharesAmmunitionOnlyForAnEmptyGun()
+{
+    World w = Bar();
+    w.characters[0].roomLeft = 1;
+    w.characters[0].hand = Item{.id = 82, .fires = true, .rounds = 1};
+    w.characters[Partner].pack[0] = Item{.id = 90, .classFlags = 0x100400, .loadsPlayerGun = true};
+    Memory m;
+    CHECK(DecideWith(w, true, m, Policy{}, 1000).share.kind == ShareKind::None); // the game was not asked: gun not known low
+    w.playerGunLow = true;
+    Decision d = DecideWith(w, true, m, Policy{}, 1000);
+    CHECK(d.share.kind == ShareKind::Ammunition && d.share.item == 90);
+    w.playerHasAmmo = true;
+    Memory has;
+    CHECK(DecideWith(w, true, has, Policy{}, 1000).share.kind == ShareKind::None);
+    w.playerHasAmmo = false;
+    w.characters[Partner].pack[0].loadsPlayerGun = false; // ammunition for another gun
+    Memory other;
+    CHECK(DecideWith(w, true, other, Policy{}, 1000).share.kind == ShareKind::None);
+}
+
+void KeyItemsAreHandedOverOnlyWhenChosen()
+{
+    World w = Bar();
+    w.characters[0].roomLeft = 3;
+    w.characters[Partner].pack[2] = Item{.id = 120, .classFlags = 0x8040200}; // a key
+    Policy leave, keep, hand;
+    keep.keyItems = KeyItems::Keep;
+    hand.keyItems = KeyItems::HandOver;
+    Memory a, b, c;
+    CHECK(DecideWith(w, true, a, leave, 1000).share.kind == ShareKind::None);
+    CHECK(DecideWith(w, true, b, keep, 1000).share.kind == ShareKind::None);
+    const Decision d = DecideWith(w, true, c, hand, 1000);
+    CHECK(d.share.kind == ShareKind::KeyItem && d.share.item == 120);
+    // given with sharing off too: it is its own ability; and not while the player has no room
+    hand.shareItems = false;
+    Memory e, f;
+    CHECK(DecideWith(w, true, e, hand, 1000).share.kind == ShareKind::KeyItem);
+    w.characters[0].roomLeft = 0;
+    CHECK(DecideWith(w, true, f, hand, 1000).share.kind == ShareKind::None);
+    // the character's own item (pack slot 4) is never given
+    w.characters[0].roomLeft = 3;
+    w.characters[Partner].pack[2] = Item{};
+    w.characters[Partner].pack[4] = Item{.id = 121, .classFlags = 0x40};
+    Memory g;
+    CHECK(DecideWith(w, true, g, hand, 1000).share.kind == ShareKind::None);
+}
+
 int main()
 {
     FightsWhatIsOnThePlayer();
@@ -501,6 +716,16 @@ int main()
     RetreatsToTheSafestNodeNearThePlayer();
     DecidesNoPuzzleActions();
     ADownedPartnerDecidesNothing();
+    AbilitiesHaveTheOriginalAIsDefaults();
+    ObeyCommandsOffIgnoresTheAppeals();
+    OpenDoorsOffLeavesTheOtherRoomToTheGame();
+    FollowDistanceMovesTheLeash();
+    AggressionSetsWhatIsWorthFighting();
+    UseWeaponsOffTakesNothingOutAndDoesNotShoot();
+    UseHealingOffDoesNotStopToHeal();
+    SharesARecoveryItemWithAHurtPlayer();
+    SharesAmmunitionOnlyForAnEmptyGun();
+    KeyItemsAreHandedOverOnlyWhenChosen();
     if (g_failures != 0)
     {
         std::printf("%d checks failed\n", g_failures);
