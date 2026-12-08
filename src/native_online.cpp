@@ -42,7 +42,7 @@ const Layout* g_layout = nullptr;
 // The game's pad bits (PS2 order) and the keys this screen reads (SDL scancodes)
 constexpr uint32_t PadUp = 1u << 4, PadRight = 1u << 5, PadDown = 1u << 6, PadLeft = 1u << 7, PadTriangle = 1u << 12, PadCircle = 1u << 13,
                    PadCross = 1u << 14;
-constexpr int KeyEscape = 41, KeyDelete = 76, KeyHome = 74, KeyPageUp = 75, KeyEnd = 77, KeyPageDown = 78;
+constexpr int KeyEscape = 41;   // the one key these screens read besides typing: back, as everywhere (the lists scroll with the pad, the wheel and the bar)
 
 // Colours, as the settings screen has them (Classic style)
 // The look of the game's own Network Play screens (File 1's NET file question and caution, ~/Documents/OpenOutbreak-review/online-menu/reference): a blue
@@ -79,6 +79,8 @@ enum Action
     AUpnpClose,
     AHelpSection,  // arg: the section
     AServer,       // arg: the server's number in the browser's lists
+    AFavourite,    // a saved server: pinned to the top of the list, or not
+    AForget,       // a saved server: taken off the list
     ARoom,         // arg: the server's number, arg2: the room's
     AHostServer,
     AHostName,
@@ -144,7 +146,6 @@ struct Row
 struct Input
 {
     bool up = false, down = false, left = false, right = false, confirm = false, back = false;
-    bool del = false;
     int wheel = 0;
     bool clicked = false;
     int cx = 0, cy = 0;
@@ -416,26 +417,6 @@ Input Gather()
         if (key == KeyEscape)
         {
             in.back = true;
-        }
-        else if (key == KeyDelete)
-        {
-            in.del = true;
-        }
-        else if (key == KeyPageUp)
-        {
-            in.wheel -= 6;
-        }
-        else if (key == KeyPageDown)
-        {
-            in.wheel += 6;
-        }
-        else if (key == KeyHome)
-        {
-            in.wheel -= 1000;
-        }
-        else if (key == KeyEnd)
-        {
-            in.wheel += 1000;
         }
     }
     char typed[64];
@@ -1045,10 +1026,6 @@ void EntryStep(Ps2Cpu* c, const Input& in)
     if (in.down && e.row < KeyRowCount) { e.row++; clampCol(); Play(c, NativeSettings::MenuSound::Move); }
     if (in.left && e.col > 0) { e.col--; Play(c, NativeSettings::MenuSound::Move); }
     if (in.right && e.col < RowLength(e.row) - 1) { e.col++; Play(c, NativeSettings::MenuSound::Move); }
-    if (in.del)
-    {
-        PressKey(c, KeyRowCount, 1);
-    }
     if (in.moved)
     {
         const int tag = RegionAt(in.mx, in.my);
@@ -1228,15 +1205,21 @@ std::vector<Row> BrowserRows()
         }
         else if (list.state == Load::Failed)
         {
-            server.card = Wrap(list.error + ". Choose Refresh to try again" + (list.server.saved ? ", or Delete to remove this server." : "."), 56);
+            server.card = Wrap(list.error + ". Choose Refresh to try again" + (list.server.saved ? ", or Forget to remove this server." : "."), 56);
         }
         else
         {
             server.card = Wrap(list.motd.empty() ? "An OpenOutbreak server. Choose it to go to its lobby." : list.motd + ". Choose it to go to its lobby.", 56);
-            if (list.server.saved)
-            {
-                server.card.push_back("Delete removes it from your list.");
-            }
+        }
+        if (list.server.saved && list.server.directory)
+        {
+            // A server of the player's own list: the server, and two buttons for what can be done with it (nothing is left to a key nobody sees)
+            const std::string label = Fit(list.serverName.empty() ? list.server.name : list.serverName, 14) + "  " + Fit(where, 17) + "  " + state;
+            Sub open = Button(AServer, label, list.motd.empty() ? "An OpenOutbreak server. Choose it to go to its lobby." : list.motd + ". Choose it to go to its lobby.");
+            Sub pin = Button(AFavourite, list.server.favourite ? "Unpin" : "Pin", "A pinned server stays at the top of the list.");
+            Sub forget = Button(AForget, "Forget", "Takes this server off your list. Servers you play on come back when you join them again.");
+            server.cells.clear();
+            server.subs = {open, pin, forget};
         }
         rows.push_back(server);
         for (size_t r = 0; r < list.rooms.size(); r++)
@@ -1323,13 +1306,6 @@ void BrowserStep(Ps2Cpu* c, const Input& in)
         return;
     }
     const Row& under = rows[static_cast<size_t>(std::clamp(g.browserList.cursor, 0, static_cast<int>(rows.size()) - 1))];
-    if (in.del && under.action == AServer && g_lists[static_cast<size_t>(under.arg)].server.saved)
-    {
-        Online::RemoveServer(g_lists[static_cast<size_t>(under.arg)].server);
-        RefreshRooms();
-        Play(c, NativeSettings::MenuSound::Back);
-        return;
-    }
     if (chosen.row < 0)
     {
         return;
@@ -1403,6 +1379,17 @@ void BrowserStep(Ps2Cpu* c, const Input& in)
     }
     case AServer:
         ChooseServer(g_lists[static_cast<size_t>(row.arg)].server);
+        break;
+    case AFavourite:
+    {
+        const ServerEntry server = g_lists[static_cast<size_t>(row.arg)].server;
+        Online::SetFavourite(server, !server.favourite);
+        RefreshRooms();
+        break;
+    }
+    case AForget:
+        Online::RemoveServer(g_lists[static_cast<size_t>(row.arg)].server);
+        RefreshRooms();
         break;
     case ARoom:
     {
@@ -1713,9 +1700,20 @@ void PumpSession(Ps2Cpu* c)
         case Event::Hosted:
         case Event::Joined:
         case Event::Updated:
+        {
             g.room = event.room;
+            std::string members;
+            for (const std::string& name : event.room.members)
+            {
+                members += (members.empty() ? "" : ", ") + name;
+            }
+            Log(std::string(event.kind == Event::Hosted ? "room made" : event.kind == Event::Joined ? "room entered" : "room changed") + ": " + event.room.name + ", players [" + members +
+                "], scenario " + std::to_string(event.room.scenario) + ", difficulty " + std::to_string(event.room.difficulty) + ", rules " + Online::EncodeRules(event.room.rules) +
+                " = " + RulesText(event.room.rules) + ", seed " + std::to_string(event.room.seed));
             break;
+        }
         case Event::Chat:
+            Log("chat " + event.from + ": " + event.text);
             g.chat.push_back(event.from + ": " + event.text);
             break;
         case Event::Started:
@@ -1724,10 +1722,24 @@ void PumpSession(Ps2Cpu* c)
             g.startOriginal = event.original;
             // Every OpenOutbreak player plays the scenario by these (they act once the game is in network play)
             Rules::SetRoomRules({event.rules.virus, event.rules.bite, event.rules.damage, event.rules.time});
+            Log("the scenario starts: scenario " + std::to_string(event.room.scenario) + ", difficulty " + std::to_string(event.room.difficulty) + ", seed " +
+                std::to_string(event.room.seed));
             Log("the room's rules arrived: " + Online::EncodeRules(event.rules) + " = " + RulesText(event.rules) + (event.original ? " (the original rules: a PS2 player is in the room)" : ""));
             Play(c, NativeSettings::MenuSound::Choose);
             break;
         case Event::Lobby:
+            {
+                std::string ready, votes;
+                for (const std::string& name : event.ready)
+                {
+                    ready += (ready.empty() ? "" : ",") + name;
+                }
+                for (const auto& vote : event.votes)
+                {
+                    votes += (votes.empty() ? "" : ",") + vote.first + "=" + std::to_string(vote.second);
+                }
+                Log("waiting room: ready [" + ready + "], votes [" + votes + "], map " + (event.locked ? "locked" : "open"));
+            }
             g.readyNames = event.ready;
             g.votes = event.votes;
             g.mapLocked = event.locked;

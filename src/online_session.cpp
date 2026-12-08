@@ -610,6 +610,8 @@ void RoomSession::Run(ServerEntry server, Game game, Message first)
             event.kind = Event::Started;
             event.original = m.Get("original") == "1";
             event.room.scenario = m.GetInt("scenario");
+            event.room.seed = static_cast<uint32_t>(std::strtoul(m.Get("seed", "0").c_str(), nullptr, 10));
+            event.room.difficulty = m.GetInt("diff", 1);
             return ParseRules(m.Get("rules"), event.rules);
         }
         if (m.verb == "CLOSED")
