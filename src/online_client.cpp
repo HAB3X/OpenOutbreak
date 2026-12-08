@@ -155,6 +155,7 @@ std::string ReasonText(const std::string& reason)
     if (reason == "started") return "The scenario has started";
     if (reason == "password") return "The password is wrong";
     if (reason == "inroom") return "Already in a room";
+    if (reason == "samename") return "A player with your name is already in the room";
     if (reason == "host") return "Only the host can do that";
     if (reason == "rules") return "The rules were not accepted";
     if (reason == "room") return "The room's settings were not accepted";

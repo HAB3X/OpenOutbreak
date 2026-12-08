@@ -38,7 +38,7 @@ void Usage(const char* program)
             "          [--watch ADDR[:WORDS],... [--watch-every S]] [--memcards DIR] [--settings DIR]\n"
             "          [--replay FILE] [--hash NAME=ADDR:LEN,...] [--hash-all N] [--hash-file FILE] [--run-vblanks N]\n"
             "          [--press S:BUTTON[+BUTTON][:HOLD],...] [--key S:KEY[+KEY][:HOLD],...]\n"
-            "          [--control FIFO] [--patch FILE]... [--dns ADDRESS] [--disc-check]\n"
+            "          [--control FIFO] [--patch FILE]... [--dns ADDRESS] [--online-preview] [--disc-check]\n"
             "          [--type S:TEXT] [--click S:X,Y] [--ui S:KEY,KEY,...]\n"
             "          [--fps] [--gs hardware|software] [--scale 1-8] [--texture-upscale 0|2|4] [--mute] [--audio-dump FILE.wav]\n"
             "          [--gs-record S:VBLANKS:FILE] [--gs-replay FILE[:PASSES]] [--vu1-replay FILE[:PASSES]]\n",
@@ -501,6 +501,10 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
         {
             g_options.dns = next();
         }
+        else if (a == "--online-preview")
+        {
+            g_options.onlinePreview = true;
+        }
         else if (a == "--settings")
         {
             g_options.settingsDir = next();
@@ -768,3 +772,6 @@ extern "C" const char* ps2_settings_root(void)
     static const std::string root = Ps2::Platform::SettingsRoot();
     return root.c_str();
 }
+
+// ps2/runtime.h: whether --online-preview was given
+extern "C" int ps2_online_preview(void) { return Ps2::g_options.onlinePreview ? 1 : 0; }

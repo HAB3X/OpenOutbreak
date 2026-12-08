@@ -1,229 +1,10 @@
 // The Online screens (src/native_online.cpp) driven frame by frame with pad, keys and mouse, against a directory server on the loopback and a second
-// player made in the test: no game, no disc. The game's drawing is stood in for by a recorder (what was drawn, where), its pad and mouse by scripts.
-#include "hud.h"
-#include "mod_settings.h"
-#include "native_online.h"
-#include "native_settings.h"
-#include "online_client.h"
-#include "online_server.h"
-#include "online_session.h"
-#include "rules.h"
-#include "typing.h"
+// player made in the test: no game, no disc (the game's side is tests/online_stubs.h)
+#include "online_stubs.h"
 
-#include "ps2/runtime.h"
-
-#include <chrono>
-#include <cstdio>
-#include <cstdlib>
-#include <deque>
-#include <string>
-#include <thread>
 #include <unistd.h>
-#include <vector>
 
 using namespace Online;
-
-static int g_failures = 0;
-#define CHECK(condition)                                                          \
-    do                                                                            \
-    {                                                                             \
-        if (!(condition))                                                         \
-        {                                                                         \
-            std::printf("FAIL line %d: %s\n", __LINE__, #condition);              \
-            g_failures++;                                                         \
-        }                                                                         \
-    } while (0)
-
-// --- the game's side, stood in for -------------------------------------------------------------------------------------------
-
-namespace ModSettings
-{
-namespace
-{
-std::vector<int> g_values;
-std::vector<Row> g_rows;
-}
-int Add(const Row& row)
-{
-    g_rows.push_back(row);
-    g_values.push_back(row.initial);
-    return static_cast<int>(g_rows.size()) - 1;
-}
-int Choice(int index) { return g_values[static_cast<size_t>(index)]; }
-void Put(int index, int choice) { g_values[static_cast<size_t>(index)] = choice; }
-}
-
-struct Drawn
-{
-    int x, y;
-    std::string text;
-    int size;
-};
-static std::vector<Drawn> g_text;
-static int g_boxes = 0;
-static int g_sounds = 0;
-static bool g_claimed = false;
-static std::string g_dns;
-static int g_cancelCalls = 0;
-static uint32_t g_cancelAddress = 0;
-
-namespace Hud
-{
-void Box(Ps2Cpu*, int, int, int, int, uint32_t) { g_boxes++; }
-void Text(Ps2Cpu*, int x, int y, uint32_t, const std::string& text, int size) { g_text.push_back({x, y, text, size}); }
-}
-namespace NativeSettings
-{
-void PlaySound(Ps2Cpu*, MenuSound) { g_sounds++; }
-}
-namespace Typing
-{
-void Claim(bool on) { g_claimed = on; }
-}
-
-static uint32_t g_pad = 0;
-static std::deque<int> g_keys;
-static std::string g_typed;
-static std::deque<std::pair<float, float>> g_moves, g_clicks;
-static std::deque<std::pair<int, std::pair<float, float>>> g_events;
-static bool g_padCaptured = false;
-
-extern "C"
-{
-int ps2_read_pad(void) { return static_cast<int>(g_pad); }
-void ps2_capture_pad(int on) { g_padCaptured = on != 0; }
-int ps2_take_key(int* key)
-{
-    if (g_keys.empty()) return 0;
-    *key = g_keys.front();
-    g_keys.pop_front();
-    return 1;
-}
-int ps2_take_typed(char* out, int max)
-{
-    const int n = std::min(max, static_cast<int>(g_typed.size()));
-    for (int i = 0; i < n; i++) out[i] = g_typed[static_cast<size_t>(i)];
-    g_typed.erase(0, static_cast<size_t>(n));
-    return n;
-}
-int ps2_mouse_moved(float* x, float* y)
-{
-    if (g_moves.empty()) return 0;
-    *x = g_moves.back().first;
-    *y = g_moves.back().second;
-    g_moves.clear();
-    return 1;
-}
-int ps2_take_click(float* x, float* y)
-{
-    if (g_clicks.empty()) return 0;
-    *x = g_clicks.front().first;
-    *y = g_clicks.front().second;
-    g_clicks.pop_front();
-    return 1;
-}
-int ps2_take_mouse_event(int* kind, float* x, float* y)
-{
-    if (g_events.empty()) return 0;
-    *kind = g_events.front().first;
-    *x = g_events.front().second.first;
-    *y = g_events.front().second.second;
-    g_events.pop_front();
-    return 1;
-}
-void ps2_network_set_dns(const char* address) { g_dns = address; }
-void ps2_call(Ps2Cpu*, u32 address)
-{
-    g_cancelCalls++;
-    g_cancelAddress = address;
-}
-}
-
-// --- driving the screen ------------------------------------------------------------------------------------------------------
-
-static Ps2Cpu g_cpu;
-static int g_originalCalls = 0;
-static void Original(Ps2Cpu*) { g_originalCalls++; }
-
-// The pad buttons, PS2 bits
-constexpr uint32_t Up = 1u << 4, Right = 1u << 5, Down = 1u << 6, Left = 1u << 7, Circle = 1u << 13, Cross = 1u << 14;
-
-static void Frame()
-{
-    g_text.clear();
-    NativeOnline::NetworkRow(&g_cpu, Original);
-}
-
-// A button pressed and let go, a frame each
-static void Tap(uint32_t button)
-{
-    g_pad = button;
-    Frame();
-    g_pad = 0;
-    Frame();
-}
-
-static void Frames(int n)
-{
-    for (int i = 0; i < n; i++)
-    {
-        Frame();
-    }
-}
-
-static bool Has(const std::string& text)
-{
-    for (const Drawn& d : g_text)
-    {
-        if (d.text.find(text) != std::string::npos)
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-// Frames until the text is on the picture (the servers answer from other threads), up to a few seconds
-static void Dump()
-{
-    for (const Drawn& d : g_text)
-    {
-        std::printf("    (%3d,%3d) %s\n", d.x, d.y, d.text.c_str());
-    }
-}
-
-static bool WaitFor(const std::string& text, int milliseconds = 4000)
-{
-    for (int i = 0; i < milliseconds / 20; i++)
-    {
-        Frame();
-        if (Has(text))
-        {
-            return true;
-        }
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
-    }
-    return false;
-}
-
-static void Click(int x, int y) { g_clicks.push_back({static_cast<float>(x) / 640, static_cast<float>(y) / 448}); }
-static void Hover(int x, int y) { g_moves.push_back({static_cast<float>(x) / 640, static_cast<float>(y) / 448}); }
-static int RowY(int index) { return 92 + index * 24 + 9; }
-static void Type(const std::string& text) { g_typed += text; }
-
-// No text runs off the panel: every line fits between the panel's sides and above its bottom
-static void CheckFits()
-{
-    for (const Drawn& d : g_text)
-    {
-        const int width = static_cast<int>(d.text.size()) * (d.size == 0x12 ? 9 : d.size == 0x18 ? 12 : 10);
-        if (d.x < 16 || d.x + width > 624 || d.y < 56 || d.y > 420)
-        {
-            std::printf("  does not fit: (%d,%d) size %x \"%s\"\n", d.x, d.y, d.size, d.text.c_str());
-            g_failures++;
-        }
-    }
-}
 
 // The browser's rows: 0 the name and the filter (buttons), 1 Host a game, Join by address, Refresh, Quick join, Help (buttons), 2 the heading, 3 the PS2 server, 4 the mock, 5 its rooms
 constexpr int RowTop = 0, RowButtons = 1, RowRoom1 = 5;   // (rows on the picture, the heading at 2 counted)
@@ -264,11 +45,12 @@ int main()
 
     // --- the browser, before a name is set
     CHECK(WaitFor("Playing as"));
-    CHECK(Has("ONLINE") && Has("(set a name)") && Has("Host a game") && Has("Join by address") && Has("Quick join") && Has("Help"));
+    CHECK(Has("Online") && Has("(set a name)") && Has("Host a game") && Has("Join by address") && Has("Quick join") && Has("Help"));
     if (!Has("Playing as: (set a name)")) Dump();
     CHECK(g_padCaptured);
     CHECK(WaitFor("obsrv.org") && Has("PS2 lobby") && Has("own lobby"));
     CHECK(WaitFor("Test server") && Has("0 rooms"));
+    Picture("p01-browser-no-name");
     if (!Has("0 rooms")) Dump();
     CheckFits();
 
@@ -280,6 +62,7 @@ int main()
     Type("\r");
     Frames(2);
     CHECK(Has("A name is needed"));
+    Picture("p02-name-entry-problem");
     Type("Abc\xC3\xA9" "de");   // (the accented letter is not one the game's font draws: left out)
     Frames(2);
     CHECK(Has("Abcde"));
@@ -287,9 +70,10 @@ int main()
     Type("fghijklm");           // (only 8 letters fit: the rest is not taken)
     Frames(2);
     CHECK(Has("Abcfghij"));
+    Picture("p03-name-typed");
     Tap(Cross);                 // back out: nothing set
     Frames(2);
-    CHECK(!g_claimed && Username().empty() && Has("ONLINE"));
+    CHECK(!g_claimed && Username().empty() && Has("Online"));
 
     // --- Host with no name set: the name is asked for first, with the pad (the keyboard's cursor starts on OK), then on to the Host page
     Click(XHost, RowY(RowButtons));
@@ -305,10 +89,10 @@ int main()
     Tap(Circle);
     Frames(2);
     CHECK(Username() == "3" && !g_claimed);
-    CHECK(Has("HOST A GAME"));
+    CHECK(Has("Host a game"));
     Tap(Cross);    // back to the browser
     Frames(2);
-    CHECK(Has("ONLINE") && Has("Playing as: 3"));
+    CHECK(Has("Online") && Has("Playing as: 3"));
     // The name can be changed from the browser, and has the same checks
     Click(XName, RowY(RowTop));
     Frames(2);
@@ -335,6 +119,7 @@ int main()
     Frames(2);
 
     // --- A second player makes a room as this name's friend: the screen lists it after a refresh
+    SetUsername("Mark", problem);   // (the second player's own name: the server keeps names in a room apart)
     peer.Host(local, Game::File2, [] {
         Room room;
         room.name = "Zoo run";
@@ -352,9 +137,11 @@ int main()
         std::this_thread::sleep_for(std::chrono::milliseconds(30));
     }
     CHECK(!peerSeen.empty() && peerSeen[0].kind == Event::Hosted);
+    SetUsername("Kevin", problem);
     Click(XRefresh, RowY(RowButtons));
     CHECK(WaitFor("Zoo run"));
     CHECK(Has("Wild Things") && Has("1/3") && Has("Hard night"));
+    Picture("p04-browser-with-room");
     CheckFits();
 
     // --- A click acts on what is under the pointer, not where the cursor was: hover one row, click another at once
@@ -363,23 +150,28 @@ int main()
     Hover(XRefresh, RowY(RowButtons));
     Click(XHelp, RowY(RowButtons));   // (no frame between the hover and the click)
     Frames(2);
-    if (!Has("HELP WITH CONNECTING")) Dump();
-    CHECK(Has("HELP WITH CONNECTING"));
-    CHECK(Has("Open the server's ports (UPnP)") && Has("ON THE SAME NETWORK") && !Has("WITH A VPN"));
+    if (!Has("Help with connecting")) Dump();
+    CHECK(Has("Help with connecting"));
+    CHECK(Has("Open the server's ports (UPnP)") && Has("On the same network") && Has("With a VPN"));   // (the sections fold: the first is open)
+    CHECK(Has("Nothing to open.") && !Has("Everyone joins one VPN"));
+    Picture("p05-help");
     CheckFits();
     // Right click and the other buttons do nothing
     g_events.push_back({3, {0.5f, RowY(0) / 448.0f}});
     g_events.push_back({2, {0.5f, RowY(1) / 448.0f}});
     Frames(2);
-    CHECK(Has("HELP WITH CONNECTING"));
+    CHECK(Has("Help with connecting"));
     // The wheel scrolls the help; Cross goes back
     for (int i = 0; i < 6; i++) g_events.push_back({PS2_MOUSE_WHEEL_DOWN, {0.5f, 0.5f}});
     Frames(3);
-    CHECK(Has("WITH A VPN") && Has("NO ACCOUNTS"));
+    CHECK(Has("With a VPN") && Has("No accounts"));
+    // A section unfolds when chosen
+    Click(300, RowY(6));    // (the VPN section's heading: 3 rows of the first section's text above it)
+    Frames(2);
     CheckFits();
     Tap(Cross);
     Frames(2);
-    CHECK(Has("ONLINE") && !Has("HELP WITH CONNECTING"));
+    CHECK(Has("Online") && !Has("Help with connecting"));
 
     // --- Clicks near the edges: the top and bottom pixels of a button are that button's, the gap between two rows is nobody's
     Click(XRefresh, 92 + RowButtons * 24 - 2);    // the button's top edge
@@ -405,9 +197,10 @@ int main()
     Click(300, RowY(RowRoom1));
     CHECK(WaitFor("Zoo run"));
     Frames(2);
-    CHECK(Has("ROOM"));
+    CHECK(Has("Room"));
     CHECK(WaitFor("Virus x2") || Has("Virus"));
     CHECK(Has("Hard night") && Has("Wild Things"));
+    Picture("p06-room-joined");
     CheckFits();
     peer.SetRules(HostRules{1, 1, 0, 3, -1, -1}, "Gentle");
     CHECK(WaitFor("Gentle"));
@@ -418,6 +211,7 @@ int main()
     CHECK(WaitFor("Continue to the game's lobby"));
     CHECK(Rules::RoomRulesSet());
     CHECK(g_originalCalls == 0);
+    Picture("p07-room-started");
     Tap(Circle);   // on to the game's own network setup, pointed at this server
     Frames(2);
     CHECK(g_originalCalls >= 1 && g_dns == "127.0.0.1");
@@ -425,7 +219,7 @@ int main()
     // The title's own step keeps running for a moment after the hand-over; the screen does not come back
     const int calls = g_originalCalls;
     Frames(5);
-    CHECK(g_originalCalls == calls + 5 && !Has("ONLINE"));
+    CHECK(g_originalCalls == calls + 5 && !Has("Online"));
     peer.Leave();
     std::this_thread::sleep_for(std::chrono::milliseconds(1200));   // (a new visit to the row comes later than the title's own steps)
 
@@ -454,10 +248,11 @@ int main()
     Tap(Down);
     Tap(Circle);   // Host a game (the buttons' row, the first button)
     Frames(2);
-    CHECK(Has("HOST A GAME") && Has("127.0.0.1") && Has("Room name") && Has("Scenario") && Has("Virus rate"));
+    CHECK(Has("Host a game") && Has("127.0.0.1") && Has("Room name") && Has("Scenario") && Has("Virus gauge rise over time"));
+    Picture("p08-host-page");
     CheckFits();
-    // To the virus row: Server, Room name, Scenario, Players, Password, (the heading), Rule set, Virus rate
-    for (int i = 0; i < 6; i++) Tap(Down);
+    // To the virus row: Server, Room name, Scenario, Players, (the heading), Rule set, Virus rate
+    for (int i = 0; i < 5; i++) Tap(Down);
     Tap(Right);
     Tap(Right);          // virus x2 -> x3 -> x3's next
     Tap(Down);
@@ -470,10 +265,19 @@ int main()
     Frames(2);
     CHECK(Has("x2 (faster)") || Has("x1.5"));
     // Save the numbers as a rule set; a bad name is refused
+    Tap(Down);           // Open the room
+    Tap(Down);           // Advanced: the folded rows (a password, saving and deleting rule sets) are shown
+    CHECK(!Has("Save these rules as a set"));
+    Tap(Circle);
+    Frames(2);
+    Tap(Down);           // Room password
+    CHECK(Has("Room password"));
     Tap(Down);           // Save these rules as a set
+    CHECK(Has("Save these rules as a set"));
     Tap(Circle);
     Frames(2);
     CHECK(Has("Name for this rule set"));
+    Picture("p09-rule-set-name");
     Type("a|b\r");       // (the bar is not allowed in a name)
     Frames(2);
     CHECK(Has("Letters, digits and ordinary signs only"));
@@ -482,9 +286,10 @@ int main()
     Frames(2);
     CHECK(RuleSets().size() == 1 && RuleSets()[0].name == "Rough");
     Tap(Down);           // Delete this rule set (enabled now)
-    Tap(Down);           // Open the room
+    for (int i = 0; i < 4; i++) Tap(Up);   // back up to Open the room
     Tap(Circle);
     CHECK(WaitFor("Waiting for") || WaitFor("Start the scenario"));
+    Picture("p10-room-hosting");
     CHECK(Has("Rough"));
     // The second player joins, and the PS2 flag goes up with an admin line
     RoomSession joiner;
@@ -507,6 +312,7 @@ int main()
         }
     }
     CHECK(!mine.empty());
+    SetUsername("Cindy", problem);
     joiner.Join(local, Game::File2, mine, "");
     for (int i = 0; i < 100 && joinSeen.empty(); i++)
     {
@@ -514,6 +320,7 @@ int main()
         std::this_thread::sleep_for(std::chrono::milliseconds(30));
     }
     CHECK(!joinSeen.empty() && joinSeen[0].kind == Event::Joined);
+    SetUsername("Kevin", problem);
     CHECK(WaitFor("Kevin (host)"));
     // Start: the joiner gets the rules before anything loads
     Tap(Circle);   // Start the scenario
@@ -550,6 +357,7 @@ int main()
     hard.scenario = 7;
     hard.maxPlayers = 4;
     hard.rules = HostRules{5, 5, 5, 4, -1, -1};
+    SetUsername("Edgar", problem);
     mixed.Host(local, Game::File2, hard, "");
     std::string mixedId;
     for (int i = 0; i < 100 && mixedId.empty(); i++)
@@ -562,6 +370,7 @@ int main()
         std::this_thread::sleep_for(std::chrono::milliseconds(30));
     }
     CHECK(!mixedId.empty());
+    SetUsername("Kevin", problem);
     {
         Connection admin;
         std::string name, motd, error;
@@ -580,6 +389,7 @@ int main()
     Click(300, RowY(RowRoom1));
     Frames(2);
     CHECK(WaitFor("A PS2 player is in this room"));
+    Picture("p11-room-with-ps2-player");
     CHECK(Has("2 on PS2") || Has("1 on PS2"));
     CheckFits();
     mixed.Start();

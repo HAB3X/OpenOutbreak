@@ -4,6 +4,7 @@
 #include "language.h"
 #include "packs.h"
 #include "hud.h"
+#include "online_preview.h"
 #include "online_session.h"
 #include "native_settings.h"
 #include "perf_counter.h"
@@ -58,6 +59,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Cheats::AddSettings();
     Packs::AddSettings();
     Rules::AddSettings();
+    Online::AddPreviewSetting();
     PerfCounter::AddSettings();
     Language::AddSettings();
     game.extraPatch = SettingsReady;

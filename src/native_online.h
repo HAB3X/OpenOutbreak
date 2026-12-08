@@ -24,4 +24,13 @@ void NetworkRow(Ps2Cpu* c, Ps2Function original);
 
 // Whether the screen is up (the game's own pointer help stands aside while it is)
 bool Open();
+
+// For the tests: where the cursor is (the page's number in the order Browser, Host, Room, Help, Lobby, Info; the row, the button in it, the first row shown)
+struct TestState
+{
+    int page, cursor, sub, first;
+    bool entryOpen;
+    int infoPage;
+};
+TestState Look();
 }

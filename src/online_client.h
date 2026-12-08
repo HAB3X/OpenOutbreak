@@ -6,6 +6,7 @@
 #include "online_socket.h"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Online
@@ -13,7 +14,25 @@ namespace Online
 class Connection
 {
 public:
+    Connection() = default;
     ~Connection() { Close(); }
+    Connection(const Connection&) = delete;
+    Connection& operator=(const Connection&) = delete;
+    Connection(Connection&& other) noexcept : m_socket(other.m_socket), m_buffer(std::move(other.m_buffer))
+    {
+        other.m_socket = NoSocket;
+    }
+    Connection& operator=(Connection&& other) noexcept
+    {
+        if (this != &other)
+        {
+            Close();
+            m_socket = other.m_socket;
+            m_buffer = std::move(other.m_buffer);
+            other.m_socket = NoSocket;
+        }
+        return *this;
+    }
     // Connects and says HELLO; on failure `error` says why (in words for the screen)
     bool Open(const std::string& host, int port, Game game, const std::string& username, std::string& server, std::string& motd, std::string& error);
     void Close();

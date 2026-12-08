@@ -3,6 +3,7 @@
 
 #include "hud.h"
 #include "native_settings.h"
+#include "online_preview.h"
 #include "online_session.h"
 #include "online_upnp.h"
 #include "rules.h"
@@ -11,11 +12,13 @@
 #include "ps2/runtime.h"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <thread>
 #include <string>
 #include <vector>
@@ -41,14 +44,18 @@ constexpr uint32_t PadUp = 1u << 4, PadRight = 1u << 5, PadDown = 1u << 6, PadLe
 constexpr int KeyEscape = 41, KeyDelete = 76, KeyHome = 74, KeyPageUp = 75, KeyEnd = 77, KeyPageDown = 78;
 
 // Colours, as the settings screen has them (Classic style)
-const uint32_t White = Rgb(255, 255, 255), Dim = Rgb(150, 156, 170), HeadingColour = Rgb(255, 190, 80),
-               Warn = Rgb(255, 120, 90), Good = Rgb(110, 235, 130), Line = Rgb(120, 80, 20);
+// The look of the game's own Network Play screens (File 1's NET file question and caution, ~/Documents/OpenOutbreak-review/online-menu/reference): a blue
+// window frame on a dark blue ground, a plate for the title in yellow, idle buttons dark with a blue edge, the chosen one green with a white edge
+const uint32_t White = Rgb(255, 255, 255), Dim = Rgb(150, 156, 205), HeadingColour = Rgb(255, 255, 0),
+               Warn = Rgb(255, 120, 90), Good = Rgb(110, 235, 130), Line = Rgb(60, 80, 190);
+const uint32_t Ground = Rgb(20, 20, 70), FrameBlue = Rgb(70, 100, 225), WindowFill = Rgb(8, 10, 30), PlateFill = Rgb(10, 10, 48), IdleFill = Rgb(12, 10, 52),
+               IdleEdge = Rgb(70, 100, 215), ChosenFill = Rgb(16, 110, 16), ChosenCap = Rgb(60, 230, 60);
 
 // The panel (the settings screen's, as the title draws it: boxes, the game has no window pieces loaded there)
-constexpr int X0 = 16, Y0 = 56, X1 = 624, Y1 = 424;
+constexpr int X0 = 20, Y0 = 66, X1 = 620, Y1 = 424;
 constexpr int RowsLeft = 32, RowsRight = 608, RowTop = 92, RowHeight = 24, ValueColumn = 330;
 
-enum class Page { Browser, Host, Room, Help };
+enum class Page { Browser, Host, Room, Help, Lobby, Info };
 enum class Purpose { None, Username, RoomName, Password, Address, JoinPassword, Say, RuleSetName };
 enum class Next { None, Host, Join, Address };   // what the name entry goes on to once a name is set
 
@@ -63,8 +70,13 @@ enum Action
     AFilter,
     AQuick,
     AHelp,
+    ALobby,        // the lobby's pages (the preview's)
+    ALobbyPage,    // arg: the page
+    AToggle,       // arg: the line
+    AInfoSay,      // the chat page's say-something row
     AUpnpOpen,
     AUpnpClose,
+    AHelpSection,  // arg: the section
     AServer,       // arg: the server's number in the browser's lists
     ARoom,         // arg: the server's number, arg2: the room's
     AHostServer,
@@ -76,6 +88,7 @@ enum Action
     AHostSet,
     AHostSaveSet,
     AHostDeleteSet,
+    AHostAdvanced,
     AHostOpen,
     AHostGoLobby,  // a PS2 server: the game's own lobby makes the room
     ARoomStart,
@@ -120,6 +133,7 @@ struct Input
     int cx = 0, cy = 0;
     bool moved = false;
     int mx = -1, my = -1;
+    bool held = false;      // the left button is down
     std::string typed;
 };
 
@@ -154,6 +168,7 @@ struct HostForm
     std::string password;
     HostRules rules;
     std::string ruleSet;       // the saved rule set the rules are, "" for custom numbers
+    bool advanced = false;     // the folded rows are shown
 };
 
 struct State
@@ -164,7 +179,18 @@ struct State
     uint32_t heldBefore = 0;
     int heldFrames = 0;
     int mx = -1, my = -1;
-    List browserList, hostList, roomList, helpList;
+    List browserList, hostList, roomList, helpList, lobbyList, infoList;
+    unsigned helpOpen = 1;             // the help's sections that are unfolded (the first)
+    Online::LobbyPage infoPage = Online::LobbyPage::Motd;
+    std::set<int> switchedOn;          // the preview's switches, by line
+    std::vector<std::string> previewChat;
+    bool dragging = false;             // the scroll bar's thumb is being dragged
+    struct Bar
+    {
+        bool valid = false;
+        int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        int pinned = 0, count = 0, room = 0;
+    } bar;                             // the list's scroll bar as last drawn
     int filter = 0;               // 0 all servers, 1 OpenOutbreak, 2 PS2
     Online::Browser browser;
     bool refreshed = false;
@@ -249,16 +275,52 @@ std::vector<std::string> Wrap(const std::string& text, int chars)
     return lines;
 }
 
+// Title case for a plate ("MESSAGE OF THE DAY" -> "Message of the day")
+std::string PlateText(const std::string& text)
+{
+    std::string out;
+    bool first = true;
+    for (const char ch : text)
+    {
+        out += first ? static_cast<char>(std::toupper(static_cast<unsigned char>(ch))) : static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        first = false;
+    }
+    return out;
+}
+
+// A window: a blue frame with its corners cut, a dark fill
+void WindowBox(Ps2Cpu* c, int x0, int y0, int x1, int y1)
+{
+    Hud::Box(c, x0, y0, x1, y1, FrameBlue);
+    Hud::Box(c, x0 + 4, y0 + 4, x1 - 4, y1 - 4, WindowFill);
+    Hud::Box(c, x0 + 7, y0 + 7, x1 - 7, y0 + 8, Rgb(24, 30, 80));
+    Hud::Box(c, x0 + 7, y1 - 8, x1 - 7, y1 - 7, Rgb(24, 30, 80));
+    // the corners cut: steps of the ground's colour
+    for (int i = 0; i < 4; i++)
+    {
+        const int w = 12 - i * 3;
+        Hud::Box(c, x0, y0 + i * 3, x0 + w, y0 + i * 3 + 3, Ground);
+        Hud::Box(c, x1 - w, y0 + i * 3, x1, y0 + i * 3 + 3, Ground);
+        Hud::Box(c, x0, y1 - i * 3 - 3, x0 + w, y1 - i * 3, Ground);
+        Hud::Box(c, x1 - w, y1 - i * 3 - 3, x1, y1 - i * 3, Ground);
+    }
+}
+
+// The screen: the ground, the title on its plate, the window
 void Panel(Ps2Cpu* c, const std::string& heading)
 {
-    // Solid: the title's menu behind it is not part of this screen
-    Hud::Box(c, X0, Y0, X1, Y1, 0x80402010u);
-    Hud::Box(c, X0, Y0, X1, Y0 + 3, 0x80C09060u);
-    Hud::Box(c, X0, Y1 - 3, X1, Y1, 0x80C09060u);
-    Hud::Box(c, X0, Y0, X0 + 3, Y1, 0x80C09060u);
-    Hud::Box(c, X1 - 3, Y0, X1, Y1, 0x80C09060u);
-    Hud::Text(c, 320 - static_cast<int>(heading.size()) * 6, 62, 0x80808080u, heading, 0x18);
-    Hud::Box(c, X0 + 10, 84, X1 - 10, Y1 - 8, Rgb(0, 8, 24, 0x30));
+    Hud::Box(c, 0, 0, 640, 448, Ground);
+    Outline(c, 160, 20, 480, 54, IdleEdge, PlateFill);
+    const std::string title = PlateText(heading);
+    Hud::Text(c, 320 - static_cast<int>(title.size()) * 6, 26, HeadingColour, title, 0x18);
+    WindowBox(c, X0, Y0, X1, Y1);
+}
+
+// The cursor's bar: a white edge, green inside with a bright end, as the game's own menus mark the chosen button
+void CursorBar(Ps2Cpu* c, int x0, int y0, int x1, int y1)
+{
+    Outline(c, x0, y0, x1, y1, White, ChosenFill);
+    Hud::Box(c, x0 + 2, y0 + 2, x0 + 9, y1 - 2, ChosenCap);
 }
 
 // --- the rules in words ---
@@ -356,6 +418,7 @@ Input Gather()
     }
     in.mx = g.mx;
     in.my = g.my;
+    in.held = ps2_mouse_left_held() != 0;
     // A click acts where the pointer was when it was pressed, not where it is now
     while (ps2_take_click(&fx, &fy))
     {
@@ -526,9 +589,34 @@ Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input&
     {
         chosen.adjust = 0;
     }
-    // Keep the cursor in view
+    // The scroll bar: a click on it or a drag along it puts the list there
     const int room = std::max(1, visible - pinned);
-    if (list.cursor >= pinned)
+    bool barMoved = false;
+    if (g.bar.valid && g.bar.count - g.bar.pinned > g.bar.room)
+    {
+        auto place = [&](int y) {
+            const int span = g.bar.y1 - g.bar.y0;
+            const int thumb = std::max(16, span * g.bar.room / (g.bar.count - g.bar.pinned));
+            const double fraction = std::clamp((y - g.bar.y0 - thumb / 2.0) / std::max(1, span - thumb), 0.0, 1.0);
+            list.first = g.bar.pinned + static_cast<int>(fraction * (g.bar.count - g.bar.pinned - g.bar.room) + 0.5);
+            barMoved = true;
+        };
+        if (in.clicked && in.cx >= g.bar.x0 && in.cx < g.bar.x1 && in.cy >= g.bar.y0 && in.cy < g.bar.y1)
+        {
+            g.dragging = true;
+            place(in.cy);
+        }
+        else if (g.dragging && in.held)
+        {
+            place(in.my);
+        }
+    }
+    if (!in.held)
+    {
+        g.dragging = false;
+    }
+    // Keep the cursor in view
+    if (list.cursor >= pinned && !barMoved)
     {
         if (list.cursor < list.first)
         {
@@ -540,6 +628,20 @@ Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input&
         }
     }
     list.first = std::clamp(list.first, pinned, std::max(pinned, count - room));
+    if (barMoved)
+    {
+        // The cursor goes to a row that is on the picture
+        if (list.cursor >= pinned && list.cursor < list.first)
+        {
+            const int to = Rest(rows, list.first, 1);
+            list.cursor = to >= 0 ? to : list.cursor;
+        }
+        else if (list.cursor >= list.first + room)
+        {
+            const int to = Rest(rows, list.first + room - 1, -1);
+            list.cursor = to >= 0 ? to : list.cursor;
+        }
+    }
     return chosen;
 }
 
@@ -578,7 +680,7 @@ void PaintList(Ps2Cpu* c, const List& list, const std::vector<Row>& rows, int to
             g.regions.push_back({RowsLeft - 6, y - 3, RowsRight, y + 21, r * TagSteps});
             if (here)
             {
-                Outline(c, RowsLeft - 6, y - 3, RowsRight, y + 21, Rgb(80, 104, 160), Rgb(24, 42, 96));
+                CursorBar(c, RowsLeft - 6, y - 3, RowsRight, y + 21);
             }
             for (const Cell& cell : row.cells)
             {
@@ -595,7 +697,7 @@ void PaintList(Ps2Cpu* c, const List& list, const std::vector<Row>& rows, int to
                 const int width = PillWidth(sub.label);
                 g.regions.push_back({x, y - 2, x + width, y + 21, r * TagSteps + static_cast<int>(b)});
                 const bool focus = here && static_cast<int>(b) == list.sub;
-                Outline(c, x, y - 2, x + width, y + 21, focus ? White : Rgb(80, 104, 160), focus ? Rgb(34, 70, 160) : Rgb(24, 36, 64));
+                if (focus) { CursorBar(c, x, y - 2, x + width, y + 21); } else { Outline(c, x, y - 2, x + width, y + 21, IdleEdge, IdleFill); }
                 Hud::Text(c, x + 8, y + 1, sub.enabled ? White : Dim, sub.label, 0x12);
                 x += width + 8;
             }
@@ -604,12 +706,24 @@ void PaintList(Ps2Cpu* c, const List& list, const std::vector<Row>& rows, int to
         g.regions.push_back({RowsLeft - 6, y - 3, RowsRight, y + 21, r * TagSteps});
         if (here)
         {
-            Outline(c, RowsLeft - 6, y - 3, RowsRight, y + 21, White, Rgb(34, 70, 160));
+            CursorBar(c, RowsLeft - 6, y - 3, RowsRight, y + 21);
         }
         for (const Cell& cell : row.cells)
         {
             Hud::Text(c, RowsLeft + cell.x, y, row.enabled ? cell.colour : Dim, cell.text);
         }
+    }
+    // The scroll bar, when the rows do not all fit
+    g.bar.valid = false;
+    if (count - pinned > room)
+    {
+        const int y0 = top + pinned * RowHeight, y1 = top + visible * RowHeight - 4;
+        const int span = y1 - y0;
+        const int thumb = std::max(16, span * room / (count - pinned));
+        const int at = y0 + (span - thumb) * (list.first - pinned) / std::max(1, count - pinned - room);
+        Hud::Box(c, 612, y0, 618, y1, Rgb(24, 36, 64));
+        Outline(c, 612, at, 618, at + thumb, g.dragging ? White : Rgb(120, 140, 190), g.dragging ? Rgb(60, 100, 190) : Rgb(60, 80, 130));
+        g.bar = {true, 608, y0, 622, y1, pinned, count, room};
     }
     // The scroll marks
     if (list.first > pinned)
@@ -624,7 +738,7 @@ void PaintList(Ps2Cpu* c, const List& list, const std::vector<Row>& rows, int to
 
 void PaintCard(Ps2Cpu* c, const std::vector<std::string>& card)
 {
-    Outline(c, RowsLeft - 6, 316, RowsRight, 392, Rgb(80, 104, 160), Rgb(14, 22, 44));
+    Outline(c, RowsLeft - 6, 316, RowsRight, 392, IdleEdge, Rgb(6, 8, 28));
     int y = 322;
     for (const std::string& line : card)
     {
@@ -740,6 +854,20 @@ void Accept(Ps2Cpu* c)
     {
         ServerEntry added;
         std::string problem;
+        if (Online::PreviewOn())
+        {
+            // Checked as an address, but not kept or asked
+            const std::string keep = e.text;
+            if (!Online::AddServer(keep, added, problem))
+            {
+                e.problem = problem;
+                return;
+            }
+            Online::RemoveServer(added);
+            e.open = false;
+            g.notice = "Preview: " + keep + " is not connected to.";
+            break;
+        }
         if (!Online::AddServer(e.text, added, problem))
         {
             e.problem = problem;
@@ -762,6 +890,10 @@ void Accept(Ps2Cpu* c)
         if (!e.text.empty() && g.session)
         {
             g.session->Say(e.text);
+        }
+        else if (!e.text.empty() && g.page == Page::Info)
+        {
+            g.previewChat.push_back(Online::Username() + ": " + e.text);
         }
         break;
     case Purpose::RuleSetName:
@@ -914,9 +1046,9 @@ void EntryStep(Ps2Cpu* c, const Input& in)
 void PaintEntry(Ps2Cpu* c)
 {
     const Entry& e = g.entry;
-    Outline(c, 60, 80, 580, 400, HeadingColour, Rgb(14, 20, 40));
+    WindowBox(c, 50, 74, 590, 410);
     Hud::Text(c, 76, 90, HeadingColour, e.title);
-    Outline(c, 76, 122, 564, 152, Rgb(80, 104, 160), Rgb(8, 12, 26));
+    Outline(c, 76, 122, 564, 152, IdleEdge, Rgb(6, 8, 28));
     const bool blink = (g.frames / 20) % 2 == 0;
     Hud::Text(c, 86, 128, White, e.text + (blink ? "_" : ""));
     if (!e.problem.empty())
@@ -935,7 +1067,7 @@ void PaintEntry(Ps2Cpu* c)
             KeyPlace(row, col, x0, y0, x1, y1);
             g.regions.push_back({x0, y0, x1, y1, row * 100 + col});
             const bool here = row == e.row && col == e.col;
-            Outline(c, x0, y0, x1, y1, here ? White : Rgb(80, 104, 160), here ? Rgb(34, 70, 160) : Rgb(24, 36, 64));
+            if (here) { CursorBar(c, x0, y0, x1, y1); } else { Outline(c, x0, y0, x1, y1, IdleEdge, IdleFill); }
             if (row < KeyRowCount)
             {
                 Hud::Text(c, x0 + 12, y0 + 2, White, std::string(1, KeyRows[row][col]));
@@ -953,9 +1085,19 @@ void PaintEntry(Ps2Cpu* c)
 
 std::vector<ServerRooms> g_lists;   // the browser's lists as of this frame
 
+// The servers the lists ask: the player's, or in the preview the PS2 server and the preview's own (nothing else is connected to)
+std::vector<ServerEntry> ListedServers()
+{
+    if (Online::PreviewOn())
+    {
+        return {Online::Ps2Server(), Online::PreviewServer(g_layout->game)};
+    }
+    return Online::Servers();
+}
+
 void RefreshRooms()
 {
-    g.browser.Refresh(g_layout->game, Online::Servers());
+    g.browser.Refresh(g_layout->game, ListedServers(), Online::PreviewOn() ? -1 : Online::LanPort);
     g.refreshed = true;
 }
 
@@ -1004,9 +1146,18 @@ std::vector<Row> BrowserRows()
         }
         buttons.subs.push_back(Button(AQuick, "Quick join", "Join the fullest open room without a password on any OpenOutbreak server.", any));
     }
+    if (Online::PreviewOn())
+    {
+        buttons.subs.push_back(Button(ALobby, "Lobby", "The lobby's pages with made-up data: areas, chat, partners, messages, records, rankings and the rest."));
+    }
     buttons.subs.push_back(Button(AHelp, "Help", "Opening ports on the router, playing over a VPN, and which ports a server uses."));
     rows.push_back(buttons);
-    rows.push_back(Heading(g.browser.Busy() ? "SERVERS AND ROOMS (asking...)" : "SERVERS AND ROOMS"));
+    bool asking = false;
+    for (const ServerRooms& list : g_lists)
+    {
+        asking = asking || list.state == Load::Waiting;
+    }
+    rows.push_back(Heading(asking ? "SERVERS AND ROOMS (asking...)" : "SERVERS AND ROOMS"));
     for (size_t s = 0; s < g_lists.size(); s++)
     {
         const ServerRooms& list = g_lists[s];
@@ -1078,6 +1229,19 @@ std::vector<Row> BrowserRows()
 
 void ChooseServer(const ServerEntry& server)
 {
+    if (Online::PreviewOn())
+    {
+        // Nothing is connected to: the game's own lobby is where this would go on, and it is not started
+        g.notice = server.directory ? "Preview: the game's own lobby takes over here, on " + server.name + ". Nothing is connected."
+                                    : "Preview: the PS2 servers' lobby takes over here. Nothing is connected.";
+        if (server.directory && g.page == Page::Browser)
+        {
+            g.notice.clear();
+            g.page = Page::Lobby;
+            g.lobbyList = List{};
+        }
+        return;
+    }
     if (!g.started)
     {
         Rules::ClearRoomRules();   // no room of ours: the game's own lobby, and the original rules
@@ -1163,6 +1327,10 @@ void BrowserStep(Ps2Cpu* c, const Input& in)
     case ARefresh:
         RefreshRooms();
         break;
+    case ALobby:
+        g.page = Page::Lobby;
+        g.lobbyList = List{};
+        break;
     case AHelp:
         Log("the Help page is up");
         g.page = Page::Help;
@@ -1247,7 +1415,7 @@ void PaintBrowser(Ps2Cpu* c, const std::vector<Row>& rows, const List& list)
 std::vector<ServerEntry> HostServers()
 {
     std::vector<ServerEntry> out;
-    for (const ServerEntry& server : Online::Servers())
+    for (const ServerEntry& server : ListedServers())
     {
         if (server.directory)
         {
@@ -1298,13 +1466,12 @@ std::vector<Row> HostRows()
     rows.push_back(ActionRow(AHostName, "Room name", Fit(g.host.name, 20), "What the room is called in the lists."));
     rows.push_back(ActionRow(AHostScenario, "Scenario", Fit(Online::ScenarioName(g_layout->game, g.host.scenario), 22), "The scenario the room plays."));
     rows.push_back(ActionRow(AHostPlayers, "Players in the room", std::to_string(g.host.players), "How many players the room holds, 2 to 4."));
-    rows.push_back(ActionRow(AHostPassword, "Room password", password, "Only players who know it can join. Leave it empty for an open room."));
     rows.push_back(Heading("RULES FOR EVERYONE IN THE ROOM"));
     rows.push_back(ActionRow(AHostSet, "Rule set", g.host.ruleSet.empty() ? "Custom numbers" : Fit(g.host.ruleSet, 20),
                              "Left and right pick one of your saved sets, or custom numbers. A set's name shows on the room's card."));
-    const char* const names[4] = {"Virus rate", "Bite infection", "Damage you take", "Time pressure"};
+    const char* const names[4] = {"Virus gauge rise over time", "Virus gauge added per bite", "Damage taken per hit", "Scenario timer speed"};
     const char* const notes[4] = {"How fast the virus gauge rises with time.", "How much a bite adds to the virus gauge.",
-                                  "The hit points a player loses to each hit.", "How fast the scenario's timers run."};
+                                  "The hit points a player loses to each hit.", "How fast the scenario's timers (the escape countdown) run."};
     const char* const* choices[4] = {Rules::VirusChoices(), Rules::VirusChoices(), Rules::DamageChoices(), Rules::TimeChoices()};
     const int values[4] = {g.host.rules.virus, g.host.rules.bite, g.host.rules.damage, g.host.rules.time};
     for (int i = 0; i < 4; i++)
@@ -1314,9 +1481,15 @@ std::vector<Row> HostRows()
         row.arg = i;
         rows.push_back(row);
     }
-    rows.push_back(ActionRow(AHostSaveSet, "Save these rules as a set", "", "Keeps the four numbers above under a name, for any room you make later."));
-    rows.push_back(ActionRow(AHostDeleteSet, "Delete this rule set", "", "Forgets the saved set shown above. The numbers stay as they are.", !g.host.ruleSet.empty()));
     rows.push_back(ActionRow(AHostOpen, "Open the room", "", "Make the room on " + server.name + " and wait for players."));
+    // Rarely used: folded until asked for
+    rows.push_back(ActionRow(AHostAdvanced, g.host.advanced ? "Advanced: hide" : "Advanced: show", "", "A password for the room, and saving or deleting rule sets."));
+    if (g.host.advanced)
+    {
+        rows.push_back(ActionRow(AHostPassword, "Room password", password, "Only players who know it can join. Leave it empty for an open room."));
+        rows.push_back(ActionRow(AHostSaveSet, "Save these rules as a set", "", "Keeps the four numbers above under a name, for any room you make later."));
+        rows.push_back(ActionRow(AHostDeleteSet, "Delete this rule set", "", "Forgets the saved set shown above. The numbers stay as they are.", !g.host.ruleSet.empty()));
+    }
     return rows;
 }
 
@@ -1361,6 +1534,12 @@ void HostStep(Ps2Cpu* c, const Input& in)
         if (chosen.row >= 0)
         {
             OpenEntry(Purpose::Password, "Room password (empty for none)", g.host.password, 12);
+        }
+        break;
+    case AHostAdvanced:
+        if (chosen.row >= 0)
+        {
+            g.host.advanced = !g.host.advanced;
         }
         break;
     case AHostSet:
@@ -1594,7 +1773,7 @@ void PaintRoom(Ps2Cpu* c, const std::vector<Row>& rows)
     // The rows, then the chat
     const int top = 206;
     PaintList(c, g.roomList, rows, top, 3);
-    Outline(c, RowsLeft - 6, 286, RowsRight, 392, Rgb(80, 104, 160), Rgb(14, 22, 44));
+    Outline(c, RowsLeft - 6, 286, RowsRight, 392, IdleEdge, Rgb(6, 8, 28));
     const int shown = 5;
     const int first = std::max(0, static_cast<int>(g.chat.size()) - shown);
     for (int i = 0; first + i < static_cast<int>(g.chat.size()); i++)
@@ -1625,6 +1804,12 @@ std::shared_ptr<Upnp> g_upnp = std::make_shared<Upnp>();
 void UpnpOpen()
 {
     const std::shared_ptr<Upnp> upnp = g_upnp;
+    if (Online::PreviewOn())
+    {
+        std::lock_guard<std::mutex> lock(upnp->mutex);
+        upnp->status = "Preview: the router is not asked";
+        return;
+    }
     {
         std::lock_guard<std::mutex> lock(upnp->mutex);
         if (upnp->busy)
@@ -1702,6 +1887,19 @@ Row TextRow(const std::string& text, uint32_t colour = White)
     return row;
 }
 
+// The help's sections: each folds (folded, apart from the first, until asked for)
+struct HelpSection
+{
+    const char* title;
+    std::vector<const char*> lines;
+};
+const HelpSection HelpSections[] = {
+    {"On the same network", {"Nothing to open. Servers announce themselves, so they show", "up in the list. Or use Join by address with the host's", "address on your network (for example 192.168.1.20)."}},
+    {"Over the internet", {"The host's router must send these ports to the server:", "8700 TCP (rooms), 8701 UDP (network announcements),", "53 UDP and 80, 443, 8200, 8300, 8590, 8690 TCP (the game's", "own lobby on an OpenOutbreak server). Use the UPnP row", "above, or forward them in the router by hand. Then give", "players your internet address; they use Join by address."}},
+    {"With a VPN (no ports to open)", {"Everyone joins one VPN network (Tailscale, ZeroTier,", "Hamachi, WireGuard). The host gives the address the VPN", "gave them; players use Join by address. Nothing to open."}},
+    {"No accounts", {"Nothing to sign up for. Your name stays on this machine", "and goes only to the server you join."}},
+};
+
 std::vector<Row> HelpRows()
 {
     std::vector<Row> rows;
@@ -1717,25 +1915,19 @@ std::vector<Row> HelpRows()
                              "For someone running a server here: asks the router to send the server's ports to this machine. Routers with UPnP off need the ports opened by hand.", !busy));
     rows.push_back(ActionRow(AUpnpClose, "Close them again", "", "Gives the ports back to the router.", !busy && mapped));
     rows.push_back(TextRow(Fit(status, 62), mapped ? Good : Dim));
-    rows.push_back(Heading("ON THE SAME NETWORK"));
-    for (const char* line : {"Nothing to open. Servers announce themselves, so they show", "up in the list. Or use Join by address with the host's", "address on your network (for example 192.168.1.20)."})
+    for (int i = 0; i < static_cast<int>(sizeof(HelpSections) / sizeof(HelpSections[0])); i++)
     {
-        rows.push_back(TextRow(line));
-    }
-    rows.push_back(Heading("OVER THE INTERNET"));
-    for (const char* line : {"The host's router must send these ports to the server:", "8700 TCP (rooms), 8701 UDP (network announcements),", "53 UDP and 80, 443, 8200, 8300, 8590, 8690 TCP (the game's", "own lobby on an OpenOutbreak server). Use the UPnP row", "above, or forward them in the router by hand. Then give", "players your internet address; they use Join by address."})
-    {
-        rows.push_back(TextRow(line));
-    }
-    rows.push_back(Heading("WITH A VPN (NO PORTS TO OPEN)"));
-    for (const char* line : {"Everyone joins one VPN network (Tailscale, ZeroTier,", "Hamachi, WireGuard). The host gives the address the VPN", "gave them; players use Join by address. Nothing to open."})
-    {
-        rows.push_back(TextRow(line));
-    }
-    rows.push_back(Heading("NO ACCOUNTS"));
-    for (const char* line : {"Nothing to sign up for. Your name stays on this machine", "and goes only to the server you join."})
-    {
-        rows.push_back(TextRow(line));
+        const bool open = (g.helpOpen >> i) & 1;
+        Row head = ActionRow(AHelpSection, std::string(open ? "- " : "+ ") + HelpSections[i].title, "", "Choose to fold or unfold this part of the help.");
+        head.arg = i;
+        rows.push_back(head);
+        if (open)
+        {
+            for (const char* line : HelpSections[i].lines)
+            {
+                rows.push_back(TextRow(line));
+            }
+        }
     }
     return rows;
 }
@@ -1759,7 +1951,118 @@ void HelpStep(Ps2Cpu* c, const Input& in)
     {
     case AUpnpOpen: UpnpOpen(); break;
     case AUpnpClose: UpnpClose(); break;
+    case AHelpSection: g.helpOpen ^= 1u << rows[static_cast<size_t>(chosen.row)].arg; break;
     default: break;
+    }
+}
+
+// --- the lobby's pages (the preview's) ----------------------------------------------------------------------------------------
+
+std::vector<Row> LobbyRows()
+{
+    std::vector<Row> rows;
+    rows.push_back(Heading("THE GAME'S LOBBY, WITH MADE-UP DATA"));
+    for (int p = 0; p < static_cast<int>(Online::LobbyPage::Count); p++)
+    {
+        const Online::LobbyPage page = static_cast<Online::LobbyPage>(p);
+        if (!Online::PageExists(page, g_layout->game))
+        {
+            continue;
+        }
+        Row row = ActionRow(ALobbyPage, Online::PageTitle(page, g_layout->game), "", "A page of the game's online lobby, filled with made-up players and records.");
+        row.arg = p;
+        rows.push_back(row);
+    }
+    return rows;
+}
+
+void LobbyStep(Ps2Cpu* c, const Input& in)
+{
+    const std::vector<Row> rows = LobbyRows();
+    const Chosen chosen = RunList(c, g.lobbyList, rows, in, Visible, 1);
+    if (in.back)
+    {
+        g.page = Page::Browser;
+        Play(c, NativeSettings::MenuSound::Back);
+        return;
+    }
+    if (chosen.row >= 0 && rows[static_cast<size_t>(chosen.row)].action == ALobbyPage)
+    {
+        g.infoPage = static_cast<Online::LobbyPage>(rows[static_cast<size_t>(chosen.row)].arg);
+        g.infoList = List{};
+        g.page = Page::Info;
+        Play(c, NativeSettings::MenuSound::Choose);
+    }
+}
+
+// A page's rows: its lines (a line that starts with * is a switch), the chat page's say-something row first
+std::vector<Row> InfoRows()
+{
+    std::vector<Row> rows;
+    const bool chat = g.infoPage == Online::LobbyPage::Chat;
+    if (chat)
+    {
+        rows.push_back(ActionRow(AInfoSay, "Say something", "", "Write a line to the chat."));
+    }
+    const std::vector<std::string> lines = Online::PageLines(g.infoPage, g_layout->game);
+    for (size_t i = 0; i < lines.size(); i++)
+    {
+        if (!lines[i].empty() && lines[i][0] == '*')
+        {
+            Row row = ActionRow(AToggle, std::string(g.switchedOn.count(static_cast<int>(i)) != 0 ? "[x] " : "[ ] ") + lines[i].substr(1), "",
+                                "Choose to switch it on or off.");
+            row.arg = static_cast<int>(i);
+            rows.push_back(row);
+        }
+        else
+        {
+            Row row = TextRow(lines[i]);
+            row.card = Wrap(lines[i], 56);
+            rows.push_back(row);
+        }
+    }
+    if (chat)
+    {
+        for (const std::string& line : g.previewChat)
+        {
+            rows.push_back(TextRow(line, Good));
+        }
+    }
+    return rows;
+}
+
+void InfoStep(Ps2Cpu* c, const Input& in)
+{
+    const std::vector<Row> rows = InfoRows();
+    const Chosen chosen = RunList(c, g.infoList, rows, in, 11, 0);
+    if (in.back)
+    {
+        g.page = Page::Lobby;
+        Play(c, NativeSettings::MenuSound::Back);
+        return;
+    }
+    if (chosen.row < 0)
+    {
+        return;
+    }
+    const Row& row = rows[static_cast<size_t>(chosen.row)];
+    if (row.action == AToggle)
+    {
+        const int line = row.arg;
+        if (g.switchedOn.count(line) != 0)
+        {
+            g.switchedOn.erase(line);
+        }
+        else
+        {
+            g.switchedOn.insert(line);
+        }
+        Play(c, NativeSettings::MenuSound::Choose);
+    }
+    else if (row.action == AInfoSay)
+    {
+        OpenEntry(Purpose::Say, "Say something", "", 48);
+        Play(c, NativeSettings::MenuSound::Choose);
     }
 }
 
@@ -1816,6 +2119,8 @@ void Frame(Ps2Cpu* c)
         case Page::Host: HostStep(c, in); break;
         case Page::Room: RoomStep(c, in); break;
         case Page::Help: HelpStep(c, in); break;
+        case Page::Lobby: LobbyStep(c, in); break;
+        case Page::Info: InfoStep(c, in); break;
         }
     }
     if (g.end != State::End::Open)
@@ -1824,6 +2129,17 @@ void Frame(Ps2Cpu* c)
     }
     // Drawn: the regions of this frame are what the next frame's pointer hits
     g.regions.clear();
+    if (g.entry.open)
+    {
+        // The entry is a window of its own over the plain ground: nothing of the page shows through
+        Hud::Box(c, 0, 0, 640, 448, Ground);
+        PaintEntry(c);
+    }
+    else if (!g.notice.empty())
+    {
+        Hud::Box(c, 0, 0, 640, 448, Ground);   // (the notice is a window of its own: nothing of the page shows through)
+    }
+    else
     switch (g.page)
     {
     case Page::Browser:
@@ -1843,6 +2159,23 @@ void Frame(Ps2Cpu* c)
         Panel(c, "ROOM");
         PaintRoom(c, RoomRows());
         break;
+    case Page::Lobby:
+    {
+        Panel(c, "LOBBY (PREVIEW)");
+        const std::vector<Row> rows = LobbyRows();
+        PaintList(c, g.lobbyList, rows, RowTop, Visible, 1);
+        PaintCard(c, rows[static_cast<size_t>(std::clamp(g.lobbyList.cursor, 0, static_cast<int>(rows.size()) - 1))].card);
+        PaintHint(c, "Circle: choose   Cross: back   Wheel: scroll");
+        break;
+    }
+    case Page::Info:
+    {
+        Panel(c, Online::PageTitle(g.infoPage, g_layout->game));
+        const std::vector<Row> rows = InfoRows();
+        PaintList(c, g.infoList, rows, RowTop, 11, 0);
+        PaintHint(c, "Circle: choose   Cross: back   Wheel and Page keys: scroll");
+        break;
+    }
     case Page::Help:
     {
         Panel(c, "HELP WITH CONNECTING");
@@ -1852,14 +2185,9 @@ void Frame(Ps2Cpu* c)
         break;
     }
     }
-    if (g.entry.open)
+    if (!g.entry.open && !g.notice.empty())
     {
-        g.regions.clear();   // only the entry's keys can be hit while it is up
-        PaintEntry(c);
-    }
-    else if (!g.notice.empty())
-    {
-        Outline(c, 150, 170, 490, 262, HeadingColour, Rgb(14, 20, 40));
+        WindowBox(c, 140, 160, 500, 272);
         int y = 182;
         for (const std::string& line : Wrap(g.notice, 32))
         {
@@ -1874,6 +2202,21 @@ void Frame(Ps2Cpu* c)
 void Use(const Layout& layout) { g_layout = &layout; }
 
 bool Open() { return g.open; }
+
+TestState Look()
+{
+    List* list = nullptr;
+    switch (g.page)
+    {
+    case Page::Browser: list = &g.browserList; break;
+    case Page::Host: list = &g.hostList; break;
+    case Page::Room: list = &g.roomList; break;
+    case Page::Help: list = &g.helpList; break;
+    case Page::Lobby: list = &g.lobbyList; break;
+    case Page::Info: list = &g.infoList; break;
+    }
+    return {static_cast<int>(g.page), list->cursor, list->sub, list->first, g.entry.open, static_cast<int>(g.infoPage)};
+}
 
 void NetworkRow(Ps2Cpu* c, Ps2Function original)
 {

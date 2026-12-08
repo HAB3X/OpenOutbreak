@@ -21,7 +21,7 @@ add_subdirectory(${PS2_RUNTIME_DIR} ps2-native-runtime)
 # The partners' AI (src/partner_ai.h), both games'
 set(PARTNER_AI_SOURCES src/partner_ai.cpp src/partner_ai_brain.cpp src/partner_ai_world.cpp src/partner_ai_telemetry.cpp)
 # The community mods (src/mods.h): the Modern and first-person cameras and the cheats
-set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/native_online.cpp src/rules.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp
+set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/native_online.cpp src/online_preview.cpp src/rules.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp
                  src/modern_camera_rig.cpp)
 
 # The partners' AI decisions' tests (no disc needed): ctest, or build/partner_ai_brain_test
@@ -73,7 +73,7 @@ target_link_libraries(online_upnp_test PRIVATE online_core)
 add_test(NAME online_upnp COMMAND online_upnp_test)
 # The Online screens driven frame by frame against a directory server on the loopback, the game's drawing and input stood in for (no disc)
 if(NOT WIN32)
-    add_executable(native_online_test tests/native_online_test.cpp src/native_online.cpp src/rules.cpp)
+    add_executable(native_online_test tests/native_online_test.cpp src/native_online.cpp src/online_preview.cpp src/rules.cpp)
     target_include_directories(native_online_test PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
     target_link_libraries(native_online_test PRIVATE online_core)
     add_test(NAME native_online COMMAND native_online_test)

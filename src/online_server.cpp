@@ -306,6 +306,10 @@ void Server::Handle(Client& client, const Message& m)
         {
             Reply(client, Error("full"));
         }
+        else if (std::any_of(room->members.begin(), room->members.end(), [&](const Client* member) { return member->name == client.name; }))
+        {
+            Reply(client, Error("samename"));
+        }
         else if (room->room.locked && m.Get("password") != room->password)
         {
             Reply(client, Error("password"));
