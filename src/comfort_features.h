@@ -37,4 +37,8 @@ void BindingsControls(std::vector<Ps2GameControl>& controls, int playMode);
 void ScreenshotAddSettings();
 void ScreenshotControls(std::vector<Ps2GameControl>& controls, int playMode);
 void ScreenshotFrame();
+// 89: a key that hides what is added to the picture (comfort_recording.cpp)
+void RecordingAddSettings();
+void RecordingControls(std::vector<Ps2GameControl>& controls, int playMode);
+void RecordingFrame();
 }

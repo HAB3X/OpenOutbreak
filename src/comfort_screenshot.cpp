@@ -28,6 +28,7 @@ using Clock = std::chrono::steady_clock;
 std::string g_path;           // what is to be saved: set while a shot is in hand
 int g_frames = 0;             // frames since the key
 bool g_hiding = false;
+bool g_wasHidden = false;    // the extras were hidden already (recording mode)
 Clock::time_point g_noticeUntil;
 std::string g_notice;
 
@@ -83,7 +84,8 @@ void ScreenshotFrame()
         g_path = Folder() + "/" + Game().characters->name + "-" + Stamp();
         g_frames = 0;
         g_hiding = choice == 2;
-        Hud::SetHidden(g_hiding);
+        g_wasHidden = Hud::Hidden();
+        Hud::SetHidden(g_hiding || g_wasHidden);
     }
     if (g_path.empty())
     {
@@ -96,7 +98,7 @@ void ScreenshotFrame()
     }
     if (g_frames >= (g_hiding ? HideFrames + ShowFrames : 2))
     {
-        Hud::SetHidden(false);
+        Hud::SetHidden(g_wasHidden);
         g_notice = "Screenshot saved";
         g_noticeUntil = Clock::now() + std::chrono::milliseconds(static_cast<int>(NoticeSeconds * 1000));
         g_path.clear();
