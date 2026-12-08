@@ -1,6 +1,14 @@
 cmake_minimum_required(VERSION 3.20)
 project(biohazard_outbreak_mac VERSION 0.2.0 LANGUAGES C CXX)
 
+# A compiler cache, when ccache is installed: the generated game code is the same in every worktree, so a build that changes only the
+# hooks reuses the rest (set BH_NO_CCACHE in the environment to leave it off)
+find_program(CCACHE_PROGRAM ccache)
+if(CCACHE_PROGRAM AND NOT DEFINED ENV{BH_NO_CCACHE})
+    set(CMAKE_C_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
+    set(CMAKE_CXX_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 
 # Windows, built with MinGW-w64 (docs/building-windows.md): the C and C++ runtimes and winpthreads linked into each program
