@@ -10,7 +10,6 @@
 
 #include "gl.h"
 
-#include "../native.h"
 #include "../png.h"
 
 #include <SDL3/SDL.h>
@@ -19,11 +18,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <chrono>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <functional>
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -898,11 +893,6 @@ GLuint LinkProgram(GLuint vertex, GLuint fragment, bool dualSource)
 {
     Gl& gl = GetGl();
     GLuint program = gl.CreateProgram();
-    if (gl.ProgramParameteri != nullptr)
-    {
-        // (so its binary can be kept: LoadProgramCache)
-        gl.ProgramParameteri(program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, 1);
-    }
     gl.AttachShader(program, vertex);
     gl.AttachShader(program, fragment);
     if (dualSource)
@@ -1031,13 +1021,6 @@ public:
 
 private:
     const Program& ProgramFor(u32 bits);
-    // The shaders' programs kept between runs (the settings folder's shader-cache): loaded at the start, so no draw waits for a
-    // compile it has made before; each new program added to the file as it is made
-    Program FinishProgram(GLuint id);
-    std::string ShaderHeader(u32 bits) const;
-    void LoadProgramCache();
-    void SaveProgram(u32 bits, GLuint program);
-    std::string cachePath_;
     GLuint FramebufferFor(Target* colour, Target* depth);
     GLuint AccumFramebufferFor(Target* colour, Target* depth);
     GLuint CopyTargetRegion(Target& target, const Rect* region);
@@ -1197,99 +1180,17 @@ bool GlDevice::Init()
                                false);
     mergeProgram_ = LinkProgram(CompileShader(GL_VERTEX_SHADER, MergeVertexSource), CompileShader(GL_FRAGMENT_SHADER, MergeFragmentSource),
                                 false);
-    LoadProgramCache();
     return true;
 }
 
-// The cache's file is named for what its programs were made from (the driver, the shaders, the vertex nudge): any change starts a
-// new file. Entries: the program's bits, the binary's format and its length (u32 each), then the binary
-void GlDevice::LoadProgramCache()
+const Program& GlDevice::ProgramFor(u32 bits)
 {
-    Gl& gl = GetGl();
-    if (gl.GetProgramBinary == nullptr || gl.ProgramBinary == nullptr || gl.ProgramParameteri == nullptr || gl.GetString == nullptr || gl.DeleteProgram == nullptr)
+    auto found = programs_.find(bits);
+    if (found != programs_.end())
     {
-        return;
+        return found->second;
     }
 
-    auto text = [&](GLenum name) {
-        const unsigned char* value = gl.GetString(name);
-        return value != nullptr ? std::string(reinterpret_cast<const char*>(value)) : std::string();
-    };
-    const std::string made = text(GL_VENDOR) + text(GL_RENDERER) + text(GL_VERSION) + std::to_string(VertexNudge()) + VertexSource +
-                             FragmentSource;
-    char name[40];
-    std::snprintf(name, sizeof(name), "/gl-programs-%016zx.bin", std::hash<std::string>()(made));
-    const std::string folder = Native::SettingsFolder() + "/shader-cache";
-    std::error_code ec;
-    std::filesystem::create_directories(folder, ec);
-    cachePath_ = folder + name;
-    std::ifstream in(cachePath_, std::ios::binary);
-    const auto begun = std::chrono::steady_clock::now();
-    int loaded = 0;
-    u32 head[3];
-    while (in.read(reinterpret_cast<char*>(head), sizeof(head)))
-    {
-        std::vector<char> binary(head[2]);
-        if (head[2] == 0 || head[2] > (64u << 20) || !in.read(binary.data(), static_cast<std::streamsize>(binary.size())))
-        {
-            break;
-        }
-
-        const GLuint id = gl.CreateProgram();
-        gl.ProgramParameteri(id, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, 1);
-        gl.ProgramBinary(id, head[1], binary.data(), static_cast<GLsizei>(binary.size()));
-        GLint linked = 0;
-        gl.GetProgramiv(id, GL_LINK_STATUS, &linked);
-        if (!linked)
-        {
-            // (a binary this driver won't take: the program is compiled when a draw wants it)
-            gl.DeleteProgram(id);
-            continue;
-        }
-
-        programs_[head[0]] = FinishProgram(id);
-        loaded++;
-    }
-
-    if (loaded > 0)
-    {
-        const double milliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count();
-        std::fprintf(stderr, "graphics: %d shader programs loaded from the cache in %.0f ms\n", loaded, milliseconds);
-    }
-}
-
-void GlDevice::SaveProgram(u32 bits, GLuint program)
-{
-    Gl& gl = GetGl();
-    if (cachePath_.empty())
-    {
-        return;
-    }
-
-    GLint length = 0;
-    gl.GetProgramiv(program, GL_PROGRAM_BINARY_LENGTH, &length);
-    if (length <= 0)
-    {
-        return;
-    }
-
-    std::vector<char> binary(static_cast<size_t>(length));
-    GLsizei written = 0;
-    GLenum format = 0;
-    gl.GetProgramBinary(program, length, &written, &format, binary.data());
-    if (written <= 0)
-    {
-        return;
-    }
-
-    std::ofstream out(cachePath_, std::ios::binary | std::ios::app);
-    const u32 head[3] = {bits, static_cast<u32>(format), static_cast<u32>(written)};
-    out.write(reinterpret_cast<const char*>(head), sizeof(head));
-    out.write(binary.data(), written);
-}
-
-std::string GlDevice::ShaderHeader(u32 bits) const
-{
     std::string header = "#version 330 core\n";
     auto define = [&](const char* name, u32 value) { header += "#define " + std::string(name) + " " + std::to_string(value) + "\n"; };
     define("TEXTURED", (bits & BitTextured) ? 1 : 0);
@@ -1315,14 +1216,13 @@ std::string GlDevice::ShaderHeader(u32 bits) const
     define("NATIVEDEPTH", (bits & BitNativeDepth) ? 1 : 0);
     define("NATIVETEXEL", (bits & BitNativeTexel) ? 1 : 0);
     define("REGION", (bits & BitRegion) ? 1 : 0);
-    return header;
-}
-
-Program GlDevice::FinishProgram(GLuint id)
-{
+    GLuint vertex = CompileShader(GL_VERTEX_SHADER, VertexSource);
+    GLuint fragment = CompileShader(GL_FRAGMENT_SHADER, header + FragmentSource);
     Gl& gl = GetGl();
     Program p;
-    p.id = id;
+    p.id = LinkProgram(vertex, fragment, true);
+    gl.DeleteShader(vertex);
+    gl.DeleteShader(fragment);
     p.viewSize = gl.GetUniformLocation(p.id, "viewSize");
     p.viewOrigin = gl.GetUniformLocation(p.id, "viewOrigin");
     p.depthCopy = gl.GetUniformLocation(p.id, "depthCopy");
@@ -1359,26 +1259,7 @@ Program GlDevice::FinishProgram(GLuint id)
     p.frameMask = gl.GetUniformLocation(p.id, "frameMask");
     p.regionMode = gl.GetUniformLocation(p.id, "regionMode");
     p.regionBounds = gl.GetUniformLocation(p.id, "regionBounds");
-    return p;
-}
-
-const Program& GlDevice::ProgramFor(u32 bits)
-{
-    auto found = programs_.find(bits);
-    if (found != programs_.end())
-    {
-        return found->second;
-    }
-
-    const std::string header = ShaderHeader(bits);
-    GLuint vertex = CompileShader(GL_VERTEX_SHADER, VertexSource);
-    GLuint fragment = CompileShader(GL_FRAGMENT_SHADER, header + FragmentSource);
-    Gl& gl = GetGl();
-    GLuint id = LinkProgram(vertex, fragment, true);
-    gl.DeleteShader(vertex);
-    gl.DeleteShader(fragment);
-    SaveProgram(bits, id);
-    return programs_[bits] = FinishProgram(id);
+    return programs_[bits] = p;
 }
 
 bool GlDevice::MakeTarget(Target& t)
