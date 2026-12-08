@@ -59,6 +59,7 @@ struct ServerRooms
 {
     ServerEntry server;
     Load state = Load::Waiting;
+    bool refreshing = false;  // asked again: the rooms above are the last answer's until the new one comes
     std::string serverName;   // as the server calls itself
     std::string motd;
     std::string error;

@@ -1168,7 +1168,7 @@ std::vector<Row> BrowserRows()
     bool asking = false;
     for (const ServerRooms& list : g_lists)
     {
-        asking = asking || list.state == Load::Waiting;
+        asking = asking || list.state == Load::Waiting || list.refreshing;
     }
     rows.push_back(Heading(asking ? "SERVERS AND ROOMS (asking...)" : "SERVERS AND ROOMS"));
     for (size_t s = 0; s < g_lists.size(); s++)

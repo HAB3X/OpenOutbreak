@@ -253,6 +253,7 @@ void Browser::Ask(const std::shared_ptr<Shared>& shared, int generation, const S
             if (list.server == server)
             {
                 list.state = ok ? Load::Loaded : Load::Failed;
+                list.refreshing = false;
                 list.error = error;
                 if (ok)
                 {
@@ -275,6 +276,7 @@ void Browser::Refresh(Game game, const std::vector<ServerEntry>& servers, int la
     {
         std::lock_guard<std::mutex> lock(shared->mutex);
         generation = ++shared->generation;
+        const std::vector<ServerRooms> before = shared->lists;   // (a server asked again keeps its last answer on show)
         shared->lists.clear();
         shared->pending = 0;
         shared->listening = lanPort >= 0;
@@ -284,6 +286,14 @@ void Browser::Refresh(Game game, const std::vector<ServerEntry>& servers, int la
             list.server = server;
             list.state = server.directory ? Load::Waiting : Load::Loaded;
             list.serverName = server.name;
+            for (const ServerRooms& earlier : before)
+            {
+                if (earlier.server == server && earlier.state == Load::Loaded && server.directory)
+                {
+                    list = earlier;
+                    list.refreshing = true;
+                }
+            }
             shared->lists.push_back(list);
             shared->pending += server.directory ? 1 : 0;
         }
