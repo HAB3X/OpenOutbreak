@@ -188,7 +188,8 @@ void ReadTracks()
 
 uint32_t Key()
 {
-    if (g_layout == nullptr || rd8(g_layout->optionsRecord + 0x3B) == 0)
+    // (the launcher asks the program for its settings with no game memory at all: --menu-json)
+    if (g_layout == nullptr || ps2_mem == nullptr || rd8(g_layout->optionsRecord + 0x3B) == 0)
     {
         return 0; // no game running
     }
