@@ -11,6 +11,7 @@
 #pragma once
 
 #include "ps2/recomp.h"
+#include "ps2/sound.h"
 
 namespace Ps2::Hsyn
 {
@@ -27,6 +28,8 @@ int SetVolume(int port, u16 volume);
 int AllSoundOff(int port);
 // sceHSyn_GetChStat: each of the port's 16 channels' voices: bit 0 some are keyed, 1 some held by the damper, 2 some releasing
 int GetChStat(int port, u8 status[16]);
+// The player's bus (ps2/sound.h) a port's voices are played on (Effects at first)
+void SetPortBus(int port, SoundBus bus);
 // sceHSyn_SetOutputMode: 0 mono (every voice centred), 1 stereo
 int SetOutputMode(int mode);
 

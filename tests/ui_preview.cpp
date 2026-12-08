@@ -36,6 +36,11 @@ namespace Pointer
 void SetClickHook(bool (*)(float, float)) {}
 bool OverlayLoaded(const char*) { return false; }
 }
+// The spoken menus: nothing is said in a picture
+namespace Narrator
+{
+void Say(const char*) {}
+}
 namespace Rules
 {
 void SetCustomActive(bool) {}

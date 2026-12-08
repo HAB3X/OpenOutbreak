@@ -513,6 +513,14 @@ void ATick()
     VoicesTick();
 }
 
+void SetPortBus(int port, SoundBus bus)
+{
+    if (Port* p = PortAt(port))
+    {
+        p->bus = bus;
+    }
+}
+
 int SetVolume(int port, u16 volume)
 {
     Port* p = PortAt(port);

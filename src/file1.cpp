@@ -1,4 +1,5 @@
 // Biohazard Outbreak for Mac: the recompiled executable and its overlays on the PS2 runtime
+#include "audio_cues.h"
 #include "cheats.h"
 #include "controls.h"
 #include "guest_weapons.h"
@@ -17,6 +18,8 @@
 #include "hud.h"
 #include "native_settings.h"
 #include "sixty_fps.h"
+#include "narrator.h"
+#include "sound_mix.h"
 #include "text_map.h"
 #include "transplant.h"
 #include "ps2/runtime.h"
@@ -87,6 +90,7 @@ extern "C" void game_frame(Ps2Cpu* c)
 {
     f_001b9070(c);
     Pointer::Frame(c);
+    AudioCues::Frame(c, PartnerAi::File1);
     Re4Objects::Frame(c);
     Re4Enemies::ThrownFrame(c);
     Re4Effects::Step(c);
@@ -294,6 +298,9 @@ int main(int argc, char** argv)
     Intro::AddSettings();
     SixtyFps::Use(g_sixtyFps);
     NativeSettings::Use(g_nativeSettings);
+    SoundMix::Use();
+    Narrator::Use();
+    AudioCues::Use();
     NativeSettings::UseTitle(g_nativeTitle);
     static const Hud::Layout hud = {0x23ba98};
     Hud::Use(hud);

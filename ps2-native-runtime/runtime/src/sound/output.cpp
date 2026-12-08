@@ -6,6 +6,7 @@
 // (a few hundred at a time)
 #include "../runtime.h"
 #include "ps2/sound.h"
+#include "bus.h"
 #include "spu2.h"
 
 #include <SDL3/SDL.h>
@@ -13,8 +14,11 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <map>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -35,6 +39,31 @@ std::atomic<bool> g_running = false;
 // muted)
 std::atomic<bool> g_paused = false;
 std::atomic<float> g_gain = 1.0f;
+
+// The buses' gains (Bus::Unity is 1) and meters
+struct BusGains
+{
+    std::atomic<s32> gain[Bus::Count];
+    BusGains()
+    {
+        for (auto& g : gain)
+        {
+            g.store(Bus::Unity);
+        }
+    }
+};
+BusGains g_busGains;
+std::atomic<bool> g_meterOn = false;
+struct BusMeter
+{
+    s32 peak = 0;
+    double squares = 0;
+    u64 samples = 0;
+};
+BusMeter g_meters[Bus::Count];
+// PS2_AUDIO_LEVELS=1: each second of sound made, each bus's peak and level are logged (the checks of the mix run on this)
+bool g_logLevels = false;
+u64 g_levelFrames = 0;
 
 // The timers: each one's period, function and the samples left until it runs; the driver's (SoundSetTimer) is ID 0
 struct Timer
@@ -124,6 +153,22 @@ void Make(s16* out, u32 frames)
         out[i] = static_cast<s16>(std::clamp(mixed[i], -0x8000, 0x7FFF));
     }
     WavWrite(out, frames);
+    if (g_logLevels)
+    {
+        g_levelFrames += frames;
+        if (g_levelFrames >= SampleRate)
+        {
+            g_levelFrames = 0;
+            static const char* const Names[] = {"music", "effects", "voice", "menu", "movies", "weapons", "enemies", "ambience"};
+            for (u32 b = 0; b < Bus::Count; b++)
+            {
+                BusMeter& m = g_meters[b];
+                Log("audio: %s peak %d level %.0f", Names[b], m.peak,
+                    m.samples != 0 ? std::sqrt(m.squares / static_cast<double>(m.samples)) : 0.0);
+                m = {};
+            }
+        }
+    }
 }
 
 void SDLCALL Callback(void*, SDL_AudioStream* stream, int additional, int)
@@ -181,6 +226,58 @@ void Thread()
 }
 }
 
+namespace Bus
+{
+s32 Gain(SoundBus bus) { return g_busGains.gain[static_cast<u32>(bus)].load(std::memory_order_relaxed); }
+bool MeterOn() { return g_meterOn.load(std::memory_order_relaxed); }
+void Meter(SoundBus bus, s32 left, s32 right)
+{
+    BusMeter& m = g_meters[static_cast<u32>(bus)];
+    m.peak = std::max({m.peak, std::abs(left), std::abs(right)});
+    m.squares += static_cast<double>(left) * left + static_cast<double>(right) * right;
+    m.samples += 2;
+}
+}
+
+namespace
+{
+// The wall clock's millisecond of the IPU's last picture (0 none), and how long after it a movie still counts as playing
+std::atomic<s64> g_lastMovie{0};
+constexpr s64 MovieHoldMs = 1500;
+s64 NowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+}
+
+namespace Bus
+{
+void NoteMovie() { g_lastMovie.store(NowMs(), std::memory_order_relaxed); }
+bool MovieActive()
+{
+    const s64 last = g_lastMovie.load(std::memory_order_relaxed);
+    return last != 0 && NowMs() - last < MovieHoldMs;
+}
+}
+
+void SoundSetBusGain(SoundBus bus, float gain)
+{
+    g_busGains.gain[static_cast<u32>(bus)] = static_cast<s32>(std::clamp(gain, 0.0f, 1.0f) * static_cast<float>(Bus::Unity) + 0.5f);
+}
+
+float SoundBusGain(SoundBus bus)
+{
+    return static_cast<float>(Bus::Gain(bus)) / static_cast<float>(Bus::Unity);
+}
+
+void SoundMeterEnable(bool on) { g_meterOn = on; }
+
+SoundBusLevel SoundBusMeter(SoundBus bus)
+{
+    std::lock_guard<std::recursive_mutex> lock(g_lock);
+    BusMeter& m = g_meters[static_cast<u32>(bus)];
+    SoundBusLevel level = {static_cast<float>(m.peak), m.samples != 0 ? static_cast<float>(std::sqrt(m.squares / static_cast<double>(m.samples))) : 0.0f};
+    m = {};
+    return level;
+}
+
 std::unique_lock<std::recursive_mutex> SoundLock() { return std::unique_lock<std::recursive_mutex>(g_lock); }
 
 void SoundSetTimer(u32 samples, std::function<void()> tick)
@@ -235,8 +332,80 @@ void SoundPause(bool paused)
 
 void SoundSetGain(float gain) { g_gain = std::clamp(gain, 0.0f, 1.0f); }
 
+
+// The device the player chose by its name ("" the system's default), and whether the SDL audio subsystem is started
+std::string g_deviceName;
+bool g_audioStarted = false;
+
+bool StartAudio()
+{
+    if (!g_audioStarted)
+    {
+        if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
+        {
+            Log("audio: SDL's audio didn't start: %s", SDL_GetError());
+            return false;
+        }
+        g_audioStarted = true;
+    }
+    return true;
+}
+
+// A playback device by its name: the default one for "", and also (logged) when no device has that name now (it may be unplugged)
+SDL_AudioDeviceID DeviceByName(const std::string& name)
+{
+    if (!name.empty())
+    {
+        int count = 0;
+        SDL_AudioDeviceID* ids = SDL_GetAudioPlaybackDevices(&count);
+        SDL_AudioDeviceID found = 0;
+        for (int i = 0; ids != nullptr && i < count && found == 0; i++)
+        {
+            const char* deviceName = SDL_GetAudioDeviceName(ids[i]);
+            if (deviceName != nullptr && name == deviceName)
+            {
+                found = ids[i];
+            }
+        }
+        SDL_free(ids);
+        if (found != 0)
+        {
+            return found;
+        }
+        Log("audio: no device \"%s\" now: the default one plays", name.c_str());
+    }
+    return SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
+}
+
+// The SDL stream on the chosen device, playing; false when audio has none (a thread of the wall clock's then makes the samples)
+bool OpenStream()
+{
+    if (!StartAudio())
+    {
+        return false;
+    }
+    SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, static_cast<int>(SampleRate)};
+    g_stream = SDL_OpenAudioDeviceStream(DeviceByName(g_deviceName), &spec, Callback, nullptr);
+    if (g_stream == nullptr)
+    {
+        Log("audio: no audio device: %s", SDL_GetError());
+        return false;
+    }
+    if (!g_paused)
+    {
+        SDL_ResumeAudioStreamDevice(g_stream);
+    }
+    Log("audio: playing at %u Hz on %s", SampleRate, g_deviceName.empty() ? "the default device" : g_deviceName.c_str());
+    return true;
+}
+
 void SoundInit()
 {
+    if (const char* levels = std::getenv("PS2_AUDIO_LEVELS"); levels != nullptr && levels[0] == '1')
+    {
+        g_logLevels = true;
+        g_meterOn = true;
+    }
     {
         std::lock_guard<std::recursive_mutex> lock(g_lock);
         Spu2::Reset();
@@ -253,34 +422,55 @@ void SoundInit()
             WavHeader();
         }
     }
-    if (!g_options.headless && !g_options.mute)
+    if (!g_options.headless && !g_options.mute && OpenStream())
     {
-        if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
-        {
-            Log("audio: SDL's audio didn't start: %s", SDL_GetError());
-        }
-        else
-        {
-            SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, static_cast<int>(SampleRate)};
-            g_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, Callback, nullptr);
-            if (g_stream == nullptr)
-            {
-                Log("audio: no audio device: %s", SDL_GetError());
-            }
-            else
-            {
-                if (!g_paused)
-                {
-                    SDL_ResumeAudioStreamDevice(g_stream);
-                }
-                Log("audio: playing at %u Hz", SampleRate);
-                return;
-            }
-        }
+        return;
     }
     g_running = true;
     g_thread = std::thread(Thread);
 }
+
+std::vector<std::string> SoundDevices()
+{
+    std::vector<std::string> names;
+    // With --mute or --headless nothing is played, and nothing is asked of the system
+    if (g_options.headless || g_options.mute || !StartAudio())
+    {
+        return names;
+    }
+    int count = 0;
+    SDL_AudioDeviceID* ids = SDL_GetAudioPlaybackDevices(&count);
+    for (int i = 0; ids != nullptr && i < count; i++)
+    {
+        if (const char* name = SDL_GetAudioDeviceName(ids[i]))
+        {
+            names.push_back(name);
+        }
+    }
+    SDL_free(ids);
+    return names;
+}
+
+void SoundSetDevice(const std::string& name)
+{
+    if (name == g_deviceName)
+    {
+        return;
+    }
+    g_deviceName = name;
+    if (g_stream != nullptr)
+    {
+        // Destroyed without the sound lock: the stream's callback takes it
+        SDL_DestroyAudioStream(g_stream);
+        g_stream = nullptr;
+        if (!OpenStream())
+        {
+            Log("audio: the new device didn't open: no sound plays until another is chosen");
+        }
+    }
+}
+
+const std::string& SoundDeviceName() { return g_deviceName; }
 
 void SoundStop()
 {

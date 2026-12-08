@@ -9,6 +9,7 @@
 #pragma once
 
 #include "iop.h"
+#include "ps2/sound.h"
 
 #include <array>
 #include <deque>
@@ -72,5 +73,7 @@ void PsmSetRate(Psm* psm, s32 rate);
 void PsmSetVolume(Psm* psm, s32 channel, s32 volume);
 void PsmSetPan(Psm* psm, s32 channel, s32 pan);
 void PsmSetMix(Psm* psm, s32 mix);
+// The player's bus (ps2/sound.h) the stream's channels play on
+void PsmSetBus(Psm* psm, SoundBus bus);
 void PsmSetChannels(Psm* psm, s32 channels);
 }

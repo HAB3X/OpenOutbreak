@@ -5,6 +5,7 @@
 // resampling filters, the cores' mixing gates and volumes, the writes of the mixes into the memory's output areas, IRQA and the
 // key on and off that take effect at the next sample
 #include "spu2.h"
+#include "bus.h"
 
 #include "gaussian.h"
 #include "../runtime.h"
@@ -338,6 +339,8 @@ struct Gains
     }
 };
 Gains g_Gains;
+// The bus each voice plays on (the player's mix, bus.h)
+std::atomic<u8> g_VoiceBus[48];
 // The player's volume of the cores' inputs (the movies' sound)
 std::atomic<s32> g_InputGain = 0x8000;
 std::atomic<bool> g_Muted = false;
@@ -523,6 +526,16 @@ Stereo MixVoice(Core& core, s32 index)
         if (gain != 0x8000)
         {
             out = {(out.left * gain) >> 15, (out.right * gain) >> 15};
+        }
+        Ps2::SoundBus bus = static_cast<Ps2::SoundBus>(g_VoiceBus[core.index * 24 + index].load(std::memory_order_relaxed));
+        gain = Ps2::Bus::Gain(bus);
+        if (gain != Ps2::Bus::Unity)
+        {
+            out = {(out.left * gain) >> 15, (out.right * gain) >> 15};
+        }
+        if (Ps2::Bus::MeterOn())
+        {
+            Ps2::Bus::Meter(bus, out.left, out.right);
         }
     }
     else
@@ -1383,6 +1396,11 @@ u16* Spu2::Memory()
     return g_Memory;
 }
 
+void Spu2::SetVoiceBus(s32 voice, Ps2::SoundBus bus)
+{
+    g_VoiceBus[voice].store(static_cast<u8>(bus), std::memory_order_relaxed);
+}
+
 void Spu2::SetVoiceGain(s32 voice, s32 gain)
 {
     g_Gains.gain[voice].store(gain, std::memory_order_relaxed);
@@ -1429,6 +1447,10 @@ void Spu2::Reset()
 
     ResetCore(g_Cores[0], 0);
     ResetCore(g_Cores[1], 1);
+    for (auto& bus : g_VoiceBus)
+    {
+        bus.store(static_cast<u8>(Ps2::SoundBus::Effects), std::memory_order_relaxed);
+    }
     std::memset(g_Plain, 0, sizeof(g_Plain));
     std::memset(g_SpdifRegisters, 0, sizeof(g_SpdifRegisters));
     g_Cycles = 0;

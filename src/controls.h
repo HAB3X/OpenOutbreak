@@ -37,4 +37,6 @@ extern const Layout File1;
 extern const Layout File2;
 
 void Apply(Ps2GameInfo& game, const Layout& layout);
+// Whether the game is in play now (not a menu, the pause, a cutscene, the title or a movie)
+bool InPlay();
 }

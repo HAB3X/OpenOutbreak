@@ -12,6 +12,7 @@
 // details. Copied unchanged except for the memory, which is the SPU2's own here (Memory()) instead of the port's g_SpuMemory,
 // and the log, the runtime's. Fixes made in either place should be copied to the other
 #include "common.h"
+#include "ps2/sound.h"
 
 namespace Spu2
 {
@@ -60,6 +61,8 @@ void DmaFinished(s32 core);
 void SetVoiceGain(s32 voice, s32 gain);
 void SetInputGain(s32 gain);
 void SetMuted(bool muted);
+// The player's bus a voice plays on (ps2/sound.h SoundBus): its gain applied after the voice's own, as the voice's gain is
+void SetVoiceBus(s32 voice, Ps2::SoundBus bus);
 
 // The voice's registers and state, for the log
 void LogVoice(s32 voice);
