@@ -2811,14 +2811,6 @@ extern "C" int ps2_settings_open_rules(void)
     (void)count;
     return Ps2::Ui::NativeKeepOnly("Difficulty");
 }
-extern "C" int ps2_settings_open_rules(void)
-{
-    // The main menu's settings with only the Rules page: what the scenario select's Rules button shows
-    Ps2::Ui::g_context = Ps2::Ui::SettingsContext::Title;
-    const int count = Ps2::Ui::NativeOpen();
-    (void)count;
-    return Ps2::Ui::NativeKeepOnly("Difficulty");
-}
 extern "C" int ps2_settings_open_title(void)
 {
     Ps2::Ui::g_context = Ps2::Ui::SettingsContext::Title;

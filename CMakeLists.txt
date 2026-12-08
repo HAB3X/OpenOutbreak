@@ -54,7 +54,7 @@ add_executable(ui_preview tests/ui_preview.cpp src/native_settings.cpp src/mod_s
 target_include_directories(ui_preview PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
 
 # The online room directory (src/online_protocol.h): its messages, sockets, server and client, and the mock server the Online screens are tried against
-add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_server.cpp src/online_client.cpp src/online_session.cpp src/online_lan.cpp src/online_upnp.cpp)
+add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_server.cpp src/online_client.cpp src/online_session.cpp src/online_lan.cpp src/online_upnp.cpp src/lobby_wire.cpp src/lobby_server.cpp)
 target_include_directories(online_core PUBLIC src)
 find_package(Threads REQUIRED)
 target_link_libraries(online_core PUBLIC Threads::Threads)
@@ -93,6 +93,11 @@ if(NOT WIN32)
     target_link_libraries(native_online_audit_test PRIVATE online_core)
     add_test(NAME native_online_audit COMMAND native_online_audit_test)
 endif()
+add_executable(lobby_server_test tests/lobby_server_test.cpp)
+target_link_libraries(lobby_server_test PRIVATE online_core)
+add_test(NAME lobby_server COMMAND lobby_server_test)
+add_executable(lobby_server_main tools/lobby_server_main.cpp)
+target_link_libraries(lobby_server_main PRIVATE online_core)
 add_executable(online_mock_server tools/online_mock_server.cpp)
 target_link_libraries(online_mock_server PRIVATE online_core)
 
