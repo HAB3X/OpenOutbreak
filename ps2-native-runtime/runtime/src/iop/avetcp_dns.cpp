@@ -129,6 +129,20 @@ bool Answers(const std::vector<u8>& m, u16 id, std::vector<u32>& addresses, bool
     return true;
 }
 
+// A dotted address (four numbers 0 to 255) as the stack keeps it: the first number in the first byte
+bool ParseAddress(const std::string& text, u32& address)
+{
+    unsigned a, b, c, d;
+    char end;
+    if (std::sscanf(text.c_str(), "%u.%u.%u.%u%c", &a, &b, &c, &d, &end) != 4 || a > 255 || b > 255 || c > 255 || d > 255)
+    {
+        return false;
+    }
+    const u8 bytes[4] = {static_cast<u8>(a), static_cast<u8>(b), static_cast<u8>(c), static_cast<u8>(d)};
+    std::memcpy(&address, bytes, 4);
+    return true;
+}
+
 // The query sent to each server in turn, as the module does (its LookUp's "next server")
 void Resolve(std::shared_ptr<Ticket> ticket, std::vector<u32> servers)
 {
@@ -216,6 +230,20 @@ s16 DnsCall(u16 code, u32 in, u32 out)
         }
         auto ticket = std::make_shared<Ticket>();
         ticket->host = reinterpret_cast<const char*>(IopMemory(R32(in)));
+        g_dns.ticket = ticket;
+        if (!g_options.nameAnswer.empty())
+        {
+            u32 address = 0;
+            if (!ParseAddress(g_options.nameAnswer, address))
+            {
+                Fatal("AVE-TCP: the answer for every name, \"%s\", is not a dotted address", g_options.nameAnswer.c_str());
+            }
+            ticket->addresses = {address};
+            ticket->result = 1;
+            ticket->done = true;
+            Log("AVE-TCP: %s is %s (every name is answered with it)", ticket->host.c_str(), g_options.nameAnswer.c_str());
+            return 0;
+        }
         std::vector<u32> servers;
         for (u32 s : g_dns.servers)
         {
@@ -224,7 +252,6 @@ s16 DnsCall(u16 code, u32 in, u32 out)
                 servers.push_back(s);
             }
         }
-        g_dns.ticket = ticket;
         Log("AVE-TCP: looking up %s", ticket->host.c_str());
         std::thread(Resolve, ticket, servers).detach();
         return 0;

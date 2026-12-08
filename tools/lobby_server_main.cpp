@@ -1,5 +1,5 @@
-// Runs the lobby server (src/lobby_server.h) on its own, for the games to log into: lobby_server_main [port] [--any-address]
-// The port is 8200 by default, the one the discs' network code dials. It listens on the loopback unless told otherwise.
+// Runs the lobby server (src/lobby_server.h) on its own, for the games to log into: lobby_server_main [port] [--any-address] [--file1]
+// The port is 8200 by default, the one File 2's network code dials (--file1: File 1's lobby, port 8300). It listens on the loopback unless told otherwise.
 #include "lobby_server.h"
 
 #include <chrono>
@@ -10,21 +10,31 @@
 
 int main(int argc, char** argv)
 {
-    int port = 8200;
+    int port = 0;
     bool loopbackOnly = true;
+    bool file1 = false;
     for (int i = 1; i < argc; i++)
     {
         if (std::strcmp(argv[i], "--any-address") == 0)
         {
             loopbackOnly = false;
         }
+        else if (std::strcmp(argv[i], "--file1") == 0)
+        {
+            file1 = true;
+        }
         else
         {
             port = std::atoi(argv[i]);
         }
     }
+    if (port == 0)
+    {
+        port = file1 ? 8300 : 8200;
+    }
     Lobby::Server server;
     Lobby::Settings settings;
+    settings.file1 = file1;
     settings.motd = "<BODY><SIZE=3>OpenOutbreak lobby<END>";
     if (!server.Start(port, loopbackOnly, settings))
     {

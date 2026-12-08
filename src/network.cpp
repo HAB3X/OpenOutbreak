@@ -4,11 +4,15 @@
 // replaced by "there", and the list, its entry and its settings come from the runtime (iop/netcnf.cpp there).
 #include "network.h"
 
+#include "pointer.h"
+
 #include "ps2/recomp.h"
+#include "ps2/runtime.h"
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
 // netwk's check of the chosen card for the BWNETCNF directory (File 2's 0x5C84F0, called in state 4 of the Network Play
 // setup's step, 0x5C0410; File 1's 0x5D0C00, the same code): -2 while libmc2 is asked, -1 when the directory is there (the
@@ -83,6 +87,72 @@ void SetupStep(Ps2Cpu* c, const SetupScreen& screen, void (*step)(Ps2Cpu*))
 
 namespace
 {
+// The flow's screens, and the steps and messages the console's questions come up in (read from runs)
+enum Screen : u8 { Caution = 1, NetFile = 2, ConnectionType = 4, Manners = 5 };
+constexpr u32 ScreenStep = 1;          // the block's byte 1: the screen's own step
+constexpr u8 MenuStep = 2;             // the step the connection type and the manners wait for the player at
+constexpr u32 FlowChoice = 0x29;       // the yes/no dialogs' cursor in the flow block, 0 the first row (Yes)
+constexpr u32 MenuWord8 = 8, MenuWord10 = 10;   // the other menus' cursors (16 bits), 0 the first row
+// File 2's NET file code keeps its own step at +353 and its message at +364: the step 20 asks (message 5 to create the file, 106 to format the card), step 91 notes
+// with message 7 that the file saves itself
+constexpr u32 NetFileStep = 353, NetFileMessage = 364;
+constexpr u8 QuestionStep = 20, NoticeStep = 91;
+constexpr u32 CreateQuestion = 5, FormatQuestion = 106, SavedNotice = 7;
+// File 1 has the same questions as steps of the screen's own byte 1: 21 asks to create the file, 23 to format the card
+constexpr u8 File1CreateStep = 21, File1FormatStep = 23;
+// Frames between two answers: a screen takes a press a few frames after it came up, and the next screen must not be answered by the same press
+constexpr int AnswerGap = 20;
+}
+
+bool File2ConsoleQuestion(u32 block)
+{
+    if (rd8(block) != NetFile)
+    {
+        return false;
+    }
+    const u8 step = rd8(block + NetFileStep);
+    const u32 message = rd32(block + NetFileMessage);
+    return (step == QuestionStep && (message == CreateQuestion || message == FormatQuestion)) || (step == NoticeStep && message == SavedNotice);
+}
+
+bool File1ConsoleQuestion(u32 block)
+{
+    const u8 step = rd8(block + ScreenStep);
+    return rd8(block) == NetFile && (step == File1CreateStep || step == File1FormatStep);
+}
+
+void FlowStep(Ps2Cpu* c, const FlowScreen& flow, void (*step)(Ps2Cpu*))
+{
+    static int wait = 0;
+    const u32 block = flow.blockWord != 0 ? rd32(c->r[28].uw[0] + static_cast<u32>(flow.blockWord)) : flow.fixedBlock;
+    if (block != 0 && wait-- <= 0)
+    {
+        const u8 screen = rd8(block);
+        bool answer = false;
+        if (flow.consoleQuestion(block))
+        {
+            wr8(block + FlowChoice, 0);
+            answer = true;
+        }
+        else if (LobbyRedirected() && ((screen == Caution && rd8(block + ScreenStep) == flow.cautionStep) ||
+                                       ((screen == ConnectionType || screen == Manners) && rd8(block + ScreenStep) == MenuStep)))
+        {
+            wr8(block + FlowChoice, 0);
+            wr16(block + MenuWord8, 0);
+            wr16(block + MenuWord10, 0);
+            answer = true;
+        }
+        if (answer)
+        {
+            ps2_press_buttons(Pointer::Circle, 0.05);
+            wait = AnswerGap;
+        }
+    }
+    step(c);
+}
+
+namespace
+{
 struct LobbyTarget
 {
     bool set = false;
@@ -90,22 +160,10 @@ struct LobbyTarget
     u16 lobbyPort = 0, gamePort = 0; // in network order
 };
 
-LobbyTarget ReadLobbyTarget()
+// The guest holds an address with its first number in the first byte, and a port with its high byte first
+LobbyTarget MakeTarget(unsigned a, unsigned b, unsigned c, unsigned d, unsigned lobby, unsigned game)
 {
     LobbyTarget t;
-    const char* text = std::getenv("BH_LOBBY");
-    if (text == nullptr || *text == 0)
-    {
-        return t;
-    }
-    unsigned a = 0, b = 0, c = 0, d = 0, lobby = 0, game = 8590;
-    if (std::sscanf(text, "%u.%u.%u.%u:%u:%u", &a, &b, &c, &d, &lobby, &game) < 5 || a > 255 || b > 255 || c > 255 || d > 255 || lobby == 0 || lobby > 65535 ||
-        game > 65535)
-    {
-        std::fprintf(stderr, "[network] BH_LOBBY=%s is not HOST:LOBBY_PORT[:GAME_PORT] (a dotted address): ignored\n", text);
-        return t;
-    }
-    // The guest holds an address with its first number in the first byte, and a port with its high byte first
     const u8 bytes[4] = {static_cast<u8>(a), static_cast<u8>(b), static_cast<u8>(c), static_cast<u8>(d)};
     std::memcpy(&t.address, bytes, 4);
     auto network = [](unsigned port) { return static_cast<u16>(((port & 0xFF) << 8) | (port >> 8)); };
@@ -115,9 +173,36 @@ LobbyTarget ReadLobbyTarget()
     return t;
 }
 
-const LobbyTarget& Target()
+bool ParseTarget(const char* text, LobbyTarget& t)
 {
-    static const LobbyTarget target = ReadLobbyTarget();
+    unsigned a = 0, b = 0, c = 0, d = 0, lobby = 0, game = 8590;
+    if (std::sscanf(text, "%u.%u.%u.%u:%u:%u", &a, &b, &c, &d, &lobby, &game) < 5 || a > 255 || b > 255 || c > 255 || d > 255 || lobby == 0 || lobby > 65535 ||
+        game > 65535)
+    {
+        return false;
+    }
+    t = MakeTarget(a, b, c, d, lobby, game);
+    // Every name the game looks up (Sony's DNAS, the KDDI portal, the lobby's own name) is this server's: nothing is asked of any server outside it
+    char address[20];
+    std::snprintf(address, sizeof address, "%u.%u.%u.%u", a, b, c, d);
+    ps2_network_set_name_answer(address);
+    return true;
+}
+
+LobbyTarget ReadLobbyTarget()
+{
+    LobbyTarget t;
+    const char* text = std::getenv("BH_LOBBY");
+    if (text != nullptr && *text != 0 && !ParseTarget(text, t))
+    {
+        std::fprintf(stderr, "[network] BH_LOBBY=%s is not HOST:LOBBY_PORT[:GAME_PORT] (a dotted address): ignored\n", text);
+    }
+    return t;
+}
+
+LobbyTarget& Target()
+{
+    static LobbyTarget target = ReadLobbyTarget();
     return target;
 }
 // The ports in network order as the guest holds them: File 2's lobby 8200 (0x2008) and game server 8590 (0x218E), File 1's 8300 (0x206C) and 8690 (0x21F2)
@@ -126,6 +211,17 @@ constexpr u16 GamePortOnTheWire = 0x8E21, Game1PortOnTheWire = 0xF221;
 }
 
 bool LobbyRedirected() { return Target().set; }
+
+bool UseLobby(const std::string& text)
+{
+    LobbyTarget t;
+    if (!ParseTarget(text.c_str(), t))
+    {
+        return false;
+    }
+    Target() = t;
+    return true;
+}
 
 void RedirectLobby(u32& address, u16& port)
 {
@@ -144,6 +240,82 @@ void RedirectLobby(u32& address, u16& port)
         address = t.address;
         port = t.gamePort;
     }
+}
+
+void BrowserStep(Ps2Cpu* c, void (*original)(Ps2Cpu*))
+{
+    if (!Target().set)
+    {
+        original(c);
+        return;
+    }
+    static bool said = false;
+    if (!said)
+    {
+        said = true;
+        std::fprintf(stderr, "[network] the KDDI browser answered as a login that succeeded (our lobby is the target)\n");
+    }
+    c->r[2].sd[0] = 1;
+}
+
+namespace
+{
+// The kinds of cell the page parser stores (netwk's 0x5719F0; the CSV pages' handler 0x57E460 stores them in this order)
+enum Cell : u8 { SessionKey = 2, Status = 6, ServerHost = 7, ServerId = 8, ServerNotice = 9, ServerSpare = 10, ServerPlayers = 12, ServerLimit = 13 };
+
+// One of the game's own functions called from a hook with up to three arguments: on a stack of its own below the caller's, the caller's registers kept
+void CallGuest(Ps2Cpu* c, void (*function)(Ps2Cpu*), u32 a0, u32 a1, u32 a2)
+{
+    const Ps2Cpu saved = *c;
+    c->r[29].uw[0] -= 4096;
+    c->r[4].uw[0] = a0;
+    c->r[5].uw[0] = a1;
+    c->r[6].uw[0] = a2;
+    function(c);
+    *c = saved;
+}
+
+// A text put in the caller's stack space (below its stack pointer, above what the called function uses) for the game's functions to read
+u32 Text(Ps2Cpu* c, const char* text, u32 slot)
+{
+    const u32 at = c->r[29].uw[0] - 1024 + 256 * slot;
+    u32 n = 0;
+    for (; text[n] != 0 && n < 255; n++)
+    {
+        wr8(at + n, static_cast<u8>(text[n]));
+    }
+    wr8(at + n, 0);
+    return at;
+}
+}
+
+void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*))
+{
+    if (!Target().set)
+    {
+        original(c);
+        return;
+    }
+    // The startsession page's key, and the server list the enterareas page gives: one server, ours (its id is a made-up address and port, as the list's own are)
+    char host[64];
+    std::snprintf(host, sizeof host, "www01.kddi-mmbb.jp:%u", portal.lobbyPort);
+    CallGuest(c, portal.store, SessionKey, 0, Text(c, "1234567890", 0));
+    CallGuest(c, portal.store, Status, 0, Text(c, "OK", 0));
+    CallGuest(c, portal.store, ServerHost, 0, Text(c, host, 0));
+    CallGuest(c, portal.store, ServerPlayers, 0, Text(c, "0", 0));
+    CallGuest(c, portal.store, ServerLimit, 0, Text(c, "999", 0));
+    CallGuest(c, portal.store, ServerId, 0, Text(c, "0ad601082008,OpenOutbreak", 0));
+    CallGuest(c, portal.splitServer, 0, Text(c, "0ad601082008,OpenOutbreak", 0), 0);
+    CallGuest(c, portal.store, ServerNotice, 0, Text(c, "<BODY>OpenOutbreak lobby<END>", 0));
+    CallGuest(c, portal.store, ServerSpare, 0, Text(c, "  ", 0));
+    wr8(c->r[28].uw[0] + static_cast<u32>(portal.serverCount), 1);
+    static bool said = false;
+    if (!said)
+    {
+        said = true;
+        std::fprintf(stderr, "[network] the portal's pages answered with one server, %s (our lobby is the target)\n", host);
+    }
+    c->r[2].sd[0] = 1;
 }
 
 void DnasStep(Ps2Cpu* c, void (*original)(Ps2Cpu*))

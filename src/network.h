@@ -3,6 +3,8 @@
 
 #include "ps2/recomp.h"
 
+#include <string>
+
 namespace Network
 {
 // The DNS server obsrv.org publishes for the Japanese discs (its DNS answers the names the game looks up with its own servers)
@@ -24,10 +26,43 @@ constexpr SetupScreen File1Setup{-0x5A4C, -0x5A40};
 // The step run (`step`, its recompiled body), the configuration list skipped (src/network.cpp)
 void SetupStep(Ps2Cpu* c, const SetupScreen& screen, void (*step)(Ps2Cpu*));
 
+// Network Play's flow (netwk's function that runs the screens one after another: File 2 0x5C99F0, File 1 0x596D90): a state block whose byte 0 is the screen
+// (1 the caution, 2 the NET file, 4 the connection type, 5 the manners) and byte 1 its step. The block's address is a word at an offset from gp (File 2) or fixed (File 1)
+struct FlowScreen
+{
+    s32 blockWord;                   // the offset from gp of the word that holds the block's address, or 0
+    u32 fixedBlock;                  // the block's address when no word holds it
+    u8 cautionStep;                  // the step the caution waits for the player at (the connection type and the manners wait at step 2 in both)
+    bool (*consoleQuestion)(u32 block);   // the NET file screen is asking to create the file or format the card, or noting that the file saves itself: answered Yes
+};
+bool File2ConsoleQuestion(u32 block);
+bool File1ConsoleQuestion(u32 block);
+constexpr FlowScreen File2Flow{-0x5C0C, 0, 2, File2ConsoleQuestion};
+constexpr FlowScreen File1Flow{0, 0x68C5F0, 1, File1ConsoleQuestion};
+// The console's questions answered for the player (item 202): the NET file's "create it?", the memory card's "format it?" and the notice that the file is saved
+// by itself are always answered (Yes, then confirm). With our own lobby as the target the screens before the connection are answered too: the caution, the
+// connection type ("Network connection") and the manners ("Next"), as a player of an OpenOutbreak server needs none of them; the PS2 servers keep those screens
+void FlowStep(Ps2Cpu* c, const FlowScreen& flow, void (*step)(Ps2Cpu*));
+
+// The KDDI browser's two steps (netwk's 0x58BA80 and 0x5CA6C0 in File 2). While our own lobby is the target there is no portal to log into, so both end at once as a
+// login that succeeded. The second step first leaves in the game's page tables what the portal's pages would have: the way the page parser leaves them, by calling the
+// game's own function that stores a cell (its kind, its row and its text), so the lobby's login reads them as it reads the portal's
+struct Portal
+{
+    void (*store)(Ps2Cpu*);     // netwk's 0x5719F0 in File 2: a cell of a page's data: a0 the kind, a1 the row, a2 the text
+    void (*splitServer)(Ps2Cpu*); // 0x57E2F0: a0 the row, a1 the text "ID,NAME" taken apart into the row's id and name
+    s32 serverCount;            // the offset from gp of the byte that holds how many servers the page listed
+    unsigned lobbyPort;         // the lobby port the disc dials (8200, 8300)
+};
+void BrowserStep(Ps2Cpu* c, void (*original)(Ps2Cpu*));
+void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*));
+
 // Our own lobby (src/lobby_server.h) in place of the original network, for testing on this machine: the environment's BH_LOBBY=HOST:LOBBY_PORT[:GAME_PORT]
 // (for example 127.0.0.1:18200) points the game's connections to the lobby's port 8200 (and the game server's 8590) at it. While it is set the DNAS step
 // is answered as passed, since nothing of ours stands behind Sony's DNAS. Unset, the game's own path is untouched
 bool LobbyRedirected();
+// The same, chosen while the game runs (an OpenOutbreak server picked in our browser): "HOST:LOBBY_PORT[:GAME_PORT]" as BH_LOBBY has it; false when the text is not that
+bool UseLobby(const std::string& text);
 // A connection about to be opened (the address as the guest holds it, the port in network order): redirected when it is the lobby's or the game server's
 void RedirectLobby(u32& address, u16& port);
 // netwk's DNAS state machine (File 2's 0x591670, File 1's 0x593740): 1 is "authenticated", 0 "still going", -1 "failed"

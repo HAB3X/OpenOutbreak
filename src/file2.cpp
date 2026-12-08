@@ -59,6 +59,22 @@ extern "C" void netwk_usb_key(Ps2Cpu* c) { Typing::UsbKey(c, g_softKeyboard, net
 extern "C" void netwk_005bfd40(Ps2Cpu* c);
 extern "C" void netwk_setup_step(Ps2Cpu* c) { Network::SetupStep(c, Network::File2Setup, netwk_005bfd40); }
 
+// netwk's flow of screens: the console's questions answered (src/network.cpp)
+extern "C" void netwk_005c99f0(Ps2Cpu* c);
+extern "C" void netwk_flow_step(Ps2Cpu* c) { Network::FlowStep(c, Network::File2Flow, netwk_005c99f0); }
+
+// netwk's KDDI browser step: stood in for while our own lobby is the target (src/network.cpp)
+extern "C" void netwk_0058ba80(Ps2Cpu* c);
+extern "C" void netwk_browser_step(Ps2Cpu* c) { Network::BrowserStep(c, netwk_0058ba80); }
+extern "C" void netwk_005ca6c0(Ps2Cpu* c);
+extern "C" void netwk_005719f0(Ps2Cpu* c);
+extern "C" void netwk_0057e2f0(Ps2Cpu* c);
+extern "C" void netwk_portal_step(Ps2Cpu* c)
+{
+    static const Network::Portal portal{netwk_005719f0, netwk_0057e2f0, -23460, 8200};
+    Network::PortalStep(c, portal, netwk_005ca6c0);
+}
+
 // netwk's DNAS state machine: answered as passed while BH_LOBBY points the game at our own lobby (src/network.cpp)
 extern "C" void netwk_00591670(Ps2Cpu* c);
 extern "C" void netwk_dnas_step(Ps2Cpu* c) { Network::DnasStep(c, netwk_00591670); }

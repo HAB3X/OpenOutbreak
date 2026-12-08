@@ -300,6 +300,9 @@ struct Options
     std::string settingsDir;
     // The DNS server the network configuration names (--dns ADDRESS): the game's own (Ps2GameInfo::networkDns) otherwise
     std::string dns;
+    // A server of one address that every name the game looks up belongs to (ps2_network_set_name_answer): the lookups are answered here and nothing is
+    // asked of any DNS server. Empty: the DNS servers (or the Mac's resolver) answer
+    std::string nameAnswer;
     // --online-preview: the game's own Online screens open on mock data and connect to nothing (a game asks with ps2_online_preview)
     bool onlinePreview = false;
     // Buttons pressed at given times (seconds of game time): port 0's PS2 button bits, held for a while
