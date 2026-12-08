@@ -1,0 +1,82 @@
+// The OpenOutbreak room directory's messages and the data they carry (no sockets, no game memory: tests/online_protocol_test.cpp checks it).
+//
+// A server the player can play on is a DNS address the game's own network code is pointed at (obsrv.org's for the old PS2 Outbreak servers, an
+// OpenOutbreak server's own otherwise: it answers DNAS, the browser and the lobby the way obsrv's does). An OpenOutbreak server also has a
+// directory port (8700), which lists its rooms for the Host and Join screens and carries the host's rules to the players before the scenario
+// loads. A server without the port (obsrv.org's) is a PS2 server: its rooms are the game's own lobby's, and the original rules apply.
+//
+// The directory speaks lines of text over TCP: a verb, then key=value pairs separated by spaces, values percent-escaped.
+#pragma once
+
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace Online
+{
+constexpr int ProtocolVersion = 1;
+constexpr int DirectoryPort = 8700;
+
+enum class Game { File1, File2 };
+const char* GameName(Game game);                     // "file1", "file2"
+bool ParseGame(const std::string& text, Game& game);
+
+// The scenarios a room can play, as each game's own select names them (the room's scenario is an index)
+int ScenarioCount(Game game);
+const char* ScenarioName(Game game, int index);
+
+// The host's rules for the room: each is a choice number of the Difficulty rows (src/rules.cpp), as the rows list them. partner and inventory stay -1 (not
+// set) until those rows exist
+struct HostRules
+{
+    int virus = 2;
+    int bite = 2;
+    int damage = 2;
+    int time = 2;
+    int partner = -1;
+    int inventory = -1;
+    bool operator==(const HostRules&) const = default;
+};
+// The original game's rules: every row at x1
+HostRules OriginalRules();
+std::string EncodeRules(const HostRules& rules);                 // "v2,b2,d2,t2"
+bool ParseRules(const std::string& text, HostRules& rules);      // false when a part is missing or out of range
+
+struct Room
+{
+    std::string id;
+    std::string name;
+    std::string host;          // the host's username
+    Game game = Game::File2;
+    int scenario = 0;
+    int players = 0;
+    int maxPlayers = 4;
+    bool locked = false;       // has a password
+    int ps2Players = 0;        // players on the PS2 game's own rules: while there is one, the original rules apply
+    std::string ruleSet;       // the host's named rule set, shown on the card ("" for none)
+    HostRules rules;
+};
+// The rules the room plays by: the host's, or the original's while a PS2 player is in it
+HostRules EffectiveRules(const Room& room);
+
+// A username the games' lobbies take: 1 to 8 printable ASCII characters (the game's font draws these), no space at either end. Empty text when it
+// is fine, otherwise what is wrong, in words for the screen
+constexpr int MaxNameLength = 8;
+std::string CheckName(const std::string& name);
+
+// --- the wire ---
+using Fields = std::vector<std::pair<std::string, std::string>>;
+struct Message
+{
+    std::string verb;
+    Fields fields;
+    const std::string* Find(const std::string& key) const;
+    std::string Get(const std::string& key, const std::string& fallback = "") const;
+    int GetInt(const std::string& key, int fallback = 0) const;
+};
+std::string Encode(const Message& message);                      // one line, ending in a newline
+bool Decode(const std::string& line, Message& message);          // false for an empty or malformed line
+
+Message RoomMessage(const Room& room);                           // verb "ROOM"
+bool ParseRoom(const Message& message, Room& room);
+}

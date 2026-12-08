@@ -1,0 +1,312 @@
+// The OpenOutbreak room directory's messages (online_protocol.h)
+#include "online_protocol.h"
+
+#include <cstdlib>
+
+namespace Online
+{
+namespace
+{
+const char* const File1Scenarios[] = {"Outbreak", "Below Freezing Point", "The Hive", "Hellfire", "Decisions, Decisions"};
+const char* const File2Scenarios[] = {"Wild Things", "Underbelly", "Flashback", "Desperate Times", "End of the Road",
+                                      "Elimination 1", "Elimination 2", "Elimination 3", "Showdown 1", "Showdown 2", "Showdown 3"};
+constexpr int VirusMax = 5, DamageMax = 5, TimeMax = 4, OptionalMax = 15;
+
+bool Plain(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == ':'; }
+
+std::string Escape(const std::string& text)
+{
+    static const char* digits = "0123456789ABCDEF";
+    std::string out;
+    for (const char ch : text)
+    {
+        if (Plain(ch))
+        {
+            out += ch;
+        }
+        else
+        {
+            const auto byte = static_cast<unsigned char>(ch);
+            out += '%';
+            out += digits[byte >> 4];
+            out += digits[byte & 15];
+        }
+    }
+    return out;
+}
+
+int Hex(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+
+bool Unescape(const std::string& text, std::string& out)
+{
+    out.clear();
+    for (size_t i = 0; i < text.size(); i++)
+    {
+        if (text[i] != '%')
+        {
+            out += text[i];
+            continue;
+        }
+        if (i + 2 >= text.size())
+        {
+            return false;
+        }
+        const int hi = Hex(text[i + 1]), lo = Hex(text[i + 2]);
+        if (hi < 0 || lo < 0)
+        {
+            return false;
+        }
+        out += static_cast<char>(hi * 16 + lo);
+        i += 2;
+    }
+    return true;
+}
+
+// One number of a rules text ("v2"), the letter checked
+bool Number(const std::string& part, char letter, int low, int high, int& value)
+{
+    if (part.size() < 2 || part[0] != letter)
+    {
+        return false;
+    }
+    char* end = nullptr;
+    const long v = std::strtol(part.c_str() + 1, &end, 10);
+    if (*end != '\0' || v < low || v > high)
+    {
+        return false;
+    }
+    value = static_cast<int>(v);
+    return true;
+}
+}
+
+const char* GameName(Game game) { return game == Game::File1 ? "file1" : "file2"; }
+
+bool ParseGame(const std::string& text, Game& game)
+{
+    if (text == "file1" || text == "file2")
+    {
+        game = text == "file1" ? Game::File1 : Game::File2;
+        return true;
+    }
+    return false;
+}
+
+int ScenarioCount(Game game) { return game == Game::File1 ? 5 : 11; }
+
+const char* ScenarioName(Game game, int index)
+{
+    if (index < 0 || index >= ScenarioCount(game))
+    {
+        return "?";
+    }
+    return game == Game::File1 ? File1Scenarios[index] : File2Scenarios[index];
+}
+
+HostRules OriginalRules() { return HostRules{}; }
+
+std::string EncodeRules(const HostRules& rules)
+{
+    std::string out = "v" + std::to_string(rules.virus) + ",b" + std::to_string(rules.bite) + ",d" + std::to_string(rules.damage) + ",t" +
+                      std::to_string(rules.time);
+    if (rules.partner >= 0)
+    {
+        out += ",p" + std::to_string(rules.partner);
+    }
+    if (rules.inventory >= 0)
+    {
+        out += ",i" + std::to_string(rules.inventory);
+    }
+    return out;
+}
+
+bool ParseRules(const std::string& text, HostRules& rules)
+{
+    std::vector<std::string> parts;
+    size_t start = 0;
+    while (true)
+    {
+        const size_t comma = text.find(',', start);
+        parts.push_back(text.substr(start, comma == std::string::npos ? std::string::npos : comma - start));
+        if (comma == std::string::npos)
+        {
+            break;
+        }
+        start = comma + 1;
+    }
+    HostRules out;
+    if (parts.size() < 4 || !Number(parts[0], 'v', 0, VirusMax, out.virus) || !Number(parts[1], 'b', 0, VirusMax, out.bite) ||
+        !Number(parts[2], 'd', 0, DamageMax, out.damage) || !Number(parts[3], 't', 0, TimeMax, out.time))
+    {
+        return false;
+    }
+    for (size_t i = 4; i < parts.size(); i++)
+    {
+        if (!(Number(parts[i], 'p', 0, OptionalMax, out.partner) || Number(parts[i], 'i', 0, OptionalMax, out.inventory)))
+        {
+            return false;
+        }
+    }
+    rules = out;
+    return true;
+}
+
+HostRules EffectiveRules(const Room& room) { return room.ps2Players > 0 ? OriginalRules() : room.rules; }
+
+std::string CheckName(const std::string& name)
+{
+    if (name.empty())
+    {
+        return "A name is needed";
+    }
+    if (static_cast<int>(name.size()) > MaxNameLength)
+    {
+        return "At most " + std::to_string(MaxNameLength) + " letters";
+    }
+    for (const char ch : name)
+    {
+        if (ch < 0x20 || ch > 0x7E)
+        {
+            return "Letters, digits and signs on the keyboard only";
+        }
+    }
+    if (name.front() == ' ' || name.back() == ' ')
+    {
+        return "No space at either end";
+    }
+    return "";
+}
+
+const std::string* Message::Find(const std::string& key) const
+{
+    for (const auto& field : fields)
+    {
+        if (field.first == key)
+        {
+            return &field.second;
+        }
+    }
+    return nullptr;
+}
+
+std::string Message::Get(const std::string& key, const std::string& fallback) const
+{
+    const std::string* found = Find(key);
+    return found != nullptr ? *found : fallback;
+}
+
+int Message::GetInt(const std::string& key, int fallback) const
+{
+    const std::string* found = Find(key);
+    if (found == nullptr || found->empty())
+    {
+        return fallback;
+    }
+    char* end = nullptr;
+    const long v = std::strtol(found->c_str(), &end, 10);
+    return *end == '\0' ? static_cast<int>(v) : fallback;
+}
+
+std::string Encode(const Message& message)
+{
+    std::string line = message.verb;
+    for (const auto& field : message.fields)
+    {
+        line += ' ' + field.first + '=' + Escape(field.second);
+    }
+    return line + '\n';
+}
+
+bool Decode(const std::string& text, Message& message)
+{
+    std::string line = text;
+    while (!line.empty() && (line.back() == '\n' || line.back() == '\r'))
+    {
+        line.pop_back();
+    }
+    if (line.empty())
+    {
+        return false;
+    }
+    Message out;
+    size_t at = 0;
+    bool first = true;
+    while (at < line.size())
+    {
+        const size_t space = line.find(' ', at);
+        const std::string token = line.substr(at, space == std::string::npos ? std::string::npos : space - at);
+        at = space == std::string::npos ? line.size() : space + 1;
+        if (token.empty())
+        {
+            return false;
+        }
+        if (first)
+        {
+            out.verb = token;
+            first = false;
+            continue;
+        }
+        const size_t equals = token.find('=');
+        std::string value;
+        if (equals == std::string::npos || equals == 0 || !Unescape(token.substr(equals + 1), value))
+        {
+            return false;
+        }
+        out.fields.emplace_back(token.substr(0, equals), value);
+    }
+    message = out;
+    return true;
+}
+
+Message RoomMessage(const Room& room)
+{
+    Message m;
+    m.verb = "ROOM";
+    m.fields = {{"id", room.id},
+                {"name", room.name},
+                {"host", room.host},
+                {"game", GameName(room.game)},
+                {"scenario", std::to_string(room.scenario)},
+                {"players", std::to_string(room.players)},
+                {"max", std::to_string(room.maxPlayers)},
+                {"locked", room.locked ? "1" : "0"},
+                {"ps2", std::to_string(room.ps2Players)},
+                {"ruleset", room.ruleSet},
+                {"rules", EncodeRules(room.rules)}};
+    return m;
+}
+
+bool ParseRoom(const Message& message, Room& room)
+{
+    Room out;
+    Game game;
+    if (message.verb != "ROOM" || message.Find("id") == nullptr || message.Get("id").empty() || !ParseGame(message.Get("game"), game) ||
+        !ParseRules(message.Get("rules"), out.rules))
+    {
+        return false;
+    }
+    out.game = game;
+    out.id = message.Get("id");
+    out.name = message.Get("name");
+    out.host = message.Get("host");
+    out.scenario = message.GetInt("scenario", -1);
+    out.players = message.GetInt("players", -1);
+    out.maxPlayers = message.GetInt("max", -1);
+    out.ps2Players = message.GetInt("ps2", -1);
+    out.locked = message.GetInt("locked", 0) != 0;
+    out.ruleSet = message.Get("ruleset");
+    if (out.scenario < 0 || out.scenario >= ScenarioCount(game) || out.players < 0 || out.maxPlayers < 2 || out.maxPlayers > 4 ||
+        out.players > out.maxPlayers || out.ps2Players < 0 || out.ps2Players > out.players)
+    {
+        return false;
+    }
+    room = out;
+    return true;
+}
+}

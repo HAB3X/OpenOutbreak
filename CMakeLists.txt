@@ -42,6 +42,23 @@ add_executable(collision_ray_test tests/collision_ray_test.cpp src/collision_ray
 target_include_directories(collision_ray_test PRIVATE src)
 add_test(NAME collision_ray COMMAND collision_ray_test)
 
+# The online room directory (src/online_protocol.h): its messages, sockets, server and client, and the mock server the Online screens are tried against
+add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_server.cpp src/online_client.cpp)
+target_include_directories(online_core PUBLIC src)
+find_package(Threads REQUIRED)
+target_link_libraries(online_core PUBLIC Threads::Threads)
+if(WIN32)
+    target_link_libraries(online_core PUBLIC ws2_32)
+endif()
+add_executable(online_protocol_test tests/online_protocol_test.cpp)
+target_link_libraries(online_protocol_test PRIVATE online_core)
+add_test(NAME online_protocol COMMAND online_protocol_test)
+add_executable(online_directory_test tests/online_directory_test.cpp)
+target_link_libraries(online_directory_test PRIVATE online_core)
+add_test(NAME online_directory COMMAND online_directory_test)
+add_executable(online_mock_server tools/online_mock_server.cpp)
+target_link_libraries(online_mock_server PRIVATE online_core)
+
 # The RE4 pack (packs/re4): Resident Evil 4's pieces as engine modules, reading what your own RE4 disc gives; no game's code.
 # Its motion player's test needs your disc's motions: tools/guest/re4_motion_fixture.py RE4_ISO DIR, then -DRE4_FIXTURE=DIR
 add_library(re4_pack STATIC packs/re4/re4_motion.cpp packs/re4/re4_motion_player.cpp packs/re4/re4_world.cpp packs/re4/re4_enemy.cpp packs/re4/re4_ganado.cpp packs/re4/re4_dog.cpp packs/re4/re4_crow.cpp packs/re4/re4_bat.cpp packs/re4/re4_snake.cpp packs/re4/re4_novistador.cpp packs/re4/re4_obj16.cpp packs/re4/re4_armadura.cpp packs/re4/re4_spider.cpp packs/re4/re4_cow.cpp packs/re4/re4_box.cpp packs/re4/re4_plaga.cpp packs/re4/re4_regenerador.cpp packs/re4/re4_thrown.cpp packs/re4/re4_effects.cpp)

@@ -1,0 +1,80 @@
+// The OpenOutbreak room directory's server: rooms kept in memory, each joined and left over its members' connections (the directory protocol of
+// online_protocol.h). The test and the mock server program (tools/online_mock_server.cpp) run it on the loopback; the launcher's server hosting runs
+// the same code on a real port.
+#pragma once
+
+#include "online_protocol.h"
+#include "online_socket.h"
+
+#include <atomic>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace Online
+{
+struct ServerOptions
+{
+    std::string name = "OpenOutbreak server";
+    std::string motd;
+    // The test verbs (ADMIN PS2JOIN: a PS2 player enters a room, as the server's own lobby would tell it), off on a real server
+    bool admin = false;
+};
+
+class Server
+{
+public:
+    Server() = default;
+    ~Server();
+    Server(const Server&) = delete;
+    Server& operator=(const Server&) = delete;
+
+    // Starts listening (port 0: any free one); false when the port is taken
+    bool Start(int port, bool loopbackOnly, const ServerOptions& options);
+    int Port() const { return m_port; }
+    void Stop();
+    int RoomCount();
+
+private:
+    struct Client
+    {
+        SocketHandle socket = NoSocket;
+        std::string name;
+        std::string game;
+        bool hello = false;
+        std::string room;   // the room the client is in
+    };
+    struct RoomState
+    {
+        Room room;
+        std::string password;
+        std::string hostClient;                // the client that made it
+        std::vector<Client*> members;
+        bool started = false;
+    };
+
+    void AcceptLoop();
+    void Serve(std::shared_ptr<Client> client);
+    void Handle(Client& client, const Message& message);
+    void Reply(Client& client, const Message& message);
+    void Push(const RoomState& room, const Message& message);
+    void Leave(Client& client);
+    static Message Error(const char* reason);
+    static Message Ok();
+    RoomState* FindRoom(const std::string& id);
+
+    ServerOptions m_options;
+    SocketHandle m_listener = NoSocket;
+    int m_port = 0;
+    std::atomic<bool> m_stop{false};
+    std::thread m_accept;
+    std::mutex m_mutex;                        // the rooms and the clients' states
+    std::map<std::string, RoomState> m_rooms;
+    int m_nextRoom = 1;
+    std::mutex m_threadsMutex;
+    std::vector<std::thread> m_threads;
+};
+}
