@@ -175,6 +175,23 @@ def sharefull(g, log, a):
     share(g, log, a)
 
 
+def doors(g, log, a):
+    """A partner made to be in another room than the player's (its room field set, again and again for a few seconds): the
+    director's decision about it (Partner uses doors): coming after the player, or leaving it to the game"""
+    S.wait_game(log, 5)
+    who = 1
+    room = g.s16(g.record(0) + g.L["room"])
+    start = S.log_time(log)
+    print(f"player in room {room}; partner {who}'s room set to {room + 1} for 4 s")
+    for _ in range(40):
+        g.run.send(f"poke {g.record(who) + g.L['room']:x} {room + 1:x} 2")
+        time.sleep(0.1)
+    S.wait_game(log, 3)
+    for line in events(log, start):
+        if f"c={who} decide" in line:
+            print(" ", line[:150])
+
+
 def ammo(g, log, a):
     """The player's gun in hand emptied, a partner carrying ammunition for it."""
     S.wait_game(log, 5)
@@ -285,7 +302,7 @@ def tour(g, log, a):
         heal(g, log, a)
 
 
-CHECKS = {"sharefull": sharefull, "tour": tour, "follow": follow, "commands": commands, "dump": dump, "share": share, "ammo": ammo, "heal": heal, "keys": keys}
+CHECKS = {"doors": doors, "sharefull": sharefull, "tour": tour, "follow": follow, "commands": commands, "dump": dump, "share": share, "ammo": ammo, "heal": heal, "keys": keys}
 
 if __name__ == "__main__":
     main()
