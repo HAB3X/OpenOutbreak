@@ -2,6 +2,7 @@
 #include "online_server.h"
 
 #include <algorithm>
+#include <random>
 
 namespace Online
 {
@@ -579,11 +580,19 @@ void Server::Handle(Client& client, const Message& m)
         {
             // START: every OpenOutbreak player gets the rules the room plays by before the scenario loads
             room->started = true;
+            if (room->room.seed == 0)
+            {
+                // One seed for everyone's game (the random start of the scenario, and what a replay of the run starts from)
+                std::random_device device;
+                room->room.seed = (static_cast<uint32_t>(device()) & 0x7FFFFFFFu) | 1u;
+            }
             Message start;
             start.verb = "START";
             start.fields = {{"id", room->room.id},
                             {"scenario", std::to_string(room->room.scenario)},
                             {"rules", EncodeRules(EffectiveRules(room->room))},
+                            {"seed", std::to_string(room->room.seed)},
+                            {"diff", std::to_string(room->room.difficulty)},
                             {"original", room->room.ps2Players > 0 ? "1" : "0"}};
             Push(*room, start);
             Reply(client, Ok());

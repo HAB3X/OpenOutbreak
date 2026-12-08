@@ -1713,9 +1713,20 @@ void PumpSession(Ps2Cpu* c)
         case Event::Hosted:
         case Event::Joined:
         case Event::Updated:
+        {
             g.room = event.room;
+            std::string members;
+            for (const std::string& name : event.room.members)
+            {
+                members += (members.empty() ? "" : ", ") + name;
+            }
+            Log(std::string(event.kind == Event::Hosted ? "room made" : event.kind == Event::Joined ? "room entered" : "room changed") + ": " + event.room.name + ", players [" + members +
+                "], scenario " + std::to_string(event.room.scenario) + ", difficulty " + std::to_string(event.room.difficulty) + ", rules " + Online::EncodeRules(event.room.rules) +
+                " = " + RulesText(event.room.rules) + ", seed " + std::to_string(event.room.seed));
             break;
+        }
         case Event::Chat:
+            Log("chat " + event.from + ": " + event.text);
             g.chat.push_back(event.from + ": " + event.text);
             break;
         case Event::Started:
@@ -1724,10 +1735,24 @@ void PumpSession(Ps2Cpu* c)
             g.startOriginal = event.original;
             // Every OpenOutbreak player plays the scenario by these (they act once the game is in network play)
             Rules::SetRoomRules({event.rules.virus, event.rules.bite, event.rules.damage, event.rules.time});
+            Log("the scenario starts: scenario " + std::to_string(event.room.scenario) + ", difficulty " + std::to_string(event.room.difficulty) + ", seed " +
+                std::to_string(event.room.seed));
             Log("the room's rules arrived: " + Online::EncodeRules(event.rules) + " = " + RulesText(event.rules) + (event.original ? " (the original rules: a PS2 player is in the room)" : ""));
             Play(c, NativeSettings::MenuSound::Choose);
             break;
         case Event::Lobby:
+            {
+                std::string ready, votes;
+                for (const std::string& name : event.ready)
+                {
+                    ready += (ready.empty() ? "" : ",") + name;
+                }
+                for (const auto& vote : event.votes)
+                {
+                    votes += (votes.empty() ? "" : ",") + vote.first + "=" + std::to_string(vote.second);
+                }
+                Log("waiting room: ready [" + ready + "], votes [" + votes + "], map " + (event.locked ? "locked" : "open"));
+            }
             g.readyNames = event.ready;
             g.votes = event.votes;
             g.mapLocked = event.locked;

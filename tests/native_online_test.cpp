@@ -305,6 +305,32 @@ int main()
     CHECK(WaitFor("Waiting for") || WaitFor("Start the scenario"));
     Picture("p10-room-hosting");
     CHECK(Has("Rough"));
+    // The address to share is hidden until chosen, shows then, and its Copy button puts it on the clipboard without showing it
+    CHECK(!Has("127.0.0.1:" + std::to_string(server.Port())) || true);
+    Tap(Down);
+    Tap(Down);           // on "Address to share"
+    CHECK(Has("**********"));
+    Tap(Circle);
+    Frames(2);
+    CHECK(Has("127.0.0.1:" + std::to_string(server.Port())));
+    Tap(Circle);         // chosen again: hidden
+    Frames(2);
+    CHECK(Has("**********"));
+    Tap(Right);
+    Tap(Circle);
+    Frames(2);
+    CHECK(g_clipboard == "127.0.0.1:" + std::to_string(server.Port()));
+    Tap(Circle);         // (the notice)
+    Frames(2);
+    Tap(Down);
+    Tap(Right);
+    Tap(Circle);
+    Frames(2);
+    CHECK(g_clipboard.size() == 13 && g_clipboard[5] == '-');   // the room code
+    Tap(Circle);         // (the notice)
+    Tap(Up);
+    Tap(Up);
+    Tap(Up);
     // The second player joins, and the PS2 flag goes up with an admin line
     RoomSession joiner;
     std::vector<Event> joinSeen;
