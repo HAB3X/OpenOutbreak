@@ -2,6 +2,7 @@
 #include "audio_cues.h"
 #include "cheats.h"
 #include "rules.h"
+#include "comfort.h"
 #include "controls.h"
 #include "first_person_aim.h"
 #include "guest_weapons.h"
@@ -141,6 +142,11 @@ MOD_OVERRIDE(room_group_draw, RestroomMirrors::RoomGroup, game_00680ab0)
 MOD_OVERRIDE(rules_enemy_set_up, Rules::EnemySetUp, game_00689980)
 MOD_OVERRIDE(rules_enemy_notices, Rules::EnemyNotices, game_00603640)
 MOD_OVERRIDE(rules_item_spots, Rules::ItemSpots, game_00561f90)
+// The doors' motion played faster (src/comfort_door.cpp): Char_StepDoor
+MOD_OVERRIDE(comfort_door, Comfort::DoorStep, game_0063cad0)
+MOD_OVERRIDE(comfort_pause_workers, Comfort::PauseWorkers, game_005cde40)
+MOD_OVERRIDE(comfort_pause_time, Comfort::PauseTime, game_005cdfc0)
+MOD_OVERRIDE(comfort_subtitle, Comfort::SubtitleDraw, game_006ac010)
 // The cheats (src/cheats.cpp): the functions whose code the cheats' codes patched, as recompiled
 MOD_OVERRIDE(cheat_single_play, Cheats::SinglePlay, f_001af4d0)
 MOD_OVERRIDE(cheat_ammo, Cheats::Ammo, game_00581a00)
@@ -330,6 +336,7 @@ int main(int argc, char** argv)
     FirstPersonAim::Use(aim);
     static const NativeSettings::SelectLayout select = {"PROG/DEMO.BIN", 0x3065fc, 4, 0x23be34, 0xe};
     NativeSettings::UseSelect(select);
+    Comfort::Use(Comfort::File1);
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);
     GuestWeapons::Use(GuestWeapons::File1);
     Re4Objects::Use(Re4Objects::File1);

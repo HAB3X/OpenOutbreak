@@ -1340,6 +1340,7 @@ std::string Blurb(const char* title)
     if (t == "Controls") return "Keys, mouse and controller buttons. Choose a key slot and press the new key.";
     if (t == "Camera") return "How the camera frames the action: original, modern or first person.";
     if (t == "Game settings") return "How the game plays: partners, intro movies and the scenario.";
+    if (t == "Comfort") return "Small things that make the game nicer to play. All off until you turn them on.";
     if (t == "Cheats") return "Cheats for single play. Online they work only for the host.";
     if (t == "Display") return "The window, the picture's quality and its look.";
     if (t == "Audio") return "Volumes and the sound mode.";

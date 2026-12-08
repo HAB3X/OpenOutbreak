@@ -137,6 +137,23 @@ u32 g_mainStackSize = 0;
 u32 g_argsAddress = 0;
 std::vector<std::string> g_args;
 std::chrono::steady_clock::time_point g_start = std::chrono::steady_clock::now();
+// The game's clock runs at the speed the game asked for (ps2_set_speed): the wall clock's time since the last change of speed,
+// times the speed, added to what the game's clock read then
+std::mutex g_speedLock;
+double g_speed = 1.0;
+long long g_speedWallNs = 0, g_speedGameNs = 0;
+
+long long WallNs()
+{
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - g_start).count();
+}
+
+double GameSpeed()
+{
+    std::lock_guard<std::mutex> lock(g_speedLock);
+    return g_speed;
+}
+
 // A replay's clock (replay.cpp): the game's time counted in vertical blanks, so two runs of one script see the same time; the wall time
 // since the last blank only lets a loop that waits on the clock between two blanks get on
 std::atomic<long long> g_replayBlankWallNs{0};
@@ -580,7 +597,7 @@ void TimerThread()
     auto next = clock::now();
     for (;;)
     {
-        next += std::chrono::nanoseconds(static_cast<long long>(1e9 / g_vblankRate));
+        next += std::chrono::nanoseconds(static_cast<long long>(1e9 / (g_vblankRate * GameSpeed())));
         // Sleep until the vblank, waking for the timers' events on the way (alarms are seen at the vblank)
         for (;;)
         {
@@ -1096,7 +1113,20 @@ const char* SyscallName(int n)
 // ----------------------------------------------------------------------------------------------------------------------------
 static long long ElapsedNs()
 {
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - g_start).count();
+    std::lock_guard<std::mutex> lock(g_speedLock);
+    const long long wall = WallNs();
+    return g_speedGameNs + static_cast<long long>(static_cast<double>(wall - g_speedWallNs) * g_speed);
+}
+
+
+extern "C" void ps2_set_speed(double speed)
+{
+    speed = std::clamp(speed, 0.25, 8.0);
+    std::lock_guard<std::mutex> lock(g_speedLock);
+    const long long wall = WallNs();
+    g_speedGameNs += static_cast<long long>(static_cast<double>(wall - g_speedWallNs) * g_speed);
+    g_speedWallNs = wall;
+    g_speed = speed;
 }
 
 u64 BusCycles()

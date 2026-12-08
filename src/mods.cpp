@@ -2,6 +2,7 @@
 #include "mods.h"
 #include "sixty_fps.h"
 
+#include "comfort.h"
 #include "language.h"
 #include "packs.h"
 #include "controller.h"
@@ -54,6 +55,7 @@ static const char* SettingsReady(const char* settingsDir)
 {
     Packs::Prepare(settingsDir);
     Jukebox::Prepare(settingsDir);
+    Comfort::SettingsFolder(settingsDir);
     return Language::Patch(settingsDir);
 }
 
@@ -75,6 +77,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Controller::AddSettings();
     RunTimer::AddSettings();
     Jukebox::AddSettings();
+    Comfort::AddSettings();
     Language::AddSettings();
     game.extraPatch = SettingsReady;
 
@@ -105,6 +108,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     controls.push_back({"look_right", "First person: look right", "port", "L", ModeNamed(game, "Play")});
     controls.push_back({"look_up", "First person: look up", "port", "I", ModeNamed(game, "Play")});
     controls.push_back({"look_down", "First person: look down", "port", "K", ModeNamed(game, "Play")});
+    Comfort::AddControls(controls, ModeNamed(game, "Play"));
     game.controls = controls.data();
     game.controlCount = static_cast<int>(controls.size());
 }
@@ -120,5 +124,6 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     original(c);
     ModernCamera::Frame(c);
     Cheats::Frame();
+    Comfort::Frame();
 }
 }

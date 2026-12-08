@@ -1834,6 +1834,13 @@ extern "C" int ps2_take_control_presses(const char* name)
     return presses;
 }
 
+extern "C" int ps2_control_held(const char* name)
+{
+    std::lock_guard<std::mutex> lock(g_typedLock);
+    auto found = g_portHeld.find(name);
+    return found != g_portHeld.end() && found->second ? 1 : 0;
+}
+
 extern "C" int ps2_take_click(float* x, float* y)
 {
     std::lock_guard<std::mutex> lock(g_typedLock);

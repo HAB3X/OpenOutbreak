@@ -49,7 +49,7 @@ const Ps2GameControl Controls[] = {
     {"reload", "Reload", "l1", "R", Play},
     {"adlib", "Ad-lib", "square", "Space", Play},
     {"map", "Map", "triangle", "M", Play},
-    {"appeal_shift", "Call a partner (hold)", "l2", "F", Play},
+    {"appeal_shift", "Call a partner (hold)", "l2", "F", Play, 1},
     {"appeal_go", "Appeal: Go!", "right_up", "1", Play},
     {"appeal_come", "Appeal: This way!", "right_down", "2", Play},
     {"appeal_help", "Appeal: Help me!", "right_left", "3", Play},
@@ -156,6 +156,12 @@ bool InPlay() { return CurrentMode() == Play; }
 namespace
 {
 
+bool SceneNow()
+{
+    return HasTask(g_layout.gameTask) &&
+           (HasTask(g_layout.cutsceneTask) || (g_layout.playState != 0 && *Ps2::EeMemory(g_layout.playState) == g_layout.openingState));
+}
+
 // While the weapon is readied in play (R1, the mouse's right button) the mouse aims, as in the PC releases of Resident Evil 4
 // and 5: across it turns toward the targets, up and down it aims high and low (the left stick's, as the game aims)
 int MouseStick(uint32_t pressed) { return CurrentMode() == Play && (pressed & R1) != 0 ? 1 : 0; }
@@ -256,6 +262,12 @@ const Layout File1 = {.taskCount = 0x23bb30,
                       .statusTask = 0x6b9450,
                       .statusKind = 0x720be4,
                       .optionsState = 0x23be40};
+
+bool InPlay() { return CurrentMode() == Play; }
+
+bool InCutscene() { return SceneNow(); }
+
+int StatusScreen() { return HasTask(g_layout.gameTask) && HasTask(g_layout.statusTask) ? static_cast<int>(Word(g_layout.statusKind) & 0xFF) : 0; }
 
 void Apply(Ps2GameInfo& game, const Layout& layout)
 {

@@ -4,6 +4,7 @@
 #include "native_settings.h"
 
 #include <array>
+#include <atomic>
 
 namespace Hud
 {
@@ -12,7 +13,12 @@ namespace
 const Layout* g_layout = nullptr;
 std::array<Draw, 16> g_draws = {};
 int g_count = 0;
+std::atomic<bool> g_hidden{false};
 }
+
+void SetHidden(bool hidden) { g_hidden = hidden; }
+
+bool Hidden() { return g_hidden; }
 
 void Use(const Layout& layout) { g_layout = &layout; }
 
@@ -26,9 +32,9 @@ void Add(Draw draw)
 
 void Frame(Ps2Cpu* c)
 {
-    if (NativeSettings::Open())
+    if (NativeSettings::Open() || g_hidden)
     {
-        return; // one of our own screens is up
+        return; // one of our own screens is up, or the pieces are hidden
     }
     for (int i = 0; i < g_count; i++)
     {
