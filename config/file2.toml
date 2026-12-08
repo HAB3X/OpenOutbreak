@@ -72,7 +72,7 @@ file = "BIN/1.DAT"
 base = "0x543000"
 text = ["0x543040", "0x564480"]
 # Skip intro movies (src/intro.cpp): the start-up sequences' START check
-overrides = { "0x54f250" = "intro_start_pressed", "0x55c7d0" = "native_title_options_tick", "0x55cb80" = "native_title_options_draw", "0x5577a0" = "native_difficulty_step" }
+overrides = { "0x54f250" = "intro_start_pressed", "0x55c7d0" = "native_title_options_tick", "0x55cb80" = "native_title_options_draw", "0x5577a0" = "native_difficulty_step", "0x551060" = "native_network_row" }
 extra = [
     "0x5488f0", "0x55d4b0",
 ]
@@ -167,7 +167,7 @@ text = ["0x543040", "0x5d4080"]
 # The network configuration is the Mac's (src/network.cpp): no card holds one, and the setup screen connects with it without
 # showing its list; the software keyboard's step tells the Mac's keyboard to type (src/typing.cpp)
 # The lobby's cursor engines keep the cursors the game moves for the mouse's pointer (src/menus_lobby.cpp)
-overrides = { "0x5c84f0" = "netwk_card_has_netcnf", "0x552f10" = "netwk_soft_keyboard_step", "0x59fef0" = "netwk_usb_key", "0x5bfd40" = "netwk_setup_step", "0x5477b0" = "netwk_menu_cursor", "0x547ad0" = "netwk_menu_cursor_held", "0x547d00" = "netwk_menu_cursor_held_fast", "0x547940" = "netwk_menu_cursor_word", "0x547f80" = "netwk_list_cursor" }
+overrides = { "0x5c84f0" = "netwk_card_has_netcnf", "0x591670" = "netwk_dnas_step", "0x552f10" = "netwk_soft_keyboard_step", "0x59fef0" = "netwk_usb_key", "0x5bfd40" = "netwk_setup_step", "0x5477b0" = "netwk_menu_cursor", "0x547ad0" = "netwk_menu_cursor_held", "0x547d00" = "netwk_menu_cursor_held_fast", "0x547940" = "netwk_menu_cursor_word", "0x547f80" = "netwk_list_cursor" }
 # Entries of handler tables the game calls through pointers (data words that point at a prologue: addiu sp,sp,-N); 0x566120 a
 # function the executable's task system calls by a pointer made at run time (seen in DNAS's progress screen)
 extra = [

@@ -129,10 +129,13 @@ void Option(Call& call, bool set)
 // 7 (0x364): 0x4110, an active open to word 0x1C's address, 16-bit 0x20's port, from 0x22's local port
 void Open(Call& call)
 {
-    call.Clear(0x18).P32(0, call.In(0x1C)).P16(4, call.In16(0x20)).P16(6, call.In16(0x22));
+    u32 address = call.In(0x1C);
+    u16 port = static_cast<u16>(call.In16(0x20));
+    Network::RedirectLobby(address, port);
+    call.Clear(0x18).P32(0, address).P16(4, port).P16(6, call.In16(0x22));
     const s16 handle = call.Api(0x4110);
     call.Result(handle);
-    LobbyTrace::Opened(handle, call.In16(0x20));
+    LobbyTrace::Opened(handle, port);
 }
 
 // 11-13 (0x564, 0x5A8, 0x5EC): 0x4113 close, 0x4114 shut down, 0x4115 abort the handle at 0x1C; 22 (0x97C) 0x411C deletes it.

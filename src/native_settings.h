@@ -71,6 +71,10 @@ void Use(const Layout& layout);
 void DrawBox(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba);
 void DrawText(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& text, int size);
 
+// A sound as the main menu plays it, for our own screens over it (src/native_online.cpp): a move, a choice, going back
+enum class MenuSound { Move, Choose, Back };
+void PlaySound(Ps2Cpu* c, MenuSound sound);
+
 // Whether the screen is up (the game's own pointer help stands aside while it is)
 bool Open();
 

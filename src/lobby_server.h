@@ -1,0 +1,81 @@
+// A lobby server of our own for the games' own network screens (Area Select, the area's page, the Room List, the Rule screen, the waiting room, chat,
+// member data). The discs' network code logs into it as it would into any server of the original network, so the original screens show our rooms.
+// Written from the command list (lobby_wire.h) and what the games' screens ask for; one thread a client and one lock around the state.
+//
+// What it keeps: areas, each with six rooms, each with slots (the games' name for a game being made: a title, a scenario, rules, a password, up to
+// four players). Everything the screens ask about a slot is answered from here, and what changes is told to the others who look at that slot, room
+// or area, as the original servers told them.
+#pragma once
+
+#include "lobby_wire.h"
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace Lobby
+{
+struct Settings
+{
+    std::string motd;                   // the message of the day (the games' own markup, or plain text)
+    std::string gameHost = "127.0.0.1"; // where the game server (port 8590) is, as the players are told when a game starts
+    int gamePort = 0;                   // 0: the edition's own (File 2 8590, File 1 8690)
+    // File 1's lobby is not File 2's: two areas (East Town, West Town), ten rooms, a different list of start-up data, and a game that starts by itself
+    // in East Town when its wait ends (the commands that differ are listed in docs/research/lobby-file1-differences.md)
+    bool file1 = false;
+    // OpenOutbreak's additions to the game's own Rule screen: more entries in the slot's rule list (custom difficulty and its four numbers, partner AI).
+    // A game with a player who did not say he is ours (a PS2 player: he sends no hello) keeps the original rules and shows these as fixed
+    bool extras = false;
+};
+
+// What a test or a screen of ours may look at
+struct SlotView
+{
+    int area = 0, room = 0, slot = 0;
+    std::string title;
+    int status = 0;     // the games' own numbers: 1 free, 2 being made, 3 open, 4 full or started
+    int scenario = 0;
+    int players = 0;
+    int maxPlayers = 0;
+    int difficulty = 0;
+    std::vector<std::string> members; // handles
+    // The additions (Settings::extras): what the slot's rule list holds, and what applies
+    bool custom = false;              // the host chose custom difficulty
+    int numbers[4] = {2, 2, 2, 2};    // the choice numbers of virus rise, bite, damage and timer speed (src/rules.cpp's rows)
+    bool aiPartners = false;          // AI partners fill empty places
+    bool legacyPlayer = false;        // a player who is not ours is in: the original rules apply and the additions are fixed
+    bool customActive() const { return custom && !legacyPlayer; }
+};
+
+// The session text of a login's ten digits (two groups of five, each the session's four digits plus the frame's id): "%04d%04d" of the two values
+// less the id. The lobby and the game server send the same session, each in a frame of its own id
+std::string DecodeSession(const uint8_t* digits, unsigned id);
+
+// The hello our own game sends right after logging in (an unknown query to the original servers, which the games never send): the player is one of ours
+constexpr uint16_t HelloCommand = 0x6FF0;
+
+class Server
+{
+public:
+    Server();
+    ~Server();
+    Server(const Server&) = delete;
+    Server& operator=(const Server&) = delete;
+
+    // Starts listening (port 0: any free one); false when the port is taken
+    bool Start(int port, bool loopbackOnly, const Settings& settings);
+    void Stop();
+    int Port() const;
+
+    // The game a logged-in player's session is in (0: none yet); the game server's relay (src/game_relay.h) asks this of a player who logs into it
+    int GameForSession(const std::string& session);
+
+    // The slots that are not free, and how many clients are logged in
+    std::vector<SlotView> Slots();
+    int Clients();
+
+private:
+    struct State;
+    std::unique_ptr<State> m_state;
+};
+}

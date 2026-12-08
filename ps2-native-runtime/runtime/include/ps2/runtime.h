@@ -326,6 +326,21 @@ extern "C"
     void
     ps2_press_buttons(uint32_t buttons, double seconds);
 
+// Whether the program was started with --online-preview: the game's Online screens open on mock data and connect to nothing
+#ifdef __cplusplus
+extern "C"
+#endif
+    int
+    ps2_online_preview(void);
+
+// The DNS server the game's network configuration names from now on (the game reads it when its setup loads the configuration): the old PS2
+// Outbreak servers' DNS by default, another server's address to play on it. An empty text is the Mac's own resolver. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_network_set_dns(const char* address);
+
 // The gamepad's light bar (DualSense, DualShock 4) set to a colour (0 to 255 each); red below 0 gives it back to the controller. Gamepads without one ignore it
 #ifdef __cplusplus
 extern "C"

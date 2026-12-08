@@ -22,6 +22,7 @@
 #include "text_map.h"
 #include "ps2/runtime.h"
 #include "tsnd.h"
+#include "native_online.h"
 #include "typing.h"
 #include "widescreen.h"
 
@@ -56,6 +57,10 @@ extern "C" void netwk_usb_key(Ps2Cpu* c) { Typing::UsbKey(c, g_softKeyboard, net
 // netwk's connection setup step: the configuration list skipped (src/network.cpp)
 extern "C" void netwk_005bfd40(Ps2Cpu* c);
 extern "C" void netwk_setup_step(Ps2Cpu* c) { Network::SetupStep(c, Network::File2Setup, netwk_005bfd40); }
+
+// netwk's DNAS state machine: answered as passed while BH_LOBBY points the game at our own lobby (src/network.cpp)
+extern "C" void netwk_00591670(Ps2Cpu* c);
+extern "C" void netwk_dnas_step(Ps2Cpu* c) { Network::DnasStep(c, netwk_00591670); }
 
 // The lobby's cursor engines: the cursors the game moves each frame kept for the pointer (src/menus_lobby.cpp)
 extern "C" void netwk_005477b0(Ps2Cpu* c);
@@ -134,6 +139,10 @@ static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x1960
 // the title's sound function 0x1B8000 and the one called as it leaves 0x1BB9E0); its draw callback is silenced while ours is up
 static const NativeSettings::TitleLayout g_nativeTitle = {.stateWord = 0x24b08c, .counter = 0x15c, .rowCount = 0x170,
                                                           .sound = 0x1b8000, .leaveSound = 0x1bb9e0};
+// The main menu's NETWORK PLAY row (the title's step for it, run each frame while it is chosen): the Online screens first (src/native_online.h),
+// then the row's own step; "back to the menu" is the title's own function
+static const NativeOnline::Layout g_nativeOnline = {.game = Online::Game::File2, .cancel = 0x5433d0};
+MOD_OVERRIDE(native_network_row, NativeOnline::NetworkRow, demo_00551060)
 MOD_OVERRIDE(native_title_options_tick, NativeSettings::TitleTick, demo_0055c7d0)
 MOD_OVERRIDE(native_difficulty_step, NativeSettings::DifficultyStep, demo_005577a0)
 MOD_OVERRIDE(native_title_options_draw, NativeSettings::TitleDraw, demo_0055cb80)
@@ -271,6 +280,7 @@ int main(int argc, char** argv)
     Narrator::Use();
     AudioCues::Use();
     NativeSettings::UseTitle(g_nativeTitle);
+    NativeOnline::Use(g_nativeOnline);
     static const Hud::Layout hud = {0x24aca0};
     Hud::Use(hud);
     static const Jukebox::Layout jukebox = {"file2", 0x3137a0, 0x1b9800, 0x24AD3C, 0x2AA890, 0x344CB0, 0x344C10, 0x6C8FA0};

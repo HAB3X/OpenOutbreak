@@ -1,0 +1,142 @@
+# Online: the plan and the checklist (2026-12-08, branch `online`)
+
+## Direction (latest instruction wins)
+
+The owner wants the game's OWN lobby screens (Area Select, the area page, Room List, Rule, the waiting room, chat, member data) to be what players see, for PS2 servers and for
+OpenOutbreak rooms, with OUR additions drawn on and inside them. So the screens built so far (browser, Host, Room, Help, Lobby pages, entries) are a prototype that stays only
+as add-on pages for what has no original screen (front door, join by address or room code, server browser with history, rankings, Daily Challenge). The architecture and order are in
+the lead's message of this session: (A) a lobby server in C++ speaking the game's own lobby protocol (not started), (B) the side channel = the directory protocol (built),
+(C) hooks into the NET overlay's screens (not started; waits on A). A look-alike restyle of the prototype (black bars, boxes, orange cursor, measured from the five reference pictures) was
+started and set aside unfinished: `~/Documents/OpenOutbreak-review/online-menu/lobby-look-restyle-unfinished.patch`.
+
+## The plan, in order (the owner's decisions, the lead's briefs and every later instruction merged)
+
+| # | Step | State now |
+|---|---|---|
+| 0 | Foundation: the room directory (messages, server, client), sessions, saved servers and rule sets, the username, servers on the local network, UPnP, the browser, Host a game, the room, Help, the preview, the scroll bar | BUILT; tested against the mock and the loopback (below) |
+| 1 | The screens in the look of the game's own Network Play screens (frame, title plate, window, green chosen bar), pictures at 4x of every page in both games beside the game's own references | PARTLY: the look is imitated with boxes (not the NET overlay's own graphics); the real-game pictures wait for a game slot, a build is running |
+| 2 | PS2 servers: choosing one hands over to the game's own login and lobby, as before | BUILT (the hand-over calls the game's own step with obsrv's DNS); checked in the harness and, up to the caution screen, in the game; the setting "skip what can be skipped" is NOT built |
+| 3 | Offline preview: Network Play with no connection, made-up rooms, chat, records, every lobby page; switch `--online-preview`, `$BH_ONLINE_PREVIEW` or the option "Online: browse without connecting" | BUILT; every page audited below; pictures of the pages in the game: PENDING |
+| 4 | Order 1: host, join by address and the waiting room, between two real instances | NOT DONE as two real games (one game at a time); done as the game's screens plus a scripted second player on the loopback |
+| 5 | Order 2: host in three steps (map with the game's own preview, difficulty and mode with a line each, the room); waiting room with the map's picture and the rules summary | NOT STARTED (the Host page is one page with the four rules, rule sets, folded advanced rows; no map picture, no mode choice) |
+| 6 | Order 3: chat (built, one line), ready marks, kick, mute, AI partners in empty slots, the AI taking over a dropped player | chat BUILT; the rest NOT STARTED |
+| 7 | Order 4: room codes | NOT STARTED (join by address is built) |
+| 8 | Order 5: fastest-clear rankings, Daily Challenge | NOT STARTED |
+| 9 | Item 202: the PS2 chores (list written in `docs/research/ps2-chores.md`); the technical ones answered silently, the login screens shown | RESEARCH ONLY: nothing is hooked |
+| 10 | Disc scan of the online modes (`docs/research/online-modes.md`) | first part written |
+| 11 | Not in this plan any more: voice chat (dropped), a full rule-set editor (kept small), cross-play (parked); local server hosting from the launcher (item 5) and local co-op (item 7) are NOT STARTED |
+
+What only a real server or a second real player can prove: the game's own lobby flow after the hand-over (login, Capcom ID, areas, rooms, Start scenario), the PS2 lobby path "unchanged"
+beyond the caution screen, a match started from one of our rooms, the host's rules acting in play on every machine, UPnP on a real router, and the game server on port 8590.
+
+## How each part was tested
+
+- Unit tests (no game): `online_protocol_test`, `online_directory_test`, `online_session_test`, `online_lan_test`, `online_upnp_test` (a router made up in the test), `rules_room_test`.
+- The screens driven frame by frame with the pad, keys and mouse against a server on the loopback and a scripted second player (`native_online_test`: hover, click, a click right after
+  hovering another row, row edges, right click, the wheel, name checks, rule sets, join by address, the host's rules reaching the joiner, a PS2 player in the room, the hand-over, back).
+- The page audit (`native_online_audit_test`, both games, the preview's pages): the table below.
+- In the game itself (headless, muted): `tools/online_screens.py`. One tour reached the screens and the hand-over in File 1; its pictures were not written (the snapshot folder did not exist: fixed in the driver). The pictures of the new screens are pending.
+
+## Page audit (mouse hover, click, click-after-hover "flick", row edges, wheel, scroll bar drag, keyboard keys, pad), both games
+
+pass = worked in the test; - = does not apply (the page does not scroll). Run `native_online_audit_test` to repeat.
+
+| Page | hover | click | flick | edge | wheel | bar | keys | pad |
+|---|---|---|---|---|---|---|---|---|
+
+**File 1**
+
+| File 1 Lobby (the pages' list) | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 SELECT SERVER | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 MESSAGE OF THE DAY | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 CHAT LOG | pass | pass | pass | pass | pass | pass | pass | pass |
+| File 1 MEMBERS OF A ROOM | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 PARTNERS | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 MESSAGES | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 PERSONAL INFORMATION | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 PERSONAL RECORDS | pass | pass | pass | pass | pass | pass | pass | pass |
+| File 1 RANKINGS AND UPDATES | pass | pass | pass | pass | pass | pass | pass | pass |
+| File 1 AFTER THE GAME | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 ACTION LOG | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 SERVER NOTICES | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 ROOM KINDS | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 Host a game | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 A room | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 Help with connecting | pass | pass | pass | pass | - | - | pass | pass |
+| File 1 Server and room list | pass | pass | pass | pass | - | - | pass | pass |
+
+**File 2**
+
+| File 2 Lobby (the pages' list) | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 SELECT AREA | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 MESSAGE OF THE DAY | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 CHAT LOG | pass | pass | pass | pass | pass | pass | pass | pass |
+| File 2 MEMBERS OF A ROOM | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 PARTNERS | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 MESSAGES | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 FRIEND LIST | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 SEARCH FOR A FRIEND | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 QUICK START | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 PERSONAL INFORMATION | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 PERSONAL RECORDS | pass | pass | pass | pass | pass | pass | pass | pass |
+| File 2 RANKINGS AND UPDATES | pass | pass | pass | pass | pass | pass | pass | pass |
+| File 2 AFTER THE GAME | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 ROOM KINDS | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 Host a game | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 A room | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 Help with connecting | pass | pass | pass | pass | - | - | pass | pass |
+| File 2 Server and room list | pass | pass | pass | pass | - | - | pass | pass |
+
+Keys tested through `ps2_take_key`: Escape (back), Page Down, End, Home (lists), Delete. The keyboard's arrows and Enter are the pad's bits (the runtime maps them), so they are the "pad" column.
+
+## The checklist (one line each; WORKS, FAILS, ONLY AGAINST THE MOCK, NOT TESTED)
+
+| Item | Game | State | How tested | Result | Evidence |
+|---|---|---|---|---|---|
+| Server choice (servers listed, PS2 server, saved, LAN) | both | built | harness + audit | ONLY AGAINST THE MOCK | native_online_test, audit |
+| Room list | both | built | harness + audit | ONLY AGAINST THE MOCK | same |
+| The waiting room: members, rules, scenario, host, start, leave, chat line | both | built | harness (scripted second player) | ONLY AGAINST THE MOCK | same |
+| Map picture and description, difficulty and mode lines | both | NOT STARTED | - | NOT TESTED | - |
+| Ready marks, kick, mute, AI takeover | both | NOT STARTED | - | NOT TESTED | - |
+| Chat (one line, a log of the last five) | both | built | harness | ONLY AGAINST THE MOCK | native_online_test |
+| MOTD (the server's, on its card) | both | built | harness | ONLY AGAINST THE MOCK | card text |
+| Lobby pages with made-up data: areas, MOTD, chat log, members and block, partners, messages, personal info, records, rankings, after-game, room kinds | both | built (preview only) | audit | WORKS in the test; pictures in the game PENDING | audit table |
+| File 2 only: Quick Start page, friend list, friend search | File 2 | built (preview only) | audit | WORKS in the test | audit table |
+| File 1 only: server notices, action log | File 1 | built (preview only) | audit | WORKS in the test | audit table |
+| Quick join (File 2) | File 2 | built (joins the fullest open room) | harness: button present | NOT TESTED beyond the button | - |
+| Host rules sent to every OpenOutbreak player before the scenario loads | both | built | harness: the joiner gets START with the rules; rules_room_test | ONLY AGAINST THE MOCK | native_online_test |
+| The rules acting in play | both | built | rules_room_test only | NOT TESTED in play | - |
+| A room with a PS2 player keeps the original rules and the screen says so | both | built | harness | ONLY AGAINST THE MOCK | native_online_test |
+| Saved rule sets (named, per player, on the room card) | both | built | session test + harness | ONLY AGAINST THE MOCK | same |
+| Join by address, bad address refused | both | built | harness | ONLY AGAINST THE MOCK | same |
+| Servers on the local network | both | built | online_lan_test, browser test | ONLY AGAINST THE MOCK (loopback) | same |
+| UPnP | both | built | online_upnp_test against a router made up in the test | ONLY AGAINST THE MOCK; a real router NOT TESTED | same |
+| Help for VPN and ports (folding sections) | both | built | audit | WORKS in the test | audit |
+| Username (set before hosting or joining, checks, changeable) | both | built | harness | ONLY AGAINST THE MOCK | same; there is no handle-name code in src/network.cpp to reuse; the PS2 handle name is NOT filled from it |
+| PS2 servers: hand-over to the game's own login | both | built | harness (original called, DNS set); File 1 game tour reached the hand-over | ONLY AGAINST THE MOCK | log line "online: on to the game's network setup" |
+| The original lobby path unchanged (log comparison) | both | scenario written (`ps2`, `original`) | NOT RUN: no game slot yet | NOT TESTED | - |
+| Preview switch (CLI, env, setting row) | both | built | harness (forced), audit | WORKS in the test; the CLI flag and the row NOT TESTED in the game | - |
+| Cheats only for the host; Classic camera forced in network play | both | in the code (`src/cheats.cpp`, `src/modern_camera.cpp`; File 2's player number address 0x4912BD is in the layout) | read | NOT TESTED live | - |
+| Local server hosting from the launcher, rankings | both | NOT STARTED | - | NOT TESTED | - |
+| Local co-op | both | NOT STARTED | - | NOT TESTED | - |
+| Voice chat | both | DROPPED by the owner | - | - | - |
+| Item 202: the PS2 chores hidden | both | research only | - | NOT TESTED | docs/research/ps2-chores.md |
+| The screens in the game's Network Play look | both | imitated | picture comparison pending | NOT TESTED in the game | - |
+| 4x pictures of every page, both games | both | pending a game slot | - | NOT TESTED | - |
+
+
+## Second agent's additions (2026-12-08), with what was tested and against what
+
+| Item | State | How tested | Result |
+|---|---|---|---|
+| A lobby server of our own the games' network code can log into (`src/lobby_server.*`, `lobby_wire.*`) | built, File 2 and File 1 editions | `lobby_server_test`: a scripted game client (two logins, area, room, a game with rules, title, password, join, chat, start, host leaving) | ONLY AGAINST OUR OWN CLIENT; no real game has logged in yet |
+| The rule list carries OpenOutbreak's additions (custom difficulty, its four numbers, AI partners), fixed while a PS2 player is in | built (`Settings::extras`) | `lobby_server_test` | ONLY AGAINST OUR OWN CLIENT |
+| File 1's differences (two areas, ten rooms, start-up data, 18-byte game details, port 8690, East Town auto-start) | built, patches not sent | `lobby_server_test`; list in `lobby-file1-differences.md` | ONLY AGAINST OUR OWN CLIENT; the start-up blobs' bytes are a guess |
+| Game server relay (`src/game_relay.*`) | built | `game_relay_test` | WORKS in the test; the match itself is untried |
+| BH_LOBBY redirect of ports 8200, 8300, 8590, 8690 and DNAS answered as passed | built | compiled, not run | NOT TESTED in a game (waiting for a game slot) |
+| Waiting-room verbs on the directory: READY, VOTE, LOCKMAP, SETROOM, KICK, MUTE, DROPPED | built | `online_waiting_room_test` | WORKS against the directory server |
+| The Room page: ready, vote, lock, difficulty, mute and kick rows; the host's address and room code hidden until chosen | built | `native_online_test` (ready mark seen), `native_online_audit_test`, stand-in pictures | WORKS in the test; not seen in the game's own font. No copy button: the runtime has no clipboard call yet |
+| Room codes, join text (code, address, address:port), server history (twenty) and favourites | built | `online_code_test` | WORKS in the test; the browser's own rows for history and favourites are NOT drawn yet |
+| Seed, Daily Challenge day on a room; a run's RESULT with its replay's hash (never `verified` from a message) | formats only | `online_protocol_test` | formats WORK; rankings, replay check and ghost races NOT BUILT |
+| Custom difficulty online: host row, room card, greyed with a PS2 player | host page and Room page rows built (Custom skipped in the cycle while a PS2 player is in); room rules applied on every machine through `Rules::SetRoomRules` | `native_online_test`, `rules_room_test` | ONLY AGAINST THE MOCK |
+| The original screens showing our rooms | NOT DONE: waits on the real game logging into the lobby server | - | NOT TESTED |

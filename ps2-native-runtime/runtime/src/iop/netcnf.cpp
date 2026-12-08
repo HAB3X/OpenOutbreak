@@ -172,3 +172,10 @@ void Serve(RpcCall& c)
 
 void Register() { IopRegisterServer(Server, "netcnfif", Serve); }
 }
+
+// The DNS the configuration names (ps2/runtime.h's ps2_network_set_dns): read when the game's setup loads it
+extern "C" void ps2_network_set_dns(const char* address)
+{
+    Ps2::g_options.dns = address != nullptr ? address : "";
+    Ps2::Log("netcnfif: the configuration's DNS is now %s", Ps2::g_options.dns.empty() ? "the Mac's" : Ps2::g_options.dns.c_str());
+}

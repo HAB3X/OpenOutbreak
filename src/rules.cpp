@@ -17,6 +17,9 @@ const char* const VirusLabels[] = {"x0 (none)", "x0.5", "x1", "x1.5", "x2", "x3"
 const char* const DamageLabels[] = {"x0.5", "x0.75", "x1", "x1.5", "x2", "x4", nullptr};
 const float VirusValues[] = {0.0f, 0.5f, 1.0f, 1.5f, 2.0f, 3.0f};
 const float DamageValues[] = {0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 4.0f};
+// The host's time choice in an online room (the four rules a room carries: virus, bite, damage, time)
+const char* const TimeLabels[] = {"x0.5 (slower)", "x0.75", "x1", "x1.5", "x2 (faster)", nullptr};
+const float TimeValues[] = {0.5f, 0.75f, 1.0f, 1.5f, 2.0f};
 
 // Numbers shown as percentages are bars in the settings screen (a row whose every choice is a number)
 const char* const EscapeLabels[] = {"50%", "75%", "100%", "150%", "200%", nullptr};
@@ -58,6 +61,10 @@ int AddRow(const char* group, const char* name, const char* description, const c
 }
 
 float Value(int row, const float* values) { return Applies() ? values[ModSettings::Choice(row)] : 1.0f; }
+
+// The room's rules: acting while the game is in network play, whatever the player's own rows hold
+RoomChoices g_room = {-1, -1, -1, -1};
+bool RoomActs() { return g_room.virus >= 0 && g_singlePlay != nullptr && !g_singlePlay(); }
 }
 
 void AddSettings()
@@ -108,10 +115,10 @@ void SetCustomActive(bool on)
     g_customActive = on;
 }
 
-float VirusRate() { return Value(g_virus, VirusValues); }
-float BiteInfection() { return Value(g_bite, VirusValues); }
-float DamageTaken() { return Value(g_damage, DamageValues); }
-float TimePressure() { return Applies() ? 1.0f / EscapeValues[ModSettings::Choice(g_escape)] : 1.0f; }
+float VirusRate() { return RoomActs() ? VirusValues[g_room.virus] : Value(g_virus, VirusValues); }
+float BiteInfection() { return RoomActs() ? VirusValues[g_room.bite] : Value(g_bite, VirusValues); }
+float DamageTaken() { return RoomActs() ? DamageValues[g_room.damage] : Value(g_damage, DamageValues); }
+float TimePressure() { return RoomActs() ? TimeValues[g_room.time] : Applies() ? 1.0f / EscapeValues[ModSettings::Choice(g_escape)] : 1.0f; }
 float EnemyHealth() { return Value(g_health, HealthValues); }
 float EnemyCount() { return Value(g_count, CountValues); }
 float EnemySpeed() { return Value(g_speed, SpeedValues); }
@@ -165,4 +172,30 @@ void Reset()
         ModSettings::Put(row, ModSettings::Initial(row));
     }
 }
+
+const char* const* VirusChoices() { return VirusLabels; }
+const char* const* DamageChoices() { return DamageLabels; }
+const char* const* TimeChoices() { return TimeLabels; }
+
+bool SetRoomRules(const RoomChoices& choices)
+{
+    if (choices.virus < 0 || choices.virus > 5 || choices.bite < 0 || choices.bite > 5 || choices.damage < 0 || choices.damage > 5 ||
+        choices.time < 0 || choices.time > 4)
+    {
+        return false;
+    }
+    g_room = choices;
+    return true;
+}
+
+void ClearRoomRules() { g_room = {-1, -1, -1, -1}; }
+
+bool RoomRulesSet() { return g_room.virus >= 0; }
+
+// The escape time row's choice as the host's time choice (the labels run the other way: 200% escape time is the slowest timers)
+RoomChoices LocalChoices()
+{
+    return {ModSettings::Choice(g_virus), ModSettings::Choice(g_bite), ModSettings::Choice(g_damage), 4 - ModSettings::Choice(g_escape)};
+}
+
 }

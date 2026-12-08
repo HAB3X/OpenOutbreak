@@ -299,6 +299,8 @@ struct Options
     std::string settingsDir;
     // The DNS server the network configuration names (--dns ADDRESS): the game's own (Ps2GameInfo::networkDns) otherwise
     std::string dns;
+    // --online-preview: the game's own Online screens open on mock data and connect to nothing (a game asks with ps2_online_preview)
+    bool onlinePreview = false;
     // Buttons pressed at given times (seconds of game time): port 0's PS2 button bits, held for a while
     struct Press
     {

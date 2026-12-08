@@ -19,12 +19,19 @@ using Clock = std::chrono::steady_clock;
 // frames slowed by a busy Mac, and a key pressed in the second after it closes types nothing)
 constexpr auto Up = std::chrono::seconds(1);
 std::atomic<Clock::rep> g_lastStep{0};
+std::atomic<bool> g_claimed{false};
 }
+
+void Claim(bool on) { g_claimed = on; }
 
 void SoftKeyboardStep() { g_lastStep = Clock::now().time_since_epoch().count(); }
 
 int Typing()
 {
+    if (g_claimed)
+    {
+        return 1;
+    }
     const Clock::time_point last{Clock::duration{g_lastStep.load()}};
     return g_lastStep.load() != 0 && Clock::now() - last < Up ? 1 : 0;
 }

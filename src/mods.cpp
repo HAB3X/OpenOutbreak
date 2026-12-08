@@ -8,6 +8,8 @@
 #include "controller.h"
 #include "hud.h"
 #include "jukebox.h"
+#include "online_preview.h"
+#include "online_session.h"
 #include "native_settings.h"
 #include "first_person_aim.h"
 #include "perf_counter.h"
@@ -53,6 +55,7 @@ int ModeNamed(const Ps2GameInfo& game, const char* name)
 // The settings folder is known, as the game starts: the content packs read, then the language's patch
 static const char* SettingsReady(const char* settingsDir)
 {
+    Online::UseFolder(settingsDir);
     Packs::Prepare(settingsDir);
     Jukebox::Prepare(settingsDir);
     Comfort::SettingsFolder(settingsDir);
@@ -70,6 +73,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Packs::AddSettings();
     Rules::AddSettings();
     ClassicControls::AddSettings();
+    Online::AddPreviewSetting();
     PerfCounter::AddSettings();
     Saves::AddSettings();
     Stats::AddSettings();

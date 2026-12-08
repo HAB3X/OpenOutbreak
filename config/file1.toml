@@ -79,7 +79,7 @@ base = "0x540000"
 text = ["0x540040", "0x557c00"]
 # The cheats (src/cheats.cpp): the collection's "can it be bought" check and the scenario select's functions reading the
 # unlocked scenarios; Skip intro movies (src/intro.cpp): the start-up sequences' START check
-overrides = { "0x540cb0" = "intro_start_pressed", "0x554ec0" = "cheat_available", "0x542640" = "cheat_scenario_select_a", "0x54dc10" = "cheat_scenario_select_b", "0x54e2f0" = "cheat_scenario_select_c", "0x54ee40" = "cheat_scenario_select_d", "0x545ab0" = "leon_select_step", "0x549b00" = "native_title_options_tick", "0x5482f0" = "native_difficulty_step" }
+overrides = { "0x540cb0" = "intro_start_pressed", "0x554ec0" = "cheat_available", "0x542640" = "cheat_scenario_select_a", "0x54dc10" = "cheat_scenario_select_b", "0x54e2f0" = "cheat_scenario_select_c", "0x54ee40" = "cheat_scenario_select_d", "0x545ab0" = "leon_select_step", "0x549b00" = "native_title_options_tick", "0x5482f0" = "native_difficulty_step", "0x5423b0" = "native_network_row" }
 extra = [
     "0x5536a0", "0x555050",
 ]
@@ -188,7 +188,7 @@ text = ["0x540040", "0x5d6080"]
 # The network configuration is the Mac's (src/network.cpp): no card holds one, and the setup screen connects with it without
 # showing its list; the software keyboard's step tells the Mac's keyboard to type (src/typing.cpp)
 # The lobby's cursor engines keep the cursors the game moves for the mouse's pointer (src/menus_lobby.cpp)
-overrides = { "0x5d0c00" = "netwk_card_has_netcnf", "0x553820" = "netwk_soft_keyboard_step", "0x5a51c0" = "netwk_usb_key", "0x5c88c0" = "netwk_setup_step", "0x5432f0" = "netwk_menu_cursor", "0x543610" = "netwk_menu_cursor_held", "0x543840" = "netwk_menu_cursor_held_fast", "0x543480" = "netwk_menu_cursor_word", "0x543ac0" = "netwk_list_cursor" }
+overrides = { "0x5d0c00" = "netwk_card_has_netcnf", "0x593740" = "netwk_dnas_step", "0x553820" = "netwk_soft_keyboard_step", "0x5a51c0" = "netwk_usb_key", "0x5c88c0" = "netwk_setup_step", "0x5432f0" = "netwk_menu_cursor", "0x543610" = "netwk_menu_cursor_held", "0x543840" = "netwk_menu_cursor_held_fast", "0x543480" = "netwk_menu_cursor_word", "0x543ac0" = "netwk_list_cursor" }
 # Entries of handler tables the game calls through pointers (data words that point at a prologue: addiu sp,sp,-N); 0x565FE0 a
 # function the executable's task system calls by a pointer made at run time (seen in DNAS's progress screen)
 extra = [

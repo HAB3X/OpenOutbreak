@@ -1,5 +1,6 @@
 #include "controls.h"
 #include "narrator.h"
+#include "native_online.h"
 #include "native_settings.h"
 
 #include "guest_memory.h"
@@ -237,7 +238,7 @@ void Vblank()
     int count = 0;
     const Pointer::Finder* finders = Menus::Finders(count);
     // The native settings screen takes the mouse itself: the pointer's finders leave its clicks alone
-    g_pointerMenu = NativeSettings::Open() || Pointer::Vblank(finders, count);
+    g_pointerMenu = NativeSettings::Open() || NativeOnline::Open() || Pointer::Vblank(finders, count);
     Narrator::Update();
 }
 }
