@@ -730,6 +730,7 @@ int DisplayGet(DisplaySetting setting)
     case DisplaySetting::Gamma: return g_gamma;
     case DisplaySetting::ColourFilter: return g_colourFilter;
     case DisplaySetting::ReduceFlashing: return g_reduceFlashing ? 1 : 0;
+    case DisplaySetting::Renderer: return g_fileRenderer == "metal" ? 1 : g_fileRenderer == "software" ? 2 : 0;
     }
     return 0;
 }
@@ -747,6 +748,7 @@ int DisplayDefault(DisplaySetting setting)
     case DisplaySetting::Scaling:
     case DisplaySetting::ColourFilter:
     case DisplaySetting::ReduceFlashing:
+    case DisplaySetting::Renderer:
     case DisplaySetting::Fullscreen:
     case DisplaySetting::WindowSize:
     case DisplaySetting::TextureUpscale:
@@ -819,6 +821,9 @@ void DisplaySet(DisplaySetting setting, int value)
     case DisplaySetting::Gamma: g_gamma = std::clamp(value, 0, 10); break;
     case DisplaySetting::ColourFilter: g_colourFilter = std::clamp(value, 0, 3); break;
     case DisplaySetting::ReduceFlashing: g_reduceFlashing = value != 0; break;
+    case DisplaySetting::Renderer:
+        g_fileRenderer = value == 1 ? "metal" : value == 2 ? "software" : "hardware";
+        break;
     case DisplaySetting::OnGpu:
     case DisplaySetting::WidescreenOffered: return;
     }

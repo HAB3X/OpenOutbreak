@@ -38,6 +38,10 @@ not = []
 # The Modern camera (src/modern_camera.cpp): the game frame's end and the button mapper (File 1's 0x19ecb0 and 0x1afc60,
 # matched by their code: docs/mods.md)
 "0x19f390" = "mods_frame_end"
+# 60 fps animation (src/sixty_fps.h): the draw phase and the skeleton walk, File 1's 0x1aed60 and 0x192c00 (the decompilation's twins:
+# docs/research/sixty-fps.md, "File 2")
+"0x1af3a0" = "sixty_draw_phase"
+"0x1930f0" = "sixty_skeleton_walk"
 "0x1b08b0" = "mods_pad_map"
 # The cheats (src/cheats.cpp): "is this single play" (File 1's 0x1af4d0: the same code over the play mode at 0x3137D2; the
 # death path calls it from 0x6335B0)

@@ -274,6 +274,21 @@ struct Options
     // Guest words logged every watchEvery seconds: (address, count)
     std::vector<std::pair<u32, u32>> watch;
     double watchEvery = 1;
+    // A scripted run that repeats exactly (replay.cpp): inputs and memory hashes by vertical blank, not by seconds. --replay FILE:
+    // lines "BLANK press BUTTONS HOLD" and "BLANK stick LX LY RX RY HOLD" (the blank it starts on, the blanks it is held); --hash
+    // NAME=ADDRESS:LENGTH,... regions hashed at every blank, --hash-all N all of main memory every N blanks, written to --hash-file
+    // as lines "BLANK NAME HASH"; --run-vblanks N ends the run at that blank
+    std::string replayFile;
+    struct HashRegion
+    {
+        std::string name;
+        u32 address;
+        u32 length;
+    };
+    std::vector<HashRegion> hashRegions;
+    unsigned hashAllEvery = 0;
+    std::string hashFile;
+    u64 runVblanks = 0;
     // The game's frames and the vblanks of every second to the log
     bool fps = false;
     // A FIFO taking commands while the game runs (--control): `key NAME[+NAME] [HOLD]` (bindings.txt's names, game seconds),
@@ -416,6 +431,9 @@ enum class DisplaySetting
     Gamma,
     ColourFilter,
     ReduceFlashing,
+    // The renderer for the next start: 0 OpenGL, 1 Metal (Apple-silicon Macs), 2 software (graphics.txt's renderer; this run
+    // keeps the one it started with)
+    Renderer,
 };
 int DisplayGet(DisplaySetting setting);
 void DisplaySet(DisplaySetting setting, int value);
@@ -511,6 +529,13 @@ void SdModuleLoaded(const u8* elf, size_t size);
 // --- iop/padman.cpp
 // The pads' frames, rewritten at each vertical blank (the IOP's PADMAN does it then)
 void PadVblank();
+// The scripted run (replay.cpp): read once, the game's side of each vertical blank (the pad shown, the regions hashed, the run ended),
+// and written out at the end
+void ReplayInit();
+bool ReplayActive();
+u64 ReplayBlankCount();
+void ReplayVblank();
+void ReplayFinish();
 // A port's buttons (PS2 bits, 1 = pressed: select, L3, R3, start, up, right, down, left, L2, R2, L1, R1, triangle, circle,
 // cross, square) and sticks (right x, right y, left x, left y; 0x80 is the centre)
 void PadSetInput(u32 port, u32 pressed, const u8 sticks[4]);

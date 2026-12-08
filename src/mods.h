@@ -12,7 +12,7 @@
 
 namespace Mods
 {
-// The Original game setting (the PC menus' Gameplay tab): the game played as it was on the PS2, every change of this port's to
+// The Classic mode setting (the PC menus' Gameplay tab; called Original game before 2026-12): the game played as it was on the PS2, every change of this port's to
 // how it plays left out (the RE4 pack's enemies, objects and weapons, the partners' AI, the cheats, the cameras, 60 fps): each
 // override of ours calls the game's own function instead. What a Mac needs to play it at all stays (the controls, the menus'
 // pointer, the online fixes), and so do the display's own settings (resolution, widescreen). Read as it is chosen: the

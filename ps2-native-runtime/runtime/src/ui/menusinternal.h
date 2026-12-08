@@ -51,6 +51,14 @@ struct Page
     std::vector<Row> rows;
 };
 
+// Where the settings are shown from (some settings belong to one place only)
+enum class SettingsContext
+{
+    Launcher,
+    Title,
+    Play,
+};
+
 enum class Screen
 {
     None,

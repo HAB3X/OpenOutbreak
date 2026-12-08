@@ -36,6 +36,7 @@ void Usage(const char* program)
             "usage: %s --disc IMAGE [--headless] [--snapshots DIR] [--snapshot-every S] [--snapshot-at S,S,...]\n"
             "          [--run-seconds S] [--log kernel,syscall,io,dma,sif,iop,gs,call,thread,irq,ipu]\n"
             "          [--watch ADDR[:WORDS],... [--watch-every S]] [--memcards DIR] [--settings DIR]\n"
+            "          [--replay FILE] [--hash NAME=ADDR:LEN,...] [--hash-all N] [--hash-file FILE] [--run-vblanks N]\n"
             "          [--press S:BUTTON[+BUTTON][:HOLD],...] [--key S:KEY[+KEY][:HOLD],...]\n"
             "          [--control FIFO] [--patch FILE]... [--dns ADDRESS] [--disc-check]\n"
             "          [--type S:TEXT] [--click S:X,Y] [--ui S:KEY,KEY,...]\n"
@@ -345,6 +346,40 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
         {
             g_options.controlPath = next();
         }
+        else if (a == "--replay")
+        {
+            g_options.replayFile = next();
+        }
+        else if (a == "--hash-file")
+        {
+            g_options.hashFile = next();
+        }
+        else if (a == "--hash-all")
+        {
+            g_options.hashAllEvery = static_cast<unsigned>(atoi(next().c_str()));
+        }
+        else if (a == "--run-vblanks")
+        {
+            g_options.runVblanks = static_cast<u64>(atoll(next().c_str()));
+        }
+        else if (a == "--hash")
+        {
+            // NAME=ADDRESS:LENGTH,... (hex address and length)
+            std::string list = next();
+            for (size_t at = 0; at < list.size();)
+            {
+                size_t end = list.find(',', at);
+                std::string item = list.substr(at, end == std::string::npos ? std::string::npos : end - at);
+                size_t eq = item.find('='), colon = item.find(':');
+                if (eq == std::string::npos || colon == std::string::npos || colon < eq)
+                {
+                    Usage(argv[0]);
+                }
+                g_options.hashRegions.push_back({item.substr(0, eq), static_cast<u32>(strtoul(item.substr(eq + 1, colon - eq - 1).c_str(), nullptr, 16)),
+                                                 static_cast<u32>(strtoul(item.substr(colon + 1).c_str(), nullptr, 16))});
+                at = end == std::string::npos ? list.size() : end + 1;
+            }
+        }
         else if (a == "--watch-every")
         {
             g_options.watchEvery = atof(next().c_str());
@@ -505,6 +540,15 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
         }
         std::filesystem::create_directories(g_options.settingsDir, ec);
     }
+    if (game->extraPatch != nullptr)
+    {
+        if (const char* patch = game->extraPatch(g_options.settingsDir.c_str()); patch != nullptr && *patch != '\0')
+        {
+            g_options.patches.insert(g_options.patches.begin(), patch); // (laid first, as the launcher laid the English one)
+            Log("patch from the game's settings: %s", patch);
+        }
+    }
+    ReplayInit();
     // The launcher's settings: read, printed or changed, without a disc or a window
     if (g_options.menuJson || !g_options.menuSet.empty() || !g_options.menuBind.empty())
     {

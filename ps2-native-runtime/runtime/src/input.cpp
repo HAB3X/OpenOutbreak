@@ -305,6 +305,8 @@ struct MouseEvent
     float x, y;
 };
 std::vector<MouseEvent> g_mouseEvents;
+// The keys pressed (SDL scancodes) while the game says a menu is up (ps2_take_key)
+std::vector<int> g_keyPresses;
 // Whether any of the player's buttons (or the left stick) was held at the last update, and the prompt over the picture
 std::atomic<bool> g_anyHeld{false};
 std::string g_prompt;
@@ -928,6 +930,14 @@ void InputEvent(const SDL_Event& e)
     if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode < SDL_SCANCODE_COUNT)
     {
         g_keyEdge[e.key.scancode] = true;
+        if (g_menu)
+        {
+            std::lock_guard<std::mutex> lock(g_typedLock);
+            if (g_keyPresses.size() < 32)
+            {
+                g_keyPresses.push_back(static_cast<int>(e.key.scancode));
+            }
+        }
     }
     else if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
     {
@@ -1373,7 +1383,10 @@ void InputUpdate(double t, SDL_Window* window)
     std::fill(g_keyEdge.begin(), g_keyEdge.end(), false);
     g_mouseEdge = 0;
     g_anyHeld = pressed != 0 || std::abs(out[2] - 0x80) > StickHeld || std::abs(out[3] - 0x80) > StickHeld;
-    PadSetInput(0, HoldsToggled(pressed, mode, menus), out);
+    if (!ReplayActive())
+    {
+        PadSetInput(0, HoldsToggled(pressed, mode, menus), out);
+    }
 }
 
 void InputIgnoreHeld()
@@ -1792,6 +1805,18 @@ extern "C" int ps2_take_mouse_event(int* kind, float* x, float* y)
     *x = g_mouseEvents.front().x;
     *y = g_mouseEvents.front().y;
     g_mouseEvents.erase(g_mouseEvents.begin());
+    return 1;
+}
+
+extern "C" int ps2_take_key(int* scancode)
+{
+    std::lock_guard<std::mutex> lock(g_typedLock);
+    if (g_keyPresses.empty())
+    {
+        return 0;
+    }
+    *scancode = g_keyPresses.front();
+    g_keyPresses.erase(g_keyPresses.begin());
     return 1;
 }
 

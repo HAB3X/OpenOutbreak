@@ -4,7 +4,7 @@
 // The game shows a picture each vertical blank instead of each second one; its logic, timers and AI run as they did.
 //
 // docs/research/sixty-fps.md has the evidence (the frame's order, the draw phase being apart from the logic and leaving nothing
-// the logic reads, the measurements) and the known issues. File 1 only.
+// the logic reads, the measurements) and the known issues. Both games: each game's layout is in src/file1.cpp and src/file2.cpp.
 #pragma once
 
 #include "ps2/recomp.h"

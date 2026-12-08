@@ -40,11 +40,11 @@ bool Original() { return g_originalRow >= 0 && ModSettings::Choice(g_originalRow
 void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const BiohazardControls::Layout& play,
              const Cheats::Layout& cheats)
 {
-    g_originalRow = ModSettings::Add({"Gameplay", "Game", "Original game",
+    g_originalRow = ModSettings::Add({"Gameplay", "Game", "Classic mode",
                                       "Play it as it was on the PS2: none of this port's changes to how it plays (RE4 content, "
                                       "the partners' AI, cheats, the cameras, 60 fps). Controls, online and the display stay "
                                       "as set. Restart the game after changing it",
-                                      OffOn, 0});
+                                      OffOn, 0, "Original game"});
     ModernCamera::Use(camera, play);
     ModernCamera::AddSettings();
     Cheats::Use(cheats);

@@ -53,6 +53,8 @@ std::map<std::string, std::string> g_savedGame;
 // The game asked for the Options (ps2_open_settings); the game paused because the window isn't in front (a game with its own
 // pause menu: no menu of the runtime's is up for it)
 std::atomic<bool> g_settingsAsked{false};
+// Where the settings are shown from: the launcher (no game running), the main menu's settings, or the pause settings in play
+SettingsContext g_context = SettingsContext::Launcher;
 bool g_backgroundPaused = false;
 
 // The game keeps its own pause menu (Ps2GameInfo::ownPause)
@@ -195,6 +197,10 @@ std::atomic<bool> g_savedGameApplied{false};
 // A saved choice's index among the setting's choices; -1 when none is saved (or the saved text is no longer a choice)
 int SavedGameChoice(const Ps2GameSetting& setting)
 {
+    if (setting.unsaved != 0)
+    {
+        return -1;
+    }
     auto found = g_savedGame.find(GameKey(setting));
     for (int c = 0; found != g_savedGame.end() && c < ChoiceCount(setting); c++)
     {
@@ -234,7 +240,7 @@ void SetGameChoice(int index, int choice)
         g_pending[index] = choice;
     }
     int count = ChoiceCount(setting);
-    if (choice >= 0 && choice < count)
+    if (choice >= 0 && choice < count && setting.unsaved == 0)
     {
         g_savedGame[GameKey(setting)] = setting.choices[choice];
         SaveOptions();
@@ -519,8 +525,25 @@ void ResetPage(const std::string& title)
     SaveOptions();
 }
 
+// A tab put back as it was at first: the runtime's own values, then the game's settings on it, each to the choice it starts with
+void ResetGameSettings(const char* tab)
+{
+    if (g_game == nullptr)
+    {
+        return;
+    }
+    for (int i = 0; i < g_game->settingCount; i++)
+    {
+        if (SameName(g_game->settings[i].tab, tab))
+        {
+            SetGameChoice(i, g_game->settings[i].initial);
+        }
+    }
+}
+
 // The game's settings and actions on a tab, added to a page (its actions' groups under headings)
-void AddGameRows(Page& page, const std::string& tab)
+// `onlyGroup`: only the settings and actions of that group (NULL: all); `headings`: the group's heading put in as well
+void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nullptr, bool headings = true)
 {
     if (g_game == nullptr)
     {
@@ -530,11 +553,11 @@ void AddGameRows(Page& page, const std::string& tab)
     for (int i = 0; i < g_game->settingCount; i++)
     {
         const Ps2GameSetting& setting = g_game->settings[i];
-        if (!SameName(setting.tab, tab))
+        if (!SameName(setting.tab, tab) || (onlyGroup != nullptr && (setting.group == nullptr || std::string(onlyGroup) != setting.group)))
         {
             continue;
         }
-        if (setting.group != nullptr && (settingGroup == nullptr || std::string(settingGroup) != setting.group))
+        if (headings && setting.group != nullptr && (settingGroup == nullptr || std::string(settingGroup) != setting.group))
         {
             page.rows.push_back(Heading(setting.group));
         }
@@ -552,11 +575,11 @@ void AddGameRows(Page& page, const std::string& tab)
     for (int i = 0; i < g_game->actionCount; i++)
     {
         const Ps2GameAction& action = g_game->actions[i];
-        if (!SameName(action.tab, tab))
+        if (!SameName(action.tab, tab) || (onlyGroup != nullptr && (action.group == nullptr || std::string(onlyGroup) != action.group)))
         {
             continue;
         }
-        if (action.group != nullptr && (group == nullptr || std::string(group) != action.group))
+        if (headings && action.group != nullptr && (group == nullptr || std::string(group) != action.group))
         {
             page.rows.push_back(Heading(action.group));
         }
@@ -620,6 +643,279 @@ std::vector<std::string> GameTabs(const std::vector<std::string>& except)
 
 std::string Times(int n) { return std::to_string(n) + "×"; }
 
+// A game with the "outbreak" menu theme has its Options as one set of tabs: Controls, Camera, Game settings (the game's own and its
+// cheats), Display, Audio, Language, and Default (a button per tab to put it back as it was at first, and one for everything)
+bool OutbreakLayout() { return g_game != nullptr && g_game->menuTheme != nullptr && std::string(g_game->menuTheme) == "outbreak"; }
+
+void ResetTab(const std::string& page)
+{
+    if (page == "Controls")
+    {
+        InputResetKeys();
+        InputResetPad();
+    }
+    else
+    {
+        ResetPage(page == "Game settings" ? "Gameplay" : page == "Audio" ? "Sound" : page);
+    }
+    ResetGameSettings(page == "Game settings" ? "Gameplay" : page == "Audio" ? "Sound" : page.c_str());
+}
+
+void ArrangeOutbreakTabs()
+{
+    auto indexOf = [](const std::string& title) {
+        for (size_t i = 0; i < g_pages.size(); i++)
+        {
+            if (g_pages[i].title == title)
+            {
+                return static_cast<int>(i);
+            }
+        }
+        return -1;
+    };
+    // The reset button every tab had is the Default tab's now
+    for (Page& page : g_pages)
+    {
+        while (!page.rows.empty() && page.rows.back().kind == RowAction && page.rows.back().label == "Reset to defaults")
+        {
+            page.rows.pop_back();
+        }
+    }
+    // What belongs to one place only: the content packs are chosen in the launcher, before the game starts; the switch that turns
+    // the cheats on is in the main menu's settings; the Cheats tab is in the pause settings, once the switch is on
+    auto removeGroup = [](Page& page, const char* heading) {
+        for (size_t i = 0; i < page.rows.size(); i++)
+        {
+            if (page.rows[i].kind == RowHeading && page.rows[i].label == heading)
+            {
+                size_t end = i + 1;
+                while (end < page.rows.size() && page.rows[end].kind != RowHeading)
+                {
+                    end++;
+                }
+                page.rows.erase(page.rows.begin() + static_cast<long>(i), page.rows.begin() + static_cast<long>(end));
+                return;
+            }
+        }
+    };
+    bool cheatsOn = false;
+    if (const int game = indexOf("Gameplay"); game >= 0)
+    {
+        Page& page = g_pages[static_cast<size_t>(game)];
+        for (const Row& row : page.rows)
+        {
+            if (row.kind == RowChoice && row.label == "Cheats menu" && row.get)
+            {
+                cheatsOn = row.get() != 0;
+            }
+        }
+        if (g_context != SettingsContext::Launcher)
+        {
+            removeGroup(page, "Content packs");
+        }
+        if (g_context != SettingsContext::Title)
+        {
+            removeGroup(page, "Cheats menu");
+        }
+        if (g_context != SettingsContext::Play)
+        {
+            removeGroup(page, "Scenario"); // quitting the scenario: only in play
+        }
+    }
+    if (const int cheats = indexOf("Cheats"); cheats >= 0 && !(g_context == SettingsContext::Play && cheatsOn))
+    {
+        g_pages.erase(g_pages.begin() + cheats);
+    }
+    // The Controls tab in order: mouse and prompts, the keys by what they are for, then the controller (its type and vibration with
+    // its buttons)
+    if (const int controls = indexOf("Controls"); controls >= 0)
+    {
+        std::vector<Row>& rows = g_pages[static_cast<size_t>(controls)].rows;
+        std::vector<Row> pad;
+        for (size_t i = 0; i < rows.size(); i++)
+        {
+            if (rows[i].kind == RowHeading && rows[i].label == "Controller")
+            {
+                size_t end = i + 1;
+                while (end < rows.size() && rows[end].kind != RowHeading && rows[end].kind != RowHeader)
+                {
+                    end++;
+                }
+                pad.assign(rows.begin() + static_cast<long>(i) + 1, rows.begin() + static_cast<long>(end));
+                rows.erase(rows.begin() + static_cast<long>(i), rows.begin() + static_cast<long>(end));
+                break;
+            }
+        }
+        for (size_t i = rows.size(); i-- > 0;)
+        {
+            if (rows[i].kind == RowHeading && rows[i].label == "Controller")
+            {
+                rows.insert(rows.begin() + static_cast<long>(i) + 1, pad.begin(), pad.end());
+                break;
+            }
+        }
+        static const std::map<std::string, std::string> Names = {{"Play", "Keys: play"},
+                                                                 {"Menus", "Keys: menus"},
+                                                                 {"Title, movies and cutscenes", "Keys: title and movies"},
+                                                                 {"Pause menu", "Keys: pause menu"}};
+        bool firstPlay = true;
+        for (Row& row : rows)
+        {
+            if (row.kind != RowHeading)
+            {
+                continue;
+            }
+            if (row.label == "Play" && !firstPlay)
+            {
+                row.label = "Keys: camera";
+            }
+            else if (const auto found = Names.find(row.label); found != Names.end())
+            {
+                firstPlay = firstPlay && row.label != "Play";
+                row.label = found->second;
+            }
+        }
+    }
+    for (Page& page : g_pages)
+    {
+        page.title = page.title == "Gameplay" ? "Game settings" : page.title == "Sound" ? "Audio" : page.title;
+    }
+    static const char* const Order[] = {"Controls", "Camera", "Game settings", "Cheats", "Display", "Audio", "Language", "Default"};
+    // Any other tab of the game's comes after Language and before Default
+    auto rank = [](const std::string& title) {
+        for (size_t i = 0; i < std::size(Order); i++)
+        {
+            if (title == Order[i])
+            {
+                return static_cast<float>(i);
+            }
+        }
+        return 5.5f;
+    };
+    std::stable_sort(g_pages.begin(), g_pages.end(), [&](const Page& a, const Page& b) { return rank(a.title) < rank(b.title); });
+    Page defaults{"Default", {}};
+    defaults.rows.push_back(Heading("Put a tab back as it was at first"));
+    const std::vector<std::string> titles = [] {
+        std::vector<std::string> out;
+        for (const Page& page : g_pages)
+        {
+            out.push_back(page.title);
+        }
+        return out;
+    }();
+    for (const std::string& title : titles)
+    {
+        defaults.rows.push_back(Action("Reset " + title, "Every setting on the " + title + " tab back to how it was at first",
+                                       [title] { ResetTab(title); }));
+    }
+    defaults.rows.push_back(Heading("Everything"));
+    defaults.rows.push_back(Action("Reset everything", "Every setting on every tab back to how it was at first", [titles] {
+        for (const std::string& title : titles)
+        {
+            ResetTab(title);
+        }
+    }));
+    g_pages.push_back(defaults);
+}
+
+// The Outbreak ports' Display tab, in groups: the window (mode, resolution, aspect ratio, v-sync, frame rate), the quality of the
+// picture, the picture's look (the accessibility options) and the television's own settings the game has (its rows)
+Page OutbreakDisplay()
+{
+    Page display{"Display", {}};
+    display.rows.push_back(Heading("Window"));
+    // One choice for the three ways a window can be: a window, a borderless window over the desktop, the display's own mode
+    Row mode = Choice(
+        "Window mode", "Windowed, a borderless window over the desktop, or fullscreen with the display's own mode (Cmd+F or Alt+Enter switch)",
+        [] {
+            return DisplayGet(DisplaySetting::Fullscreen) == 0 ? 0 : DisplayGet(DisplaySetting::ExclusiveFullscreen) != 0 ? 2 : 1;
+        },
+        [](int v) {
+            if (v == 0)
+            {
+                DisplaySet(DisplaySetting::Fullscreen, 0);
+            }
+            else
+            {
+                DisplaySet(DisplaySetting::ExclusiveFullscreen, v == 2 ? 1 : 0);
+                DisplaySet(DisplaySetting::Fullscreen, 1);
+            }
+        },
+        {"Windowed", "Borderless window", "Fullscreen"});
+    mode.asksToKeep = true;
+    display.rows.push_back(mode);
+    Row size = Choice(
+        "Window resolution", "The window's size (the picture keeps its shape in it)",
+        [] { return DisplayGet(DisplaySetting::WindowSize); }, [](int v) { DisplaySet(DisplaySetting::WindowSize, v); }, {});
+    size.maximum = DisplayWindowSizeCount() - 1;
+    size.valueText = [](int v) { return DisplayWindowSizeText(v); };
+    size.shown = [] { return DisplayGet(DisplaySetting::Fullscreen) == 0; };
+    size.asksToKeep = true;
+    display.rows.push_back(size);
+    Row aspect = DisplayChoice("Aspect ratio", "4:3 as on the television, or 16:9: the view wider, the menus and text keeping their shape",
+                               DisplaySetting::Widescreen, {"4:3", "16:9"});
+    aspect.shown = [] { return DisplayGet(DisplaySetting::WidescreenOffered) != 0; };
+    display.rows.push_back(aspect);
+    display.rows.push_back(DisplayChoice("V-sync", "The picture shown in step with the screen (no tearing)", DisplaySetting::VSync,
+                                         {"Off", "On"}));
+    AddGameRows(display, "Display", "Display", false); // the frame rate
+    auto onGpu = [] { return DisplayGet(DisplaySetting::OnGpu) != 0; };
+    display.rows.push_back(Heading("Quality"));
+    Row scale = Choice(
+        "Render resolution", "The picture drawn at a multiple of the PS2's resolution: sharper, and slower, the higher it is",
+        [] { return DisplayGet(DisplaySetting::Scale) - 1; }, [](int v) { DisplaySet(DisplaySetting::Scale, v + 1); }, {});
+    scale.maximum = 7;
+    scale.valueText = [](int v) {
+        return Times(v + 1) + " (" + std::to_string(640 * (v + 1)) + "x" + std::to_string(448 * (v + 1)) + ")";
+    };
+    scale.shown = onGpu;
+    display.rows.push_back(scale);
+    display.rows.push_back(DisplayChoice("Anti-aliasing",
+                                         "Smoother edges: FXAA on the picture, or supersampling (the resolution higher still; slower)",
+                                         DisplaySetting::AntiAliasing,
+                                         {"Off", "FXAA", "Supersampling " + Times(2), "Supersampling " + Times(4)}));
+    Row filtering = DisplayChoice("Texture filtering", "How the game's textures are smoothed: as the PS2 did, or more",
+                                  DisplaySetting::Filtering, {"Original", "Bilinear", "Trilinear"});
+    filtering.shown = onGpu;
+    display.rows.push_back(filtering);
+    Row upscale = DisplayChoice("Texture upscale", "The game's textures made larger and smoother", DisplaySetting::TextureUpscale,
+                                {"Off", Times(2), Times(4)});
+    upscale.shown = onGpu;
+    display.rows.push_back(upscale);
+    display.rows.push_back(DisplayChoice("Picture scaling",
+                                         "How the picture fills the window: smooth, sharp (crisp pixels, soft edges) or pixelated",
+                                         DisplaySetting::Scaling, {"Smooth", "Sharp", "Pixelated"}));
+    display.rows.push_back(DisplayChoice("CRT filter", "Scanlines, as a television showed the picture", DisplaySetting::Crt,
+                                         {"Off", "On"}));
+    // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
+#if defined(__APPLE__) && defined(__aarch64__)
+    display.rows.push_back(DisplayChoice("Renderer",
+                                         "How the graphics are drawn: OpenGL or Metal on the graphics card, or software (slow). Applies at the next start",
+                                         DisplaySetting::Renderer, {"OpenGL", "Metal", "Software"}));
+#else
+    display.rows.push_back(Choice(
+        "Renderer", "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start",
+        [] { return DisplayGet(DisplaySetting::Renderer) == 2 ? 1 : 0; },
+        [](int v) { DisplaySet(DisplaySetting::Renderer, v == 1 ? 2 : 0); }, {"OpenGL", "Software"}));
+#endif
+    display.rows.push_back(Heading("Picture"));
+    Row brightness = DisplayChoice("Brightness", "The whole picture lighter or darker", DisplaySetting::Brightness, {});
+    brightness.maximum = 10;
+    brightness.valueText = [](int v) { return std::to_string(50 + v * 10) + "%"; };
+    display.rows.push_back(brightness);
+    Row gamma = DisplayChoice("Gamma", "The dark parts lighter (higher) or deeper (lower), the brightest kept", DisplaySetting::Gamma, {});
+    gamma.maximum = 10;
+    gamma.valueText = [](int v) { return std::to_string((6 + v) / 10) + "." + std::to_string((6 + v) % 10); };
+    display.rows.push_back(gamma);
+    display.rows.push_back(DisplayChoice("Colour filter", "Colours that are hard to tell apart with colour blindness made distinct",
+                                         DisplaySetting::ColourFilter, {"Off", "Protanopia", "Deuteranopia", "Tritanopia"}));
+    display.rows.push_back(DisplayChoice("Reduce flashing", "Sudden bright flashes (gunfire, explosions) fade in instead",
+                                         DisplaySetting::ReduceFlashing, {"Off", "On"}));
+    AddGameRows(display, "Display", "Television"); // the original console's brightness and screen position
+    AddGameRows(display, "Display", "Menu");
+    return display;
+}
+
 void BuildOptions()
 {
     g_pages.clear();
@@ -662,7 +958,7 @@ void BuildOptions()
     scale.shown = onGpu;
     display.rows.push_back(scale);
     Row filtering = DisplayChoice("Texture filtering", "How the game's textures are smoothed: as the PS2 did, or more",
-                                  DisplaySetting::Filtering, {"The game's own", "Bilinear", "Trilinear"});
+                                  DisplaySetting::Filtering, {"Original", "Bilinear", "Trilinear"});
     filtering.shown = onGpu;
     display.rows.push_back(filtering);
     Row upscale = DisplayChoice("Texture upscale", "The game's textures made larger and smoother",
@@ -680,6 +976,21 @@ void BuildOptions()
     display.rows.push_back(DisplayChoice("Picture scaling",
                                          "How the picture fills the window: smooth, sharp (crisp pixels, soft edges) or pixelated",
                                          DisplaySetting::Scaling, {"Smooth", "Sharp", "Pixelated"}));
+    // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
+#if defined(__APPLE__) && defined(__aarch64__)
+    display.rows.push_back(DisplayChoice("Renderer",
+                                         "How the graphics are drawn: OpenGL or Metal on the graphics card, or software (slow). Applies at the next start",
+                                         DisplaySetting::Renderer, {"OpenGL", "Metal", "Software"}));
+#else
+    {
+        Row renderer = Choice(
+            "Renderer",
+            "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start",
+            [] { return DisplayGet(DisplaySetting::Renderer) == 2 ? 1 : 0; },
+            [](int v) { DisplaySet(DisplaySetting::Renderer, v == 1 ? 2 : 0); }, {"OpenGL", "Software"});
+        display.rows.push_back(renderer);
+    }
+#endif
     display.rows.push_back(Heading("Accessibility"));
     Row brightness = DisplayChoice("Brightness", "The whole picture lighter or darker", DisplaySetting::Brightness, {});
     brightness.maximum = 10;
@@ -695,6 +1006,10 @@ void BuildOptions()
                                          DisplaySetting::ReduceFlashing, {"Off", "On"}));
     AddGameRows(display, "Display");
     display.rows.push_back(Action("Reset to defaults", "The PC settings on this tab as they were at first", nullptr));
+    if (OutbreakLayout())
+    {
+        display = OutbreakDisplay();
+    }
     g_pages.push_back(display);
 
     Page sound{"Sound", {}};
@@ -718,6 +1033,7 @@ void BuildOptions()
     g_pages.push_back(sound);
 
     Page controls{"Controls", {}};
+    controls.rows.push_back(Heading("Keyboard and mouse"));
     controls.rows.push_back(Choice(
         "Button prompts", "The controls the menus show: the device used last, or always one",
         [] { return g_promptChoice; },
@@ -765,7 +1081,7 @@ void BuildOptions()
     if (g_game != nullptr && g_game->stickDeadzone > 0)
     {
         controls.rows.push_back(Choice(
-            "Compensate game deadzone", "A gamepad stick's smallest push moves you: the game's own dead zone skipped",
+            "Compensate game deadzone", "A gamepad stick's smallest push moves you: the original dead zone skipped",
             [] { return g_compensateDeadzone ? 1 : 0; },
             [](int v) {
                 g_compensateDeadzone = v != 0;
@@ -792,7 +1108,7 @@ void BuildOptions()
         Row row;
         row.kind = RowBinding;
         row.label = InputActionLabel(a);
-        row.description = "Choose a key's cell and press Return, then the key or mouse button for it";
+        row.description = "Choose a slot and press Enter, or click it, then press the key or mouse button. Delete clears it.";
         row.action = a;
         controls.rows.push_back(row);
     }
@@ -828,6 +1144,10 @@ void BuildOptions()
         {
             g_pages.push_back(extras);
         }
+    }
+    if (OutbreakLayout())
+    {
+        ArrangeOutbreakTabs();
     }
 }
 
@@ -1011,30 +1331,6 @@ void OpenSettings()
     KernelPause(true);
     SoundPause(true);
     Log("PC menus: the game paused (its options)");
-}
-
-// The game's live tab over the running game (F8: Ps2GameInfo::liveTab), not pausing it
-void OpenLive()
-{
-    if (g_open || g_game == nullptr || g_game->liveTab == nullptr)
-    {
-        return;
-    }
-    OpenPages(Screen::Options);
-    for (int page = 0; page < static_cast<int>(g_pages.size()); page++)
-    {
-        if (SameName(g_game->liveTab, g_pages[static_cast<size_t>(page)].title))
-        {
-            SelectPage(page);
-            g_open = true;
-            g_live = true;
-            Log("PC menus: the %s tab over the running game", g_game->liveTab);
-            return;
-        }
-    }
-    Log("PC menus: no tab \"%s\" for F8 (the game's live tab)", g_game->liveTab);
-    g_screen = Screen::None;
-    g_pages.clear();
 }
 
 // ------------------------------------------------------------------------------------------------------------ the frame's input
@@ -1537,7 +1833,6 @@ void ScriptStep(const std::string& token)
         {"back", SDL_SCANCODE_BACKSPACE}, {"delete", SDL_SCANCODE_DELETE}, {"up", SDL_SCANCODE_UP},
         {"down", SDL_SCANCODE_DOWN}, {"left", SDL_SCANCODE_LEFT}, {"right", SDL_SCANCODE_RIGHT},
         {"tab", SDL_SCANCODE_TAB}, {"q", SDL_SCANCODE_Q}, {"e", SDL_SCANCODE_E}, {"k", SDL_SCANCODE_K},
-        {"f1", SDL_SCANCODE_F1}, {"f8", SDL_SCANCODE_F8}, {"f10", SDL_SCANCODE_F10},
     };
     for (const auto& [name, code] : Keys)
     {
@@ -1547,7 +1842,12 @@ void ScriptStep(const std::string& token)
             return;
         }
     }
-    if (token == "prevtab")
+    if (token == "settings")
+    {
+        // A test script asking for the Options as the game's own options screen does (ps2_open_settings)
+        g_settingsAsked = true;
+    }
+    else if (token == "prevtab")
     {
         ScriptKey(SDL_SCANCODE_TAB, SDL_KMOD_LSHIFT);
     }
@@ -1780,23 +2080,9 @@ bool MenusEvent(const SDL_Event& e)
                 OpenPause();
                 return true;
             }
-            // A game with its own pause menu: the runtime's Options are on F10 (it also asks for them from its own options screen)
-            if (!e.key.repeat && e.key.scancode == SDL_SCANCODE_F10 && OwnPause())
-            {
-                g_settingsAsked = true;
-                return true;
-            }
-            if (!e.key.repeat && e.key.scancode == SDL_SCANCODE_F8 && g_game != nullptr && g_game->liveTab != nullptr)
-            {
-                OpenLive();
-                return true;
-            }
+            // (a game with its own pause menu has no key of the runtime's for the Options: it asks for them from its own options
+            // screen, ps2_open_settings)
             return false;
-        }
-        if (g_live && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F8)
-        {
-            Act(UiBack);
-            return true;
         }
         if (g_capturing)
         {
@@ -1917,13 +2203,7 @@ bool MenusEvent(const SDL_Event& e)
                 OpenPause();
                 return true;
             }
-            // A game with its own pause menu has Back as Select: the Options are on the touchpad's click (DualShock 4,
-            // DualSense) or the Share button (Xbox Series), as F10 on the keyboard
-            if ((e.gbutton.button == SDL_GAMEPAD_BUTTON_TOUCHPAD || e.gbutton.button == SDL_GAMEPAD_BUTTON_MISC1) && OwnPause())
-            {
-                g_settingsAsked = true;
-                return true;
-            }
+            // (a game with its own pause menu has Back as Select, and no button of the runtime's for the Options)
             return false;
         }
         if (g_capturing)
@@ -2290,9 +2570,212 @@ bool MenusSetFromLauncher(const std::string& page, const std::string& label, int
     Log("--menu-set: no row %s / %s", page.c_str(), label.c_str());
     return false;
 }
+
+// ------------------------------------------------------------------------------------- the Options as text (ps2/runtime.h)
+namespace
+{
+// The visible rows of a page, by their place in the page
+std::vector<int> NativeRows(int page)
+{
+    std::vector<int> out;
+    if (page < 0 || page >= static_cast<int>(g_pages.size()))
+    {
+        return out;
+    }
+    const std::vector<Row>& rows = g_pages[static_cast<size_t>(page)].rows;
+    for (size_t i = 0; i < rows.size(); i++)
+    {
+        if (Shown(rows[i]) && rows[i].kind != RowHeader)
+        {
+            out.push_back(static_cast<int>(i));
+        }
+    }
+    return out;
 }
 
-extern "C" void ps2_open_settings(void) { Ps2::Ui::g_settingsAsked = true; }
+Row* NativeRow(int page, int row)
+{
+    const std::vector<int> rows = NativeRows(page);
+    if (row < 0 || row >= static_cast<int>(rows.size()))
+    {
+        return nullptr;
+    }
+    return &g_pages[static_cast<size_t>(page)].rows[static_cast<size_t>(rows[static_cast<size_t>(row)])];
+}
+
+std::string NativeValue(const Row& row)
+{
+    if (row.kind == RowBinding)
+    {
+        // The keys and the controller's control, each shown only when there is one
+        std::string text;
+        const auto add = [&text](const std::string& part) {
+            if (!part.empty())
+            {
+                text += (text.empty() ? "" : "  /  ") + part;
+            }
+        };
+        for (int column = 0; column < ColumnPad; column++)
+        {
+            add(InputKeyName(InputActionKey(row.action, column)));
+        }
+        add(PadControlText(InputActionPad(row.action), PromptStyle::Keyboard));
+        return text;
+    }
+    if ((row.kind == RowChoice || row.kind == RowSlider) && row.get && row.valueText)
+    {
+        return row.valueText(row.get());
+    }
+    return {};
+}
+}
+
+int NativeOpen()
+{
+    BuildOptions();
+    return static_cast<int>(g_pages.size());
+}
+
+const char* NativePageTitle(int page)
+{
+    return page >= 0 && page < static_cast<int>(g_pages.size()) ? g_pages[static_cast<size_t>(page)].title.c_str() : "";
+}
+
+int NativeRowCount(int page) { return static_cast<int>(NativeRows(page).size()); }
+
+bool NativeRowText(int page, int row, Ps2SettingsRow* out)
+{
+    const Row* r = NativeRow(page, row);
+    if (r == nullptr)
+    {
+        return false;
+    }
+    // The text outlives the call: the last rows' strings are kept (a screen reads a page's rows one after another)
+    static std::string values[64];
+    static int next = 0;
+    std::string& value = values[static_cast<size_t>(next++ % 64)];
+    value = NativeValue(*r);
+    out->label = r->label.c_str();
+    out->value = value.c_str();
+    out->description = r->description.c_str();
+    out->kind = r->kind == RowHeading ? 0 : r->kind == RowAction ? 2 : r->kind == RowBinding ? 3 : 1;
+    out->place = 0;
+    out->maximum = 0;
+    out->bar = 0;
+    out->enabled = Enabled(*r) ? 1 : 0;
+    if ((r->kind == RowChoice || r->kind == RowSlider) && r->get)
+    {
+        out->place = std::clamp(r->get(), r->minimum, r->maximum) - r->minimum;
+        out->maximum = r->maximum - r->minimum;
+        // Numbers in a row (a volume, a percentage) are a bar: every value's text is a number, perhaps with a sign or a percent
+        bool numbers = r->valueText && out->maximum >= 3 && out->maximum <= 40;
+        for (int v = r->minimum; numbers && v <= r->maximum; v++)
+        {
+            const std::string text = r->valueText(v);
+            size_t digits = 0;
+            for (char ch : text)
+            {
+                digits += ch >= '0' && ch <= '9' ? 1 : 0;
+                numbers = numbers && ((ch >= '0' && ch <= '9') || ch == '.' || ch == ',' || ch == '+' || ch == '-' || ch == '%' || ch == ' ');
+            }
+            numbers = numbers && digits > 0;
+        }
+        out->bar = r->kind == RowSlider || numbers ? 1 : 0;
+    }
+    return true;
+}
+
+void NativeChange(int page, int row, int by)
+{
+    if (Row* r = NativeRow(page, row))
+    {
+        Step(*r, by);
+    }
+}
+
+void NativeActivate(int page, int row)
+{
+    if (Row* r = NativeRow(page, row))
+    {
+        Activate(*r);
+    }
+}
+}
+
+namespace Ps2::Ui
+{
+namespace
+{
+// A binding row's cell as text, the strings kept for a while (a screen reads a page's rows one after another)
+const char* Kept(const std::string& text)
+{
+    static std::string values[32];
+    static int next = 0;
+    std::string& value = values[static_cast<size_t>(next++ % 32)];
+    value = text;
+    return value.c_str();
+}
+}
+
+const char* NativeBindingKey(int page, int row, int column)
+{
+    const Row* r = NativeRow(page, row);
+    return r != nullptr && r->kind == RowBinding && column >= 0 && column < ColumnPad ? Kept(InputKeyName(InputActionKey(r->action, column)))
+                                                                                       : "";
+}
+
+const char* NativeBindingPad(int page, int row)
+{
+    const Row* r = NativeRow(page, row);
+    return r != nullptr && r->kind == RowBinding ? Kept(PadControlText(InputActionPad(r->action), PromptStyle::Keyboard)) : "";
+}
+
+void NativeBind(int page, int row, int column, int source, int code)
+{
+    const Row* r = NativeRow(page, row);
+    if (r != nullptr && r->kind == RowBinding && column >= 0 && column < ColumnPad)
+    {
+        InputBindKey(r->action, column, source == 1 ? InputMouseKey(code) : code);
+    }
+}
+
+void NativeClearKey(int page, int row, int column)
+{
+    const Row* r = NativeRow(page, row);
+    if (r != nullptr && r->kind == RowBinding && column >= 0 && column < ColumnPad)
+    {
+        InputClearKey(r->action, column);
+    }
+}
+}
+
+extern "C" int ps2_settings_binding_columns(void) { return Ps2::Ui::ColumnPad; }
+extern "C" const char* ps2_settings_binding_key(int page, int row, int column) { return Ps2::Ui::NativeBindingKey(page, row, column); }
+extern "C" const char* ps2_settings_binding_pad(int page, int row) { return Ps2::Ui::NativeBindingPad(page, row); }
+extern "C" void ps2_settings_bind(int page, int row, int column, int source, int code) { Ps2::Ui::NativeBind(page, row, column, source, code); }
+extern "C" void ps2_settings_clear_key(int page, int row, int column) { Ps2::Ui::NativeClearKey(page, row, column); }
+extern "C" void ps2_open_settings(void)
+{
+    Ps2::Ui::g_context = Ps2::Ui::SettingsContext::Title;
+    Ps2::Ui::g_settingsAsked = true;
+}
+extern "C" int ps2_settings_open(void)
+{
+    Ps2::Ui::g_context = Ps2::Ui::SettingsContext::Play;
+    return Ps2::Ui::NativeOpen();
+}
+extern "C" int ps2_settings_open_title(void)
+{
+    Ps2::Ui::g_context = Ps2::Ui::SettingsContext::Title;
+    return Ps2::Ui::NativeOpen();
+}
+extern "C" const char* ps2_settings_page_title(int page) { return Ps2::Ui::NativePageTitle(page); }
+extern "C" int ps2_settings_row_count(int page) { return Ps2::Ui::NativeRowCount(page); }
+extern "C" int ps2_settings_row(int page, int row, Ps2SettingsRow* out) { return Ps2::Ui::NativeRowText(page, row, out) ? 1 : 0; }
+extern "C" void ps2_settings_change(int page, int row, int by) { Ps2::Ui::NativeChange(page, row, by); }
+extern "C" void ps2_settings_activate(int page, int row) { Ps2::Ui::NativeActivate(page, row); }
+
+
 
 extern "C" int ps2_prompt_style(void)
 {

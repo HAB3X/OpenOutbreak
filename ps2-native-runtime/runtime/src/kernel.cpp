@@ -137,6 +137,9 @@ u32 g_mainStackSize = 0;
 u32 g_argsAddress = 0;
 std::vector<std::string> g_args;
 std::chrono::steady_clock::time_point g_start = std::chrono::steady_clock::now();
+// A replay's clock (replay.cpp): the game's time counted in vertical blanks, so two runs of one script see the same time; the wall time
+// since the last blank only lets a loop that waits on the clock between two blanks get on
+std::atomic<long long> g_replayBlankWallNs{0};
 std::condition_variable g_idleCv;
 // The vertical blank's edges the timer thread has made (each blank's start, then its end: an odd count is a blank begun) and
 // those taken. Counted, not flagged: a holder kept from its poll points for longer than a field (a long transfer, the host
@@ -399,6 +402,8 @@ bool TakeVblankEdge(std::unique_lock<std::mutex>& lock, bool& hold)
         bool gameThread = !g_idleHandling;
         lock.unlock();
         hold = GsVblank(newest, gameThread) || hold;
+        g_replayBlankWallNs = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - g_start).count();
+        ReplayVblank();
         PadVblank();
         IopVblank();
         if (g_game != nullptr && g_game->vblank != nullptr)
@@ -1097,6 +1102,12 @@ static long long ElapsedNs()
 u64 BusCycles()
 {
     // The game's time: the wall clock's less the time paused (standing still while it's paused)
+    if (ReplayActive())
+    {
+        const long long perBlank = static_cast<long long>(1e9 / g_vblankRate);
+        const long long since = std::clamp<long long>(ElapsedNs() - g_replayBlankWallNs.load(), 0, perBlank - 1);
+        return static_cast<u64>(static_cast<double>(static_cast<long long>(ReplayBlankCount()) * perBlank + since) * 0.147456);
+    }
     long long frozen = g_frozenNs.load();
     long long ns = frozen >= 0 ? frozen : ElapsedNs() - g_pausedNs.load();
     return static_cast<u64>(static_cast<double>(ns) * 0.147456);

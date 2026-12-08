@@ -8,6 +8,7 @@
 #include "mods.h"
 #include "network.h"
 #include "partner_ai.h"
+#include "sixty_fps.h"
 #include "pointer.h"
 #include "text_map.h"
 #include "ps2/runtime.h"
@@ -64,9 +65,47 @@ extern "C" void single_partner_perceive(Ps2Cpu* c) { Mods::Original() ? single_0
 extern "C" void single_007e3aa0(Ps2Cpu* c);
 extern "C" void single_partner_pick_item(Ps2Cpu* c) { Mods::Original() ? single_007e3aa0(c) : PartnerAi::PickItem(c, PartnerAi::File2, single_007e3aa0); }
 
+// 60 fps animation (src/sixty_fps.h): File 2's pieces of the frame and where its state is. Each function is File 1's twin by name in
+// the decompilation's maps (flFlip, flPS2DmaWait, flmwFlip, start_dma_send, flPS2SystemTmpBuffFlush, flPS2DrawPreparation, the
+// frame's draw phase and the skeleton walk), and each variable File 1's by the shared symbol files; the play task is the one
+// `register_unique_render_callback_up_to_eight` registers in the in-game setup (src/SLPM_656.92/submain/own1.c)
+extern "C" void f_001af3a0(Ps2Cpu* c);
+extern "C" void f_001ba360(Ps2Cpu* c);
+extern "C" void f_0018d4c0(Ps2Cpu* c);
+extern "C" void f_001a8990(Ps2Cpu* c);
+extern "C" void f_0018d2f0(Ps2Cpu* c);
+extern "C" void f_0018dba0(Ps2Cpu* c);
+extern "C" void f_001a05c0(Ps2Cpu* c);
+extern "C" void f_001930f0(Ps2Cpu* c);
+static const SixtyFps::Layout g_sixtyFps = {.drawTail = f_001ba360,
+                                            .waitTransfer = f_0018d4c0,
+                                            .waitFlip = f_001a8990,
+                                            .kick = f_0018d2f0,
+                                            .packetSwap = f_0018dba0,
+                                            .drawEnvironment = f_001a05c0,
+                                            .vblanksSinceFrame = 0x28FFCC,
+                                            .flipInterval = 0x28FFC4,
+                                            .flipWaiting = 0x28FFD0,
+                                            .chainState = {0x290360, 0x29035C},
+                                            .taskCount = 0x24AD3C,
+                                            .tasks = 0x2AA890,
+                                            .playTask = 0x344CB0,
+                                            .sceneTask = 0x344C10,
+                                            .statusTask = 0x6C8FA0,
+                                            .objectCount = 0x475052,
+                                            .objectMatrices = 0x475300,
+                                            .cameraEye = 0x313548,
+                                            .cameraTarget = 0x313554,
+                                            .cameraFov = 0x313590,
+                                            .cutChanged = 0x3B31D4};
+extern "C" void sixty_draw_phase(Ps2Cpu* c) { Mods::Original() ? f_001af3a0(c) : SixtyFps::DrawPhase(c, f_001af3a0); }
+extern "C" void sixty_skeleton_walk(Ps2Cpu* c) { Mods::Original() ? f_001930f0(c) : SixtyFps::SkeletonWalk(c, f_001930f0); }
+
 // The cameras and the cheats at File 2's functions matching File 1's (src/file1.cpp, docs/mods.md). The collection's and the
 // scenario select's cheats aren't offered here (File 2's save data is laid out otherwise: src/cheats.cpp)
-MOD_OVERRIDE(mods_frame_end, Mods::FrameEnd, f_0019f390)
+extern "C" void f_0019f390(Ps2Cpu* c);
+static void SixtyFrameEnd(Ps2Cpu* c) { SixtyFps::FrameEnd(c, f_0019f390); }
+extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::Original() ? f_0019f390(c) : Mods::FrameEnd(c, SixtyFrameEnd); }
 MOD_OVERRIDE(mods_pad_map, ModernCamera::PadMap, f_001b08b0)
 MOD_OVERRIDE(game_walk_step, ModernCamera::WalkStep, game_00636040)
 MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_00595410)
@@ -167,6 +206,7 @@ int main(int argc, char** argv)
     game.settingCount = PartnerAi::SettingCount;
     game.typing = Typing::Typing;
     Intro::AddSettings();
+    SixtyFps::Use(g_sixtyFps);
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
     GuestWeapons::Use(GuestWeapons::File2);
     Tsnd::Register();

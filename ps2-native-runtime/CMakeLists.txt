@@ -62,6 +62,7 @@ add_library(ps2runtime STATIC
     runtime/src/presentgl.cpp
     runtime/src/dmac.cpp
     runtime/src/gs.cpp
+    runtime/src/replay.cpp
     runtime/src/gsrecord.cpp
     runtime/src/input.cpp
     runtime/src/control.cpp

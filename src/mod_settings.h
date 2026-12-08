@@ -17,6 +17,7 @@ struct Row
     const char* description;
     const char* const* choices; // ending with NULL
     int initial;              // the choice before the player makes one
+    const char* oldName = nullptr; // the name the row had before: a choice saved under it still applies
 };
 
 // A row added: its index for Choice (fails loudly past the capacity)

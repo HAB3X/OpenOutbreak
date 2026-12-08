@@ -66,7 +66,7 @@ std::vector<Ps2GameSetting> Settings(const Ps2GameSetting* others, int otherCoun
     for (int i = 0; i < g_count; i++)
     {
         const Row& r = g_rows[i];
-        settings.push_back({r.tab, r.name, r.choices, g_getters[i], g_setters[i], r.group, r.description});
+        settings.push_back({r.tab, r.name, r.choices, g_getters[i], g_setters[i], r.group, r.description, r.oldName});
     }
     return settings;
 }

@@ -212,6 +212,19 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
     if (total > shown)
         std::fprintf(stderr, "[verify] %08x: %u bytes of memory differ\n", address, total);
     const unsigned n = ++calls;
+    {
+        // How often each function was checked: said at its 1st, 10th, 100th and 1000th check (a function the run never reached
+        // is not verified by it)
+        static std::mutex lock;
+        static std::map<u32, unsigned> perFunction;
+        unsigned k;
+        {
+            std::lock_guard<std::mutex> guard(lock);
+            k = ++perFunction[address];
+        }
+        if (k == 1 || k == 10 || k == 100 || k == 1000)
+            std::fprintf(stderr, "[verify] %08x: %u calls checked\n", address, k);
+    }
     if (differs)
         ++mismatches;
     if (n % 500 == 0)

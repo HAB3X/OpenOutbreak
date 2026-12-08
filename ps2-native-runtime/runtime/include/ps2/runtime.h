@@ -17,6 +17,8 @@ typedef struct Ps2GameSetting
     void (*set)(int choice);      // a choice made (called on the game's side, between its instructions; saved by the runtime)
     const char* group;            // optional: a heading over a run of settings in it (NULL: none)
     const char* description;      // optional: the line the menus show for it while it's chosen (NULL: none)
+    int initial;                  // the choice it starts with: what a tab's reset puts back (0 when not given)
+    int unsaved;                  // nonzero: the game keeps the value itself (its own save), so the runtime does not save it in options.txt
 } Ps2GameSetting;
 
 // A game's own action in the PC menus (a button: e.g. a level of the level select). Its tab as a setting's; "Pause" makes it an
@@ -76,7 +78,7 @@ typedef struct Ps2GameInfo
     // Optional. The settings folder's name in the settings root (ps2_settings_root: the saves, the options, the disc's
     // path); NULL: "PS2 Native Runtime/<executable>"
     const char* folder;
-    // Optional. Nonzero: the game's own pause menu is kept. The menu key (Escape) is then Start (a game with controls of its own has none: it binds Escape itself), F10 opens the PC options, a gamepad's Back is Select,
+    // Optional. Nonzero: the game's own pause menu is kept. The menu key (Escape) is then Start (a game with controls of its own has none: it binds Escape itself), the PC options have no key (they open from the game's own options screen), a gamepad's Back is Select,
     // and the PC menus have no pause menu of their own: their Options (with an Extras tab for the game's Extras and Pause
     // actions) open when the game asks (ps2_open_settings, e.g. from a line of its own options menu), and going back from them
     // goes back to the game
@@ -128,6 +130,9 @@ typedef struct Ps2GameInfo
     // Optional. The PC menus' look: "crash" (NULL: the Crash Twinsanity port's options screen) or "outbreak" (Biohazard
     // Outbreak's own menus' look: ui/menutheme.h)
     const char* menuTheme;
+    // Optional. Called once at start-up, the settings folder known: the path of a patch to lay over the disc after the --patch ones
+    // (the player's language, say), or NULL for none. The text stays valid
+    const char* (*extraPatch)(const char* settingsDir);
     // Optional. Widescreen (16:9) for a game that can draw its 3D wider (below): PS2_WIDESCREEN_OFF or PS2_WIDESCREEN_ON, how
     // it is until the player chooses (the PC menus' Display tab, graphics.txt's widescreen); 0: the game has none. While it's
     // on, the picture is shown 16:9 from the game's own 4:3 buffers: the game draws its 3D for that itself, asking
@@ -136,9 +141,9 @@ typedef struct Ps2GameInfo
     // keeps its shape; what spans the whole picture's width as a fade, a bar or a pattern stays as wide as the 16:9 picture.
     // For a game whose 3D all comes from VU1 (the GIF's path 1)
     int widescreen;
-    // Optional. A tab of the PC menus' Options (a setting's tab: "Camera") that F8 opens on its own over the running game: not
+    // Optional. A tab of the PC menus' Options (a setting's tab: "Camera") that a game can open on its own over the running game (the runtime has no key for it: the game asks): not
     // paused and not dimmed, in a narrow panel at the picture's right, so what a row sets is seen as it's set (a camera's
-    // framing). The game gets no input meanwhile; F8 or Escape closes it. NULL: F8 does nothing
+    // framing). The game gets no input meanwhile; Escape closes it. NULL: none. OpenOutbreak does not use it
     const char* liveTab;
     // Optional. Megabytes of main memory beyond the PS2's 32, mapped at 0x02000000 (and at main memory's mirrors: 0x22000000,
     // 0x32000000, 0x82000000, 0xA2000000) for the game's own native code to place things the PS2's memory can't hold (a heap
@@ -217,6 +222,12 @@ extern "C"
 // While the game says a menu is up (Ps2GameInfo::menu): the mouse's other buttons' clicks (kind: SDL's button numbers, 2 middle, 3
 // right, 4 and 5 the extra ones) and the wheel's turns (PS2_MOUSE_WHEEL_UP, PS2_MOUSE_WHEEL_DOWN), each with where the mouse was
 // (0-1 over the picture), taken one at a time. The left button's clicks come from ps2_take_click
+// The keys pressed while the game says a menu is up (SDL scancodes, as the keys' own: Escape 41, Delete 76), taken one at a time
+#ifdef __cplusplus
+extern "C"
+#endif
+    int
+    ps2_take_key(int* scancode);
 #define PS2_MOUSE_WHEEL_UP 100
 #define PS2_MOUSE_WHEEL_DOWN 101
 #ifdef __cplusplus
@@ -290,6 +301,43 @@ extern "C"
 #endif
     void
     ps2_open_settings(void);
+
+// The Options as text, for a game that draws its own settings screen (the pages and rows of the PC menus' model, none of it drawn
+// by the runtime). ps2_settings_open builds the pages and returns how many there are; each page's visible rows are then numbered
+// from 0 and read as they are now; a row's value text is what the menus would show. Called on the game's side
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+typedef struct Ps2SettingsRow
+{
+    const char* label;
+    const char* value;       // the value as text ("" for none)
+    const char* description; // the line the menus show while it's chosen ("" for none)
+    int kind;                // 0 a heading, 1 a choice or slider (changed with ps2_settings_change), 2 an action, 3 a key binding (see below)
+    int place;               // a choice's or slider's place, 0 to maximum
+    int maximum;
+    int bar;                 // 1 when the values are numbers in a row (a volume): drawn as a bar
+    int enabled;             // 0 when it can't be changed now
+} Ps2SettingsRow;
+int ps2_settings_open(void);       // for the pause settings in play
+int ps2_settings_open_title(void); // for the main menu's settings (the cheats switch and the like)
+const char* ps2_settings_page_title(int page);
+int ps2_settings_row_count(int page);
+int ps2_settings_row(int page, int row, Ps2SettingsRow* out);
+// A choice stepped or a slider moved by `by` (+1 or -1), or an action done
+void ps2_settings_change(int page, int row, int by);
+void ps2_settings_activate(int page, int row);
+// A key binding row (kind 3): the key cells (how many, then each one's key as text, "" for none), a cell bound to a key (source 0:
+// an SDL scancode from ps2_take_key; source 1: a mouse button, SDL's number) or cleared, and the controller's control for it
+int ps2_settings_binding_columns(void);
+const char* ps2_settings_binding_key(int page, int row, int column);
+const char* ps2_settings_binding_pad(int page, int row);
+void ps2_settings_bind(int page, int row, int column, int source, int code);
+void ps2_settings_clear_key(int page, int row, int column);
+#ifdef __cplusplus
+}
+#endif
 
 // The folder the games' settings folders are in, ending in a separator (UTF-8): ~/Library/Application Support/ on macOS,
 // %APPDATA%\ on Windows, $XDG_DATA_HOME/ (~/.local/share/) on Linux. Other programs' folders beside them (a launcher's) are

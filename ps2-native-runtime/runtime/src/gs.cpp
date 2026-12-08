@@ -639,6 +639,7 @@ void PresenterRun()
                                         std::to_string(vs.differences) + " differences").c_str()
                                      : "");
             Ee::ReportVu1();
+            ReplayFinish();
             KernelDumpThreads();
             break;
         }

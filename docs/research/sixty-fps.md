@@ -1,4 +1,4 @@
-# 60 fps animation (File 1)
+# 60 fps animation (File 1 measured, File 2 from the decompilation)
 
 HANDOFF_TODO item 8: characters, enemies, objects and the camera move at 60 pictures a second while the game's logic keeps its
 own 30 steps a second, so its speed, timers, AI and physics are what they were. The PC menus' Display tab, "60 fps animation",
@@ -178,3 +178,14 @@ load averages of 12-47 the halfway pictures dropped to some of the steps and the
   game: two 30 fps runs gave the same characters' positions, headings and motion frames for 4,156 steps. Between machines'
   loads the intro's timing differs, so 30 against 60 can't be compared step for step that way; the memory comparison is the
   evidence that the halfway picture changes nothing the logic reads.
+
+## File 2 (2026-12-08)
+
+File 2's frame is File 1's code (the decompilation matches both from one C file), so File 2's layout is File 1's translated by the
+maps, not measured again: every function by its name in `map/SLPM_656.92.functions.csv` (flFlip 0x19F390, flmwFlip 0x1A8990,
+flPS2DmaWait 0x18D4C0, start_dma_send 0x18D2F0, flPS2SystemTmpBuffFlush 0x18DBA0, flPS2DrawPreparation 0x1A05C0, the frame's draw
+phase 0x1AF3A0, the frame's tail 0x1BA360, the skeleton walk 0x1930F0), every variable by the shared symbol file's twin of File 1's
+(`config/SLPM_656.92/shared.symbol_addrs.txt`: 0x281E0C is 0x28FFCC, and so on), the tasks from the decompilation's in-game
+setup (the play task 0x344CB0, the scene task 0x344C10, the status task 0x6C8FA0). The camera block and the object matrices were
+already known from the Modern camera's layout. **Not yet seen running**: File 2's 60 fps needs a play session with the
+Display tab's row on; until then it is as much as the twin names say.
