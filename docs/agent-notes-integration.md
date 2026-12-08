@@ -27,3 +27,13 @@ the files, how it was resolved and any behaviour change. Nothing is merged back 
 - ui/menus.cpp: the Display reset-to-default list has display's HudPlacement and AutoScale and display2's Fit and InBetween; the V-sync row has
   display2's three choices (Off, On, Adaptive) after display's HUD placement row.
 - Behaviour change: none beyond the union. A Fill or Stretch picture fit with Edges HUD placement or a wide aspect is untested until the combined run.
+
+### 3. sound (f5ca732)
+- CMakeLists.txt MODS_SOURCES: one long line that every agent edits. Merged as the union of both lists (launcher's saves/stats/report/run_timer/controller plus
+  sound_mix/narrator/audio_cues). Same resolution every time below ("MODS_SOURCES union").
+- No other conflict.
+
+### 4. sound2 (833f56c)  (snapshot 7c3710b merged with -s ours first)
+- MODS_SOURCES union (adds jukebox.cpp). src/mods.cpp: the launcher's Saves/Stats/Report/Controller/RunTimer `AddSettings()` lines and sound2's `Jukebox::AddSettings()` kept, in that order.
+- tools/sound_check.py: add/add. The two agents wrote two unrelated tools under one name (sound: the mix's bus levels; sound2: the jukebox and
+  the music under cutscenes). sound's keeps the name; sound2's is now tools/jukebox_check.py (its usage line and docs/agent-notes-sound2.md say so).
