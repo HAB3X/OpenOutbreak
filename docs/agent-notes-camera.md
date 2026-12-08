@@ -15,7 +15,7 @@ RestoreArtwork, KeepArtwork, NearValue) stays as it is.
   handlers skipped or their writes undone, the camera written at the frame's end). Walls: the game's own test through `ps2_call`.
   Sticks and L3/R3 are read from the character's controls after the button mapper.
 * New files written from the decomp's structures: `src/modern_camera_rig.*` (geometry, new tests), `src/modern_camera.cpp` (driver).
-  I had read the old driver's glue for the first person and the Studio mailbox (their addresses and the F7 switch) before writing the new one,
+  I had read the old driver's glue for the first person and the Studio mailbox (their addresses) before writing the new one,
   and the old Game class's address table; the camera logic itself is new.
 
 * 20:00 (File 2 and File 1 runs, headless, 4x): the new Modern camera works in both games: behind the character over her right shoulder, the

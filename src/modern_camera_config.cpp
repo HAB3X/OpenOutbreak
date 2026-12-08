@@ -107,7 +107,7 @@ void AddSettings()
 {
     const Config d;
     g_rows.view = Add(GroupView, "View",
-                      "Original, Modern (over the shoulder) or First person. F7 in play switches it off and on",
+                      "Original, Modern (over the shoulder) or First person",
                       ViewLabels, 0);
     g_rows.distance = Add(GroupFraming, "Distance", "How far behind her the camera sits", DistanceLabels,
                           IndexOf(DistanceValues, d.hip.distance));

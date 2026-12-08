@@ -76,7 +76,6 @@ const BiohazardControls::Layout* g_play = nullptr;
 std::unique_ptr<Game> g_game;
 
 Held g_held;
-bool g_switchedOff = false;       // F7: the chosen view off for now
 std::atomic<bool> g_mouseLook{false};
 Mode g_mode = Mode::Off;
 
@@ -469,7 +468,7 @@ Mode WantedMode(const Config& cfg)
     {
         return Mode::Held;
     }
-    if (cfg.view == View::Classic || g_switchedOff)
+    if (cfg.view == View::Classic)
     {
         return Mode::Off;
     }
@@ -603,12 +602,6 @@ void Frame(Ps2Cpu* c)
         return; // the same game frame
     }
 
-    // F7 in play switches the chosen view off and on again
-    if (ps2_take_control_presses("switch_view") % 2 != 0)
-    {
-        g_switchedOff = !g_switchedOff;
-        Ps2::Log("camera: F7: %s", g_switchedOff ? "the game's own camera" : "the chosen view");
-    }
     const Config cfg = ReadConfig();
     Mode wanted = WantedMode(cfg);
     float mdx = 0, mdy = 0, wheel = 0;
