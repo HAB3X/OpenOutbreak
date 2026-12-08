@@ -1338,6 +1338,8 @@ void AskAccept(Ps2Cpu* c)
     if (g_ask.problem.empty())
     {
         g_ask.open = false;
+        g.settle = 8; // (the press that closed the box is not a press on the row under it)
+        g.heldBefore = static_cast<uint32_t>(ps2_read_pad());
         Play(c, g_layout->soundChoose);
     }
     else
@@ -1349,11 +1351,17 @@ void AskAccept(Ps2Cpu* c)
 void AskCancel(Ps2Cpu* c)
 {
     g_ask.open = false;
+    g.settle = 8;
+    g.heldBefore = static_cast<uint32_t>(ps2_read_pad());
     Play(c, g_layout->soundBack);
 }
 
 void AskPress(Ps2Cpu* c, int row, int col)
 {
+    if (!g_ask.open)
+    {
+        return;
+    }
     if (row < AskLetterRows)
     {
         AskType(AskRows[row][col]);
@@ -1412,24 +1420,29 @@ void AskStep(Ps2Cpu* c)
         Play(c, g_layout->soundMove);
     };
     int key;
+    bool arrow = false; // an arrow key moved the cursor this frame (the pad's direction it may also have pressed is then not a second move)
     while (ps2_take_key(&key))
     {
         switch (key)
         {
         case KeyEscape: AskCancel(c); return;
-        case 79: move(0, 1); break;  // right
-        case 80: move(0, -1); break; // left
-        case 81: move(1, 0); break;  // down
-        case 82: move(-1, 0); break; // up
+        case 40: AskPress(c, g_ask.row, g_ask.col); if (!g_ask.open) { return; } break; // Return presses the key the cursor is on
+        case 79: move(0, 1); arrow = true; break;  // right
+        case 80: move(0, -1); arrow = true; break; // left
+        case 81: move(1, 0); arrow = true; break;  // down
+        case 82: move(-1, 0); arrow = true; break; // up
         default: break;
         }
     }
     const uint32_t held = static_cast<uint32_t>(ps2_read_pad()), fresh = held & ~g_ask.heldBefore;
     g_ask.heldBefore = held;
-    if ((fresh >> 4) & 1) move(-1, 0);
-    if ((fresh >> 5) & 1) move(0, 1);
-    if ((fresh >> 6) & 1) move(1, 0);
-    if ((fresh >> 7) & 1) move(0, -1);
+    if (!arrow)
+    {
+        if ((fresh >> 4) & 1) move(-1, 0);
+        if ((fresh >> 5) & 1) move(0, 1);
+        if ((fresh >> 6) & 1) move(1, 0);
+        if ((fresh >> 7) & 1) move(0, -1);
+    }
     if ((fresh >> 15) & 1) // square deletes
     {
         AskPress(c, AskLetterRows, 0);
@@ -1616,6 +1629,12 @@ void Paint(Ps2Cpu* c)
     }
     // The frosted panel: the picture dimmed behind the rows
     Box(c, x0 + 10, 84, x1 - 10, y1 - 8, Rgb(0, 8, 24, 0x30));
+    if (AskOpen())
+    {
+        // A line of text is asked for: the box alone on the frame (the game draws its letters over every box, so the rows are not drawn beneath it)
+        AskPaint(c);
+        return;
+    }
     const bool topTabs = style == Dossier;
     const int count = ps2_settings_row_count(g.page);
     const bool single = g.pages == 1; // one page (the Difficulty screen): no tab list
@@ -1897,10 +1916,6 @@ void Paint(Ps2Cpu* c)
         g_regions.push_back({rowsR - 62 - 126, 397, rowsR - 68, 417, Part::Start, 0, 0});
         Outline(c, rowsR - 62 - 126, 397, rowsR - 68, 417, Rgb(255, 255, 255), Rgb(150, 90, 30));
         Text(c, rowsR - 62 - 120, 399, White, "START [S]");
-    }
-    if (AskOpen())
-    {
-        AskPaint(c);
     }
     if (std::getenv("BH_NATIVE_GLYPHS") != nullptr && g.frames % 120 == 0)
     {

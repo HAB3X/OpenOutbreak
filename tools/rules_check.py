@@ -73,13 +73,11 @@ def main():
             snap("sets1-name-box")
             for _ in range(3):                      # up to the first row of letters, the second letter
                 run.key("Up", wait=0.3)
-            run.send("tap circle")
-            time.sleep(1)
+            run.key("Return", wait=0.8)
             for _ in range(3):                      # back down to OK
                 run.key("Down", wait=0.3)
             snap("sets2-typed")
-            run.send("tap circle")                   # OK
-            time.sleep(1.5)
+            run.key("Return", wait=1.5)               # OK
             snap("sets3-saved")
             for _ in range(4):                      # down to Enemy health again
                 run.key("Down", wait=0.3)
