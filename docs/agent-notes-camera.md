@@ -29,6 +29,14 @@ RestoreArtwork, KeepArtwork, NearValue) stays as it is.
 * b2985df (ui_preview) could not be cherry-picked: it needs b84bea1 before it (native_settings.cpp conflicts). The Camera tab has no new rows
   (30 rows as before), pictures of it come from the game's own settings screen.
 
-## To do
-* Seen in play, File 1 and File 2; the artwork keeper (part visibility) rewritten from `RoomCam_Choose`; Alt view, recenter, shoulder swap,
-  aim, crosshair checked; old credits out where nothing adapted remains (grep "Adapted from"); review pictures.
+## State at the end (camera group, items 92 and 120)
+* Done and seen in both games: the new Modern camera (rig, driver, walls by the game's own test, the room's parts), the hooks first person uses,
+  the Camera tab (30 rows, none added; the View row's text now fits). Pictures: ~/Documents/OpenOutbreak-review/third-person-camera (WAITING FOR REVIEW).
+* Not checked in play: doors and item use (the follow task's hook), stairs, network play, the Studio mailbox, File 1's Camera tab picture (File 2's taken).
+* Credits: `modern_camera_config.cpp/.h` still say "Adapted from REO-ModernCam": the rows' defaults and value lists are ModernCam's. The other
+  camera files carry no credit now. `first_person.cpp`, `cheats.*`, `restroom_mirrors.h` are camera2's and the cheats group's; CREDITS.md,
+  README.md and LICENSE keep their lines for those.
+* For camera2: `Game::SetNearFar` / `NearValue` now touch the real near plane (first person's 10 takes effect now); `KeepArtwork` shows the
+  parts of the nearest cuts (`ArtworkOptions` sets how many; the restroom mirror calls are kept); `PadMapApply`, `ReleaseWalkHold`,
+  `WalkTurn`, `Walls`, `Slabs` and `AimMoveStep` are gone from `Game`. `Mods::Original()` does not exist on this branch; View: Original is the original camera.
+* The test harness `tools/camera_check.py` (see its header) sends a key as several taps: one X tap can swap the shoulder an odd or even number of times.
