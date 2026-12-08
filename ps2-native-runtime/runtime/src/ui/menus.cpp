@@ -295,9 +295,11 @@ Row Toggle(const std::string& label, const std::string& description, bool* value
 
 Row DisplayChoice(const std::string& label, const std::string& description, DisplaySetting setting, std::vector<std::string> texts)
 {
-    return Choice(
+    Row row = Choice(
         label, description, [setting] { return DisplayGet(setting); }, [setting](int v) { DisplaySet(setting, v); },
         std::move(texts));
+    row.initial = DisplayDefault(setting);
+    return row;
 }
 
 Row Action(const std::string& label, const std::string& description, std::function<void()> activate)
@@ -567,9 +569,11 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
         {
             texts.push_back(setting.choices[c]);
         }
-        page.rows.push_back(Choice(
+        Row row = Choice(
             setting.name, setting.description != nullptr ? setting.description : "", [i] { return GameChoice(i); },
-            [i](int v) { SetGameChoice(i, v); }, texts));
+            [i](int v) { SetGameChoice(i, v); }, texts);
+        row.initial = setting.initial;
+        page.rows.push_back(row);
     }
     const char* group = nullptr;
     for (int i = 0; i < g_game->actionCount; i++)
@@ -780,7 +784,7 @@ void ArrangeOutbreakTabs()
     {
         page.title = page.title == "Gameplay" ? "Game settings" : page.title == "Sound" ? "Audio" : page.title;
     }
-    static const char* const Order[] = {"Controls", "Camera", "Game settings", "Cheats", "Display", "Audio", "Language", "Default"};
+    static const char* const Order[] = {"Controls", "Camera", "Game settings", "Difficulty", "Cheats", "Display", "Audio", "Language", "Default"};
     // Any other tab of the game's comes after Language and before Default
     auto rank = [](const std::string& title) {
         for (size_t i = 0; i < std::size(Order); i++)
@@ -913,6 +917,7 @@ Page OutbreakDisplay()
                                          DisplaySetting::ReduceFlashing, {"Off", "On"}));
     AddGameRows(display, "Display", "Television"); // the original console's brightness and screen position
     AddGameRows(display, "Display", "Menu");
+    AddGameRows(display, "Display", "Performance");
     return display;
 }
 
@@ -2630,6 +2635,18 @@ std::string NativeValue(const Row& row)
 }
 }
 
+int NativeKeepOnly(const char* title)
+{
+    for (size_t i = g_pages.size(); i-- > 0;)
+    {
+        if (g_pages[i].title != title)
+        {
+            g_pages.erase(g_pages.begin() + static_cast<long>(i));
+        }
+    }
+    return static_cast<int>(g_pages.size());
+}
+
 int NativeOpen()
 {
     BuildOptions();
@@ -2663,6 +2680,7 @@ bool NativeRowText(int page, int row, Ps2SettingsRow* out)
     out->maximum = 0;
     out->bar = 0;
     out->enabled = Enabled(*r) ? 1 : 0;
+    out->changed = (r->kind == RowChoice || r->kind == RowSlider) && r->initial >= 0 && r->get && r->get() != r->initial ? 1 : 0;
     if ((r->kind == RowChoice || r->kind == RowSlider) && r->get)
     {
         out->place = std::clamp(r->get(), r->minimum, r->maximum) - r->minimum;
@@ -2753,6 +2771,13 @@ extern "C" int ps2_settings_binding_columns(void) { return Ps2::Ui::ColumnPad; }
 extern "C" const char* ps2_settings_binding_key(int page, int row, int column) { return Ps2::Ui::NativeBindingKey(page, row, column); }
 extern "C" const char* ps2_settings_binding_pad(int page, int row) { return Ps2::Ui::NativeBindingPad(page, row); }
 extern "C" void ps2_settings_bind(int page, int row, int column, int source, int code) { Ps2::Ui::NativeBind(page, row, column, source, code); }
+extern "C" void ps2_settings_reset_row(int page, int row)
+{
+    if (Ps2::Ui::Row* r = Ps2::Ui::NativeRow(page, row); r != nullptr && r->initial >= 0 && r->set && Ps2::Ui::Enabled(*r))
+    {
+        r->set(r->initial);
+    }
+}
 extern "C" void ps2_settings_clear_key(int page, int row, int column) { Ps2::Ui::NativeClearKey(page, row, column); }
 extern "C" void ps2_open_settings(void)
 {
@@ -2763,6 +2788,14 @@ extern "C" int ps2_settings_open(void)
 {
     Ps2::Ui::g_context = Ps2::Ui::SettingsContext::Play;
     return Ps2::Ui::NativeOpen();
+}
+extern "C" int ps2_settings_open_rules(void)
+{
+    // The main menu's settings with only the Rules page: what the scenario select's Rules button shows
+    Ps2::Ui::g_context = Ps2::Ui::SettingsContext::Title;
+    const int count = Ps2::Ui::NativeOpen();
+    (void)count;
+    return Ps2::Ui::NativeKeepOnly("Difficulty");
 }
 extern "C" int ps2_settings_open_title(void)
 {

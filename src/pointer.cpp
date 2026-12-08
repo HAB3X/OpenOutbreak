@@ -12,6 +12,12 @@
 
 namespace Pointer
 {
+namespace
+{
+bool (*g_clickHook)(float, float) = nullptr;
+}
+void SetClickHook(bool (*hook)(float, float)) { g_clickHook = hook; }
+
 uint8_t Byte(uint32_t address) { return *Ps2::EeMemory(address); }
 
 uint16_t Half(uint32_t address)
@@ -403,6 +409,10 @@ bool Vblank(const Finder* finders, int count)
     }
     while (ps2_take_click(&fx, &fy))
     {
+        if (g_clickHook != nullptr && g_clickHook(fx * Width, fy * Height))
+        {
+            continue;
+        }
         Follow(fx, fy);
         const Target* t = Under(g_screen, fx * Width, fy * Height);
         if (t != nullptr)

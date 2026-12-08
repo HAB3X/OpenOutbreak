@@ -26,6 +26,8 @@ struct Row
 int Add(const Row& row);
 // The row's choice now. Any thread
 int Choice(int index);
+// A row's choice set from the mods' side (its own write function called too), as a preset does
+void Put(int index, int choice);
 // The runtime's settings: `others` (another module's own) then every row added, in the order added
 std::vector<Ps2GameSetting> Settings(const Ps2GameSetting* others, int otherCount);
 }

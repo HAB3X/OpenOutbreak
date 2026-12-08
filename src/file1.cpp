@@ -14,6 +14,7 @@
 #include "re4_enemies.h"
 #include "restroom_mirrors.h"
 #include "leon.h"
+#include "hud.h"
 #include "native_settings.h"
 #include "sixty_fps.h"
 #include "text_map.h"
@@ -207,6 +208,7 @@ static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x1959
 static const NativeSettings::TitleLayout g_nativeTitle = {.stateWord = 0x23be40, .counter = 0x154, .rowCount = 0x168,
                                                           .sound = 0x1b6ef0, .leaveSound = 0x1ba7a0};
 MOD_OVERRIDE(native_title_options_tick, NativeSettings::TitleTick, demo_00549b00)
+MOD_OVERRIDE(native_difficulty_step, NativeSettings::DifficultyStep, demo_005482f0)
 MOD_OVERRIDE(native_options_tick, NativeSettings::Tick, game_006b9d20)
 MOD_OVERRIDE(native_options_draw, NativeSettings::Draw, game_006b89a0)
 
@@ -293,6 +295,10 @@ int main(int argc, char** argv)
     SixtyFps::Use(g_sixtyFps);
     NativeSettings::Use(g_nativeSettings);
     NativeSettings::UseTitle(g_nativeTitle);
+    static const Hud::Layout hud = {0x23ba98};
+    Hud::Use(hud);
+    static const NativeSettings::SelectLayout select = {"PROG/DEMO.BIN", 0x3065fc, 4, 0x23be34, 0xe};
+    NativeSettings::UseSelect(select);
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);
     GuestWeapons::Use(GuestWeapons::File1);
     Re4Objects::Use(Re4Objects::File1);
