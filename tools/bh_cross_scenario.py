@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """A whole scenario of one game laid in another game's scenario slot (File 3 feasibility, docs/research/file3-feasibility.md).
 
-    bh_cross_scenario.py SRC_GAME SRC_SCENARIO DST_GAME DST_SCENARIO OUT.patch [--keep MEMBER]... [BASE.patch ...]
+    bh_cross_scenario.py SRC_GAME SRC_SCENARIO DST_GAME DST_SCENARIO OUT.patch [--keep PATTERN]... [--start-room N] [BASE.patch ...]
 
 The scenario's archive (r<NNN>.afs: every room, picture, model, script, enemy and item file) and its list (r<NNN>_h.bin) are the source's, each member
 renamed to carry the destination's number (the games open a scenario's files by names built from its number), and replace the destination's in the
 destination's NETBIO00.DAT. The game then plays the source scenario when the destination is chosen in the menu. Rooms keep their own numbers.
---keep MEMBER (e.g. r040.sto): that member stays the destination's own, for a file whose format differs between the games.
+--keep PATTERN (a regular expression that must match a whole member name, e.g. r040\.sto, case ignored): the destination's own members of those names stay,
+the source's of those names are left out (for a file whose format differs between the games).
+--start-room N: the characters start in room N (the destination's own event file, kept with --keep, says where they start).
 OUT.patch holds the BASE patches (the English one, say) laid inside the files this moves: play with OUT.patch alone."""
 import re
 import struct
 import sys
 
 import bh_archive as archive
+import bh_studio
 import bh_studio_build as build
 
 SECTOR = 2048
@@ -58,28 +61,34 @@ def afs_bytes(members, records):
     return bytes(table + bytes(at - len(table))) + bytes(body) + block + bytes(-len(block) % SECTOR)
 
 
-def scenario_files(source, number, target, slot, keep=()):
-    """({archive name: bytes} for the destination's r<slot>.afs and r<slot>_h.bin; the members named in `keep` are the destination's own)"""
+def _with_records(pack):
+    """[(name, bytes, 48 byte name record)] of an archive's members"""
+    members = pack.members()
+    raw = pack.read()
+    names_at = struct.unpack_from("<I", raw, 8 + 8 * len(members))[0]
+    return [(name, node.read(), raw[names_at + 48 * i:names_at + 48 * i + 48]) for i, (name, node) in enumerate(members)]
+
+
+def scenario_files(source, number, target, slot, keep=(), start_room=None):
+    """({archive name: bytes} for the destination's r<slot>.afs and r<slot>_h.bin). The members whose names match a pattern of `keep` are the
+    destination's own, and the source's of those names are left out"""
     holder = dict(archive.Archive(source).open(PACK_HOLDER).members())
-    pack = holder[f"r{number:03d}.afs"]
-    head = holder[f"r{number:03d}_h.bin"].read()
-    pictures = struct.unpack_from("<I", head, 0)[0]
-    names, datas = [], []
-    for name, node in pack.members():
-        names.append(renamed(name, number, slot))
-        datas.append(node.read())
-    if len(set(n.lower() for n in names)) != len(names):
+    pictures = struct.unpack_from("<I", holder[f"r{number:03d}_h.bin"].read(), 0)[0]
+    pairs = [(renamed(name, number, slot), data, record) for name, data, record in _with_records(holder[f"r{number:03d}.afs"])]
+    if len({n.lower() for n, _, _ in pairs}) != len(pairs):
         raise ValueError("two members got one name")
-    block = pack.read()[struct.unpack_from("<I", pack.read(), 8 + 8 * len(names))[0]:][:48 * len(names)]
-    records = [block[48 * i:48 * i + 48] for i in range(len(names))]
-    own = {n.lower(): node for n, node in archive.Archive(target).open(f"{PACK_HOLDER}/r{slot:03d}.afs").members()}
-    for name in keep:
-        if name.lower() not in own or name.lower() not in {n.lower() for n in names}:
-            raise FileNotFoundError(f"--keep {name}: not a member of both scenarios")
-        i = [n.lower() for n in names].index(name.lower())
-        datas[i] = own[name.lower()].read()
-    members = list(zip(names, datas))
-    return {f"r{slot:03d}.afs": afs_bytes(members, records), f"r{slot:03d}_h.bin": names_list(names, pictures)}
+    kept = [re.compile(k, re.I) for k in keep]
+    is_kept = lambda name: any(k.fullmatch(name) for k in kept)
+    own = _with_records(archive.Archive(target).open(f"{PACK_HOLDER}/r{slot:03d}.afs"))
+    first = [p for p in pairs[:pictures] if not is_kept(p[0])]
+    members = first + [p for p in pairs[pictures:] if not is_kept(p[0])] + [p for p in own if is_kept(p[0])]
+    if start_room is not None:      # the destination's own event file, with its characters starting in that room
+        moved = bh_studio.moved_start(target, slot, {"start_room": start_room})
+        (evb,) = moved.values()
+        members = [(n, evb if n.lower() == f"r{slot:03d}.evb" else d, r) for n, d, r in members]
+    names = [n for n, _, _ in members]
+    return {f"r{slot:03d}.afs": afs_bytes([(n, d) for n, d, _ in members], [r for _, _, r in members]),
+            f"r{slot:03d}_h.bin": names_list(names, len(first))}
 
 
 def main(argv):
@@ -88,8 +97,9 @@ def main(argv):
         return 1
     source, number, target, slot, out, *rest = argv[1], int(argv[2]), argv[3], int(argv[4]), argv[5], *argv[6:]
     keep = [rest[i + 1] for i in range(len(rest) - 1) if rest[i] == "--keep"]
-    bases = [x for i, x in enumerate(rest) if x != "--keep" and (i == 0 or rest[i - 1] != "--keep")]
-    files = scenario_files(source, number, target, slot, keep)
+    rooms = [int(rest[i + 1]) for i in range(len(rest) - 1) if rest[i] == "--start-room"]
+    bases = [x for i, x in enumerate(rest) if not x.startswith("--") and (i == 0 or rest[i - 1] not in ("--keep", "--start-room"))]
+    files = scenario_files(source, number, target, slot, keep, rooms[0] if rooms else None)
     for line in build.compose(target, {}, out, base_patches=bases, archives=files):
         print(line)
     print(f"{target}'s scenario {slot} is now {source}'s scenario {number}")

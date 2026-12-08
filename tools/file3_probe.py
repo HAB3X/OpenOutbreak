@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plays a game headless into its first scenario and reports where the player is: for trying a patched room (File 3 feasibility, docs/research/file3-feasibility.md).
 
-    file3_probe.py GAME --out DIR [--patch FILE]... [--scale 2] [--walk 8] [--wait 12] [--arg=--watch --arg=ADDR:WORDS ...]
+    file3_probe.py GAME --out DIR [--patch FILE]... [--scale 2] [--walk 8] [--wait 12] [--hop X,Z]... [--arg=--watch --arg=ADDR:WORDS ...]
 
 GAME      file1 (the bar, "Outbreak") or file2 (the zoo, "Wild Things"); the English patch is laid first, then each --patch in order
 --walk    seconds of walking forward (W) after play starts, with a picture before, during and after
@@ -41,6 +41,7 @@ def main():
     ap.add_argument("--patch", action="append", default=[])
     ap.add_argument("--scale", type=int, default=2)
     ap.add_argument("--arg", action="append", default=[], help="another option for the game, e.g. --arg=--watch --arg=4912a0:1 (repeat)")
+    ap.add_argument("--hop", action="append", default=[], help="X,Z: stand the player there (a door's centre), wait, report the room; repeat for a chain of doors")
     ap.add_argument("--walk", type=float, default=8)
     ap.add_argument("--wait", type=float, default=12)
     a = ap.parse_args()
@@ -62,6 +63,14 @@ def main():
         print("start:", where(run, info), flush=True)
         run.send("snap 01_start")
         time.sleep(2)
+        for n, hop in enumerate(a.hop, 1):
+            x, z = (float(v) for v in hop.split(","))
+            run.send(f"poke {info['player'] + 0x38:x} {A.float_hex(x)}")
+            run.send(f"poke {info['player'] + 0x40:x} {A.float_hex(z)}")
+            time.sleep(a.wait)
+            print(f"hop {n} ({x}, {z}):", where(run, info), flush=True)
+            run.send(f"snap 1{n}_hop")
+            time.sleep(2)
         run.send(f"key W {a.walk / 2}")
         time.sleep(a.walk / 2 + 0.5)
         print("walking:", where(run, info), flush=True)
@@ -71,6 +80,10 @@ def main():
         print("end:", where(run, info), flush=True)
         run.send("snap 03_end")
         time.sleep(2)
+    except (OSError, RuntimeError) as error:
+        fatal = [line for line in (folder / "game.log").read_text(errors="replace").splitlines() if "fatal" in line]
+        print("stopped:", fatal[-1] if fatal else error, flush=True)
+        sys.exit(1)
     finally:
         run.quit()
 
