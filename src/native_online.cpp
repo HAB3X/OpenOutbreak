@@ -90,14 +90,24 @@ struct Cell
     std::string text;
     uint32_t colour;
 };
+// A button in a row of buttons (the browser's top rows): the row is one stop for the cursor up and down, left and right move between its buttons
+struct Sub
+{
+    Action action = ANone;
+    std::string label;
+    bool enabled = true;
+    std::vector<std::string> card;
+};
 struct Row
 {
     Action action = ANone;
     int arg = 0, arg2 = 0;
     bool heading = false;
     bool plain = false;        // text only: the cursor skips it, and it has no underline
+    bool small = false;        // small text; the cursor can rest on it (a help page reads line by line) and choosing it does nothing
     bool enabled = true;
     std::vector<Cell> cells;
+    std::vector<Sub> subs;           // a row of buttons instead of cells
     std::vector<std::string> card;   // what the card under the list says while this row has the cursor
 };
 
@@ -122,6 +132,7 @@ struct Region
 struct List
 {
     int cursor = 0;
+    int sub = 0;        // the button the cursor is on, in a row of buttons
     int first = 0;
 };
 
@@ -404,12 +415,16 @@ int Rest(const std::vector<Row>& rows, int from, int by)
 struct Chosen
 {
     int row = -1;      // the row chosen (confirm or a click), else -1
-    int adjust = 0;    // -1 or 1: left or right on the row
+    int sub = 0;       // its button, in a row of buttons
+    int adjust = 0;    // -1 or 1: left or right on a row that has no buttons
 };
 
 constexpr int Visible = 9;
+// A region's tag: the row and the button in it
+constexpr int TagSteps = 16;
 
-Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input& in, int visible = Visible)
+// `pinned` rows stay at the top; the others scroll under them
+Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input& in, int visible = Visible, int pinned = 0)
 {
     Chosen chosen;
     const int count = static_cast<int>(rows.size());
@@ -417,8 +432,10 @@ Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input&
     {
         return chosen;
     }
+    auto resting = [&](int r) { return r >= 0 && r < count && !rows[static_cast<size_t>(r)].heading && !rows[static_cast<size_t>(r)].plain; };
+    auto subCount = [&](int r) { return std::max<int>(1, static_cast<int>(rows[static_cast<size_t>(r)].subs.size())); };
     list.cursor = std::clamp(list.cursor, 0, count - 1);
-    if (rows[static_cast<size_t>(list.cursor)].heading || rows[static_cast<size_t>(list.cursor)].plain)
+    if (!resting(list.cursor))
     {
         const int next = Rest(rows, list.cursor, 1);
         list.cursor = next >= 0 ? next : std::max(0, Rest(rows, list.cursor, -1));
@@ -446,13 +463,16 @@ Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input&
             list.cursor = to;
         }
     }
+    list.sub = std::clamp(list.sub, 0, subCount(list.cursor) - 1);
     if (in.moved)
     {
-        // Hover moves the cursor to the row under the pointer
+        // Hover moves the cursor to the row (and button) under the pointer
         const int tag = RegionAt(in.mx, in.my);
-        if (tag >= 0 && tag < count && !rows[static_cast<size_t>(tag)].heading && !rows[static_cast<size_t>(tag)].plain && tag != list.cursor)
+        const int row = tag / TagSteps, sub = tag % TagSteps;
+        if (tag >= 0 && resting(row) && sub < subCount(row) && (row != list.cursor || sub != list.sub))
         {
-            list.cursor = tag;
+            list.cursor = row;
+            list.sub = sub;
             Play(c, NativeSettings::MenuSound::Move);
         }
     }
@@ -460,45 +480,84 @@ Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input&
     {
         // The click's own place decides, whatever the cursor was on
         const int tag = RegionAt(in.cx, in.cy);
-        if (tag >= 0 && tag < count && !rows[static_cast<size_t>(tag)].heading && !rows[static_cast<size_t>(tag)].plain)
+        const int row = tag / TagSteps, sub = tag % TagSteps;
+        if (tag >= 0 && resting(row) && sub < subCount(row))
         {
-            list.cursor = tag;
-            chosen.row = tag;
+            list.cursor = row;
+            list.sub = sub;
+            chosen.row = row;
         }
     }
     else if (in.confirm)
     {
         chosen.row = list.cursor;
     }
-    if (in.left) chosen.adjust = -1;
-    if (in.right) chosen.adjust = 1;
-    if (chosen.row >= 0 && !rows[static_cast<size_t>(chosen.row)].enabled)
+    chosen.sub = list.sub;
+    const Row& under = rows[static_cast<size_t>(list.cursor)];
+    if (in.left || in.right)
     {
-        chosen.row = -1;
+        const int by = in.left ? -1 : 1;
+        if (under.subs.size() > 1)
+        {
+            const int to = std::clamp(list.sub + by, 0, static_cast<int>(under.subs.size()) - 1);
+            if (to != list.sub)
+            {
+                list.sub = to;
+                Play(c, NativeSettings::MenuSound::Move);
+            }
+        }
+        else
+        {
+            chosen.adjust = by;
+        }
     }
-    if (chosen.adjust != 0 && !rows[static_cast<size_t>(list.cursor)].enabled)
+    // A button or row that is greyed out does nothing
+    const bool enabled = under.subs.empty() ? under.enabled : under.subs[static_cast<size_t>(list.sub)].enabled;
+    if (chosen.row >= 0)
+    {
+        const Row& hit = rows[static_cast<size_t>(chosen.row)];
+        const int sub = std::min(chosen.sub, subCount(chosen.row) - 1);
+        if (!(hit.subs.empty() ? hit.enabled : hit.subs[static_cast<size_t>(sub)].enabled))
+        {
+            chosen.row = -1;
+        }
+    }
+    if (!enabled)
     {
         chosen.adjust = 0;
     }
     // Keep the cursor in view
-    if (list.cursor < list.first)
+    const int room = std::max(1, visible - pinned);
+    if (list.cursor >= pinned)
     {
-        list.first = list.cursor;
+        if (list.cursor < list.first)
+        {
+            list.first = list.cursor;
+        }
+        if (list.cursor >= list.first + room)
+        {
+            list.first = list.cursor - room + 1;
+        }
     }
-    if (list.cursor >= list.first + visible)
-    {
-        list.first = list.cursor - visible + 1;
-    }
-    list.first = std::clamp(list.first, 0, std::max(0, count - visible));
+    list.first = std::clamp(list.first, pinned, std::max(pinned, count - room));
     return chosen;
 }
 
-void PaintList(Ps2Cpu* c, const List& list, const std::vector<Row>& rows, int top = RowTop, int visible = Visible)
+// The button's width: its letters and a margin
+int PillWidth(const std::string& label) { return static_cast<int>(label.size()) * 9 + 16; }
+
+void PaintList(Ps2Cpu* c, const List& list, const std::vector<Row>& rows, int top = RowTop, int visible = Visible, int pinned = 0)
 {
     const int count = static_cast<int>(rows.size());
-    for (int i = 0; i < visible && list.first + i < count; i++)
+    const int room = std::max(1, visible - pinned);
+    for (int i = 0; i < visible; i++)
     {
-        const int r = list.first + i;
+        // The pinned rows first, then the scrolling ones from `first`
+        const int r = i < pinned ? i : list.first + (i - pinned);
+        if (r >= count)
+        {
+            break;
+        }
         const Row& row = rows[static_cast<size_t>(r)];
         const int y = top + i * RowHeight;
         if (row.heading || row.plain)
@@ -513,34 +572,53 @@ void PaintList(Ps2Cpu* c, const List& list, const std::vector<Row>& rows, int to
             }
             continue;
         }
-        g.regions.push_back({RowsLeft - 6, y - 3, RowsRight, y + 21, r});
         const bool here = r == list.cursor;
+        if (row.small)
+        {
+            g.regions.push_back({RowsLeft - 6, y - 3, RowsRight, y + 21, r * TagSteps});
+            if (here)
+            {
+                Outline(c, RowsLeft - 6, y - 3, RowsRight, y + 21, Rgb(80, 104, 160), Rgb(24, 42, 96));
+            }
+            for (const Cell& cell : row.cells)
+            {
+                Hud::Text(c, RowsLeft + cell.x, y + 1, cell.colour, cell.text, 0x12);
+            }
+            continue;
+        }
+        if (!row.subs.empty())
+        {
+            int x = RowsLeft;
+            for (size_t b = 0; b < row.subs.size(); b++)
+            {
+                const Sub& sub = row.subs[b];
+                const int width = PillWidth(sub.label);
+                g.regions.push_back({x, y - 2, x + width, y + 21, r * TagSteps + static_cast<int>(b)});
+                const bool focus = here && static_cast<int>(b) == list.sub;
+                Outline(c, x, y - 2, x + width, y + 21, focus ? White : Rgb(80, 104, 160), focus ? Rgb(34, 70, 160) : Rgb(24, 36, 64));
+                Hud::Text(c, x + 8, y + 1, sub.enabled ? White : Dim, sub.label, 0x12);
+                x += width + 8;
+            }
+            continue;
+        }
+        g.regions.push_back({RowsLeft - 6, y - 3, RowsRight, y + 21, r * TagSteps});
         if (here)
         {
             Outline(c, RowsLeft - 6, y - 3, RowsRight, y + 21, White, Rgb(34, 70, 160));
         }
         for (const Cell& cell : row.cells)
         {
-            uint32_t colour = cell.colour;
-            if (!row.enabled)
-            {
-                colour = Dim;
-            }
-            else if (here && colour == White)
-            {
-                colour = White;
-            }
-            Hud::Text(c, RowsLeft + cell.x, y, colour, cell.text);
+            Hud::Text(c, RowsLeft + cell.x, y, row.enabled ? cell.colour : Dim, cell.text);
         }
     }
     // The scroll marks
-    if (list.first > 0)
+    if (list.first > pinned)
     {
-        Hud::Text(c, RowsRight - 14, top - 18, Dim, "^", 0x12);
+        Hud::Text(c, RowsRight - 14, top + pinned * RowHeight - 14, Dim, "^", 0x12);
     }
-    if (list.first + visible < count)
+    if (list.first + room < count)
     {
-        Hud::Text(c, RowsRight - 14, top + visible * RowHeight - 4, Dim, "v", 0x12);
+        Hud::Text(c, RowsRight - 14, top + visible * RowHeight - 6, Dim, "v", 0x12);
     }
 }
 
@@ -890,16 +968,30 @@ const char* const FilterNames[] = {"All servers", "OpenOutbreak servers", "PS2 O
 
 bool OpenRoom(const Room& room) { return room.players < room.maxPlayers && !room.members.empty(); }
 
+Sub Button(Action action, const std::string& label, const std::string& card, bool enabled = true)
+{
+    Sub sub;
+    sub.action = action;
+    sub.label = label;
+    sub.enabled = enabled;
+    sub.card = Wrap(card, 56);
+    return sub;
+}
+
+// The browser's rows: two rows of buttons pinned at the top (your name and the filter; what you can do), the heading, then the servers and rooms
 std::vector<Row> BrowserRows()
 {
     std::vector<Row> rows;
     const std::string name = Online::Username();
-    rows.push_back(ActionRow(AName, "Playing as", name.empty() ? "(set a name)" : name,
-                             "Your name on every server. Choose it to change it. A name has 1 to 8 letters, digits or signs."));
-    rows.push_back(ActionRow(AHost, "Host a game", "", "Make a room on a server and set its rules. The game's own lobby then takes the players in."));
-    rows.push_back(ActionRow(AAddress, "Join by address", "", "Type a server's address to add it to this list. Add :port if it does not use the usual one (8700)."));
-    rows.push_back(ActionRow(ARefresh, "Refresh", g.browser.Busy() ? "Loading..." : "", "Ask every server on the list for its rooms again."));
-    rows.push_back(ActionRow(AFilter, "Show", FilterNames[g.filter], "Left and right choose which servers are listed."));
+    Row top;
+    top.subs = {Button(AName, "Playing as: " + (name.empty() ? std::string("(set a name)") : name),
+                       "Your name on every server. Choose it to change it. A name has 1 to 8 letters, digits or signs."),
+                Button(AFilter, std::string("Show: ") + FilterNames[g.filter], "Choose to show all servers, only OpenOutbreak servers or only PS2 servers.")};
+    rows.push_back(top);
+    Row buttons;
+    buttons.subs = {Button(AHost, "Host a game", "Make a room on a server and set its rules. The game's own lobby then takes the players in."),
+                    Button(AAddress, "Join by address", "Type a server's address to add it to this list. Add :port if it does not use the usual one (8700)."),
+                    Button(ARefresh, "Refresh", "Ask every server on the list for its rooms again.")};
     if (g_layout->game == Game::File2)
     {
         bool any = false;
@@ -910,10 +1002,11 @@ std::vector<Row> BrowserRows()
                 any = any || (!room.locked && OpenRoom(room));
             }
         }
-        rows.push_back(ActionRow(AQuick, "Quick join", "", "Join the fullest open room without a password on any OpenOutbreak server.", any));
+        buttons.subs.push_back(Button(AQuick, "Quick join", "Join the fullest open room without a password on any OpenOutbreak server.", any));
     }
-    rows.push_back(ActionRow(AHelp, "Help with connecting", "", "Opening ports on the router, playing over a VPN, and which ports a server uses."));
-    rows.push_back(Heading("SERVERS AND ROOMS"));
+    buttons.subs.push_back(Button(AHelp, "Help", "Opening ports on the router, playing over a VPN, and which ports a server uses."));
+    rows.push_back(buttons);
+    rows.push_back(Heading(g.browser.Busy() ? "SERVERS AND ROOMS (asking...)" : "SERVERS AND ROOMS"));
     for (size_t s = 0; s < g_lists.size(); s++)
     {
         const ServerRooms& list = g_lists[s];
@@ -929,7 +1022,7 @@ std::vector<Row> BrowserRows()
         uint32_t colour = Good;
         if (!list.server.directory)
         {
-            state = "the game's own lobby";
+            state = "own lobby";
         }
         else if (list.state == Load::Waiting)
         {
@@ -974,8 +1067,8 @@ std::vector<Row> BrowserRows()
             row.cells = {{24, Fit(room.name, 14), White},
                          {172, Fit(Online::ScenarioName(room.game, room.scenario), 17), White},
                          {350, std::to_string(room.players) + "/" + std::to_string(room.maxPlayers), White},
-                         {400, room.ps2Players > 0 ? "PS2 rules" : Fit(RulesShort(room), 9), room.ps2Players > 0 ? Warn : Good},
-                         {496, room.locked ? "Password" : "", Dim}};
+                         {392, room.ps2Players > 0 ? "PS2 rules" : Fit(RulesShort(room), 10), room.ps2Players > 0 ? Warn : Good},
+                         {504, room.locked ? "Password" : "", Dim}};
             row.card = RoomCard(room);
             rows.push_back(row);
         }
@@ -1026,7 +1119,7 @@ void BrowserStep(Ps2Cpu* c, const Input& in)
     }
     g_lists = g.browser.Snapshot();
     std::vector<Row> rows = BrowserRows();
-    const Chosen chosen = RunList(c, g.browserList, rows, in);
+    const Chosen chosen = RunList(c, g.browserList, rows, in, Visible, 3);
     if (in.back)
     {
         g.end = State::End::Cancel;
@@ -1041,19 +1134,15 @@ void BrowserStep(Ps2Cpu* c, const Input& in)
         Play(c, NativeSettings::MenuSound::Back);
         return;
     }
-    if (chosen.adjust != 0 && under.action == AFilter)
-    {
-        g.filter = (g.filter + chosen.adjust + 3) % 3;
-        Play(c, NativeSettings::MenuSound::Move);
-        return;
-    }
     if (chosen.row < 0)
     {
         return;
     }
     const Row& row = rows[static_cast<size_t>(chosen.row)];
+    // A row of buttons: the button's action
+    const Action action = row.subs.empty() ? row.action : row.subs[static_cast<size_t>(std::min<int>(chosen.sub, static_cast<int>(row.subs.size()) - 1))].action;
     Play(c, NativeSettings::MenuSound::Choose);
-    switch (row.action)
+    switch (action)
     {
     case AName:
         OpenEntry(Purpose::Username, "Your name", Online::Username(), static_cast<size_t>(Online::MaxNameLength));
@@ -1143,12 +1232,13 @@ void BrowserStep(Ps2Cpu* c, const Input& in)
 
 void PaintBrowser(Ps2Cpu* c, const std::vector<Row>& rows, const List& list)
 {
-    PaintList(c, list, rows);
+    PaintList(c, list, rows, RowTop, Visible, 3);
     if (!rows.empty())
     {
-        PaintCard(c, rows[static_cast<size_t>(std::clamp(list.cursor, 0, static_cast<int>(rows.size()) - 1))].card);
+        const Row& under = rows[static_cast<size_t>(std::clamp(list.cursor, 0, static_cast<int>(rows.size()) - 1))];
+        PaintCard(c, under.subs.empty() ? under.card : under.subs[static_cast<size_t>(std::clamp(list.sub, 0, static_cast<int>(under.subs.size()) - 1))].card);
     }
-    PaintHint(c, "Circle: choose   Cross: back   Left and right: change   Wheel: scroll");
+    PaintHint(c, "Circle: choose   Cross: back   Wheel: scroll");
 }
 
 // --- hosting -----------------------------------------------------------------------------------------------------------------
@@ -1490,7 +1580,7 @@ void PaintRoom(Ps2Cpu* c, const std::vector<Row>& rows)
         y += 18;
         if (original)
         {
-            Hud::Text(c, RowsLeft, y, Warn, "A PS2 player is in this room: the original rules apply to everyone.", 0x12);
+            Hud::Text(c, RowsLeft, y, Warn, "A PS2 player is in this room: the original rules apply.", 0x12);
         }
         else if (!room.ruleSet.empty())
         {
@@ -1607,7 +1697,7 @@ void UpnpClose()
 Row TextRow(const std::string& text, uint32_t colour = White)
 {
     Row row;
-    row.plain = true;
+    row.small = true;
     row.cells = {{0, text, colour}};
     return row;
 }
@@ -1746,7 +1836,7 @@ void Frame(Ps2Cpu* c)
         const std::vector<Row> rows = HostRows();
         PaintList(c, g.hostList, rows);
         PaintCard(c, rows[static_cast<size_t>(std::clamp(g.hostList.cursor, 0, static_cast<int>(rows.size()) - 1))].card);
-        PaintHint(c, "Circle: choose   Cross: back   Left and right: change");
+        PaintHint(c, "Circle: choose   Cross: back   Left, right: change");
         break;
     }
     case Page::Room:

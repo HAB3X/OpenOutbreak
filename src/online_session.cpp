@@ -269,7 +269,8 @@ void Browser::Ask(const std::shared_ptr<Shared>& shared, int generation, const S
 void Browser::Refresh(Game game, const std::vector<ServerEntry>& servers, int lanPort)
 {
     const std::shared_ptr<Shared> shared = m_shared;
-    const std::string username = Username();
+    // Looking at rooms needs no name of the player's: the servers take a guest's
+    const std::string username = Username().empty() ? "Guest" : Username();
     int generation;
     {
         std::lock_guard<std::mutex> lock(shared->mutex);
