@@ -1,11 +1,10 @@
 #include "launcherwindow.h"
 
 #include "cardimport.h"
-#include "graphics.h"
-#include "menuview.h"
 #include "wizard.h"
 
 #include <QApplication>
+#include <memory>
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -53,18 +52,6 @@ QString LanguageName(Language language)
     return language == Language::English ? QStringLiteral("English") : QStringLiteral("Japanese");
 }
 
-// The RE4 pack's folder as the games look for it (src/re4_pack.cpp: $BH_RE4_PACK, else Packs/re4 in the launcher's default
-// folder, whatever --config says); empty when there's none
-QString Re4PackFolder()
-{
-    const QString given = qEnvironmentVariable("BH_RE4_PACK");
-    if (!given.isEmpty())
-    {
-        return given;
-    }
-    const QString folder = QDir(DefaultLauncherFolder()).filePath(QStringLiteral("Packs/re4"));
-    return QFileInfo(folder).isDir() ? folder : QString();
-}
 
 void OpenFolder(const QString& folder)
 {
@@ -119,24 +106,17 @@ LauncherWindow::LauncherWindow(const Layout& layout, Store& store, const GamePro
     m_pageList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     layoutBox->addWidget(m_pageList);
 
-    m_settingsOf = new QLabel(central);
-    m_settingsOf->setWordWrap(true);
-    layoutBox->addWidget(m_settingsOf);
     m_pages = new QStackedWidget(central);
     layoutBox->addWidget(m_pages, 1);
 
     QStyle* look = style();
     AddPage(QStringLiteral("Play"), look->standardIcon(QStyle::SP_MediaPlay), MakePlayPage());
-    AddPage(QStringLiteral("Graphics"), look->standardIcon(QStyle::SP_DesktopIcon), MakeGraphicsPage());
-    AddPage(QStringLiteral("Sound"), look->standardIcon(QStyle::SP_MediaVolume), AddMenuView({QStringLiteral("Sound")}));
-    AddPage(QStringLiteral("Controls"), look->standardIcon(QStyle::SP_ComputerIcon),
-            AddMenuView({QStringLiteral("Controls")}));
-    AddPage(QStringLiteral("Mods"), look->standardIcon(QStyle::SP_FileDialogContentsView), MakeModsPage());
+    AddPage(QStringLiteral("Content"), look->standardIcon(QStyle::SP_DirIcon), MakeContentPage());
     AddPage(QStringLiteral("Online"), look->standardIcon(QStyle::SP_DriveNetIcon), MakeOnlinePage());
     AddPage(QStringLiteral("Advanced"), look->standardIcon(QStyle::SP_FileDialogDetailedView), MakeAdvancedPage());
     connect(m_pageList, &QListWidget::currentRowChanged, this, [this](int row) {
         m_pages->setCurrentIndex(row);
-        ShowSettings();
+        ShowAdvanced();
     });
 
     // The bottom: what Play starts, and Play
@@ -250,101 +230,6 @@ QWidget* LauncherWindow::MakePlayPage()
     return page;
 }
 
-MenuView* LauncherWindow::AddMenuView(const QStringList& pages, const QSet<QString>& hidden)
-{
-    auto* view = new MenuView(nullptr, pages, hidden);
-    connect(view, &MenuView::Changed, this, [this] {
-        for (MenuView* each : m_views)
-        {
-            each->Rebuild();
-        }
-        ShowSettings();
-    });
-    connect(view, &MenuView::Problem, this, &LauncherWindow::ShowProblem);
-    m_views << view;
-    return view;
-}
-
-QWidget* LauncherWindow::MakeGraphicsPage()
-{
-    auto* page = new QWidget;
-    auto* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(0, 0, 0, 0);
-    auto* renderer = new QHBoxLayout;
-    renderer->addWidget(new QLabel(QStringLiteral("Renderer"), page), 1);
-    m_renderer = new QComboBox(page);
-    m_renderer->setObjectName(QStringLiteral("renderer"));
-    m_renderer->setToolTip(QStringLiteral("How the PS2's graphics are drawn. Metal and OpenGL draw them on the graphics "
-                                          "card, at the resolution below; Software follows the PS2's own rules at its "
-                                          "own resolution, and is slow."));
-    for (const RendererChoice& choice : RenderersOffered())
-    {
-        m_renderer->addItem(QLatin1String(choice.label), QLatin1String(choice.value));
-    }
-    renderer->addWidget(m_renderer);
-    layout->addLayout(renderer);
-    connect(m_renderer, &QComboBox::activated, this, [this](int index) {
-        const std::optional<Installation> installed = m_store.Installed(m_game);
-        QString error;
-        if (installed && !WriteRenderer(installed->settingsFolder, m_renderer->itemData(index).toString(), error))
-        {
-            ShowProblem(error);
-        }
-    });
-    layout->addWidget(AddMenuView({QStringLiteral("Display")}), 1);
-    return page;
-}
-
-QWidget* LauncherWindow::MakeModsPage()
-{
-    auto* page = new QWidget;
-    auto* layout = new QVBoxLayout(page);
-    layout->setContentsMargins(0, 0, 0, 0);
-    m_original = new QCheckBox(QStringLiteral("Classic mode: play it as it was on the PS2, with none of this port's changes"), page);
-    m_original->setObjectName(QStringLiteral("original"));
-    QFont font = m_original->font();
-    font.setBold(true);
-    m_original->setFont(font);
-    layout->addWidget(m_original);
-    layout->addWidget(Paragraph(QStringLiteral("Switches off every change of this port's to how the game plays: the RE4 "
-                                               "content, the partners' new AI, the cheats, the cameras and 60 fps. "
-                                               "Controls, online and the display stay as set."),
-                                page));
-    connect(m_original, &QCheckBox::toggled, this, [this](bool on) {
-        if (!m_menu)
-        {
-            return;
-        }
-        QString error;
-        if (!m_menu->Set(QStringLiteral("Gameplay"), QStringLiteral("Original game"), on ? 1 : 0, error))
-        {
-            ShowProblem(error);
-        }
-        for (MenuView* view : m_views)
-        {
-            view->Rebuild();
-        }
-        ShowSettings();
-    });
-
-    m_modRows = new QWidget(page);
-    auto* rows = new QVBoxLayout(m_modRows);
-    rows->setContentsMargins(0, 0, 0, 0);
-    // Gameplay (the partners' AI, skipping the intro movies), Camera (ModernCam, first person) and Cheats: the games' own
-    // pages; Original game is the check box above
-    rows->addWidget(AddMenuView({QStringLiteral("Gameplay"), QStringLiteral("Camera"), QStringLiteral("Cheats")},
-                                {QStringLiteral("Original game")}),
-                    1);
-    m_re4 = Paragraph(QString(), m_modRows);
-    m_re4->setObjectName(QStringLiteral("re4"));
-    rows->addWidget(m_re4);
-    rows->addWidget(Paragraph(QStringLiteral("Fixes: this port's fixes to the game's own data come with the English "
-                                             "patch. A game set up in Japanese plays the disc exactly as it is."),
-                              m_modRows));
-    layout->addWidget(m_modRows, 1);
-    return page;
-}
-
 QWidget* LauncherWindow::MakeOnlinePage()
 {
     auto* page = new QWidget;
@@ -400,6 +285,80 @@ void LauncherWindow::ShowUpdate(const ReleaseInfo& release)
                               .arg(what.toHtmlEscaped(), QStringLiteral(BH_LAUNCHER_VERSION),
                                    notes.isEmpty() ? QString() : QStringLiteral("<br>") + notes));
     m_updateBanner->show();
+}
+
+QWidget* LauncherWindow::MakeContentPage()
+{
+    auto* page = new QWidget;
+    auto* layout = new QVBoxLayout(page);
+    layout->addWidget(Title(QStringLiteral("Content"), page, 1.3));
+    layout->addWidget(Paragraph(QStringLiteral("Extra content is chosen here, before the game starts: the game's own settings do "
+                                               "not show it. A change applies the next time you press Play."),
+                                page));
+    auto* box = new QWidget(page);
+    m_contentBox = new QVBoxLayout(box);
+    m_contentBox->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(box);
+    layout->addStretch(1);
+    return page;
+}
+
+// The content packs the game found, each a tick box: read from the game's settings and set through them, so the game and the
+// launcher agree
+void LauncherWindow::ShowContent()
+{
+    while (QLayoutItem* item = m_contentBox->takeAt(0))
+    {
+        delete item->widget();
+        delete item;
+    }
+    auto* parent = m_contentBox->parentWidget();
+    const std::optional<Installation> installed = m_store.Installed(m_game);
+    if (!installed || !m_layout.HasProgram(m_game))
+    {
+        m_contentBox->addWidget(Paragraph(QStringLiteral("Set the game up on the Play page first."), parent));
+        return;
+    }
+    auto menu = std::make_shared<GameMenu>(m_programs, m_game);
+    QString problem;
+    if (!menu->Load(problem))
+    {
+        m_contentBox->addWidget(Paragraph(problem, parent));
+        return;
+    }
+    const QString pageTitle = QStringLiteral("Game settings");
+    const MenuPage* settings = menu->Page(pageTitle);
+    bool inPacks = false, any = false;
+    for (const MenuRow& row : settings != nullptr ? settings->rows : QList<MenuRow>())
+    {
+        if (row.kind == QLatin1String("heading"))
+        {
+            inPacks = row.label == QLatin1String("Content packs");
+            continue;
+        }
+        if (!inPacks || row.kind != QLatin1String("choice"))
+        {
+            continue;
+        }
+        any = true;
+        auto* tick = new QCheckBox(row.label, parent);
+        tick->setChecked(row.value == 1);
+        m_contentBox->addWidget(tick);
+        auto* note = Paragraph(row.description, parent);
+        note->setContentsMargins(24, 0, 0, 8);
+        m_contentBox->addWidget(note);
+        connect(tick, &QCheckBox::toggled, this, [this, menu, pageTitle, label = row.label](bool on) {
+            QString error;
+            if (!menu->Set(pageTitle, label, on ? 1 : 0, error))
+            {
+                ShowProblem(error);
+            }
+        });
+    }
+    if (!any)
+    {
+        m_contentBox->addWidget(Paragraph(QStringLiteral("No content packs are installed."), parent));
+    }
 }
 
 QWidget* LauncherWindow::MakeAdvancedPage()
@@ -566,75 +525,17 @@ void LauncherWindow::Select(Game game)
         choose->setChecked(true);
         m_store.SetLastGame(game);
     }
-    LoadSettings();
+    ShowAdvanced();
 }
 
-void LauncherWindow::LoadSettings()
+void LauncherWindow::ShowAdvanced()
 {
-    const std::optional<Installation> installed = m_store.Installed(m_game);
-    m_menu.reset();
-    if (installed && m_layout.HasProgram(m_game))
+    if (m_pages->currentWidget() != nullptr && m_pages->currentWidget()->objectName() == QLatin1String("Content"))
     {
-        m_menu = std::make_unique<GameMenu>(m_programs, m_game);
-        QString error;
-        if (!m_menu->Load(error))
-        {
-            m_menu.reset();
-            ShowProblem(error);
-        }
+        ShowContent();
     }
-    for (MenuView* view : m_views)
-    {
-        view->SetMenu(m_menu.get());
-    }
-    ShowSettings();
-}
-
-void LauncherWindow::ShowSettings()
-{
     const GameInfo& info = Info(m_game);
     const std::optional<Installation> installed = m_store.Installed(m_game);
-    const bool settingsPage = m_pageList->currentRow() > 0;
-    m_settingsOf->setVisible(settingsPage);
-    m_settingsOf->setText(
-        installed ? QStringLiteral("%1's settings: the same as the game's own PC menus (F10 in the game). Changes are "
-                                   "saved at once.")
-                        .arg(QLatin1String(info.title))
-                  : QStringLiteral("Set up a game on the Play page first."));
-
-    if (installed)
-    {
-        const QString renderer = ReadRenderer(installed->settingsFolder);
-        const int index = m_renderer->findData(renderer);
-        // Not offered here (Metal's on a system without it): shown as OpenGL, which the runtime draws with instead
-        m_renderer->setCurrentIndex(index >= 0 ? index : m_renderer->findData(QStringLiteral("hardware")));
-    }
-    m_renderer->setEnabled(installed.has_value());
-
-    const MenuPage* gameplay = m_menu ? m_menu->Page(QStringLiteral("Gameplay")) : nullptr;
-    bool original = false;
-    bool found = false;
-    for (const MenuRow& row : gameplay ? gameplay->rows : QList<MenuRow>())
-    {
-        if (row.label == QLatin1String("Original game"))
-        {
-            original = row.value != 0;
-            found = true;
-        }
-    }
-    {
-        const QSignalBlocker quiet(m_original);
-        m_original->setChecked(original);
-    }
-    m_original->setEnabled(found);
-    // The mods' own settings stay as set, but the game leaves them all out while Original is on
-    m_modRows->setEnabled(!original);
-
-    const QString re4 = Re4PackFolder();
-    m_re4->setText(re4.isEmpty() ? QStringLiteral("RE4 content: not installed. It needs the RE4 pack, which the Studio "
-                                                  "makes from your own Resident Evil 4 disc.")
-                                 : QStringLiteral("RE4 content: the RE4 pack is in %1.").arg(QDir::toNativeSeparators(re4)));
-
     QString advanced;
     if (installed)
     {
@@ -695,7 +596,7 @@ void LauncherWindow::SetBusy(bool busy, const QString& status)
     }
     else if (!busy)
     {
-        ShowSettings();
+        ShowAdvanced();
     }
 }
 

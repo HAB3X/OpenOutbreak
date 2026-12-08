@@ -145,7 +145,7 @@ Not checked:
   hardware are all unknown.
 - Sound through the audio device: headless runs write the mixed sound to the dump and don't open SDL's audio device. A
   windowed run (which would) wasn't done.
-- A window (not headless), the mouse and keyboard, gamepads, fullscreen, the PC menus (F10).
+- A window (not headless), the mouse and keyboard, gamepads, fullscreen, the PC settings (the game's OPTIONS).
 - `Play.cmd` and the folder's own Python on Windows: the embeddable Python and its wheels weren't downloaded, so the folder
   with `--python` hasn't been made, and `Play.cmd` hasn't been run.
 - Online play (the runtime's sockets on Windows) and the `--control` test pipe.

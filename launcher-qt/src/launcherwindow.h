@@ -15,7 +15,6 @@
 #include <memory>
 #include <optional>
 
-class MenuView;
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
@@ -25,6 +24,7 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 class QStackedWidget;
+class QVBoxLayout;
 
 class LauncherWindow : public QMainWindow
 {
@@ -54,18 +54,16 @@ private:
     };
 
     QWidget* MakePlayPage();
-    QWidget* MakeGraphicsPage();
-    QWidget* MakeModsPage();
     QWidget* MakeOnlinePage();
     QWidget* MakeAdvancedPage();
+    QWidget* MakeContentPage();
+    void ShowContent();
     void ImportMemoryCard();
     void ShowUpdate(const ReleaseInfo& release);
-    MenuView* AddMenuView(const QStringList& pages, const QSet<QString>& hidden = {});
     void AddPage(const QString& name, const QIcon& icon, QWidget* page);
 
     void Select(Game game);
-    void LoadSettings();
-    void ShowSettings();
+    void ShowAdvanced();
     void Play();
     void ShowProblem(const QString& message);
     void SetBusy(bool busy, const QString& status);
@@ -75,21 +73,15 @@ private:
     const GamePrograms& m_programs;
     GameStarter* m_starter;
     Game m_game = Game::File1;
-    std::unique_ptr<GameMenu> m_menu;
     bool m_quitWhenGameEnds = false;
 
     QListWidget* m_pageList = nullptr;
     QStackedWidget* m_pages = nullptr;
-    QLabel* m_settingsOf = nullptr;
     QButtonGroup* m_choice = nullptr;
     GameCard m_cards[2];
-    QList<MenuView*> m_views;
-    QComboBox* m_renderer = nullptr;
-    QCheckBox* m_original = nullptr;
-    QWidget* m_modRows = nullptr;
-    QLabel* m_re4 = nullptr;
     QLineEdit* m_dns = nullptr;
     QLabel* m_advanced = nullptr;
+    QVBoxLayout* m_contentBox = nullptr;
     QLabel* m_status = nullptr;
     QPushButton* m_play = nullptr;
     QFrame* m_updateBanner = nullptr;

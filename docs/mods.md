@@ -3,7 +3,7 @@
 Ports of community mods for Resident Evil Outbreak into these native builds, with their authors' permission (MIT): who made
 what is in [CREDITS.md](CREDITS.md). They were written as mods of other programs (Snippy's for PCSX2, RaccoonRecomp's for
 Resident Evil Outbreak Recompiled's mod host on the US disc); here each is native code of the program, its switches rows of the
-PC menus (F10).
+PC settings (the game's OPTIONS).
 
 In a static recompilation writing the game's code in memory does nothing (the code that runs is the compiled one), so every
 code patch of a mod is a native override of the game function it patched (`config/fileN.toml`'s `overrides`), which runs the
@@ -110,13 +110,13 @@ set-slot 0x1AE9C0 (US 0x1AF780), render states 0x344960 (US 0x374B20), model dra
 (US 0x197490, its value kept at 0x2821F8), the model records' pointer 0x23BA2C (the draw's gp - 0x6244, gp 0x241C70), the
 materials 0x4BEEF0, the frame's size 0x23BAA0 / 0x23BA9C; the panes are projected with the frame's own projection (scratchpad
 0x70003F00), so widescreen is right. Seen with Yoko in first person and in Modern (widescreen on): the tiled wall, the stall
-doors, the arch and their notices reflected from several angles, the glass's grime over them; Classic and the Original game
+doors, the arch and their notices reflected from several angles, the glass's grime over them; Classic
 unchanged (the same pictures as before, no mirror drawn). Characters aren't reflected (the game's own mirror never did).
 
 **Added since:** Recenter (L3, C: the camera swings behind her over 0.3 s, the port's `recenterTimer`) and the Alt view (L3
 and R3 at once, V: the Alt rig's distance, height and field of view, each the main one's unless set, in the main rig's place
-until pressed again), as REO-ModernCam has them; and its camera window: F8 opens the Camera tab over the running game (the
-runtime's `Ps2GameInfo::liveTab`).
+until pressed again), as REO-ModernCam has them. (Its camera window, the Camera tab over the running game on F8, was taken out 2026-12-08: the
+port has no key-opened menus; the Camera tab is in the PC settings.)
 
 **Checked** (File 1, headless, Metal 4x, J's Bar): the view behind Kevin; the mouse turning it; W walking her away from the
 camera and S toward it (she turns to the way she walks); the right mouse aiming (stance 2, the gun's elevation following the

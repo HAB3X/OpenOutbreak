@@ -59,7 +59,7 @@ struct MenuPage
 };
 
 // A game's settings as its own PC menus have them: read and changed through the game, so the launcher shows and saves
-// exactly what the in-game menus (F10) do
+// exactly what the in-game settings do
 class GameMenu
 {
 public:

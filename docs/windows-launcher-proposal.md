@@ -11,7 +11,7 @@ The owner decides which, if any, before work starts.
   SceneKit are Apple's only.
 - On Windows, each game's folder (`tools/make_windows.py`) has `Play.cmd`: the game asks for the disc the first time,
   `tools/windows_play.py` makes the English patch in a console window, and the game starts. Settings and keys are changed in
-  the game's own PC menus (F10). There are no save profiles, no mod import and no character gallery.
+  the game's own PC settings (OPTIONS). There are no save profiles, no mod import and no character gallery.
 
 The launcher's real work is mostly done by the game and the Python tools already: `--disc-check`, `--prepare`,
 `--menu-json`/`--menu-set`/`--menu-bind`, `tools/bh_build_patch.py`, `tools/bh_character_patch.py`. A Windows launcher would be

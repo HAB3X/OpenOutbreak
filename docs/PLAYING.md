@@ -29,8 +29,7 @@ If macOS asks whether the app may access a folder, click Allow: that's where you
 ## The launcher
 
 - **Play**: choose the game, add a game, and start it.
-- **Graphics, Sound, Controls**: the same settings as the in-game F10 menu.
-- **Mods**: Original game (everything as on the PS2), HD texture packs and character mods.
+- **Settings** are in the game: OPTIONS › Controller opens them.
 - **Online**: the DNS server used for obsrv.org.
 - **Advanced**: the game's settings folder and options for testing.
 
@@ -49,11 +48,9 @@ If macOS asks whether the app may access a folder, click Allow: that's where you
 | 1–4 (F to call a partner) | appeals | |
 | Tab | status screen | |
 | Escape | pause menu | back |
-| F10 | settings | |
-| F8 | camera settings while playing | |
 | C / V / middle mouse | recenter / alt view / swap shoulder (Modern camera) | |
 
-Everything can be rebound in F10 › Controls. Controllers work as a PS2 pad.
+Everything can be rebound in the settings' Controls page (OPTIONS › Controller in the game, or the launcher). Controllers work as a PS2 pad.
 
 ## Online
 

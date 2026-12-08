@@ -15,11 +15,9 @@ add_library(launcher_core STATIC
     src/cardimport.cpp
     src/disc.cpp
     src/games.cpp
-    src/graphics.cpp
     src/keynames.cpp
     src/launcherwindow.cpp
     src/layout.cpp
-    src/menuview.cpp
     src/programs.cpp
     src/starter.cpp
     src/store.cpp

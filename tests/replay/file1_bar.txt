@@ -1,0 +1,19 @@
+# File 1: from boot into the bar scenario (the same presses as the picture runs, in vertical blanks), then some walking
+# format: BLANK press BUTTONS HOLD | BLANK stick RX RY LX LY HOLD
+1500 press start 18
+1800 press circle 18
+2280 press circle 18
+2760 press circle 18
+3240 press circle 18
+3720 press circle 18
+4080 press start 18
+4320 press start 18
+4560 press start 18
+4800 press start 18
+5700 press start 18
+6600 press circle 18
+8100 stick 0 0 0 -1 240
+8450 stick 0 0 1 0 150
+8700 stick 0 0 0 1 150
+8950 press cross 18
+9100 stick 0 0 -1 0 150

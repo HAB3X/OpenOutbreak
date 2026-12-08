@@ -427,29 +427,20 @@ private slots:
             window.ShowPage(QLatin1String(page));
             Picture(&window, QStringLiteral("%1-launcher-%2").arg(number++).arg(QString::fromLatin1(page).toLower()));
         }
-        window.ShowPage(QStringLiteral("Mods"));
-        auto* original = window.findChild<QCheckBox*>(QStringLiteral("original"));
-        QVERIFY(original && original->isEnabled() && !original->isChecked());
-        // (on its box: a check box takes clicks on its box and text only, and this one is as wide as the page)
-        const QPoint box(8, original->height() / 2);
-        QTest::mouseClick(original, Qt::LeftButton, {}, box);
+        // The settings are the game's own now: the wizard put the language it asked for in the game's Language tab
         GameMenu check(programs, game);
         QVERIFY2(check.Load(error), qPrintable(error));
-        const auto originalValue = [&check] {
-            for (const MenuRow& row : check.Page(QStringLiteral("Gameplay"))->rows)
+        const MenuPage* languages = check.Page(QStringLiteral("Language"));
+        QVERIFY(languages);
+        int chosenLanguage = -1;
+        for (const MenuRow& row : languages->rows)
+        {
+            if (row.label == QLatin1String("Language"))
             {
-                if (row.label == QLatin1String("Original game"))
-                {
-                    return row.value;
-                }
+                chosenLanguage = row.value;
             }
-            return -1;
-        };
-        QCOMPARE(originalValue(), 1);
-        Picture(&window, QStringLiteral("%1-launcher-mods-original-on").arg(number++));
-        QTest::mouseClick(original, Qt::LeftButton, {}, box);
-        QVERIFY2(check.Load(error), qPrintable(error));
-        QCOMPARE(originalValue(), 0);
+        }
+        QCOMPARE(chosenLanguage, japanese ? 1 : 0);
         QVERIFY2(messages.m_seen.isEmpty(), qPrintable(messages.m_seen.join('\n')));
 
         window.ShowPage(QStringLiteral("Play"));

@@ -214,10 +214,7 @@ void GameStarter::StartGame()
     arguments << QStringLiteral("--disc") << m_installation.disc;
     // Laid in this order, as tools/app_launcher.sh and tools/windows_play.py lay them: the English, the rooms edited with
     // tools/bh_rdt_edit.py, the character mods
-    if (m_installation.language == Language::English)
-    {
-        arguments << QStringLiteral("--patch") << EnglishPatchPath(m_installation);
-    }
+    // (the English patch is laid by the game itself, from its Language setting)
     const QString rooms = SettingsFile(m_installation, "rooms.patch");
     if (QFileInfo::exists(rooms))
     {

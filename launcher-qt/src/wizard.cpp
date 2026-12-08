@@ -517,7 +517,7 @@ LanguagePage::LanguagePage(InstallWizard* wizard) : m_wizard(wizard)
     m_japanese->setObjectName(QStringLiteral("japanese"));
     layout->addWidget(m_japanese);
     auto* japaneseText = Paragraph(QStringLiteral("The game exactly as it is on your disc, in Japanese. No patch is made. "
-                                                  "The launcher and the PC menus (F10) stay in English."),
+                                                  "The launcher and the PC settings stay in English."),
                                    this);
     japaneseText->setContentsMargins(24, 0, 0, 0);
     layout->addWidget(japaneseText);
@@ -612,6 +612,16 @@ void InstallPage::Done()
                                            .arg(problem);
         }
         Log(m_wizard->ImportResult());
+    }
+    {
+        // The language is the game's own setting now (the Language tab): put in as chosen
+        GameMenu menu(m_wizard->Programs(), m_wizard->ChosenGame());
+        QString problem;
+        if (menu.Load(problem) && !menu.Set(QStringLiteral("Language"), QStringLiteral("Language"),
+                                            m_wizard->Chosen().language == Language::Japanese ? 1 : 0, problem))
+        {
+            Log(QStringLiteral("The game's Language setting was not set: %1").arg(problem));
+        }
     }
     m_step->setText(QStringLiteral("Done."));
     Log(QStringLiteral("%1 is set up.").arg(QLatin1String(Info(m_wizard->ChosenGame()).title)));

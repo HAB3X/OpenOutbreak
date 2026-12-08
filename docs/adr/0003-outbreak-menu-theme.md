@@ -2,7 +2,7 @@
 
 ## Context
 
-The PC menus (F10) are the shared runtime's, drawn in the Crash Twinsanity port's look: a blue spiral, cartoon fonts, a white
+The PC settings are the shared runtime's, drawn in the Crash Twinsanity port's look: a blue spiral, cartoon fonts, a white
 panel with orange. Over Biohazard Outbreak they looked out of place.
 
 ## Decision

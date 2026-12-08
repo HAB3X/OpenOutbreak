@@ -1,7 +1,7 @@
 # PC controls
 
 Both games use the same layout (src/controls.cpp). It follows the original PC releases of Resident Evil 4 and 5 as far as
-this game's buttons allow. Every key can be rebound in the PC options' Controls (F10, or the game's own OPTIONS); the
+this game's buttons allow. Every key can be rebound in the PC options' Controls (the game's own OPTIONS); the
 bindings are kept in the settings folder's `bindings.txt`. A gamepad is the PS2 controller, unchanged.
 
 The controls follow what the game is doing (its task list, read each update): **play**, **menus** (the title menu, the
@@ -124,7 +124,7 @@ seconds: a run through SELECT CAPCOM ID, SELECT SERVER, the area menu (ROOM LIST
 RULE, a room and the hints (Sub-window, Soft keyboard, Chat log) shows whether each is found where it's drawn. A room's own
 screen (its member slots and buttons) is File 2's only: File 1's step for it wasn't found.
 
-## The Controls tab's options (the PC menus, F10)
+## The Controls tab's options (the PC settings)
 
 - **Button prompts**: the game's own prompts (its pictures and the font's button glyphs, from the English patch's variants) as
   the keyboard's keys, a PlayStation pad's symbols or an Xbox pad's buttons (A for cross, B circle, X square, Y triangle: where
