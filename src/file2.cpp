@@ -203,9 +203,12 @@ INVENTORY_OVERRIDE(inventory_add_item, AddItem, Inventory::File2, game_005c63c0)
 INVENTORY_OVERRIDE(inventory_add_extra, AddExtraItem, Inventory::File2, game_005c6420)
 INVENTORY_OVERRIDE(inventory_extra_room, ExtraRoom, Inventory::File2, game_005c6630)
 INVENTORY_OVERRIDE(inventory_status_build, StatusBuild, Inventory::File2, game_006bd3c0)
-INVENTORY_OVERRIDE(inventory_status_refresh, StatusRefresh, Inventory::File2, game_006bdb50)
-INVENTORY_OVERRIDE(inventory_status_input, StatusInput, Inventory::File2, game_006bf640)
-INVENTORY_OVERRIDE(inventory_status_action, StatusInput, Inventory::File2, game_006c0520)
+INVENTORY_OVERRIDE(inventory_status_refresh, StatusPlayerArgument, Inventory::File2, game_006bdb50)
+INVENTORY_OVERRIDE(inventory_status_input, StatusShownPlayer, Inventory::File2, game_006bf640)
+INVENTORY_OVERRIDE(inventory_status_action, StatusShownPlayer, Inventory::File2, game_006c0520)
+INVENTORY_OVERRIDE(inventory_status_layout, StatusAllPlayers, Inventory::File2, game_006b9b10)
+INVENTORY_OVERRIDE(inventory_status_list, StatusShownPlayer, Inventory::File2, game_006c17d0)
+INVENTORY_OVERRIDE(inventory_status_draw, StatusPlayerArgument, Inventory::File2, game_006c3ff0)
 
 extern "C" void boot_sequence_step(Ps2Cpu* c) { Intro::SkipNotice(c, f_001bc2a0, Intro::StartUpFile2); }
 extern "C" void intro_start_pressed(Ps2Cpu* c) { Intro::StartPressed(c, demo_0054f250, Intro::File2); }

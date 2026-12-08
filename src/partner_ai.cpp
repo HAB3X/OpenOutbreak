@@ -241,19 +241,13 @@ int32_t CallResult(Ps2Cpu* c, uint32_t address, uint32_t a0, uint32_t a1)
     return c->r[2].sw[0];
 }
 
-// What the game's item combining says of two items: 1 and 0x16 a box of ammunition that loads the gun (File 1 0x583880: the
-// partners' own reload finds its ammunition so, SINGLE's 0x835300)
+// What the game's item combining says of two items (File 1 0x583880): 1 and 0x16 a box of ammunition that loads the gun, 12 a
+// spare magazine of its kind. The partners' own reload finds its ammunition by these (SINGLE's find_compatible_partner_id)
 bool AmmunitionLoads(Ps2Cpu* c, const Layout& layout, uint8_t gun, uint8_t ammunition)
 {
-    constexpr int32_t LoadsFromBox = 1, LoadsFromCase = 0x16;
+    constexpr int32_t LoadsFromBox = 1, LoadsFromCase = 0x16, SpareMagazine = 12;
     const int32_t kind = static_cast<int16_t>(CallResult(c, layout.combineKind, gun, ammunition));
-    if (Measuring() && g_frame % 300 == 0)
-    {
-        char what[64];
-        std::snprintf(what, sizeof(what), "ammunition item=%d for gun=%d: combine kind %d", ammunition, gun, kind);
-        NoteEvent(0, what, g_frame);
-    }
-    return kind == LoadsFromBox || kind == LoadsFromCase;
+    return kind == LoadsFromBox || kind == LoadsFromCase || kind == SpareMagazine;
 }
 
 // Whether the player's gun is nearly empty, and which of what the partners carry would load it
@@ -280,7 +274,7 @@ void MarkAmmunition(Ps2Cpu* c, const Layout& layout, World& world)
         for (Item& item : character.pack)
         {
             item.loadsPlayerGun = character.cpu && item.id != 0 && (item.classFlags & ClassAmmunition) != 0 &&
-                                  AmmunitionLoads(c, layout, gun.id, item.id);
+                                  item.rounds > gun.rounds && AmmunitionLoads(c, layout, gun.id, item.id);
         }
     }
 }

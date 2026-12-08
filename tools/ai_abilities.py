@@ -171,6 +171,14 @@ def ammo(g, log, a):
     print("player's gun", gun, "partners:", [g.describe(n) for n in (1, 2)])
     g.poke(g.record(0) + g.L["hand"], gun, 1)
     g.poke(g.L["items"] + 0x3C * gun + 0x24, 0, 2)
+    # the player's own spare magazine emptied; a partner's magazine made one that loads the player's gun (the same item number and
+    # class as the player's magazine: the game's combining then calls them a pair), as if the partner had found one
+    own = next(i for i in g.pack(0) if i and i != gun and g.item_class_flags(i) & 0x400)
+    donor = next(i for n in (1, 2) for i in g.pack(n) if i and g.item_class_flags(i) & 0x400)
+    g.poke(g.L["items"] + 0x3C * own + 0x24, 0, 2)
+    g.poke(g.L["items"] + 0x3C * donor + 6, g.u16(g.L["items"] + 0x3C * own + 6), 2)
+    g.poke(g.L["items"] + 0x3C * donor + 0x2B, g.u8(g.L["items"] + 0x3C * own + 0x2B), 1)
+    print("magazines: the player's", own, "emptied; a partner's", donor, "now the same kind")
     seen = watch(g, log, a.seconds, "give ammunition")
     print("after:", *[g.describe(n) for n in range(3)], sep="\n  ")
     print("gun rounds", g.rounds(gun))

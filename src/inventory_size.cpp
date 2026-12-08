@@ -109,27 +109,39 @@ int Cells(const Layout& layout, uint32_t record, int slots)
     return std::min(std::max(slots, need), YokoSlots);
 }
 
-// The game's own screen code run with the character taken for Yoko, whose four extra slots it draws and moves over
-void AsBackpackCarrier(Ps2Cpu* c, const Layout& layout, uint32_t record, int slots, Ps2Function original)
+// The game's own screen code run with the characters in `players` (a bit each) taken for Yoko where they have more than four
+// slots: the code reads the kind to lay out, draw, move over and act on Yoko's extra cells. The kinds are put back after
+void AsBackpackCarriers(Ps2Cpu* c, const Layout& layout, unsigned players, Ps2Function original)
 {
-    const uint32_t at = record + layout.kind;
-    const uint8_t kind = rd8(at);
-    const bool fake = slots > OwnSlots && kind != KindYoko;
-    if (fake)
+    uint8_t kinds[Players] = {};
+    bool fake[Players] = {};
+    for (int player = 0; player < Players; player++)
     {
-        wr8(at, FakeKind);
+        const uint32_t record = ScreenRecord(layout, static_cast<uint32_t>(player));
+        const uint32_t at = record + layout.kind;
+        kinds[player] = rd8(at);
+        fake[player] = (players >> player & 1) != 0 && Chosen(layout, record) > OwnSlots && kinds[player] != KindYoko;
+        if (fake[player])
+        {
+            wr8(at, FakeKind);
+        }
     }
     original(c);
-    if (fake)
+    for (int player = 0; player < Players; player++)
     {
-        wr8(at, kind);
+        if (fake[player])
+        {
+            wr8(ScreenRecord(layout, static_cast<uint32_t>(player)) + layout.kind, kinds[player]);
+        }
     }
 }
+
+unsigned PlayerBit(uint32_t player) { return player < static_cast<uint32_t>(Players) ? 1u << player : 0; }
 }
 
 void AddSettings()
 {
-    static const char* const Names[Players] = {"Your slots", "Partner 1 slots", "Partner 2 slots", "Partner 3 slots"};
+    static const char* const Names[Players] = {"Your inventory slots", "Partner 1 inventory slots", "Partner 2 inventory slots", "Partner 3 inventory slots"};
     static const char* const Descriptions[Players] = {
         "The items you can carry: 2 to 8 (the game's own is 4). More are the extra cells on the status screen. Single play only",
         "The items your first partner can carry: 2 to 8 (the game's own is 4). Cindy keeps her herb case",
@@ -247,7 +259,7 @@ void StatusBuild(Ps2Cpu* c, const Layout& layout, Ps2Function original)
         original(c);
         return;
     }
-    AsBackpackCarrier(c, layout, record, slots, original);
+    AsBackpackCarriers(c, layout, PlayerBit(player), original);
     const uint32_t screen = rd32(layout.screen);
     if (rd8(layout.snapshot + player) == 0) // (a stored copy of the player's items is drawn as it was kept)
     {
@@ -255,29 +267,18 @@ void StatusBuild(Ps2Cpu* c, const Layout& layout, Ps2Function original)
     }
 }
 
-void StatusRefresh(Ps2Cpu* c, const Layout& layout, Ps2Function original)
+void StatusPlayerArgument(Ps2Cpu* c, const Layout& layout, Ps2Function original)
 {
-    const uint32_t player = c->r[4].uw[0];
-    const uint32_t record = ScreenRecord(layout, player);
-    const int slots = player < static_cast<uint32_t>(Players) ? Chosen(layout, record) : 0;
-    if (slots == 0)
-    {
-        original(c);
-        return;
-    }
-    AsBackpackCarrier(c, layout, record, slots, original);
+    AsBackpackCarriers(c, layout, PlayerBit(c->r[4].uw[0]), original);
 }
 
-void StatusInput(Ps2Cpu* c, const Layout& layout, Ps2Function original)
+void StatusShownPlayer(Ps2Cpu* c, const Layout& layout, Ps2Function original)
 {
-    const uint32_t player = rd8(rd32(layout.screen) + ScreenPlayer);
-    const uint32_t record = ScreenRecord(layout, player);
-    const int slots = player < static_cast<uint32_t>(Players) ? Chosen(layout, record) : 0;
-    if (slots == 0)
-    {
-        original(c);
-        return;
-    }
-    AsBackpackCarrier(c, layout, record, slots, original);
+    AsBackpackCarriers(c, layout, PlayerBit(rd8(rd32(layout.screen) + ScreenPlayer)), original);
+}
+
+void StatusAllPlayers(Ps2Cpu* c, const Layout& layout, Ps2Function original)
+{
+    AsBackpackCarriers(c, layout, (1u << Players) - 1, original);
 }
 }

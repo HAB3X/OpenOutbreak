@@ -2,7 +2,7 @@
 """Runs a partner AI scenario headless, several times and side by side, with the game's own AI or this port's, and sums up
 what the partners did (tools/ai_report.py on each run's BH_AI_LOG).
 
-    ai_scenario.py SCENARIO MODE [--seeds N] [--parallel N] [--seconds S] [--out DIR] [--set "Difficulty: Aggression = Defensive"]...
+    ai_scenario.py SCENARIO MODE [--seeds N] [--parallel N] [--seconds S] [--out DIR] [--set "Difficulty: Partner aggression = Defensive"]...
 
 SCENARIO  bar-idle      File 1, Outbreak (J's Bar), Kevin, normal: the player stands still from the start of play while
                         the zombies come in; the partners alone stand between them and the player

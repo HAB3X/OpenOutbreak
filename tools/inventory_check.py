@@ -46,8 +46,8 @@ def main():
     ap.add_argument("--out", default="/private/tmp/claude-501/partner-ai/inventory")
     ap.add_argument("--scale", type=int, default=2)
     a = ap.parse_args()
-    settings = [f"Difficulty: Your slots = {a.slots}", f"Difficulty: Partner 1 slots = {a.partner}",
-                f"Difficulty: Partner 2 slots = {a.partner}"]
+    settings = [f"Difficulty: Your inventory slots = {a.slots}", f"Difficulty: Partner 1 inventory slots = {a.partner}",
+                f"Difficulty: Partner 2 inventory slots = {a.partner}"]
     run, log = start(a.game, settings, a.out, a.scale)
     g = A.Game(a.game, run)
     try:

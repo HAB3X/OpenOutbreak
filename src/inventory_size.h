@@ -47,12 +47,14 @@ void AddItem(Ps2Cpu* c, const Layout& layout, Ps2Function original);
 void AddExtraItem(Ps2Cpu* c, const Layout& layout, Ps2Function original);
 void ExtraRoom(Ps2Cpu* c, const Layout& layout, Ps2Function original);
 
-// The status screen's building of a player's cells (a0 the screen's records, a1 the player, a2 1 to clear them first), its
-// refilling of them (a0 the player), and its two input handlers: with more than four slots the game's own Yoko path (cells past
-// the fourth from the extra slots), with a count of cells to fit the slots
+// The status screen's building of a player's cells (a0 the screen's records, a1 the player, a2 1 to clear them first), then the
+// rest of its code run with the characters that have more than four slots taken for Yoko (the game's own path for her extra cells):
+// its layout of the panels (all four players), its refilling of the cells and drawing of a player's panel (a0 the player), and its
+// handlers of input (the player shown). After the build, the cell count is set to fit the slots
 void StatusBuild(Ps2Cpu* c, const Layout& layout, Ps2Function original);
-void StatusRefresh(Ps2Cpu* c, const Layout& layout, Ps2Function original);
-void StatusInput(Ps2Cpu* c, const Layout& layout, Ps2Function original);
+void StatusPlayerArgument(Ps2Cpu* c, const Layout& layout, Ps2Function original);
+void StatusShownPlayer(Ps2Cpu* c, const Layout& layout, Ps2Function original);
+void StatusAllPlayers(Ps2Cpu* c, const Layout& layout, Ps2Function original);
 
 // The room a character has for another item now (the game's own count of free units: two for a big item), for the partners' AI
 // to know how much room the player and they have; `world` is the game's layout, `record` the character's
