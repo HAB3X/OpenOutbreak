@@ -49,6 +49,9 @@ add_test(NAME sixty_fps_blend COMMAND sixty_fps_blend_test)
 add_executable(collision_ray_test tests/collision_ray_test.cpp src/collision_ray.cpp)
 target_include_directories(collision_ray_test PRIVATE src)
 add_test(NAME collision_ray COMMAND collision_ray_test)
+# The native screens drawn without a game (tests/ui_preview.cpp, tools/ui_render.py): the screens' drawing code against a settings model read from a file
+add_executable(ui_preview tests/ui_preview.cpp src/native_settings.cpp src/mod_settings.cpp)
+target_include_directories(ui_preview PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
 
 # The RE4 pack (packs/re4): Resident Evil 4's pieces as engine modules, reading what your own RE4 disc gives; no game's code.
 # Its motion player's test needs your disc's motions: tools/guest/re4_motion_fixture.py RE4_ISO DIR, then -DRE4_FIXTURE=DIR

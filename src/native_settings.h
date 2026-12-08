@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace NativeSettings
 {
@@ -87,4 +88,20 @@ void SelectFrame(Ps2Cpu* c);
 void DifficultyStep(Ps2Cpu* c, Ps2Function original);
 void TitleTick(Ps2Cpu* c, Ps2Function original);
 void TitleDraw(Ps2Cpu* c, Ps2Function original);
+
+// Looking at the screens without a game (tools/ui_preview): while a record is set, boxes and text are written to it, in the picture's 640 x
+// 448, instead of being drawn by the game's functions. kind 0 a box (x0, y0, x1, y1, rgba as the font takes colours: 0x80 is a channel's
+// own value), kind 1 a line of text (x0, y0 the cursor, size the font's)
+struct DrawOp
+{
+    int kind;
+    int x0, y0, x1, y1;
+    uint32_t rgba;
+    int size;
+    std::string text;
+};
+void RecordDrawing(std::vector<DrawOp>* out);
+// One screen drawn into the record: which is 0 the pause settings, 1 the main menu's options, 2 the Custom difficulty page; the tab, the
+// row (-1: the tab list has the cursor), the first row shown and the pointer's place (-1: none); the style is BH_NATIVE_STYLE, set before the first call
+void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mouseY);
 }

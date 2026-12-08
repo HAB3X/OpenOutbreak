@@ -55,9 +55,15 @@ struct State
 State g;
 const TitleLayout* g_title = nullptr;
 
+std::vector<DrawOp>* g_record = nullptr; // set: the drawing is recorded, not done (RecordDrawing)
+
 // A guest function called as the game would, its registers put back after
 void Call(Ps2Cpu* c, uint32_t function, uint32_t a0 = 0, uint32_t a1 = 0, uint32_t a2 = 0)
 {
+    if (g_record != nullptr)
+    {
+        return;
+    }
     const Ps2Cpu saved = *c;
     c->r[4].sd[0] = static_cast<int32_t>(a0);
     c->r[5].sd[0] = static_cast<int32_t>(a1);
@@ -71,6 +77,10 @@ bool g_inSelect = false; // the difficulty select is up (the sounds are the titl
 // A sound as the game plays it: the pause's own functions, or in the main menu the title's one function with an event number
 void Play(Ps2Cpu* c, uint32_t sound)
 {
+    if (g_record != nullptr)
+    {
+        return;
+    }
     if ((g.title || g_inSelect) && g_title != nullptr)
     {
         Call(c, g_title->sound, sound == g_layout->soundMove ? 2u : sound == g_layout->soundBack ? 1u : 4u);
@@ -82,6 +92,11 @@ void Play(Ps2Cpu* c, uint32_t sound)
 // A solid rectangle (the picture is 640 x 448; alpha 0x80 is fully there), drawn as the game's fades are
 void Box(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba)
 {
+    if (g_record != nullptr)
+    {
+        g_record->push_back({0, x0, y0, x1, y1, rgba, 0, std::string()});
+        return;
+    }
     // The solid box takes red and blue the other way round from the font: the colours are given as the font takes them
     rgba = (rgba & 0xFF00FF00u) | ((rgba & 0xFFu) << 16) | ((rgba >> 16) & 0xFFu);
     const Ps2Cpu saved = *c;
@@ -125,6 +140,11 @@ void Text(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& shown, int 
                 i++;
             }
         }
+    }
+    if (g_record != nullptr)
+    {
+        g_record->push_back({1, x, y, 0, 0, rgba, size, text});
+        return;
     }
     const Ps2Cpu saved = *c;
     const uint32_t sp = c->r[29].uw[0] - 0x200;
@@ -184,6 +204,16 @@ void DrawSheet(Ps2Cpu* c)
 // number of 64-pixel edge pieces plus 48
 void Window(Ps2Cpu* c, int x0, int y0, int x1, int y1)
 {
+    if (g_record != nullptr)
+    {
+        // (the game's own frame pieces cannot be drawn here: a plain frame stands for them)
+        g_record->push_back({0, x0, y0, x1, y1, 0x80402010u, 0, std::string()});
+        g_record->push_back({0, x0, y0, x1, y0 + 3, 0x80C09060u, 0, std::string()});
+        g_record->push_back({0, x0, y1 - 3, x1, y1, 0x80C09060u, 0, std::string()});
+        g_record->push_back({0, x0, y0, x0 + 3, y1, 0x80C09060u, 0, std::string()});
+        g_record->push_back({0, x1 - 3, y0, x1, y1, 0x80C09060u, 0, std::string()});
+        return;
+    }
     const int w = x1 - x0, h = y1 - y0;
     struct Piece
     {
@@ -1678,6 +1708,7 @@ constexpr int SelStep = 5, SelPressed = 0x0A, SelNav = 0x0C, TitleCursor = 0x0E,
 constexpr uint8_t ParkedStep = 0x7F, WaitingStep = 5;
 bool g_customCursor = false;  // the cursor is on the Custom box
 bool g_openCustom = false;    // a click asked for the Custom settings
+int g_firing = 0;             // frames the game is left alone after a press was handed to it
 
 bool CustomClick(float x, float y)
 {
@@ -1729,9 +1760,80 @@ void UseSelect(const SelectLayout& layout)
     Pointer::SetClickHook(CustomClick);
 }
 
+// The settings model written as text for tools/ui_preview (BH_DUMP_SETTINGS=FILE: written at the first frame, then the game ends): each context
+// (title, play, rules) with its pages and rows, one tab-separated line a row
+void DumpSettings(const char* path)
+{
+    std::FILE* out = std::fopen(path, "w");
+    if (out == nullptr)
+    {
+        std::fprintf(stderr, "[native] cannot write %s\n", path);
+        return;
+    }
+    auto clean = [](const char* text) {
+        std::string t = text != nullptr ? text : "";
+        for (char& ch : t)
+        {
+            if (ch == '\t' || ch == '\n' || ch == '\r')
+            {
+                ch = ' ';
+            }
+        }
+        return t;
+    };
+    struct Context
+    {
+        const char* name;
+        int (*open)();
+    };
+    const Context contexts[] = {{"title", ps2_settings_open_title}, {"play", ps2_settings_open}, {"rules", ps2_settings_open_rules}};
+    for (const Context& context : contexts)
+    {
+        std::fprintf(out, "CONTEXT\t%s\n", context.name);
+        const int pages = context.open();
+        for (int p = 0; p < pages; p++)
+        {
+            std::fprintf(out, "PAGE\t%s\n", clean(ps2_settings_page_title(p)).c_str());
+            const int rows = ps2_settings_row_count(p);
+            for (int r = 0; r < rows; r++)
+            {
+                Ps2SettingsRow row;
+                if (!ps2_settings_row(p, r, &row))
+                {
+                    continue;
+                }
+                std::fprintf(out, "ROW\t%d\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d", row.kind, clean(row.label).c_str(), clean(row.value).c_str(),
+                             clean(row.description).c_str(), row.place, row.maximum, row.bar, row.enabled, row.changed);
+                if (row.kind == 3)
+                {
+                    std::string cells;
+                    for (int col = 0; col < ps2_settings_binding_columns(); col++)
+                    {
+                        cells += (col > 0 ? "|" : "") + clean(ps2_settings_binding_key(p, r, col));
+                    }
+                    std::fprintf(out, "\t%s\t%s", cells.c_str(), clean(ps2_settings_binding_pad(p, r)).c_str());
+                }
+                std::fprintf(out, "\n");
+            }
+        }
+    }
+    std::fclose(out);
+}
+
 void SelectFrame(Ps2Cpu* c)
 {
     g_cpu = c;
+    static bool dumped = false;
+    if (!dumped)
+    {
+        dumped = true;
+        if (const char* path = std::getenv("BH_DUMP_SETTINGS"))
+        {
+            DumpSettings(path);
+            std::fprintf(stderr, "[native] settings written to %s\n", path);
+            std::_Exit(0);
+        }
+    }
     uint32_t title = 0;
     const bool active = DifficultyActive(title);
     g_inSelect = active;
@@ -1770,7 +1872,8 @@ void SelectFrame(Ps2Cpu* c)
         }
         else
         {
-            ReleasePad();
+            g.heldBefore = static_cast<uint32_t>(ps2_read_pad()); // Back: the box again, the pad still ours
+            g.heldFrames = 0;
         }
     }
     if ((g_startNow || g_backNow) && g_wait < 90 && (static_cast<uint32_t>(ps2_read_pad()) & 0xF008u) != 0)
@@ -1785,6 +1888,7 @@ void SelectFrame(Ps2Cpu* c)
         // The game confirms its own cursor row (Normal), as its own row would
         g_startNow = false;
         ReleasePad();
+        g_firing = 40;
         ps2_press_buttons(1u << 13, 0.12);
         return;
     }
@@ -1792,6 +1896,7 @@ void SelectFrame(Ps2Cpu* c)
     {
         g_backNow = false;
         ReleasePad();
+        g_firing = 40;
         ps2_press_buttons(1u << 14, 0.12);
         return;
     }
@@ -1806,33 +1911,73 @@ void SelectFrame(Ps2Cpu* c)
     {
         wr8(title + TitleCount, 4);
     }
+    // The pad is ours while the cursor is on the game's last row or on Custom (a captured pad is read raw), so Down can go on to Custom;
+    // the game gets what it should have had (a circle, a cross) one press later, and Up moves its cursor for it
     const uint8_t step = rd8(state + SelStep);
-    const uint16_t nav = rd16(state + SelNav), pressed = rd16(state + SelPressed);
-    if (!g_customCursor)
+    const bool onLast = step == WaitingStep && rd8(title + TitleCursor) == 3;
+    if (std::getenv("BH_NATIVE_DIFF_LOG") != nullptr && ++g.frames % 20 == 0)
     {
-        if (step == WaitingStep && rd8(title + TitleCursor) == 3 && (nav & 2) != 0)
-        {
-            g_customCursor = true; // Down from the last row
-            wr8(state + SelStep, ParkedStep);
-            Play(c, g_layout->soundMove);
-        }
+        std::fprintf(stderr, "[native] difficulty: step %u cursor %u count %u captured %d custom %d pad %04x\n", step, rd8(title + TitleCursor),
+                     rd8(title + TitleCount), g_captured ? 1 : 0, g_customCursor ? 1 : 0, static_cast<unsigned>(ps2_read_pad()) & 0xFFFFu);
     }
-    else if (step == ParkedStep || step == WaitingStep)
+    if (g_firing > 0)
     {
-        wr8(state + SelStep, ParkedStep);
-        if ((nav & 1) != 0)
+        g_firing--;
+    }
+    else if (!g_captured && onLast)
+    {
+        ps2_capture_pad(1);
+        g_captured = true;
+        g.heldBefore = static_cast<uint32_t>(ps2_read_pad());
+        g.heldFrames = 0;
+    }
+    else if (g_captured && !g_customCursor && !onLast && !g_startNow && !g_backNow)
+    {
+        ReleasePad(); // the cursor left the last row (the pointer moved it)
+    }
+    if (g_captured && !g.open && !g_startNow && !g_backNow)
+    {
+        uint32_t buttons = 0;
+        bool confirm = false;
+        RawButtons(buttons, confirm);
+        g.start = false;
+        if (!g_customCursor)
         {
-            g_customCursor = false; // Up: back to the game's last row
+            if (buttons & Down)
+            {
+                g_customCursor = true;
+                wr8(state + SelStep, ParkedStep);
+                Play(c, g_layout->soundMove);
+            }
+            else if (buttons & Up)
+            {
+                wr8(title + TitleCursor, 2);
+                ReleasePad();
+                g_firing = 6;
+                Play(c, g_layout->soundMove);
+            }
+            else if (confirm)
+            {
+                g_startNow = true;
+            }
+            else if (buttons & Back)
+            {
+                g_backNow = true;
+            }
+        }
+        else if (buttons & Up)
+        {
+            g_customCursor = false;
             wr8(state + SelStep, WaitingStep);
             Play(c, g_layout->soundMove);
         }
-        else if ((pressed & 0x20) != 0)
+        else if (confirm)
         {
             g_openCustom = true;
         }
-        else if ((pressed & 0x10) != 0)
+        else if (buttons & Back)
         {
-            g_customCursor = false; // Back: the game's own back, one frame on
+            g_customCursor = false;
             wr8(state + SelStep, WaitingStep);
             g_backNow = true;
         }
@@ -1846,6 +1991,25 @@ void SelectFrame(Ps2Cpu* c)
         return;
     }
     DrawCustomBox(c);
+}
+
+void RecordDrawing(std::vector<DrawOp>* out) { g_record = out; }
+
+void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mouseY)
+{
+    static Ps2Cpu cpu{};
+    g_cpu = &cpu;
+    Begin(which != 0, which == 2);
+    g.page = std::clamp(page, 0, std::max(0, g.pages - 1));
+    g.onTabs = row < 0;
+    if (row >= 0)
+    {
+        g.row[static_cast<size_t>(g.page)] = row;
+    }
+    g.scroll[static_cast<size_t>(g.page)] = scroll;
+    g.mx = mouseX;
+    g.my = mouseY;
+    Paint(&cpu);
 }
 
 void DrawBox(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba)
