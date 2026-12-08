@@ -211,6 +211,7 @@ int main()
     CHECK(Has("Vote for the scenario") && Has("Ready") && !Has("Address to share"));   // (the address is the host's to share)
     peer.Ready(true);
     CHECK(WaitFor("(ready)"));
+    CHECK(g_clipboard.empty());
     Picture("p06b-waiting-room");
     peer.Start();
     CHECK(WaitFor("Continue to the game's lobby"));

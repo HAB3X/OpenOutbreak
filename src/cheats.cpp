@@ -1033,4 +1033,14 @@ bool PlayerHealth(float& fraction)
     fraction = std::clamp(static_cast<float>(now) / static_cast<float>(most), 0.0f, 1.0f);
     return true;
 }
+
+bool PlayerGauge(uint32_t& gauge)
+{
+    if (g_layout == nullptr || F().gauge == 0)
+    {
+        return false;
+    }
+    gauge = rd32(Record(0) + F().gauge);
+    return true;
+}
 }

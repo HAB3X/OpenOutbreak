@@ -146,6 +146,8 @@ int ps2_take_mouse_event(int* kind, float* x, float* y)
     return 1;
 }
 void ps2_network_set_dns(const char* address) { g_dns = address; }
+static std::string g_clipboard;
+void ps2_set_clipboard(const char* text) { g_clipboard = text; }
 void ps2_call(Ps2Cpu*, u32 address)
 {
     g_cancelCalls++;
