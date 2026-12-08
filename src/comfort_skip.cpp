@@ -56,7 +56,7 @@ void Draw(Ps2Cpu* c)
 void SkipAddSettings()
 {
     g_row = ModSettings::Add({"Comfort", "Saving time", "Hold any button to skip",
-                              "Holding any button for a second skips a cutscene, with a bar to show it. Off: only START skips, as it did on the PS2",
+                              "Hold any button 1 s to skip scenes",
                               OffOn, 0});
     Hud::Add(Draw);
 }

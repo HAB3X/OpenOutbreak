@@ -23,7 +23,7 @@ constexpr uint8_t StepMotion = 5, StepMotionEnd = 6;
 void DoorAddSettings()
 {
     g_row = ModSettings::Add({"Comfort", "Saving time", "Door animation speed",
-                              "How fast the door opens when you go through. Off: as the game plays it", Choices, 0});
+                              "How fast doors open when you pass", Choices, 0});
 }
 
 void DoorStep(Ps2Cpu* c, Ps2Function original)

@@ -30,7 +30,7 @@ bool Stopped()
 void PauseAddSettings()
 {
     g_row = ModSettings::Add({"Comfort", "Saving time", "Status and map pause game",
-                              "Off: the scenario goes on behind the status screen and the map, as on the PS2. On: it stops. Offline only",
+                              "The game stops on the status screen",
                               OffOn, 0});
 }
 

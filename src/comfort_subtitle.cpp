@@ -23,7 +23,7 @@ constexpr int Alphas[] = {0, 0x30, 0x58};
 void SubtitleAddSettings()
 {
     g_row = ModSettings::Add({"Comfort", "Seeing things", "Dark box behind subtitles",
-                              "A box under the subtitles so they read over a bright room. Off: as the game draws them", Choices, 0});
+                              "A box under the subtitles", Choices, 0});
 }
 
 void SubtitleDraw(Ps2Cpu* c, Ps2Function original)
