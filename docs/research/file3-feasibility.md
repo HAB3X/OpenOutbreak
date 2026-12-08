@@ -222,7 +222,7 @@ not a promise.
 - The English patch on File 1's text in File 2's engine.
 - Whether `r0NN.npc`, `.rtp`, `.epp` and the demo (`dm`) files of File 1 work unchanged; they were loaded with the scenario and nothing crashed, but nothing used them visibly.
 - The Windows and Linux builds; every run was on this Mac.
-- Wall-clock note: the machine clock on this Mac showed about 35 minutes between the first build and the last run, although the jobs queued for game slots (other agents held them); times in this report are run counts, not hours.
+- Time: by this Mac's clock the work ran 08:11 to 09:01 (the game runs waited for free slots, other agents held them). Effort figures in section 7 are estimates, not what this session spent.
 
 ## 10. Files made
 
