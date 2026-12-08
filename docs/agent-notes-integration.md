@@ -127,3 +127,7 @@ gallery (parked costume picker, character gallery), costumes and hidden (no comm
 - Mod settings rows: File 1 184 of 256, File 2 159 of 256 (the Add() capacity; the lead's note said 192).
 - Settings round trip: options.txt and graphics.txt, see ~/Documents/OpenOutbreak-review/integration/note.md.
 - The settings dump (BH_DUMP_SETTINGS) now also prints the mod row count and capacity (ModSettings::Count and Capacity).
+
+### 17. Last pass before the report
+- display (notes), camera2 (short names for the look keys: "Look left" ...), rules (it merged the launcher), comfort (quick turn): camera2's shortened look labels kept with the launcher's short camera labels in src/mods.cpp.
+- After it: build clean, ctest 20/20, both games boot, play 120 s without errors, previews for every tab of options, pause and custom drawn with no --check complaints.
