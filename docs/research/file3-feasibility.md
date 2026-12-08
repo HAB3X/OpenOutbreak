@@ -6,7 +6,11 @@ technical roadmap, cut-content notes) are not repeated; this document tests thei
 
 ## 1. The short answer (updated as findings come in)
 
-(see section 8 once written; findings so far are in sections 2 to 7)
+**Feasible, after a defined amount of work. Nothing found makes it impossible.** In File 2's real program, headless and muted, File 1's bar room walks, File 1's
+whole first scenario (1 860 files, 60 rooms) loads and a door between two of its rooms works, and 3 of the other 4 File 1 scenarios show their rooms. File 1's own scenario
+event script crashes File 2's program (op handlers differ), no File 1 enemy was created, and File 2's program never reads File 1's map, document and item text files.
+Base: File 2's program extended. Slice (one File 1 map and one File 2 map selectable in one game): 28 to 46 agent-days, widest uncertainty in the text and menu work.
+Details: section 7; what the owner must decide: section 8; what was not checked: section 9.
 
 ## 2. What exists today (measured)
 
@@ -80,6 +84,17 @@ file of File 1's scenario (about 1 860 members: 60 rooms with models, collision,
 in File 2's engine without a crash. Pictures: `spike2_*.jpg` (File 1's restroom drawn by File 2's program).
 What is not seen yet: doors between File 1 rooms (queued), File 1's enemies and items working, File 1's events and cutscenes, the map, document and item text screens
 (File 2's program never reads File 1's `map`, `file` and `itmsg` files: see needs-functions.md, group D).
+
+### 5.0 The other four File 1 scenarios (same config as t4, started in each one's first room)
+
+| File 1 scenario | start room | result (headless, File 2's program) |
+|---|---|---|
+| 28 | 2 | in play: a hospital reception (`start: room_word=0x2 x=5652 z=2935`), the player moves a little (blocked by furniture or a prompt: not checked) |
+| 35 | 1 | in play: a railway tunnel with Kevin and two more characters standing on the tracks, walks 340 units |
+| 41 | 1 | in play: a barred sewer passage, walks |
+| 2 | 27 | **stays on the "NOW LOADING" screen** for the whole run (three pictures 30 seconds apart are the same); no crash, cause not found |
+
+So the data of 4 of the 5 File 1 scenarios shows in File 2's engine with no change to the data but the two files named above; scenario 2's load hangs. Pictures: `spike2_scenario*.jpg`.
 
 ### 5.1 Doors and the other direction (seen working)
 
