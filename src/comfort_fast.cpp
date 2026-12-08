@@ -20,7 +20,7 @@ bool g_fast = false;
 void FastAddSettings()
 {
     g_row = ModSettings::Add({"Comfort", "Saving time", "Fast-forward key",
-                              "Hold F9 (set in Controls) to run the game faster: the speed you choose here. Offline only", Choices, 0});
+                              "Hold F9 to speed the game up", Choices, 0});
 }
 
 void FastControls(std::vector<Ps2GameControl>& controls, int playMode)

@@ -85,9 +85,9 @@ void Draw(Ps2Cpu* c)
 void ReadoutAddSettings()
 {
     g_timeRow = ModSettings::Add({"Comfort", "Seeing things", "Scenario time on screen",
-                                  "Shows how long the scenario has run, in hours, minutes and seconds, at the top left", OffOn, 0});
+                                  "Shows the time played, top left", OffOn, 0});
     g_gaugeRow = ModSettings::Add({"Comfort", "Seeing things", "Virus gauge as a percent",
-                                   "Shows how full your virus gauge is as a number, at the top left", OffOn, 0});
+                                   "Shows your virus gauge as a percent", OffOn, 0});
     Hud::Add(Draw);
 }
 }

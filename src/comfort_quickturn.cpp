@@ -20,7 +20,7 @@ constexpr double HoldSeconds = 0.12;
 void QuickTurnAddSettings()
 {
     g_row = ModSettings::Add({"Comfort", "Controls", "Quick turn key",
-                              "One key turns you about (default X, set in Controls). The game's own run + back still works", OffOn, 0});
+                              "X turns you about at once", OffOn, 0});
 }
 
 void QuickTurnControls(std::vector<Ps2GameControl>& controls, int playMode)

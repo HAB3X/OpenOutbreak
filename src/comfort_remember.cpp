@@ -155,7 +155,7 @@ void RememberAddSettings()
         return; // this game's select screens are not mapped
     }
     g_row = ModSettings::Add({"Comfort", "Saving time", "Remember last choices",
-                              "The scenario and character selects start on the scenario and character you played last", OffOn, 0});
+                              "Selects start where you left off", OffOn, 0});
 }
 
 void RememberFrame()

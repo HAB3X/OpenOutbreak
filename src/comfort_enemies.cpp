@@ -180,9 +180,9 @@ void Draw(Ps2Cpu* c)
 void EnemiesAddSettings()
 {
     g_barsRow = ModSettings::Add({"Comfort", "Seeing things", "Enemy health bars",
-                                  "A small bar over each enemy in the room shows how much life it has left", OffOn, 0});
+                                  "A life bar over each enemy", OffOn, 0});
     g_numbersRow = ModSettings::Add({"Comfort", "Seeing things", "Damage numbers",
-                                     "The damage of each hit you land rises from the enemy", OffOn, 0});
+                                     "Shows the damage of each hit", OffOn, 0});
     Hud::Add(Draw);
 }
 }
