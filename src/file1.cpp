@@ -14,6 +14,7 @@
 #include "re4_enemies.h"
 #include "restroom_mirrors.h"
 #include "leon.h"
+#include "native_settings.h"
 #include "sixty_fps.h"
 #include "text_map.h"
 #include "transplant.h"
@@ -65,18 +66,18 @@ extern "C" void netwk_list_cursor(Ps2Cpu* c) { Menus::LobbyCursor(c, Menus::Lobb
 
 // The partners' think and its perception, SINGLE.BIN's (src/partner_ai.cpp)
 extern "C" void single_00822440(Ps2Cpu* c);
-extern "C" void single_partner_think(Ps2Cpu* c) { Mods::Original() ? single_00822440(c) : PartnerAi::Think(c, PartnerAi::File1, single_00822440); }
+extern "C" void single_partner_think(Ps2Cpu* c) { PartnerAi::Think(c, PartnerAi::File1, single_00822440); }
 extern "C" void single_00822520(Ps2Cpu* c);
-extern "C" void single_partner_perceive(Ps2Cpu* c) { Mods::Original() ? single_00822520(c) : PartnerAi::Perceive(c, PartnerAi::File1, single_00822520); }
+extern "C" void single_partner_perceive(Ps2Cpu* c) { PartnerAi::Perceive(c, PartnerAi::File1, single_00822520); }
 extern "C" void single_00833250(Ps2Cpu* c);
-extern "C" void single_partner_pick_item(Ps2Cpu* c) { Mods::Original() ? single_00833250(c) : PartnerAi::PickItem(c, PartnerAi::File1, single_00833250); }
+extern "C" void single_partner_pick_item(Ps2Cpu* c) { PartnerAi::PickItem(c, PartnerAi::File1, single_00833250); }
 
 // The executable's text functions: where each string is drawn is kept for the pointer (src/text_map.h)
 extern "C" void f_001b43c0(Ps2Cpu* c);
 extern "C" void f_001b5fb0(Ps2Cpu* c);
 static void TextMapDraw(Ps2Cpu* c) { TextMap::Draw(c, f_001b43c0); }
 // a string drawn: Leon's card's lines in the special characters' card's (src/leon.h), then the pointer's map of it
-extern "C" void text_draw(Ps2Cpu* c) { Mods::Original() ? TextMapDraw(c) : Leon::Text(c, TextMapDraw); }
+extern "C" void text_draw(Ps2Cpu* c) { Leon::Text(c, TextMapDraw); }
 extern "C" void text_draw_net(Ps2Cpu* c) { TextMap::Draw(c, f_001b5fb0); }
 
 // The main loop's frame, then the menus' sounds the pointer owes them (src/pointer.h) and Resident Evil 4's room objects used (src/re4_objects.h)
@@ -85,27 +86,20 @@ extern "C" void game_frame(Ps2Cpu* c)
 {
     f_001b9070(c);
     Pointer::Frame(c);
-    if (!Mods::Original())
-    {
-        Re4Objects::Frame(c);
-        Re4Enemies::ThrownFrame(c);
-        Re4Effects::Step(c);
-        Leon::Frame();
-    }
-    else
-    {
-        Re4Effects::Stop(c);      // (the original game: none of RE4's effects, the GS pages kept for them given back)
-    }
+    Re4Objects::Frame(c);
+    Re4Enemies::ThrownFrame(c);
+    Re4Effects::Step(c);
+    Leon::Frame();
 }
 
 // A model's skeleton walk: RE4's enemies' bones posed first (src/re4_enemies.h), then each node walked noted for 60 fps
 // animation (src/sixty_fps.h); and the zombies' frame routine, as recompiled
 extern "C" void f_00192c00(Ps2Cpu* c);
 static void Re4SkeletonWalk(Ps2Cpu* c) { Re4Enemies::SkeletonWalk(c, f_00192c00); }
-extern "C" void re4_skeleton_walk(Ps2Cpu* c) { Mods::Original() ? f_00192c00(c) : SixtyFps::SkeletonWalk(c, Re4SkeletonWalk); }
+extern "C" void re4_skeleton_walk(Ps2Cpu* c) { SixtyFps::SkeletonWalk(c, Re4SkeletonWalk); }
 extern "C" void game_00664290(Ps2Cpu* c);
 static void ZombieFrame(Ps2Cpu* c) { Re4Objects::ZombieFrame(c, game_00664290); }
-extern "C" void re4_enemy_frame(Ps2Cpu* c) { Mods::Original() ? game_00664290(c) : Re4Enemies::EnemyFrame(c, ZombieFrame); }
+extern "C" void re4_enemy_frame(Ps2Cpu* c) { Re4Enemies::EnemyFrame(c, ZombieFrame); }
 // an enemy's hit spheres placed for the frame: an RE4 brain's count kept
 MOD_OVERRIDE(re4_enemy_spheres, Re4Enemies::EnemySpheres, game_005ab840)
 // the aim's target finder: an RE4 box only when no enemy would do
@@ -114,7 +108,7 @@ MOD_OVERRIDE(re4_aim_target, Re4Enemies::AimTarget, game_0062d6a0)
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
 extern "C" void f_0019ecb0(Ps2Cpu* c);
 static void SixtyFrameEnd(Ps2Cpu* c) { SixtyFps::FrameEnd(c, f_0019ecb0); }
-extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::Original() ? f_0019ecb0(c) : Mods::FrameEnd(c, SixtyFrameEnd); }
+extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::FrameEnd(c, SixtyFrameEnd); }
 MOD_OVERRIDE(mods_pad_map, ModernCamera::PadMap, f_001afc60)
 MOD_OVERRIDE(game_walk_step, ModernCamera::WalkStep, game_006307e0)
 MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_0058ec70)
@@ -124,7 +118,7 @@ MOD_OVERRIDE(game_camera_follow, ModernCamera::Follow, game_005a9080)
 // (the gun's elevation: ModernCamera's free aim over RE4's boxes' over the game's)
 extern "C" void game_00556800(Ps2Cpu* c);
 static void BoxGunElevation(Ps2Cpu* c) { Re4Enemies::GunElevation(c, game_00556800); }
-extern "C" void game_gun_elevation(Ps2Cpu* c) { Mods::Original() ? game_00556800(c) : ModernCamera::GunElevation(c, BoxGunElevation); }
+extern "C" void game_gun_elevation(Ps2Cpu* c) { ModernCamera::GunElevation(c, BoxGunElevation); }
 // J's Bar's restroom mirrors while the Modern or first-person camera drives (src/restroom_mirrors.h)
 MOD_OVERRIDE(room_group_draw, RestroomMirrors::RoomGroup, game_00680ab0)
 // The cheats (src/cheats.cpp): the functions whose code the cheats' codes patched, as recompiled
@@ -138,7 +132,7 @@ MOD_OVERRIDE(cheat_gauge_bite, Cheats::GaugeBite, game_0062e6a0)
 extern "C" void game_0060f0c0(Ps2Cpu* c);
 static void CheatEnemyDamage(Ps2Cpu* c) { Cheats::EnemyDamage(c, game_0060f0c0); }
 static void WeaponsEnemyDamage(Ps2Cpu* c) { GuestWeapons::EnemyDamage(c, CheatEnemyDamage); }
-extern "C" void cheat_enemy_damage(Ps2Cpu* c) { Mods::Original() ? game_0060f0c0(c) : Re4Enemies::EnemyDamage(c, WeaponsEnemyDamage); }
+extern "C" void cheat_enemy_damage(Ps2Cpu* c) { Re4Enemies::EnemyDamage(c, WeaponsEnemyDamage); }
 MOD_OVERRIDE(cheat_player_damage, Cheats::PlayerDamage, game_0062f130)
 MOD_OVERRIDE(cheat_death_check, Cheats::DeathCheck, game_0062ee10)
 MOD_OVERRIDE(cheat_movement, Cheats::Movement, game_0062ca30)
@@ -150,7 +144,7 @@ MOD_OVERRIDE(guest_characters_update, GuestWeapons::CharactersUpdate, game_00638
 extern "C" void game_00637c60(Ps2Cpu* c);
 static void WeaponsControlStep(Ps2Cpu* c) { GuestWeapons::ControlStep(c, game_00637c60); }
 static void ObjectsControlStep(Ps2Cpu* c) { Re4Objects::ControlStep(c, WeaponsControlStep); }
-extern "C" void guest_control_step(Ps2Cpu* c) { Mods::Original() ? game_00637c60(c) : Re4Enemies::ControlStep(c, ObjectsControlStep); }
+extern "C" void guest_control_step(Ps2Cpu* c) { Re4Enemies::ControlStep(c, ObjectsControlStep); }
 MOD_OVERRIDE(guest_load_rounds, GuestWeapons::LoadRounds, game_00583450)
 MOD_OVERRIDE(guest_magazine_swap, GuestWeapons::MagazineSwap, game_005833d0)
 // (the pack slot a reload takes from: each kind of rounds a weapon loads, not only its first)
@@ -193,6 +187,29 @@ MOD_OVERRIDE(cheat_scenario_select_d, Cheats::ScenarioSelect, demo_0054ee40)
 extern "C" void f_0018f0e0(Ps2Cpu* c);
 extern "C" void widescreen_set_projection(Ps2Cpu* c) { Widescreen::SetProjection(c, f_0018f0e0); }
 
+// The settings screen drawn by the game itself (src/native_settings.h): File 1's in-play options screen, taken over. Helpers are main's
+// (the fade's render state and blend, the solid rectangle net_flps0004, the font's setters and string draw), the state the game
+// overlay's (0x720BE0 the options state, 0x3063E0 the pad record, 0x48C020 the action word, 0x48C024 the leave flag)
+static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x195970, .setBlend = 0x1ae430, .solidBox = 0x1aae10,
+                                                        .fontOrder = 0x1b4340, .fontPalette = 0x1b4370, .fontColour = 0x1b4380,
+                                                        .fontSize = 0x1b4300, .fontCursor = 0x1b4320, .fontShadow = 0x1b4360, .fontList = 0x29cd80, .drawString = 0x1b43c0,
+                                                        .menuState = 0x720be0, .padRecord = 0x3063e0, .actionWord = 0x48c020,
+                                                        .leaveFlag = 0x48c024, .leaveFirst = 0x6ae930, .leaveSecond = 0x6ab4e0,
+                                                        .soundMove = 0x1b6ec0, .soundChoose = 0x1b6ea0, .soundBack = 0x1b6eb0,
+                                                        .frameEnd = 0x1ae010, .optionsRecord = 0x306590, .applyVibration = 0x1b9060,
+                                                        .applySound = 0x1b6d70, .applyEffects = 0x1b6da0, .applyMusic = 0x1b6e30,
+                                                        .applyScreen = 0x1ae9d0, .releasePlayer = 0x637ed0, .playerRecords = 0x476dd0,
+                                                        .playerNumber = 0x48bf7d, .quitFlagA = 0x48c007, .quitFlagB = 0x48c006,
+                                                        .titleFlag = 0x306659, .sessionMode = 0x1af500, .drawSprites = 0x6b9650, .windowList = 0x6ff350,
+                                                        .windowPieces = 25, .drawEdges = 0x6b5a20};
+// The main menu's options list (the demo overlay's: its state word 0x23BE40, the step's counter at +0x154, the row count at +0x168,
+// the title's sound function 0x1B6EF0 and the one called as it leaves 0x1BA7A0)
+static const NativeSettings::TitleLayout g_nativeTitle = {.stateWord = 0x23be40, .counter = 0x154, .rowCount = 0x168,
+                                                          .sound = 0x1b6ef0, .leaveSound = 0x1ba7a0};
+MOD_OVERRIDE(native_title_options_tick, NativeSettings::TitleTick, demo_00549b00)
+MOD_OVERRIDE(native_options_tick, NativeSettings::Tick, game_006b9d20)
+MOD_OVERRIDE(native_options_draw, NativeSettings::Draw, game_006b89a0)
+
 // 60 fps animation (src/sixty_fps.h): the frame's pieces and where its state is, File 1's
 extern "C" void f_001aed60(Ps2Cpu* c);
 extern "C" void f_001b91f0(Ps2Cpu* c);
@@ -228,13 +245,13 @@ static void DrawPhaseAndEffects(Ps2Cpu* c)
     f_001aed60(c);
     Re4Effects::Draw(c);
 }
-extern "C" void sixty_draw_phase(Ps2Cpu* c) { Mods::Original() ? f_001aed60(c) : SixtyFps::DrawPhase(c, DrawPhaseAndEffects); }
+extern "C" void sixty_draw_phase(Ps2Cpu* c) { SixtyFps::DrawPhase(c, DrawPhaseAndEffects); }
 
 // Skip intro movies: the demo overlay's start-up sequences' START check (src/intro.cpp)
 extern "C" void demo_00540cb0(Ps2Cpu* c);
 extern "C" void f_001bae80(Ps2Cpu* c);
-extern "C" void boot_sequence_step(Ps2Cpu* c) { Mods::Original() ? f_001bae80(c) : Intro::SkipNotice(c, f_001bae80, Intro::StartUpFile1); }
-extern "C" void intro_start_pressed(Ps2Cpu* c) { Mods::Original() ? demo_00540cb0(c) : Intro::StartPressed(c, demo_00540cb0, Intro::File1); }
+extern "C" void boot_sequence_step(Ps2Cpu* c) { Intro::SkipNotice(c, f_001bae80, Intro::StartUpFile1); }
+extern "C" void intro_start_pressed(Ps2Cpu* c) { Intro::StartPressed(c, demo_00540cb0, Intro::File1); }
 
 int main(int argc, char** argv)
 {
@@ -274,6 +291,8 @@ int main(int argc, char** argv)
     game.typing = Typing::Typing;
     Intro::AddSettings();
     SixtyFps::Use(g_sixtyFps);
+    NativeSettings::Use(g_nativeSettings);
+    NativeSettings::UseTitle(g_nativeTitle);
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);
     GuestWeapons::Use(GuestWeapons::File1);
     Re4Objects::Use(Re4Objects::File1);

@@ -1,0 +1,70 @@
+// The settings screen drawn by the game itself, in the game's own pause menu: File 1's in-play options screen is taken over here.
+// Its tick and its draw are ours, so nothing is an overlay: panels are the game's solid-rectangle sprite and text its font
+// engine, input is the game's own pad record, and the sounds are its own. The rows are the PC settings' model read as text
+// (ps2/runtime.h's ps2_settings_*): tabs Controls, Camera, Game settings, Display, Audio, Language and Default.
+#pragma once
+
+#include "ps2/recomp.h"
+
+#include <cstdint>
+
+namespace NativeSettings
+{
+// Where one game keeps what the screen needs
+struct Layout
+{
+    // The game's drawing helpers (main's code): the render state setter, the alpha blend, the solid rectangle (from a record of
+    // x0, y0, x1, y1 as s16 and a colour), the active font's setters and the string draw
+    uint32_t setRenderState, setBlend, solidBox;
+    uint32_t fontOrder, fontPalette, fontColour, fontSize, fontCursor, drawString;
+    // The font's shadow switch (a nonzero value: no black shadow behind each glyph, which would double the glyphs a frame can hold) and
+    // the font's draw list (its glyph limit at +0x60, the glyphs drawn so far at +0x64)
+    uint32_t fontShadow, fontList;
+    // The options screen's state (its step is the first byte: 0 set-up, 1 running), the pad record (+0 pressed, +0x18 repeat),
+    // the action word (bit 0x20 confirm) and the flag word the screen clears when it leaves
+    uint32_t menuState, padRecord, actionWord, leaveFlag;
+    // What the screen does when it leaves, as the game's own does: two functions (the second takes 0), after a sound; and the
+    // sounds the game plays for a move, a choice and going back
+    uint32_t leaveFirst, leaveSecond, soundMove, soundChoose, soundBack;
+    // A function the game's own tick calls at the end of each running frame
+    uint32_t frameEnd;
+    // The game's own options record (the controller type at +0x2C, the screen position at +0x2D and +0x2E, vibration +0x2F,
+    // brightness +0x30, sound +5, music +9, effects +0xA) and what it calls when one changes (each takes the new value; the screen
+    // position takes both): the vibration pattern, the sound mode, the effects and music volumes
+    uint32_t optionsRecord, applyVibration, applySound, applyEffects, applyMusic, applyScreen;
+    // Quitting the scenario, as the game's own screen does it after its question and ten frames: the function that lets a player's
+    // record go (its argument the record: the records start at `playerRecords`, 0x10E0 each, the player's number a byte at
+    // `playerNumber`), two flag bytes set to 1, the leave function, and (in single play, as `sessionMode` says: 0) the byte that
+    // sends the game to its title
+    uint32_t releasePlayer, playerRecords, playerNumber, quitFlagA, quitFlagB, quitFlagC, titleFlag, sessionMode;
+    // (quitFlagC: a third byte File 2 sets to 1 there too; 0 for File 1)
+    // The window: the game's own picture list for its pause screen (12 bytes each: the title plate's two pieces, then the frame's),
+    // drawn by its list drawer (the list, how many, a colour of -1) and followed by the screen's edge bars
+    uint32_t drawSprites, windowList, windowPieces, drawEdges;
+};
+
+// The main menu's options list (the title's own screen, taken over while it is choosing): where the title keeps its options state
+// (a word holding the state's address: its step byte at +1, its cursor, a 16-bit word at +4, the byte at +2 and two words, the
+// step's counter and the row count, at the offsets given) and the sound functions it plays (the title's sound event function, taking
+// an event number: 2 a move, 1 back, 4 a choice; and the other function with 7 as it leaves)
+struct TitleLayout
+{
+    uint32_t stateWord, counter, rowCount, sound, leaveSound;
+};
+
+// The layout, and the game's own options as rows of the tabs they belong to (before Mods::Install collects the rows)
+void Use(const Layout& layout);
+
+// Whether the screen is up (the game's own pointer help stands aside while it is)
+bool Open();
+
+// The options screen's tick and draw (`original` as recompiled): ours once the game's own set-up has run
+void Tick(Ps2Cpu* c, Ps2Function original);
+void Draw(Ps2Cpu* c, Ps2Function original);
+
+// The main menu's options list: its tick (ours while the list is choosing, the game's otherwise), and the list's draw callback (File 2
+// only: nothing while ours is up). The title's frame has no window pieces to draw: boxes make it
+void UseTitle(const TitleLayout& layout);
+void TitleTick(Ps2Cpu* c, Ps2Function original);
+void TitleDraw(Ps2Cpu* c, Ps2Function original);
+}

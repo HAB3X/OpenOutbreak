@@ -3,7 +3,7 @@
 // for the inventory), each a button of the PS2's controller (Ps2GameInfo's controls), in modes the game's own memory says: play,
 // its menus, its pause menu, and the title and movies (Escape or Return is START there, which skips them). In the menus the
 // mouse points at the game's own items (src/pointer.h, src/menus.h). A gamepad is the PS2's controller as before.
-// docs/controls.md has the layout; every control can be rebound in the PC menus' Controls (F10 opens the PC options)
+// docs/controls.md has the layout; every control can be rebound in the PC menus' Controls (the game's OPTIONS › Controller opens the PC settings)
 #pragma once
 
 #include "ps2/runtime.h"

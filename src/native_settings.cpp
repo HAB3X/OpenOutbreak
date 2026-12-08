@@ -1,0 +1,1545 @@
+// The settings screen drawn by the game itself (native_settings.h)
+#include "native_settings.h"
+
+#include "mod_settings.h"
+
+#include "ps2/runtime.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+namespace NativeSettings
+{
+namespace
+{
+const Layout* g_layout = nullptr;
+// The game's register file while its screen runs: the game's own options are changed through its own functions
+Ps2Cpu* g_cpu = nullptr;
+
+// The game's pad record's bits (its menus read these): the four directions and back
+constexpr uint32_t Up = 1, Down = 2, Left = 4, Right = 8, Back = 0x10, Confirm = 0x20;
+
+// Quitting the scenario: asked (the row set to Quit, awaiting confirm), then the frames the game waits before it lets go
+bool g_quitAsked = false;
+int g_quitFrames = 0;
+
+struct State
+{
+    bool open = false;
+    int pages = 0;
+    int page = 0;
+    bool onTabs = true;           // the tab bar has the cursor
+    std::vector<int> row;         // each page's row
+    std::vector<int> scroll;      // each page's first row shown
+    int column = 0;               // a key binding row's cell the cursor is on
+    bool capturing = false;       // waiting for the key or mouse button a cell is to have
+    int capRow = 0, capCol = 0, capWait = 0;
+    int settle = 0;               // frames after a binding the game's pad is let go for (the key just pressed is still down)
+    int mx = -1, my = -1;         // the mouse over the picture (640 x 448), -1 before it has moved
+    int drag = -1;                // the row whose bar the mouse is dragging
+    int frames = 0;
+    bool title = false;           // up over the main menu's options list, not the pause
+};
+State g;
+const TitleLayout* g_title = nullptr;
+
+// A guest function called as the game would, its registers put back after
+void Call(Ps2Cpu* c, uint32_t function, uint32_t a0 = 0, uint32_t a1 = 0, uint32_t a2 = 0)
+{
+    const Ps2Cpu saved = *c;
+    c->r[4].sd[0] = static_cast<int32_t>(a0);
+    c->r[5].sd[0] = static_cast<int32_t>(a1);
+    c->r[6].sd[0] = static_cast<int32_t>(a2);
+    ps2_call(c, function);
+    *c = saved;
+}
+
+// A sound as the game plays it: the pause's own functions, or in the main menu the title's one function with an event number
+void Play(Ps2Cpu* c, uint32_t sound)
+{
+    if (g.title && g_title != nullptr)
+    {
+        Call(c, g_title->sound, sound == g_layout->soundMove ? 2u : sound == g_layout->soundBack ? 1u : 4u);
+        return;
+    }
+    Call(c, sound);
+}
+
+// A solid rectangle (the picture is 640 x 448; alpha 0x80 is fully there), drawn as the game's fades are
+void Box(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba)
+{
+    // The solid box takes red and blue the other way round from the font: the colours are given as the font takes them
+    rgba = (rgba & 0xFF00FF00u) | ((rgba & 0xFFu) << 16) | ((rgba >> 16) & 0xFFu);
+    const Ps2Cpu saved = *c;
+    const uint32_t sp = c->r[29].uw[0] - 0x100;
+    wr16(sp + 0, static_cast<uint16_t>(x0));
+    wr16(sp + 2, static_cast<uint16_t>(y0));
+    wr16(sp + 4, static_cast<uint16_t>(x1));
+    wr16(sp + 6, static_cast<uint16_t>(y1));
+    wr32(sp + 8, rgba);
+    c->r[29].sd[0] = static_cast<int32_t>(sp - 0x20);
+    Call(c, g_layout->setRenderState, 0x5F, 5);
+    Call(c, g_layout->setRenderState, 0x60, 0);
+    Call(c, g_layout->setBlend, 4, 5);
+    Call(c, g_layout->solidBox, sp);
+    *c = saved;
+}
+
+// A line of text in the game's font: set up as its own screens set it, the cursor at (x, y), the colour (RGBA, 0x80 a channel's
+// own value), then the string drawn
+void Text(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& shown, int size = 0x14)
+{
+    // The game's font reads Shift-JIS: the multiplication sign becomes an x, any other sign outside ASCII a question mark
+    std::string text;
+    for (size_t i = 0; i < shown.size(); i++)
+    {
+        const unsigned char ch = static_cast<unsigned char>(shown[i]);
+        if (ch < 0x80)
+        {
+            text += static_cast<char>(ch);
+        }
+        else if (ch == 0xC3 && i + 1 < shown.size() && static_cast<unsigned char>(shown[i + 1]) == 0x97)
+        {
+            text += 'x';
+            i++;
+        }
+        else if (ch >= 0xC0)
+        {
+            text += '?';
+            while (i + 1 < shown.size() && (static_cast<unsigned char>(shown[i + 1]) & 0xC0) == 0x80)
+            {
+                i++;
+            }
+        }
+    }
+    const Ps2Cpu saved = *c;
+    const uint32_t sp = c->r[29].uw[0] - 0x200;
+    for (size_t i = 0; i <= text.size(); i++)
+    {
+        wr8(sp + 0x100 + static_cast<uint32_t>(i), i < text.size() ? static_cast<uint8_t>(text[i]) : 0);
+    }
+    c->r[29].sd[0] = static_cast<int32_t>(sp - 0x20);
+    Call(c, g_layout->fontOrder, static_cast<uint32_t>(-2));
+    Call(c, g_layout->fontPalette, 0);
+    Call(c, g_layout->fontColour, rgba);
+    Call(c, g_layout->fontSize, static_cast<uint32_t>(size));
+    Call(c, g_layout->fontShadow, 1);
+    Call(c, g_layout->fontCursor, static_cast<uint32_t>(x), static_cast<uint32_t>(y));
+    Call(c, g_layout->drawString, sp + 0x100);
+    *c = saved;
+}
+
+
+// A contact sheet of the game's UI pictures (for finding the right pieces): 64 a page, each at its own size scaled to fit a cell, its
+// number beside it, the page changing every few seconds. Only with $BH_NATIVE_SHEET
+void DrawSheet(Ps2Cpu* c)
+{
+    constexpr uint32_t PictureTable = 0x6FE570, White = 0x80808080;
+    const uint32_t page = (rd32(0x23BA98) / 120) % 4;
+    Box(c, 0, 0, 640, 448, 0x70100800);
+    for (uint32_t i = 0; i < 64; i++)
+    {
+        const uint32_t id = page * 64 + i;
+        const uint32_t entry = PictureTable + 8 * id;
+        const int w = rd8(entry + 6), h = rd8(entry + 7);
+        if (rd32(entry) > 64 || w == 0 || h == 0)
+        {
+            continue;
+        }
+        const int cx = 8 + static_cast<int>(i % 8) * 78, cy = 16 + static_cast<int>(i / 8) * 54;
+        const float scale = std::min(70.0f / static_cast<float>(w), 34.0f / static_cast<float>(h));
+        const int dw = std::max(1, static_cast<int>(static_cast<float>(w) * std::min(scale, 3.0f))), dh = std::max(1, static_cast<int>(static_cast<float>(h) * std::min(scale, 3.0f)));
+        const Ps2Cpu saved = *c;
+        const uint32_t sp = c->r[29].uw[0] - 0x100;
+        wr16(sp + 0, static_cast<uint16_t>(id));
+        wr8(sp + 2, 0);
+        wr8(sp + 3, 0);
+        wr16(sp + 4, static_cast<uint16_t>(cx));
+        wr16(sp + 6, static_cast<uint16_t>(cy));
+        wr16(sp + 8, static_cast<uint16_t>(dw));
+        wr16(sp + 10, static_cast<uint16_t>(dh));
+        c->r[29].sd[0] = static_cast<int32_t>(sp - 0x20);
+        Call(c, g_layout->drawSprites, sp, 1, 0xFFFFFFFFu);
+        *c = saved;
+        Text(c, cx, cy + 36, White, std::to_string(id) + " " + std::to_string(w) + "x" + std::to_string(h));
+    }
+}
+
+// The window as the game builds its own: a title plate, then corners, the fill, the frame's corners, its edges. Each piece is one of
+// the game's pictures (the ids its own pause screen's list uses), laid out for a window of any width and a height that is a whole
+// number of 64-pixel edge pieces plus 48
+void Window(Ps2Cpu* c, int x0, int y0, int x1, int y1)
+{
+    const int w = x1 - x0, h = y1 - y0;
+    struct Piece
+    {
+        int16_t id;
+        int8_t flip;
+        int16_t x, y, w, h;
+    };
+    std::vector<Piece> pieces = {
+        {12, 0, 280, 24, 80, 24},   {129, 0, 296, 28, 50, 16},                                   // the title plate (OPTIONS)
+        {126, 0, static_cast<int16_t>(x0), static_cast<int16_t>(y0), 24, 24},
+        {126, 1, static_cast<int16_t>(x1 - 24), static_cast<int16_t>(y0), 24, 24},
+        {127, 0, static_cast<int16_t>(x0), static_cast<int16_t>(y1 - 24), 24, 24},
+        {127, 1, static_cast<int16_t>(x1 - 24), static_cast<int16_t>(y1 - 24), 24, 24},         // the corners
+        {128, 0, static_cast<int16_t>(x0 + 24), static_cast<int16_t>(y0 + 3), static_cast<int16_t>(w - 48), static_cast<int16_t>(h - 7)},
+        {128, 0, static_cast<int16_t>(x0 + 5), static_cast<int16_t>(y0 + 24), 19, static_cast<int16_t>(h - 48)},
+        {128, 0, static_cast<int16_t>(x1 - 24), static_cast<int16_t>(y0 + 24), 19, static_cast<int16_t>(h - 48)},  // the fill
+        {121, 0, static_cast<int16_t>(x0), static_cast<int16_t>(y0), 24, 24},
+        {121, 1, static_cast<int16_t>(x1 - 24), static_cast<int16_t>(y0), 24, 24},
+        {122, 0, static_cast<int16_t>(x0), static_cast<int16_t>(y1 - 24), 24, 24},
+        {122, 1, static_cast<int16_t>(x1 - 24), static_cast<int16_t>(y1 - 24), 24, 24},         // the frame's corners
+        {124, 0, static_cast<int16_t>(x0 + 24), static_cast<int16_t>(y0), static_cast<int16_t>(w - 48), 8},      // the top edge
+    };
+    for (int y = y0 + 24; y < y1 - 24; y += 64)
+    {
+        pieces.push_back({123, 0, static_cast<int16_t>(x0), static_cast<int16_t>(y), 8, 64});
+        pieces.push_back({123, 1, static_cast<int16_t>(x1 - 8), static_cast<int16_t>(y), 8, 64});
+    }
+    pieces.push_back({125, 0, static_cast<int16_t>(x0 + 24), static_cast<int16_t>(y1 - 8), static_cast<int16_t>(w - 48), 8});
+    const Ps2Cpu saved = *c;
+    const uint32_t list = c->r[29].uw[0] - 0x400;
+    for (size_t i = 0; i < pieces.size(); i++)
+    {
+        const uint32_t a = list + 12 * static_cast<uint32_t>(i);
+        wr16(a, static_cast<uint16_t>(pieces[i].id));
+        wr8(a + 2, 0);
+        wr8(a + 3, static_cast<uint8_t>(pieces[i].flip));
+        wr16(a + 4, static_cast<uint16_t>(pieces[i].x));
+        wr16(a + 6, static_cast<uint16_t>(pieces[i].y));
+        wr16(a + 8, static_cast<uint16_t>(pieces[i].w));
+        wr16(a + 10, static_cast<uint16_t>(pieces[i].h));
+    }
+    c->r[29].sd[0] = static_cast<int32_t>(list - 0x20);
+    Call(c, g_layout->drawSprites, list, static_cast<uint32_t>(pieces.size()), 0xFFFFFFFFu);
+    *c = saved;
+}
+
+Ps2SettingsRow RowOf(int page, int row)
+{
+    Ps2SettingsRow out = {"", "", "", 0};
+    ps2_settings_row(page, row, &out);
+    return out;
+}
+
+// A row the cursor can rest on: not a heading
+bool Rests(int page, int row) { return RowOf(page, row).kind != 0; }
+
+// The first row of the page the cursor can rest on, from `from` in the direction `by` (-1 when there is none)
+int Find(int page, int from, int by)
+{
+    for (int r = from; r >= 0 && r < ps2_settings_row_count(page); r += by)
+    {
+        if (Rests(page, r))
+        {
+            return r;
+        }
+    }
+    return -1;
+}
+
+// The main menu's frame: the title has no window pieces loaded, so boxes make the border and the dim panel, and the heading is text
+void TitleWindow(Ps2Cpu* c, int x0, int y0, int x1, int y1)
+{
+    Box(c, x0, y0, x1, y1, 0x50301008u);
+    Box(c, x0, y0, x1, y0 + 3, 0x80C09060u);
+    Box(c, x0, y1 - 3, x1, y1, 0x80C09060u);
+    Box(c, x0, y0, x0 + 3, y1, 0x80C09060u);
+    Box(c, x1 - 3, y0, x1, y1, 0x80C09060u);
+    Text(c, 286, 62, 0x80808080u, "OPTIONS", 0x18);
+}
+
+void Begin(bool title)
+{
+    g.title = title;
+    g.pages = title ? ps2_settings_open_title() : ps2_settings_open();
+    g.page = 0;
+    g.onTabs = true;
+    g.row.assign(static_cast<size_t>(g.pages), 0);
+    g.scroll.assign(static_cast<size_t>(g.pages), 0);
+    for (int p = 0; p < g.pages; p++)
+    {
+        g.row[static_cast<size_t>(p)] = std::max(0, Find(p, 0, 1));
+    }
+    g.open = true;
+}
+
+// The scenario left as the game's own screen does it once its question is answered
+void Quit(Ps2Cpu* c)
+{
+    const uint32_t record = g_layout->playerRecords + 0x10E0u * rd8(g_layout->playerNumber);
+    Call(c, g_layout->releasePlayer, record);
+    wr8(g_layout->quitFlagA, 1);
+    wr8(g_layout->quitFlagB, 1);
+    if (g_layout->quitFlagC != 0)
+    {
+        wr8(g_layout->quitFlagC, 1);
+    }
+    Call(c, g_layout->leaveFirst);
+    const Ps2Cpu saved = *c;
+    ps2_call(c, g_layout->sessionMode);
+    const bool single = c->r[2].uw[0] == 0;
+    *c = saved;
+    if (single)
+    {
+        wr8(g_layout->titleFlag, 1);
+    }
+    g.open = false;
+}
+
+void Leave(Ps2Cpu* c)
+{
+    Play(c, g_layout->soundBack);
+    if (g.title && g_title != nullptr)
+    {
+        // The main menu's list left as its own back does it from the last row: the cursor on that row, the step's counter set, the
+        // leaving sound, the next step
+        const uint32_t state = rd32(g_title->stateWord) & 0x1FFFFFFFu;
+        wr16(state + 4, static_cast<uint16_t>(rd32(state + g_title->rowCount) - 1));
+        wr32(state + g_title->counter, 0x14);
+        Call(c, g_title->leaveSound, 7);
+        wr8(state + 1, static_cast<uint8_t>(rd8(state + 1) + 1));
+        wr8(state + 2, 0);
+        g.open = false;
+        return;
+    }
+    Call(c, g_layout->leaveFirst);
+    wr8(g_layout->leaveFlag, 0);
+    Call(c, g_layout->leaveSecond, 0);
+    g.open = false;
+}
+}
+
+// --- the game's own options, as rows ------------------------------------------------------------------------------------------
+
+namespace
+{
+constexpr uint32_t Sound = 5, Music = 9, Effects = 0xA, ControllerType = 0x2C, ScreenX = 0x2D, ScreenY = 0x2E, Vibration = 0x2F,
+                   Brightness = 0x30;
+constexpr int BrightnessSteps = 36; // below the default 0x80 two to a step down to 0x38, above it one up to 0xA4
+
+// Texts for the numbered choices, made once
+struct Numbers
+{
+    std::vector<std::string> text;
+    std::vector<const char*> choices;
+    Numbers(int from, int to, int step, bool sign)
+    {
+        for (int v = from; v <= to; v += step)
+        {
+            text.push_back((sign && v > 0 ? "+" : "") + std::to_string(v));
+        }
+        for (const std::string& t : text)
+        {
+            choices.push_back(t.c_str());
+        }
+        choices.push_back(nullptr);
+    }
+};
+
+// The game's memory is only there once its screen has run (the launcher asks the rows' values without a game)
+bool Alive() { return g_cpu != nullptr; }
+uint8_t Rd(uint32_t at) { return rd8(g_layout->optionsRecord + at); }
+void Wr(uint32_t at, uint32_t v) { wr8(g_layout->optionsRecord + at, static_cast<uint8_t>(v)); }
+
+int ReadType() { return Alive() ? std::min<int>(Rd(ControllerType), 5) : 0; }
+void WriteType(int v) { if (Alive()) Wr(ControllerType, static_cast<uint32_t>(v)); }
+int ReadVibration() { return Alive() ? Rd(Vibration) & 1 : 1; }
+void WriteVibration(int v)
+{
+    if (Alive())
+    {
+        Wr(Vibration, static_cast<uint32_t>(v));
+        if (v == 1)
+        {
+            Call(g_cpu, g_layout->applyVibration, 2);
+        }
+    }
+}
+int ReadSound() { return Alive() ? Rd(Sound) & 1 : 0; }
+void WriteSound(int v)
+{
+    if (Alive())
+    {
+        Wr(Sound, static_cast<uint32_t>(v));
+        Call(g_cpu, g_layout->applySound, static_cast<uint32_t>(v));
+    }
+}
+int ReadMusic() { return Alive() ? std::min<int>(Rd(Music), 7) : 7; }
+void WriteMusic(int v)
+{
+    if (Alive())
+    {
+        Wr(Music, static_cast<uint32_t>(v));
+        Call(g_cpu, g_layout->applyMusic, static_cast<uint32_t>(v));
+    }
+}
+int ReadEffects() { return Alive() ? std::min<int>(Rd(Effects), 7) : 7; }
+void WriteEffects(int v)
+{
+    if (Alive())
+    {
+        Wr(Effects, static_cast<uint32_t>(v));
+        Call(g_cpu, g_layout->applyEffects, static_cast<uint32_t>(v));
+    }
+}
+int ReadBrightness()
+{
+    if (!Alive())
+    {
+        return BrightnessSteps;
+    }
+    const int v = Rd(Brightness);
+    return std::clamp(v < 0x80 ? BrightnessSteps - (0x80 - v) / 2 : BrightnessSteps + (v - 0x80), 0, 2 * BrightnessSteps);
+}
+void WriteBrightness(int v)
+{
+    if (Alive())
+    {
+        Wr(Brightness, static_cast<uint32_t>(v <= BrightnessSteps ? 0x80 - (BrightnessSteps - v) * 2 : 0x80 + (v - BrightnessSteps)));
+    }
+}
+int ReadScreen(uint32_t at, int step) { return Alive() ? std::clamp((static_cast<int8_t>(Rd(at)) + 10) / step, 0, 20 / step) : 10 / step; }
+void WriteScreen(uint32_t at, int step, int v)
+{
+    if (Alive())
+    {
+        Wr(at, static_cast<uint32_t>(v * step - 10));
+        Call(g_cpu, g_layout->applyScreen, static_cast<uint32_t>(static_cast<int8_t>(Rd(ScreenX))),
+             static_cast<uint32_t>(static_cast<int8_t>(Rd(ScreenY))));
+    }
+}
+int ReadScreenX() { return ReadScreen(ScreenX, 1); }
+void WriteScreenX(int v) { WriteScreen(ScreenX, 1, v); }
+int ReadScreenY() { return ReadScreen(ScreenY, 2); }
+void WriteScreenY(int v) { WriteScreen(ScreenY, 2, v); }
+
+const char* const TypeChoices[] = {"Type A", "Type B", "Type C", "Type D", "Type E", "Type F", nullptr};
+const char* const VibrationChoices[] = {"Off", "On", nullptr};
+const char* const SoundChoices[] = {"Stereo", "Monaural", nullptr};
+const char* const QuitChoices[] = {"Stay", "Quit", nullptr};
+const char* const StyleChoices[] = {"Classic", "Tactical", "Dossier", nullptr};
+int g_styleRow = -1; // the Display tab's Menu style (the look of this screen)
+int ReadQuit() { return g_quitAsked ? 1 : 0; }
+void WriteQuit(int v) { g_quitAsked = v == 1; }
+}
+
+void Use(const Layout& layout)
+{
+    g_layout = &layout;
+    static const Numbers level(0, 7, 1, false), brightness(-BrightnessSteps, BrightnessSteps, 1, true), x(-10, 10, 1, true),
+        y(-10, 10, 2, true);
+    ModSettings::Add({"Controls", "Controller", "Controller type", "Which buttons do what on the controller", TypeChoices, 0, ReadType, WriteType});
+    ModSettings::Add({"Controls", nullptr, "Vibration", "The controller's vibration", VibrationChoices, 1, ReadVibration,
+                      WriteVibration});
+    ModSettings::Add({"Gameplay", "Scenario", "Quit the scenario", "Leaves the scenario for the title screen; Confirm then asks again",
+                      QuitChoices, 0, ReadQuit, WriteQuit});
+    ModSettings::Add({"Sound", "Sound", "Sound", "Stereo or monaural", SoundChoices, 0, ReadSound, WriteSound});
+    ModSettings::Add({"Sound", "Volume", "Music volume", "The music's level, 0 to 7", level.choices.data(), 7, ReadMusic, WriteMusic});
+    ModSettings::Add({"Sound", nullptr, "Effects volume", "The sound effects' level, 0 to 7", level.choices.data(), 7, ReadEffects,
+                      WriteEffects});
+    g_styleRow = ModSettings::Add({"Display", "Menu", "Menu style", "How this screen looks: Classic, Tactical (numbered tabs, segmented bars) or Dossier (tabs across the top, an info panel)", StyleChoices, 0});
+    ModSettings::Add({"Display", "Television", "Console brightness", "Brightness as the original game offered it", brightness.choices.data(),
+                      BrightnessSteps, ReadBrightness, WriteBrightness});
+    ModSettings::Add({"Display", nullptr, "Screen position across", "Moves the picture left or right on the television",
+                      x.choices.data(), 10, ReadScreenX, WriteScreenX});
+    ModSettings::Add({"Display", nullptr, "Screen position up and down", "Moves the picture up or down on the television",
+                      y.choices.data(), 5, ReadScreenY, WriteScreenY});
+}
+
+
+// --- the screen's places, and what the mouse and the keyboard do ---------------------------------------------------------
+
+namespace
+{
+namespace Lay
+{
+constexpr int x0 = 16, y0 = 56, x1 = 624, y1 = 424;
+constexpr int listLeft = x0 + 16, listRight = x0 + 174, divider = x0 + 182, rowsLeft = x0 + 198, rowsRight = x1 - 28;
+constexpr int top = 92, line = 24, shown = 11, tabTop = 90, tabPitch = 40;
+constexpr int cellWidth = 84, charWidth = 10; // (the font moves on half its size for each letter: 10 at size 20)
+}
+
+// A colour as the game's solid boxes and font take it: 0x80 is a channel's full value, so r, g, b of 0 to 255 are halved
+constexpr uint32_t Rgb(int r, int g, int b, int a = 0x80)
+{
+    return (static_cast<uint32_t>(a) << 24) | (static_cast<uint32_t>(b / 2) << 16) | (static_cast<uint32_t>(g / 2) << 8) |
+           static_cast<uint32_t>(r / 2);
+}
+constexpr uint32_t White = Rgb(255, 255, 255), Dim = Rgb(150, 156, 170), Green = Rgb(0, 255, 0), Accent = Rgb(235, 130, 30),
+                   AccentSoft = Rgb(110, 62, 20), Pill = Rgb(48, 62, 102), PillHot = Rgb(104, 70, 26), Track = Rgb(58, 68, 96),
+                   OnText = Rgb(110, 235, 130), HeadingText = Rgb(255, 190, 80), Hover = Rgb(255, 255, 255, 0x1C);
+
+// What the pointer can act on: the part of the screen, which tab or row it belongs to, and for an arrow its direction
+enum class Part { Tab, Row, Arrow, Value, Bar, Cell, Back, Track, Yes, No };
+struct Region
+{
+    int x0, y0, x1, y1;
+    Part part;
+    int index;
+    int column;
+};
+std::vector<Region> g_regions; // as the last frame drew them
+
+const Region* At(int x, int y)
+{
+    for (auto it = g_regions.rbegin(); it != g_regions.rend(); ++it)
+    {
+        if (x >= it->x0 && x < it->x1 && y >= it->y0 && y < it->y1)
+        {
+            return &*it;
+        }
+    }
+    return nullptr;
+}
+
+int Columns() { return std::max(1, ps2_settings_binding_columns()); }
+
+// SDL's scancodes for the keys the screen reads
+constexpr int KeyEscape = 41, KeyTab = 43, KeyDelete = 76, KeyHome = 74, KeyPageUp = 75, KeyEnd = 77, KeyPageDown = 78;
+
+void SelectRow(int r)
+{
+    int& row = g.row[static_cast<size_t>(g.page)];
+    if (row != r)
+    {
+        row = r;
+        g.column = 0;
+    }
+    g.onTabs = false;
+}
+
+// The view scrolled by `by` rows, the cursor kept inside it
+void Scroll(int by)
+{
+    const int count = ps2_settings_row_count(g.page);
+    int& first = g.scroll[static_cast<size_t>(g.page)];
+    first = std::clamp(first + by, 0, std::max(0, count - Lay::shown));
+    if (g.onTabs)
+    {
+        return;
+    }
+    int& row = g.row[static_cast<size_t>(g.page)];
+    if (row < first)
+    {
+        const int found = Find(g.page, first, 1);
+        row = found >= 0 ? found : row;
+    }
+    else if (row >= first + Lay::shown)
+    {
+        const int found = Find(g.page, first + Lay::shown - 1, -1);
+        row = found >= 0 ? found : row;
+    }
+}
+
+// A bar's value set from where along it the pointer is
+void SetBar(Ps2Cpu* c, int row, const Region& bar, int x)
+{
+    const Ps2SettingsRow info = RowOf(g.page, row);
+    if (info.bar == 0 || info.maximum <= 0 || bar.x1 <= bar.x0)
+    {
+        return;
+    }
+    const int width = bar.x1 - bar.x0;
+    const int target = std::clamp(((x - bar.x0) * info.maximum + width / 2) / width, 0, info.maximum);
+    bool moved = false;
+    for (int guard = 0; guard < 64; guard++)
+    {
+        const int value = RowOf(g.page, row).place;
+        if (value == target)
+        {
+            break;
+        }
+        ps2_settings_change(g.page, row, target > value ? 1 : -1);
+        moved = true;
+    }
+    if (moved)
+    {
+        Play(c, g_layout->soundMove);
+    }
+}
+
+void BeginCapture(int row, int column)
+{
+    g.capturing = true;
+    g.capRow = row;
+    g.capCol = column;
+    g.capWait = 3; // the press that began it is let go first
+}
+
+void EndCapture()
+{
+    g.capturing = false;
+    g.settle = 15;
+}
+
+// A click on the screen (x, y in the picture's pixels): `right` for the right button
+bool Click(Ps2Cpu* c, int x, int y, bool right)
+{
+    if (g_quitAsked)
+    {
+        const Region* hit = At(x, y);
+        if (hit != nullptr && (hit->part == Part::Yes || hit->part == Part::No) && !right)
+        {
+            const bool yes = hit->part == Part::Yes;
+            Play(c, yes ? g_layout->soundChoose : g_layout->soundBack);
+            g_quitAsked = false;
+            g_quitFrames = yes ? 10 : 0;
+        }
+        else if (right)
+        {
+            Play(c, g_layout->soundBack);
+            g_quitAsked = false;
+        }
+        return false;
+    }
+    const Region* hit = At(x, y);
+    if (g.capturing)
+    {
+        // A click is a mouse button for the cell (the left one too)
+        if (g.capWait <= 0)
+        {
+            ps2_settings_bind(g.page, g.capRow, g.capCol, 1, right ? 3 : 1);
+            EndCapture();
+            Play(c, g_layout->soundChoose);
+        }
+        return false;
+    }
+    if (hit == nullptr)
+    {
+        if (right)
+        {
+            if (g.onTabs)
+            {
+                Leave(c);
+                return true;
+            }
+            g.onTabs = true;
+            Play(c, g_layout->soundBack);
+        }
+        return false;
+    }
+    switch (hit->part)
+    {
+    case Part::Tab:
+        if (!right)
+        {
+            g.page = hit->index;
+            g.onTabs = true;
+            Play(c, g_layout->soundMove);
+        }
+        break;
+    case Part::Back:
+        Leave(c);
+        return true;
+    case Part::Track:
+    {
+        const int count = ps2_settings_row_count(g.page);
+        if (count > Lay::shown)
+        {
+            const int span = hit->y1 - hit->y0;
+            g.scroll[static_cast<size_t>(g.page)] = 0;
+            Scroll(std::clamp((y - hit->y0) * (count - Lay::shown) / std::max(1, span), 0, count - Lay::shown));
+        }
+        break;
+    }
+    case Part::Row:
+        SelectRow(hit->index);
+        if (right)
+        {
+            g.onTabs = true;
+            Play(c, g_layout->soundBack);
+        }
+        else if (RowOf(g.page, hit->index).kind == 2)
+        {
+            ps2_settings_activate(g.page, hit->index);
+            Play(c, g_layout->soundChoose);
+        }
+        break;
+    case Part::Arrow:
+    case Part::Value:
+    {
+        SelectRow(hit->index);
+        const int by = hit->part == Part::Arrow ? hit->column : right ? -1 : 1;
+        if (RowOf(g.page, hit->index).enabled != 0)
+        {
+            ps2_settings_change(g.page, hit->index, by);
+            Play(c, g_layout->soundMove);
+        }
+        break;
+    }
+    case Part::Bar:
+        SelectRow(hit->index);
+        if (!right)
+        {
+            SetBar(c, hit->index, *hit, x);
+            g.drag = hit->index;
+        }
+        break;
+    case Part::Cell:
+        SelectRow(hit->index);
+        g.column = hit->column;
+        if (right)
+        {
+            ps2_settings_clear_key(g.page, hit->index, hit->column);
+            Play(c, g_layout->soundBack);
+        }
+        else
+        {
+            BeginCapture(hit->index, hit->column);
+            Play(c, g_layout->soundChoose);
+        }
+        break;
+    default:
+        break;
+    }
+    return false;
+}
+
+// The mouse and the keys the pad doesn't carry; true when the screen was left
+bool Input(Ps2Cpu* c)
+{
+    float fx, fy;
+    int kind, key;
+    while (ps2_take_key(&key))
+    {
+        if (g.capturing)
+        {
+            if (g.capWait <= 0)
+            {
+                if (key == KeyEscape)
+                {
+                    Play(c, g_layout->soundBack);
+                }
+                else
+                {
+                    ps2_settings_bind(g.page, g.capRow, g.capCol, 0, key);
+                    Play(c, g_layout->soundChoose);
+                }
+                EndCapture();
+            }
+            continue;
+        }
+        const int row = g.row[static_cast<size_t>(g.page)];
+        switch (key)
+        {
+        case KeyDelete:
+            if (!g.onTabs && RowOf(g.page, row).kind == 3)
+            {
+                ps2_settings_clear_key(g.page, row, g.column);
+                Play(c, g_layout->soundBack);
+            }
+            break;
+        case KeyTab:
+            g.page = (g.page + 1) % g.pages;
+            Play(c, g_layout->soundMove);
+            break;
+        case KeyPageUp: Scroll(-(Lay::shown - 1)); break;
+        case KeyPageDown: Scroll(Lay::shown - 1); break;
+        case KeyHome:
+            Scroll(-100000);
+            break;
+        case KeyEnd:
+            Scroll(100000);
+            break;
+        default: break;
+        }
+    }
+    if (g.capWait > 0)
+    {
+        g.capWait--;
+    }
+    if (ps2_mouse_moved(&fx, &fy) && !g.capturing)
+    {
+        g.mx = static_cast<int>(fx * 640);
+        g.my = static_cast<int>(fy * 448);
+        if (!g_quitAsked && g.drag < 0)
+        {
+            const Region* hit = At(g.mx, g.my);
+            if (hit != nullptr && (hit->part == Part::Row || hit->part == Part::Arrow || hit->part == Part::Value ||
+                                   hit->part == Part::Bar || hit->part == Part::Cell))
+            {
+                SelectRow(hit->index);
+                if (hit->part == Part::Cell)
+                {
+                    g.column = hit->column;
+                }
+            }
+        }
+    }
+    if (g.drag >= 0)
+    {
+        if (ps2_mouse_left_held())
+        {
+            for (const Region& r : g_regions)
+            {
+                if (r.part == Part::Bar && r.index == g.drag)
+                {
+                    SetBar(c, g.drag, r, g.mx);
+                }
+            }
+        }
+        else
+        {
+            g.drag = -1;
+        }
+    }
+    while (ps2_take_click(&fx, &fy))
+    {
+        g.mx = static_cast<int>(fx * 640);
+        g.my = static_cast<int>(fy * 448);
+        if (Click(c, g.mx, g.my, false))
+        {
+            return true;
+        }
+    }
+    while (ps2_take_mouse_event(&kind, &fx, &fy))
+    {
+        g.mx = static_cast<int>(fx * 640);
+        g.my = static_cast<int>(fy * 448);
+        if (kind == PS2_MOUSE_WHEEL_UP || kind == PS2_MOUSE_WHEEL_DOWN)
+        {
+            const int by = kind == PS2_MOUSE_WHEEL_UP ? -1 : 1;
+            if (g.capturing || g_quitAsked)
+            {
+                continue;
+            }
+            if (g.mx < Lay::divider)
+            {
+                g.page = (g.page + by + g.pages) % g.pages;
+                Play(c, g_layout->soundMove);
+            }
+            else
+            {
+                Scroll(by * 3);
+            }
+        }
+        else if (g.capturing && g.capWait <= 0)
+        {
+            ps2_settings_bind(g.page, g.capRow, g.capCol, 1, kind);
+            EndCapture();
+            Play(c, g_layout->soundChoose);
+        }
+        else if (kind == 3 && Click(c, g.mx, g.my, true))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Text cut to the chars that fit, ending in two dots
+std::string Fit(const std::string& text, int chars)
+{
+    if (static_cast<int>(text.size()) <= chars)
+    {
+        return text;
+    }
+    return text.substr(0, static_cast<size_t>(std::max(0, chars - 2))) + "..";
+}
+
+std::string Upper(const char* text)
+{
+    std::string out;
+    for (const char* q = text; *q != '\0'; q++)
+    {
+        out += static_cast<char>(std::toupper(static_cast<unsigned char>(*q)));
+    }
+    return out;
+}
+
+// Words broken into lines of at most `chars`
+std::vector<std::string> Wrap(const std::string& text, int chars)
+{
+    std::vector<std::string> lines;
+    std::string current, word;
+    auto flush = [&] {
+        if (!word.empty())
+        {
+            if (!current.empty() && static_cast<int>(current.size() + 1 + word.size()) > chars)
+            {
+                lines.push_back(current);
+                current.clear();
+            }
+            current += (current.empty() ? "" : " ") + word;
+            word.clear();
+        }
+    };
+    for (char ch : text)
+    {
+        if (ch == ' ')
+        {
+            flush();
+        }
+        else
+        {
+            word += ch;
+        }
+    }
+    flush();
+    if (!current.empty())
+    {
+        lines.push_back(current);
+    }
+    return lines;
+}
+}
+
+bool Open() { return g.open; }
+
+// --- the screen -------------------------------------------------------------------------------------------------------------
+
+// The screen's input and its changes, once a frame (the pause's tick and the main menu's both run it)
+void FrameEnd(Ps2Cpu* c)
+{
+    if (!g.title)
+    {
+        Call(c, g_layout->frameEnd);
+    }
+}
+
+void Step(Ps2Cpu* c)
+{
+    g.frames++;
+    const bool wasCapturing = g.capturing;
+    if (Input(c))
+    {
+        return;
+    }
+    uint32_t buttons = rd32(g_layout->padRecord + 0x18) | rd32(g_layout->padRecord);
+    bool confirm = g.title ? (rd32(g_layout->padRecord) & Confirm) != 0 : (rd32(g_layout->actionWord) & Confirm) != 0;
+    if (g.capturing || wasCapturing || g.settle > 0)
+    {
+        // A cell waits for its key, or the key just bound is still down: the pad is let go
+        if (g.settle > 0 && !g.capturing)
+        {
+            g.settle--;
+        }
+        buttons = 0;
+        confirm = false;
+        wr32(g_layout->actionWord, rd32(g_layout->actionWord) & ~Confirm);
+    }
+    int& row = g.row[static_cast<size_t>(g.page)];
+    if (g_quitFrames > 0)
+    {
+        if (--g_quitFrames == 0)
+        {
+            Quit(c);
+        }
+        FrameEnd(c);
+        return;
+    }
+    if (g_quitAsked)
+    {
+        // The question: Confirm quits, Back stays
+        if (confirm || (buttons & Back))
+        {
+            Call(c, confirm ? g_layout->soundChoose : g_layout->soundBack);
+            g_quitAsked = false;
+            g_quitFrames = confirm ? 10 : 0;
+            wr32(g_layout->actionWord, rd32(g_layout->actionWord) & ~Confirm);
+        }
+        FrameEnd(c);
+        return;
+    }
+    if (buttons & Back)
+    {
+        // Back from the rows goes to the tab list; from the list it leaves
+        if (g.onTabs)
+        {
+            Leave(c);
+            return;
+        }
+        g.onTabs = true;
+        Play(c, g_layout->soundBack);
+    }
+    else if (g.onTabs)
+    {
+        // The tab list on the left: Up and Down choose a tab, Right or Confirm go into its rows
+        const int by = (buttons & Down) ? 1 : (buttons & Up) ? -1 : 0;
+        if (by != 0)
+        {
+            g.page = (g.page + by + g.pages) % g.pages;
+            Play(c, g_layout->soundMove);
+        }
+        else if ((buttons & Right) || confirm)
+        {
+            g.onTabs = false;
+            Play(c, g_layout->soundMove);
+        }
+    }
+    else
+    {
+        if (buttons & Up)
+        {
+            const int up = Find(g.page, row - 1, -1);
+            if (up >= 0)
+            {
+                row = up;
+                g.column = 0;
+                Play(c, g_layout->soundMove);
+            }
+        }
+        else if (buttons & Down)
+        {
+            const int down = Find(g.page, row + 1, 1);
+            if (down >= 0)
+            {
+                row = down;
+                g.column = 0;
+                Play(c, g_layout->soundMove);
+            }
+        }
+        else if (buttons & (Left | Right))
+        {
+            const Ps2SettingsRow info = RowOf(g.page, row);
+            if (info.kind == 1)
+            {
+                if (info.enabled != 0)
+                {
+                    ps2_settings_change(g.page, row, (buttons & Right) ? 1 : -1);
+                    Play(c, g_layout->soundMove);
+                }
+            }
+            else if (info.kind == 3)
+            {
+                // A key row: Left and Right move between its cells; Left from the first goes back to the tabs
+                if ((buttons & Right) && g.column + 1 < Columns())
+                {
+                    g.column++;
+                    Play(c, g_layout->soundMove);
+                }
+                else if ((buttons & Left) && g.column > 0)
+                {
+                    g.column--;
+                    Play(c, g_layout->soundMove);
+                }
+                else if (buttons & Left)
+                {
+                    g.onTabs = true;
+                    Play(c, g_layout->soundBack);
+                }
+            }
+            else if (buttons & Left)
+            {
+                g.onTabs = true; // a row with nothing to change: Left goes back to the tabs
+                Play(c, g_layout->soundBack);
+            }
+        }
+        else if (confirm)
+        {
+            const Ps2SettingsRow r = RowOf(g.page, row);
+            if (r.kind == 2)
+            {
+                ps2_settings_activate(g.page, row);
+                Play(c, g_layout->soundChoose);
+            }
+            else if (r.kind == 1 && r.enabled != 0)
+            {
+                ps2_settings_change(g.page, row, 1);
+                Play(c, g_layout->soundMove);
+            }
+            else if (r.kind == 3)
+            {
+                BeginCapture(row, g.column);
+                Play(c, g_layout->soundChoose);
+            }
+        }
+    }
+    if (confirm)
+    {
+        if (!g.title)
+        {
+            wr32(g_layout->actionWord, rd32(g_layout->actionWord) & ~Confirm);
+        }
+    }
+    FrameEnd(c);
+}
+
+void Tick(Ps2Cpu* c, Ps2Function original)
+{
+    g_cpu = c;
+    static const bool off = std::getenv("BH_NATIVE_SETTINGS_OFF") != nullptr; // (to see the game's own screen beside ours)
+    if (off)
+    {
+        original(c);
+        return;
+    }
+    if (g_layout == nullptr || rd8(g_layout->menuState) == 0)
+    {
+        g.open = false;
+        original(c); // the game's own set-up
+        return;
+    }
+    if (!g.open)
+    {
+        Begin(false);
+    }
+    Step(c);
+}
+
+
+// --- the looks ----------------------------------------------------------------------------------------------------------------
+// Three styles of the one screen, all made of the game's own boxes, font and window frame, after pieces of its other screens:
+// Classic (the character select's blue highlight bar and outlined buttons), Tactical (numbered tabs, a hazard rule, segmented
+// bars, corner brackets) and Dossier (the status screen's pill tabs across the top, and an info panel beside the rows)
+namespace
+{
+enum Style { Classic, Tactical, Dossier, Styles };
+int StyleNow()
+{
+    static const char* env = std::getenv("BH_NATIVE_STYLE"); // for the pictures: a number, or "cycle" (every 15 seconds)
+    if (env != nullptr)
+    {
+        if (std::string(env) == "cycle")
+        {
+            return (g.frames / (15 * 60)) % Styles;
+        }
+        return std::clamp(std::atoi(env), 0, Styles - 1);
+    }
+    return g_styleRow >= 0 ? std::clamp(ModSettings::Choice(g_styleRow), 0, Styles - 1) : Classic;
+}
+
+// An outline of 1 pixel, over a fill
+void Outline(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t line, uint32_t fill)
+{
+    Box(c, x0, y0, x1, y1, line);
+    Box(c, x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill);
+}
+
+// Four corner marks round a rectangle, as the game's targeting marks
+void Brackets(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t colour)
+{
+    constexpr int len = 7;
+    Box(c, x0, y0, x0 + len, y0 + 2, colour);
+    Box(c, x0, y0, x0 + 2, y0 + len, colour);
+    Box(c, x1 - len, y0, x1, y0 + 2, colour);
+    Box(c, x1 - 2, y0, x1, y0 + len, colour);
+    Box(c, x0, y1 - 2, x0 + len, y1, colour);
+    Box(c, x0, y1 - len, x0 + 2, y1, colour);
+    Box(c, x1 - len, y1 - 2, x1, y1, colour);
+    Box(c, x1 - 2, y1 - len, x1, y1, colour);
+}
+
+// A band of diagonal stripes as steps (the hazard rule)
+void Hazard(Ps2Cpu* c, int x0, int y, int x1)
+{
+    for (int r = 0; r < 4; r++)
+    {
+        for (int x = x0 - r * 3; x < x1; x += 16)
+        {
+            const int a = std::max(x, x0), b = std::min(x + 8, x1);
+            if (b > a)
+            {
+                Box(c, a, y + r * 2, b, y + r * 2 + 2, Accent);
+            }
+        }
+    }
+}
+
+// Segments in a row, `lit` of `total` filled
+void Segments(Ps2Cpu* c, int x, int y, int total, int lit, int w, uint32_t on, uint32_t off)
+{
+    for (int i = 0; i < total; i++)
+    {
+        Box(c, x + i * (w + 2), y, x + i * (w + 2) + w, y + 12, i < lit ? on : off);
+    }
+}
+
+// What a tab is for, shown in the info panel while the tab list has the cursor
+std::string Blurb(const char* title)
+{
+    const std::string t = title;
+    if (t == "Controls") return "Keys, mouse and controller buttons. Choose a key slot and press the new key.";
+    if (t == "Camera") return "How the camera frames the action: original, modern or first person.";
+    if (t == "Game settings") return "How the game plays: partners, intro movies and the scenario.";
+    if (t == "Cheats") return "Cheats for single play. Online they work only for the host.";
+    if (t == "Display") return "The window, the picture's quality and its look.";
+    if (t == "Audio") return "Volumes and the sound mode.";
+    if (t == "Language") return "The language of the game's text.";
+    if (t == "Default") return "Put a tab, or everything, back as it was at first.";
+    return "";
+}
+
+// A short name for the pill tabs
+std::string ShortName(const char* title)
+{
+    const std::string t = title;
+    return Upper(t == "Game settings" ? "Game" : title);
+}
+
+// The picture beside the rows for what they change: a strip of greys for brightness and gamma, a crosshair for the crosshair rows
+void Preview(Ps2Cpu* c, int x0, int y0, int x1, int y1, const std::string& label, int place, int maximum)
+{
+    const std::string name = label;
+    auto has = [&](const char* word) { return name.find(word) != std::string::npos; };
+    if (has("rightness") || has("amma"))
+    {
+        const int w = (x1 - x0) / 8;
+        for (int i = 0; i < 8; i++)
+        {
+            const int level = std::clamp(40 + i * 30 + (place - maximum / 2) * 8, 0, 255);
+            Box(c, x0 + i * w, y0, x0 + (i + 1) * w, y1, Rgb(level, level, level));
+        }
+    }
+    else if (has("rosshair"))
+    {
+        const int cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        Box(c, cx - 14, cy - 1, cx + 14, cy + 1, White);
+        Box(c, cx - 1, cy - 14, cx + 1, cy + 14, White);
+    }
+    else
+    {
+        Box(c, x0, y0, x1, y1, Rgb(24, 36, 64));
+    }
+}
+}
+
+void Paint(Ps2Cpu* c)
+{
+    using namespace Lay;
+    const int style = StyleNow();
+    g_regions.clear();
+    if (g.title)
+    {
+        TitleWindow(c, x0, y0, x1, y1);
+    }
+    else
+    {
+        Window(c, x0, y0, x1, y1);
+        Call(c, g_layout->drawEdges);
+    }
+    // The frosted panel: the picture dimmed behind the rows
+    Box(c, x0 + 10, 84, x1 - 10, y1 - 8, Rgb(0, 8, 24, 0x30));
+    const bool topTabs = style == Dossier;
+    const int count = ps2_settings_row_count(g.page);
+    const int rowsL = topTabs ? x0 + 22 : rowsLeft;
+    const int panelW = topTabs ? 172 : 0;
+    const int rowsR = topTabs ? x1 - 28 - panelW - 10 : rowsRight;
+    const int rowTop = topTabs ? 124 : top;
+    const int visible = topTabs ? 9 : shown;
+    const bool pointer = g.mx >= 0;
+    const Region* over = pointer ? At(g.mx, g.my) : nullptr;
+    // The tabs
+    if (topTabs)
+    {
+        int x = x0 + 18;
+        for (int p = 0; p < g.pages; p++)
+        {
+            const std::string name = ShortName(ps2_settings_page_title(p));
+            const int w = static_cast<int>(name.size()) * 9 + 18;
+            g_regions.push_back({x, 86, x + w, 108, Part::Tab, p, 0});
+            const bool chosen = p == g.page;
+            Outline(c, x, 86, x + w, 108, chosen ? Rgb(255, 255, 255) : Rgb(70, 96, 150),
+                    chosen ? (g.onTabs ? Accent : AccentSoft) : (over != nullptr && over->part == Part::Tab && over->index == p ? Rgb(40, 56, 96) : Rgb(14, 22, 44)));
+            Text(c, x + 9, 89, chosen ? White : Dim, name, 0x12);
+            x += w + 4;
+        }
+        Box(c, x0 + 18, 112, x1 - 18, 113, Rgb(70, 96, 150));
+    }
+    else
+    {
+        for (int p = 0; p < g.pages; p++)
+        {
+            const int y = tabTop + p * tabPitch;
+            g_regions.push_back({listLeft - 8, y - 8, listRight, y + 28, Part::Tab, p, 0});
+            const bool chosen = p == g.page;
+            if (chosen)
+            {
+                if (style == Classic)
+                {
+                    Outline(c, listLeft - 8, y - 8, listRight, y + 28, Rgb(255, 255, 255), g.onTabs ? Rgb(40, 84, 190) : Rgb(26, 50, 110));
+                }
+                else
+                {
+                    Box(c, listLeft - 8, y - 8, listRight, y + 28, g.onTabs ? Accent : AccentSoft);
+                    Box(c, listLeft - 8, y - 8, listLeft - 4, y + 28, Rgb(255, 230, 120));
+                }
+            }
+            else if (over != nullptr && over->part == Part::Tab && over->index == p)
+            {
+                Box(c, listLeft - 8, y - 8, listRight, y + 28, Hover);
+            }
+            std::string name = Upper(ps2_settings_page_title(p));
+            if (style == Tactical)
+            {
+                Text(c, listLeft - 2, y + 2, chosen ? White : Accent, (p + 1 < 10 ? "0" : "") + std::to_string(p + 1), 0x12);
+                Text(c, listLeft + 26, y + 1, chosen ? (g.onTabs ? White : Green) : Dim, name, 0x14);
+            }
+            else
+            {
+                Text(c, listLeft + 6, y, chosen ? (g.onTabs ? White : Green) : Dim, name, 0x16);
+            }
+        }
+        Box(c, divider, 84, divider + 2, y1 - 36, Rgb(90, 110, 160));
+        if (style == Tactical)
+        {
+            Hazard(c, rowsLeft, 84, rowsRight);
+        }
+    }
+    // The rows of the chosen tab, as many as fit
+    int& first = g.scroll[static_cast<size_t>(g.page)];
+    const int row = g.row[static_cast<size_t>(g.page)];
+    if (!g.onTabs)
+    {
+        if (row < first)
+        {
+            first = row;
+        }
+        if (row >= first + visible)
+        {
+            first = row - visible + 1;
+        }
+    }
+    first = std::clamp(first, 0, std::max(0, count - visible));
+    const int columns = Columns();
+    const int pr = rowsR - 6;
+    Ps2SettingsRow chosenInfo = {"", "", "", 0, 0, 0, 0, 0};
+    for (int i = 0; i < visible && first + i < count; i++)
+    {
+        const int r = first + i;
+        const Ps2SettingsRow info = RowOf(g.page, r);
+        const int y = rowTop + (style == Tactical ? 8 : 0) + i * line;
+        const bool here = !g.onTabs && r == row;
+        if (here)
+        {
+            chosenInfo = info;
+        }
+        if (info.kind == 0)
+        {
+            Text(c, rowsL, y, HeadingText, Upper(info.label));
+            Box(c, rowsL, y + 20, rowsR, y + 21, Rgb(120, 80, 20));
+            continue;
+        }
+        g_regions.push_back({rowsL - 6, y - 3, rowsR, y + 21, Part::Row, r, 0});
+        if (here)
+        {
+            if (style == Classic)
+            {
+                Outline(c, rowsL - 6, y - 3, rowsR, y + 21, Rgb(255, 255, 255), Rgb(34, 70, 160));
+            }
+            else if (style == Tactical)
+            {
+                Box(c, rowsL - 6, y - 3, rowsR, y + 21, Rgb(52, 32, 14));
+                Brackets(c, rowsL - 6, y - 3, rowsR, y + 21, Accent);
+            }
+            else
+            {
+                Box(c, rowsL - 6, y - 3, rowsR, y + 21, Rgb(26, 52, 100));
+                Box(c, rowsL - 6, y - 3, rowsL - 3, y + 21, Accent);
+            }
+        }
+        const uint32_t labelColour = info.enabled == 0 ? Dim : here ? (style == Classic ? White : Green) : White;
+        if (info.kind == 3)
+        {
+            const int labelChars = (pr - columns * (cellWidth + 8) - (rowsL + 10)) / charWidth;
+            Text(c, rowsL + 10, y, labelColour, Fit(info.label, labelChars));
+            for (int col = 0; col < columns; col++)
+            {
+                const int cx1 = pr - (columns - 1 - col) * (cellWidth + 8), cx0 = cx1 - cellWidth;
+                g_regions.push_back({cx0, y - 2, cx1, y + 20, Part::Cell, r, col});
+                const bool chosenCell = here && g.column == col;
+                const bool waiting = g.capturing && g.capRow == r && g.capCol == col;
+                Outline(c, cx0, y - 2, cx1, y + 20, waiting ? Green : chosenCell ? Rgb(255, 255, 255) : Rgb(80, 104, 160),
+                        waiting ? Rgb(10, 70, 20) : chosenCell ? Rgb(150, 90, 30) : Rgb(24, 34, 66));
+                std::string key = ps2_settings_binding_key(g.page, r, col);
+                uint32_t colour = White;
+                if (waiting)
+                {
+                    key = (g.frames / 20) % 2 == 0 ? "Press" : "";
+                    colour = Green;
+                }
+                else if (key.empty())
+                {
+                    key = "(none)";
+                    colour = Dim;
+                }
+                key = Fit(key, cellWidth / charWidth - 1);
+                Text(c, cx0 + (cellWidth - static_cast<int>(key.size()) * charWidth) / 2, y, colour, key);
+            }
+        }
+        else if (info.kind == 2)
+        {
+            Outline(c, rowsL + 10, y - 2, pr, y + 20, here ? Rgb(255, 255, 255) : Rgb(80, 104, 160), here ? Rgb(150, 90, 30) : Rgb(24, 34, 66));
+            const std::string label = Fit(info.label, (pr - rowsL - 24) / charWidth);
+            Text(c, rowsL + 10 + (pr - rowsL - 10 - static_cast<int>(label.size()) * charWidth) / 2, y, White, label);
+        }
+        else if (info.bar != 0)
+        {
+            const int valueWidth = 6 * charWidth, trackW = style == Tactical ? 126 : 112;
+            const int trackRight = pr - valueWidth - 6, trackLeft = trackRight - trackW;
+            Text(c, rowsL + 10, y, labelColour, Fit(info.label, (trackLeft - rowsL - 18) / charWidth));
+            g_regions.push_back({trackLeft - 4, y - 2, trackRight + 4, y + 20, Part::Bar, r, 0});
+            if (style == Tactical)
+            {
+                const int total = 10, lit = info.maximum > 0 ? (info.place * total + info.maximum / 2) / info.maximum : 0;
+                Segments(c, trackLeft, y + 3, total, lit, 10, info.enabled == 0 ? AccentSoft : Accent, Track);
+            }
+            else
+            {
+                Box(c, trackLeft, y + 7, trackRight, y + 13, Track);
+                const int fill = info.maximum > 0 ? trackW * info.place / info.maximum : 0;
+                Box(c, trackLeft, y + 7, trackLeft + fill, y + 13, info.enabled == 0 ? AccentSoft : Accent);
+                Box(c, std::clamp(trackLeft + fill - 3, trackLeft, trackRight - 6), y + 3,
+                    std::clamp(trackLeft + fill + 3, trackLeft + 6, trackRight), y + 17, White);
+            }
+            const std::string value = Fit(info.value, 6);
+            Text(c, pr - static_cast<int>(value.size()) * charWidth, y, here ? (style == Classic ? White : Green) : White, value);
+        }
+        else
+        {
+            std::string value = info.value;
+            const bool on = value == "On", off = value == "Off";
+            const int pillW = static_cast<int>(value.size()) * charWidth + 34;
+            const int px1 = pr, px0 = std::max(rowsL + 150, px1 - pillW);
+            value = Fit(value, (px1 - px0 - 34) / charWidth);
+            Text(c, rowsL + 10, y, labelColour, Fit(info.label, (px0 - rowsL - 18) / charWidth));
+            if (info.enabled != 0)
+            {
+                g_regions.push_back({px0, y - 2, px0 + 17, y + 20, Part::Arrow, r, -1});
+                g_regions.push_back({px1 - 17, y - 2, px1, y + 20, Part::Arrow, r, 1});
+                g_regions.push_back({px0 + 17, y - 2, px1 - 17, y + 20, Part::Value, r, 0});
+            }
+            if (style == Tactical)
+            {
+                // No box: the value alone, with the arrows when chosen
+                if (here && info.enabled != 0)
+                {
+                    Text(c, px0, y, Accent, "<");
+                    Text(c, px1 - 10, y, Accent, ">");
+                }
+            }
+            else
+            {
+                Outline(c, px0, y - 2, px1, y + 20, here ? Rgb(255, 255, 255) : Rgb(80, 104, 160),
+                        here ? (style == Classic ? Rgb(150, 90, 30) : PillHot) : Pill);
+                if (here && info.enabled != 0)
+                {
+                    Text(c, px0 + 4, y, White, "<");
+                    Text(c, px1 - 14, y, White, ">");
+                }
+            }
+            const uint32_t colour = info.enabled == 0 ? Dim : on ? OnText : off ? Dim : here ? (style == Classic ? White : Green) : White;
+            Text(c, px0 + (px1 - px0 - static_cast<int>(value.size()) * charWidth) / 2, y, colour, value);
+        }
+    }
+    if (count > visible)
+    {
+        const int track = visible * line, thumb = std::max(12, track * visible / count), at = (track - thumb) * first / (count - visible);
+        g_regions.push_back({rowsR + 6, rowTop, rowsR + 16, rowTop + track, Part::Track, 0, 0});
+        Box(c, rowsR + 8, rowTop, rowsR + 11, rowTop + track, Track);
+        Box(c, rowsR + 8, rowTop + at, rowsR + 11, rowTop + at + thumb, Accent);
+    }
+    // What the chosen row is: under the rows, or in the panel beside them
+    std::string text = chosenInfo.description;
+    if (topTabs)
+    {
+        const int px0 = x1 - 28 - panelW, px1 = x1 - 28;
+        Outline(c, px0, 118, px1, 352, Rgb(70, 96, 150), Rgb(10, 20, 44));
+        Text(c, px0 + 8, 124, HeadingText, "INFO", 0x12);
+        Box(c, px0 + 8, 142, px1 - 8, 143, Rgb(120, 80, 20));
+        if (g.onTabs)
+        {
+            const std::vector<std::string> lines = Wrap(Blurb(ps2_settings_page_title(g.page)), (panelW - 16) / charWidth);
+            for (size_t i = 0; i < lines.size() && i < 8; i++)
+            {
+                Text(c, px0 + 8, 150 + static_cast<int>(i) * 17, Dim, lines[i]);
+            }
+        }
+        if (!g.onTabs && chosenInfo.kind != 0)
+        {
+            Preview(c, px0 + 8, 150, px1 - 8, 186, chosenInfo.label, chosenInfo.place, chosenInfo.maximum);
+            const std::vector<std::string> lines = Wrap(text, (panelW - 16) / charWidth);
+            for (size_t i = 0; i < lines.size() && i < 8; i++)
+            {
+                Text(c, px0 + 8, 194 + static_cast<int>(i) * 17, Dim, lines[i]);
+            }
+        }
+    }
+    else if (!g.onTabs)
+    {
+        const std::vector<std::string> lines = Wrap(text, (rowsR - rowsL) / charWidth);
+        for (size_t i = 0; i < lines.size() && i < 2; i++)
+        {
+            Text(c, rowsL, 360 + static_cast<int>(i) * 17, Dim, lines[i]);
+        }
+    }
+    Box(c, rowsL, 394, rowsR, 395, Rgb(80, 100, 150));
+    std::string hint = g.onTabs ? "Up/Down: tab  Right: open"
+                       : g.capturing ? "Press a key   Esc: cancel"
+                       : chosenInfo.kind == 3 ? "Left/Right: cell  Enter  Del"
+                                              : "Left/Right: change  Back: tabs";
+    Text(c, rowsL, 399, Dim, Fit(hint, (rowsR - rowsL - 70) / charWidth));
+    g_regions.push_back({rowsR - 62, 397, rowsR, 417, Part::Back, 0, 0});
+    Outline(c, rowsR - 62, 397, rowsR, 417, Rgb(80, 104, 160), Pill);
+    Text(c, rowsR - 51, 399, White, "BACK");
+    if (std::getenv("BH_NATIVE_GLYPHS") != nullptr && g.frames % 120 == 0)
+    {
+        std::fprintf(stderr, "[native] glyphs %u of %u (style %d)\n", rd32(g_layout->fontList + 0x64), rd32(g_layout->fontList + 0x60), style);
+    }
+    if (g_quitAsked)
+    {
+        Outline(c, 150, 170, 490, 282, Accent, Rgb(14, 20, 40));
+        Text(c, 232, 186, Green, "Quit the scenario?");
+        g_regions.push_back({180, 226, 300, 252, Part::Yes, 0, 0});
+        g_regions.push_back({340, 226, 460, 252, Part::No, 0, 0});
+        Outline(c, 180, 226, 300, 252, Rgb(255, 255, 255), Rgb(150, 90, 30));
+        Outline(c, 340, 226, 460, 252, Rgb(80, 104, 160), Pill);
+        Text(c, 224, 232, White, "Quit");
+        Text(c, 384, 232, White, "Stay");
+    }
+}
+
+void Draw(Ps2Cpu* c, Ps2Function original)
+{
+    g_cpu = c;
+    if (g_layout == nullptr || !g.open)
+    {
+        original(c);
+        return;
+    }
+    Paint(c);
+}
+
+void UseTitle(const TitleLayout& layout) { g_title = &layout; }
+
+void TitleTick(Ps2Cpu* c, Ps2Function original)
+{
+    g_cpu = c;
+    static const bool off = std::getenv("BH_NATIVE_SETTINGS_OFF") != nullptr;
+    const uint32_t state = g_title != nullptr && !off ? (rd32(g_title->stateWord) & 0x1FFFFFFFu) : 0;
+    // The list is ours only while it is choosing (its step 3); before and after, the title's own steps run
+    if (state == 0 || state >= 0x1FFFFF0u || rd8(state + 1) != 3)
+    {
+        if (g.open && g.title)
+        {
+            g.open = false;
+        }
+        original(c);
+        return;
+    }
+    if (!g.open || !g.title)
+    {
+        Begin(true);
+    }
+    Step(c);
+    if (g.open)
+    {
+        Paint(c);
+    }
+}
+
+void TitleDraw(Ps2Cpu* c, Ps2Function original)
+{
+    if (g.open && g.title)
+    {
+        return; // the list's own rows: ours are up
+    }
+    original(c);
+}
+}

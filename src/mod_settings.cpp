@@ -21,12 +21,16 @@ int g_count = 0;
 template <int I>
 int Get()
 {
-    return g_choices[I].load();
+    return g_rows[I].read != nullptr ? g_rows[I].read() : g_choices[I].load();
 }
 
 template <int I>
 void Set(int choice)
 {
+    if (g_rows[I].write != nullptr)
+    {
+        g_rows[I].write(choice);
+    }
     g_choices[I].store(choice);
 }
 
@@ -66,7 +70,7 @@ std::vector<Ps2GameSetting> Settings(const Ps2GameSetting* others, int otherCoun
     for (int i = 0; i < g_count; i++)
     {
         const Row& r = g_rows[i];
-        settings.push_back({r.tab, r.name, r.choices, g_getters[i], g_setters[i], r.group, r.description, r.oldName});
+        settings.push_back({r.tab, r.name, r.choices, g_getters[i], g_setters[i], r.group, r.description, r.initial, r.read != nullptr});
     }
     return settings;
 }

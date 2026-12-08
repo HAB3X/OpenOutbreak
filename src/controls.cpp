@@ -1,4 +1,5 @@
 #include "controls.h"
+#include "native_settings.h"
 
 #include "guest_memory.h"
 #include "menus.h"
@@ -206,7 +207,6 @@ void Vblank()
                  count > 1 ? Word(g_layout.taskList + 4) : 0, count > 2 ? Word(g_layout.taskList + 8) : 0);
         lastMode = mode;
     }
-    ControllerSettings();
     static bool spaced = false;
     bool menu = mode != Play;
     if (menu != spaced)
@@ -223,7 +223,8 @@ void Vblank()
     }
     int count = 0;
     const Pointer::Finder* finders = Menus::Finders(count);
-    g_pointerMenu = Pointer::Vblank(finders, count);
+    // The native settings screen takes the mouse itself: the pointer's finders leave its clicks alone
+    g_pointerMenu = NativeSettings::Open() || Pointer::Vblank(finders, count);
 }
 }
 

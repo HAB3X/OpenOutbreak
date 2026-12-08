@@ -6,6 +6,7 @@
 #include "menus.h"
 #include "modern_camera.h"
 #include "mods.h"
+#include "native_settings.h"
 #include "network.h"
 #include "partner_ai.h"
 #include "sixty_fps.h"
@@ -59,11 +60,11 @@ extern "C" void netwk_list_cursor(Ps2Cpu* c) { Menus::LobbyCursor(c, Menus::Lobb
 
 // The partners' think and its perception, SINGLE.BIN's (src/partner_ai.cpp)
 extern "C" void single_007e99d0(Ps2Cpu* c);
-extern "C" void single_partner_think(Ps2Cpu* c) { Mods::Original() ? single_007e99d0(c) : PartnerAi::Think(c, PartnerAi::File2, single_007e99d0); }
+extern "C" void single_partner_think(Ps2Cpu* c) { PartnerAi::Think(c, PartnerAi::File2, single_007e99d0); }
 extern "C" void single_007e9ad0(Ps2Cpu* c);
-extern "C" void single_partner_perceive(Ps2Cpu* c) { Mods::Original() ? single_007e9ad0(c) : PartnerAi::Perceive(c, PartnerAi::File2, single_007e9ad0); }
+extern "C" void single_partner_perceive(Ps2Cpu* c) { PartnerAi::Perceive(c, PartnerAi::File2, single_007e9ad0); }
 extern "C" void single_007e3aa0(Ps2Cpu* c);
-extern "C" void single_partner_pick_item(Ps2Cpu* c) { Mods::Original() ? single_007e3aa0(c) : PartnerAi::PickItem(c, PartnerAi::File2, single_007e3aa0); }
+extern "C" void single_partner_pick_item(Ps2Cpu* c) { PartnerAi::PickItem(c, PartnerAi::File2, single_007e3aa0); }
 
 // 60 fps animation (src/sixty_fps.h): File 2's pieces of the frame and where its state is. Each function is File 1's twin by name in
 // the decompilation's maps (flFlip, flPS2DmaWait, flmwFlip, start_dma_send, flPS2SystemTmpBuffFlush, flPS2DrawPreparation, the
@@ -98,14 +99,40 @@ static const SixtyFps::Layout g_sixtyFps = {.drawTail = f_001ba360,
                                             .cameraTarget = 0x313554,
                                             .cameraFov = 0x313590,
                                             .cutChanged = 0x3B31D4};
-extern "C" void sixty_draw_phase(Ps2Cpu* c) { Mods::Original() ? f_001af3a0(c) : SixtyFps::DrawPhase(c, f_001af3a0); }
-extern "C" void sixty_skeleton_walk(Ps2Cpu* c) { Mods::Original() ? f_001930f0(c) : SixtyFps::SkeletonWalk(c, f_001930f0); }
+extern "C" void sixty_draw_phase(Ps2Cpu* c) { SixtyFps::DrawPhase(c, f_001af3a0); }
+extern "C" void sixty_skeleton_walk(Ps2Cpu* c) { SixtyFps::SkeletonWalk(c, f_001930f0); }
+
+// The settings screen drawn by the game itself (src/native_settings.h): File 2's in-play options screen, taken over. File 2 keeps
+// the same options record at 0x3137A0 (the offsets are File 1's), so the same rows serve; the helpers, the state and the two functions
+// are File 2's twins of File 1's (found by name in the decomp's maps), its window's sprite list the one at 0x740160
+static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x196050, .setBlend = 0x1aea70, .solidBox = 0x1ab530,
+                                                        .fontOrder = 0x1b5010, .fontPalette = 0x1b5040, .fontColour = 0x1b5050,
+                                                        .fontSize = 0x1b4fd0, .fontCursor = 0x1b4ff0, .fontShadow = 0x1b5030,
+                                                        .fontList = 0x2ac540, .drawString = 0x1b5090,
+                                                        .menuState = 0x767250, .padRecord = 0x3135f0, .actionWord = 0x491360,
+                                                        .leaveFlag = 0x491364, .leaveFirst = 0x6be350, .leaveSecond = 0x6bb0f0,
+                                                        .soundMove = 0x1b7fd0, .soundChoose = 0x1b7fb0, .soundBack = 0x1b7fc0,
+                                                        .frameEnd = 0x1ae6e0, .optionsRecord = 0x3137a0, .applyVibration = 0x1ba1c0,
+                                                        .applySound = 0x1b7e60, .applyEffects = 0x1b7e90, .applyMusic = 0x1b7f10,
+                                                        .applyScreen = 0x1af010, .releasePlayer = 0x63da40, .playerRecords = 0x47bd30,
+                                                        .playerNumber = 0x4912bd, .quitFlagA = 0x491347, .quitFlagB = 0x491346,
+                                                        .quitFlagC = 0x4912ca, .titleFlag = 0x313879, .sessionMode = 0x1afb40,
+                                                        .drawSprites = 0x6c91a0, .windowList = 0x740160, .windowPieces = 25,
+                                                        .drawEdges = 0x6c55e0};
+// The main menu's options list (the demo overlay's: its state word 0x24B08C, the step's counter at +0x15C, the row count at +0x170,
+// the title's sound function 0x1B8000 and the one called as it leaves 0x1BB9E0); its draw callback is silenced while ours is up
+static const NativeSettings::TitleLayout g_nativeTitle = {.stateWord = 0x24b08c, .counter = 0x15c, .rowCount = 0x170,
+                                                          .sound = 0x1b8000, .leaveSound = 0x1bb9e0};
+MOD_OVERRIDE(native_title_options_tick, NativeSettings::TitleTick, demo_0055c7d0)
+MOD_OVERRIDE(native_title_options_draw, NativeSettings::TitleDraw, demo_0055cb80)
+MOD_OVERRIDE(native_options_tick, NativeSettings::Tick, game_006c9870)
+MOD_OVERRIDE(native_options_draw, NativeSettings::Draw, game_006c8510)
 
 // The cameras and the cheats at File 2's functions matching File 1's (src/file1.cpp, docs/mods.md). The collection's and the
 // scenario select's cheats aren't offered here (File 2's save data is laid out otherwise: src/cheats.cpp)
 extern "C" void f_0019f390(Ps2Cpu* c);
 static void SixtyFrameEnd(Ps2Cpu* c) { SixtyFps::FrameEnd(c, f_0019f390); }
-extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::Original() ? f_0019f390(c) : Mods::FrameEnd(c, SixtyFrameEnd); }
+extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::FrameEnd(c, SixtyFrameEnd); }
 MOD_OVERRIDE(mods_pad_map, ModernCamera::PadMap, f_001b08b0)
 MOD_OVERRIDE(game_walk_step, ModernCamera::WalkStep, game_00636040)
 MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_00595410)
@@ -121,7 +148,7 @@ MOD_OVERRIDE(cheat_gauge_bite, Cheats::GaugeBite, game_00633950)
 // (an enemy's damage taken off: RE4's head rules, src/guest_weapons.cpp, then the one-hit cheat)
 extern "C" void game_00615a40(Ps2Cpu* c);
 static void CheatEnemyDamage(Ps2Cpu* c) { Cheats::EnemyDamage(c, game_00615a40); }
-extern "C" void cheat_enemy_damage(Ps2Cpu* c) { Mods::Original() ? game_00615a40(c) : GuestWeapons::EnemyDamage(c, CheatEnemyDamage); }
+extern "C" void cheat_enemy_damage(Ps2Cpu* c) { GuestWeapons::EnemyDamage(c, CheatEnemyDamage); }
 MOD_OVERRIDE(cheat_player_damage, Cheats::PlayerDamage, game_00634720)
 MOD_OVERRIDE(cheat_death_check, Cheats::DeathCheck, game_00634350)
 MOD_OVERRIDE(cheat_movement, Cheats::Movement, game_006318e0)
@@ -170,8 +197,8 @@ MOD_OVERRIDE(guest_texture_take, GuestWeapons::TextureTake, f_001d3a30)
 MOD_OVERRIDE(guest_damage_calc, GuestWeapons::DamageCalc, game_0057ce40)
 MOD_OVERRIDE(guest_critical_roll, GuestWeapons::CriticalRoll, game_0063c390)
 
-extern "C" void boot_sequence_step(Ps2Cpu* c) { Mods::Original() ? f_001bc2a0(c) : Intro::SkipNotice(c, f_001bc2a0, Intro::StartUpFile2); }
-extern "C" void intro_start_pressed(Ps2Cpu* c) { Mods::Original() ? demo_0054f250(c) : Intro::StartPressed(c, demo_0054f250, Intro::File2); }
+extern "C" void boot_sequence_step(Ps2Cpu* c) { Intro::SkipNotice(c, f_001bc2a0, Intro::StartUpFile2); }
+extern "C" void intro_start_pressed(Ps2Cpu* c) { Intro::StartPressed(c, demo_0054f250, Intro::File2); }
 
 int main(int argc, char** argv)
 {
@@ -207,6 +234,8 @@ int main(int argc, char** argv)
     game.typing = Typing::Typing;
     Intro::AddSettings();
     SixtyFps::Use(g_sixtyFps);
+    NativeSettings::Use(g_nativeSettings);
+    NativeSettings::UseTitle(g_nativeTitle);
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
     GuestWeapons::Use(GuestWeapons::File2);
     Tsnd::Register();

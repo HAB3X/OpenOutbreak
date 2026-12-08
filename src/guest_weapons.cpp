@@ -1555,7 +1555,7 @@ Re4Count Re4CountOf(uint32_t item)
 // questions have no answer (the original game, network play)
 template <typename Use> bool ForPlayerItems(Use use)
 {
-    if (Mods::Original() || !Single())
+    if (!Single())
     {
         return false;
     }
@@ -1625,7 +1625,7 @@ void HeapTop(Ps2Cpu* c, Ps2Function original)
 
 int Re4PlayerLife()
 {
-    if (Mods::Original() || !Single())
+    if (!Single())
     {
         return 0;
     }
@@ -1695,7 +1695,7 @@ std::array<uint8_t, 16> g_dropped{};   // the items dropped whose objects the ne
 
 bool DropItem(int re4Item, int count, float x, float y, float z)
 {
-    if (Mods::Original() || !Single())
+    if (!Single())
     {
         return false;
     }

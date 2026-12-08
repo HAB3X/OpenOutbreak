@@ -30,8 +30,9 @@ struct Layout
     Pointer::Sound move;
 };
 
-// (File 2's tab byte is 0xB30 below the state the cursor and first cell are in: the offset wraps)
-const Layout File2 = {"BIN/1.DAT", 0x24b074, 0, 0x549da0, 0x24ad3c, 0x2aa890, 0x18, static_cast<uint32_t>(-0xb30), 0x28, 0, {0x1b8000, 2}};
+// File 2's screen keeps everything in one record, the decompilation's ShopWork (include/collection.h), found through the word at
+// 0x24B078 (D_0024B078): the list shown at +0x10, the yes/no prompt's cursor at +0x14, the cursor at +0x18, the first cell at +0x28
+const Layout File2 = {"BIN/1.DAT", 0x24b078, 0, 0x549da0, 0x24ad3c, 0x2aa890, 0x18, 0x10, 0x28, 0x14, {0x1b8000, 2}};
 const Layout File1 = {"PROG/DEMO.BIN", 0, 0x5a4420, 0, 0x23bb30, 0x29b0d0, 6, 4, 0x10, 5, {0x1b6ef0, 2}};
 
 const Layout& L() { return Current() == Disc::File2 ? File2 : File1; }

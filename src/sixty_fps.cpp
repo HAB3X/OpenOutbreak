@@ -15,6 +15,7 @@ namespace
 {
 const Layout* g_layout = nullptr;
 int g_row = -1;
+const char* const FrameRates[] = {"30 (original)", "60", nullptr};
 const char* const OffOn[] = {"Off", "On", nullptr};
 
 Matrix ReadMatrix(uint32_t address)
@@ -178,10 +179,10 @@ void ShowHalfway(Ps2Cpu* c)
 void Use(const Layout& layout)
 {
     g_layout = &layout;
-    g_row = ModSettings::Add({"Display", nullptr, "60 fps animation",
-                              "Experimental: characters, enemies, objects and the camera move at 60 pictures a second; the game "
-                              "keeps its own speed",
-                              OffOn, 0});
+    g_row = ModSettings::Add({"Display", "Display", "Frame rate",
+                              "30 as the game runs, or 60: characters, enemies, objects and the camera move twice as often; the "
+                              "game keeps its own speed (experimental)",
+                              FrameRates, 0});
 }
 
 void SkeletonWalk(Ps2Cpu* c, Ps2Function next)

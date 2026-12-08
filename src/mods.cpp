@@ -1,6 +1,9 @@
 // The community mods' installation (mods.h)
 #include "mods.h"
 
+#include "language.h"
+#include "packs.h"
+
 #include "mod_settings.h"
 #include "modern_camera.h"
 #include "modern_camera_config.h"
@@ -14,8 +17,6 @@ namespace Mods
 {
 namespace
 {
-int g_originalRow = -1;
-const char* const OffOn[] = {"Off", "On", nullptr};
 int (*g_gameMouseStick)(uint32_t) = nullptr;
 
 int MouseStick(uint32_t pressed) { return ModernCamera::MouseStick(pressed, g_gameMouseStick); }
@@ -35,28 +36,28 @@ int ModeNamed(const Ps2GameInfo& game, const char* name)
 }
 }
 
-bool Original() { return g_originalRow >= 0 && ModSettings::Choice(g_originalRow) != 0; }
+// The settings folder is known, as the game starts: the content packs read, then the language's patch
+static const char* SettingsReady(const char* settingsDir)
+{
+    Packs::Prepare(settingsDir);
+    return Language::Patch(settingsDir);
+}
 
 void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const BiohazardControls::Layout& play,
              const Cheats::Layout& cheats)
 {
-    g_originalRow = ModSettings::Add({"Gameplay", "Game", "Classic mode",
-                                      "Play it as it was on the PS2: none of this port's changes to how it plays (RE4 content, "
-                                      "the partners' AI, cheats, the cameras, 60 fps). Controls, online and the display stay "
-                                      "as set. Restart the game after changing it",
-                                      OffOn, 0, "Original game"});
     ModernCamera::Use(camera, play);
     ModernCamera::AddSettings();
     Cheats::Use(cheats);
     Cheats::AddSettings();
+    Packs::AddSettings();
+    Language::AddSettings();
+    game.extraPatch = SettingsReady;
 
     static std::vector<Ps2GameSetting> settings;
     settings = ModSettings::Settings(game.settings, game.settingCount);
     game.settings = settings.data();
     game.settingCount = static_cast<int>(settings.size());
-
-    // F8: the Camera tab over the running game, its framing seen as it's set (RaccoonRecomp's camera window)
-    game.liveTab = ModernCamera::SettingsTab;
 
     g_gameMouseStick = game.mouseStick;
     game.mouseStick = MouseStick;

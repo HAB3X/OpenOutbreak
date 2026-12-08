@@ -1,4 +1,4 @@
-// The mods' rows in the PC menus (F10): each a setting of the runtime's (ps2/runtime.h's Ps2GameSetting) whose choice is kept
+// The mods' rows in the PC settings (the game's OPTIONS): each a setting of the runtime's (ps2/runtime.h's Ps2GameSetting) whose choice is kept
 // here, read by the mods on the game's side at any time. The runtime saves each choice in options.txt by its tab, name and
 // label, and sets it again at the game's first vertical blank. Rows are added once, before the game starts.
 #pragma once
@@ -17,7 +17,9 @@ struct Row
     const char* description;
     const char* const* choices; // ending with NULL
     int initial;              // the choice before the player makes one
-    const char* oldName = nullptr; // the name the row had before: a choice saved under it still applies
+    // A row whose value the game keeps itself (in its own memory and save): read and written here, and not saved with the others
+    int (*read)() = nullptr;
+    void (*write)(int) = nullptr;
 };
 
 // A row added: its index for Choice (fails loudly past the capacity)

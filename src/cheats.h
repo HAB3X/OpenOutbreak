@@ -3,8 +3,8 @@
 // Each is a row of the PC menus' Cheats tab, off until chosen, with its codes' authors credited. A cheat that writes data
 // writes it to the game's memory each game frame (and puts back what it held when it's switched off); a cheat that patched
 // the game's code is a native override of that function (config/fileN.toml), which runs the game's own and does what the
-// patch did while the cheat is on. Cheats act only in single play: in network play every one is off and every override runs
-// the game's function unchanged, so play with PS2 players is untouched. docs/mods.md has each cheat's evidence.
+// patch did while the cheat is on. Cheats act only once the main menu's settings have them switched on, and in network play only
+// for the player who made the room; otherwise every override runs the game's function unchanged. docs/mods.md has each cheat's evidence.
 //
 // Adapted from REO-Cheats and REO-GreatestHits-Cheats by RaccoonRecomp (MIT); the codes by Codejunkies, Code Master, Lajos
 // Szalay, Jay007, VirusPunk, Jarnold83, MadCatz, bungholio and 47iscool.
@@ -35,6 +35,7 @@ struct Layout
 {
     const char* name;
     uint32_t playMode;        // u8: 0 single play, 1 network play
+    uint32_t playerNumber;    // u8: this player's number (0: the player who made the room); 0 when not known in this game
     uint32_t characters;      // the characters' records (the player's first, then the CPU partners)
     uint32_t characterSize;
     uint32_t items;           // the item records, 60 bytes each (+0x24 the count, s16)

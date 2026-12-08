@@ -153,7 +153,7 @@ std::pair<uint32_t, bool> PatchKind(const char* path)
 const char* Patch(const char* const* given, int count)
 {
     static std::string path;
-    if (Mods::Original() || Re4Pack::Folder().empty())
+    if (Re4Pack::Folder().empty())
         return nullptr;
     for (int i = 0; i < count; i++)
     {

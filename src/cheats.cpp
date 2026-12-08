@@ -21,6 +21,7 @@ namespace Cheats
 // File 1 (SLPM-65428): each address found from the US disc's by the code that uses it (docs/mods.md)
 const Layout File1 = {.name = "file1",
                       .playMode = 0x3065C2,
+                      .playerNumber = 0x48bf7d,
                       .characters = 0x476DD0,
                       .characterSize = 0x10E0,
                       .items = 0x3967D0,
@@ -58,6 +59,7 @@ const Layout File1 = {.name = "file1",
 // results and scenario select are laid out otherwise (their cheats aren't offered), and so are the flags word's bits
 const Layout File2 = {.name = "file2",
                       .playMode = 0x3137D2,
+                      .playerNumber = 0x4912bd,
                       .characters = 0x47BD30,
                       .characterSize = 0x1100,
                       .items = 0x397B40,
@@ -243,7 +245,13 @@ std::array<int, RowCount> g_rows;
 int Choice(Row row) { return g_rows[row] >= 0 ? ModSettings::Choice(g_rows[row]) : 0; }
 
 // The game is in single play with a scenario set up (the player's maximum hit points are set when the character is made)
-bool Single() { return g_layout != nullptr && rd8(g_layout->playMode) == 0; }
+// The cheats' switch (the main menu's settings), and whether the player made the room in network play (the first player: the one
+// whose number is 0)
+int g_switch = -1;
+bool SwitchedOn() { return g_switch >= 0 && ModSettings::Choice(g_switch) != 0; }
+bool Hosting() { return g_layout->playerNumber != 0 && rd8(g_layout->playerNumber) == 0; }
+// Cheats may act now: the switch is on, and the game is in single play or this player hosts the network game
+bool Single() { return g_layout != nullptr && SwitchedOn() && (rd8(g_layout->playMode) == 0 || Hosting()); }
 uint32_t Record(int n) { return g_layout->characters + static_cast<uint32_t>(n) * g_layout->characterSize; }
 bool InScenario() { return Single() && rd16(Record(0) + F().hpMax) != 0; }
 // The save data is made or loaded (the game sets the first scenario's bit then)
@@ -612,6 +620,11 @@ void Use(const Layout& layout) { g_layout = &layout; }
 
 void AddSettings()
 {
+    static const char* const SwitchChoices[] = {"Off", "On", nullptr};
+    g_switch = ModSettings::Add({"Gameplay", "Cheats menu", "Cheats menu",
+                                 "Shows the Cheats tab in the pause settings. Cheats work in single play, and in network play only "
+                                 "for the player who made the room",
+                                 SwitchChoices, 0});
     Add(RowHealth, GroupHealth, "Infinite health",
         "Your HP held: at your maximum, or 9999 with maximum 9999 (Codejunkies; MadCatz)", HealthLabels);
     Add(RowEveryoneHealth, GroupHealth, "Infinite health for everyone",

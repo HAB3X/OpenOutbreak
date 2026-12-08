@@ -13,7 +13,7 @@ namespace ModernCamera
 namespace
 {
 constexpr const char* Tab = SettingsTab;
-constexpr const char* GroupView = "ModernCam by Snippy; ported, and First Person, by RaccoonRecomp";
+constexpr const char* GroupView = "Camera view";
 constexpr const char* GroupFraming = "Modern: framing";
 constexpr const char* GroupLook = "Modern: look";
 constexpr const char* GroupAim = "Modern: aiming";
@@ -30,7 +30,7 @@ struct Numbers
     const float* values;
 };
 
-const char* const ViewLabels[] = {"Classic", "Modern", "First person", nullptr};
+const char* const ViewLabels[] = {"Original", "Modern", "First person", nullptr};
 
 const char* const DistanceLabels[] = {"100", "150", "200", "250", "300", "350", "400", "450", "500", "600", nullptr};
 const float DistanceValues[] = {100, 150, 200, 250, 300, 350, 400, 450, 500, 600};
@@ -39,17 +39,17 @@ const char* const OffsetLabels[] = {"0", "25", "50", "75", "100", "125", "150", 
 const float OffsetValues[] = {0, 25, 50, 75, 100, 125, 150};
 const char* const HeightLabels[] = {"50", "70", "90", "110", "130", "150", "170", "190", "210", "250", nullptr};
 const float HeightValues[] = {50, 70, 90, 110, 130, 150, 170, 190, 210, 250};
-const char* const FovLabels[] = {"The room's", "40", "45", "50", "55", "60", "65", "70", "75", "80", "90", nullptr};
+const char* const FovLabels[] = {"Per room", "40", "45", "50", "55", "60", "65", "70", "75", "80", "90", nullptr};
 const float FovValues[] = {0, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90};
-const char* const AimDistanceLabels[] = {"As the main", "100", "150", "200", "250", "300", "400", nullptr};
+const char* const AimDistanceLabels[] = {"Same as main", "100", "150", "200", "250", "300", "400", nullptr};
 const float AimDistanceValues[] = {-1, 100, 150, 200, 250, 300, 400};
-const char* const AimFovLabels[] = {"As the main", "30", "40", "45", "50", "55", "60", nullptr};
+const char* const AimFovLabels[] = {"Same as main", "30", "40", "45", "50", "55", "60", nullptr};
 const float AimFovValues[] = {-1, 30, 40, 45, 50, 55, 60};
-const char* const AltDistanceLabels[] = {"As the main", "150", "200", "250", "300", "400", "500", "600", nullptr};
+const char* const AltDistanceLabels[] = {"Same as main", "150", "200", "250", "300", "400", "500", "600", nullptr};
 const float AltDistanceValues[] = {-1, 150, 200, 250, 300, 400, 500, 600};
-const char* const AltHeightLabels[] = {"As the main", "50", "90", "130", "170", "210", "250", nullptr};
+const char* const AltHeightLabels[] = {"Same as main", "50", "90", "130", "170", "210", "250", nullptr};
 const float AltHeightValues[] = {-1, 50, 90, 130, 170, 210, 250};
-const char* const AltFovLabels[] = {"As the main", "40", "50", "60", "70", "80", "90", nullptr};
+const char* const AltFovLabels[] = {"Same as main", "40", "50", "60", "70", "80", "90", nullptr};
 const float AltFovValues[] = {-1, 40, 50, 60, 70, 80, 90};
 const char* const TurnLabels[] = {"Off", "Moving", "Always", nullptr};
 const char* const MouseLabels[] = {"0.05", "0.08", "0.10", "0.12", "0.15", "0.20", "0.25", "0.30", "0.40", "0.60", nullptr};
@@ -107,8 +107,8 @@ void AddSettings()
 {
     const Config d;
     g_rows.view = Add(GroupView, "View",
-                      "Classic: the game's fixed cameras. Modern: over her shoulder. First person: in her eyes. F7 in play switches "
-                      "Modern or First person off and on again; network play always keeps the game's own camera",
+                      "Original: the game's fixed cameras. Modern: over her shoulder. First person: in her eyes. F7 in play switches "
+                      "Modern or First person off and on again; network play always keeps the original camera",
                       ViewLabels, 0);
     g_rows.distance = Add(GroupFraming, "Distance", "How far behind her the camera sits", DistanceLabels,
                           IndexOf(DistanceValues, d.hip.distance));
@@ -118,7 +118,7 @@ void AddSettings()
                         IndexOf(OffsetValues, d.hip.shoulder));
     g_rows.height = Add(GroupFraming, "Height", "Raises the camera and what it looks at together", HeightLabels,
                         IndexOf(HeightValues, d.hip.height));
-    g_rows.fov = Add(GroupFraming, "Field of view", "Up and down, in degrees (the room's: each fixed camera's own)", FovLabels,
+    g_rows.fov = Add(GroupFraming, "Field of view", "Up and down, in degrees (Per room: each fixed camera keeps its own)", FovLabels,
                      IndexOf(FovValues, d.hip.fovDeg));
     g_rows.aimDistance = Add(GroupFraming, "Aim distance", "How far behind her the camera sits while she aims",
                              AimDistanceLabels, 0);

@@ -976,7 +976,7 @@ int BloodSetOf(int weapon, bool near, float cameraDistance2)
 
 void EnemyHit(std::uint32_t record, int sphere, int weapon, const float fromMm[3], bool near, bool headLost)
 {
-    if (Mods::Original() || Player() == nullptr)
+    if (Player() == nullptr)
     {
         return;
     }
@@ -1026,7 +1026,7 @@ void EnemyHit(std::uint32_t record, int sphere, int weapon, const float fromMm[3
 
 void HeadKept(std::uint32_t record)
 {
-    if (Mods::Original() || Player() == nullptr)
+    if (Player() == nullptr)
     {
         return;
     }
@@ -1036,7 +1036,7 @@ void HeadKept(std::uint32_t record)
 
 void BlownApart(std::uint32_t record)
 {
-    if (Mods::Original() || Player() == nullptr)
+    if (Player() == nullptr)
     {
         return;
     }
@@ -1181,7 +1181,7 @@ void Step(Ps2Cpu*)
 
 void ShowModel(std::uint32_t key, int model, const float worldMm[3][4], float fade)
 {
-    if (Mods::Original() || Player() == nullptr)
+    if (Player() == nullptr)
     {
         return;
     }
@@ -1227,7 +1227,7 @@ void ShowModel(std::uint32_t key, int model, const float worldMm[3][4], float fa
 
 void ShowPosed(std::uint32_t key, int model, const float* bonesMm, int count, float fade)
 {
-    if (Mods::Original() || Player() == nullptr)
+    if (Player() == nullptr)
     {
         return;
     }
