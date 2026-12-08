@@ -1,6 +1,7 @@
 // Biohazard Outbreak File 2 for Mac: the recompiled executable and its overlays on the PS2 runtime
 #include "audio_cues.h"
 #include "cheats.h"
+#include "rules.h"
 #include "controls.h"
 #include "first_person_aim.h"
 #include "guest_weapons.h"
@@ -138,6 +139,10 @@ MOD_OVERRIDE(native_title_options_draw, NativeSettings::TitleDraw, demo_0055cb80
 MOD_OVERRIDE(native_options_tick, NativeSettings::Tick, game_006c9870)
 MOD_OVERRIDE(native_options_draw, NativeSettings::Draw, game_006c8510)
 
+// The scenario rules (src/rules_hooks.cpp), at File 2's functions matching File 1's
+MOD_OVERRIDE(rules_enemy_set_up, Rules::EnemySetUp, game_006976a0)
+MOD_OVERRIDE(rules_enemy_notices, Rules::EnemyNotices, game_00611720)
+MOD_OVERRIDE(rules_item_spots, Rules::ItemSpots, game_00566110)
 // The cameras and the cheats at File 2's functions matching File 1's (src/file1.cpp, docs/mods.md). The collection's and the
 // scenario select's cheats aren't offered here (File 2's save data is laid out otherwise: src/cheats.cpp)
 extern "C" void f_0019f390(Ps2Cpu* c);
@@ -203,7 +208,9 @@ extern "C" void game_00551b60(Ps2Cpu* c);
 static void WeaponsFire(Ps2Cpu* c) { GuestWeapons::Fire(c, game_00551b60); }
 extern "C" void guest_fire(Ps2Cpu* c) { FirstPersonAim::Fire(c, WeaponsFire); }
 MOD_OVERRIDE(guest_shot_frame, GuestWeapons::ShotFrame, game_00552320)
-MOD_OVERRIDE(guest_heal, GuestWeapons::Heal, game_00586940)
+extern "C" void game_00586940(Ps2Cpu* c);
+static void RulesHealOriginal(Ps2Cpu* c) { Rules::Heal(c, game_00586940); }
+extern "C" void guest_heal(Ps2Cpu* c) { GuestWeapons::Heal(c, RulesHealOriginal); }
 MOD_OVERRIDE(guest_sweep, GuestWeapons::Sweep, game_005acef0)
 MOD_OVERRIDE(guest_message_pickup, GuestWeapons::MessageByKind, game_006bc4b0)
 MOD_OVERRIDE(guest_message_kind, GuestWeapons::MessageByKind, game_006bc850)

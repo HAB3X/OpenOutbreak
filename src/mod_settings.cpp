@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <utility>
 
 namespace ModSettings
@@ -64,7 +65,43 @@ int Add(const Row& row)
 
 int Choice(int index) { return g_choices[index].load(); }
 
+int Initial(int index) { return g_rows[static_cast<size_t>(index)].initial; }
+
+int ChoiceCount(int index)
+{
+    int n = 0;
+    while (g_rows[static_cast<size_t>(index)].choices[n] != nullptr)
+    {
+        n++;
+    }
+    return n;
+}
+
 void Put(int index, int choice) { g_setters[static_cast<size_t>(index)](choice); }
+
+int Find(const char* tab, const char* name)
+{
+    for (int i = 0; i < g_count; i++)
+    {
+        if (std::strcmp(g_rows[static_cast<size_t>(i)].tab, tab) == 0 && std::strcmp(g_rows[static_cast<size_t>(i)].name, name) == 0)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int ChoiceNamed(int index, const char* label)
+{
+    for (int n = 0; g_rows[static_cast<size_t>(index)].choices[n] != nullptr; n++)
+    {
+        if (std::strcmp(g_rows[static_cast<size_t>(index)].choices[n], label) == 0)
+        {
+            return n;
+        }
+    }
+    return -1;
+}
 
 std::vector<Ps2GameSetting> Settings(const Ps2GameSetting* others, int otherCount)
 {

@@ -12,6 +12,7 @@
 #include "perf_counter.h"
 #include "report.h"
 #include "rules.h"
+#include "classic_controls.h"
 #include "run_timer.h"
 #include "saves.h"
 #include "stats.h"
@@ -66,6 +67,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Cheats::AddSettings();
     Packs::AddSettings();
     Rules::AddSettings();
+    ClassicControls::AddSettings();
     PerfCounter::AddSettings();
     Saves::AddSettings();
     Stats::AddSettings();

@@ -630,6 +630,7 @@ void Use(const Layout& layout)
 {
     g_layout = &layout;
     Rules::UseSinglePlay(SinglePlayNow);
+    Rules::UseLayout(layout);
 }
 
 void AddSettings()
@@ -941,9 +942,22 @@ void SinglePlay(Ps2Cpu* c, Ps2Function original)
 void Movement(Ps2Cpu* c, Ps2Function original)
 {
     // Zombies Don't Move: the enemies' update doesn't call the movement routine
-    if (c->r[31].uw[0] == g_layout->enemyMoveReturn && On(RowZombiesStill))
+    if (c->r[31].uw[0] == g_layout->enemyMoveReturn)
     {
-        return;
+        if (On(RowZombiesStill))
+        {
+            return;
+        }
+        // The rule for the enemies' speed: their speed factor scaled around the move
+        if (const float k = Rules::EnemyMoveFactor(); k != 1.0f && F().speed0 != 0)
+        {
+            const uint32_t factor = c->r[4].uw[0] + F().speed0;
+            const uint32_t own = rd32(factor);
+            wr32(factor, std::bit_cast<uint32_t>(std::bit_cast<float>(own) * k));
+            original(c);
+            wr32(factor, own);
+            return;
+        }
     }
     original(c);
 }

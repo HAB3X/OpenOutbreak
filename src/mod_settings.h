@@ -26,6 +26,12 @@ struct Row
 int Add(const Row& row);
 // The row's choice now. Any thread
 int Choice(int index);
+// The choice a row starts with, and how many choices it has
+int Initial(int index);
+int ChoiceCount(int index);
+// The row on a tab with that name (-1 when there is none), and the choice of a row with that label (-1 when there is none)
+int Find(const char* tab, const char* name);
+int ChoiceNamed(int index, const char* label);
 // A row's choice set from the mods' side (its own write function called too), as a preset does
 void Put(int index, int choice);
 // The runtime's settings: `others` (another module's own) then every row added, in the order added
