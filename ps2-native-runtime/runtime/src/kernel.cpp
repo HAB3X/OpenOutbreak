@@ -137,6 +137,23 @@ u32 g_mainStackSize = 0;
 u32 g_argsAddress = 0;
 std::vector<std::string> g_args;
 std::chrono::steady_clock::time_point g_start = std::chrono::steady_clock::now();
+// The game's clock runs at the speed the game asked for (ps2_set_speed): the wall clock's time since the last change of speed,
+// times the speed, added to what the game's clock read then
+std::mutex g_speedLock;
+double g_speed = 1.0;
+long long g_speedWallNs = 0, g_speedGameNs = 0;
+
+long long WallNs()
+{
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - g_start).count();
+}
+
+double GameSpeed()
+{
+    std::lock_guard<std::mutex> lock(g_speedLock);
+    return g_speed;
+}
+
 // A replay's clock (replay.cpp): the game's time counted in vertical blanks, so two runs of one script see the same time; the wall time
 // since the last blank only lets a loop that waits on the clock between two blanks get on
 std::atomic<long long> g_replayBlankWallNs{0};
@@ -571,7 +588,6 @@ void ServiceLocked(std::unique_lock<std::mutex>& lock)
 
 // The timer thread: vertical blanks at the TV's rate, alarms, and the handlers while every thread waits
 double g_vblankRate = 59.94;
-static double GameSpeed();
 
 void TimerThread()
 {
@@ -1095,17 +1111,6 @@ const char* SyscallName(int n)
 }
 
 // ----------------------------------------------------------------------------------------------------------------------------
-// The game's clock runs at the speed the game asked for (ps2_set_speed): the wall clock's time since the last change of speed,
-// times the speed, added to what the game's clock read then
-static std::mutex g_speedLock;
-static double g_speed = 1.0;
-static long long g_speedWallNs = 0, g_speedGameNs = 0;
-
-static long long WallNs()
-{
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - g_start).count();
-}
-
 static long long ElapsedNs()
 {
     std::lock_guard<std::mutex> lock(g_speedLock);
@@ -1113,11 +1118,6 @@ static long long ElapsedNs()
     return g_speedGameNs + static_cast<long long>(static_cast<double>(wall - g_speedWallNs) * g_speed);
 }
 
-static double GameSpeed()
-{
-    std::lock_guard<std::mutex> lock(g_speedLock);
-    return g_speed;
-}
 
 extern "C" void ps2_set_speed(double speed)
 {
