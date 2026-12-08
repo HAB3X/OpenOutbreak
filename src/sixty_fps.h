@@ -32,6 +32,9 @@ struct Layout
     uint32_t cameraEye, cameraTarget, cameraFov, cutChanged;
 };
 
+// Whether the picture being made is play's or a scene's (not the status screen's, the menus' or a load's)
+bool PlayShown();
+
 // The game's layout, and the Display tab's row (before Mods::Install collects the rows)
 void Use(const Layout& layout);
 

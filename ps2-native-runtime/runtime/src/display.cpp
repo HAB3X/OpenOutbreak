@@ -64,15 +64,22 @@ enum class InUse
 InUse g_inUse = InUse::None;
 
 // The display settings (graphics.txt): the window's size in points, fullscreen, the textures' filtering (0 the game's, 1
-// bilinear, 2 trilinear), anti-aliasing (0 off, 1 FXAA, 2 and 3 supersampling 2x and 4x), the CRT filter, v-sync
+// bilinear, 2 trilinear), anti-aliasing (0 off, 1 FXAA, 2 and 3 supersampling 2x and 4x, then the others: AntiAliasing in
+// runtime.h), the CRT filter, v-sync
 int g_windowWidth = 0, g_windowHeight = 0;
 bool g_fullscreen = false;
 int g_filtering = 0;
 int g_antiAliasing = 0;
 bool g_crt = false;
 bool g_vsync = true;
-// Widescreen (16:9), for a game that has it; read from the game's side (ps2_widescreen)
-std::atomic<bool> g_widescreen{false};
+// The picture's shape, for a game that has widescreen: 0 the TV's 4:3, 1 16:9, 2 21:9, 3 32:9, 4 the window's own shape; and
+// the picture's width over 4:3's (the factor, 1 for 4:3), both read from the game's side (ps2_widescreen, ps2_widescreen_factor)
+std::atomic<int> g_aspect{0};
+std::atomic<float> g_factor{1.0f};
+// Where the game's HUD in play stands in a wide picture: 0 together in the middle 4:3, 1 at the picture's edges
+std::atomic<int> g_hudPlacement{0};
+// Internal resolution matched to the picture's size in the window (Auto), else the multiple of the PS2's chosen
+bool g_autoScale = false;
 // Fullscreen exclusive (the display's mode set for the window) rather than borderless; the picture's scaling (presenter.h's
 // PictureScaling) and look: brightness and gamma as the menus' choices (0-10: 50-150%, 0.6-1.6), the colour filter, Reduce
 // Flashing
@@ -96,8 +103,8 @@ struct Slot
 {
     NativeGraphics::ShownTexture shown = {};
     void* drawn = nullptr;
-    // Drawn for widescreen
-    bool wide = false;
+    // The picture's width over 4:3's it was drawn for
+    float factor = 1.0f;
 };
 std::mutex g_slotLock;
 Slot g_slots[3];
@@ -105,8 +112,8 @@ int g_ready = -1;
 // The copy the window drew last (kept for drawing again under the PC menus while the game is paused: the render thread
 // copies into the third)
 int g_shown = -1;
-// Whether the picture the presenter has in use was drawn for widescreen
-bool g_inUseWide = false;
+// The shape (the factor) the picture the presenter has in use was drawn for
+float g_inUseFactor = 1.0f;
 
 // The renderer and scale a game has unless its player chooses others: its own (Ps2GameInfo::gsRenderer, gsScale), else the
 // runtime's (OpenGL at 3x)
@@ -149,8 +156,9 @@ void WriteGraphicsSettings()
            "# Metal), hardware (the same through OpenGL) or software (the PS2's own rules, at its resolution; slower). This game's\n"
            "# own: " << DefaultRenderer() << ". --gs, $PS2_GS override it\n"
            "renderer = " << g_fileRenderer << "\n"
-           "# The GPU's resolution, 1-8 times the PS2's (this game's own: " << DefaultScale() << "; --scale, $PS2_GS_SCALE)\n"
-           "scale = " << g_fileScale << "\n"
+           "# The GPU's resolution, 1-8 times the PS2's, or 0: Auto, matched to the picture's size in the window (this game's own: "
+        << DefaultScale() << "; --scale, $PS2_GS_SCALE)\n"
+           "scale = " << (g_autoScale ? 0 : g_fileScale) << "\n"
            "# The game's textures made smoother on the GPU: 0 (off), 2 or 4 times their size (--texture-upscale, "
            "$PS2_TEXTURE_UPSCALE)\n"
            "texture_upscale = " << g_fileUpscale << "\n"
@@ -164,9 +172,11 @@ void WriteGraphicsSettings()
            "vsync = " << (g_vsync ? 1 : 0) << "\n";
     if (WidescreenOffered())
     {
-        out << "# Widescreen: 0 the TV's 4:3, 1 16:9 (the view wider, the menus and text keeping their shape; this game's own: "
-            << (DefaultWidescreen() ? 1 : 0) << ")\n"
-               "widescreen = " << (g_widescreen ? 1 : 0) << "\n";
+        out << "# The picture's shape: 0 the TV's 4:3, 1 16:9, 2 21:9, 3 32:9, 4 the window's own (the view wider, the menus and text\n"
+               "# keeping their shape; this game's own: " << (DefaultWidescreen() ? 1 : 0) << ")\n"
+               "widescreen = " << g_aspect << "\n"
+               "# The game's HUD in play in a wide picture: 0 together in the middle 4:3, 1 at the picture's edges\n"
+               "hud_placement = " << g_hudPlacement << "\n";
     }
     out << "# The picture's scaling into the window: 0 smooth, 1 sharp (whole pixels, their edges smoothed), 2 pixelated\n"
            "scaling = " << g_scaling << "\n"
@@ -250,12 +260,25 @@ std::string Setting(const char* name, const std::map<std::string, std::string>& 
 // The GPU's resolution with supersampling's
 int EffectiveScale() { return std::min(8, g_options.gsScale * (g_antiAliasing == 2 ? 2 : g_antiAliasing == 3 ? 4 : 1)); }
 
-// The picture's place in a window of these pixels: the TV's 4:3 or widescreen's 16:9, letterboxed
-SDL_FRect PictureRect(int width, int height, bool wide)
+// The picture's place in a window of these pixels: its shape (4:3, or the factor times 4:3's width) letterboxed into it
+SDL_FRect PictureRect(int width, int height, float factor)
 {
-    const float shapeWidth = wide ? 640.0f * 4 / 3 : 640.0f;
-    float scale = std::min(width / shapeWidth, height / 480.0f);
+    const float shapeWidth = 640.0f * factor;
+    const float scale = std::min(width / shapeWidth, height / 480.0f);
     return {(width - shapeWidth * scale) / 2, (height - 480 * scale) / 2, shapeWidth * scale, 480 * scale};
+}
+
+// The internal resolution Auto asks for: the picture's lines in the window over the PS2's 448 lines, rounded up
+int AutoScale()
+{
+    int width = 0, height = 0;
+    if (g_window == nullptr || g_options.headless)
+    {
+        return std::clamp(g_options.gsScale, 1, 8);
+    }
+    SDL_GetWindowSizeInPixels(g_window, &width, &height);
+    const SDL_FRect place = PictureRect(width, height, g_factor);
+    return std::clamp(static_cast<int>(std::ceil(place.h / 448.0f)), 1, 8);
 }
 
 // The picture to draw made the presenter's: the newest copy (it becomes the shown one), else the shown one again when asked to
@@ -281,7 +304,7 @@ bool TakePicture(const Gs::DisplayImage* image, bool redraw, int* slot)
     {
         g_presenter->UseShown(g_slots[*slot].shown);
         g_inUse = InUse::Slot;
-        g_inUseWide = g_slots[*slot].wide;
+        g_inUseFactor = g_slots[*slot].factor;
         return true;
     }
     if (image != nullptr && image->width != 0)
@@ -293,7 +316,7 @@ bool TakePicture(const Gs::DisplayImage* image, bool redraw, int* slot)
         }
         g_presenter->UsePixels(*image);
         g_inUse = InUse::Pixels;
-        g_inUseWide = g_widescreen;
+        g_inUseFactor = g_factor;
         return true;
     }
     return redraw && g_inUse == InUse::Pixels;
@@ -306,7 +329,7 @@ WindowFrame FrameOf(int width, int height, float pixelScale)
     frame.width = width;
     frame.height = height;
     frame.pixelScale = pixelScale;
-    frame.place = PictureRect(width, height, g_inUseWide);
+    frame.place = PictureRect(width, height, g_inUseFactor);
     frame.filter = g_crt ? PictureFilter::Crt : g_antiAliasing == 1 ? PictureFilter::Fxaa : PictureFilter::Plain;
     frame.scaling = static_cast<PictureScaling>(g_scaling);
     frame.look.brightness = 0.5f + 0.1f * static_cast<float>(g_brightness);
@@ -320,6 +343,77 @@ WindowFrame FrameOf(int width, int height, float pixelScale)
     frame.pictureLines[0] = static_cast<float>(pictureWidth) / scale;
     frame.pictureLines[1] = static_cast<float>(pictureHeight) / scale;
     return frame;
+}
+
+void ApplyShapeToGs();
+void ApplyRenderer();
+
+// The picture's shape for an aspect choice: its width over 4:3's, and the 2D's squeeze (its reciprocal, as the GS takes it: a
+// numerator over a denominator)
+struct Shape
+{
+    float factor;
+    u32 squeezeNumerator, squeezeDenominator;
+};
+
+constexpr int AspectCount = 5;
+constexpr int AntiAliasingCount = 5;
+constexpr int AspectWindow = 4;
+
+Shape ShapeOf(int aspect)
+{
+    switch (aspect)
+    {
+    case 1: return {4.0f / 3.0f, 3, 4};
+    case 2: return {7.0f / 4.0f, 4, 7};
+    case 3: return {8.0f / 3.0f, 3, 8};
+    case AspectWindow:
+    {
+        // The window's own shape (the picture's place in it at its pixels), kept between 4:3 and 4 times as wide
+        int width = 0, height = 0;
+        if (g_window != nullptr)
+        {
+            SDL_GetWindowSizeInPixels(g_window, &width, &height);
+        }
+        const float shape = width > 0 && height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 16.0f / 9.0f;
+        const float factor = std::clamp(shape * 3.0f / 4.0f, 1.0f, 4.0f);
+        return {factor, 1024, static_cast<u32>(std::lround(1024.0 * factor))};
+    }
+    default: return {1.0f, 1, 1};
+    }
+}
+
+// What follows the window's size: the picture's shape when it is the window's own, and Auto's internal resolution, each only
+// after the size has stayed as it is for a moment (a window being dragged changes it every frame)
+void FollowWindow()
+{
+    if (g_window == nullptr || (g_aspect != AspectWindow && !g_autoScale))
+    {
+        return;
+    }
+    int width = 0, height = 0;
+    SDL_GetWindowSizeInPixels(g_window, &width, &height);
+    static int lastWidth = 0, lastHeight = 0, steady = 0;
+    steady = (width == lastWidth && height == lastHeight) ? steady + 1 : 0;
+    lastWidth = width;
+    lastHeight = height;
+    if (steady != 15)
+    {
+        return;
+    }
+    if (g_aspect == AspectWindow)
+    {
+        const Shape shape = ShapeOf(AspectWindow);
+        if (std::fabs(shape.factor - g_factor) > 0.002f)
+        {
+            ApplyShapeToGs();
+        }
+    }
+    if (g_autoScale && AutoScale() != g_options.gsScale)
+    {
+        g_options.gsScale = AutoScale();
+        ApplyRenderer();
+    }
 }
 
 // Fullscreen's kind for the window: exclusive at its display's own mode, else borderless over the desktop
@@ -355,16 +449,38 @@ void ApplyWindow()
     }
 }
 
-// Widescreen set on the GS's side in its place among its work (from the game's side), and the window made the picture's shape
-// (its width kept)
+// The GS told the shape (on its side, in its place among its work: from the game's side), and the game's own HUD placement
+void ApplyShapeToGs()
+{
+    const Shape shape = ShapeOf(g_aspect);
+    g_factor = shape.factor;
+    const bool on = g_aspect != 0;
+    const bool edges = g_hudPlacement != 0;
+    KernelOnGameSide([=] {
+        RenderCall([=] {
+            Hw().gs->SetWidescreen(on, shape.squeezeNumerator, shape.squeezeDenominator);
+            Hw().gs->SetHudAtEdges(edges);
+        });
+    });
+}
+
+// The GS told the shape from this thread (before the game runs: the render thread's start)
+void SetShapeOnGs()
+{
+    const Shape shape = ShapeOf(g_aspect);
+    g_factor = shape.factor;
+    Hw().gs->SetWidescreen(g_aspect != 0, shape.squeezeNumerator, shape.squeezeDenominator);
+    Hw().gs->SetHudAtEdges(g_hudPlacement != 0);
+}
+
+// Widescreen set on the GS's side, and the window made the picture's shape (its width kept)
 void ApplyWidescreen()
 {
-    const bool on = g_widescreen;
-    KernelOnGameSide([=] { RenderCall([=] { Hw().gs->SetWidescreen(on); }); });
-    if (!g_fullscreen)
+    ApplyShapeToGs();
+    if (!g_fullscreen && g_aspect != AspectWindow)
     {
         DisplayGet(DisplaySetting::WindowSize);
-        g_windowHeight = on ? g_windowWidth * 9 / 16 : g_windowWidth * 3 / 4;
+        g_windowHeight = static_cast<int>(std::lround(g_windowWidth * 3.0f / (4.0f * g_factor)));
         ApplyWindow();
     }
 }
@@ -401,7 +517,15 @@ bool OpenWindow(bool hiddenWindow)
     {
         flags |= SDL_WINDOW_FULLSCREEN;
     }
-    g_window = SDL_CreateWindow(WindowTitle().c_str(), hiddenWindow ? 1280 : g_windowWidth, hiddenWindow ? 960 : g_windowHeight, flags);
+    // The hidden window's size: 1280 x 960 points unless $PS2_HIDDEN_WINDOW says WIDTHxHEIGHT (pictures of the window at another shape)
+    int hiddenWidth = 1280, hiddenHeight = 960;
+    if (const char* size = getenv("PS2_HIDDEN_WINDOW"); hiddenWindow && size != nullptr && sscanf(size, "%dx%d", &hiddenWidth, &hiddenHeight) != 2)
+    {
+        hiddenWidth = 1280;
+        hiddenHeight = 960;
+    }
+    g_window = SDL_CreateWindow(WindowTitle().c_str(), hiddenWindow ? hiddenWidth : g_windowWidth, hiddenWindow ? hiddenHeight : g_windowHeight,
+                                flags);
     if (g_window != nullptr && !hiddenWindow && g_exclusive)
     {
         ApplyFullscreenMode();
@@ -415,7 +539,7 @@ void DisplayReadSettings()
     // The renderer: the GPU unless asked for the software GS
     g_fileRenderer = DefaultRenderer();
     g_fileScale = DefaultScale();
-    g_widescreen = DefaultWidescreen();
+    g_aspect = DefaultWidescreen() ? 1 : 0;
     g_windowWidth = DefaultWindowWidth;
     g_windowHeight = DefaultWindowHeight();
     std::map<std::string, std::string> file = ReadGraphicsSettings();
@@ -431,7 +555,9 @@ void DisplayReadSettings()
     {
         g_options.gsScale = atoi(Setting("PS2_GS_SCALE", file, "scale", scaleText.c_str()).c_str());
     }
-    g_options.gsScale = std::clamp(g_options.gsScale, 1, 8);
+    // Scale 0 in the file is Auto; this run's --scale or $PS2_GS_SCALE (set above before the file's) is a number
+    g_autoScale = g_options.gsScale == 0;
+    g_options.gsScale = g_autoScale ? DefaultScale() : std::clamp(g_options.gsScale, 1, 8);
     if (g_options.textureUpscale < 0)
     {
         g_options.textureUpscale = atoi(Setting("PS2_TEXTURE_UPSCALE", file, "texture_upscale", "0").c_str());
@@ -439,13 +565,15 @@ void DisplayReadSettings()
     g_options.textureUpscale = g_options.textureUpscale >= 4 ? 4 : g_options.textureUpscale >= 2 ? 2 : 0;
     const std::string fileRenderer = Setting("", file, "renderer", DefaultRenderer().c_str());
     g_fileRenderer = fileRenderer == "software" || fileRenderer == "metal" ? fileRenderer : "hardware";
-    g_fileScale = std::clamp(atoi(Setting("", file, "scale", scaleText.c_str()).c_str()), 1, 8);
+    const int fileScale = atoi(Setting("", file, "scale", scaleText.c_str()).c_str());
+    g_fileScale = fileScale == 0 ? DefaultScale() : std::clamp(fileScale, 1, 8);
     g_fileUpscale = atoi(Setting("", file, "texture_upscale", "0").c_str());
     g_filtering = std::clamp(atoi(Setting("", file, "filtering", "0").c_str()), 0, 2);
-    g_antiAliasing = std::clamp(atoi(Setting("", file, "anti_aliasing", "0").c_str()), 0, 3);
+    g_antiAliasing = std::clamp(atoi(Setting("", file, "anti_aliasing", "0").c_str()), 0, AntiAliasingCount - 1);
     g_crt = atoi(Setting("", file, "crt", "0").c_str()) != 0;
     g_vsync = atoi(Setting("", file, "vsync", "1").c_str()) != 0;
-    g_widescreen = WidescreenOffered() && atoi(Setting("", file, "widescreen", DefaultWidescreen() ? "1" : "0").c_str()) != 0;
+    g_aspect = WidescreenOffered() ? std::clamp(atoi(Setting("", file, "widescreen", DefaultWidescreen() ? "1" : "0").c_str()), 0, AspectCount - 1) : 0;
+    g_hudPlacement = std::clamp(atoi(Setting("", file, "hud_placement", "0").c_str()), 0, 1);
     g_fullscreen = atoi(Setting("", file, "fullscreen", "0").c_str()) != 0;
     g_exclusive = atoi(Setting("", file, "exclusive_fullscreen", "0").c_str()) != 0;
     g_scaling = std::clamp(atoi(Setting("", file, "scaling", "0").c_str()), 0, 2);
@@ -462,7 +590,7 @@ void DisplayReadSettings()
     }
     // A file from before the game had widescreen: a window of the TV's shape made widescreen's when that's on by default
     const bool widescreenAdded = WidescreenOffered() && !file.empty() && file.find("widescreen") == file.end();
-    if (widescreenAdded && g_widescreen && g_windowHeight == g_windowWidth * 3 / 4)
+    if (widescreenAdded && g_aspect == 1 && g_windowHeight == g_windowWidth * 3 / 4)
     {
         g_windowHeight = g_windowWidth * 9 / 16;
     }
@@ -531,7 +659,11 @@ SDL_Window* DisplayOpen()
 
 void DisplayRenderThreadStart()
 {
-    Hw().gs->SetWidescreen(g_widescreen);
+    SetShapeOnGs();
+    if (g_autoScale)
+    {
+        g_options.gsScale = AutoScale();
+    }
     if (g_presenter == nullptr)
     {
         return;
@@ -557,7 +689,7 @@ void DisplayRenderThreadStart()
 
 void DisplayNoRenderThread()
 {
-    Hw().gs->SetWidescreen(g_widescreen);
+    SetShapeOnGs();
     if (g_options.gs != 0)
     {
         Log("graphics: the hardware renderer needs the render thread: the software GS draws");
@@ -591,7 +723,7 @@ int DisplayCopyShown()
     }
     std::lock_guard<std::mutex> lock(g_slotLock);
     g_slots[slot].shown = shown;
-    g_slots[slot].wide = Hw().gs->widescreen();
+    g_slots[slot].factor = Hw().gs->widescreen() ? g_factor.load() : 1.0f;
     g_ready = slot;
     return slot;
 }
@@ -619,7 +751,9 @@ void DisplayPresent(const Gs::DisplayImage* image, bool redraw, SDL_FRect* pictu
         // A headless run's hidden window (--ui, --control's events) has the picture over all of it
         if (g_window != nullptr && pictureRect != nullptr)
         {
-            *pictureRect = {0, 0, 1280, 960};
+            int width = 0, height = 0;
+            SDL_GetWindowSize(g_window, &width, &height);
+            *pictureRect = {0, 0, static_cast<float>(width), static_cast<float>(height)};
         }
         return;
     }
@@ -634,6 +768,7 @@ void DisplayPresent(const Gs::DisplayImage* image, bool redraw, SDL_FRect* pictu
     SDL_GetWindowSizeInPixels(g_window, &width, &height);
     SDL_GetWindowSize(g_window, &points, &pointsHigh);
     float density = points > 0 ? static_cast<float>(width) / static_cast<float>(points) : 1.0f;
+    FollowWindow();
     void* drawn = g_presenter->Present(FrameOf(width, height, density), picture);
     if (slot >= 0 && drawn != nullptr)
     {
@@ -649,10 +784,11 @@ void DisplayPresent(const Gs::DisplayImage* image, bool redraw, SDL_FRect* pictu
         }
     }
     // The mouse's place over the picture goes by the window's points, over the game's 2D: widescreen's is in the middle 4:3
-    SDL_FRect dst = PictureRect(width, height, g_inUseWide);
-    if (g_inUseWide)
+    SDL_FRect dst = PictureRect(width, height, g_inUseFactor);
+    if (g_inUseFactor > 1.0f)
     {
-        dst = {dst.x + dst.w / 8, dst.y, dst.w * 3 / 4, dst.h};
+        const float middle = dst.w / g_inUseFactor;
+        dst = {dst.x + (dst.w - middle) / 2, dst.y, middle, dst.h};
     }
     *pictureRect = {dst.x / density, dst.y / density, dst.w / density, dst.h / density};
 }
@@ -721,7 +857,9 @@ int DisplayGet(DisplaySetting setting)
     case DisplaySetting::AntiAliasing: return g_antiAliasing;
     case DisplaySetting::Crt: return g_crt ? 1 : 0;
     case DisplaySetting::VSync: return g_vsync ? 1 : 0;
-    case DisplaySetting::Widescreen: return g_widescreen ? 1 : 0;
+    case DisplaySetting::Widescreen: return g_aspect;
+    case DisplaySetting::HudPlacement: return g_hudPlacement;
+    case DisplaySetting::AutoScale: return g_autoScale ? 1 : 0;
     case DisplaySetting::OnGpu: return g_options.gs != 0 ? 1 : 0;
     case DisplaySetting::WidescreenOffered: return WidescreenOffered() ? 1 : 0;
     case DisplaySetting::ExclusiveFullscreen: return g_exclusive ? 1 : 0;
@@ -742,6 +880,8 @@ int DisplayDefault(DisplaySetting setting)
     case DisplaySetting::Scale: return DefaultScale();
     case DisplaySetting::VSync: return 1;
     case DisplaySetting::Widescreen: return DefaultWidescreen() ? 1 : 0;
+    case DisplaySetting::HudPlacement:
+    case DisplaySetting::AutoScale: return 0;
     case DisplaySetting::Brightness: return DefaultBrightness;
     case DisplaySetting::Gamma: return DefaultGamma;
     case DisplaySetting::ExclusiveFullscreen:
@@ -805,12 +945,28 @@ void DisplaySet(DisplaySetting setting, int value)
         }
         break;
     case DisplaySetting::Widescreen:
-        if (!WidescreenOffered() || g_widescreen == (value != 0))
+        if (!WidescreenOffered() || g_aspect == std::clamp(value, 0, AspectCount - 1))
         {
             return;
         }
-        g_widescreen = value != 0;
+        g_aspect = std::clamp(value, 0, AspectCount - 1);
         ApplyWidescreen();
+        break;
+    case DisplaySetting::HudPlacement:
+        g_hudPlacement = std::clamp(value, 0, 1);
+        ApplyShapeToGs();
+        break;
+    case DisplaySetting::AutoScale:
+        g_autoScale = value != 0;
+        if (g_autoScale)
+        {
+            g_options.gsScale = AutoScale();
+        }
+        else
+        {
+            g_options.gsScale = g_fileScale;
+        }
+        ApplyRenderer();
         break;
     case DisplaySetting::ExclusiveFullscreen:
         g_exclusive = value != 0;
@@ -872,4 +1028,17 @@ void DisplayClose()
 }
 }
 
-extern "C" int ps2_widescreen(void) { return Ps2::g_widescreen ? 1 : 0; }
+extern "C" int ps2_widescreen(void) { return Ps2::g_aspect != 0 ? 1 : 0; }
+extern "C" float ps2_widescreen_factor(void) { return Ps2::g_factor; }
+
+// The 2D that follows (this picture's) is the HUD in play, or not: the GS told in step with the picture's data (the game's own
+// thread, between its frames' draw and kick)
+extern "C" void ps2_set_hud_zone(int on)
+{
+    static std::atomic<int> last{-1};
+    if (last.exchange(on != 0 ? 1 : 0) == (on != 0 ? 1 : 0))
+    {
+        return;
+    }
+    Ps2::RenderCall([=] { Ps2::Hw().gs->SetHudZone(on != 0); });
+}

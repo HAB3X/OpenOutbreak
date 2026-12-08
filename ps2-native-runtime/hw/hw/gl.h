@@ -125,7 +125,15 @@ struct Gl
     // GL_NV_texture_barrier (macOS's GL has it): a draw may read the texels of the framebuffer's texture it writes, each its
     // own, once written before the barrier. Null without it
     void (*TextureBarrierNV)();
+    // GL_ARB_get_program_binary (core in 4.1): a linked program's binary kept and loaded again. Null without it
+    void (*GetProgramBinary)(GLuint, GLsizei, GLsizei*, GLenum*, void*);
+    void (*ProgramBinary)(GLuint, GLenum, const void*, GLsizei);
+    void (*ProgramParameteri)(GLuint, GLenum, GLint);
+    void (*DeleteProgram)(GLuint);
+    const unsigned char* (*GetString)(GLenum);
 };
+constexpr GLenum GL_PROGRAM_BINARY_LENGTH = 0x8741, GL_PROGRAM_BINARY_RETRIEVABLE_HINT = 0x8257, GL_VENDOR = 0x1F00,
+                 GL_RENDERER = 0x1F01, GL_VERSION = 0x1F02;
 
 // The entry points (loaded the first time, with a context current); false when one is missing
 bool LoadGl();

@@ -12,6 +12,7 @@
 
 #include "metalshaders.h"
 #include "metalshared.h"
+#include "../native.h"
 
 #import <Foundation/Foundation.h>
 
@@ -20,8 +21,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <functional>
 #include <map>
 #include <mutex>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -221,6 +226,13 @@ struct SpecialisedPipelines
     std::map<SpecialisedKey, id<MTLRenderPipelineState>> pipelines;
 };
 
+// The shader source's version for the pipeline list: the list's lines of an older source are not made again
+size_t ShaderVersion()
+{
+    static const size_t version = std::hash<std::string>()(std::string(MetalShaderSource)) ^ SpecialisedCount;
+    return version;
+}
+
 static_assert(sizeof(VertexUniforms) == 24 && sizeof(DrawUniforms) == 320 && sizeof(ConversionUniforms) == 96 &&
               sizeof(MergeUniforms) == 208 && sizeof(DecodeUniforms) == 48 && sizeof(CircuitsUniforms) == 128);
 
@@ -353,6 +365,10 @@ private:
     id<MTLRenderPipelineState> DrawPipeline(bool depth);
     // The draw's specialised pipeline when it's ready, else the general one (its making begun the first time)
     id<MTLRenderPipelineState> PipelineFor(const DrawUniforms& u, bool depth);
+    void StartSpecialised(const SpecialisedKey& key);
+    void RememberSpecialised(const SpecialisedKey& key);
+    void MakeRememberedPipelines();
+    std::string PipelineListPath() const;
     id<MTLSamplerState> SamplerFor(const BatchKey& key);
     id<MTLBuffer> Bytes(const void* data, size_t bytes, size_t* offset) { return Stage(data, bytes, offset); }
     // A rectangle of a texture read back (RGBA bytes or words), the GPU waited for
@@ -481,6 +497,7 @@ bool MetalDevice::Init()
         {
             Kernel(name);
         }
+        MakeRememberedPipelines();
         std::fprintf(stderr, "graphics: Metal renderer on %s\n", [[device_ name] UTF8String]);
     }
 
@@ -590,7 +607,17 @@ id<MTLRenderPipelineState> MetalDevice::PipelineFor(const DrawUniforms& u, bool 
         specialised_->pipelines[key] = nil;
     }
 
-    // Made in the background: the function specialised, then its pipeline
+    // Made in the background, and noted for the next run to make at its start
+    StartSpecialised(key);
+    RememberSpecialised(key);
+    Count("draw (general)");
+    return DrawPipeline(depth);
+}
+
+// A specialised pipeline made in the background: the function specialised, then its pipeline (the general one draws meanwhile)
+void MetalDevice::StartSpecialised(const SpecialisedKey& key)
+{
+    const bool depth = key[SpecialisedCount] != 0;
     Count("specialised pipeline begun");
     MTLFunctionConstantValues* constants = [MTLFunctionConstantValues new];
     for (size_t i = 0; i < SpecialisedCount; i++)
@@ -608,6 +635,7 @@ id<MTLRenderPipelineState> MetalDevice::PipelineFor(const DrawUniforms& u, bool 
 
     std::shared_ptr<SpecialisedPipelines> specialised = specialised_;
     id<MTLDevice> device = device_;
+    const SpecialisedKey made = key;
     [Library(depth) newFunctionWithName:@"DrawFragment" constantValues:constants completionHandler:^(id<MTLFunction> fragment, NSError* error) {
         if (fragment == nil)
         {
@@ -626,11 +654,70 @@ id<MTLRenderPipelineState> MetalDevice::PipelineFor(const DrawUniforms& u, bool 
             }
 
             std::lock_guard<std::mutex> guard(specialised->lock);
-            specialised->pipelines[key] = state;
+            specialised->pipelines[made] = state;
         }];
     }];
-    Count("draw (general)");
-    return DrawPipeline(depth);
+}
+
+// The specialised pipelines the game has asked for are kept in the settings folder (shader-cache/metal-pipelines.txt: a line of
+// numbers each, the shader's version first), and made again at the next start before any draw wants them
+std::string MetalDevice::PipelineListPath() const
+{
+    return Native::SettingsFolder() + "/shader-cache/metal-pipelines.txt";
+}
+
+void MetalDevice::RememberSpecialised(const SpecialisedKey& key)
+{
+    std::error_code ec;
+    std::filesystem::create_directories(Native::SettingsFolder() + "/shader-cache", ec);
+    std::ofstream out(PipelineListPath(), std::ios::app);
+    out << ShaderVersion();
+    for (u32 value : key)
+    {
+        out << ' ' << value;
+    }
+
+    out << '\n';
+}
+
+void MetalDevice::MakeRememberedPipelines()
+{
+    std::ifstream in(PipelineListPath());
+    std::string line;
+    size_t made = 0;
+    const size_t version = ShaderVersion();
+    while (made < 600 && std::getline(in, line))
+    {
+        std::istringstream words(line);
+        size_t seen = 0;
+        SpecialisedKey key = {};
+        words >> seen;
+        if (seen != version)
+        {
+            continue;
+        }
+
+        bool whole = true;
+        for (u32& value : key)
+        {
+            whole = whole && static_cast<bool>(words >> value);
+        }
+
+        std::lock_guard<std::mutex> guard(specialised_->lock);
+        if (!whole || specialised_->pipelines.count(key) != 0)
+        {
+            continue;
+        }
+
+        specialised_->pipelines[key] = nil;
+        StartSpecialised(key);
+        made++;
+    }
+
+    if (made > 0)
+    {
+        std::fprintf(stderr, "graphics: Metal renderer: %zu specialised pipelines being made from the last runs' list\n", made);
+    }
 }
 
 id<MTLSamplerState> MetalDevice::SamplerFor(const BatchKey& key)

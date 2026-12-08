@@ -417,8 +417,13 @@ enum class DisplaySetting
     AntiAliasing,
     Crt,
     VSync,
-    // Widescreen (16:9), for a game that has it (WidescreenOffered: whether it does; read only)
+    // The picture's shape, for a game that has widescreen (WidescreenOffered: whether it does; read only): 0 the TV's 4:3, 1 16:9,
+    // 2 21:9, 3 32:9, 4 the window's own
     Widescreen,
+    // The game's HUD in play in a wide picture: 0 together in the middle 4:3, 1 at the picture's edges
+    HudPlacement,
+    // 1 when the internal resolution is matched to the picture's size in the window (Scale then reads what it chose)
+    AutoScale,
     OnGpu,
     WidescreenOffered,
     // Fullscreen taking the display for itself (its mode set) rather than borderless over the desktop

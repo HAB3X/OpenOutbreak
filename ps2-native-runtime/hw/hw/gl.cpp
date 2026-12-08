@@ -112,6 +112,11 @@ bool LoadGl()
     ok &= Load(g_Gl.DeleteSync, "glDeleteSync");
     // (optional: a fallback does without it)
     g_Gl.TextureBarrierNV = reinterpret_cast<void (*)()>(SDL_GL_GetProcAddress("glTextureBarrierNV"));
+    g_Gl.GetProgramBinary = reinterpret_cast<decltype(g_Gl.GetProgramBinary)>(SDL_GL_GetProcAddress("glGetProgramBinary"));
+    g_Gl.ProgramBinary = reinterpret_cast<decltype(g_Gl.ProgramBinary)>(SDL_GL_GetProcAddress("glProgramBinary"));
+    g_Gl.ProgramParameteri = reinterpret_cast<decltype(g_Gl.ProgramParameteri)>(SDL_GL_GetProcAddress("glProgramParameteri"));
+    g_Gl.DeleteProgram = reinterpret_cast<decltype(g_Gl.DeleteProgram)>(SDL_GL_GetProcAddress("glDeleteProgram"));
+    g_Gl.GetString = reinterpret_cast<decltype(g_Gl.GetString)>(SDL_GL_GetProcAddress("glGetString"));
     g_Loaded = ok;
     return ok;
 }

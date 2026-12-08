@@ -9,10 +9,6 @@ namespace Gs
 {
 namespace
 {
-// 4:3 in the middle of 16:9: three quarters of the width
-constexpr s32 SqueezeNumerator = 3;
-constexpr s32 SqueezeDenominator = 4;
-
 s32 FloorDivide(s32 a, s32 b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
 
 // A value put first in a list of the newest (the oldest dropped), or taken out of it
@@ -122,16 +118,33 @@ bool Gs::SqueezeForWidescreen(DrawState& state, const Vertex* vertexes, u32 coun
         return false;
     }
 
+    // Where the squeeze holds still: the picture's middle, or with the HUD at the edges the edge of the half it is in (a primitive
+    // is in the left half when its middle is in the left two fifths, the right half in the right two fifths; the fifth between
+    // is the middle's, as a line of text or a bar across it)
+    s32 anchor = middle, anchorAt = middleAt;
+    if (hudAtEdges_ && hudZone_)
+    {
+        const s32 centre = (x0 + x1) / 2;
+        if (centre < middleAt - width * 16 / 10)
+        {
+            anchor = middle - width / 2;
+        }
+        else if (centre > middleAt + width * 16 / 10)
+        {
+            anchor = middle + width / 2;
+        }
+        anchorAt = state.offsetX + anchor * 16;
+    }
+    const s32 numerator = squeezeNumerator_, denominator = squeezeDenominator_;
     for (u32 i = 0; i < count; i++)
     {
         squeezed[i] = vertexes[i];
         const s32 x = static_cast<s32>(vertexes[i].x);
-        squeezed[i].x = static_cast<u32>(middleAt + FloorDivide((x - middleAt) * SqueezeNumerator, SqueezeDenominator));
+        squeezed[i].x = static_cast<u32>(anchorAt + FloorDivide((x - anchorAt) * numerator, denominator));
     }
-    // The scissor too (inclusive pixels): what it cut off at the picture's edges is cut off at the middle 4:3's
-    state.scissorLeft = middle + FloorDivide((state.scissorLeft - middle) * SqueezeNumerator + SqueezeDenominator - 1,
-                                             SqueezeDenominator);
-    state.scissorRight = middle + FloorDivide((state.scissorRight + 1 - middle) * SqueezeNumerator, SqueezeDenominator) - 1;
+    // The scissor too (inclusive pixels): what it cut off at the picture's edges is cut off at the squeezed picture's
+    state.scissorLeft = anchor + FloorDivide((state.scissorLeft - anchor) * numerator + denominator - 1, denominator);
+    state.scissorRight = anchor + FloorDivide((state.scissorRight + 1 - anchor) * numerator, denominator) - 1;
     return true;
 }
 }

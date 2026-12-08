@@ -167,6 +167,22 @@ extern "C"
     int
     ps2_widescreen(void);
 
+// The picture's width over a 4:3 picture's (1 for 4:3, 4/3 for 16:9, 7/4 for 21:9): the game's projection aspect is made this
+// much wider when ps2_widescreen() is not 0. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    float
+    ps2_widescreen_factor(void);
+
+// The 2D the game sends from now on (until the next call) is its HUD in play (1), or not (0): with the HUD placement at the edges
+// it stands there instead of in the middle 4:3. Called from the game's side, in step with the picture's data
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_hud_zone(int on);
+
 // The bytes of extra main memory mapped at 0x02000000 (Ps2GameInfo::extraRamMb's, 0 when none): for the game's native code
 // that places things there. Any thread
 #ifdef __cplusplus

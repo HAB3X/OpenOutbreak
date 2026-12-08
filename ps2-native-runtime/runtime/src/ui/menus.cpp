@@ -511,7 +511,7 @@ void ResetPage(const std::string& title)
     {
         for (DisplaySetting setting : {DisplaySetting::Scale, DisplaySetting::TextureUpscale, DisplaySetting::Filtering,
                                        DisplaySetting::AntiAliasing, DisplaySetting::Crt, DisplaySetting::VSync,
-                                       DisplaySetting::Widescreen, DisplaySetting::ExclusiveFullscreen, DisplaySetting::Scaling,
+                                       DisplaySetting::Widescreen, DisplaySetting::HudPlacement, DisplaySetting::AutoScale, DisplaySetting::ExclusiveFullscreen, DisplaySetting::Scaling,
                                        DisplaySetting::Brightness, DisplaySetting::Gamma, DisplaySetting::ColourFilter,
                                        DisplaySetting::ReduceFlashing})
         {
@@ -856,21 +856,44 @@ Page OutbreakDisplay()
     size.shown = [] { return DisplayGet(DisplaySetting::Fullscreen) == 0; };
     size.asksToKeep = true;
     display.rows.push_back(size);
-    Row aspect = DisplayChoice("Aspect ratio", "4:3 as on the television, or 16:9: the view wider, the menus and text keeping their shape",
-                               DisplaySetting::Widescreen, {"4:3", "16:9"});
+    Row aspect = DisplayChoice("Aspect ratio",
+                               "The picture's shape: 4:3 as on the television, or wider (the view wider, the menus and text keeping their shape). Window follows the window's own shape",
+                               DisplaySetting::Widescreen, {"4:3", "16:9", "21:9", "32:9", "Window"});
     aspect.shown = [] { return DisplayGet(DisplaySetting::WidescreenOffered) != 0; };
     display.rows.push_back(aspect);
+    Row hud = DisplayChoice("HUD placement",
+                            "Where the game's own indicators in play stand in a wide picture: together in the middle, or out at the picture's edges",
+                            DisplaySetting::HudPlacement, {"Centred", "Edges"});
+    hud.shown = [] { return DisplayGet(DisplaySetting::WidescreenOffered) != 0 && DisplayGet(DisplaySetting::Widescreen) != 0; };
+    display.rows.push_back(hud);
     display.rows.push_back(DisplayChoice("V-sync", "The picture shown in step with the screen (no tearing)", DisplaySetting::VSync,
                                          {"Off", "On"}));
     AddGameRows(display, "Display", "Display", false); // the frame rate
     auto onGpu = [] { return DisplayGet(DisplaySetting::OnGpu) != 0; };
     display.rows.push_back(Heading("Quality"));
     Row scale = Choice(
-        "Render resolution", "The picture drawn at a multiple of the PS2's resolution: sharper, and slower, the higher it is",
-        [] { return DisplayGet(DisplaySetting::Scale) - 1; }, [](int v) { DisplaySet(DisplaySetting::Scale, v + 1); }, {});
-    scale.maximum = 7;
+        "Render resolution",
+        "The picture drawn at a multiple of the PS2's resolution: sharper, and slower, the higher it is. Auto matches it to the picture's size in the window",
+        [] { return DisplayGet(DisplaySetting::AutoScale) != 0 ? 0 : DisplayGet(DisplaySetting::Scale); },
+        [](int v) {
+            if (v == 0)
+            {
+                DisplaySet(DisplaySetting::AutoScale, 1);
+                return;
+            }
+            DisplaySet(DisplaySetting::AutoScale, 0);
+            DisplaySet(DisplaySetting::Scale, v);
+        },
+        {});
+    scale.initial = DisplayDefault(DisplaySetting::Scale);
+    scale.minimum = 0;
+    scale.maximum = 8;
     scale.valueText = [](int v) {
-        return Times(v + 1) + " (" + std::to_string(640 * (v + 1)) + "x" + std::to_string(448 * (v + 1)) + ")";
+        if (v == 0)
+        {
+            return "Auto (" + Times(DisplayGet(DisplaySetting::Scale)) + ")";
+        }
+        return Times(v) + " (" + std::to_string(640 * v) + "x" + std::to_string(448 * v) + ")";
     };
     scale.shown = onGpu;
     display.rows.push_back(scale);
@@ -950,8 +973,8 @@ void BuildOptions()
     exclusive.shown = [] { return DisplayGet(DisplaySetting::Fullscreen) != 0; };
     exclusive.asksToKeep = true;
     display.rows.push_back(exclusive);
-    Row widescreen = DisplayChoice("Widescreen", "The picture 16:9: the view wider, the menus and text keeping their shape",
-                                   DisplaySetting::Widescreen, {"Off", "On"});
+    Row widescreen = DisplayChoice("Widescreen", "The picture's shape: 4:3, or wider (the view wider, the menus and text keeping their shape)",
+                                   DisplaySetting::Widescreen, {"4:3", "16:9", "21:9", "32:9", "Window"});
     widescreen.shown = [] { return DisplayGet(DisplaySetting::WidescreenOffered) != 0; };
     display.rows.push_back(widescreen);
     auto onGpu = [] { return DisplayGet(DisplaySetting::OnGpu) != 0; };
