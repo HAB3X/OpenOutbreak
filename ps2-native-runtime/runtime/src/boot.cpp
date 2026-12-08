@@ -614,7 +614,16 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
     }
     if (g_options.memcardDir.empty())
     {
-        g_options.memcardDir = g_options.settingsDir + "/memcards";
+        // Profile 1 is the folder memcards (the saves from before profiles); a profile N from profile.txt is memcards-N
+        int profile = 1;
+        {
+            std::ifstream in(g_options.settingsDir + "/profile.txt");
+            if (!(in >> profile) || profile < 1 || profile > 8)
+            {
+                profile = 1;
+            }
+        }
+        g_options.memcardDir = g_options.settingsDir + (profile == 1 ? "/memcards" : "/memcards-" + std::to_string(profile));
     }
 
     // The PC menus' settings (options.txt), before what they set starts
@@ -762,6 +771,9 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
     SoundStop();
     ExitNow(0);
 }
+
+extern "C" const char* ps2_settings_dir(void) { return g_options.settingsDir.c_str(); }
+extern "C" const char* ps2_memcard_dir(void) { return g_options.memcardDir.c_str(); }
 
 extern "C" const char* ps2_settings_root(void)
 {

@@ -317,6 +317,20 @@ extern "C"
     void
     ps2_press_buttons(uint32_t buttons, double seconds);
 
+// The gamepad's light bar (DualSense, DualShock 4) set to a colour (0 to 255 each); red below 0 gives it back to the controller. Gamepads without one ignore it
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_gamepad_light(int red, int green, int blue);
+
+// Text put on the system clipboard (an address or a room code to share)
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_clipboard(const char* text);
+
 // The least time between the starts of two taps, in the game's frames (0: none, the default). A tap shorter than the
 // game's frame is shown to it for whole frames, and taps close together one after the other; for a menu that ignores input for a
 // while after each move, this keeps quick taps from falling in that time (each waits its turn). A key held isn't spaced. Any thread
@@ -356,6 +370,7 @@ typedef struct Ps2SettingsRow
 int ps2_settings_open(void);       // for the pause settings in play
 int ps2_settings_open_title(void); // for the main menu's settings (the cheats switch and the like)
 int ps2_settings_open_rules(void); // the main menu's settings with only the Rules page (the scenario select's Rules screen)
+int ps2_settings_in_play(void);      // 1 when the settings were opened from a scenario (the pause), 0 from the main menu
 const char* ps2_settings_page_title(int page);
 int ps2_settings_row_count(int page);
 int ps2_settings_row(int page, int row, Ps2SettingsRow* out);
@@ -383,6 +398,20 @@ extern "C"
 #endif
     const char*
     ps2_settings_root(void);
+
+// The folder the memory card images are in now (--memcards, or the settings folder's memcards for the profile in profile.txt)
+#ifdef __cplusplus
+extern "C"
+#endif
+    const char*
+    ps2_memcard_dir(void);
+
+// The settings folder (options.txt, bindings.txt, the logs, the memory cards, the settings written by the games' own code)
+#ifdef __cplusplus
+extern "C"
+#endif
+    const char*
+    ps2_settings_dir(void);
 
 // Ps2GameInfo::mouseStick's value for the mouse's motion taken by the game itself (ps2_take_mouse_motion)
 #define PS2_MOUSE_LOOK 3

@@ -80,4 +80,10 @@ void Timers(Ps2Cpu* c, Ps2Function original);        // the event timers' countd
 void Collision(Ps2Cpu* c, Ps2Function original);     // a character's collision with the room
 void Available(Ps2Cpu* c, Ps2Function original);     // the collection's "can this be bought" check
 void ScenarioSelect(Ps2Cpu* c, Ps2Function original); // the scenario select's functions reading the unlocked scenarios
+
+// The player's hit points as a fraction of the maximum (0 to 1), whatever the cheats' switch says; false when no scenario is running
+bool PlayerHealth(float& fraction);
+
+// The player's virus gauge (the game's own number; 0 when not infected); false when no scenario is running
+bool PlayerGauge(uint32_t& gauge);
 }
