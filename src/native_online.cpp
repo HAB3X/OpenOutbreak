@@ -4,6 +4,7 @@
 #include "hud.h"
 #include "native_settings.h"
 #include "online_preview.h"
+#include "online_code.h"
 #include "online_session.h"
 #include "online_upnp.h"
 #include "rules.h"
@@ -97,6 +98,15 @@ enum Action
     AHostOpen,
     AHostGoLobby,  // a PS2 server: the game's own lobby makes the room
     ARoomStart,
+    ARoomReady,
+    ARoomVote,
+    ARoomLock,
+    ARoomDifficulty,
+    ARoomMember,
+    ARoomMute,
+    ARoomKick,
+    ARoomAddress,
+    ARoomCode,
     ARoomSay,
     ARoomLeave,
     ARoomContinue,
@@ -186,6 +196,13 @@ struct State
     bool open = false;
     Page page = Page::Browser;
     int frames = 0;
+    // The waiting room's marks, from the server
+    std::vector<std::string> readyNames;
+    std::vector<std::pair<std::string, int>> votes;
+    bool mapLocked = false;
+    bool myReady = false;
+    std::set<std::string> muted;   // the players this one muted
+    int showAddressUntil = 0, showCodeUntil = 0;   // the frame the shared address and room code hide again (they start hidden, so they stay off a stream)
     uint32_t heldBefore = 0;
     int heldFrames = 0;
     int mx = -1, my = -1;
@@ -1671,6 +1688,11 @@ void LeaveRoom()
         g.session.reset();
     }
     g.inRoom = false;
+    g.readyNames.clear();
+    g.votes.clear();
+    g.mapLocked = g.myReady = false;
+    g.muted.clear();
+    g.showAddressUntil = g.showCodeUntil = 0;
     g.started = false;
     g.page = Page::Browser;
     RefreshRooms();
@@ -1702,6 +1724,19 @@ void PumpSession(Ps2Cpu* c)
             Rules::SetRoomRules({event.rules.virus, event.rules.bite, event.rules.damage, event.rules.time});
             Log("the room's rules arrived: " + Online::EncodeRules(event.rules) + " = " + RulesText(event.rules) + (event.original ? " (the original rules: a PS2 player is in the room)" : ""));
             Play(c, NativeSettings::MenuSound::Choose);
+            break;
+        case Event::Lobby:
+            g.readyNames = event.ready;
+            g.votes = event.votes;
+            g.mapLocked = event.locked;
+            g.myReady = std::find(event.ready.begin(), event.ready.end(), Online::Username()) != event.ready.end();
+            break;
+        case Event::Kicked:
+            g.notice = "The host removed you from the room";
+            LeaveRoom();
+            break;
+        case Event::Dropped:
+            g.chat.push_back(event.from + " dropped out: an AI takes over the character");
             break;
         case Event::Closed:
             if (g.page == Page::Room)
@@ -1738,6 +1773,50 @@ std::vector<Row> RoomRows()
         rows.push_back(ActionRow(ARoomStart, "Waiting for the host to start", "", "The host starts the scenario.", false));
     }
     rows.push_back(ActionRow(ARoomSay, "Say something", "", "Write a line to everyone in the room.", !g.room.id.empty()));
+    if (g.isHost && !g.room.id.empty())
+    {
+        // What a friend needs to join, hidden until it is chosen, and hidden again after a few seconds or when chosen again
+        const std::string address = g.roomServer.address + ":" + std::to_string(g.roomServer.port);
+        const std::string code = Online::MakeRoomCode(g.roomServer.address, g.roomServer.port);
+        const bool addressShown = g.frames < g.showAddressUntil, codeShown = g.frames < g.showCodeUntil;
+        rows.push_back(ActionRow(ARoomAddress, "Address to share", addressShown ? address : "**********", "Hidden until chosen, so it stays off a stream. Chosen again, or after a few seconds, it hides."));
+        rows.push_back(ActionRow(ARoomCode, "Room code to share", code.empty() ? "needs a numbered address" : codeShown ? code : "***********",
+                                 "A short code for the same address: a friend types it under Join. Hidden until chosen.", !code.empty()));
+    }
+    if (!g.started && !g.room.id.empty())
+    {
+        // The waiting room: a ready mark, the vote for the scenario, the host's say on the map and the difficulty, and each other player
+        rows.push_back(ActionRow(ARoomReady, "Ready", g.myReady ? "yes" : "no", "Marks you ready for the others to see. The host starts the scenario when everyone is."));
+        rows.push_back(ActionRow(ARoomVote, "Vote for the scenario", Online::ScenarioName(g.room.game, g.room.scenario),
+                                 "Left and Right pick a scenario to vote for. The most votes wins, the host's vote breaks a tie, unless the host locked it."));
+        if (g.isHost)
+        {
+            rows.push_back(ActionRow(ARoomLock, "Lock the scenario", g.mapLocked ? "locked" : "open", "Locked, the scenario shown stays whatever the votes say."));
+            const bool ps2 = g.room.ps2Players > 0;
+            rows.push_back(ActionRow(ARoomDifficulty, "Difficulty", Online::DifficultyName(g.room.difficulty),
+                                     ps2 ? "Left and Right change it. Custom is not available while a PS2 player is in the room."
+                                         : "Left and Right change it for everyone in the room."));
+        }
+        for (const std::string& name : g.room.members)
+        {
+            if (name == Online::Username())
+            {
+                continue;
+            }
+            Row member;
+            member.action = ARoomMember;
+            const bool isReady = std::find(g.readyNames.begin(), g.readyNames.end(), name) != g.readyNames.end();
+            Sub label = Button(ARoomMember, Fit(name, 10) + (isReady ? " (ready)" : ""), "A player in the room.", false);
+            Sub mute = Button(ARoomMute, g.muted.count(name) ? "Unmute" : "Mute", "Mute stops this player's chat from reaching you.");
+            member.subs = {label, mute};
+            if (g.isHost)
+            {
+                member.subs.push_back(Button(ARoomKick, "Kick", "Takes this player out of the room, and he cannot come back to it."));
+            }
+            member.arg = static_cast<int>(&name - &g.room.members[0]);
+            rows.push_back(member);
+        }
+    }
     rows.push_back(ActionRow(ARoomLeave, "Leave the room", "", g.isHost ? "Closes the room for everyone." : "Back to the list."));
     return rows;
 }
@@ -1752,18 +1831,87 @@ void RoomStep(Ps2Cpu* c, const Input& in)
         Play(c, NativeSettings::MenuSound::Back);
         return;
     }
-    if (chosen.row < 0)
+    if (chosen.row < 0 && chosen.adjust == 0)
     {
         return;
     }
-    Play(c, NativeSettings::MenuSound::Choose);
-    switch (rows[static_cast<size_t>(chosen.row)].action)
+    Play(c, chosen.row >= 0 ? NativeSettings::MenuSound::Choose : NativeSettings::MenuSound::Move);
+    const Row& chosenRow = rows[static_cast<size_t>(chosen.row >= 0 ? chosen.row : std::clamp(g.roomList.cursor, 0, static_cast<int>(rows.size()) - 1))];
+    if (chosen.row < 0 && chosenRow.action != ARoomVote && chosenRow.action != ARoomDifficulty)
     {
+        return;   // Left and Right change only the rows that cycle
+    }
+    const Action action = chosenRow.subs.empty() ? chosenRow.action : chosenRow.subs[static_cast<size_t>(std::min<int>(chosen.sub, static_cast<int>(chosenRow.subs.size()) - 1))].action;
+    const int by = chosen.adjust != 0 ? chosen.adjust : 1;
+    const std::string member = chosenRow.action == ARoomMember && chosenRow.arg >= 0 && chosenRow.arg < static_cast<int>(g.room.members.size())
+                                   ? g.room.members[static_cast<size_t>(chosenRow.arg)] : std::string();
+    switch (action)
+    {
+    case ARoomReady:
+        g.myReady = !g.myReady;
+        if (g.session)
+        {
+            g.session->Ready(g.myReady);
+        }
+        break;
+    case ARoomVote:
+        if (g.session)
+        {
+            g.session->Vote(Cycle(g.room.scenario, by, Online::ScenarioCount(g.room.game)));
+        }
+        break;
+    case ARoomLock:
+        if (g.session)
+        {
+            if (g.mapLocked)
+            {
+                g.session->UnlockMap();
+            }
+            else
+            {
+                g.session->LockMap(g.room.scenario);
+            }
+        }
+        break;
+    case ARoomDifficulty:
+        if (g.session)
+        {
+            const int levels = g.room.ps2Players > 0 ? 4 : 5;
+            g.session->SetRoom(Cycle(std::min(g.room.difficulty, levels - 1), by, levels), -1, -1, -1, -1);
+        }
+        break;
+    case ARoomMute:
+        if (!member.empty() && g.session)
+        {
+            const bool on = g.muted.count(member) == 0;
+            if (on)
+            {
+                g.muted.insert(member);
+            }
+            else
+            {
+                g.muted.erase(member);
+            }
+            g.session->Mute(member, on);
+        }
+        break;
+    case ARoomKick:
+        if (!member.empty() && g.session)
+        {
+            g.session->Kick(member);
+        }
+        break;
     case ARoomStart:
         if (g.session)
         {
             g.session->Start();
         }
+        break;
+    case ARoomAddress:
+        g.showAddressUntil = g.frames < g.showAddressUntil ? 0 : g.frames + 6 * 60;
+        break;
+    case ARoomCode:
+        g.showCodeUntil = g.frames < g.showCodeUntil ? 0 : g.frames + 6 * 60;
         break;
     case ARoomSay:
         OpenEntry(Purpose::Say, "Say something", "", 48);

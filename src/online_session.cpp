@@ -542,6 +542,31 @@ void RoomSession::Say(const std::string& text)
     Queue(m);
 }
 
+void RoomSession::Ready(bool on) { Queue({"READY", {{"on", on ? "1" : "0"}}}); }
+void RoomSession::Vote(int scenario) { Queue({"VOTE", {{"scenario", std::to_string(scenario)}}}); }
+void RoomSession::LockMap(int scenario) { Queue({"LOCKMAP", {{"scenario", std::to_string(scenario)}}}); }
+void RoomSession::UnlockMap() { Queue({"LOCKMAP", {{"off", "1"}}}); }
+void RoomSession::Kick(const std::string& name) { Queue({"KICK", {{"name", name}}}); }
+void RoomSession::Mute(const std::string& name, bool on) { Queue({"MUTE", {{"name", name}, {"on", on ? "1" : "0"}}}); }
+
+void RoomSession::SetRoom(int difficulty, int mode, int infinity, int nightmare, long long seed)
+{
+    Message m;
+    m.verb = "SETROOM";
+    auto put = [&](const char* key, long long value) {
+        if (value >= 0)
+        {
+            m.fields.emplace_back(key, std::to_string(value));
+        }
+    };
+    put("diff", difficulty);
+    put("mode", mode);
+    put("inf", infinity);
+    put("night", nightmare);
+    put("seed", seed);
+    Queue(m);
+}
+
 void RoomSession::Start()
 {
     Message m;
@@ -590,6 +615,55 @@ void RoomSession::Run(ServerEntry server, Game game, Message first)
         if (m.verb == "CLOSED")
         {
             event.kind = Event::Closed;
+            return true;
+        }
+        if (m.verb == "KICKED")
+        {
+            event.kind = Event::Kicked;
+            return true;
+        }
+        if (m.verb == "DROPPED")
+        {
+            event.kind = Event::Dropped;
+            event.from = m.Get("name");
+            return true;
+        }
+        if (m.verb == "LOBBY")
+        {
+            event.kind = Event::Lobby;
+            event.locked = m.Get("locked") == "1";
+            auto split = [](const std::string& list) {
+                std::vector<std::string> parts;
+                size_t from = 0;
+                while (from <= list.size() && !list.empty())
+                {
+                    const size_t comma = list.find(',', from);
+                    parts.push_back(list.substr(from, comma == std::string::npos ? std::string::npos : comma - from));
+                    if (comma == std::string::npos)
+                    {
+                        break;
+                    }
+                    from = comma + 1;
+                }
+                return parts;
+            };
+            for (const std::string& name : split(m.Get("ready")))
+            {
+                std::string plain;
+                if (UnescapeText(name, plain))
+                {
+                    event.ready.push_back(plain);
+                }
+            }
+            for (const std::string& vote : split(m.Get("votes")))
+            {
+                const size_t equals = vote.rfind('=');
+                std::string plain;
+                if (equals != std::string::npos && UnescapeText(vote.substr(0, equals), plain))
+                {
+                    event.votes.emplace_back(plain, std::atoi(vote.c_str() + equals + 1));
+                }
+            }
             return true;
         }
         return false;

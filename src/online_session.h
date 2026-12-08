@@ -107,12 +107,18 @@ struct Event
         Started,   // the host started the scenario: `rules` are what to play by, `original` says a PS2 player made them the original's
         Closed,    // the room was closed (the host left, or the server went away)
         Failed,    // a request was refused: `text` says why
+        Lobby,     // the waiting room's marks: `ready` (names), `votes` (name, scenario), `locked` (the host fixed the map)
+        Kicked,    // the host removed this player from the room
+        Dropped,   // `from` dropped out of a match: the game turns his character over to the AI
     };
     Kind kind;
     Room room;
     std::string from, text;
     HostRules rules;
     bool original = false;
+    std::vector<std::string> ready;
+    std::vector<std::pair<std::string, int>> votes;
+    bool locked = false;
 };
 
 class RoomSession
@@ -125,6 +131,15 @@ public:
     void SetRules(const HostRules& rules, const std::string& ruleSet);
     void Say(const std::string& text);
     void Start();
+    // The waiting room: a ready mark, a vote for the scenario, the host fixing it (or giving it back to the votes), kicking, muting, and the host changing the
+    // room's difficulty, mode, Infinity, Nightmare and seed (-1 leaves one as it is)
+    void Ready(bool on);
+    void Vote(int scenario);
+    void LockMap(int scenario);
+    void UnlockMap();
+    void Kick(const std::string& name);
+    void Mute(const std::string& name, bool on);
+    void SetRoom(int difficulty, int mode, int infinity, int nightmare, long long seed);
     void Leave();
     // The events since the last call
     std::vector<Event> Poll();
