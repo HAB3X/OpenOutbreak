@@ -22,3 +22,23 @@ this tree; Applies is the gate.)
 
 ## Checking
 tools/rules_check.py GAME OUT [--options FILE] drives the real menus to Custom + START, with BH_RULES_LOG=1: the hooks write what they changed.
+
+## What was added after the lead's message (all on branch rules)
+- Rule sets (src/rule_sets.cpp): the "Rule sets" group at the top of the Custom page: a Rule set row (Custom or one of up to 8 saved sets; picking a
+  set puts its numbers back; it shows the set whose numbers are the ones now), "Save these numbers as a rule set" (stepping it to Save asks for
+  the name in a box of the game's own look: the keyboard types, the pad and the mouse choose letters) and "Delete the rule set shown". The sets are
+  in rulesets.txt in the settings folder. No hotkeys: the owner's order (2026-12-08) is that everything is a native row; I first made two buttons
+  with F2 and F3 and removed them for rows. `Rules::Snapshot` and `Rules::Restore` carry every rule row's choice as one list: the online agent's host
+  rules (4 numbers in its HostRules) should move to them.
+- Classic (PS2) control scheme (src/classic_controls.cpp): Controls tab, group Scheme, one row. Classic sets Controller type A, Camera: View
+  Original, Turn her to the camera Off, Modern aim Off, Free gun elevation Off, Lock on enemy Off, Crosshair Off, Display: Frame rate 30 and the
+  Button prompts to PlayStation; Modern gives back what they were. The row is derived from those rows (shown Classic only while all are), so a
+  row changed by hand makes it Modern. It looks the rows up by tab and name and says once on stderr when one is missing (the camera and display agents
+  rename rows: their names must stay or the table in classic_controls.cpp follows them).
+- The Custom level now lasts through the scenario: the lead's SelectFrame cleared it the moment the select went away, so no rule ever acted in play. It is
+  cleared when the title's code is loaded again (the game is back at its menus).
+- runtime: ps2_prompt_choice, ps2_set_prompt_choice, ps2_settings_directory (runtime.h, ui/menus.cpp).
+
+## Not done
+- Enemy respawn, friendly fire, enemy aggression beyond the sight distance (no hook found that is safe to check here), and the key item placement
+  of 158. Reasons are in the final report.
