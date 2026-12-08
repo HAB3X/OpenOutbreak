@@ -43,9 +43,24 @@ More help: [docs/PLAYING.md](docs/PLAYING.md). Bugs: [KNOWN BUGS.md](KNOWN%20BUG
 - Optional smarter partner AI
 - Online: login, lobby and rooms
 
-## New screens
+## In the game
 
-The settings are screens of the games themselves (in the pause menu and the main menu's Options), made with the game's own boxes and font and
+Pictures taken from the games running. The settings screens are the games' own screens, made with their own boxes and font.
+
+| | |
+|---|---|
+| ![Options in File 2](docs/images/game/options-file2.png) | ![Pause settings in File 1](docs/images/game/pause-file1.png) |
+| The main menu's Options (File 2) | The pause settings (File 1) |
+| ![Picture fit](docs/images/game/picture-fit-wide.png) | ![In-between frames](docs/images/game/in-between-frames.png) |
+| Picture fit in a wide window: Fit, Fill, Stretch | The 60 frames a second mode's in-between frames |
+
+![SMAA](docs/images/game/smaa-compare.png)
+
+SMAA anti-aliasing, off and on.
+
+## New settings screens
+
+Pictures of the games' newest settings tabs are still to come from the games; these are drawn by the preview tool. The settings are screens of the games themselves (in the pause menu and the main menu's Options), made with the game's own boxes and font and
 used with the keyboard, the mouse or a controller. These pictures are drawn by `tools/ui_preview.py` with a stand-in font (the games use their
 own), so they show the layout, not the exact look.
 
