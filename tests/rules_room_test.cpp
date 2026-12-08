@@ -61,7 +61,7 @@ int main()
     CHECK(Near(Rules::TimePressure(), 2.0f));
 
     // A player's own rows do not matter in a room
-    ModSettings::Put(0, 4);
+    ModSettings::Put(1, 4);   // (the virus row)
     CHECK(Near(Rules::VirusRate(), 2.0f));
 
     // Bad numbers are refused and leave the room's rules as they were
