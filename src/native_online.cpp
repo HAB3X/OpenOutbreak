@@ -58,9 +58,10 @@ constexpr int KeyEscape = 41;   // the one key these screens read besides typing
 // dark blue boxes with a light blue edge, the chosen row orange-brown with a white edge
 const uint32_t White = Rgb(255, 255, 255), Dim = Rgb(160, 168, 220), HeadingColour = Rgb(190, 200, 255),
                Warn = Rgb(255, 120, 90), Good = Rgb(110, 235, 130), Line = Rgb(60, 80, 190);
-const uint32_t Ground = Rgb(12, 14, 64), RowFill = Rgb(14, 18, 78), RowEdge = Rgb(84, 108, 222), HeaderFill = Rgb(24, 32, 112), ChosenFill = Rgb(120, 54, 12),
-               BarBlack = Rgb(0, 0, 0), TitleEdge = Rgb(140, 90, 255), FrameBlue = Rgb(84, 108, 222), WindowFill = Rgb(10, 12, 52), ChosenText = Rgb(60, 240, 60),
-               HeaderText = Rgb(190, 200, 255), ScanLine = Rgb(8, 10, 50), IdleEdge = RowEdge, IdleFill = RowFill, PlateFill = Rgb(10, 10, 48), ChosenCap = Rgb(200, 100, 20);
+// (the game's blending darkens what is drawn, so the values here are brighter than the colours seen on the picture)
+const uint32_t Ground = Rgb(46, 54, 128), RowFill = Rgb(38, 46, 112), RowEdge = Rgb(110, 134, 235), HeaderFill = Rgb(54, 66, 140), ChosenFill = Rgb(120, 54, 12),
+               BarBlack = Rgb(0, 0, 0), TitleEdge = Rgb(140, 90, 255), FrameBlue = Rgb(110, 134, 235), WindowFill = Rgb(34, 40, 98), ChosenText = Rgb(60, 240, 60),
+               HeaderText = Rgb(200, 208, 255), ScanLine = Rgb(36, 42, 108), IdleEdge = RowEdge, IdleFill = RowFill, PlateFill = Rgb(10, 10, 48), ChosenCap = Rgb(200, 100, 20);
 
 // The grid of the game's own lobby screens (measured from ~/Documents/OpenOutbreak-review/online-menu/reference, in the picture's 640 x 448): black bars at the
 // top (to 48) and bottom (from 408), the rows 34 to 598 across, 23 high and 26 apart, the labels 27 in from the row's edge, the values at 301
