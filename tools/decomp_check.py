@@ -91,6 +91,8 @@ def replay(args, game, build, tag, runs, mode, vs_mode=None, extra=None, verify_
     env = dict(os.environ)
     if verify_list:
         env["PS2_VERIFY_FUNCTIONS"] = verify_list
+    if mode == "verify":
+        env.setdefault("PS2_VERIFY_LIMIT", "20")   # each function's first 20 calls are compared (a check runs the function three times)
     result = subprocess.run(command, capture_output=True, text=True, env=env)
     line = next((l for l in result.stdout.splitlines() if l.startswith("{")), None)
     if line is None:

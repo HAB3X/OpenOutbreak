@@ -1,0 +1,145 @@
+# File 2, Wild Things (Kevin, Mark, Jim): from the title through the character and partner selects, skip the opening scene, the status
+# screen (item menu), the pause menu, then ready the handgun, fire and walk about the zoo gate.
+# env: BH_NATIVE_SETTINGS_OFF=1
+# blanks: 30000
+900 press start 18
+1500 press start 18
+2100 press circle 18
+2400 press circle 18
+3000 press right 18
+3300 press circle 18
+3600 press circle 18
+3900 press circle 18
+4200 press circle 18
+4500 press circle 18
+4800 press up 18
+5100 press circle 18
+8000 press start 18
+8400 press start 18
+8800 press circle 18
+9500 press circle 18
+9750 press circle 18
+10000 press start 18
+10400 press circle 18
+10800 press cross 18
+11100 press cross 18
+11500 press select 12
+11900 press down 12
+12100 press right 12
+12300 press left 12
+12500 press select 12
+13000 press r1 360
+13100 press r1+circle 12
+13200 press r1+circle 12
+13300 press r1+circle 12
+13450 stick 0 0 0 -1 120
+13700 press r1 360
+13800 press r1+circle 12
+13900 press r1+circle 12
+14000 press r1+circle 12
+14150 stick 0 0 1 0 120
+14400 press r1 360
+14500 press r1+circle 12
+14600 press r1+circle 12
+14700 press r1+circle 12
+14850 stick 0 0 0 1 120
+15100 press r1 360
+15200 press r1+circle 12
+15300 press r1+circle 12
+15400 press r1+circle 12
+15550 stick 0 0 -1 0 120
+15800 press r1 360
+15900 press r1+circle 12
+16000 press r1+circle 12
+16100 press r1+circle 12
+16250 stick 0 0 0 -1 120
+16500 press r1 360
+16600 press r1+circle 12
+16700 press r1+circle 12
+16800 press r1+circle 12
+16950 stick 0 0 1 0 120
+17200 press r1 360
+17300 press r1+circle 12
+17400 press r1+circle 12
+17500 press r1+circle 12
+17650 stick 0 0 0 1 120
+17900 press r1 360
+18000 press r1+circle 12
+18100 press r1+circle 12
+18200 press r1+circle 12
+18350 stick 0 0 -1 0 120
+18600 press r1 360
+18700 press r1+circle 12
+18800 press r1+circle 12
+18900 press r1+circle 12
+19050 stick 0 0 0 -1 120
+19300 press r1 360
+19400 press r1+circle 12
+19500 press r1+circle 12
+19600 press r1+circle 12
+19750 stick 0 0 1 0 120
+20000 press r1 360
+20100 press r1+circle 12
+20200 press r1+circle 12
+20300 press r1+circle 12
+20450 stick 0 0 0 1 120
+20700 press r1 360
+20800 press r1+circle 12
+20900 press r1+circle 12
+21000 press r1+circle 12
+21150 stick 0 0 -1 0 120
+21400 press r1 360
+21500 press r1+circle 12
+21600 press r1+circle 12
+21700 press r1+circle 12
+21850 stick 0 0 0 -1 120
+22100 press r1 360
+22200 press r1+circle 12
+22300 press r1+circle 12
+22400 press r1+circle 12
+22550 stick 0 0 1 0 120
+22800 press r1 360
+22900 press r1+circle 12
+23000 press r1+circle 12
+23100 press r1+circle 12
+23250 stick 0 0 0 1 120
+23500 press r1 360
+23600 press r1+circle 12
+23700 press r1+circle 12
+23800 press r1+circle 12
+23950 stick 0 0 -1 0 120
+24200 press r1 360
+24300 press r1+circle 12
+24400 press r1+circle 12
+24500 press r1+circle 12
+24650 stick 0 0 0 -1 120
+24900 press r1 360
+25000 press r1+circle 12
+25100 press r1+circle 12
+25200 press r1+circle 12
+25350 stick 0 0 1 0 120
+25600 press r1 360
+25700 press r1+circle 12
+25800 press r1+circle 12
+25900 press r1+circle 12
+26050 stick 0 0 0 1 120
+26300 press r1 360
+26400 press r1+circle 12
+26500 press r1+circle 12
+26600 press r1+circle 12
+26750 stick 0 0 -1 0 120
+27000 press r1 360
+27100 press r1+circle 12
+27200 press r1+circle 12
+27300 press r1+circle 12
+27450 stick 0 0 0 -1 120
+27700 press r1 360
+27800 press r1+circle 12
+27900 press r1+circle 12
+28000 press r1+circle 12
+28150 stick 0 0 1 0 120
+28400 press r1 360
+28500 press r1+circle 12
+28600 press r1+circle 12
+28700 press r1+circle 12
+28850 stick 0 0 0 1 120
