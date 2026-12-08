@@ -165,7 +165,37 @@ void RemoveServer(const ServerEntry& server)
 
 // --- the browser ---
 
-void Browser::Refresh(Game game, const std::vector<ServerEntry>& servers)
+// One server's rooms asked for, on a thread of its own; the answer goes into its entry unless a newer refresh has replaced the lists
+void Browser::Ask(const std::shared_ptr<Shared>& shared, int generation, const ServerEntry& server, Game game, const std::string& username)
+{
+    std::thread([shared, generation, server, game, username] {
+        std::vector<Room> rooms;
+        std::string name, motd, error;
+        const bool ok = ListRooms(server.address, server.port, game, username, rooms, name, motd, error);
+        std::lock_guard<std::mutex> lock(shared->mutex);
+        if (shared->generation != generation)
+        {
+            return;
+        }
+        for (ServerRooms& list : shared->lists)
+        {
+            if (list.server == server)
+            {
+                list.state = ok ? Load::Loaded : Load::Failed;
+                list.error = error;
+                if (ok)
+                {
+                    list.rooms = rooms;
+                    list.serverName = name;
+                    list.motd = motd;
+                }
+            }
+        }
+        shared->pending--;
+    }).detach();
+}
+
+void Browser::Refresh(Game game, const std::vector<ServerEntry>& servers, int lanPort)
 {
     const std::shared_ptr<Shared> shared = m_shared;
     const std::string username = Username();
@@ -175,6 +205,7 @@ void Browser::Refresh(Game game, const std::vector<ServerEntry>& servers)
         generation = ++shared->generation;
         shared->lists.clear();
         shared->pending = 0;
+        shared->listening = lanPort >= 0;
         for (const ServerEntry& server : servers)
         {
             ServerRooms list;
@@ -187,36 +218,54 @@ void Browser::Refresh(Game game, const std::vector<ServerEntry>& servers)
     }
     for (const ServerEntry& server : servers)
     {
-        if (!server.directory)
+        if (server.directory)
         {
-            continue;
+            Ask(shared, generation, server, game, username);
         }
-        std::thread([shared, generation, server, game, username] {
-            std::vector<Room> rooms;
-            std::string name, motd, error;
-            const bool ok = ListRooms(server.address, server.port, game, username, rooms, name, motd, error);
+    }
+    if (lanPort < 0)
+    {
+        return;
+    }
+    std::thread([shared, generation, game, username, lanPort] {
+        const std::vector<LanServer> heard = Discover(1500, lanPort);
+        std::vector<ServerEntry> added;
+        {
             std::lock_guard<std::mutex> lock(shared->mutex);
             if (shared->generation != generation)
             {
-                return; // a newer refresh replaced this one
+                return;
             }
-            for (ServerRooms& list : shared->lists)
+            for (const LanServer& found : heard)
             {
-                if (list.server == server)
+                ServerEntry server;
+                server.name = found.name;
+                server.address = found.address;
+                server.port = found.port;
+                server.lan = true;
+                bool known = false;
+                for (const ServerRooms& list : shared->lists)
                 {
-                    list.state = ok ? Load::Loaded : Load::Failed;
-                    list.error = error;
-                    if (ok)
-                    {
-                        list.rooms = rooms;
-                        list.serverName = name;
-                        list.motd = motd;
-                    }
+                    known = known || list.server == server;
                 }
+                if (known)
+                {
+                    continue;
+                }
+                ServerRooms list;
+                list.server = server;
+                list.serverName = server.name;
+                shared->lists.push_back(list);
+                shared->pending++;
+                added.push_back(server);
             }
-            shared->pending--;
-        }).detach();
-    }
+            shared->listening = false;
+        }
+        for (const ServerEntry& server : added)
+        {
+            Ask(shared, generation, server, game, username);
+        }
+    }).detach();
 }
 
 std::vector<ServerRooms> Browser::Snapshot()
@@ -228,7 +277,7 @@ std::vector<ServerRooms> Browser::Snapshot()
 bool Browser::Busy()
 {
     std::lock_guard<std::mutex> lock(m_shared->mutex);
-    return m_shared->pending > 0;
+    return m_shared->pending > 0 || m_shared->listening;
 }
 
 // --- a room's session ---

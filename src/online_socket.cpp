@@ -185,4 +185,80 @@ Wait Receive(SocketHandle socket, std::string& out, int milliseconds, size_t max
     out.append(buffer, 0, static_cast<size_t>(n));
     return Wait::Data;
 }
+
+SocketHandle ListenUdp(int& port, bool loopbackOnly, bool shared)
+{
+    Startup();
+    const Native s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (static_cast<intptr_t>(s) < 0)
+    {
+        return NoSocket;
+    }
+    if (shared)
+    {
+        int one = 1;
+        setsockopt(s, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&one), sizeof(one));
+#ifdef SO_REUSEPORT
+        setsockopt(s, SOL_SOCKET, SO_REUSEPORT, reinterpret_cast<const char*>(&one), sizeof(one));
+#endif
+    }
+    sockaddr_in address = {};
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(loopbackOnly ? INADDR_LOOPBACK : INADDR_ANY);
+    address.sin_port = htons(static_cast<uint16_t>(port));
+    socklen_t size = sizeof(address);
+    if (bind(s, reinterpret_cast<sockaddr*>(&address), sizeof(address)) != 0 || getsockname(s, reinterpret_cast<sockaddr*>(&address), &size) != 0)
+    {
+        CloseNative(s);
+        return NoSocket;
+    }
+    port = ntohs(address.sin_port);
+    return static_cast<SocketHandle>(s);
+}
+
+bool SendUdp(const std::string& host, int port, const std::string& data, bool broadcast)
+{
+    Startup();
+    const Native s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (static_cast<intptr_t>(s) < 0)
+    {
+        return false;
+    }
+    int on = broadcast ? 1 : 0;
+    setsockopt(s, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&on), sizeof(on));
+    sockaddr_in to = {};
+    to.sin_family = AF_INET;
+    to.sin_port = htons(static_cast<uint16_t>(port));
+    const bool valid = inet_pton(AF_INET, host.c_str(), &to.sin_addr) == 1;
+    const bool sent = valid && sendto(s, data.data(), static_cast<int>(data.size()), 0, reinterpret_cast<sockaddr*>(&to), sizeof(to)) ==
+                                   static_cast<decltype(sendto(s, nullptr, 0, 0, nullptr, 0))>(data.size());
+    CloseNative(s);
+    return sent;
+}
+
+Wait ReceiveUdp(SocketHandle socket, std::string& out, std::string& from, int milliseconds)
+{
+    const int ready = PollOne(N(socket), POLLIN, milliseconds);
+    if (ready == 0)
+    {
+        return Wait::Timeout;
+    }
+    if (ready < 0)
+    {
+        return Wait::Closed;
+    }
+    char buffer[1024];
+    sockaddr_in sender = {};
+    socklen_t size = sizeof(sender);
+    const auto n = recvfrom(N(socket), buffer, sizeof(buffer), 0, reinterpret_cast<sockaddr*>(&sender), &size);
+    if (n < 0)
+    {
+        return Wait::Closed;
+    }
+    out.assign(buffer, static_cast<size_t>(n));
+    char text[INET_ADDRSTRLEN] = {};
+    inet_ntop(AF_INET, &sender.sin_addr, text, sizeof(text));
+    from = text;
+    return Wait::Data;
+}
 }

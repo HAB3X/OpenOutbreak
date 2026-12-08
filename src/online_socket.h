@@ -22,4 +22,12 @@ bool SendAll(SocketHandle socket, const std::string& data);
 enum class Wait { Data, Timeout, Closed };
 // Waits up to `milliseconds` for bytes and takes what is there (at most `max`) into `out`
 Wait Receive(SocketHandle socket, std::string& out, int milliseconds, size_t max = 4096);
+
+// --- UDP, for the games found on the local network ---
+// A UDP socket bound to a port (0: any free one, said back through `port`); `shared` lets several programs on this machine hear the same broadcasts
+SocketHandle ListenUdp(int& port, bool loopbackOnly, bool shared);
+// A datagram to a dotted address and port; `broadcast` allows the broadcast address
+bool SendUdp(const std::string& address, int port, const std::string& data, bool broadcast);
+// Waits up to `milliseconds` for a datagram: its text into `out` and the sender's dotted address into `from`
+Wait ReceiveUdp(SocketHandle socket, std::string& out, std::string& from, int milliseconds);
 }

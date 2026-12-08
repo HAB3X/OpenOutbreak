@@ -129,6 +129,29 @@ int main()
     CHECK(lists[1].state == Load::Loaded && lists[1].serverName == "Test server" && lists[1].rooms.size() == 1);
     CHECK(lists[2].state == Load::Failed && !lists[2].error.empty());
 
+    // A server announcing itself on the local network turns up in the lists without being on the player's list
+    {
+        int lanPort = 0;
+        const SocketHandle probe = ListenUdp(lanPort, true, true);
+        Close(probe);
+        Server announcing;
+        ServerOptions lan;
+        lan.name = "Found on the network";
+        lan.announce = true;
+        lan.announceTarget = "127.0.0.1";
+        lan.announcePort = lanPort;
+        CHECK(announcing.Start(0, true, lan));
+        Browser around;
+        around.Refresh(Game::File2, {Ps2Server()}, lanPort);
+        for (int i = 0; i < 100 && around.Busy(); i++)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        const std::vector<ServerRooms> heard = around.Snapshot();
+        CHECK(heard.size() == 2 && heard[1].server.lan && heard[1].state == Load::Loaded && heard[1].serverName == "Found on the network");
+        CHECK(heard.size() == 2 && heard[1].server.port == announcing.Port());
+    }
+
     // Joining, the host's rules arriving, chat, start
     joiner.Join(local, Game::File2, lists[1].rooms[0].id, "");
     CHECK(WaitFor(joiner, Event::Joined, event, joinSeen));

@@ -3,6 +3,7 @@
 // the same code on a real port.
 #pragma once
 
+#include "online_lan.h"
 #include "online_protocol.h"
 #include "online_socket.h"
 
@@ -22,6 +23,10 @@ struct ServerOptions
     std::string motd;
     // The test verbs (ADMIN PS2JOIN: a PS2 player enters a room, as the server's own lobby would tell it), off on a real server
     bool admin = false;
+    // Announce this server on the local network (src/online_lan.h): to the broadcast address, or to `announceTarget` for a test
+    bool announce = false;
+    std::string announceTarget = "255.255.255.255";
+    int announcePort = LanPort;
 };
 
 class Server
@@ -77,5 +82,6 @@ private:
     int m_nextRoom = 1;
     std::mutex m_threadsMutex;
     std::vector<std::thread> m_threads;
+    Beacon m_beacon;
 };
 }

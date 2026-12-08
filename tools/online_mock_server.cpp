@@ -16,6 +16,8 @@ int main(int argc, char** argv)
 {
     int port = DirectoryPort;
     bool demo = false, ps2 = false;
+    std::string lanTarget;
+    int lanPort = 0;
     for (int i = 1; i < argc; i++)
     {
         if (std::strcmp(argv[i], "--port") == 0 && i + 1 < argc)
@@ -26,13 +28,19 @@ int main(int argc, char** argv)
         {
             demo = true;
         }
+        else if (std::strcmp(argv[i], "--lan") == 0 && i + 2 < argc)
+        {
+            // --lan TARGET PORT: announce on the local network to this address and port (a test's loopback, not the broadcast address)
+            lanTarget = argv[++i];
+            lanPort = std::atoi(argv[++i]);
+        }
         else if (std::strcmp(argv[i], "--ps2") == 0)
         {
             ps2 = true;
         }
         else
         {
-            std::fprintf(stderr, "usage: online_mock_server [--port N] [--demo] [--ps2]\n");
+            std::fprintf(stderr, "usage: online_mock_server [--port N] [--demo] [--ps2] [--lan TARGET PORT]\n");
             return 2;
         }
     }
@@ -41,6 +49,12 @@ int main(int argc, char** argv)
     options.name = "Mock server";
     options.motd = "A mock for trying the screens";
     options.admin = true;
+    if (!lanTarget.empty())
+    {
+        options.announce = true;
+        options.announceTarget = lanTarget;
+        options.announcePort = lanPort;
+    }
     if (!server.Start(port, true, options))
     {
         std::fprintf(stderr, "online_mock_server: port %d is taken\n", port);

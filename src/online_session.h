@@ -3,6 +3,7 @@
 // ask, and poll each frame for what has come in.
 #pragma once
 
+#include "online_lan.h"
 #include "online_protocol.h"
 
 #include <atomic>
@@ -22,6 +23,7 @@ struct ServerEntry
     int port = DirectoryPort;
     bool directory = true;    // false: a PS2 server (obsrv.org)
     bool saved = false;       // kept in the settings file (the player's own list), and removable
+    bool lan = false;         // found on the local network, not on the list
     bool operator==(const ServerEntry& other) const { return address == other.address && port == other.port; }
 };
 
@@ -52,11 +54,12 @@ struct ServerRooms
 class Browser
 {
 public:
-    // Asks every OpenOutbreak server for its rooms (`game`'s), in the background; a PS2 server is Loaded at once with no rooms
-    void Refresh(Game game, const std::vector<ServerEntry>& servers);
+    // Asks every OpenOutbreak server for its rooms (`game`'s), in the background; a PS2 server is Loaded at once with no rooms. Servers announcing
+    // themselves on the local network (on `lanPort`; -1: not listened for) are added to the lists as they are heard
+    void Refresh(Game game, const std::vector<ServerEntry>& servers, int lanPort = LanPort);
     // The lists as they stand (a copy, safe to keep for the frame)
     std::vector<ServerRooms> Snapshot();
-    bool Busy();
+    bool Busy();   // a server still to answer, or the local network still listened to
 
 private:
     struct Shared
@@ -65,7 +68,9 @@ private:
         std::vector<ServerRooms> lists;
         int generation = 0;
         int pending = 0;
+        bool listening = false;   // the local network is being listened to
     };
+    static void Ask(const std::shared_ptr<Shared>& shared, int generation, const ServerEntry& server, Game game, const std::string& username);
     std::shared_ptr<Shared> m_shared = std::make_shared<Shared>();
 };
 

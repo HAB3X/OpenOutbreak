@@ -18,11 +18,16 @@ bool Server::Start(int port, bool loopbackOnly, const ServerOptions& options)
     m_port = port;
     m_stop = false;
     m_accept = std::thread([this] { AcceptLoop(); });
+    if (options.announce)
+    {
+        m_beacon.Start(options.name, m_port, options.announceTarget, options.announcePort);
+    }
     return true;
 }
 
 void Server::Stop()
 {
+    m_beacon.Stop();
     m_stop = true;
     if (m_accept.joinable())
     {
