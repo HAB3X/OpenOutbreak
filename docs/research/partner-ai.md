@@ -95,7 +95,7 @@ weapon swap; 0x6375B0 combines, a reload; 0x637740 gives one to the player, 0x15
 0x637AF0 helps the player up), item and status queries, the speech and network stand-ins. None operates a device, enters a
 code or uses an item on the world, and its pad presses the action button only to fire (with the weapon readied). The items
 it picks up come from 0x833250 (File 2 0x7E3AA0): it walks the room's item objects (+0x30 0x80, the item at +0x40) and takes
-any it has room for, keys and event items too. With the New AI that chooser is overridden: only weapons, ammunition and
+any it has room for, keys and event items too. With the Improved AI that chooser is overridden: only weapons, ammunition and
 recovery items (class flags 1, 2/0x400/0x800, 4) are taken; the rest is the player's (the owner's rule: docs/adr/0002).
 
 ## Measured: the game's own AI
@@ -111,7 +111,7 @@ land on other frames and the same seed can differ too). The results vary a lot f
 0 to 6300 in one configuration): one zombie more or less on the player decides it. So compare means over 6 seeds or more,
 not single runs. `tools/ai_scenario.py bar-idle MODE --seeds 6 --parallel 2`, 240 s each, the means (2026-10-21):
 
-| | Original | New |
+| | Original | Improved (then called New) |
 |---|---|---|
 | First partner attack after an enemy is within 600 of the player | 45 s | 0.8 s |
 | Partners' time away from the player (another room or farther than 1500) | Mark 30%, Cindy 19% | 0%, 0% |
@@ -136,6 +136,18 @@ File 2, Wild Things (the zoo gate), the player standing still 10 minutes (1 run 
 of the time and the player killed at 504 s; the new partners within 400 all the time, Mark shot the one enemy that came,
 the player untouched.
 
-Commands (the player runs off and calls; `bar-commands` and `zoo-commands`, 2 and 1 runs): with the New AI both partners
+Commands (the player runs off and calls; `bar-commands` and `zoo-commands`, 2 and 1 runs): with the Improved AI both partners
 are within 300 of the player 0.1-3 s after "This way!" or their name, in both games. The game's own: in the bar Mark never
 came in 7 of 10 calls (Cindy did), in the zoo neither came (1100-4000 away 10 s later).
+
+## The abilities as switches (2026-12-08)
+
+The Gameplay tab's "Partner AI" group (also listed on the Difficulty screen's custom page): Original (the game's own, the default)
+or Improved, and under Improved: aggression, follow distance and what a partner does with key items, then under "Advanced partner
+settings" one switch each for healing itself, giving the player items, following through doors, using its guns and obeying the
+player's calls. Seen working in play (tools/ai_abilities.py, from the AI log): a partner gives the player a recovery item when the
+player is under half their hit points (File 1: Cindy's herb to Kevin) and ammunition for the gun in hand when it is at a third or
+less and the player carries none (File 2: Mark's magazine), hands over the key item it carries (File 2: item 128), and uses a
+recovery item it carries at under half its own hit points (File 1: Cindy, 525 to 1025). The give is the game's own taking of an
+item (SINGLE.BIN File 1 0x8340C0, File 2 0x7E4BB0) called for the player. The game's own healing waits for a lower mark per
+character (use_percent_recovery_items, the table at File 1 0x83A1B0: Cindy did not use her herb at 35%).
