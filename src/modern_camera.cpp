@@ -1,162 +1,133 @@
-// The Modern camera (modern_camera.h): ModernCam's camera run once a game frame from the frame's own function.
+// The Modern camera's driver: what holds the game's camera while the Modern or First person view is chosen in the PC menus'
+// Camera tab, and the Modern camera itself (modern_camera.h). Written from the game's own camera code (docs/research/camera-decomp.md):
 //
-// Adapted from REO-ModernCam by RaccoonRecomp (MIT), a recreation of Outbreak ModernCam by Snippy (MIT): driver.c. The camera's
-// logic, constants and order are theirs; the host layer is the runtime's: the game's camera code held by overrides instead of
-// feature switches, the input read from the PS2 controller the game is given (and the mouse's own motion), the crosshair drawn
-// by the PC menus' overlay. Left out: the camera's own buttons the game's controls already have here (aim is the game's R1,
-// shoot its fire button, reload its L1, sprint its run), its reload call, the alternate rig, the reveal and watch-next-player
-// aids, and the J's Bar restroom mirrors (docs/mods.md).
+//  * The camera is the 0x70 byte block the game keeps at Layout::block (eye, target, field of view, near and far plane; the
+//    decomp's `Camera`). Its apply function builds the projection and the view from it each time the frame is drawn, and the
+//    walking code reads the eye and the target from it for the angle the stick is measured against.
+//  * The game writes that block from the room's fixed cameras (RoomCam_SetFixed, _SetRail, _SetPath, once a frame from
+//    RoomCam_Choose) and from the follow task that frames a door or an item's use. Each of those is overridden: the game's own
+//    function runs (so the room's cut selection, lights and parts go on as the game has them) and then, while the view drives,
+//    the camera it wants is written back over what the function wrote.
+//  * Once a game frame, at the frame's end, the view's state moves on (look input, the aim, the walls) and the block is written.
 #include "modern_camera.h"
 
-#include "first_person.h"
-#include "game_pad.h"
 #include "modern_camera_config.h"
+#include "first_person.h"
+#include "modern_camera_game.h"
+#include "modern_camera_rig.h"
+
+#include "guest_memory.h"
 
 #include "ps2/iop.h"
+#include "ps2/recomp.h"
 #include "ps2/runtime.h"
 
 #include <algorithm>
 #include <atomic>
-#include <bit>
 #include <cmath>
 #include <cstring>
+#include <memory>
 
 namespace ModernCamera
 {
 namespace
 {
-constexpr float MaxDt = 0.1f;
-constexpr float RefreezeDistance = 25.0f; // the game moved the camera when the eye is this far from ours
-constexpr float HeadingEpsilon = 0.4f;    // degrees: smaller heading corrections aren't written
-constexpr float LookThreshold = 0.12f;
-constexpr float RecenterTime = 0.3f;     // seconds the recenter swings the camera behind her for
-constexpr float MoveDeadzone = 0.2f;
-constexpr uint32_t MaxCuts = 64;
-constexpr float LockTurn = 0.25f;         // the aim lock turns the camera onto its target by SmoothAlpha(this) a frame
-constexpr float LockMinDistance = 40.0f;  // a target nearer than this (holding her) keeps the lock's last direction
-constexpr uint32_t LockGrace = 3;         // game frames the lock holds through a gap (after a hit the game aims again)
-constexpr float EyeAboveFeet = 25.0f; // the lowest the eye goes, above her feet
-constexpr float CloseBoom = 140.0f;   // a boom shorter than this (a wall behind her) brings the eye in over her head
-constexpr float CloseRise = 40.0f;    // how far up it goes, at a boom of nothing
-constexpr float ResumeTurn = 3.0f;    // the swing from the room's camera's direction to behind her, back in play (1/3 s)
-constexpr float ZoomStep = 0.88f, ZoomMin = 0.35f, ZoomMax = 1.8f; // a wheel line's zoom, and its range
-constexpr float RelocateDistance = 100.0f; // a step longer than this in a frame: the game put her somewhere else
 constexpr float VblankHz = 59.94f;
+constexpr float MaxDt = 0.1f;
+// The wheel's zoom range, times the framing's distance
+constexpr float ZoomMin = 0.35f, ZoomMax = 1.8f, ZoomPerLine = 0.08f;
+// Outbreak Studio asks for a picture from any viewpoint through a mailbox in main memory: magic, eye xyz, look xyz, field of view
+constexpr uint32_t StudioMail = 0x01D60000;
+constexpr uint32_t StudioMagic = 0x44555453; // "STUD"
+// The pad's L3 and R3 in a mapped controller record (measured: held, they set these bits of its `cur`)
+constexpr uint32_t PadL3 = 0x1000, PadR3 = 0x2000;
+// A walking stick's magnitude at full push, and where the camera stick's number ranges end
+constexpr float StickFull = 125.0f;
+// How long after a L3 or R3 press the other may join it (the two together are the Alt view)
+constexpr float ChordSeconds = 0.12f;
+constexpr float MinEyeAboveFeet = 25.0f;
+constexpr float MinBoom = 90.0f; // nearer than the characters' hide radius (80) she would vanish
+// The game's walls for the camera: every kind of triangle that has the wall flag (the mask the game itself uses to find a wall
+// in front of a character)
+constexpr uint32_t WallMask = 0xFFFFFFFF;
 
-// What the camera does to her pad record at the mapper this frame
-struct PadTransform
+enum class Mode
 {
-    bool centreLeft = false, centreRight = false;
-    bool walkFree = false; // the game's own stick walking, relative to this camera
-    int walkSide = 0;      // the side WalkTurn turned her to last frame
-    bool active = false;
+    Off,
+    Modern,
+    FirstPerson,
+    Held, // a camera the native code or Outbreak Studio holds
 };
 
-// The input of this frame: the PS2 controller the game is given (the keys and the gamepad both make it) and the mouse's motion
-struct Input
+struct Pose
 {
-    bool mouse = false; // the keyboard and mouse were used last
-    uint32_t held = 0;
-    float lx = 0, ly = 0, rx = 0, ry = 0;
-    float mouseDx = 0, mouseDy = 0;
-    float wheel = 0; // the wheel's lines turned (+ away: closer in)
-    bool menusOpen = false;
+    Vec3 eye, look;
+    float fov = 0;
 };
 
+struct Held
+{
+    bool on = false;
+    Pose pose;
+};
+
+const Layout* g_layout = nullptr;
+const BiohazardControls::Layout* g_play = nullptr;
+std::unique_ptr<Game> g_game;
+
+Held g_held;
+bool g_switchedOff = false;       // F7: the chosen view off for now
+std::atomic<bool> g_mouseLook{false};
+Mode g_mode = Mode::Off;
+
+// What the Modern view remembers between frames
 struct State
 {
-    bool init = false;
+    bool have = false;
+    float yaw = 0, pitch = 12;
+    float side = 1, sideWanted = 1; // the shoulder: +1 as the Shoulder row says, -1 swapped; eased between
+    float aim = 0;                  // how far the aim framing is in (0..1)
+    float zoom = 1;
+    bool alt = false;
+    float recenterLeft = 0;         // seconds left of a swing behind her
+    float boomFraction = 1;         // how much of the boom the walls leave, as the last frame found it
+    float boomLength = 300;
     uint32_t prevFrames = 0;
+    bool haveFrames = false;
     float now = 0;
-
-    bool levelLive = false;
-    bool frozen = false;
-    bool studio = false; // Outbreak Studio's camera drives (its mailbox)
-    bool freeAimOn = false;
-    float nearScale = 1.0f;
-    bool lightOn = false;
-    bool haveClip = false;
-    float nearOriginal = 0, farOriginal = 0;
-
-    float camYaw = 0, pitch = 0, lookOff = 0, camT = 1.0f, camHoldTimer = 0, aimAmount = 0;
-    float zoom = 1.0f; // the boom's length as a share of the framing's, set by the wheel (kept across rooms)
-    bool aimPrev = false, aimWas = false;
-    float recenterTimer = 0;
-    bool altView = false; // the Alt view's rig in the main one's place (L3+R3)
-    float mouseDx = 0, mouseDy = 0; // the smoothed mouse
-    float resumeYaw = 0;            // back in play: the direction swung from to behind her, and how far through
-    float resumeLeft = 0;
-    bool haveShoulder = false;
-    float shoulderTarget = 1, shoulderSign = 1;
-    FollowHeading follow;
-    LateralLag lag; // Crisp stops
-
-    uint32_t prevHeld = 0;
-    PadTransform map;
-
-    bool haveSteerYaw = false;
-    float steerYaw = 0;
-
-    // Seconds since the player last moved her: outside the aim lock the camera turns with her only while the player moves her,
-    // and its boom grows back after a wall only when the player opened the space
-    float moveIdle = 1e9f;
-    bool boomReturn = false;
-    bool havePrevPos = false;
-    float prevX = 0, prevZ = 0;
-
-    // The game's aim lock
-    bool locked = false;
-    float lockSide = 1;
-    bool haveLockYaw = false;
-    float lockYaw = 0;
-    bool haveLockDist = false;
-    float lockDist = 0;
-    uint32_t lockMiss = 0;
-    Vec3 lockPos;
-    bool lockReturn = false;
-
-    // Doors
-    bool haveLastWritten = false;
-    Vec3 lastWritten;
-    uint32_t divergences = 0;
-
-    // Cut matching
-    int cutForced = -1, cutCandidate = -1;
-    float cutCandidateT = 0;
-    bool haveCutEyes = false;
-    uint32_t cutEyesN = 0;
-    float cutEyesT = 0;
-    Vec3 cutEyes[MaxCuts];
-
-    const char* status = "off";
+    float dt = 1.0f / 30.0f; // the last game frame's length
+    // The L3 and R3 chord
+    float chordSince = -1;
+    bool l3 = false, r3 = false, l3Seen = false, r3Seen = false;
+    SideLag lag;
+    Travel travel;
+    BoomFollow boom;
+    int cutForced = -1;
+    Pose pose;      // the camera as the frame's end wrote it
+    bool posed = false;
+    uint8_t block[0x80] = {}; // the camera block as the frame's end left it
+    bool blockKept = false;
+    bool fpDriving = false;
 };
-
 State s;
-Game* g_game = nullptr;
-const BiohazardControls::Layout* g_play = nullptr;
-// What the overrides read: the camera holds the game's camera, free aim holds her gun's elevation
-bool g_freeze = false;
-bool g_freeAim = false;
-// The mouse turns the camera (asked on the presenter's thread)
-std::atomic<bool> g_mouseLook{false};
-// The first-person camera is in her eyes; the game's right stick is held centred for it (a gamepad's look)
-bool g_firstPerson = false;
-bool g_firstPersonCentre = false;
 
-float Hypot(float x, float y) { return std::hypot(x, y); }
-float DistXz(const Vec3& a, const Vec3& b) { return Hypot(a.x - b.x, a.z - b.z); }
-float Dist3(const Vec3& a, const Vec3& b)
+// The inputs the pad's records and the mouse gave this frame
+struct Input
 {
-    return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
-}
+    float mouseDx = 0, mouseDy = 0, wheel = 0;
+    float stickX = 0, stickY = 0; // the camera stick, -1..1, +y up
+    int stickMag = 0;
+    bool menusOpen = false;
+};
+Input g_input;                   // filled over the frame: the pad's by the mapper, the mouse's at the frame's end
+bool g_padSeen = false;
 
-void SetStatus(const char* status)
+float F(uint32_t a)
 {
-    if (std::strcmp(status, s.status) != 0)
-    {
-        Ps2::Log("modern camera: %s", status);
-        s.status = status;
-    }
+    uint32_t w = rd32(a);
+    float f;
+    std::memcpy(&f, &w, 4);
+    return f;
 }
 
 bool HasTask(uint32_t task)
@@ -172,8 +143,7 @@ bool HasTask(uint32_t task)
     return false;
 }
 
-// Play, where the camera may drive: the game's loop without a cutscene over it (and File 1's game overlay in its play state,
-// not its opening credits). The status screen, the map and the pause menu over play keep the camera's view
+// Play: the game's loop without a cutscene over it (and File 1's game overlay in its play state, not its opening credits)
 bool InPlay()
 {
     if (!HasTask(g_play->gameTask) || HasTask(g_play->cutsceneTask))
@@ -183,1149 +153,707 @@ bool InPlay()
     return g_play->playState == 0 || rd8(g_play->playState) != g_play->openingState;
 }
 
-void InputNeutral()
-{
-    s.map = PadTransform{};
-    g_mouseLook = false;
-}
-
 void CrosshairOff()
 {
     Ps2Crosshair x{};
     ps2_set_crosshair(&x);
 }
 
-void ResetRigToPlayer()
+// The camera block as the game has it, kept and put back
+void KeepBlock()
 {
-    s.follow.Reset();
-    s.lag.Reset();
-    s.camYaw = g_game->PlayerYaw() + 180.0f; // seeded behind her whatever the follow side says
-    s.lookOff = 0;
-    s.pitch = 0;
-    s.haveSteerYaw = false;
-    s.haveLastWritten = false;
-    s.camT = 1.0f; // the boom starts at its length and the walls pull it in at once
-    s.boomReturn = false;
-    s.lockReturn = false;
-    s.havePrevPos = false;
+    const Layout& l = g_game->layout();
+    for (uint32_t i = 0; i < l.blockSize; i += 4)
+    {
+        uint32_t w = rd32(l.block + i);
+        std::memcpy(s.block + i, &w, 4);
+    }
+    s.blockKept = true;
 }
 
-// The room's own camera for the current cut put back (its pose, field of view and clip values), so the game doesn't keep the
-// view until its next cut change
-void RestoreEngineCamera()
+void PutBlockBack()
 {
-    g_game->RestoreCutCamera();
-    if (s.haveClip)
-    {
-        g_game->SetNearFar(s.nearOriginal, s.farOriginal);
-        s.haveClip = false;
-    }
-}
-
-void Unfreeze(bool restoreCamera)
-{
-    if (s.frozen)
-    {
-        s.frozen = false;
-        g_freeze = false;
-        if (restoreCamera)
-        {
-            RestoreEngineCamera();
-        }
-    }
-}
-
-void Freeze()
-{
-    if (!s.haveClip)
-    {
-        s.nearOriginal = g_game->NearValue();
-        s.farOriginal = g_game->FarPlane();
-        s.haveClip = true;
-    }
-    g_freeze = true;
-    s.frozen = true;
-}
-
-void LockRelease()
-{
-    if (!s.locked)
-    {
-        s.haveLockDist = false;
-    }
-    s.locked = false;
-    s.lockMiss = 0;
-    s.haveLockYaw = false;
-}
-
-// Everything the camera changed undone (ModernCam's shutdown's order)
-void HandBackAll()
-{
-    InputNeutral();
-    CrosshairOff();
-    if (s.cutForced >= 0)
-    {
-        g_game->ReleaseCut();
-    }
-    s.cutForced = s.cutCandidate = -1;
-    if (s.freeAimOn)
-    {
-        g_game->SetGunElevation(0);
-        s.freeAimOn = false;
-    }
-    g_freeAim = false;
-    g_game->RestoreNearHide();
-    s.nearScale = 1.0f;
-    if (s.lightOn)
-    {
-        g_game->RestoreEntityLight();
-        s.lightOn = false;
-    }
-    g_game->RestoreAspect();
-    LockRelease();
-    g_game->RestoreArtwork();
-    Unfreeze(s.levelLive);
-    s.levelLive = false;
-}
-
-void SyncEngineState(const Config& c)
-{
-    float wantNear = std::clamp(c.drawDistance, 0.1f, 1.0f);
-    bool wantFreeAim = c.modernAim && c.freeAim;
-    // The near-camera hide radii: shrunk below 1 as ModernCam does, never enlarged (that hid nearby characters)
-    if (std::fabs(wantNear - s.nearScale) > 1e-6f)
-    {
-        if (wantNear >= 1.0f)
-        {
-            g_game->RestoreNearHide();
-        }
-        else
-        {
-            g_game->SetNearHideScale(wantNear);
-        }
-        s.nearScale = wantNear;
-    }
-    // The game writes the flags at every cut change, so holding them means writing them again
-    if (c.showHiddenObjects)
-    {
-        g_game->ShowAllObjects();
-    }
-    if (wantFreeAim != s.freeAimOn)
-    {
-        if (!wantFreeAim)
-        {
-            g_game->SetGunElevation(0);
-        }
-        s.freeAimOn = wantFreeAim;
-    }
-    g_freeAim = s.freeAimOn;
-    if (c.charLight)
-    {
-        g_game->SetEntityLight(c.charLightRgb);
-        s.lightOn = true;
-    }
-    else if (s.lightOn)
-    {
-        g_game->RestoreEntityLight();
-        s.lightOn = false;
-    }
-}
-
-// The game moved the camera (a door, a scripted shot): taken back
-void CheckCameraTaken(const Config& c)
-{
-    if (!c.doorHold || !s.haveLastWritten)
+    if (!s.blockKept)
     {
         return;
     }
-    if (Dist3(g_game->CameraEye(), s.lastWritten) <= RefreezeDistance)
+    const Layout& l = g_game->layout();
+    for (uint32_t i = 0; i < l.blockSize; i += 4)
     {
-        s.divergences = 0;
-        return;
+        uint32_t w;
+        std::memcpy(&w, s.block + i, 4);
+        wr32(l.block + i, w);
     }
-    if (++s.divergences < 2)
-    {
-        return;
-    }
-    Freeze();
-    if (c.showHiddenObjects)
-    {
-        g_game->ShowAllObjects();
-    }
-    s.divergences = 0;
 }
 
-void CutMatch(const Config& c, const Vec3& eye)
+void WritePose(const Pose& p)
+{
+    g_game->WriteCamera(p.eye, p.look);
+    if (p.fov > 1.0f && p.fov < 170.0f)
+    {
+        g_game->SetFov(p.fov);
+    }
+}
+
+// The room's own camera (cut) nearest an eye, so the room is drawn for what is seen from there
+int NearestCut(Vec3 eye)
+{
+    int best = -1;
+    float bestDistance = 1e30f;
+    for (uint32_t i = 0; i < g_game->CutCount(); i++)
+    {
+        Vec3 e;
+        if (g_game->CutEye(i, &e) && Length(e - eye) < bestDistance)
+        {
+            bestDistance = Length(e - eye);
+            best = static_cast<int>(i);
+        }
+    }
+    return best;
+}
+
+void ForceCutFor(const Config& c, Vec3 eye)
 {
     if (!c.cutMatch)
     {
         if (s.cutForced >= 0)
         {
             g_game->ReleaseCut();
-        }
-        s.cutForced = s.cutCandidate = -1;
-        return;
-    }
-    uint32_t n = g_game->CutCount();
-    if (!s.haveCutEyes || n != s.cutEyesN || s.now - s.cutEyesT > 2.0f)
-    {
-        if (n != s.cutEyesN)
-        {
-            s.cutForced = s.cutCandidate = -1;
-        }
-        for (uint32_t i = 0; i < n && i < MaxCuts; i++)
-        {
-            g_game->CutEye(i, &s.cutEyes[i]);
-        }
-        s.haveCutEyes = true;
-        s.cutEyesN = n;
-        s.cutEyesT = s.now;
-    }
-    n = std::min(n, MaxCuts);
-    if (n > c.cutMatchMaxCuts)
-    {
-        // Too many cuts to match by position
-        if (s.cutForced >= 0)
-        {
-            g_game->ReleaseCut();
-            s.cutForced = s.cutCandidate = -1;
+            s.cutForced = -1;
         }
         return;
     }
-    int want = -1;
-    float best = 0;
-    for (uint32_t i = 0; i < n; i++)
+    int cut = NearestCut(eye);
+    if (cut >= 0 && cut != s.cutForced)
     {
-        float d = DistXz(s.cutEyes[i], eye);
-        if (want < 0 || d < best)
-        {
-            want = static_cast<int>(i);
-            best = d;
-        }
-    }
-    if (want < 0)
-    {
-        if (s.cutForced >= 0)
-        {
-            g_game->ReleaseCut();
-            s.cutForced = s.cutCandidate = -1;
-        }
-    }
-    else if (s.cutForced < 0)
-    {
-        uint32_t engine = g_game->CutIndex();
-        float dEngine = engine < n ? DistXz(s.cutEyes[engine], eye) : 1e30f;
-        if (want != s.cutCandidate)
-        {
-            s.cutCandidate = want;
-            s.cutCandidateT = s.now;
-        }
-        if (best <= c.cutMatchRadius && best < dEngine * 0.5f && s.now - s.cutCandidateT >= 0.35f &&
-            static_cast<uint32_t>(want) != engine)
-        {
-            g_game->ForceCut(static_cast<uint32_t>(want));
-            s.cutForced = want;
-        }
-    }
-    else if (DistXz(s.cutEyes[s.cutForced], eye) > c.cutMatchRadius * 1.5f)
-    {
-        g_game->ReleaseCut();
-        s.cutForced = s.cutCandidate = -1;
-    }
-    else
-    {
-        float dForced = DistXz(s.cutEyes[s.cutForced], eye);
-        if (want != s.cutCandidate)
-        {
-            s.cutCandidate = want;
-            s.cutCandidateT = s.now;
-        }
-        if (want != s.cutForced && best <= c.cutMatchRadius && best < dForced * 0.85f && s.now - s.cutCandidateT >= 0.35f)
-        {
-            g_game->ForceCut(static_cast<uint32_t>(want));
-            s.cutForced = want;
-        }
+        g_game->ForceCut(static_cast<uint32_t>(cut));
+        s.cutForced = cut;
     }
 }
 
-Input ReadInput()
+// How far along head -> eye the walls let the camera go (0..1): the game's own segment test along the boom and along four
+// more lines moved a hand's width round it
+void BoomProbes(Ps2Cpu* c, const Config& cfg, const Shot& shot, float* hits, int* count)
 {
-    Input in;
-    GamePad::State pad = GamePad::Read(g_game->layout().padFrames);
-    in.mouse = ps2_prompt_style() == 0;
-    in.held = pad.held;
-    in.lx = pad.lx;
-    in.ly = pad.ly;
-    // The right stick looks with a gamepad; with the keyboard it's the appeals' (1-4), and the mouse looks
-    if (!in.mouse)
+    *count = 0;
+    Vec3 boom = shot.eye - shot.head;
+    float length = Length(boom);
+    if (length < 1.0f)
     {
-        in.rx = pad.rx;
-        in.ry = pad.ry;
-    }
-    float dx = 0, dy = 0;
-    if (ps2_take_mouse_motion(&dx, &dy))
-    {
-        in.mouseDx = dx;
-        in.mouseDy = dy;
-    }
-    float lines = 0;
-    if (ps2_take_mouse_wheel(&lines))
-    {
-        in.wheel = lines;
-    }
-    in.menusOpen = ps2_menus_open() != 0;
-    return in;
-}
-
-// The first-person camera (src/first_person.h) driven instead: in play, a frame of it once a game frame; the game's camera
-// held while it's in her eyes, the mouse its look
-void FirstPersonOff(bool restoreCamera)
-{
-    FirstPerson::HandBack(*g_game, restoreCamera);
-    g_firstPerson = false;
-    g_freeze = false;
-    g_mouseLook = false;
-}
-
-void FirstPersonFrame(const Config& c, bool newFrame)
-{
-    if (!InPlay())
-    {
-        if (g_firstPerson)
-        {
-            FirstPersonOff(false); // a cutscene: the camera it wrote stays
-        }
-        SetStatus("first person: waiting for play");
         return;
     }
-    if (!newFrame)
+    Vec3 right = RightOf(s.yaw);
+    constexpr float Spread = 22.0f;
+    const Vec3 offsets[5] = {{}, right * Spread, right * -Spread, {0, Spread, 0}, {0, -Spread, 0}};
+    const int n = cfg.wallProbes ? 5 : 1;
+    for (int i = 0; i < n; i++)
     {
-        return; // the same game frame
+        Vec3 hit;
+        Vec3 from = shot.head + offsets[i] * 0.0f, to = shot.eye + offsets[i];
+        // (the rays start at the head, so a wall behind her doesn't count; the offsets only widen the far end)
+        if (g_game->Cast(c, from, to, WallMask, &hit))
+        {
+            hits[(*count)++] = Length(hit - from) / Length(to - from);
+        }
     }
-    Input in = ReadInput();
-    FirstPerson::Look look;
-    if (!in.menusOpen)
-    {
-        float msens = c.mouseSensitivity * 0.4f, pdir = c.invertPitch ? -1.0f : 1.0f;
-        look.stickX = in.rx;
-        look.stickY = in.ry * pdir;
-        look.mouseYawDegrees = in.mouseDx * msens;
-        look.mousePitchDegrees = -in.mouseDy * msens * pdir;
-    }
-    g_firstPerson = FirstPerson::Frame(*g_game, look);
-    g_freeze = g_firstPerson;
-    g_mouseLook = g_firstPerson;
-    g_firstPersonCentre = g_firstPerson && !in.mouse;
-    SetStatus(g_firstPerson ? "first person: in her eyes" : "first person: waiting");
 }
 
-// Outbreak Studio asks for a picture from any viewpoint by filling a mailbox in main memory (the control FIFO's poke): the
-// magic word last. The camera is held there each frame, with the room's own cut nearest the eye borrowed so the game draws
-// what suits that view; zero the magic to hand the camera back. Words: magic, eye xyz, look xyz, field of view (floats)
-constexpr uint32_t StudioMail = 0x01D60000;
-constexpr uint32_t StudioMagic = 0x44555453; // "STUD"
-
-float MailFloat(uint32_t at)
+// The camera's rigs for this frame: the main one and the aim one, as the settings and the Alt view give them
+void Rigs(const Config& cfg, Rig* hip, Rig* aim)
 {
-    uint32_t w = rd32(at);
-    float f;
-    std::memcpy(&f, &w, 4);
-    return f;
+    Presets(cfg, s.alt, hip, aim);
 }
 
-// A camera the native code holds (Hold): the mailbox's words, kept natively
-struct Held
+// The shot the state asks for, with the walls (when the casts are allowed: `c` null reuses the last frame's fraction)
+Pose Compose(Ps2Cpu* c, const Config& cfg, bool cast)
 {
-    bool on = false;
-    Vec3 eye, look;
-    float fov = 0;
-};
-Held g_held;
-bool g_switchedOff = false;   // F7 pressed an odd number of times: the chosen view off for now
-
-void StudioFrame(const Vec3& eye, const Vec3& look, float fov)
-{
-    Config c = ReadConfig();
-    c.cutMatch = true;
-    if (!s.frozen)
+    Rig hip, aim;
+    Rigs(cfg, &hip, &aim);
+    Rig rig = BlendRig(hip, aim, s.aim);
+    if (cfg.lookAngleBoom > 0)
     {
-        Freeze();
+        rig = BoomForPitch(rig, s.pitch, cfg.lookAngleBoom * (1.0f - s.aim));
     }
-    s.studio = true;
-    g_game->WriteCamera(eye, look);
-    if (fov > 1.0f && fov < 170.0f)
+    rig.distance *= (s.aim > 0.5f ? 1.0f : s.zoom);
+    Vec3 feet = g_game->PlayerPosition();
+    Shot shot = ShotFor(feet, s.yaw, s.pitch, rig, s.side);
+    if (cfg.crispStops > 0)
     {
-        g_game->SetFov(fov);
+        Vec3 lag = s.lag.Offset(feet, s.yaw, 1.0f / 30.0f, cfg.crispStops * (1.0f - s.aim));
+        shot.eye = shot.eye + lag;
+        shot.look = shot.look + lag;
     }
-    g_game->KeepArtwork();
-    CutMatch(c, eye);
+    Vec3 boom = shot.eye - shot.head;
+    float length = std::max(Length(boom), 1.0f);
+    if (cfg.camCollision && cast)
+    {
+        float hits[5];
+        int n = 0;
+        BoomProbes(c, cfg, shot, hits, &n);
+        float wanted = ClearFraction(hits, n, length, cfg.camMargin, MinBoom);
+        s.boomLength = s.boom.Update(wanted * length, 1.0f / 30.0f, cfg.camHold, cfg.camRecover);
+        s.boomFraction = std::clamp(s.boomLength / length, MinBoom / length, 1.0f);
+    }
+    else if (!cfg.camCollision)
+    {
+        s.boomFraction = 1.0f;
+    }
+    shot.eye = shot.head + boom * s.boomFraction;
+    // (never below her feet: a view looking up from behind her would put the eye under the floor)
+    shot.eye.y = std::max(shot.eye.y, feet.y + MinEyeAboveFeet);
+    // (the look point follows the eye: the view's direction is kept)
+    Vec3 forward = LookDirection(s.yaw, s.pitch + rig.pitchTrim);
+    shot.look = shot.eye + forward * 1000.0f + Vec3{0, -rig.lookDrop, 0};
+    Pose p;
+    p.eye = shot.eye;
+    p.look = shot.look;
+    p.fov = rig.fovDeg;
+    return p;
 }
 
-void StudioOff()
+// The camera stick and the mouse turn the view; the walking turns it too when it is to stay behind her
+void LookInput(const Config& cfg, float dt)
 {
-    s.studio = false;
+    const Input& in = g_input;
+    float pdir = cfg.invertPitch ? -1.0f : 1.0f;
+    float aimScale = Lerp(1.0f, cfg.aimSensitivity, s.aim);
+    float msens = cfg.mouseSensitivity * aimScale;
+    // Mouse right turns the view clockwise seen from above, which is a smaller heading; mouse down looks down
+    s.yaw = AngleWrap(s.yaw - in.mouseDx * msens);
+    s.pitch += in.mouseDy * msens * pdir;
+    float sspeed = cfg.stickSpeed * aimScale * dt;
+    s.yaw = AngleWrap(s.yaw - in.stickX * sspeed);
+    s.pitch -= in.stickY * sspeed * pdir;
+    s.pitch = std::clamp(s.pitch, cfg.pitchMin, cfg.pitchMax);
+    if (std::fabs(in.stickX) > 0 || std::fabs(in.stickY) > 0 || in.mouseDx != 0 || in.mouseDy != 0)
+    {
+        s.recenterLeft = 0;
+    }
+}
+
+// Behind her: the view's yaw eased toward the way she travels, or swung to her heading by the Recenter control
+void FollowAndRecenter(const Config& cfg, float dt, bool lookedThisFrame)
+{
+    float her = g_game->PlayerHeading();
+    if (s.recenterLeft > 0)
+    {
+        float step = std::fabs(AngleDelta(s.yaw, her)) / std::max(s.recenterLeft, dt) * dt;
+        s.yaw = AngleWrap(s.yaw + std::clamp(AngleDelta(s.yaw, her), -step, step));
+        s.recenterLeft -= dt;
+        return;
+    }
+    float heading = 0;
+    bool moving = s.travel.Update(g_game->PlayerPosition(), dt, cfg.followHold, &heading);
+    if (cfg.keepBehind && moving && !lookedThisFrame && s.aim < 0.2f)
+    {
+        float d = AngleDelta(s.yaw, heading);
+        // (walking toward the camera, or sideways past a right angle, doesn't swing the view round)
+        if (std::fabs(d) < 100.0f)
+        {
+            s.yaw = AngleWrap(s.yaw + d * Share(cfg.followStrength, dt));
+        }
+    }
+}
+
+// The aim: the framing moves toward the aim one while she aims; the game's own lock on an enemy turns the view onto it
+void AimFrame(const Config& cfg, float dt, bool lookedThisFrame)
+{
+    bool aiming = cfg.modernAim && g_game->PlayerAiming();
+    float to = aiming ? 1.0f : 0.0f;
+    float speed = aiming ? cfg.aimBlendIn : cfg.aimBlendOut;
+    s.aim = Approach(s.aim, to, dt / std::max(speed, 0.02f));
+    Vec3 target;
+    if (aiming && cfg.lockOnEnemy && !lookedThisFrame && g_game->AimTarget(&target))
+    {
+        Vec3 from = g_game->PlayerPosition() + Vec3{0, 130, 0};
+        Vec3 d = target - from;
+        float flat = std::sqrt(d.x * d.x + d.z * d.z);
+        float yaw = std::atan2(d.x, d.z) * RadToDeg, pitch = std::atan2(-d.y, std::max(flat, 1.0f)) * RadToDeg;
+        float k = Share(0.2f, dt);
+        s.yaw = AngleWrap(s.yaw + AngleDelta(s.yaw, yaw) * k);
+        s.pitch += (std::clamp(pitch, cfg.pitchMin, cfg.pitchMax) - s.pitch) * k;
+    }
+}
+
+// The three camera controls: R3 swaps the shoulder, L3 swings the view behind her, both at once switch the Alt view
+void Chords(float dt)
+{
+    if (s.chordSince >= 0)
+    {
+        s.chordSince += dt;
+        if (s.chordSince >= ChordSeconds)
+        {
+            if (s.l3Seen && s.r3Seen)
+            {
+                s.alt = !s.alt;
+                Ps2::Log("camera: Alt view %s", s.alt ? "on" : "off");
+            }
+            else if (s.l3Seen)
+            {
+                s.recenterLeft = 0.25f;
+                Ps2::Log("camera: recenter");
+            }
+            else if (s.r3Seen)
+            {
+                s.sideWanted = -s.sideWanted;
+                Ps2::Log("camera: shoulder swapped");
+            }
+            s.chordSince = -1;
+            s.l3Seen = s.r3Seen = false;
+        }
+    }
+}
+
+void MouseAndWheel(float* dx, float* dy, float* wheel)
+{
+    *dx = *dy = *wheel = 0;
+    float x = 0, y = 0;
+    if (ps2_take_mouse_motion(&x, &y))
+    {
+        *dx = x;
+        *dy = y;
+    }
+    float w = 0;
+    if (ps2_take_mouse_wheel(&w))
+    {
+        *wheel = w;
+    }
+}
+
+Pose HeldPose()
+{
+    if (rd32(StudioMail) == StudioMagic)
+    {
+        Pose p;
+        p.eye = {F(StudioMail + 4), F(StudioMail + 8), F(StudioMail + 12)};
+        p.look = {F(StudioMail + 16), F(StudioMail + 20), F(StudioMail + 24)};
+        p.fov = F(StudioMail + 28);
+        return p;
+    }
+    return g_held.pose;
+}
+
+void HandBack(bool restoreCamera)
+{
     if (s.cutForced >= 0)
     {
         g_game->ReleaseCut();
+        s.cutForced = -1;
     }
-    s.cutForced = s.cutCandidate = -1;
     g_game->RestoreArtwork();
-    Unfreeze(true);
+    g_game->RestoreNearHide();
+    g_game->RestoreEntityLight();
+    CrosshairOff();
+    g_mouseLook = false;
+    if (g_mode == Mode::FirstPerson)
+    {
+        FirstPerson::HandBack(*g_game, restoreCamera);
+    }
+    else if (restoreCamera)
+    {
+        g_game->RestoreCutCamera();
+    }
+    s.have = false;
+    s.posed = false;
+    s.blockKept = false;
+    s.lag.Reset();
+    s.travel.Reset();
+    s.boom.Reset();
+    g_mode = Mode::Off;
 }
 
-void DriverFrame()
+// The mode this frame asks for
+Mode WantedMode(const Config& cfg)
 {
-    uint32_t frames = rd32(g_game->layout().frames);
-    if (!s.init)
+    if (rd32(StudioMail) == StudioMagic || g_held.on)
     {
-        s.init = true;
+        return Mode::Held;
+    }
+    if (cfg.view == View::Classic || g_switchedOff)
+    {
+        return Mode::Off;
+    }
+    // Network play keeps the game's own camera for everyone
+    if (rd8(g_game->layout().playMode) != 0)
+    {
+        return Mode::Off;
+    }
+    if (!InPlay() || !g_game->PlayerLive())
+    {
+        return Mode::Off;
+    }
+    return cfg.view == View::FirstPerson ? Mode::FirstPerson : Mode::Modern;
+}
+
+void ModernFrame(Ps2Cpu* c, const Config& cfg, float dt, bool lookedThisFrame)
+{
+    if (!s.have)
+    {
+        // Behind her to start with
+        s.yaw = g_game->PlayerHeading();
+        s.pitch = 12;
+        s.side = s.sideWanted = 1;
+        s.aim = 0;
+        s.zoom = 1;
+        s.have = true;
+        s.lag.Reset();
+        s.travel.Reset();
+        s.boom.Reset();
+        s.boomFraction = 1;
+    }
+    s.side = Approach(s.side, s.sideWanted, dt / std::max(cfg.shoulderSwapTime, 0.02f) * 2.0f);
+    if (g_input.wheel != 0 && s.aim < 0.5f)
+    {
+        s.zoom = std::clamp(s.zoom - g_input.wheel * ZoomPerLine, ZoomMin, ZoomMax);
+    }
+    LookInput(cfg, dt);
+    AimFrame(cfg, dt, lookedThisFrame);
+    FollowAndRecenter(cfg, dt, lookedThisFrame);
+    Chords(dt);
+
+    s.pose = Compose(c, cfg, true);
+    s.posed = true;
+    WritePose(s.pose);
+    g_game->SetNearHideScale(cfg.drawDistance);
+    if (cfg.charLight)
+    {
+        g_game->SetEntityLight(cfg.charLightRgb);
+    }
+    else
+    {
+        g_game->RestoreEntityLight();
+    }
+    g_game->ArtworkOptions(cfg.cutMatch, cfg.cutMatchMaxCuts, cfg.showHiddenObjects);
+    g_game->KeepArtwork();
+    ForceCutFor(cfg, s.pose.eye);
+
+    Ps2Crosshair x{};
+    x.visible = cfg.crosshair && s.aim > 0.05f;
+    x.style = cfg.crosshairStyle;
+    x.size = cfg.crosshairSize;
+    x.gap = cfg.crosshairGap;
+    x.thickness = cfg.crosshairThickness;
+    x.rgb = cfg.crosshairRgb;
+    x.opacity = std::clamp(s.aim, 0.0f, 1.0f);
+    ps2_set_crosshair(&x);
+    KeepBlock();
+}
+
+void FirstPersonFrame(const Config& cfg)
+{
+    FirstPerson::Look look;
+    if (!g_input.menusOpen)
+    {
+        float msens = cfg.mouseSensitivity * 0.4f, pdir = cfg.invertPitch ? -1.0f : 1.0f;
+        look.stickX = g_input.stickX;
+        look.stickY = g_input.stickY * pdir;
+        look.mouseYawDegrees = g_input.mouseDx * msens;
+        look.mousePitchDegrees = -g_input.mouseDy * msens * pdir;
+    }
+    // False while it waits (no skeleton yet, or the game took the camera for a scene): the game's camera meanwhile
+    s.fpDriving = FirstPerson::Frame(*g_game, look);
+    if (s.fpDriving)
+    {
+        KeepBlock();
+    }
+    else
+    {
+        s.blockKept = false;
+    }
+}
+
+void HeldFrame(const Config& cfg)
+{
+    Pose p = HeldPose();
+    WritePose(p);
+    g_game->KeepArtwork();
+    ForceCutFor(cfg, p.eye);
+    s.pose = p;
+    s.posed = true;
+    KeepBlock();
+}
+}
+
+void Use(const Layout& layout, const BiohazardControls::Layout& play)
+{
+    g_layout = &layout;
+    g_play = &play;
+    g_game = std::make_unique<Game>(layout);
+}
+
+void Frame(Ps2Cpu* c)
+{
+    if (g_game == nullptr)
+    {
+        return;
+    }
+    uint32_t frames = rd32(g_game->layout().frames);
+    if (!s.haveFrames)
+    {
+        s.haveFrames = true;
         s.prevFrames = frames;
         return;
     }
     float dt = std::clamp(static_cast<float>(frames - s.prevFrames) / VblankHz, 0.0f, MaxDt);
     s.prevFrames = frames;
     s.now += dt;
-
-    if (rd32(StudioMail) == StudioMagic)
-    {
-        StudioFrame({MailFloat(StudioMail + 4), MailFloat(StudioMail + 8), MailFloat(StudioMail + 12)},
-                    {MailFloat(StudioMail + 16), MailFloat(StudioMail + 20), MailFloat(StudioMail + 24)}, MailFloat(StudioMail + 28));
-        return;
-    }
-    if (g_held.on)
-    {
-        StudioFrame(g_held.eye, g_held.look, g_held.fov);
-        return;
-    }
-    if (s.studio)
-    {
-        StudioOff();
-    }
-
-    Config c = ReadConfig();
-    // F7 (the "switch_view" control, src/controls.cpp) switches Modern or First person off and on again while playing, as
-    // REO-FirstPerson's On / Off key did; network play keeps the game's own camera for everyone, as the cheats are kept off there
-    if (ps2_take_control_presses("switch_view") % 2 != 0)
-    {
-        g_switchedOff = !g_switchedOff;
-        Ps2::Log("modern camera: F7: %s", g_switchedOff ? "the game's own camera" : "the chosen view");
-    }
-    const char* offStatus = "off";
-    if (c.view != View::Classic && rd8(g_game->layout().playMode) != 0)
-    {
-        c.view = View::Classic;
-        offStatus = "off: network play keeps the game's own camera";
-    }
-    else if (c.view != View::Classic && g_switchedOff)
-    {
-        c.view = View::Classic;
-        offStatus = "off: switched off with F7";
-    }
-    if (c.view != View::Modern)
-    {
-        if (s.levelLive || s.frozen || s.freeAimOn)
-        {
-            HandBackAll();
-        }
-        if (c.view == View::FirstPerson)
-        {
-            FirstPersonFrame(c, dt > 0);
-            return;
-        }
-        if (g_firstPerson)
-        {
-            FirstPersonOff(true);
-        }
-        SetStatus(offStatus);
-        return;
-    }
-    if (g_firstPerson)
-    {
-        FirstPersonOff(true);
-    }
-    // A level live: the game overlay in play with her record filled in
-    if (!InPlay() || !g_game->PlayerLive())
-    {
-        if (s.levelLive)
-        {
-            if (s.cutForced >= 0)
-            {
-                g_game->ReleaseCut();
-            }
-            s.cutForced = s.cutCandidate = -1;
-            s.haveCutEyes = false;
-            s.haveLastWritten = false;
-            s.haveSteerYaw = false;
-            g_game->ForgetWalls();
-            LockRelease();
-            g_game->RestoreArtwork();
-            s.levelLive = false;
-        }
-        // Handed back where the game shows its own camera (a cutscene: the camera it wrote stays)
-        Unfreeze(false);
-        if (s.freeAimOn)
-        {
-            g_game->SetGunElevation(0);
-            s.freeAimOn = false;
-        }
-        g_freeAim = false;
-        InputNeutral();
-        CrosshairOff();
-        SetStatus("waiting for play");
-        return;
-    }
-    if (!s.levelLive)
-    {
-        // The room's camera's side of her, to swing from (a door's or a cutscene's last view) rather than cut
-        Vec3 was = g_game->CameraEye();
-        Vec3 her = g_game->PlayerPosition();
-        Freeze();
-        ResetRigToPlayer();
-        if (Hypot(was.x - her.x, was.z - her.z) > 1.0f)
-        {
-            s.resumeYaw = AngleWrap(std::atan2(was.x - her.x, was.z - her.z) * RadToDeg - s.camYaw);
-            s.resumeLeft = 1.0f;
-        }
-        s.levelLive = true;
-        SetStatus("driving the camera");
-        return; // seeded this frame, driven from the next
-    }
+    s.dt = dt;
     if (dt <= 0)
     {
         return; // the same game frame
     }
-    SyncEngineState(c);
 
-    // The shoulder's side (an animated swap)
-    if (!s.haveShoulder)
+    // F7 in play switches the chosen view off and on again
+    if (ps2_take_control_presses("switch_view") % 2 != 0)
     {
-        s.haveShoulder = true;
-        s.shoulderTarget = s.shoulderSign = c.hip.shoulder < 0 ? -1.0f : 1.0f;
+        g_switchedOff = !g_switchedOff;
+        Ps2::Log("camera: F7: %s", g_switchedOff ? "the game's own camera" : "the chosen view");
     }
-    if (s.shoulderSign != s.shoulderTarget)
+    const Config cfg = ReadConfig();
+    Mode wanted = WantedMode(cfg);
+    float mdx = 0, mdy = 0, wheel = 0;
+    MouseAndWheel(&mdx, &mdy, &wheel);
+    g_input.mouseDx = mdx;
+    g_input.mouseDy = mdy;
+    g_input.wheel = wheel;
+    g_input.menusOpen = ps2_menus_open() != 0;
+    if (g_input.menusOpen)
     {
-        s.shoulderSign += (s.shoulderTarget - s.shoulderSign) * SmoothAlpha(std::clamp(c.shoulderSwapTime, 0.02f, 1.0f), dt);
-        if (std::fabs(s.shoulderTarget - s.shoulderSign) < 0.001f)
-        {
-            s.shoulderSign = s.shoulderTarget;
-        }
-    }
-    if (!std::isfinite(s.pitch))
-    {
-        s.pitch = 0;
-    }
-    if (!std::isfinite(s.camYaw))
-    {
-        s.camYaw = g_game->PlayerYaw() + 180.0f;
+        g_input.mouseDx = g_input.mouseDy = g_input.wheel = 0;
     }
 
-    // The game's aim lock (Lock on enemy): her aim stance picked a target; until it ends the camera stays on it, on the side
-    // it had, never pulling back; when it ends the camera turns back behind her
-    bool wasLocked = s.locked;
-    Vec3 lockPos;
-    if (!c.lockOnEnemy)
+    if (wanted != g_mode)
     {
-        LockRelease();
-    }
-    else if (g_game->AimTarget(&lockPos))
-    {
-        if (!s.locked)
+        Ps2::Log("camera: mode %d -> %d", static_cast<int>(g_mode), static_cast<int>(wanted));
+        if (g_mode != Mode::Off)
         {
-            s.locked = true;
-            s.lockSide = s.shoulderTarget;
-            s.haveLockYaw = false;
-            s.haveLockDist = false;
-            s.lockReturn = false;
+            HandBack(wanted == Mode::Off && g_mode != Mode::FirstPerson);
         }
-        s.lockMiss = 0;
-        s.lockPos = lockPos;
+        g_mode = wanted;
     }
-    else if (s.locked && ++s.lockMiss <= LockGrace)
+    if (g_mode == Mode::Off)
     {
-        lockPos = s.lockPos; // a short gap: the lock holds where it was
+        g_padSeen = false;
+        return;
     }
-    else
+    g_mouseLook = g_mode == Mode::Modern || (g_mode == Mode::FirstPerson && s.fpDriving);
+    bool looked = g_input.mouseDx != 0 || g_input.mouseDy != 0 || std::fabs(g_input.stickX) > 0.1f || std::fabs(g_input.stickY) > 0.1f;
+    switch (g_mode)
     {
-        LockRelease();
+    case Mode::Modern:
+        ModernFrame(c, cfg, dt, looked);
+        break;
+    case Mode::FirstPerson:
+        FirstPersonFrame(cfg);
+        break;
+    case Mode::Held:
+        HeldFrame(cfg);
+        break;
+    case Mode::Off:
+        break;
     }
-    if (wasLocked && !s.locked)
-    {
-        s.lockReturn = true;
-        s.lookOff = 0;
-    }
-    if (s.locked)
-    {
-        s.shoulderTarget = s.lockSide;
-    }
-
-    // The input
-    Input in = ReadInput();
-    uint32_t held = in.menusOpen ? 0 : in.held;
-    uint32_t pressed = held & ~s.prevHeld;
-    s.prevHeld = held;
-    float lx = std::clamp(in.lx, -1.0f, 1.0f), ly = std::clamp(in.ly, -1.0f, 1.0f);
-    float rx = std::clamp(in.rx, -1.0f, 1.0f), ry = std::clamp(in.ry, -1.0f, 1.0f);
-    // The mouse, smoothed a little across game frames (it's read 30 times a second: a motion split unevenly between two frames
-    // made the view step)
-    const float smooth = std::clamp(c.mouseSmoothing, 0.0f, 0.9f);
-    s.mouseDx = Lerp(in.mouseDx, s.mouseDx, smooth);
-    s.mouseDy = Lerp(in.mouseDy, s.mouseDy, smooth);
-    float mdx = s.mouseDx, mdy = s.mouseDy;
-    if (in.menusOpen)
-    {
-        rx = ry = mdx = mdy = 0;
-    }
-    else if (in.wheel != 0)
-    {
-        s.zoom = std::clamp(s.zoom * std::pow(ZoomStep, in.wheel), ZoomMin, ZoomMax);
-    }
-    bool inputMoving = std::fabs(lx) > 0.1f || std::fabs(ly) > 0.1f;
-    if (inputMoving || g_game->PlayerMoveHeld())
-    {
-        s.moveIdle = 0;
-    }
-    else
-    {
-        s.moveIdle += dt;
-    }
-    // Aim: the game's own (R1, the right mouse button)
-    bool aiming = (held & GamePad::R1) != 0;
-    float blend = aiming ? c.aimBlendIn : c.aimBlendOut;
-    if (!(blend > 0))
-    {
-        blend = c.aimBlend;
-    }
-    s.aimAmount += ((aiming ? 1.0f : 0.0f) - s.aimAmount) * SmoothAlpha(std::clamp(blend, 0.02f, 1.0f), dt);
-    bool aimingNow = s.aimAmount > 0.1f;
-
-    // L3 and R3 together (V): the Alt view and back; R3 alone (the middle mouse button): swap shoulder; L3 alone (C): recenter,
-    // the camera swung behind her
-    const uint32_t sticks = pressed & (GamePad::L3 | GamePad::R3);
-    if (sticks == (GamePad::L3 | GamePad::R3))
-    {
-        s.altView = !s.altView;
-    }
-    else if (sticks == GamePad::R3 && !s.locked)
-    {
-        s.shoulderTarget = -s.shoulderTarget;
-    }
-    else if (sticks == GamePad::L3 && !s.locked)
-    {
-        s.recenterTimer = RecenterTime;
-    }
-
-    // Her position
-    Vec3 p = g_game->PlayerPosition();
-    float playerYaw = g_game->PlayerYaw();
-    if (!s.locked && s.havePrevPos && Hypot(p.x - s.prevX, p.z - s.prevZ) > RelocateDistance)
-    {
-        // The game put her somewhere else (a scripted scene): the boom starts at its length again
-        s.camT = 1.0f;
-        s.boomReturn = false;
-    }
-    s.havePrevPos = true;
-    s.prevX = p.x;
-    s.prevZ = p.z;
-
-    CheckCameraTaken(c);
-
-    // Look: the right stick and the mouse
-    float pdir = c.invertPitch ? -1.0f : 1.0f, ydir = c.invertStick ? -1.0f : 1.0f;
-    float msens = c.mouseSensitivity * 0.4f;
-    float lookScale = s.aimAmount > 0.001f ? Lerp(1.0f, std::clamp(c.aimSensitivity, 0.05f, 3.0f), s.aimAmount) : 1.0f;
-    s.pitch -= ry * pdir * c.pitchSpeed * dt * lookScale;
-    s.pitch += mdy * msens * pdir * lookScale;
-
-    Rig hipRig, aimRig;
-    Presets(c, s.altView, &hipRig, &aimRig);
-    float aimTrim = s.aimAmount > 0.001f ? aimRig.pitchTrim : 0.0f;
-    float gunLimit = std::clamp(c.gunPitchMax, 1.0f, 45.0f);
-    float aimZero = std::clamp(c.aimZeroDeg, -gunLimit, gunLimit);
-    float lo = c.pitchMin, hi = c.pitchMax;
-    if (s.aimAmount > 0.001f && c.modernAim && c.aimPitchLock)
-    {
-        // While she aims the camera can't tilt further than the gun can follow
-        float base = aimZero - aimTrim;
-        lo = Lerp(lo, base - gunLimit, s.aimAmount);
-        hi = Lerp(hi, base + gunLimit, s.aimAmount);
-    }
-    s.pitch = std::max(lo, std::min(hi, s.pitch));
-
-    bool looking = std::fabs(rx) > LookThreshold || std::fabs(mdx) > 0.001f;
-    float dyaw = (-(rx * ydir) * c.stickSpeed * dt - mdx * ydir * msens) * lookScale;
-    if (s.locked)
-    {
-        dyaw = 0; // the lock holds the yaw on its target
-    }
-    s.camYaw += dyaw;
-    s.lookOff = AngleWrap(s.lookOff + dyaw);
-
-    // Modern aim: the gun where the camera looks; with free aim the left stick walks her instead of tilting the gun
-    bool centreLeft = false;
-    if (c.modernAim && aiming && s.freeAimOn)
-    {
-        g_game->SetGunElevation(std::clamp(-(s.pitch + aimTrim) + aimZero, -gunLimit, gunLimit));
-    }
-    if (s.aimWas && !aiming && s.freeAimOn)
-    {
-        g_game->SetGunElevation(0);
-    }
-    s.aimWas = aiming;
-    if (aiming && s.freeAimOn)
-    {
-        centreLeft = true;
-        if (c.aimStrafeSpeed > 0)
-        {
-            g_game->AimMoveStep(lx, ly, dt, c.aimStrafeSpeed);
-        }
-    }
-    // The right stick is the game's ad-lib control: a gamepad's turns of the camera say nothing
-    bool centreRight = c.ownLookStick && !in.mouse;
-    // With Turn to camera off and Keep behind off the game's own stick walking moves her relative to this camera; its hold of
-    // her walking direction at a fixed camera's cut is let go, and she turns round toward the stick rather than step back
-    s.map.walkFree = c.turnToCamera == TurnMode::Off && !c.keepBehind;
-    if (!s.map.walkFree)
-    {
-        s.map.walkSide = 0;
-    }
-    s.map.centreLeft = centreLeft;
-    s.map.centreRight = centreRight;
-    s.map.active = true;
-    g_mouseLook = true;
-
-    // Yaw: follow, the free look's return, the aim's snap, recenter
-    float behind = c.followBehind ? 180.0f : 0.0f;
-    float baseYaw = playerYaw;
-    s.follow.moveHold = std::max(0.0f, c.followHold);
-    s.follow.Update(p.x, p.z, playerYaw, dt, inputMoving, aimingNow, &baseYaw);
-    // Outside the aim lock her camera stays on her: it turns only with the player (the look, and with Keep behind her facing
-    // while the player moves her); a knockback, a hit, the recoil or the auto-aim never swings it
-    bool playerActs = s.moveIdle <= std::max(0.0f, c.followHold);
-    bool active = playerActs;
-    baseYaw = playerYaw;
-    bool aimSteer = (aiming || aimingNow) && c.modernAim;
-    bool steering = c.turnToCamera != TurnMode::Off || aimSteer;
-    float viewYaw;
-    if (s.locked)
-    {
-        // The camera turns onto the line from the target through her; Modern aim turns her to the target
-        float tx = lockPos.x - p.x, tz = lockPos.z - p.z;
-        if (Hypot(tx, tz) >= LockMinDistance)
-        {
-            s.lockYaw = AngleWrap(std::atan2(tx, tz) * RadToDeg + behind);
-            s.haveLockYaw = true;
-        }
-        else if (!s.haveLockYaw)
-        {
-            s.lockYaw = s.camYaw;
-            s.haveLockYaw = true;
-        }
-        s.camYaw += AngleWrap(s.lockYaw - s.camYaw) * SmoothAlpha(LockTurn, dt);
-        s.lookOff = AngleWrap(s.camYaw - (playerYaw + behind + c.yawOffset));
-        viewYaw = AngleWrap(s.lockYaw - behind);
-        s.aimPrev = aiming;
-    }
-    else
-    {
-        if (s.lockReturn)
-        {
-            // The lock has ended: back behind her as fast as the lock turned; the player's own look takes over at once
-            float back = AngleWrap(playerYaw + behind + c.yawOffset - s.camYaw);
-            if (looking || std::fabs(back) < 0.5f)
-            {
-                s.lockReturn = false;
-            }
-            else
-            {
-                s.camYaw += back * SmoothAlpha(LockTurn, dt);
-            }
-        }
-        if (!looking && !(aimingNow && c.aimFreeLook) && c.keepBehind)
-        {
-            ReleaseFreeLook(&s.camYaw, &s.lookOff, dt, c.freeLookReturn);
-        }
-        viewYaw = AngleWrap(s.camYaw - behind);
-        if (active && (c.keepBehind || (aimingNow && c.aimFollow && !aimSteer)) && !steering)
-        {
-            float k = aimingNow ? c.aimFollowStrength : c.followStrength;
-            float target = baseYaw + behind + c.yawOffset + s.lookOff;
-            s.camYaw += AngleWrap(target - s.camYaw) * SmoothAlpha(std::max(0.02f, k), dt);
-        }
-        if (aiming && !s.aimPrev && c.aimSnapBehind)
-        {
-            s.lookOff = 0;
-        }
-        if (c.aimSnapBehind && aimingNow && !aimSteer)
-        {
-            float snap = playerYaw + behind + c.yawOffset + s.lookOff;
-            if (std::fabs(AngleWrap(snap - s.camYaw)) > 0.5f)
-            {
-                s.camYaw += AngleWrap(snap - s.camYaw) * SmoothAlpha(std::clamp(c.aimSnapSpeed, 0.1f, 1.0f), dt);
-            }
-        }
-        s.aimPrev = aiming;
-        if (s.recenterTimer > 0)
-        {
-            float a = std::min(1.0f, dt * 15.0f);
-            s.recenterTimer -= dt;
-            s.camYaw += AngleWrap(playerYaw + behind - s.camYaw) * a;
-            s.lookOff = Lerp(s.lookOff, 0, a);
-            s.pitch = Lerp(s.pitch, 0, a);
-        }
-    }
-
-    // The rig: from the main framing to the aim one
-    bool writeFov = true;
-    if (hipRig.fovDeg <= 0 && aimRig.fovDeg <= 0)
-    {
-        writeFov = false; // the room's own field of view
-    }
-    else
-    {
-        float engineFov = g_game->Fov();
-        if (hipRig.fovDeg <= 0)
-        {
-            hipRig.fovDeg = engineFov;
-        }
-        if (aimRig.fovDeg <= 0)
-        {
-            aimRig.fovDeg = engineFov;
-        }
-    }
-    Rig eff = BlendRig(hipRig, aimRig, s.aimAmount);
-    // The wheel's zoom lengthens or shortens the boom; aiming keeps the aim framing's own
-    eff.distance *= Lerp(s.zoom, 1.0f, s.aimAmount);
-    if (s.locked)
-    {
-        // The aim lock never pulls the camera back: its distance may shorten, not grow, until the lock ends
-        if (s.haveLockDist && eff.distance > s.lockDist)
-        {
-            eff.distance = s.lockDist;
-        }
-        s.lockDist = eff.distance;
-        s.haveLockDist = true;
-    }
-    else if (s.haveLockDist)
-    {
-        // Just ended: the boom keeps the lock's length and grows back as after a wall
-        if (eff.distance > s.lockDist && eff.distance > 0)
-        {
-            s.camT = std::min(s.camT, s.camT * s.lockDist / eff.distance);
-        }
-        s.haveLockDist = false;
-    }
-    eff.lookDrop *= 1.0f - s.aimAmount;
-    float mag = std::fabs(eff.shoulder);
-    if (s.aimAmount > 0.001f && c.aimShoulderMin > 0)
-    {
-        mag = Lerp(mag, std::max(mag, c.aimShoulderMin), s.aimAmount);
-    }
-    eff.shoulder = mag * s.shoulderSign;
-    if (writeFov && eff.fovDeg > 0)
-    {
-        g_game->SetFov(eff.fovDeg);
-    }
-
-    // Looking down raises the camera and pulls it back, looking up lowers it; the aim framing keeps its own
-    if (c.lookAngleBoom > 0)
-    {
-        eff = LookAngleBoom(eff, s.pitch + eff.pitchTrim, c.lookAngleBoom * (1.0f - s.aimAmount));
-    }
-
-    // In tight spaces the eye comes in over her head instead of into her: as the walls shorten the boom, the shoulder offset
-    // goes to the middle and the eye rises (from last frame's boom, which the collision eases)
-    float boomNow = eff.distance * s.camT;
-    if (c.camCollision && boomNow < CloseBoom && eff.distance > 0)
-    {
-        float close = std::clamp((CloseBoom - boomNow) / CloseBoom, 0.0f, 1.0f);
-        eff.shoulder *= 1.0f - close;
-        eff.height += CloseRise * close;
-    }
-
-    // Back in play, the eye swings from the room's camera's side of her to behind her (eased out), rather than cutting
-    float yawShown = s.camYaw;
-    if (s.resumeLeft > 0)
-    {
-        yawShown += s.resumeYaw * s.resumeLeft * s.resumeLeft;
-        s.resumeLeft = std::max(0.0f, s.resumeLeft - dt * ResumeTurn);
-    }
-
-    // The eye and what it looks at
-    Vec3 eye, look;
-    EyeAndLook(p.x, p.y, p.z, yawShown, s.pitch + eff.pitchTrim, eff, &eye, &look);
-
-    // Crisp stops: the pivot lags her sideways only (and not at all while she aims: the shot goes where the camera looks)
-    if (c.crispStops > 0)
-    {
-        float lagX, lagZ;
-        s.lag.Update(p.x, p.z, yawShown, dt, c.crispStops, &lagX, &lagZ);
-        lagX *= 1.0f - s.aimAmount;
-        lagZ *= 1.0f - s.aimAmount;
-        eye.x += lagX, eye.z += lagZ, look.x += lagX, look.z += lagZ;
-    }
-    else
-    {
-        s.lag.Reset();
-    }
-
-    // Collision: the eye pulled in front of walls
-    if (c.camCollision)
-    {
-        float ex = eye.x, ez = eye.z, ey = eye.y;
-        // Only the boom's fraction is used: smoothing the point would drag the eye through walls
-        float probe = 0;
-        if (c.wallProbes)
-        {
-            float fov = writeFov && eff.fovDeg > 0 ? eff.fovDeg : g_game->Fov();
-            probe = NearHalfWidth(c.nearValue, fov, g_game->Aspect());
-        }
-        float tHit = ClampEyeToWallsProbed(g_game->Walls(dt), &ex, &ez, &ey, look.x, look.z, c.camMargin, 0, true, look.y, true,
-                                           look.y + c.camBlockTop, probe);
-        s.camHoldTimer = tHit < 0.999f ? c.camHold : std::max(0.0f, s.camHoldTimer - dt);
-        if (s.locked)
-        {
-            s.boomReturn = false; // the aim lock never lets it grow back, nor does its end
-        }
-        else if (tHit > s.camT && (playerActs || looking))
-        {
-            s.boomReturn = true; // the player moved her or the camera and the wall cleared
-        }
-        if (tHit < s.camT)
-        {
-            s.camT = c.camSnap > 0 ? s.camT + (tHit - s.camT) * SmoothAlpha(std::clamp(c.camSnap, 0.5f, 1.0f), dt) : tHit;
-            s.boomReturn = false;
-        }
-        else if (s.camHoldTimer > 0 || s.locked || !s.boomReturn)
-        {
-            // held in (the lock: until it ends; otherwise until the player opens the space: never by itself)
-            if (!playerActs && !looking)
-            {
-                s.boomReturn = false;
-            }
-        }
-        else
-        {
-            s.camT += (tHit - s.camT) * SmoothAlpha(std::max(0.02f, c.camRecover), dt);
-            if (tHit - s.camT < 0.001f)
-            {
-                s.boomReturn = false;
-            }
-        }
-        if (s.camT < 0.999f)
-        {
-            float ey2 = look.y + (eye.y - look.y) * s.camT;
-            eye.x = look.x + (eye.x - look.x) * s.camT;
-            eye.y = std::max(ey2, p.y + 25.0f);
-            eye.z = look.z + (eye.z - look.z) * s.camT;
-        }
-        // Nor through the floor above or below (stairs): pulled in at once, as showing the outside of the room even for a frame
-        // is what this prevents
-        float kept = BoomClearOfSlabs(g_game->Slabs(), look, eye, c.camMargin);
-        if (kept < 1.0f)
-        {
-            eye.x = look.x + (eye.x - look.x) * kept;
-            eye.y = look.y + (eye.y - look.y) * kept;
-            eye.z = look.z + (eye.z - look.z) * kept;
-        }
-    }
-    // Never below her feet: looking up swings the eye down behind her, and the floor she stands on isn't in the walls' list
-    // (the bar's floor let it through: the view went black, from under the room). The boom shortens instead, so the camera
-    // comes in toward her head as it goes up
-    const float floorClear = p.y + EyeAboveFeet;
-    if (eye.y < floorClear && look.y > floorClear)
-    {
-        float t = (look.y - floorClear) / (look.y - eye.y);
-        eye.x = look.x + (eye.x - look.x) * t;
-        eye.y = floorClear;
-        eye.z = look.z + (eye.z - look.z) * t;
-    }
-
-    g_game->WriteCamera(eye, look);
-    // The walls and pictures a fixed camera leaves out stay drawn in this view
-    g_game->KeepArtwork();
-    // The room's cut nearest this eye borrowed, so what the game draws suits the view
-    CutMatch(c, eye);
-    s.haveLastWritten = true;
-    s.lastWritten = eye;
-
-    // The crosshair while she aims
-    Ps2Crosshair x{};
-    x.visible = c.crosshair && aimingNow;
-    x.style = c.crosshairStyle;
-    x.size = c.crosshairSize;
-    x.gap = c.crosshairGap;
-    x.thickness = c.crosshairThickness;
-    x.rgb = c.crosshairRgb;
-    x.opacity = std::clamp(s.aimAmount, 0.0f, 1.0f);
-    ps2_set_crosshair(&x);
-
-    g_game->SetNearFar(c.nearValue, c.farPlane);
-
-    // Turn her toward the camera
-    if (steering && (aiming || aimingNow) && !aimSteer)
-    {
-        steering = false;
-    }
-    if (steering && in.menusOpen)
-    {
-        steering = false;
-    }
-    if (steering)
-    {
-        bool pushing;
-        float targetYaw, gap;
-        if (aimSteer)
-        {
-            pushing = std::fabs(rx) > LookThreshold || std::fabs(mdx) > 0.001f ||
-                      std::fabs(AngleWrap(viewYaw - playerYaw)) > c.modernAimDeadzone;
-            targetYaw = viewYaw;
-        }
-        else if (c.turnToCamera == TurnMode::Always)
-        {
-            pushing = true;
-            targetYaw = viewYaw;
-        }
-        else
-        {
-            pushing = ModernMovement(lx, ly, viewYaw, playerYaw, MoveDeadzone, &targetYaw, &gap);
-        }
-        if (pushing)
-        {
-            float step = std::max(1.0f, c.turnSpeed) * dt;
-            if (!s.haveSteerYaw)
-            {
-                s.haveSteerYaw = true;
-                s.steerYaw = g_game->PlayerHeading();
-            }
-            gap = AngleWrap(targetYaw - s.steerYaw);
-            s.steerYaw = AngleWrap(s.steerYaw + std::clamp(gap, -step, step));
-            if (std::fabs(AngleWrap(s.steerYaw - g_game->PlayerHeading())) >= HeadingEpsilon)
-            {
-                g_game->SetPlayerHeading(s.steerYaw);
-            }
-        }
-        else
-        {
-            s.haveSteerYaw = false;
-        }
-    }
-    else
-    {
-        s.haveSteerYaw = false;
-    }
+    g_padSeen = false;
 }
-}
-
-void Use(const Layout& layout, const BiohazardControls::Layout& play)
-{
-    static Game game(layout);
-    g_game = &game;
-    g_play = &play;
-}
-
-void Frame() { DriverFrame(); }
 
 void Hold(const float (&eye)[3], const float (&look)[3], float fov)
 {
-    g_held = {.on = true, .eye = {eye[0], eye[1], eye[2]}, .look = {look[0], look[1], look[2]}, .fov = fov};
+    g_held.on = true;
+    g_held.pose = {{eye[0], eye[1], eye[2]}, {look[0], look[1], look[2]}, fov};
 }
 
 void Release() { g_held.on = false; }
 
-// The walking step sets the walk hold when the cut changed this frame (cuts + 4: File 1's 0x6307E0 reads 0x3AEF54, File 2's
-// 0x636040 0x3B31D4) and uses it in the same step, after the mapper's release: and the borrowed cut changes as this camera
-// moves, so with the stick held she went on the way she went before. For her step that byte reads unchanged, then it's put back
+namespace
+{
+// After a game function that wrote the camera block: what the view wants is written back over it
+void CameraWritten(Ps2Cpu* c)
+{
+    if (g_mode == Mode::Modern && s.have)
+    {
+        const Config cfg = ReadConfig();
+        // Her place now; the walls' answer is the frame's
+        s.pose = Compose(c, cfg, false);
+        WritePose(s.pose);
+        g_game->ArtworkOptions(cfg.cutMatch, cfg.cutMatchMaxCuts, cfg.showHiddenObjects);
+        g_game->KeepArtwork();
+        KeepBlock();
+    }
+    else if ((g_mode == Mode::FirstPerson && s.fpDriving) || g_mode == Mode::Held)
+    {
+        PutBlockBack();
+    }
+}
+}
+
+void CutHandler(Ps2Cpu* c, Ps2Function original)
+{
+    original(c);
+    CameraWritten(c);
+}
+
+void Follow(Ps2Cpu* c, Ps2Function original)
+{
+    original(c);
+    if (g_mode != Mode::Off)
+    {
+        const Config cfg = ReadConfig();
+        if (cfg.doorHold)
+        {
+            CameraWritten(c);
+        }
+    }
+}
+
+
+// She turns to the way the stick points from the view (the game's own walking turns her slowly, a few degrees a frame, and steps
+// back when the stick points behind her), or to where the view looks while she aims: her heading is moved toward it before the game's
+// step reads it, so the step sees her already facing the way she goes
+static void TurnToView()
+{
+    const Config cfg = ReadConfig();
+    const Layout& l = g_game->layout();
+    const uint32_t record = g_game->PlayerRecord();
+    const bool aiming = cfg.modernAim && g_game->PlayerAiming();
+    if (g_game->PlayerBusy() || (!aiming && rd8(record + l.field.Action) > 1))
+    {
+        return;
+    }
+    const float here = g_game->PlayerHeading();
+    float want = here;
+    float speed = cfg.turnSpeed;
+    if (aiming)
+    {
+        want = s.yaw;
+        speed = 720.0f;
+        // The game roots her while she aims; the stick walks her in the view's frame instead, slowly. The game resolves her against
+        // the room's walls after this (its own collision step)
+        const uint32_t ctrl = record + l.field.Actions;
+        const int mag = static_cast<int16_t>(rd16(ctrl + 0x20));
+        if (mag >= WalkStickMin)
+        {
+            const float angle = static_cast<int16_t>(rd16(ctrl + 0x22)) * (360.0f / 65536.0f);
+            const float direction = (s.yaw + angle) * DegToRad;
+            const float step = cfg.aimStrafeSpeed * s.dt * std::min(mag / StickFull, 1.0f);
+            Vec3 p = g_game->PlayerPosition();
+            p.x += std::sin(direction) * step;
+            p.z += std::cos(direction) * step;
+            g_game->SetPlayerPosition(p);
+        }
+    }
+    else if (cfg.turnToCamera != TurnMode::Off)
+    {
+        const uint32_t ctrl = record + l.field.Actions;
+        const int mag = static_cast<int16_t>(rd16(ctrl + 0x20));
+        const float angle = static_cast<int16_t>(rd16(ctrl + 0x22)) * (360.0f / 65536.0f);
+        if (mag >= WalkStickMin)
+        {
+            want = AngleWrap(s.yaw + angle);
+        }
+        else if (cfg.turnToCamera == TurnMode::Always)
+        {
+            want = s.yaw;
+        }
+        else
+        {
+            return;
+        }
+    }
+    else
+    {
+        return;
+    }
+    const float step = speed * s.dt;
+    g_game->SetPlayerHeading(AngleWrap(here + std::clamp(AngleDelta(here, want), -step, step)));
+}
+
+// The walking step (Player_SetStickButtons): for her, the view's yaw is what the stick is measured against (the block's eye and
+// target); the "keep the old direction since the cut" the game sets when its fixed camera changes is not wanted, as this camera
+// does not cut
 void WalkStep(Ps2Cpu* c, Ps2Function original)
 {
     constexpr uint32_t CutChangedAt = 4;
-    const bool driving = g_firstPerson || (s.map.active && s.levelLive);
+    const bool driving = g_mode == Mode::Modern || (g_mode == Mode::FirstPerson && s.fpDriving);
     if (!driving || c->r[4].uw[0] != g_game->PlayerRecord())
     {
         original(c);
         return;
     }
-    const uint32_t changed = g_game->layout().cuts + CutChangedAt;
+    const Layout& l = g_game->layout();
+    const uint32_t changed = l.cuts + CutChangedAt;
     const uint8_t saved = rd8(changed);
     wr8(changed, 0);
+    wr8(g_game->PlayerRecord() + l.field.Actions + ActWalkHold, 0);
+    if (g_mode == Mode::Modern && s.have)
+    {
+        TurnToView();
+    }
     original(c);
     wr8(changed, saved);
 }
 
+// The button mapper, for her record: the camera stick and L3 and R3 are the camera's, not the game's
 void PadMap(Ps2Cpu* c, Ps2Function original)
 {
     const uint32_t record = c->r[4].uw[0];
-    // ModernCam's mark at the mapper's load of her held word: nothing between the mapper's start and that load changes the
-    // mapped record, so the change is made before it (only her record, offline the mapped record 0)
-    if (g_firstPerson && record == g_game->PlayerRecord())
-    {
-        g_game->PadMapApply(false, g_firstPersonCentre, false);
-        FirstPerson::PadMap(*g_game);
-    }
-    else if (s.map.active && s.levelLive && record == g_game->PlayerRecord())
-    {
-        g_game->PadMapApply(s.map.centreLeft, s.map.centreRight, true);
-        if (s.map.walkFree)
-        {
-            g_game->ReleaseWalkHold();
-            s.map.walkSide = g_game->WalkTurn(s.map.walkSide);
-        }
-    }
     original(c);
-}
-
-void FixedCut(Ps2Cpu* c, Ps2Function original)
-{
-    if (!g_freeze)
+    if (g_mode == Mode::Off || g_game == nullptr || record != g_game->PlayerRecord())
     {
-        original(c);
-    }
-}
-
-void RailCut(Ps2Cpu* c, Ps2Function original)
-{
-    if (!g_freeze)
-    {
-        original(c);
         return;
     }
-    // Its rail state goes on (so a hand-back continues from where the game is); its writes to the camera block are undone
     const Layout& l = g_game->layout();
-    uint8_t block[0x100];
-    for (uint32_t i = 0; i < l.blockSize; i += 4)
+    const uint32_t ctrl = record + l.field.Actions;
+    // The camera stick (the controller's right one): taken, the game sees it centred
+    constexpr uint32_t StickMag = 0x28, StickAngle = 0x2A, StickX = 0x2C, StickY = 0x2E;
+    int mag = static_cast<int16_t>(rd16(ctrl + StickMag));
+    g_input.stickMag = mag;
+    g_input.stickX = std::clamp(static_cast<int16_t>(rd16(ctrl + StickX)) / StickFull, -1.0f, 1.0f);
+    g_input.stickY = std::clamp(-static_cast<int16_t>(rd16(ctrl + StickY)) / StickFull, -1.0f, 1.0f);
+    if (g_mode == Mode::Modern || (g_mode == Mode::FirstPerson && s.fpDriving))
     {
-        uint32_t w = rd32(l.block + i);
-        std::memcpy(block + i, &w, 4);
+        wr16(ctrl + StickMag, 0);
+        wr16(ctrl + StickAngle, 0xC000);
+        wr16(ctrl + StickX, 0);
+        wr16(ctrl + StickY, 0);
     }
-    original(c);
-    for (uint32_t i = 0; i < l.blockSize; i += 4)
+    // L3 and R3: the camera's own while the Modern camera drives, hidden from the game (R3 is an ad-lib there)
+    uint32_t cur = rd32(ctrl + 8);
+    bool l3 = (cur & PadL3) != 0, r3 = (cur & PadR3) != 0;
+    if (g_mode == Mode::Modern)
     {
-        uint32_t w;
-        std::memcpy(&w, block + i, 4);
-        wr32(l.block + i, w);
+        if ((l3 && !s.l3) || (r3 && !s.r3))
+        {
+            if (s.chordSince < 0)
+            {
+                s.chordSince = 0;
+            }
+            s.l3Seen |= l3;
+            s.r3Seen |= r3;
+        }
+        s.l3 = l3;
+        s.r3 = r3;
+        uint32_t hide = PadL3 | PadR3;
+        wr32(ctrl + 8, cur & ~hide);
+        wr32(ctrl + 0, rd32(ctrl + 0) & ~hide);
+        wr32(ctrl + 4, rd32(ctrl + 4) & ~hide);
+    }
+    if (g_mode == Mode::FirstPerson && s.fpDriving)
+    {
+        FirstPerson::PadMap(*g_game);
     }
 }
 
-void Follow(Ps2Cpu* c, Ps2Function original)
-{
-    if (!g_freeze)
-    {
-        original(c);
-    }
-}
-
+// The gun's elevation (update_local_actor_resource_pose_pitch_candidate, a0 a record): her branch eases the elevation toward
+// the stick's up and down; with free aim it is the view's pitch instead
 void GunElevation(Ps2Cpu* c, Ps2Function original)
 {
     const uint32_t record = c->r[4].uw[0];
-    if (!g_freeAim || record != g_game->PlayerRecord())
+    if (g_mode != Mode::Modern || !s.have || record != g_game->PlayerRecord() || !ReadConfig().freeAim)
     {
         original(c);
         return;
     }
-    // The player's branch of it sets her elevation from the aim's stick (the servo and its stores): kept as the camera set it
-    const uint32_t at = record + g_game->layout().field.GunElevation;
-    const uint16_t kept = rd16(at);
-    original(c);
-    wr16(at, kept);
+    // Looking down is a positive pitch and aiming up a positive elevation
+    g_game->SetGunElevation(-s.pitch);
 }
 
 int MouseStick(uint32_t pressed, int (*game)(uint32_t))

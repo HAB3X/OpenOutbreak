@@ -76,7 +76,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
 void FrameEnd(Ps2Cpu* c, Ps2Function original)
 {
     original(c);
-    ModernCamera::Frame();
+    ModernCamera::Frame(c);
     Cheats::Frame();
 }
 }
