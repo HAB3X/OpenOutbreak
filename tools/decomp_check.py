@@ -44,18 +44,20 @@ def addresses(path):
     return sorted({int(a, 16) for a in text.strip().split(",") if a})
 
 
-def float_returners(port, short):
-    """The addresses of the converted functions that return a float (their f0 is a result, not a leftover)."""
+def returners(port, short, kind):
+    """The addresses of the converted functions that return a float (their f0 is a result, not a leftover), with kind "float", or
+    nothing, with kind "noresult" (they return nothing, or can fall off their end: their v0 is a leftover)."""
     found = set()
     for folder in ("gen", "gen-drafts"):
         d = os.path.join(port, folder, short)
         for name in os.listdir(d) if os.path.isdir(d) else []:
             if name.endswith(".json") and name != "report.json":
-                found |= {v["address"] for v in json.load(open(os.path.join(d, name))).values() if v.get("float")}
+                found |= {v["address"] for v in json.load(open(os.path.join(d, name))).values() if v.get(kind)}
     return found
 
 
 floats = set()
+voids = set()
 
 
 def read_report(path):
@@ -64,9 +66,11 @@ def read_report(path):
         for line in open(path):
             if line.startswith("#") or not line.strip():
                 continue
-            a, calls, checked, differed, f0only, pollsdiffer = line.split()
-            # a difference in f0 alone counts for a function that returns a float
-            counts[int(a, 16)] = (int(calls), int(checked), int(differed) + (int(f0only) if int(a, 16) in floats else 0), int(pollsdiffer))
+            a, calls, checked, differed, f0only, pollsdiffer, v0only = line.split()
+            # a difference in f0 alone counts for a function that returns a float; one in v0 alone does not for a function that
+            # returns nothing (the original leaves whatever its last call left in v0, C says nothing of it)
+            counts[int(a, 16)] = (int(calls), int(checked), int(differed) + (int(f0only) if int(a, 16) in floats else 0)
+                                  - (int(v0only) if int(a, 16) in voids else 0), int(pollsdiffer))
     return counts
 
 
@@ -89,7 +93,9 @@ def replay(args, game, build, tag, runs, mode, vs_mode=None, extra=None, verify_
 def check_game(args, game):
     short = TABLE[game]
     floats.clear()
-    floats.update(float_returners(args.port, short))
+    floats.update(returners(args.port, short, "float"))
+    voids.clear()
+    voids.update(returners(args.port, short, "noresult"))
     result = {"game": game}
     print(f"== {game}")
     if args.script is None:

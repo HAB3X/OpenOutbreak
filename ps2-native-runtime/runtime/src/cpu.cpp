@@ -151,11 +151,12 @@ struct PortedCount
     u64 differed = 0;
     u64 pollsDiffered = 0;   // checks where the ported source polled a different number of times than the recompiled body
     u64 f0Only = 0;      // compared as different in f0 alone: meaningful only for a function that returns a float
+    u64 v0Only = 0;      // compared as different in v0 (r2) alone: no difference for a function that returns void
 };
 std::mutex g_portedLock;
 std::map<u32, PortedCount> g_portedCounts;
 
-void CountPorted(u32 address, bool checked, bool differed, bool f0Only = false, bool pollsDiffer = false)
+void CountPorted(u32 address, bool checked, bool differed, bool f0Only = false, bool pollsDiffer = false, bool v0Only = false)
 {
     std::lock_guard<std::mutex> guard(g_portedLock);
     PortedCount& n = g_portedCounts[address];
@@ -163,6 +164,7 @@ void CountPorted(u32 address, bool checked, bool differed, bool f0Only = false, 
     n.checked += checked ? 1 : 0;
     n.differed += differed ? 1 : 0;
     n.f0Only += f0Only ? 1 : 0;
+    n.v0Only += v0Only ? 1 : 0;
     n.pollsDiffered += pollsDiffer ? 1 : 0;
 }
 }
@@ -174,12 +176,13 @@ void PortedReport(const char* path)
     std::lock_guard<std::mutex> guard(g_portedLock);
     if (FILE* f = std::fopen(path, "w"))
     {
-        std::fprintf(f, "# address calls checked differed f0only pollsdiffer\n");
+        std::fprintf(f, "# address calls checked differed f0only pollsdiffer v0only\n");
         for (const auto& [address, n] : g_portedCounts)
         {
-            std::fprintf(f, "%08x %llu %llu %llu %llu %llu\n", address, static_cast<unsigned long long>(n.calls),
+            std::fprintf(f, "%08x %llu %llu %llu %llu %llu %llu\n", address, static_cast<unsigned long long>(n.calls),
                          static_cast<unsigned long long>(n.checked), static_cast<unsigned long long>(n.differed),
-                         static_cast<unsigned long long>(n.f0Only), static_cast<unsigned long long>(n.pollsDiffered));
+                         static_cast<unsigned long long>(n.f0Only), static_cast<unsigned long long>(n.pollsDiffered),
+                         static_cast<unsigned long long>(n.v0Only));
         }
         std::fclose(f);
     }
@@ -291,6 +294,7 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
     const unsigned long long pollsPorted = ps2_verify_polls - polls1;
     // The registers the game's callers rely on after a call: the results, the saved registers, the stack and global pointers
     bool differs = false;
+    bool otherThanV0 = false;     // a difference in any register but v0, or in memory
     const int regs[] = {2, 16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30};
     for (int r : regs)
     {
@@ -299,6 +303,7 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
             std::fprintf(stderr, "[verify] %08x: register r%d ported %08x recompiled %08x\n", address, r, c->r[r].uw[0],
                          rec.cpu.r[r].uw[0]);
             differs = true;
+            otherThanV0 |= r != 2;
         }
     }
     // f0 is the result of a function that returns a float, and the last float it left for any other: told apart by the return type
@@ -320,6 +325,7 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
             }
             total++;
             differs = true;
+            otherThanV0 = true;
         }
     }
     if (total > shown)
@@ -338,7 +344,7 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
         if (k == 1 || k == 10 || k == 100 || k == 1000)
             std::fprintf(stderr, "[verify] %08x: %u calls checked\n", address, k);
     }
-    CountPorted(address, true, differs, f0Differs && !differs, pollsPorted != pollsRecompiled);
+    CountPorted(address, true, differs, f0Differs && !differs, pollsPorted != pollsRecompiled, differs && !otherThanV0);
     if (differs)
         ++mismatches;
     if (n % 500 == 0)
