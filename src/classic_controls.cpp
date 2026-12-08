@@ -1,0 +1,124 @@
+// The Classic (PS2) control scheme (classic_controls.h): one row in the Controls tab that sets the camera, aiming and display rows to the
+// PS2 game's own and puts them back to what they were when the player switches to Modern.
+#include "classic_controls.h"
+
+#include "mod_settings.h"
+
+#include <cstdio>
+#include <vector>
+
+namespace ClassicControls
+{
+namespace
+{
+// What the PS2 game had: the fixed cameras, the game's own three aiming angles and its own pad, at 30 frames a second. (Each row is
+// found by its tab and name; a name that is not there is reported once, so a renamed row is noticed and not skipped quietly.)
+struct Setting
+{
+    const char* tab;
+    const char* name;
+    const char* classic; // the label the row has in the PS2 game's own way
+    const char* modern;  // the label a row goes to when there is no earlier choice to give back
+};
+
+const Setting Table[] = {
+    {"Controls", "Controller type", "Type A", "Type A"},
+    {"Camera", "View", "Original", "Original"},
+    {"Camera", "Turn her to the camera", "Off", "Off"},
+    {"Camera", "Modern aim", "Off", "On"},
+    {"Camera", "Free gun elevation", "Off", "On"},
+    {"Camera", "Lock on enemy", "Off", "On"},
+    {"Camera", "Crosshair", "Off", "Dot"},
+    {"Display", "Frame rate", "30 (original)", "30 (original)"},
+};
+constexpr int Count = sizeof(Table) / sizeof(Table[0]);
+
+int g_row = -1;
+int g_found[Count];
+int g_before[Count]; // each row's choice when Classic was chosen (-1: none kept)
+bool g_looked = false;
+
+void Look()
+{
+    if (g_looked)
+    {
+        return;
+    }
+    g_looked = true;
+    for (int i = 0; i < Count; i++)
+    {
+        g_found[i] = ModSettings::Find(Table[i].tab, Table[i].name);
+        g_before[i] = -1;
+        if (g_found[i] < 0)
+        {
+            std::fprintf(stderr, "classic controls: there is no row \"%s\" on the %s tab\n", Table[i].name, Table[i].tab);
+        }
+        else if (ModSettings::ChoiceNamed(g_found[i], Table[i].classic) < 0)
+        {
+            std::fprintf(stderr, "classic controls: \"%s\" has no choice \"%s\"\n", Table[i].name, Table[i].classic);
+            g_found[i] = -1;
+        }
+    }
+}
+
+// Whether every row there is stands at the PS2 game's own
+int Read()
+{
+    Look();
+    int found = 0;
+    for (int i = 0; i < Count; i++)
+    {
+        if (g_found[i] < 0)
+        {
+            continue;
+        }
+        found++;
+        if (ModSettings::Choice(g_found[i]) != ModSettings::ChoiceNamed(g_found[i], Table[i].classic))
+        {
+            return 0;
+        }
+    }
+    return found > 0 ? 1 : 0;
+}
+
+void Write(int choice)
+{
+    Look();
+    const bool classic = Read() == 1;
+    if (choice == 1 && !classic)
+    {
+        for (int i = 0; i < Count; i++)
+        {
+            if (g_found[i] >= 0)
+            {
+                g_before[i] = ModSettings::Choice(g_found[i]);
+                ModSettings::Put(g_found[i], ModSettings::ChoiceNamed(g_found[i], Table[i].classic));
+            }
+        }
+    }
+    else if (choice == 0 && classic)
+    {
+        // Back to what they were (or, when the game started in Classic, to the modern choices)
+        for (int i = 0; i < Count; i++)
+        {
+            if (g_found[i] < 0)
+            {
+                continue;
+            }
+            const int modern = ModSettings::ChoiceNamed(g_found[i], Table[i].modern);
+            ModSettings::Put(g_found[i], g_before[i] >= 0 ? g_before[i] : modern >= 0 ? modern : ModSettings::Initial(g_found[i]));
+        }
+    }
+}
+
+const char* const Choices[] = {"Modern", "Classic (PS2)", nullptr};
+}
+
+void AddSettings()
+{
+    g_row = ModSettings::Add({"Controls", "Control scheme", "Control scheme",
+                              "Classic (PS2): the game's own fixed cameras, its own three aiming angles, its own pad and 30 frames a second, as on the PS2. "
+                              "Modern gives your own camera and aiming choices back. Changing any of those rows by hand makes this Modern",
+                              Choices, 0, Read, Write});
+}
+}

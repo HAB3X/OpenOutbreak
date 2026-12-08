@@ -7,6 +7,7 @@
 #include "native_settings.h"
 #include "perf_counter.h"
 #include "rules.h"
+#include "classic_controls.h"
 
 #include "mod_settings.h"
 #include "modern_camera.h"
@@ -56,6 +57,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Cheats::AddSettings();
     Packs::AddSettings();
     Rules::AddSettings();
+    ClassicControls::AddSettings();
     PerfCounter::AddSettings();
     Language::AddSettings();
     game.extraPatch = SettingsReady;
