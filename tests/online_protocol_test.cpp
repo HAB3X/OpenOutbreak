@@ -80,10 +80,12 @@ int main()
     room.locked = true;
     room.ruleSet = "Hard night";
     room.rules.virus = 3;
+    room.members = {"Kevin", "A,B", "50%"};
     Room parsed;
     CHECK(ParseRoom(RoomMessage(room), parsed));
     CHECK(parsed.id == "r7" && parsed.name == "Zoo run" && parsed.scenario == 9 && parsed.locked && parsed.rules.virus == 3);
     CHECK(parsed.ruleSet == "Hard night" && parsed.game == Game::File2);
+    CHECK(parsed.members == room.members);
     Message bad = RoomMessage(room);
     for (auto& field : bad.fields)
     {

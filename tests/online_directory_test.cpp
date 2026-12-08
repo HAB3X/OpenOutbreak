@@ -112,6 +112,7 @@ int main()
     CHECK(ListRooms("127.0.0.1", port, Game::File2, "Lister", rooms, serverName, motd, error));
     CHECK(rooms.size() == 1 && rooms[0].name == "Zoo run" && rooms[0].locked && rooms[0].players == 1 && rooms[0].maxPlayers == 3);
     CHECK(rooms[0].rules == rules && rooms[0].ruleSet == "Hard night" && rooms[0].host == "Kevin");
+    CHECK(rooms[0].members.size() == 1 && rooms[0].members[0] == "Kevin");
     CHECK(ListRooms("127.0.0.1", port, Game::File1, "Lister", rooms, serverName, motd, error));
     CHECK(rooms.empty());
     CHECK(Ask(host, Make("HOST", {{"game", "file2"}, {"name", "Second"}})).Get("reason") == "inroom");
@@ -125,6 +126,8 @@ int main()
     Message update;
     CHECK(Next(host, "ROOM", update));
     CHECK(update.GetInt("players") == 2);
+    Room joined;
+    CHECK(ParseRoom(update, joined) && joined.members.size() == 2 && joined.members[1] == "Mark");
     CHECK(Ask(third, Make("JOIN", {{"id", id}, {"password", "pw"}})).verb == "OK");
     Connection fourth;
     CHECK(Open(fourth, port, "Linda"));

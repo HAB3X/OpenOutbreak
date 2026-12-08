@@ -1,0 +1,27 @@
+// The Online screens in the game's own look (the main menu's NETWORK PLAY): the server browser with the OpenOutbreak servers' rooms and the PS2
+// Outbreak servers, Host a game, Join, a room's own screen, and the name entry. Boxes and font are the game's (src/hud.h); keys, mouse and
+// pad all work. The screens come up in place of the game's own network setup; choosing a server hands over to the game's own network code, pointed at
+// that server, as it always was (the original steps are src/network.cpp's).
+#pragma once
+
+#include "online_protocol.h"
+
+#include "ps2/recomp.h"
+
+namespace NativeOnline
+{
+// Where the title keeps what the screen needs
+struct Layout
+{
+    Online::Game game;
+    uint32_t cancel;  // the title's own "back to the menu" function (File 1 0x5403B0, File 2 0x5433D0), called with the title's work
+};
+void Use(const Layout& layout);
+
+// The title's NETWORK PLAY row's step (File 1 0x5423B0, File 2 0x551060, called each frame while it is chosen; its argument the title's work area):
+// ours while the screen is up, then the row's own step once a server is chosen
+void NetworkRow(Ps2Cpu* c, Ps2Function original);
+
+// Whether the screen is up (the game's own pointer help stands aside while it is)
+bool Open();
+}

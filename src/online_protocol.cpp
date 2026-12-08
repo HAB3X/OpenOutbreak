@@ -279,6 +279,12 @@ Message RoomMessage(const Room& room)
                 {"ps2", std::to_string(room.ps2Players)},
                 {"ruleset", room.ruleSet},
                 {"rules", EncodeRules(room.rules)}};
+    std::string members;
+    for (const std::string& name : room.members)
+    {
+        members += (members.empty() ? "" : ",") + Escape(name);
+    }
+    m.fields.emplace_back("members", members);
     return m;
 }
 
@@ -301,6 +307,24 @@ bool ParseRoom(const Message& message, Room& room)
     out.ps2Players = message.GetInt("ps2", -1);
     out.locked = message.GetInt("locked", 0) != 0;
     out.ruleSet = message.Get("ruleset");
+    // The names, each escaped (a comma in a name is %2C), the host first
+    std::string names = message.Get("members");
+    size_t from = 0;
+    while (from <= names.size() && !names.empty())
+    {
+        const size_t comma = names.find(',', from);
+        std::string name;
+        if (!Unescape(names.substr(from, comma == std::string::npos ? std::string::npos : comma - from), name))
+        {
+            return false;
+        }
+        out.members.push_back(name);
+        if (comma == std::string::npos)
+        {
+            break;
+        }
+        from = comma + 1;
+    }
     if (out.scenario < 0 || out.scenario >= ScenarioCount(game) || out.players < 0 || out.maxPlayers < 2 || out.maxPlayers > 4 ||
         out.players > out.maxPlayers || out.ps2Players < 0 || out.ps2Players > out.players)
     {

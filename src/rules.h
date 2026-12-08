@@ -15,6 +15,24 @@ void UseSinglePlay(bool (*singlePlay)());
 // The game's own difficulty under the chosen level: 0 Easy (Casual), 1 Normal (the rest)
 int GameDifficulty();
 
+// The rows' choices as text (lists ending in nullptr), for screens that offer the same numbers: the host's rules (src/native_online.cpp)
+const char* const* VirusChoices();   // the virus gauge's rise over time and its rise from a bite
+const char* const* DamageChoices();
+const char* const* TimeChoices();
+
+// The host's rules for an online room (src/native_online.cpp): the four rows' choice numbers every player in the room plays by, set when the
+// host starts the scenario and put aside by `ClearRoomRules`. They act in network play only (the rows act in single play); a number out of range
+// is refused
+struct RoomChoices
+{
+    int virus, bite, damage, time;
+};
+bool SetRoomRules(const RoomChoices& choices);
+void ClearRoomRules();
+bool RoomRulesSet();
+// What the player's own rows hold now: the Host screen starts from them
+RoomChoices LocalChoices();
+
 // The multipliers now (1.0 when the rules do not apply)
 float VirusRate();    // the gauge's rise over time
 float BiteInfection(); // the gauge's rise from a bite

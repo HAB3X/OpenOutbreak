@@ -21,6 +21,7 @@
 #include "transplant.h"
 #include "ps2/runtime.h"
 #include "tsnd.h"
+#include "native_online.h"
 #include "typing.h"
 #include "widescreen.h"
 
@@ -207,6 +208,10 @@ static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x1959
 // the title's sound function 0x1B6EF0 and the one called as it leaves 0x1BA7A0)
 static const NativeSettings::TitleLayout g_nativeTitle = {.stateWord = 0x23be40, .counter = 0x154, .rowCount = 0x168,
                                                           .sound = 0x1b6ef0, .leaveSound = 0x1ba7a0};
+// The main menu's NETWORK PLAY row (the title's step for it, run each frame while it is chosen): the Online screens first (src/native_online.h),
+// then the row's own step; "back to the menu" is the title's own function
+static const NativeOnline::Layout g_nativeOnline = {.game = Online::Game::File1, .cancel = 0x5403b0};
+MOD_OVERRIDE(native_network_row, NativeOnline::NetworkRow, demo_005423b0)
 MOD_OVERRIDE(native_title_options_tick, NativeSettings::TitleTick, demo_00549b00)
 MOD_OVERRIDE(native_options_tick, NativeSettings::Tick, game_006b9d20)
 MOD_OVERRIDE(native_options_draw, NativeSettings::Draw, game_006b89a0)
@@ -294,6 +299,7 @@ int main(int argc, char** argv)
     SixtyFps::Use(g_sixtyFps);
     NativeSettings::Use(g_nativeSettings);
     NativeSettings::UseTitle(g_nativeTitle);
+    NativeOnline::Use(g_nativeOnline);
     static const Hud::Layout hud = {0x23ba98};
     Hud::Use(hud);
     static const NativeSettings::SelectLayout select = {"PROG/DEMO.BIN", 0x3065fc, 4, 0x23be34, 0xe};

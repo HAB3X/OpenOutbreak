@@ -4,6 +4,7 @@
 #include "language.h"
 #include "packs.h"
 #include "hud.h"
+#include "online_session.h"
 #include "native_settings.h"
 #include "perf_counter.h"
 #include "rules.h"
@@ -43,6 +44,7 @@ int ModeNamed(const Ps2GameInfo& game, const char* name)
 // The settings folder is known, as the game starts: the content packs read, then the language's patch
 static const char* SettingsReady(const char* settingsDir)
 {
+    Online::UseFolder(settingsDir);
     Packs::Prepare(settingsDir);
     return Language::Patch(settingsDir);
 }

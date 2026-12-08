@@ -61,6 +61,7 @@ private:
     void Handle(Client& client, const Message& message);
     void Reply(Client& client, const Message& message);
     void Push(const RoomState& room, const Message& message);
+    static void Sync(RoomState& room);   // the room's names and player count from its members
     void Leave(Client& client);
     static Message Error(const char* reason);
     static Message Ok();

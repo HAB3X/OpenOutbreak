@@ -90,6 +90,16 @@ void Server::Push(const RoomState& room, const Message& message)
     }
 }
 
+void Server::Sync(RoomState& room)
+{
+    room.room.members.clear();
+    for (const Client* member : room.members)
+    {
+        room.room.members.push_back(member->name);
+    }
+    room.room.players = static_cast<int>(room.members.size()) + room.room.ps2Players;
+}
+
 Server::RoomState* Server::FindRoom(const std::string& id)
 {
     const auto found = m_rooms.find(id);
@@ -161,7 +171,7 @@ void Server::Leave(Client& client)
         m_rooms.erase(room->room.id);
         return;
     }
-    room->room.players = static_cast<int>(members.size());
+    Sync(*room);
     Message update = RoomMessage(room->room);
     Push(*room, update);
 }
@@ -265,6 +275,7 @@ void Server::Handle(Client& client, const Message& m)
         state.password = m.Get("password");
         state.hostClient = client.name;
         state.members.push_back(&client);
+        Sync(state);
         client.room = room.id;
         m_rooms[room.id] = state;
         Message ok = Ok();
@@ -298,7 +309,7 @@ void Server::Handle(Client& client, const Message& m)
         {
             room->members.push_back(&client);
             client.room = room->room.id;
-            room->room.players = static_cast<int>(room->members.size());
+            Sync(*room);
             Push(*room, RoomMessage(room->room));
             Reply(client, Ok());
         }
@@ -332,8 +343,8 @@ void Server::Handle(Client& client, const Message& m)
                 Reply(client, Error("admin"));
                 return;
             }
-            room->room.players++;
             room->room.ps2Players++;
+            Sync(*room);
             Push(*room, RoomMessage(room->room));
             Reply(client, Ok());
         }

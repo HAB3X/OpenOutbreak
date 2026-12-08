@@ -7,8 +7,10 @@ namespace Typing
 {
 // The software keyboard ran a step now (the overrides of netwk's step, file1.cpp and file2.cpp)
 void SoftKeyboardStep();
-// Ps2GameInfo::typing: whether it's up
+// Ps2GameInfo::typing: whether it's up, or one of our own screens is taking text (src/native_online.cpp's name entry)
 int Typing();
+// Our own screen takes typed text while `on` (any thread)
+void Claim(bool on);
 
 // The software keyboard's work area and the functions its mode change calls (netwk's, as each game has them)
 struct SoftKeyboard

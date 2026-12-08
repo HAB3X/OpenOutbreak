@@ -1750,4 +1750,12 @@ void DrawText(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& text, i
         Text(c, x, y, rgba, text, size);
     }
 }
+
+void PlaySound(Ps2Cpu* c, MenuSound sound)
+{
+    if (g_layout != nullptr && g_title != nullptr)
+    {
+        Call(c, g_title->sound, sound == MenuSound::Move ? 2u : sound == MenuSound::Back ? 1u : 4u);
+    }
+}
 }

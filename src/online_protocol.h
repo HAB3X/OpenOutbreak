@@ -54,6 +54,7 @@ struct Room
     bool locked = false;       // has a password
     int ps2Players = 0;        // players on the PS2 game's own rules: while there is one, the original rules apply
     std::string ruleSet;       // the host's named rule set, shown on the card ("" for none)
+    std::vector<std::string> members;  // the OpenOutbreak players' names, the host first (PS2 players have no names here)
     HostRules rules;
 };
 // The rules the room plays by: the host's, or the original's while a PS2 player is in it
