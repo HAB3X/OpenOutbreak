@@ -47,35 +47,26 @@ More help: [docs/PLAYING.md](docs/PLAYING.md). Bugs: [KNOWN BUGS.md](KNOWN%20BUG
 
 Pictures taken from the games running. The settings screens are the games' own screens, made with their own boxes and font.
 
+Options, one picture per tab (File 2). Each is the game's own screen, taken from the running game: Up and Down change tab, Right opens it.
+
 | | |
 |---|---|
-| ![Options in File 2](docs/images/game/options-file2.png) | ![Pause settings in File 1](docs/images/game/pause-file1.png) |
-| The main menu's Options (File 2) | The pause settings (File 1) |
-| ![Game settings, File 2](docs/images/game/options-game-settings-file2.png) | ![Saves, File 2](docs/images/game/options-saves-file2.png) |
-| Game settings: partner AI, cheats menu, the run timer | Saves: profile, backups, put back, bring in a PCSX2 card |
-| ![Help, File 2](docs/images/game/options-help-file2.png) | |
-| Help: what's new, statistics, hints, problem report | |
+| ![Controls](docs/images/game/options-controls-file2.png) | ![Gameplay](docs/images/game/options-gameplay-file2.png) |
+| Controls: every key and button is a row you can change | Gameplay: partner AI, item slots, run timer, cheats menu |
+| ![Comfort](docs/images/game/options-comfort-file2.png) | ![Saves](docs/images/game/options-saves-file2.png) |
+| Comfort: aids you switch on, each off until you do | Saves: profile, backups, put back, bring in a PCSX2 card |
+| ![Help](docs/images/game/options-help-file2.png) | ![Display](docs/images/game/options-display-file2.png) |
+| Help: what's new, statistics, hints, problem report | Display: window, picture fit, resolution, anti-aliasing |
+| ![Camera](docs/images/game/options-camera-file2.png) | ![Audio](docs/images/game/options-audio-file2.png) |
+| Camera: the rebuilt third-person camera | Audio: volumes and output device |
+| ![Gameplay, File 1](docs/images/game/options-gameplay-file1.png) | ![Pause settings in File 1](docs/images/game/pause-file1.png) |
+| The same tab in File 1 | The pause settings (File 1) |
 | ![Picture fit](docs/images/game/picture-fit-wide.png) | ![In-between frames](docs/images/game/in-between-frames.png) |
 | Picture fit in a wide window: Fit, Fill, Stretch | The 60 frames a second mode's in-between frames |
 
 ![SMAA](docs/images/game/smaa-compare.png)
 
 SMAA anti-aliasing, off and on.
-
-## New settings screens
-
-Pictures of the games' newest settings tabs are still to come from the games; these are drawn by the preview tool. The settings are screens of the games themselves (in the pause menu and the main menu's Options), made with the game's own boxes and font and
-used with the keyboard, the mouse or a controller. These pictures are drawn by `tools/ui_preview.py` with a stand-in font (the games use their
-own), so they show the layout, not the exact look.
-
-| | |
-|---|---|
-| ![Game settings](docs/images/options-game-settings.png) | ![Saves](docs/images/options-saves.png) |
-| Game settings: partner AI, tools, cheats menu | Saves: profiles, backups, bring in a PCSX2 card |
-| ![Help](docs/images/options-help.png) | ![Custom difficulty](docs/images/custom-difficulty.png) |
-| Help: what's new, statistics, hints, problem report | Custom difficulty: the numbers behind the difficulty box's Custom |
-| ![Controls](docs/images/options-controls.png) | ![Display](docs/images/options-display.png) |
-| Controls: every key a row you can change | Display: window, picture fit, resolution |
 
 ## Building
 
