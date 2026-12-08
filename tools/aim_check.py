@@ -197,15 +197,7 @@ def main():
         say(f"keyboard look: elevation {before:.1f} -> I held {up:.1f} -> K held {p.elevation_degrees():.1f}")
         shot = 4
         for index, record, pos in enemies[:1]:
-            for sphere_name, pick in (("body", None), ("highest", max), ("lowest", min)):
-                # the enemy is put 700 units in front of her (its record's place, and the place before), then its spheres follow
-                heading = (p.words(L["player"] + HEADING - 2, 1)[0] >> 16) & 0xFFFF
-                here = p.player()
-                ex = here[0] + math.sin(heading * 2 * math.pi / 65536) * 700
-                ez = here[2] + math.cos(heading * 2 * math.pi / 65536) * 700
-                for offset, value in ((0x38, ex), (0x40, ez), (0x44, ex), (0x4C, ez), (0x80, ex), (0x88, ez)):
-                    run.send(f"pokef {record + offset:x} {value}")
-                time.sleep(0.9)
+            for sphere_name, pick in (("control-25-above", None), ("body", None), ("highest", max), ("lowest", min)):
                 spheres = p.spheres(record)
                 if not spheres:
                     say(f"enemy {index}: no hit spheres")
@@ -218,6 +210,9 @@ def main():
                 dx, dy, dz = centre[0] - eye[0], centre[1] - eye[1], centre[2] - eye[2]
                 yaw = math.atan2(dx, dz) * 65536 / (2 * math.pi)
                 pitch = math.degrees(math.atan2(dy, math.hypot(dx, dz)))
+                if sphere_name.startswith("control"):
+                    pitch += 25.0  # (a shot well above the enemy: what the enemy's hit points do without a hit)
+                run.send(f"poke {record + L['hp']:x} 7530 2")  # (30000: partners' shots and the first hit do not kill it)
                 run.send(f"poke {L['player'] + HEADING:x} {int(round(yaw)) & 0xFFFF:x} 2")
                 time.sleep(0.5)
                 now = p.elevation_degrees()
@@ -264,6 +259,12 @@ def main():
         run.send("key Escape 0.3")
         time.sleep(2.5)
         snap(run, "pause-0", wait=0.4)
+        for _ in range(6):  # up to the first tab (Controls), then down to Camera
+            run.send("key Up 0.1")
+            time.sleep(0.3)
+        run.send("key Down 0.1")
+        time.sleep(0.5)
+        snap(run, "pause-camera-tab", wait=0.3)
         run.send("key Right 0.2")
         time.sleep(0.6)
         for _ in range(30):

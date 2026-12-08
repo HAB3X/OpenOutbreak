@@ -92,6 +92,8 @@ struct Target
     float distance = FarReach;
     V3 at;
     int enemy = -1, sphere = -1; // (which one, for the log)
+    V3 centre;
+    float radius = 0;
 };
 
 bool Active() { return g_game != nullptr && g_view.aiming; }
@@ -103,7 +105,7 @@ bool Logging()
 }
 
 // The nearest of the enemies' hit spheres the ray meets within `reach`
-bool RayEnemies(V3 eye, V3 dir, float reach, float* distance, int* which, int* sphere)
+bool RayEnemies(V3 eye, V3 dir, float reach, float* distance, int* which, int* sphere, V3* centreOut, float* radiusOut)
 {
     const uint32_t count = (g_game->characters - g_game->enemies) / g_game->enemySize;
     bool hit = false;
@@ -142,6 +144,8 @@ bool RayEnemies(V3 eye, V3 dir, float reach, float* distance, int* which, int* s
                 *distance = t;
                 *which = static_cast<int>(i);
                 *sphere = static_cast<int>(s);
+                *centreOut = centre;
+                *radiusOut = radius;
                 hit = true;
             }
         }
@@ -203,7 +207,7 @@ Target Probe(Ps2Cpu* c, float reach)
     const V3 dir = Unit({g_view.dir[0], g_view.dir[1], g_view.dir[2]}, {0, 0, 1});
     float wall = reach, enemy = reach;
     const bool seesWall = RayScene(c, eye, eye + dir * reach, &wall);
-    const bool seesEnemy = RayEnemies(eye, dir, seesWall ? wall : reach, &enemy, &t.enemy, &t.sphere);
+    const bool seesEnemy = RayEnemies(eye, dir, seesWall ? wall : reach, &enemy, &t.enemy, &t.sphere, &t.centre, &t.radius);
     if (seesEnemy)
     {
         t.kind = Target::Enemy;
@@ -359,6 +363,17 @@ void Aim(Ps2Cpu* c, uint32_t shot, uint32_t packet)
         Wrv(shot + ShotMatrix + 0x10 * static_cast<uint32_t>(i), turned[i]);
     }
     Wrv(shot + ShotPosition, start - world(turned, startLocal));
+    if (Logging() && target.kind == Target::Enemy)
+    {
+        // How near each line passes the sphere the crosshair is over: the game's own and the one turned onto it
+        auto miss = [&](V3 direction)
+        {
+            const V3 m = target.centre - start;
+            return Length(m - direction * Dot(m, direction));
+        };
+        std::fprintf(stderr, "aim: the game's line passes %.0f from the sphere's centre, ours %.0f (the sphere is %.0f across)\n",
+                     miss(straight), miss(wanted), target.radius);
+    }
     if (Logging())
     {
         std::fprintf(stderr, "aim: start %.1f %.1f %.1f toward %.3f %.3f %.3f (%s %d at %.0f), was %.3f %.3f %.3f\n", start.x, start.y,
