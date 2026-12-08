@@ -1,0 +1,64 @@
+# File 3 feasibility: can one game hold every map and character of File 1 and File 2?
+
+Started 2026-12-09 on branch `file3-feasibility`. Every number below was measured by a command in this worktree this session unless a line says
+otherwise. "Seen working" means seen in a real headless run of the game with a picture or a log line. The earlier plans (file3 project plan,
+technical roadmap, cut-content notes) are not repeated; this document tests their guesses.
+
+## 1. The short answer (updated as findings come in)
+
+(see section 8 once written; findings so far are in sections 2 to 7)
+
+## 2. What exists today (measured)
+
+### 2.1 The two programs are one engine at different addresses
+- `tools/bh_transplant.py match file1 file2` (this build, 5 seconds): functions that are the same code except for the addresses they hold.
+  The executable (`main`): 4198 of 5489. `submain`: 126 of 189. `game` (the overlay with the game's rules): 1986 of 4572. `single`: 211 of 338.
+  6184 data addresses map one to one. Strict test: one changed offset in a structure makes a function "different", so these are lower bounds.
+- The two games build as two separate programs (`biohazard-file1`, `biohazard-file2`). Their generated code uses the same function names
+  (`game_005cfc50` exists in both), so they cannot simply be linked into one program. Each overlay sits at a different address in each game
+  (File 1's `single` overlay at 0x820000, File 2's at 0x7D2000). One program that runs both is not a realistic route.
+
+### 2.2 The port's own code is already mostly shared
+Counted from `CMakeLists.txt`: of File 1's 99 source files (32 443 lines) 80 files (24 713 lines, 76 percent) also build into File 2.
+File 1 only: 19 files, 7 730 lines (the RE4 pack glue, Leon, the File 2 enemy transplant, `file1.cpp`). File 2 only: 3 files, 424 lines.
+The shared hooks take a per-game `Layout` table of addresses (for example `NativeSettings::Layout`, `SixtyFps::Layout` in `src/file2.cpp`), so a hook
+is written once and each game fills in its own addresses.
+
+### 2.3 Tools that already move data between the games
+`tools/bh_transplant.py` carries File 2's enemy AI (8 kinds, 98 functions, 40 292 bytes) into File 1 at build time. The build log line is
+"Carrying File 2's enemy AI into File 1". `tools/bh_studio_build.py` (`compose`) and `tools/bh_vdisc.py` rebuild the disc with members of any size.
+`tools/bh_model.py` already imports an object with its pictures from any scenario of either game.
+
+## 3. The two games' data (measured)
+
+- File 1's scenarios are numbers 1, 2, 28, 35, 41; File 2's are 6, 10, 15, 20, 26, 40. No number is shared, and a scenario is one archive
+  (`r001.afs`, with `r001_h.bin` beside it) in `NETBIO00.DAT`. So both games' scenario archives can lie side by side in one disc without a clash.
+- The playable characters are the same eight (PL00 to PL07) in both games. Their costume models (`Pnn_cc.NBD`) are byte for byte the same in 26 of 29
+  common names (File 2 adds costumes 02 to 04). The two games' enemy and NPC models share names but differ in bytes (561 of 970 common romdata
+  member names differ).
+- Script ops: both games' op tables hold about 445 handlers with the same op numbers (File 1's table is at 0x708490, File 2's at 0x74CCE0).
+  Of 444 handlers, 348 are the same code apart from addresses and structure offsets; 73 differ in length; 23 differ in other ways. File 1's scripts
+  hold 9 179 records; 722 of them (7.9 percent, 25 different ops) use an op whose handler differs in File 2.
+- Enemy AI: File 1's scenarios use 29 enemy kinds, File 2's use 46. Of the kinds that have AI in a game, 5 are the same code in both, 16 are the
+  same kind with changed code, 8 are File 1 only (kinds 9, 10, 17, 26, 27, 37, 38, 52), 25 are File 2 only. File 1 scenarios running in File 2's engine need
+  the 8 File 1-only kinds' code; the reverse needs 25.
+- Format versions differ in some scenario files: `r0NN.sto` is version 2 in File 1 and 3 in File 2 (72 against 88 bytes, other record layout);
+  the `dm*.bin` demo files, the `.npc`, `.rtp` and `.epp` files differ in size and header. Room files (`.rdt`, `w`/`g` collision, `.LIG`, `.FOG`, `.nbd`)
+  have the same layout; the only difference found is the ground height rule (File 1's people stand at the triangles' y, File 2's at its negation).
+- Enemy tables: File 1 keeps four copies of a room's enemies (one per difficulty); File 2's tables are one copy (docs/research/rdt-format.md).
+
+## 4. Spike 1: a File 1 room in File 2's engine (seen working)
+
+Tool: `tools/bh_cross_room.py` (tests: `tests/test_cross_room.py`, 4 pass), driver `tools/file3_probe.py`.
+Command (this session): `bh_cross_room.py file1 0010100 file2 0400300 bar_in_zoo.patch build/english-file2.patch`. It takes File 1's bar (`r0010100`) and lays it
+in the slot of File 2's zoo room 3 (`r0400300`): the room file, walls, light, fog, the ground with File 2's height rule, and the model with its 37
+pictures brought into scenario 40's archive (pictures 733 to 769) and its picture list renumbered. No code changed.
+Result, File 2's program (`build/biohazard-file2`), headless, muted, scale 2, through the menus into Wild Things:
+```
+in play
+start: room_word=0x3 x=8396.0 z=13156.0      (File 1's bar start spot; File 2's own zoo start is x=11912 z=11109)
+walking: room_word=0x3 x=8299.6 z=13513.2
+end: room_word=0x3 x=8172.3 z=13600.0
+```
+Pictures: `~/Documents/OpenOutbreak-review/file3-feasibility/spike1_*.jpg` (the bar fully textured with Kevin standing in it, the camera changing
+as he walks) against `baseline_f2_zoo_start.jpg`. Not tried in spike 1: doors, enemies, items, the scripts of the room.

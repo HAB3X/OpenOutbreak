@@ -32,17 +32,19 @@ def container_of_pack(arc, pack):
     raise FileNotFoundError(pack)
 
 
-def compose(game, edits, out_path, base_patches=(), members=None, pictures=None):
+def compose(game, edits, out_path, base_patches=(), members=None, pictures=None, archives=None):
     """Builds OUT_PATH; returns the report lines. `members` {(pack, name): bytes} are laid as they are besides the edits (a member of any size;
     {variant: bytes}, all one size, for a member with a version for each kind of pad: the first is laid, the rest over it at its new place);
     `pictures` {pack: [.sld bytes]} are new pictures for a scenario's pack, laid after its own (the pack's first members are its pictures, numbered in
-    order, and its _h.bin's first word counts them; the rest are found by their names, listed in the _h.bin after the counts, so they can move on)"""
+    order, and its _h.bin's first word counts them; the rest are found by their names, listed in the _h.bin after the counts, so they can move on);
+    `archives` {name: bytes} take the place of whole members of the NETBIO containers (a scenario's r<NNN>.afs and its _h.bin), after the patches are laid"""
     replacements = dict(members or {})
     pictures = {pack: list(new) for pack, new in (pictures or {}).items() if new}
     patches, report = roompatch.build(game, edits, replacements)
     disc = vdisc.VDisc(game)
     ropes = {}
-    for pack in [p for p, _ in replacements] + list(pictures):
+    archives = dict(archives or {})
+    for pack in [p for p, _ in replacements] + list(pictures) + list(archives):
         path = container_of_pack(disc.arc, pack)
         if path not in ropes:
             ropes[path] = disc.open(path)
@@ -72,6 +74,10 @@ def compose(game, edits, out_path, base_patches=(), members=None, pictures=None)
         else:
             for offset, data, _ in [x for x in stream if x[2] == 0 and ranges[path][0] <= x[0] < ranges[path][0] + ranges[path][1]]:
                 ropes[path].patch_original(offset, data)
+    for name, data in archives.items():
+        rope = ropes[container_of_pack(disc.arc, name)]
+        rope.set_member(name, data)
+        report.append(f"{name}: replaced ({len(data) // 1024} KB)")
     by_pack, by_variant = {}, {}
     for (pack, member), data in replacements.items():
         if isinstance(data, dict):

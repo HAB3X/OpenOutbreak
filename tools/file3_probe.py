@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plays a game headless into its first scenario and reports where the player is: for trying a patched room (File 3 feasibility, docs/research/file3-feasibility.md).
 
-    file3_probe.py GAME --out DIR [--patch FILE]... [--scale 2] [--walk 8] [--wait 12]
+    file3_probe.py GAME --out DIR [--patch FILE]... [--scale 2] [--walk 8] [--wait 12] [--arg=--watch --arg=ADDR:WORDS ...]
 
 GAME      file1 (the bar, "Outbreak") or file2 (the zoo, "Wild Things"); the English patch is laid first, then each --patch in order
 --walk    seconds of walking forward (W) after play starts, with a picture before, during and after
@@ -40,6 +40,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--patch", action="append", default=[])
     ap.add_argument("--scale", type=int, default=2)
+    ap.add_argument("--arg", action="append", default=[], help="another option for the game, e.g. --arg=--watch --arg=4912a0:1 (repeat)")
     ap.add_argument("--walk", type=float, default=8)
     ap.add_argument("--wait", type=float, default=12)
     a = ap.parse_args()
@@ -51,6 +52,7 @@ def main():
     extra = ["--scale", str(a.scale), "--mute"]
     for p in a.patch:
         extra += ["--patch", p]
+    extra += a.arg
     run = S.Run(a.game, folder, {}, args=tuple(extra))
     info = A.KNOWN[(a.game, SCENARIO[a.game])]
     try:
