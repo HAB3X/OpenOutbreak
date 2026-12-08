@@ -131,3 +131,13 @@ gallery (parked costume picker, character gallery), costumes and hidden (no comm
 ### 17. Last pass before the report
 - display (notes), camera2 (short names for the look keys: "Look left" ...), rules (it merged the launcher), comfort (quick turn): camera2's shortened look labels kept with the launcher's short camera labels in src/mods.cpp.
 - After it: build clean, ctest 20/20, both games boot, play 120 s without errors, previews for every tab of options, pause and custom drawn with no --check complaints.
+
+### 18. Fifth pass (2026-12-09): camera2 09ba141, rules 751739c, comfort 443a3d0
+- comfort (its hold-to-skip, virus readout scale, quick turn, screenshot and recording fixes were missing from 11c11eb): src/controls.cpp includes comfort.h next to narrator.h and native_online.h; nothing else conflicted.
+- Hook chaining checked in src/file1.cpp and file2.cpp: `single_partner_think` is Comfort::PartnerThink (a partner told to Stay or Hold) and then PartnerAi::Think and then the game's own;
+  `guest_characters_update` is Comfort::PauseWorkers (left out while the status screen pauses) and then GuestWeapons::CharactersUpdate and then the game's own. The comfort and partner-ai
+  hooks both run, comfort first (a paused game or a held partner skips the rest). A run of both games with Partner AI = Improved and the comfort rows on logged the partners
+  thinking (BH_AI_LOG, 400+ lines) and played 96 s without errors.
+- Runtime edits of comfort: the Comfort tab is in menus.cpp's tab order once (after Gameplay); ps2_control_held, ps2_screenshot (gs.cpp) and ps2_set_speed (kernel.cpp) are each defined once.
+- After it: build clean, ctest 20/20, both games play 123 s with no errors, previews drawn for every tab (10 tabs; rows File 1 / File 2: Controls 83, Camera 35, Gameplay 10, Comfort 15 / 14,
+  Saves 5, Help 13, Display 22, Audio 22, Language 1, Default 11, Custom page 21; plus headings), mod rows 184 / 159 of 256, options.txt and graphics.txt round trip as before.
