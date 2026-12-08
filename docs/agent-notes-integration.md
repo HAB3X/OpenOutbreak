@@ -11,3 +11,19 @@ the files, how it was resolved and any behaviour change. Nothing is merged back 
   merge is a three-way merge of the agent's own changes against the launcher's. No content is lost: the snapshot is older than the launcher's.
 
 ## Merges, in order
+
+### 1. display (5d14c1e)
+- Conflict: ps2-native-runtime/runtime/src/display.cpp, OpenWindow. The launcher added SDL_DisableScreenSaver() after the window is made;
+  display added the $PS2_HIDDEN_WINDOW size. Kept both.
+
+### 2. display2 (1706c76)  (snapshot aeeeaef merged with -s ours first)
+- control.cpp: both agents added a `display NAME VALUE` test command. One command now takes all names: aspect, hud, autoscale, scale, aa
+  (the row's own number), vsync, fit, inbetween, and `antialiasing` (display2's menu-choice numbering, mapped by DisplayAntiAliasingValue). `size` and `phase` kept.
+- display.cpp (7 hunks): PictureRect takes the shape factor (display) and the Fit mode (display2: fit, fill, stretch); AutoScale (display) and the
+  in-between/refresh helpers (display2) both kept; the widescreen bool of display2 is dropped for display's aspect number (g_aspect, factor); g_vsync is display2's
+  0/1/2 (off, on, adaptive); anti_aliasing is read up to display2's SMAA value 4 (display's AntiAliasingCount constant removed: display never used value 4, so the
+  values do not collide: 0 off, 1 FXAA, 2 and 3 supersampling, 4 SMAA). The window-follow code (display) and ApplyVsync/AdaptivePicture (display2) both stay.
+  The mouse's picture rectangle uses display's factor with display2's fit.
+- ui/menus.cpp: the Display reset-to-default list has display's HudPlacement and AutoScale and display2's Fit and InBetween; the V-sync row has
+  display2's three choices (Off, On, Adaptive) after display's HUD placement row.
+- Behaviour change: none beyond the union. A Fill or Stretch picture fit with Edges HUD placement or a wide aspect is untested until the combined run.
