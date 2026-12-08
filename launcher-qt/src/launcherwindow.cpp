@@ -263,7 +263,7 @@ void LauncherWindow::CheckForUpdates()
     {
         return;
     }
-    m_checker = new UpdateChecker(QStringLiteral("HAB3X/Biohazard-Outbreak-PC"), QStringLiteral(BH_LAUNCHER_VERSION),
+    m_checker = new UpdateChecker(QStringLiteral("HAB3X/OpenOutbreak"), QStringLiteral(BH_LAUNCHER_VERSION),
                                   m_store.UpdateTestBuilds(), this);
     connect(m_checker, &UpdateChecker::Found, this, [this](const ReleaseInfo& release) {
         if (release.version != m_store.SkippedVersion())

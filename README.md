@@ -7,14 +7,14 @@ Not affiliated with Capcom or Sony. You need your own discs; no game data is inc
 
 ## Download
 
-From the [latest release](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest):
+From the [latest release](https://github.com/HAB3X/OpenOutbreak/releases/latest):
 
 | System | Download | Needs | Tested how |
 |---|---|---|---|
-| macOS, Apple silicon and Intel | [Biohazard-Outbreak-0.2.0-macOS.zip](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-macOS.zip) | macOS 26 or later | On a real Apple-silicon Mac (M4), English patch included. Intel only under Rosetta 2 on that Mac, not on a real Intel Mac |
-| Windows 10 and 11, x64 | [Biohazard-Outbreak-0.2.0-Windows-x64.zip](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-Windows-x64.zip) | 64-bit Windows 10 or 11 | Only under Wine on a Mac, not on a Windows PC. The English patch step is untested on Windows |
-| Linux, x86_64 | [Biohazard-Outbreak-0.2.0-Linux-x86_64.tar.gz](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-Linux-x86_64.tar.gz) | glibc 2.43 or later (Ubuntu 26.04), Qt 6, Python 3 with Pillow and NumPy | In a virtual machine (Ubuntu 26.04) with software rendering, under Rosetta 2 |
-| Linux, arm64 | [Biohazard-Outbreak-0.2.0-Linux-arm64.tar.gz](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest/download/Biohazard-Outbreak-0.2.0-Linux-arm64.tar.gz) | the same as x86_64 | In a virtual machine (Ubuntu 26.04) with software rendering |
+| macOS, Apple silicon and Intel | [Biohazard-Outbreak-0.2.0-macOS.zip](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/Biohazard-Outbreak-0.2.0-macOS.zip) | macOS 26 or later | On a real Apple-silicon Mac (M4), English patch included. Intel only under Rosetta 2 on that Mac, not on a real Intel Mac |
+| Windows 10 and 11, x64 | [Biohazard-Outbreak-0.2.0-Windows-x64.zip](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/Biohazard-Outbreak-0.2.0-Windows-x64.zip) | 64-bit Windows 10 or 11 | Only under Wine on a Mac, not on a Windows PC. The English patch step is untested on Windows |
+| Linux, x86_64 | [Biohazard-Outbreak-0.2.0-Linux-x86_64.tar.gz](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/Biohazard-Outbreak-0.2.0-Linux-x86_64.tar.gz) | glibc 2.43 or later (Ubuntu 26.04), Qt 6, Python 3 with Pillow and NumPy | In a virtual machine (Ubuntu 26.04) with software rendering, under Rosetta 2 |
+| Linux, arm64 | [Biohazard-Outbreak-0.2.0-Linux-arm64.tar.gz](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/Biohazard-Outbreak-0.2.0-Linux-arm64.tar.gz) | the same as x86_64 | In a virtual machine (Ubuntu 26.04) with software rendering |
 
 You also need a disc image of the Japanese File 1 (SLPM-65428) and/or File 2 (SLPM-65692 v1.03).
 
@@ -28,7 +28,7 @@ On Linux, first install the launcher's and the patch builder's packages:
 `sudo apt install libqt6widgets6 qt6-qpa-plugins python3 python3-pil python3-numpy`.
 
 More help: [docs/PLAYING.md](docs/PLAYING.md). Bugs: [KNOWN BUGS.md](KNOWN%20BUGS.md) ·
-[report one](https://github.com/HAB3X/Biohazard-Outbreak-PC/issues/new/choose).
+[report one](https://github.com/HAB3X/OpenOutbreak/issues/new/choose).
 
 ## Features
 

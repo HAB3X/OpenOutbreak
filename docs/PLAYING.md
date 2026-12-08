@@ -15,7 +15,7 @@ Other versions (USA, Europe) aren't supported. obsrv.org only accepts the Japane
 
 ## First run
 
-1. Download the file for your computer from the [latest release](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest)
+1. Download the file for your computer from the [latest release](https://github.com/HAB3X/OpenOutbreak/releases/latest)
    and unpack it anywhere.
 2. Open the launcher: "OpenOutbreak" on a Mac, "OpenOutbreak.exe" on Windows (release 0.2.0: "Biohazard Outbreak Launcher" and "Biohazard Outbreak.exe"), `biohazard-launcher`
    on Linux. The first time, macOS blocks it (System Settings › Privacy & Security › Open Anyway), and Windows may show
@@ -75,7 +75,7 @@ The launcher's Advanced page shows the folder it uses.
 
 ## If something goes wrong
 
-Send `logs/latest.log` with your [bug report](https://github.com/HAB3X/Biohazard-Outbreak-PC/issues/new/choose). After a
+Send `logs/latest.log` with your [bug report](https://github.com/HAB3X/OpenOutbreak/issues/new/choose). After a
 crash and a restart, the crash is in `logs/previous.log`. Known bugs: [KNOWN BUGS.md](../KNOWN%20BUGS.md).
 
 ## Licences

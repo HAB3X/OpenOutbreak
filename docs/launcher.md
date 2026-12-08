@@ -96,7 +96,7 @@ win over it. Only a game started from the launcher is portable; a game started b
 
 ### Update check
 
-When the launcher opens it asks GitHub's public release list for `HAB3X/Biohazard-Outbreak-PC` (through the system's `curl`; nothing
+When the launcher opens it asks GitHub's public release list for `HAB3X/OpenOutbreak` (through the system's `curl`; nothing
 about the player is sent). If a release is newer than the launcher, a notice at the top shows its name and the first lines of
 its notes, with **Open the download page**, **Not now** and **Skip this version**. It never downloads or installs anything.
 The Advanced page turns the check off, and includes test builds (releases marked as pre-releases) if asked. A missing `curl`
