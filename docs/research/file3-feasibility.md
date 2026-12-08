@@ -80,3 +80,14 @@ file of File 1's scenario (about 1 860 members: 60 rooms with models, collision,
 in File 2's engine without a crash. Pictures: `spike2_*.jpg` (File 1's restroom drawn by File 2's program).
 What is not seen yet: doors between File 1 rooms (queued), File 1's enemies and items working, File 1's events and cutscenes, the map, document and item text screens
 (File 2's program never reads File 1's `map`, `file` and `itmsg` files: see needs-functions.md, group D).
+
+### 5.1 Doors and the other direction (seen working)
+
+- **A door between two File 1 rooms in File 2's engine.** Config t4 (File 1's scenario 1, File 2's own `.sto` and `.evb`), then the player stood in room 3's door
+  area (the door's centre from `bh_rdt`: x 9370, z 13200; it leads to room 1) with `file3_probe.py --hop 9370,13200`:
+  `hop 1 (9370.0, 13200.0): room_word=0x1 x=9225.0 z=13220.7`. The game changed to room 1 (File 1's bar and its hall) and drew it with its camera; a
+  Japanese examine prompt ("a variety of condiments are lined up") appeared with Yes and No, so a message from File 1's room data shows in File 2's engine.
+  Picture: `spike2_door_toilets_to_bar_hall_in_f2_engine.jpg`.
+- **File 2's room in File 1's engine (symmetry check).** `bh_cross_room.py file2 0400300 file1 0010100`: File 2's zoo gate laid in the slot of File 1's bar,
+  File 1's program, File 1's scenario 1 (Outbreak), headless: `start: room_word=0x1 x=11912.0 z=11109.0`, walked to `x=11871 z=10800`. Picture:
+  `spike3_f2_zoo_gate_in_f1_engine.jpg`. So rooms go both ways; what differs between the games is code, not room data.
