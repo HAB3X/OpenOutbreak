@@ -43,6 +43,8 @@ struct Row
     std::function<bool()> enabled;
     // A display row whose change asks to be kept (the countdown)
     bool asksToKeep = false;
+    // The value it starts with (what a reset puts back); -1 when not known: such a row shows no changed marker
+    int initial = -1;
 };
 
 struct Page

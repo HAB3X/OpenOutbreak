@@ -6,6 +6,7 @@
 #include "menus.h"
 #include "modern_camera.h"
 #include "mods.h"
+#include "hud.h"
 #include "native_settings.h"
 #include "network.h"
 #include "partner_ai.h"
@@ -236,6 +237,10 @@ int main(int argc, char** argv)
     SixtyFps::Use(g_sixtyFps);
     NativeSettings::Use(g_nativeSettings);
     NativeSettings::UseTitle(g_nativeTitle);
+    static const Hud::Layout hud = {0x24aca0};
+    Hud::Use(hud);
+    static const NativeSettings::SelectLayout select = {"BIN/1.DAT", 0x24b080, 8, 0x24b070, 0xe};
+    NativeSettings::UseSelect(select);
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
     GuestWeapons::Use(GuestWeapons::File2);
     Tsnd::Register();

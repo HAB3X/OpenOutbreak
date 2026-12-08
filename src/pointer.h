@@ -133,6 +133,8 @@ void Frame(Ps2Cpu* c);
 // Whether a code overlay (by its file on the disc) is in memory: the words that tell it from the others over its addresses
 // are there
 bool OverlayLoaded(const char* file);
+// A function asked about each click before the pointer engine uses it (x, y in the picture's 640 x 448): true when it took the click
+void SetClickHook(bool (*hook)(float x, float y));
 
 // The guest's memory, as the finders read and the cursors are written
 uint8_t Byte(uint32_t address);
