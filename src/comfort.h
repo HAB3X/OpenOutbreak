@@ -19,8 +19,6 @@ struct Layout
 {
     // The scenario's state (D_0048BF60): the play time is the bytes at +0x30 (hours, minutes, seconds) and +0x33 (frames of 60)
     uint32_t gameState;
-    // The word the game's task list reads to pause its tasks (D_0023BBAC, 16 bits): not zero, the tasks that make play do not run
-    uint32_t paused;
     // The select screens: the word holding the select's work's address, the work's byte for which select is up, its sprite
     // records' offset, and the word holding the title's work's address (src/native_settings.h's SelectLayout, the same values)
     uint32_t selectPointer, selectScreen, titleState;
@@ -31,6 +29,8 @@ struct Layout
     uint32_t selectStep, selectFiles, selectFile, selectCurrent, titleCharacter;
     // The system save block (D_00301D60): the unlocked scenarios, the costumes and the collection are in it (0: not found here)
     uint32_t save;
+    // The subtitles' window (D_007209B0)
+    uint32_t subtitles;
     // Single play or network play: the byte (0 single play)
     uint32_t playMode;
     // The Cheats layout of the game: the characters' records, their virus gauge and its maxima
@@ -46,6 +46,14 @@ void Use(const Layout& layout);
 void AddSettings();
 // The folder the game keeps its settings in: what the options remember is kept in it
 void SettingsFolder(const char* folder);
+// A character's door step, as recompiled (the override of the game's Char_StepDoor)
+void DoorStep(Ps2Cpu* c, Ps2Function original);
+// A frame of play and the play time's count, as recompiled (the overrides of the game's service_scenario_gameplay_workers... and
+// PlayTime_Count): left out while the status screen or the map is up and the game is set to stop
+void PauseWorkers(Ps2Cpu* c, Ps2Function original);
+void PauseTime(Ps2Cpu* c, Ps2Function original);
+// The subtitles drawn, as recompiled (the override of the game's draw_message_subtitle)
+void SubtitleDraw(Ps2Cpu* c, Ps2Function original);
 // The keys the options add to the game's controls (the Controls tab), for the controls' mode named Play
 void AddControls(std::vector<Ps2GameControl>& controls, int playMode);
 // Once a game frame, at its end (src/mods.cpp)

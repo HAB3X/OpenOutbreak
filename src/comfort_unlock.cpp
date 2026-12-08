@@ -34,6 +34,10 @@ void OrWord(uint32_t at, uint32_t bits)
 
 void UnlockAddSettings()
 {
+    if (Game().save == 0)
+    {
+        return; // this game's save block is not mapped yet
+    }
     g_row = ModSettings::Add({"Comfort", "Unlocks", "Unlock everything",
                               "Every scenario and mode, every costume and the whole collection are open. They stay open in the game's save", OffOn, 0});
 }

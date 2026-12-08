@@ -37,15 +37,16 @@ def main():
         with open(out / "card" / "options.txt", "a") as f:
             for name in a.on:
                 f.write(f"Comfort: {name} = On\n")
+    (out / "shots").mkdir(exist_ok=True)
     extra = ["--mute", "--scale", "4", *a.args.split()]
     r = ai_scenario.Run(a.game, out, {}, extra)
 
     def shot(name, wait=1.5):
         time.sleep(0.4)
-        r.send(f"snap {name}")
+        r.send(f"snap {name}.png")
         time.sleep(wait)
-        for p in list((out / "shots").glob(f"{name}*")) + list(out.glob(f"{name}*")):
-            print("picture", p)
+        for p in (out / "shots").glob(f"{name}.png"):
+            print("picture", p, flush=True)
 
     try:
         runpy.run_path(a.script, init_globals={"r": r, "shot": shot, "ai": ai_scenario, "out": out, "game": a.game})

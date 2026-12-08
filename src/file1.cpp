@@ -123,6 +123,11 @@ static void BoxGunElevation(Ps2Cpu* c) { Re4Enemies::GunElevation(c, game_005568
 extern "C" void game_gun_elevation(Ps2Cpu* c) { ModernCamera::GunElevation(c, BoxGunElevation); }
 // J's Bar's restroom mirrors while the Modern or first-person camera drives (src/restroom_mirrors.h)
 MOD_OVERRIDE(room_group_draw, RestroomMirrors::RoomGroup, game_00680ab0)
+// The doors' motion played faster (src/comfort_door.cpp): Char_StepDoor
+MOD_OVERRIDE(comfort_door, Comfort::DoorStep, game_0063cad0)
+MOD_OVERRIDE(comfort_pause_workers, Comfort::PauseWorkers, game_005cde40)
+MOD_OVERRIDE(comfort_pause_time, Comfort::PauseTime, game_005cdfc0)
+MOD_OVERRIDE(comfort_subtitle, Comfort::SubtitleDraw, game_006ac010)
 // The cheats (src/cheats.cpp): the functions whose code the cheats' codes patched, as recompiled
 MOD_OVERRIDE(cheat_single_play, Cheats::SinglePlay, f_001af4d0)
 MOD_OVERRIDE(cheat_ammo, Cheats::Ammo, game_00581a00)

@@ -9,7 +9,6 @@ namespace Comfort
 // File 1's: the addresses are the decompilation's (GameState D_0048BF60, the pause word D_0023BBAC, the select's work D_003065FC)
 // checked in the running game
 const Layout File1 = {.gameState = 0x48bf60,
-                      .paused = 0x23bbac,
                       .selectPointer = 0x3065fc,
                       .selectScreen = 4,
                       .titleState = 0x23be34,
@@ -20,23 +19,24 @@ const Layout File1 = {.gameState = 0x48bf60,
                       .selectCurrent = 0x260,
                       .titleCharacter = 0xc,
                       .save = 0x301d60,
+                      .subtitles = 0x7209b0,
                       .playMode = 0x3065c2,
                       .characters = &Cheats::File1};
 
-// File 2's: its shared symbol list puts GameState at 0x4912A0 and the pause word at 0x24ADBC; its select's work and the title's
+// File 2's: its shared symbol list puts GameState at 0x4912A0; its select's work and the title's
 // are where src/menus_select.cpp finds them
 const Layout File2 = {.gameState = 0x4912a0,
-                      .paused = 0x24adbc,
                       .selectPointer = 0x24b080,
                       .selectScreen = 8,
                       .titleState = 0x24b070,
                       .selectOverlay = "BIN/1.DAT",
-                      .selectStep = 0,
-                      .selectFiles = 0,
-                      .selectFile = 0,
-                      .selectCurrent = 0,
-                      .titleCharacter = 0,
-                      .save = 0x311d30,
+                      .selectStep = 9,
+                      .selectFiles = 0x260,
+                      .selectFile = 0xbc,
+                      .selectCurrent = 0x264,
+                      .titleCharacter = 0xc,
+                      .save = 0, // (File 2's save block is at 0x311D30 by the shared symbols; its fields are laid out otherwise, not yet checked)
+                      .subtitles = 0x767020,
                       .playMode = 0x3137d2,
                       .characters = &Cheats::File2};
 
@@ -55,8 +55,10 @@ bool SinglePlay() { return g_layout != nullptr && rd8(g_layout->playMode) == 0; 
 void AddSettings()
 {
     ReadoutAddSettings();
+    SubtitleAddSettings();
     QuickTurnAddSettings();
     PauseAddSettings();
+    DoorAddSettings();
     SkipAddSettings();
     RememberAddSettings();
     UnlockAddSettings();
@@ -68,7 +70,6 @@ void SettingsFolder(const char* folder) { RememberFolder(folder != nullptr ? fol
 
 void Frame()
 {
-    PauseFrame();
     SkipFrame();
     RememberFrame();
     UnlockFrame();

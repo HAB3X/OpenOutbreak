@@ -137,6 +137,11 @@ static void SixtyFrameEnd(Ps2Cpu* c) { SixtyFps::FrameEnd(c, f_0019f390); }
 extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::FrameEnd(c, SixtyFrameEnd); }
 MOD_OVERRIDE(mods_pad_map, ModernCamera::PadMap, f_001b08b0)
 MOD_OVERRIDE(game_walk_step, ModernCamera::WalkStep, game_00636040)
+// The doors' motion played faster and the subtitles' box (src/comfort_door.cpp, comfort_subtitle.cpp)
+MOD_OVERRIDE(comfort_door, Comfort::DoorStep, game_006434f0)
+MOD_OVERRIDE(comfort_pause_workers, Comfort::PauseWorkers, game_005cf190)
+MOD_OVERRIDE(comfort_pause_time, Comfort::PauseTime, game_005cf310)
+MOD_OVERRIDE(comfort_subtitle, Comfort::SubtitleDraw, game_006bb7e0)
 MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_00595410)
 MOD_OVERRIDE(game_camera_rail_cut, ModernCamera::RailCut, game_00595520)
 MOD_OVERRIDE(game_camera_spline_cut, ModernCamera::RailCut, game_005959c0)

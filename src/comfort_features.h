@@ -12,7 +12,6 @@ namespace Comfort
 void ReadoutAddSettings();
 // 34: the status screen and the map stop the game (comfort_pause.cpp)
 void PauseAddSettings();
-void PauseFrame();
 // 39: hold any button to skip a cutscene (comfort_skip.cpp)
 void SkipAddSettings();
 void SkipFrame();
@@ -27,4 +26,8 @@ void UnlockFrame();
 void QuickTurnAddSettings();
 void QuickTurnControls(std::vector<Ps2GameControl>& controls, int playMode);
 void QuickTurnFrame();
+// 31: the door's motion played faster (comfort_door.cpp)
+void DoorAddSettings();
+// 37: a box behind the subtitles (comfort_subtitle.cpp)
+void SubtitleAddSettings();
 }
