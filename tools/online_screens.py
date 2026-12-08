@@ -13,6 +13,7 @@ menu (tools/ai_scenario.py), opens NETWORK PLAY and plays the scenario's steps. 
 Tab and Space go back, arrows move), wait (seconds), snap (a picture, scale 4), mouse (x, y over the picture, 0 to 1), click, wheel, expect
 (a line the game's log must have), noexpect (a line it must not have). Exits 1 when an expectation fails."""
 import argparse
+import fcntl
 import json
 import os
 import shutil
@@ -230,62 +231,88 @@ def scenarios(game):
     }
 
 
-def mock_server(demo, ps2):
-    """Starts the mock directory server on a free port; returns (process, port)"""
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def mock_server(demo, ps2, port):
+    """Starts the mock directory server on the port; returns the process"""
     exe = ROOT / "build" / "online_mock_server"
-    args = ["--port", "0"] + (["--demo"] if demo else []) + (["--ps2"] if ps2 and demo else [])
+    args = ["--port", str(port)] + (["--demo"] if demo else []) + (["--ps2"] if ps2 and demo else [])
     process = subprocess.Popen([str(exe), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
     line = process.stdout.readline()
     if not line.startswith("port "):
         raise RuntimeError(f"the mock server did not start: {line!r}")
-    return process, int(line.split()[1])
+    return process
+
+
+# Scenarios that end in the game's own network setup: nothing after them in one run
+TERMINAL = {"join", "ps2", "original"}
+BACK_TO_TITLE = [("key", "Tab"), ("wait", 1), ("key", "Tab"), ("wait", 1), ("key", "Tab"), ("wait", 2)]
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game", choices=["file1", "file2"])
-    ap.add_argument("scenario", choices=["tour", "mouse", "join", "host", "ps2", "original"])
+    ap.add_argument("scenarios", help="one or several, comma separated, run in one game: " + ", ".join(sorted(DEMO)))
     ap.add_argument("--out", default=None)
     ap.add_argument("--name", default="Kevin")
     ap.add_argument("--ps2-in-room", action="store_true")
     a = ap.parse_args()
-    out = Path(a.out or f"/private/tmp/claude-501/online/{a.game}-{a.scenario}" + ("-ps2" if a.ps2_in_room else ""))
+    # One game of this agent's at a time, whatever the slots allow (the lead's rule): a lock the runs wait on in turn
+    os.makedirs("/private/tmp/claude-501/online", exist_ok=True)
+    lock = open("/private/tmp/claude-501/online/run.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    names = a.scenarios.split(",")
+    assert all(n in DEMO for n in names), names
+    assert not any(n in TERMINAL for n in names[:-1]), "a scenario that goes on to the game's network setup is the run's last"
+    out = Path(a.out or f"/private/tmp/claude-501/online/{a.game}-{'-'.join(names)}" + ("-ps2" if a.ps2_in_room else ""))
     shutil.rmtree(out, ignore_errors=True)
     (out / "card").mkdir(parents=True)
-    server, port = mock_server(DEMO[a.scenario], a.ps2_in_room)
-    lines = [] if a.scenario in NO_NAME else [f"username={a.name}"]
+    port = free_port()
+    lines = [] if names[0] in NO_NAME else [f"username={a.name}"]
     lines.append(f"server=Mock server|127.0.0.1|{port}")
     (out / "card" / "online.txt").write_text("\n".join(lines) + "\n")
-    env = {"BH_ONLINE_SCREENS_OFF": "1"} if a.scenario == "original" else {}
+    env = {"BH_ONLINE_SCREENS_OFF": "1"} if names == ["original"] else {}
+    server = mock_server(DEMO[names[0]], a.ps2_in_room, port)
     run = ai_scenario.Run(a.game, out, env, ["--mute", "--scale", "4"])
     ctx = {"port": port, "game": a.game, "ps2": a.ps2_in_room, "run": run}
     failed = []
     try:
         ai_scenario.to_title_menu(run)
-        for step in TITLE_NETWORK + scenarios(a.game)[a.scenario]:
-            verb, *args = step
-            if verb == "key":
-                run.key(args[0], 0.3)
-            elif verb == "wait":
-                time.sleep(float(args[0]))
-            elif verb == "snap":
-                run.send(f"snap {args[0]}")
-                time.sleep(2.0)
-            elif verb == "mouse":
-                run.send(f"mouse {args[0]} {args[1]}")
-                time.sleep(0.4)
-            elif verb == "click":
-                run.send("tap mouse_left")
-                time.sleep(0.6)
-            elif verb == "do":
-                try:
-                    args[0](ctx)
-                except AssertionError as error:
-                    failed.append(f"{args[0].__name__}: {error}")
-            elif verb in ("expect", "noexpect"):
-                log = run.log.read_text(errors="replace")
-                if (args[0] in log) != (verb == "expect"):
-                    failed.append(f"{verb} {args[0]!r}")
+        for n, name in enumerate(names):
+            if n > 0:
+                server.terminate()
+                server.wait()
+                server = mock_server(DEMO[name], a.ps2_in_room, port)
+                time.sleep(1)
+            steps = TITLE_NETWORK + scenarios(a.game)[name] + ([] if name in TERMINAL or n == len(names) - 1 else BACK_TO_TITLE)
+            for step in steps:
+                verb, *args = step
+                if verb == "key":
+                    run.key(args[0], 0.3)
+                elif verb == "wait":
+                    time.sleep(float(args[0]))
+                elif verb == "snap":
+                    run.send(f"snap {args[0]}")
+                    time.sleep(2.0)
+                elif verb == "mouse":
+                    run.send(f"mouse {args[0]} {args[1]}")
+                    time.sleep(0.4)
+                elif verb == "click":
+                    run.send("tap mouse_left")
+                    time.sleep(0.6)
+                elif verb == "do":
+                    try:
+                        args[0](ctx)
+                    except AssertionError as error:
+                        failed.append(f"{args[0].__name__}: {error}")
+                elif verb in ("expect", "noexpect"):
+                    log = run.log.read_text(errors="replace")
+                    if (args[0] in log) != (verb == "expect"):
+                        failed.append(f"{verb} {args[0]!r}")
     finally:
         run.quit()
         server.terminate()
