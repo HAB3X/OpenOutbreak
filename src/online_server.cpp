@@ -176,9 +176,76 @@ void Server::Leave(Client& client)
         m_rooms.erase(room->room.id);
         return;
     }
+    if (room->started)
+    {
+        // A player dropped out of a match: the others are told, and the game turns his character over to the AI
+        Message dropped;
+        dropped.verb = "DROPPED";
+        dropped.fields = {{"name", client.name}};
+        Push(*room, dropped);
+    }
+    client.ready = false;
+    client.vote = -1;
     Sync(*room);
+    TallyVotes(*room);
     Message update = RoomMessage(room->room);
     Push(*room, update);
+    PushLobby(*room);
+}
+
+void Server::PushLobby(const RoomState& room)
+{
+    Message m;
+    m.verb = "LOBBY";
+    std::string ready, votes;
+    for (const Client* member : room.members)
+    {
+        if (member->ready)
+        {
+            ready += (ready.empty() ? "" : ",") + EscapeText(member->name);
+        }
+        if (member->vote >= 0)
+        {
+            votes += (votes.empty() ? "" : ",") + EscapeText(member->name) + "=" + std::to_string(member->vote);
+        }
+    }
+    m.fields = {{"id", room.room.id}, {"ready", ready}, {"votes", votes}, {"locked", room.mapLocked ? "1" : "0"}};
+    Push(room, m);
+}
+
+// The scenario with most votes; a tie goes to the host's vote, else the lowest number. With no votes, or after the host locked it, the room keeps its own
+void Server::TallyVotes(RoomState& room)
+{
+    if (room.mapLocked)
+    {
+        return;
+    }
+    std::map<int, int> count;
+    int hostVote = -1;
+    for (const Client* member : room.members)
+    {
+        if (member->vote >= 0)
+        {
+            count[member->vote]++;
+            if (member->name == room.hostClient)
+            {
+                hostVote = member->vote;
+            }
+        }
+    }
+    int best = -1, bestCount = 0;
+    for (const auto& entry : count)
+    {
+        if (entry.second > bestCount || (entry.second == bestCount && entry.first == hostVote))
+        {
+            best = entry.first;
+            bestCount = entry.second;
+        }
+    }
+    if (best >= 0)
+    {
+        room.room.scenario = best;
+    }
 }
 
 void Server::Handle(Client& client, const Message& m)
@@ -309,6 +376,10 @@ void Server::Handle(Client& client, const Message& m)
         {
             Reply(client, Error("started"));
         }
+        else if (room->banned.count(client.name) != 0)
+        {
+            Reply(client, Error("banned"));
+        }
         else if (room->room.players >= room->room.maxPlayers)
         {
             Reply(client, Error("full"));
@@ -335,7 +406,8 @@ void Server::Handle(Client& client, const Message& m)
         Leave(client);
         Reply(client, Ok());
     }
-    else if (m.verb == "SETRULES" || m.verb == "START" || m.verb == "CHAT" || m.verb == "ADMIN")
+    else if (m.verb == "SETRULES" || m.verb == "START" || m.verb == "CHAT" || m.verb == "ADMIN" || m.verb == "READY" || m.verb == "VOTE" || m.verb == "MUTE" ||
+             m.verb == "KICK" || m.verb == "LOCKMAP" || m.verb == "SETROOM")
     {
         RoomState* room = FindRoom(m.verb == "ADMIN" ? m.Get("id") : client.room);
         if (room == nullptr)
@@ -349,7 +421,56 @@ void Server::Handle(Client& client, const Message& m)
             Message chat;
             chat.verb = "CHAT";
             chat.fields = {{"from", client.name}, {"text", m.Get("text")}};
-            Push(*room, chat);
+            for (Client* member : room->members)
+            {
+                if (member->muted.count(client.name) == 0)   // a player who muted the sender does not hear him
+                {
+                    SendAll(member->socket, Encode(chat));
+                }
+            }
+            Reply(client, Ok());
+        }
+        else if (m.verb == "READY" || m.verb == "VOTE" || m.verb == "MUTE")
+        {
+            if (client.room != room->room.id || room->started)
+            {
+                Reply(client, Error("noroom"));
+                return;
+            }
+            if (m.verb == "READY")
+            {
+                client.ready = m.GetInt("on", 1) != 0;
+            }
+            else if (m.verb == "VOTE")
+            {
+                const int scenario = m.GetInt("scenario", -1);
+                if (scenario < 0 || scenario >= ScenarioCount(room->room.game))
+                {
+                    Reply(client, Error("scenario"));
+                    return;
+                }
+                client.vote = scenario;
+                TallyVotes(*room);
+                Push(*room, RoomMessage(room->room));
+            }
+            else
+            {
+                const std::string who = m.Get("name");
+                if (who.empty() || who == client.name)
+                {
+                    Reply(client, Error("name"));
+                    return;
+                }
+                if (m.GetInt("on", 1) != 0)
+                {
+                    client.muted.insert(who);
+                }
+                else
+                {
+                    client.muted.erase(who);
+                }
+            }
+            PushLobby(*room);
             Reply(client, Ok());
         }
         else if (m.verb == "ADMIN")
@@ -367,6 +488,79 @@ void Server::Handle(Client& client, const Message& m)
         else if (!host)
         {
             Reply(client, Error("host"));
+        }
+        else if (m.verb == "KICK")
+        {
+            const std::string who = m.Get("name");
+            auto it = std::find_if(room->members.begin(), room->members.end(), [&](const Client* member) { return member->name == who; });
+            if (it == room->members.end() || who == client.name || room->started)
+            {
+                Reply(client, Error("name"));
+                return;
+            }
+            Client* gone = *it;
+            Message kicked;
+            kicked.verb = "KICKED";
+            kicked.fields = {{"id", room->room.id}};
+            SendAll(gone->socket, Encode(kicked));
+            room->banned.insert(who);
+            room->members.erase(it);
+            gone->room.clear();
+            gone->ready = false;
+            gone->vote = -1;
+            Sync(*room);
+            TallyVotes(*room);
+            Push(*room, RoomMessage(room->room));
+            PushLobby(*room);
+            Reply(client, Ok());
+        }
+        else if (m.verb == "LOCKMAP")
+        {
+            // The host fixes the scenario (or gives the choice back to the votes)
+            if (room->started)
+            {
+                Reply(client, Error("rules"));
+                return;
+            }
+            if (m.GetInt("off", 0) != 0)
+            {
+                room->mapLocked = false;
+                TallyVotes(*room);
+            }
+            else
+            {
+                const int scenario = m.GetInt("scenario", room->room.scenario);
+                if (scenario < 0 || scenario >= ScenarioCount(room->room.game))
+                {
+                    Reply(client, Error("scenario"));
+                    return;
+                }
+                room->room.scenario = scenario;
+                room->mapLocked = true;
+            }
+            Push(*room, RoomMessage(room->room));
+            PushLobby(*room);
+            Reply(client, Ok());
+        }
+        else if (m.verb == "SETROOM")
+        {
+            // The host changes the mode and the difficulty while waiting: everyone sees the room's new card
+            Room changed = room->room;
+            changed.difficulty = m.GetInt("diff", changed.difficulty);
+            changed.mode = m.GetInt("mode", changed.mode);
+            changed.infinity = m.GetInt("inf", changed.infinity ? 1 : 0) != 0;
+            changed.nightmare = m.GetInt("night", changed.nightmare ? 1 : 0) != 0;
+            changed.seed = static_cast<uint32_t>(m.GetInt("seed", static_cast<int>(changed.seed)));
+            Message check = RoomMessage(changed);
+            Room parsed;
+            if (room->started || !ParseRoom(check, parsed))
+            {
+                Reply(client, Error("rules"));
+                return;
+            }
+            room->room = changed;
+            Push(*room, RoomMessage(room->room));
+            Reply(client, Ok());
         }
         else if (m.verb == "SETRULES")
         {

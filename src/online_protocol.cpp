@@ -125,6 +125,9 @@ const char* const Tones[] = {"None", "Anyone welcome", "Fastest clear", "Beginne
 int ToneCount() { return static_cast<int>(sizeof(Tones) / sizeof(Tones[0])); }
 const char* ToneName(int tone) { return tone >= 0 && tone < ToneCount() ? Tones[tone] : "?"; }
 
+std::string EscapeText(const std::string& text) { return Escape(text); }
+bool UnescapeText(const std::string& text, std::string& out) { return Unescape(text, out); }
+
 std::string EncodeRules(const HostRules& rules)
 {
     std::string out = "v" + std::to_string(rules.virus) + ",b" + std::to_string(rules.bite) + ",d" + std::to_string(rules.damage) + ",t" +

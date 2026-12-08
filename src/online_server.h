@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -51,6 +52,9 @@ private:
         std::string game;
         bool hello = false;
         std::string room;   // the room the client is in
+        bool ready = false;
+        int vote = -1;      // the scenario this player votes for, -1 none
+        std::set<std::string> muted;   // the names whose chat this player does not hear
     };
     struct RoomState
     {
@@ -59,6 +63,8 @@ private:
         std::string hostClient;                // the client that made it
         std::vector<Client*> members;
         bool started = false;
+        bool mapLocked = false;                // the host fixed the scenario: votes no longer change it
+        std::set<std::string> banned;          // kicked out of this room
     };
 
     void AcceptLoop();
@@ -66,7 +72,9 @@ private:
     void Handle(Client& client, const Message& message);
     void Reply(Client& client, const Message& message);
     void Push(const RoomState& room, const Message& message);
-    static void Sync(RoomState& room);   // the room's names and player count from its members
+    static void Sync(RoomState& room);
+    void PushLobby(const RoomState& room);   // who is ready, the votes and whether the map is locked
+    static void TallyVotes(RoomState& room); // the voted scenario into the room's unless the host locked it   // the room's names and player count from its members
     void Leave(Client& client);
     static Message Error(const char* reason);
     static Message Ok();

@@ -100,6 +100,9 @@ constexpr int MaxNameLength = 8;
 std::string CheckName(const std::string& name);
 
 // --- the wire ---
+// A name or a word inside a list field (a comma, a colon or a space in it written as %XX), and back
+std::string EscapeText(const std::string& text);
+bool UnescapeText(const std::string& text, std::string& out);
 using Fields = std::vector<std::pair<std::string, std::string>>;
 struct Message
 {
