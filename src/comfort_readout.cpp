@@ -30,8 +30,9 @@ uint32_t PlayerRecord()
     return cheats.characters + (number & 7) * cheats.characterSize;
 }
 
-// The virus gauge as a whole percentage (0 to 100), or -1 when there is no character to read
-int GaugePercent()
+// The virus gauge in hundredths of a percent (0 to 10000: the game's own readout in File 1 is this over 100, as 3.29%), or -1 when
+// there is no character to read
+int GaugeHundredths()
 {
     const Cheats::Layout& cheats = *Game().characters;
     const uint32_t record = PlayerRecord();
@@ -39,13 +40,8 @@ int GaugePercent()
     {
         return -1;
     }
-    const uint32_t maximum = rd32(cheats.gaugeMaxima + 4u * (rd8(record + cheats.field.characterType) & 7));
-    if (maximum == 0)
-    {
-        return -1;
-    }
-    const uint64_t percent = static_cast<uint64_t>(rd32(record + cheats.field.gauge)) * 100 / maximum;
-    return percent > 100 ? 100 : static_cast<int>(percent);
+    const uint32_t gauge = rd32(record + cheats.field.gauge);
+    return gauge > 10000 ? 10000 : static_cast<int>(gauge);
 }
 
 void Draw(Ps2Cpu* c)
@@ -56,7 +52,7 @@ void Draw(Ps2Cpu* c)
     {
         return;
     }
-    const int percent = gauge ? GaugePercent() : -1;
+    const int hundredths = gauge ? GaugeHundredths() : -1;
     std::string text;
     char part[32];
     if (time)
@@ -65,9 +61,9 @@ void Draw(Ps2Cpu* c)
         std::snprintf(part, sizeof(part), "%u:%02u:%02u", rd8(state + TimeHours), rd8(state + TimeMinutes), rd8(state + TimeSeconds));
         text = part;
     }
-    if (percent >= 0)
+    if (hundredths >= 0)
     {
-        std::snprintf(part, sizeof(part), "%sVIRUS %d%%", text.empty() ? "" : "  ", percent);
+        std::snprintf(part, sizeof(part), "%sVIRUS %d.%02d%%", text.empty() ? "" : "  ", hundredths / 100, hundredths % 100);
         text += part;
     }
     if (text.empty())
@@ -77,7 +73,7 @@ void Draw(Ps2Cpu* c)
     const int width = static_cast<int>(text.size()) * Letter + 2 * Pad;
     Hud::Box(c, 6, BoxTop, 6 + width, BoxTop + BoxHeight, Hud::Rgb(8, 14, 32, 0x50));
     // the virus text goes amber and then red as the gauge fills, as the game's own gauge does
-    const uint32_t colour = percent >= 75 ? Hud::Rgb(255, 90, 80) : percent >= 50 ? Hud::Rgb(255, 200, 80) : Hud::Rgb(110, 235, 130);
+    const uint32_t colour = hundredths >= 7500 ? Hud::Rgb(255, 90, 80) : hundredths >= 5000 ? Hud::Rgb(255, 200, 80) : Hud::Rgb(110, 235, 130);
     Hud::Text(c, 6 + Pad, BoxTop + 4, colour, text);
 }
 }

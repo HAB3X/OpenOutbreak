@@ -13,6 +13,7 @@ namespace
 int g_row = -1;
 const char* const OffOn[] = {"Off", "On", nullptr};
 constexpr const char* ControlName = "recording_mode";
+bool g_hidden = false; // the extras are hidden because of this key
 }
 
 void RecordingAddSettings()
@@ -33,15 +34,17 @@ void RecordingFrame()
     const bool on = g_row >= 0 && ModSettings::Choice(g_row) != 0;
     if (!on)
     {
-        if (Hud::Hidden())
+        if (g_hidden)
         {
+            g_hidden = false;
             Hud::SetHidden(false); // switched off while hidden: they come back
         }
         return;
     }
     if (presses % 2 == 1)
     {
-        Hud::SetHidden(!Hud::Hidden());
+        g_hidden = !g_hidden;
+        Hud::SetHidden(g_hidden);
     }
 }
 }

@@ -21,7 +21,7 @@ namespace
 int g_row = -1;
 const char* const Choices[] = {"Off", "As shown", "Without overlays", nullptr};
 constexpr const char* ControlName = "screenshot";
-constexpr int HideFrames = 3, ShowFrames = 3; // game frames the extras stay hidden before the picture is asked for, and after it
+constexpr int HideFrames = 8, ShowFrames = 4; // game frames the extras stay hidden before the picture is asked for, and after it
 constexpr double NoticeSeconds = 2.0;
 
 using Clock = std::chrono::steady_clock;
