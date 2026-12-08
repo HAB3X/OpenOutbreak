@@ -205,7 +205,57 @@ def keys(g, log, a):
     print("events:", *[l for l in seen if "give" in l or "hand over" in l or "pick up" in l], sep="\n  ")
 
 
-CHECKS = {"dump": dump, "share": share, "ammo": ammo, "heal": heal, "keys": keys}
+def distances(log, start, end):
+    """Each partner's distance from the player in the AI log's samples between two game times: {partner: [distances]}"""
+    out = {}
+    for line in log.read_text(errors="replace").splitlines():
+        if line.startswith("S t="):
+            f = dict(w.split("=", 1) for w in line.split()[1:] if "=" in w)
+            t = float(f["t"])
+            if start <= t <= end and f["room"] == f["proom"]:
+                out.setdefault(int(f["c"]), []).append(float(f["d"]))
+    return out
+
+
+def summary(values):
+    values = sorted(values)
+    return f"median {values[len(values) // 2]:.0f}, max {values[-1]:.0f} ({len(values)} samples)" if values else "no samples"
+
+
+def follow(g, log, a):
+    """The player runs away for a few seconds and stands: how far the partners stay (Partner follow distance)."""
+    S.wait_game(log, 5)
+    run = g.run
+    run.key("Left_Shift+W", 4.0)
+    ran = S.log_time(log)
+    S.wait_game(log, a.seconds)
+    for who, values in sorted(distances(log, ran + 10, ran + a.seconds).items()):
+        print(f"partner {who} from the player while they stand, from {ran + 10:.0f} s: {summary(values)}")
+
+
+def commands(g, log, a):
+    """The player runs away, then calls "This way!": the time each partner takes to come within 300 (Partners obey your calls)."""
+    S.wait_game(log, 5)
+    run = g.run
+    run.key("Left_Shift+W", 5.0)
+    S.wait_game(log, 6)  # (the partners come anyway once the player is out of their leash: the call comes after they have)
+    run.key("Left_Shift+W", 3.0)
+    called = S.log_time(log)
+    run.key("2")  # "This way!"
+    S.wait_game(log, a.seconds)
+    rows = {}
+    for line in log.read_text(errors="replace").splitlines():
+        if line.startswith("S t="):
+            f = dict(w.split("=", 1) for w in line.split()[1:] if "=" in w)
+            if float(f["t"]) >= called and f["room"] == f["proom"]:
+                rows.setdefault(int(f["c"]), []).append((float(f["t"]) - called, float(f["d"])))
+    for who, values in sorted(rows.items()):
+        came = next((t for t, d in values if d < 300), None)
+        print(f"partner {who}: distance when called {values[0][1]:.0f}; within 300 after {came if came is None else round(came, 1)} s; "
+              f"distance 10 s on {next((d for t, d in values if t >= 10), values[-1][1]):.0f}")
+
+
+CHECKS = {"follow": follow, "commands": commands, "dump": dump, "share": share, "ammo": ammo, "heal": heal, "keys": keys}
 
 if __name__ == "__main__":
     main()

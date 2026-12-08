@@ -12,7 +12,7 @@ namespace ModSettings
 namespace
 {
 // The runtime's settings take plain functions: one pair per row, made for every index up to this
-constexpr int Capacity = 192;
+constexpr int Capacity = 256;
 
 std::array<Row, Capacity> g_rows;
 std::array<std::atomic<int>, Capacity> g_choices;
@@ -63,6 +63,8 @@ int Add(const Row& row)
 }
 
 int Choice(int index) { return g_choices[index].load(); }
+
+void Put(int index, int choice) { g_setters[static_cast<size_t>(index)](choice); }
 
 std::vector<Ps2GameSetting> Settings(const Ps2GameSetting* others, int otherCount)
 {

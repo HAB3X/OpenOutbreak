@@ -45,6 +45,8 @@ def main():
     ap.add_argument("--fill", type=int, default=0)
     ap.add_argument("--out", default="/private/tmp/claude-501/partner-ai/inventory")
     ap.add_argument("--scale", type=int, default=2)
+    ap.add_argument("--keys", default="Right,Right,Right,Right,Down,Right", help="keys pressed on the status screen, a picture after each")
+    ap.add_argument("--as-yoko", action="store_true", help="the player's kind byte set to Yoko's (6) once in play: how the game itself shows her extra cells")
     a = ap.parse_args()
     settings = [f"Difficulty: Your inventory slots = {a.slots}", f"Difficulty: Partner 1 inventory slots = {a.partner}",
                 f"Difficulty: Partner 2 inventory slots = {a.partner}"]
@@ -53,6 +55,8 @@ def main():
     try:
         S.wait_game(log, 4)
         print("player's slots at the start:", slots(g, 0))
+        if a.as_yoko:
+            g.poke(g.record(0) + (0xB98 if a.game == "file1" else 0xBB0), 6, 1)
         # items from the partners put into the player's extra slots (a duplicate is fine for what is drawn)
         donors = [i for n in (1, 2) for i in slots(g, n)[:4] + slots(g, n)[5:] if i]
         base = g.record(0) + g.L["pack"]
@@ -67,7 +71,7 @@ def main():
         time.sleep(1.5)
         ui = g.u32(SCREEN[a.game])
         print("status screen records at", hex(ui), "cells for the player:", g.u8(ui + 0x3109), "partner 1:", g.u8(ui + 0x310A))
-        for step, key in enumerate(("Right", "Right", "Right", "Right", "Down", "Right")):
+        for step, key in enumerate(a.keys.split(",")):
             run.key(key, 0.2, wait=0.8)
             run.send(f"snap status{step + 1}")
             time.sleep(1.2)

@@ -5,6 +5,10 @@
 #include "inventory_size.h"
 #include "packs.h"
 #include "partner_ai_options.h"
+#include "hud.h"
+#include "native_settings.h"
+#include "perf_counter.h"
+#include "rules.h"
 
 #include "mod_settings.h"
 #include "modern_camera.h"
@@ -53,6 +57,8 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Cheats::Use(cheats);
     Cheats::AddSettings();
     Packs::AddSettings();
+    Rules::AddSettings();
+    PerfCounter::AddSettings();
     Language::AddSettings();
     PartnerAi::AddSettings(); // (after the scenario rules' own rows on the Difficulty tab)
     Inventory::AddSettings();
@@ -79,6 +85,8 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
 
 void FrameEnd(Ps2Cpu* c, Ps2Function original)
 {
+    NativeSettings::SelectFrame(c); // (drawn before the frame is closed)
+    Hud::Frame(c);
     original(c);
     ModernCamera::Frame();
     Cheats::Frame();

@@ -7,6 +7,7 @@
 #include "modern_camera.h"
 #include "inventory_size.h"
 #include "mods.h"
+#include "hud.h"
 #include "native_settings.h"
 #include "network.h"
 #include "partner_ai.h"
@@ -125,6 +126,7 @@ static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x1960
 static const NativeSettings::TitleLayout g_nativeTitle = {.stateWord = 0x24b08c, .counter = 0x15c, .rowCount = 0x170,
                                                           .sound = 0x1b8000, .leaveSound = 0x1bb9e0};
 MOD_OVERRIDE(native_title_options_tick, NativeSettings::TitleTick, demo_0055c7d0)
+MOD_OVERRIDE(native_difficulty_step, NativeSettings::DifficultyStep, demo_005577a0)
 MOD_OVERRIDE(native_title_options_draw, NativeSettings::TitleDraw, demo_0055cb80)
 MOD_OVERRIDE(native_options_tick, NativeSettings::Tick, game_006c9870)
 MOD_OVERRIDE(native_options_draw, NativeSettings::Draw, game_006c8510)
@@ -247,6 +249,10 @@ int main(int argc, char** argv)
     SixtyFps::Use(g_sixtyFps);
     NativeSettings::Use(g_nativeSettings);
     NativeSettings::UseTitle(g_nativeTitle);
+    static const Hud::Layout hud = {0x24aca0};
+    Hud::Use(hud);
+    static const NativeSettings::SelectLayout select = {"BIN/1.DAT", 0x24b080, 8, 0x24b070, 0xe};
+    NativeSettings::UseSelect(select);
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
     GuestWeapons::Use(GuestWeapons::File2);
     Tsnd::Register();
