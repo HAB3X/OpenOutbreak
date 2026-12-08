@@ -1357,26 +1357,29 @@ void Paint(Ps2Cpu* c)
     }
     else if (!single)
     {
+        // (the tabs squeeze together when there are many: ten of them must still end above the frame's foot)
+        const int pitch = std::min(tabPitch, (y1 - 44 - tabTop) / std::max(1, g.pages));
+        const int rowHeight = std::min(36, pitch - 2); // each tab's box
         for (int p = 0; p < g.pages; p++)
         {
-            const int y = tabTop + p * tabPitch;
-            g_regions.push_back({listLeft - 8, y - 8, listRight, y + 28, Part::Tab, p, 0});
+            const int y = tabTop + p * pitch;
+            g_regions.push_back({listLeft - 8, y - 8, listRight, y - 8 + rowHeight, Part::Tab, p, 0});
             const bool chosen = p == g.page;
             if (chosen)
             {
                 if (style == Classic)
                 {
-                    Outline(c, listLeft - 8, y - 8, listRight, y + 28, Rgb(255, 255, 255), g.onTabs ? Rgb(40, 84, 190) : Rgb(26, 50, 110));
+                    Outline(c, listLeft - 8, y - 8, listRight, y - 8 + rowHeight, Rgb(255, 255, 255), g.onTabs ? Rgb(40, 84, 190) : Rgb(26, 50, 110));
                 }
                 else
                 {
-                    Box(c, listLeft - 8, y - 8, listRight, y + 28, g.onTabs ? Accent : AccentSoft);
-                    Box(c, listLeft - 8, y - 8, listLeft - 4, y + 28, Rgb(255, 230, 120));
+                    Box(c, listLeft - 8, y - 8, listRight, y - 8 + rowHeight, g.onTabs ? Accent : AccentSoft);
+                    Box(c, listLeft - 8, y - 8, listLeft - 4, y - 8 + rowHeight, Rgb(255, 230, 120));
                 }
             }
             else if (over != nullptr && over->part == Part::Tab && over->index == p)
             {
-                Box(c, listLeft - 8, y - 8, listRight, y + 28, Hover);
+                Box(c, listLeft - 8, y - 8, listRight, y - 8 + rowHeight, Hover);
             }
             std::string name = Upper(ps2_settings_page_title(p));
             if (style == Tactical)
@@ -1708,7 +1711,8 @@ void ReleasePad()
 namespace
 {
 constexpr int CustomLeft = 62, CustomRight = 307, CustomTop = 178 + 4 * 48, CustomBottom = CustomTop + 28;
-constexpr int SelStep = 5, SelPressed = 0x0A, SelNav = 0x0C, TitleCursor = 0x0E, TitleCount = 0x0F;
+// (the select's step byte is the one after its screen byte, wherever the game keeps that: File 2's block starts four bytes later)
+constexpr int TitleCursor = 0x0E, TitleCount = 0x0F;
 constexpr uint8_t ParkedStep = 0x7F, WaitingStep = 5;
 bool g_customCursor = false;  // the cursor is on the Custom box
 bool g_openCustom = false;    // a click asked for the Custom settings
@@ -1870,7 +1874,7 @@ void SelectFrame(Ps2Cpu* c)
             g.start = false;
             Rules::SetCustomActive(true);
             wr8(title + TitleCursor, 1);
-            wr8(state + SelStep, WaitingStep);
+            wr8(state + g_select->screen + 1, WaitingStep);
             g_customCursor = false;
             g_startNow = true;
         }
@@ -1911,13 +1915,13 @@ void SelectFrame(Ps2Cpu* c)
         Rules::SetCustomActive(false);
     }
     // Hard and Very Hard are the game's own levels: shown from the start
-    if (rd8(state + SelStep) >= 1 && rd8(title + TitleCount) >= 2 && rd8(title + TitleCount) < 4)
+    if (rd8(state + g_select->screen + 1) >= 1 && rd8(title + TitleCount) >= 2 && rd8(title + TitleCount) < 4)
     {
         wr8(title + TitleCount, 4);
     }
     // The pad is ours while the cursor is on the game's last row or on Custom (a captured pad is read raw), so Down can go on to Custom;
     // the game gets what it should have had (a circle, a cross) one press later, and Up moves its cursor for it
-    const uint8_t step = rd8(state + SelStep);
+    const uint8_t step = rd8(state + g_select->screen + 1);
     const bool onLast = step == WaitingStep && rd8(title + TitleCursor) == 3;
     if (std::getenv("BH_NATIVE_DIFF_LOG") != nullptr && ++g.frames % 20 == 0)
     {
@@ -1950,7 +1954,7 @@ void SelectFrame(Ps2Cpu* c)
             if (buttons & Down)
             {
                 g_customCursor = true;
-                wr8(state + SelStep, ParkedStep);
+                wr8(state + g_select->screen + 1, ParkedStep);
                 Play(c, g_layout->soundMove);
             }
             else if (buttons & Up)
@@ -1972,7 +1976,7 @@ void SelectFrame(Ps2Cpu* c)
         else if (buttons & Up)
         {
             g_customCursor = false;
-            wr8(state + SelStep, WaitingStep);
+            wr8(state + g_select->screen + 1, WaitingStep);
             Play(c, g_layout->soundMove);
         }
         else if (confirm)
@@ -1982,7 +1986,7 @@ void SelectFrame(Ps2Cpu* c)
         else if (buttons & Back)
         {
             g_customCursor = false;
-            wr8(state + SelStep, WaitingStep);
+            wr8(state + g_select->screen + 1, WaitingStep);
             g_backNow = true;
         }
     }
@@ -1990,7 +1994,7 @@ void SelectFrame(Ps2Cpu* c)
     {
         g_openCustom = false;
         g_customCursor = true;
-        wr8(state + SelStep, ParkedStep);
+        wr8(state + g_select->screen + 1, ParkedStep);
         OpenCustom(c);
         return;
     }
