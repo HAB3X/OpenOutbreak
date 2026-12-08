@@ -610,6 +610,12 @@ def make_qt_launcher(out, release, arch, launcher_build, disc, wheels=None):
             sys.exit(f"{source}: missing licence (QT_LICENSES names Qt's LICENSES folder)")
         (resources / "licenses" / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, resources / "licenses" / name)
+    if not extra:
+        # Qt's source folder is gone (the licence texts come from it): a test app is made without them, a release is not
+        if release:
+            sys.exit(f"{QT_LICENCES}: not there (QT_LICENSES names Qt's LICENSES folder): a release needs Qt's licences")
+        print(f"note: {QT_LICENCES} is not there: this app carries no Qt licence texts, so it is not to be shared")
+    (resources / "licenses/qt").mkdir(parents=True, exist_ok=True)
     (resources / "licenses/qt/REPLACING-QT.txt").write_text(QT_MAC_LGPL)
     with open(resources / "licenses/README.txt", "a") as readme:
         readme.write("  qt/      Qt 6 (LGPL 3, which builds on the GPL 3), with the licences of what it has built in: the\n"
