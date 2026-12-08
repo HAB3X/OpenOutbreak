@@ -40,6 +40,9 @@ int Add(const Row& row);
 int Choice(int index);
 // The choice a row starts with, and how many choices it has
 int Initial(int index);
+// How many rows have been added, and how many there is room for (more aborts the game)
+int Count();
+int Capacity();
 int ChoiceCount(int index);
 // The row on a tab with that name (-1 when there is none), and the choice of a row with that label (-1 when there is none)
 int Find(const char* tab, const char* name);

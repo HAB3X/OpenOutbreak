@@ -13,10 +13,10 @@ namespace ModSettings
 namespace
 {
 // The runtime's settings take plain functions: one pair per row, made for every index up to this
-constexpr int Capacity = 256;
+constexpr int RowCapacity = 256;
 
-std::array<Row, Capacity> g_rows;
-std::array<std::atomic<int>, Capacity> g_choices;
+std::array<Row, RowCapacity> g_rows;
+std::array<std::atomic<int>, RowCapacity> g_choices;
 int g_count = 0;
 
 template <int I>
@@ -42,39 +42,42 @@ int Visible()
 }
 
 template <int... I>
-constexpr std::array<int (*)(void), Capacity> Visibles(std::integer_sequence<int, I...>)
+constexpr std::array<int (*)(void), RowCapacity> Visibles(std::integer_sequence<int, I...>)
 {
     return {&Visible<I>...};
 }
 
 template <int... I>
-constexpr std::array<int (*)(void), Capacity> Getters(std::integer_sequence<int, I...>)
+constexpr std::array<int (*)(void), RowCapacity> Getters(std::integer_sequence<int, I...>)
 {
     return {&Get<I>...};
 }
 
 template <int... I>
-constexpr std::array<void (*)(int), Capacity> Setters(std::integer_sequence<int, I...>)
+constexpr std::array<void (*)(int), RowCapacity> Setters(std::integer_sequence<int, I...>)
 {
     return {&Set<I>...};
 }
 
-const std::array<int (*)(void), Capacity> g_getters = Getters(std::make_integer_sequence<int, Capacity>{});
-const std::array<int (*)(void), Capacity> g_visibles = Visibles(std::make_integer_sequence<int, Capacity>{});
-const std::array<void (*)(int), Capacity> g_setters = Setters(std::make_integer_sequence<int, Capacity>{});
+const std::array<int (*)(void), RowCapacity> g_getters = Getters(std::make_integer_sequence<int, RowCapacity>{});
+const std::array<int (*)(void), RowCapacity> g_visibles = Visibles(std::make_integer_sequence<int, RowCapacity>{});
+const std::array<void (*)(int), RowCapacity> g_setters = Setters(std::make_integer_sequence<int, RowCapacity>{});
 }
 
 int Add(const Row& row)
 {
-    if (g_count >= Capacity)
+    if (g_count >= RowCapacity)
     {
-        std::fprintf(stderr, "mod settings: more than %d rows (\"%s\")\n", Capacity, row.name);
+        std::fprintf(stderr, "mod settings: more than %d rows (\"%s\")\n", RowCapacity, row.name);
         std::abort();
     }
     g_rows[g_count] = row;
     g_choices[g_count].store(row.initial);
     return g_count++;
 }
+
+int Count() { return g_count; }
+int Capacity() { return RowCapacity; }
 
 int Choice(int index) { return g_choices[index].load(); }
 

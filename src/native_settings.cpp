@@ -2121,7 +2121,7 @@ void SelectFrame(Ps2Cpu* c)
         if (const char* path = std::getenv("BH_DUMP_SETTINGS"))
         {
             DumpSettings(path);
-            std::fprintf(stderr, "[native] settings written to %s\n", path);
+            std::fprintf(stderr, "[native] settings written to %s (mod rows %d of %d)\n", path, ModSettings::Count(), ModSettings::Capacity());
             std::_Exit(0);
         }
     }

@@ -853,7 +853,7 @@ void DrawLive(OverlayFrame& frame, const MenuView& view, std::vector<HitRegion>&
     frame.Clip(X, Y + Height - Foot, Width, Foot);
     frame.Text(description, rowLeft + RowPad, Y + Height - Foot + 24.0f, describe);
     frame.NoClip();
-    frame.Text("F8 or Esc closes it. The game goes on behind it.", rowLeft + RowPad, Y + Height - 22.0f,
+    frame.Text("Esc closes it. The game goes on behind it.", rowLeft + RowPad, Y + Height - 22.0f,
                Body(14.0f, Faded(T().label, 0.6f)));
 }
 
