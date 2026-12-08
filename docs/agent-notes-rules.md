@@ -42,3 +42,20 @@ tools/rules_check.py GAME OUT [--options FILE] drives the real menus to Custom +
 ## Not done
 - Enemy respawn, friendly fire, enemy aggression beyond the sight distance (no hook found that is safe to check here), and the key item placement
   of 158. Reasons are in the final report.
+
+## Checks (2026-12-08/09, both games, through the real menus: tools/rules_check.py)
+- File 1 (J's Bar) and File 2 (the zoo): Custom reached by the keyboard, START; the hooks wrote: enemy health 900 to 1800 and 820 to 1640, zombies left out
+  (3 of 14 sets in File 1 at 50 %, 2 in File 2), enemy speed factor x2, sight distance 150 to 450 (File 1), items: 71 (File 1) and 103 (File 2) swapped within
+  the room with the same items before and after (key items stay), ammunition 10 to 20 at 200 %.
+- Rule sets saved through the name box (keys through the control pipe), shown as the matching set, changed row shows Custom, the set put back puts the numbers back;
+  rulesets.txt written. Pictures in ~/Documents/OpenOutbreak-review/rules.
+- Not seen: healing strength (needs a herb used in play), sight distance in File 2 in 60 seconds, escape time (the lead's timer hook with new labels), the Classic row's
+  effect in play (it sets rows other agents own).
+- The box's own text typing (SDL text events) cannot be driven from the control pipe: the grid, the arrows and Return were.
+
+## Left over
+- Enemy respawn: Enemy_SaveRoomToSets (File 1 0x6880C0, File 2 0x695A50) keeps each enemy's hit points as the room is left; a respawn would put hit points
+  back there. Not checked in play (needs a kill and a room change), so not shipped.
+- Friendly fire: the player's shots (Shot_Update) do not look for partners; a hook there needs the shot's hit test read in full.
+- Key item placement (158) and enemy aggression beyond the sight distance.
+- online: HostRules has four numbers; Rules::Snapshot and Rules::Restore carry every row.
