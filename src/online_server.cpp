@@ -323,6 +323,7 @@ void Server::Handle(Client& client, const Message& m)
             chat.verb = "CHAT";
             chat.fields = {{"from", client.name}, {"text", m.Get("text")}};
             Push(*room, chat);
+            Reply(client, Ok());
         }
         else if (m.verb == "ADMIN")
         {

@@ -1,0 +1,489 @@
+// The Online screens' state apart from drawing (online_session.h)
+#include "online_session.h"
+
+#include "online_client.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+
+namespace Online
+{
+namespace
+{
+std::string g_folder;
+std::string g_username;
+std::vector<ServerEntry> g_saved;
+std::mutex g_settings;
+
+std::string File() { return g_folder + "/online.txt"; }
+
+// username=NAME, server=NAME|ADDRESS|PORT
+void Save()
+{
+    std::ofstream out(File());
+    out << "username=" << g_username << "\n";
+    for (const ServerEntry& server : g_saved)
+    {
+        out << "server=" << server.name << "|" << server.address << "|" << server.port << "\n";
+    }
+}
+
+bool PlainAddress(const std::string& host)
+{
+    if (host.empty() || host.size() > 100)
+    {
+        return false;
+    }
+    for (const char ch : host)
+    {
+        if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '.' || ch == '-'))
+        {
+            return false;
+        }
+    }
+    return host.front() != '.' && host.front() != '-' && host.back() != '.' && host.back() != '-';
+}
+}
+
+ServerEntry Ps2Server()
+{
+    ServerEntry server;
+    server.name = "obsrv.org (PS2 Outbreak)";
+    server.address = "208.72.237.31";
+    server.port = 0;
+    server.directory = false;
+    return server;
+}
+
+void UseFolder(const std::string& folder)
+{
+    std::lock_guard<std::mutex> lock(g_settings);
+    g_folder = folder;
+    g_username.clear();
+    g_saved.clear();
+    std::ifstream in(File());
+    std::string line;
+    while (std::getline(in, line))
+    {
+        const size_t equals = line.find('=');
+        if (equals == std::string::npos)
+        {
+            continue;
+        }
+        const std::string key = line.substr(0, equals), value = line.substr(equals + 1);
+        if (key == "username" && CheckName(value).empty())
+        {
+            g_username = value;
+        }
+        else if (key == "server")
+        {
+            const size_t a = value.find('|'), b = value.find('|', a == std::string::npos ? 0 : a + 1);
+            if (a == std::string::npos || b == std::string::npos)
+            {
+                continue;
+            }
+            ServerEntry server;
+            server.name = value.substr(0, a);
+            server.address = value.substr(a + 1, b - a - 1);
+            server.port = std::atoi(value.c_str() + b + 1);
+            server.saved = true;
+            if (PlainAddress(server.address) && server.port > 0 && server.port < 65536 && !server.name.empty())
+            {
+                g_saved.push_back(server);
+            }
+        }
+    }
+}
+
+const std::string& Username() { return g_username; }
+
+bool SetUsername(const std::string& name, std::string& problem)
+{
+    problem = CheckName(name);
+    if (!problem.empty())
+    {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(g_settings);
+    g_username = name;
+    Save();
+    return true;
+}
+
+std::vector<ServerEntry> Servers()
+{
+    std::lock_guard<std::mutex> lock(g_settings);
+    std::vector<ServerEntry> all = {Ps2Server()};
+    all.insert(all.end(), g_saved.begin(), g_saved.end());
+    return all;
+}
+
+bool AddServer(const std::string& text, ServerEntry& added, std::string& problem)
+{
+    std::string host = text;
+    int port = DirectoryPort;
+    const size_t colon = text.rfind(':');
+    if (colon != std::string::npos)
+    {
+        host = text.substr(0, colon);
+        char* end = nullptr;
+        const long value = std::strtol(text.c_str() + colon + 1, &end, 10);
+        if (*end != '\0' || text.size() == colon + 1 || value < 1 || value > 65535)
+        {
+            problem = "The port is a number from 1 to 65535";
+            return false;
+        }
+        port = static_cast<int>(value);
+    }
+    if (!PlainAddress(host))
+    {
+        problem = host.empty() ? "Type the server's address" : "That is not an address";
+        return false;
+    }
+    ServerEntry server;
+    server.name = host;
+    server.address = host;
+    server.port = port;
+    server.saved = true;
+    std::lock_guard<std::mutex> lock(g_settings);
+    if (std::find(g_saved.begin(), g_saved.end(), server) == g_saved.end())
+    {
+        g_saved.push_back(server);
+        Save();
+    }
+    added = server;
+    return true;
+}
+
+void RemoveServer(const ServerEntry& server)
+{
+    std::lock_guard<std::mutex> lock(g_settings);
+    g_saved.erase(std::remove(g_saved.begin(), g_saved.end(), server), g_saved.end());
+    Save();
+}
+
+// --- the browser ---
+
+void Browser::Refresh(Game game, const std::vector<ServerEntry>& servers)
+{
+    const std::shared_ptr<Shared> shared = m_shared;
+    const std::string username = Username();
+    int generation;
+    {
+        std::lock_guard<std::mutex> lock(shared->mutex);
+        generation = ++shared->generation;
+        shared->lists.clear();
+        shared->pending = 0;
+        for (const ServerEntry& server : servers)
+        {
+            ServerRooms list;
+            list.server = server;
+            list.state = server.directory ? Load::Waiting : Load::Loaded;
+            list.serverName = server.name;
+            shared->lists.push_back(list);
+            shared->pending += server.directory ? 1 : 0;
+        }
+    }
+    for (const ServerEntry& server : servers)
+    {
+        if (!server.directory)
+        {
+            continue;
+        }
+        std::thread([shared, generation, server, game, username] {
+            std::vector<Room> rooms;
+            std::string name, motd, error;
+            const bool ok = ListRooms(server.address, server.port, game, username, rooms, name, motd, error);
+            std::lock_guard<std::mutex> lock(shared->mutex);
+            if (shared->generation != generation)
+            {
+                return; // a newer refresh replaced this one
+            }
+            for (ServerRooms& list : shared->lists)
+            {
+                if (list.server == server)
+                {
+                    list.state = ok ? Load::Loaded : Load::Failed;
+                    list.error = error;
+                    if (ok)
+                    {
+                        list.rooms = rooms;
+                        list.serverName = name;
+                        list.motd = motd;
+                    }
+                }
+            }
+            shared->pending--;
+        }).detach();
+    }
+}
+
+std::vector<ServerRooms> Browser::Snapshot()
+{
+    std::lock_guard<std::mutex> lock(m_shared->mutex);
+    return m_shared->lists;
+}
+
+bool Browser::Busy()
+{
+    std::lock_guard<std::mutex> lock(m_shared->mutex);
+    return m_shared->pending > 0;
+}
+
+// --- a room's session ---
+
+RoomSession::~RoomSession() { Stop(); }
+
+void RoomSession::Stop()
+{
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_stop = true;
+    }
+    if (m_thread.joinable())
+    {
+        m_thread.join();
+    }
+    m_stop = false;
+    m_active = false;
+}
+
+void RoomSession::Queue(const Message& message)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_outgoing.push_back(message);
+}
+
+void RoomSession::Host(const ServerEntry& server, Game game, const Room& room, const std::string& password)
+{
+    Stop();
+    Message host;
+    host.verb = "HOST";
+    host.fields = {{"game", GameName(game)},
+                   {"name", room.name},
+                   {"scenario", std::to_string(room.scenario)},
+                   {"max", std::to_string(room.maxPlayers)},
+                   {"password", password},
+                   {"ruleset", room.ruleSet},
+                   {"rules", EncodeRules(room.rules)}};
+    m_active = true;
+    m_thread = std::thread([this, server, game, host] { Run(server, game, host); });
+}
+
+void RoomSession::Join(const ServerEntry& server, Game game, const std::string& roomId, const std::string& password)
+{
+    Stop();
+    Message join;
+    join.verb = "JOIN";
+    join.fields = {{"id", roomId}, {"password", password}};
+    m_active = true;
+    m_thread = std::thread([this, server, game, join] { Run(server, game, join); });
+}
+
+void RoomSession::SetRules(const HostRules& rules, const std::string& ruleSet)
+{
+    Message m;
+    m.verb = "SETRULES";
+    m.fields = {{"rules", EncodeRules(rules)}, {"ruleset", ruleSet}};
+    Queue(m);
+}
+
+void RoomSession::Say(const std::string& text)
+{
+    Message m;
+    m.verb = "CHAT";
+    m.fields = {{"text", text}};
+    Queue(m);
+}
+
+void RoomSession::Start()
+{
+    Message m;
+    m.verb = "START";
+    Queue(m);
+}
+
+void RoomSession::Leave() { Stop(); }
+
+std::vector<Event> RoomSession::Poll()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    std::vector<Event> out;
+    out.swap(m_events);
+    return out;
+}
+
+// The worker: connects, makes the first request (host or join), then passes the screen's requests on and the server's pushes back
+void RoomSession::Run(ServerEntry server, Game game, Message first)
+{
+    auto push = [this](const Event& event) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_events.push_back(event);
+    };
+    // A message from the server as an event (false when it is none)
+    auto convert = [&](const Message& m, Event& event) {
+        if (m.verb == "ROOM")
+        {
+            event.kind = Event::Updated;
+            return ParseRoom(m, event.room);
+        }
+        if (m.verb == "CHAT")
+        {
+            event.kind = Event::Chat;
+            event.from = m.Get("from");
+            event.text = m.Get("text");
+            return true;
+        }
+        if (m.verb == "START")
+        {
+            event.kind = Event::Started;
+            event.original = m.Get("original") == "1";
+            event.room.scenario = m.GetInt("scenario");
+            return ParseRules(m.Get("rules"), event.rules);
+        }
+        if (m.verb == "CLOSED")
+        {
+            event.kind = Event::Closed;
+            return true;
+        }
+        return false;
+    };
+    Connection connection;
+    std::string serverName, motd, error;
+    if (!connection.Open(server.address, server.port, game, Username(), serverName, motd, error))
+    {
+        Event failed;
+        failed.kind = Event::Failed;
+        failed.text = error;
+        push(failed);
+        m_active = false;
+        return;
+    }
+    const bool hosting = first.verb == "HOST";
+    Message reply;
+    std::vector<Message> pushes;
+    if (!connection.Ask(first, reply, pushes))
+    {
+        Event failed;
+        failed.kind = Event::Failed;
+        failed.text = "The server did not answer";
+        push(failed);
+        m_active = false;
+        return;
+    }
+    if (reply.verb != "OK")
+    {
+        Event failed;
+        failed.kind = Event::Failed;
+        failed.text = ReasonText(reply.Get("reason"));
+        push(failed);
+        m_active = false;
+        return;
+    }
+    // The room as the server now has it: the first update it sent (a joiner's) or a list's entry (a host's)
+    std::string id = hosting ? reply.Get("id") : first.Get("id");
+    Message ask;
+    ask.verb = "LIST";
+    Room mine;
+    bool haveRoom = false;
+    for (const Message& m : pushes)
+    {
+        Event event;
+        if (convert(m, event) && event.kind == Event::Updated && event.room.id == id)
+        {
+            mine = event.room;
+            haveRoom = true;
+        }
+    }
+    if (!haveRoom)
+    {
+        std::vector<Message> rows;
+        Message end;
+        ask.fields = {{"game", GameName(game)}};
+        if (connection.Ask(ask, end, rows))
+        {
+            for (const Message& row : rows)
+            {
+                Room room;
+                if (ParseRoom(row, room) && room.id == id)
+                {
+                    mine = room;
+                    haveRoom = true;
+                }
+            }
+        }
+    }
+    Event entered;
+    entered.kind = hosting ? Event::Hosted : Event::Joined;
+    entered.room = mine;
+    push(entered);
+    if (!haveRoom)
+    {
+        Event failed;
+        failed.kind = Event::Failed;
+        failed.text = "The room's details did not come";
+        push(failed);
+    }
+    while (true)
+    {
+        std::vector<Message> outgoing;
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            if (m_stop)
+            {
+                break;
+            }
+            outgoing.swap(m_outgoing);
+        }
+        for (const Message& request : outgoing)
+        {
+            std::vector<Message> got;
+            Message answer;
+            const bool answered = connection.Ask(request, answer, got);
+            for (const Message& m : got)
+            {
+                Event event;
+                if (convert(m, event))
+                {
+                    push(event);
+                }
+            }
+            if (!answered)
+            {
+                Event failed;
+                failed.kind = Event::Failed;
+                failed.text = "The server did not answer";
+                push(failed);
+                continue;
+            }
+            if (answer.verb == "ERR")
+            {
+                Event failed;
+                failed.kind = Event::Failed;
+                failed.text = ReasonText(answer.Get("reason"));
+                push(failed);
+            }
+        }
+        Message m;
+        bool closed = false;
+        if (connection.Receive(m, 100, &closed))
+        {
+            Event event;
+            if (convert(m, event))
+            {
+                push(event);
+            }
+        }
+        else if (closed)
+        {
+            Event event;
+            event.kind = Event::Closed;
+            push(event);
+            break;
+        }
+    }
+    connection.Close();
+    m_active = false;
+}
+}

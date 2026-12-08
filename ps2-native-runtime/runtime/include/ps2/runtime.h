@@ -297,6 +297,14 @@ extern "C"
     void
     ps2_press_buttons(uint32_t buttons, double seconds);
 
+// The DNS server the game's network configuration names from now on (the game reads it when its setup loads the configuration): the old PS2
+// Outbreak servers' DNS by default, another server's address to play on it. An empty text is the Mac's own resolver. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_network_set_dns(const char* address);
+
 // The least time between the starts of two taps, in the game's frames (0: none, the default). A tap shorter than the
 // game's frame is shown to it for whole frames, and taps close together one after the other; for a menu that ignores input for a
 // while after each move, this keeps quick taps from falling in that time (each waits its turn). A key held isn't spaced. Any thread

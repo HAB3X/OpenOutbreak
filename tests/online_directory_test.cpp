@@ -137,7 +137,7 @@ int main()
     Message changed;
     CHECK(Next(joiner, "ROOM", changed) && changed.Get("rules") == "v1,b2,d3,t4");
     while (Next(joiner, "ROOM", changed, 200)) {}   // (the earlier joins' updates)
-    CHECK(Ask(joiner, Make("CHAT", {{"text", "hello there"}})).Get("reason") == "");
+    CHECK(Ask(joiner, Make("CHAT", {{"text", "hello there"}})).verb == "OK");
 
     // Chat reaches every member
     Message chat;
