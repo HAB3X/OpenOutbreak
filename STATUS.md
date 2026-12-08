@@ -153,10 +153,11 @@ partner-ai.md has every address): SINGLE.BIN's think, its perception and its ite
 game's AI does the work (routes and doors, attack routines, reloads, item use, helping the player up, Cindy's herbs), the
 director (src/partner_ai_brain.cpp, pure, tested by `ctest`: tests/partner_ai_brain_test.cpp) decides what each partner
 should be doing and puts it into the game AI's wants, plan, target and item check, and takes the pad itself to shoot its
-target and to back away from enemies it can't fight. The PC menus' Gameplay: Partner AI switches New (the default) and
-Original. Only in single play: SINGLE.BIN's functions, which network play doesn't load or call; checked against the play
-mode too. Partners never pick up keys, event items or files (only weapons, ammunition and recovery items): the puzzles and
-the scenario's progress are the player's.
+target and to back away from enemies it can't fight. The Gameplay tab's Partner AI row (also on the Difficulty custom page) switches Original (the default) and
+Improved (once "New"), with a switch for each ability (docs/adr/0002, "Abilities as switches"); and the item slots of the player and
+each partner are rows too (docs/research/inventory-size.md). Only in single play: SINGLE.BIN's functions, which network play doesn't load or call; checked against the play
+mode too. By default partners never pick up keys, event items or files (only weapons, ammunition and recovery items): the puzzles and
+the scenario's progress are the player's; "Partner key items" can let them keep or hand them over.
 
 Measured with `tools/ai_scenario.py SCENARIO New|Original --seeds N` (headless, the game's BH_AI_LOG telemetry summed by
 tools/ai_report.py; docs/research/partner-ai.md has the tables):
