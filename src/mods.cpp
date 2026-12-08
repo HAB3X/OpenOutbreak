@@ -9,6 +9,7 @@
 #include "native_settings.h"
 #include "perf_counter.h"
 #include "rules.h"
+#include "saves.h"
 
 #include "mod_settings.h"
 #include "modern_camera.h"
@@ -61,8 +62,15 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Rules::AddSettings();
     Online::AddPreviewSetting();
     PerfCounter::AddSettings();
+    Saves::AddSettings();
     Language::AddSettings();
     game.extraPatch = SettingsReady;
+
+    static std::vector<Ps2GameAction> actions;
+    actions.assign(game.actions, game.actions + game.actionCount);
+    Saves::AddActions(actions);
+    game.actions = actions.data();
+    game.actionCount = static_cast<int>(actions.size());
 
     static std::vector<Ps2GameSetting> settings;
     settings = ModSettings::Settings(game.settings, game.settingCount);

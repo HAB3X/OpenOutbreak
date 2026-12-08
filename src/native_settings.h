@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace NativeSettings
 {
@@ -54,7 +55,7 @@ struct TitleLayout
 };
 
 // The difficulty select's third choice, Custom (its screen is 11 here, in the select's state): where the select keeps its state (a word holding its address, and the byte in it that says which select
-// is up: 8 is the scenario select), and the overlay file it lives in. The Difficulty screen takes its place: a level (Casual, Normal, Hard, Insane or Custom) with the custom numbers under it and a START,
+// is up: 8 is the scenario select), and the overlay file it lives in. The Difficulty screen takes its place: the levels as boxes (Easy, Normal, Hard, Insane, Custom), Custom going on to the custom numbers with a START,
 // drawn in the game's own style over the select, with the pad kept from the game while the select is up
 struct SelectLayout
 {
@@ -87,6 +88,24 @@ void UseTitle(const TitleLayout& layout);
 void UseSelect(const SelectLayout& layout);
 // Each frame, before the game's frame end: the Custom row on the difficulty select, and its screen while it is up
 void SelectFrame(Ps2Cpu* c);
+// The game's own difficulty step (its logic and its drawing are one function): not run while the Difficulty screen is up
+void DifficultyStep(Ps2Cpu* c, Ps2Function original);
 void TitleTick(Ps2Cpu* c, Ps2Function original);
 void TitleDraw(Ps2Cpu* c, Ps2Function original);
+
+// Looking at the screens without a game (tools/ui_preview): while a record is set, boxes and text are written to it, in the picture's 640 x
+// 448, instead of being drawn by the game's functions. kind 0 a box (x0, y0, x1, y1, rgba as the font takes colours: 0x80 is a channel's
+// own value), kind 1 a line of text (x0, y0 the cursor, size the font's)
+struct DrawOp
+{
+    int kind;
+    int x0, y0, x1, y1;
+    uint32_t rgba;
+    int size;
+    std::string text;
+};
+void RecordDrawing(std::vector<DrawOp>* out);
+// One screen drawn into the record: which is 0 the pause settings, 1 the main menu's options, 2 the Custom difficulty page; the tab, the
+// row (-1: the tab list has the cursor), the first row shown and the pointer's place (-1: none); the style is BH_NATIVE_STYLE, set before the first call
+void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mouseY);
 }

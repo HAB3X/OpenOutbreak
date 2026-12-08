@@ -77,7 +77,7 @@ base = "0x540000"
 text = ["0x540040", "0x557c00"]
 # The cheats (src/cheats.cpp): the collection's "can it be bought" check and the scenario select's functions reading the
 # unlocked scenarios; Skip intro movies (src/intro.cpp): the start-up sequences' START check
-overrides = { "0x540cb0" = "intro_start_pressed", "0x554ec0" = "cheat_available", "0x542640" = "cheat_scenario_select_a", "0x54dc10" = "cheat_scenario_select_b", "0x54e2f0" = "cheat_scenario_select_c", "0x54ee40" = "cheat_scenario_select_d", "0x545ab0" = "leon_select_step", "0x549b00" = "native_title_options_tick", "0x5423b0" = "native_network_row" }
+overrides = { "0x540cb0" = "intro_start_pressed", "0x554ec0" = "cheat_available", "0x542640" = "cheat_scenario_select_a", "0x54dc10" = "cheat_scenario_select_b", "0x54e2f0" = "cheat_scenario_select_c", "0x54ee40" = "cheat_scenario_select_d", "0x545ab0" = "leon_select_step", "0x549b00" = "native_title_options_tick", "0x5482f0" = "native_difficulty_step", "0x5423b0" = "native_network_row" }
 extra = [
     "0x5536a0", "0x555050",
 ]

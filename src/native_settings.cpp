@@ -55,9 +55,15 @@ struct State
 State g;
 const TitleLayout* g_title = nullptr;
 
+std::vector<DrawOp>* g_record = nullptr; // set: the drawing is recorded, not done (RecordDrawing)
+
 // A guest function called as the game would, its registers put back after
 void Call(Ps2Cpu* c, uint32_t function, uint32_t a0 = 0, uint32_t a1 = 0, uint32_t a2 = 0)
 {
+    if (g_record != nullptr)
+    {
+        return;
+    }
     const Ps2Cpu saved = *c;
     c->r[4].sd[0] = static_cast<int32_t>(a0);
     c->r[5].sd[0] = static_cast<int32_t>(a1);
@@ -71,6 +77,10 @@ bool g_inSelect = false; // the difficulty select is up (the sounds are the titl
 // A sound as the game plays it: the pause's own functions, or in the main menu the title's one function with an event number
 void Play(Ps2Cpu* c, uint32_t sound)
 {
+    if (g_record != nullptr)
+    {
+        return;
+    }
     if ((g.title || g_inSelect) && g_title != nullptr)
     {
         Call(c, g_title->sound, sound == g_layout->soundMove ? 2u : sound == g_layout->soundBack ? 1u : 4u);
@@ -82,6 +92,11 @@ void Play(Ps2Cpu* c, uint32_t sound)
 // A solid rectangle (the picture is 640 x 448; alpha 0x80 is fully there), drawn as the game's fades are
 void Box(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba)
 {
+    if (g_record != nullptr)
+    {
+        g_record->push_back({0, x0, y0, x1, y1, rgba, 0, std::string()});
+        return;
+    }
     // The solid box takes red and blue the other way round from the font: the colours are given as the font takes them
     rgba = (rgba & 0xFF00FF00u) | ((rgba & 0xFFu) << 16) | ((rgba >> 16) & 0xFFu);
     const Ps2Cpu saved = *c;
@@ -125,6 +140,11 @@ void Text(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& shown, int 
                 i++;
             }
         }
+    }
+    if (g_record != nullptr)
+    {
+        g_record->push_back({1, x, y, 0, 0, rgba, size, text});
+        return;
     }
     const Ps2Cpu saved = *c;
     const uint32_t sp = c->r[29].uw[0] - 0x200;
@@ -184,6 +204,16 @@ void DrawSheet(Ps2Cpu* c)
 // number of 64-pixel edge pieces plus 48
 void Window(Ps2Cpu* c, int x0, int y0, int x1, int y1)
 {
+    if (g_record != nullptr)
+    {
+        // (the game's own frame pieces cannot be drawn here: a plain frame stands for them)
+        g_record->push_back({0, x0, y0, x1, y1, 0x80402010u, 0, std::string()});
+        g_record->push_back({0, x0, y0, x1, y0 + 3, 0x80C09060u, 0, std::string()});
+        g_record->push_back({0, x0, y1 - 3, x1, y1, 0x80C09060u, 0, std::string()});
+        g_record->push_back({0, x0, y0, x0 + 3, y1, 0x80C09060u, 0, std::string()});
+        g_record->push_back({0, x1 - 3, y0, x1, y1, 0x80C09060u, 0, std::string()});
+        return;
+    }
     const int w = x1 - x0, h = y1 - y0;
     struct Piece
     {
@@ -314,7 +344,7 @@ void Leave(Ps2Cpu* c)
     Play(c, g_layout->soundBack);
     if (g.overlay)
     {
-        // The Custom screen over the difficulty select: back to it (the select's frame still has the pad)
+        // The custom settings (Back or START): back to the difficulty box (the select's frame still has the pad)
         g.open = false;
         g.overlay = false;
         return;
@@ -1031,8 +1061,8 @@ void Step(Ps2Cpu* c)
     }
     if (buttons & Back)
     {
-        // Back from the rows goes to the tab list; from the list it leaves
-        if (g.onTabs)
+        // Back from the rows goes to the tab list; from the list it leaves (the Difficulty screen has no list: Back leaves)
+        if (g.onTabs || g.overlay)
         {
             Leave(c);
             return;
@@ -1327,26 +1357,29 @@ void Paint(Ps2Cpu* c)
     }
     else if (!single)
     {
+        // (the tabs squeeze together when there are many: ten of them must still end above the frame's foot)
+        const int pitch = std::min(tabPitch, (y1 - 44 - tabTop) / std::max(1, g.pages));
+        const int rowHeight = std::min(36, pitch - 2); // each tab's box
         for (int p = 0; p < g.pages; p++)
         {
-            const int y = tabTop + p * tabPitch;
-            g_regions.push_back({listLeft - 8, y - 8, listRight, y + 28, Part::Tab, p, 0});
+            const int y = tabTop + p * pitch;
+            g_regions.push_back({listLeft - 8, y - 8, listRight, y - 8 + rowHeight, Part::Tab, p, 0});
             const bool chosen = p == g.page;
             if (chosen)
             {
                 if (style == Classic)
                 {
-                    Outline(c, listLeft - 8, y - 8, listRight, y + 28, Rgb(255, 255, 255), g.onTabs ? Rgb(40, 84, 190) : Rgb(26, 50, 110));
+                    Outline(c, listLeft - 8, y - 8, listRight, y - 8 + rowHeight, Rgb(255, 255, 255), g.onTabs ? Rgb(40, 84, 190) : Rgb(26, 50, 110));
                 }
                 else
                 {
-                    Box(c, listLeft - 8, y - 8, listRight, y + 28, g.onTabs ? Accent : AccentSoft);
-                    Box(c, listLeft - 8, y - 8, listLeft - 4, y + 28, Rgb(255, 230, 120));
+                    Box(c, listLeft - 8, y - 8, listRight, y - 8 + rowHeight, g.onTabs ? Accent : AccentSoft);
+                    Box(c, listLeft - 8, y - 8, listLeft - 4, y - 8 + rowHeight, Rgb(255, 230, 120));
                 }
             }
             else if (over != nullptr && over->part == Part::Tab && over->index == p)
             {
-                Box(c, listLeft - 8, y - 8, listRight, y + 28, Hover);
+                Box(c, listLeft - 8, y - 8, listRight, y - 8 + rowHeight, Hover);
             }
             std::string name = Upper(ps2_settings_page_title(p));
             if (style == Tactical)
@@ -1557,7 +1590,7 @@ void Paint(Ps2Cpu* c)
         }
     }
     Box(c, rowsL, 394, rowsR, 395, Rgb(80, 100, 150));
-    std::string hint = g.overlay ? (g.onTabs ? "Right: open" : g.capturing ? "Press a key   Esc: cancel" : "Left/Right: change")
+    std::string hint = g.overlay ? (g.capturing ? "Press a key   Esc: cancel" : "Left/Right: change  Back: return")
                        : g.onTabs ? "Up/Down: tab  Right: open"
                        : g.capturing ? "Press a key   Esc: cancel"
                        : chosenInfo.kind == 3 ? "Left/Right: cell  Enter  Del"
@@ -1648,13 +1681,14 @@ bool g_captured = false;   // the pad is ours while the difficulty select is up
 bool g_handled = false;    // this visit to the select has been given the Difficulty screen (and answered)
 bool g_startNow = false;   // the screen was left with START: the game gets the level's difficulty and a circle
 bool g_backNow = false;    // the screen was left with Back: the game gets a cross
+int g_wait = 0;              // frames spent waiting for the choosing key to be let go
 
 // Whether the difficulty select is up (its screen byte is 11), and the title state's address
 bool DifficultyActive(uint32_t& title)
 {
-    if (g_select == nullptr || g_layout == nullptr || !Pointer::OverlayLoaded(g_select->overlay))
+    if (g_select == nullptr || g_layout == nullptr || !Pointer::OverlayLoaded(g_select->overlay) || std::getenv("BH_NATIVE_NO_DIFFICULTY") != nullptr)
     {
-        return false;
+        return false; // (the variable leaves the game's own difficulty box, to look at it)
     }
     const uint32_t state = rd32(g_select->stateWord) & 0x1FFFFFFFu;
     title = rd32(g_select->titleWord) & 0x1FFFFFFFu;
@@ -1671,11 +1705,143 @@ void ReleasePad()
 }
 }
 
-void UseSelect(const SelectLayout& layout) { g_select = &layout; }
+// The game's own difficulty box lists Easy, Normal, Hard and Very Hard (the last two shown once unlocked: the count at the title's
+// byte 0xF); Custom is a fifth box under them, ours, reached by Down from the last (the game's own cursor is then parked: its step
+// byte is set to one no step has) or by a click on it
+namespace
+{
+constexpr int CustomLeft = 62, CustomRight = 307, CustomTop = 178 + 4 * 48, CustomBottom = CustomTop + 28;
+// (the select's step byte is the one after its screen byte, wherever the game keeps that: File 2's block starts four bytes later)
+constexpr int TitleCursor = 0x0E, TitleCount = 0x0F;
+constexpr uint8_t ParkedStep = 0x7F, WaitingStep = 5;
+bool g_customCursor = false;  // the cursor is on the Custom box
+bool g_openCustom = false;    // a click asked for the Custom settings
+int g_firing = 0;             // frames the game is left alone after a press was handed to it
+
+bool CustomClick(float x, float y)
+{
+    uint32_t title = 0;
+    if (!DifficultyActive(title) || g.open)
+    {
+        return false;
+    }
+    const int px = static_cast<int>(x), py = static_cast<int>(y);
+    if (px >= CustomLeft && px < CustomRight && py >= CustomTop && py < CustomBottom)
+    {
+        g_openCustom = true;
+        return true;
+    }
+    return false;
+}
+
+void DrawCustomBox(Ps2Cpu* c)
+{
+    if (g_customCursor)
+    {
+        Box(c, CustomLeft - 1, CustomTop - 1, CustomRight + 1, CustomBottom + 1, White);
+        Box(c, CustomLeft + 1, CustomTop + 1, CustomRight - 1, CustomBottom - 1, Rgb(20, 14, 10));
+        Box(c, CustomLeft + 2, CustomTop + 2, CustomRight - 2, CustomTop + 14, Rgb(132, 86, 40));
+        Box(c, CustomLeft + 2, CustomTop + 14, CustomRight - 2, CustomBottom - 2, Rgb(92, 58, 26));
+    }
+    else
+    {
+        Box(c, CustomLeft, CustomTop, CustomRight, CustomBottom, Rgb(86, 104, 205));
+        Box(c, CustomLeft + 1, CustomTop + 1, CustomRight - 1, CustomBottom - 1, Rgb(14, 22, 70));
+    }
+    Text(c, (CustomLeft + CustomRight) / 2 - 30, CustomTop + 6, White, "CUSTOM", 0x14);
+}
+
+// The Custom settings screen up over the difficulty box
+void OpenCustom(Ps2Cpu* c)
+{
+    ps2_capture_pad(1);
+    g_captured = true;
+    Begin(true, true);
+    g.open = true;
+    Play(c, g_layout->soundChoose);
+}
+}
+
+void UseSelect(const SelectLayout& layout)
+{
+    g_select = &layout;
+    Pointer::SetClickHook(CustomClick);
+}
+
+// The settings model written as text for tools/ui_preview (BH_DUMP_SETTINGS=FILE: written at the first frame, then the game ends): each context
+// (title, play, rules) with its pages and rows, one tab-separated line a row
+void DumpSettings(const char* path)
+{
+    std::FILE* out = std::fopen(path, "w");
+    if (out == nullptr)
+    {
+        std::fprintf(stderr, "[native] cannot write %s\n", path);
+        return;
+    }
+    auto clean = [](const char* text) {
+        std::string t = text != nullptr ? text : "";
+        for (char& ch : t)
+        {
+            if (ch == '\t' || ch == '\n' || ch == '\r')
+            {
+                ch = ' ';
+            }
+        }
+        return t;
+    };
+    struct Context
+    {
+        const char* name;
+        int (*open)();
+    };
+    const Context contexts[] = {{"title", ps2_settings_open_title}, {"play", ps2_settings_open}, {"rules", ps2_settings_open_rules}};
+    for (const Context& context : contexts)
+    {
+        std::fprintf(out, "CONTEXT\t%s\n", context.name);
+        const int pages = context.open();
+        for (int p = 0; p < pages; p++)
+        {
+            std::fprintf(out, "PAGE\t%s\n", clean(ps2_settings_page_title(p)).c_str());
+            const int rows = ps2_settings_row_count(p);
+            for (int r = 0; r < rows; r++)
+            {
+                Ps2SettingsRow row;
+                if (!ps2_settings_row(p, r, &row))
+                {
+                    continue;
+                }
+                std::fprintf(out, "ROW\t%d\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d", row.kind, clean(row.label).c_str(), clean(row.value).c_str(),
+                             clean(row.description).c_str(), row.place, row.maximum, row.bar, row.enabled, row.changed);
+                if (row.kind == 3)
+                {
+                    std::string cells;
+                    for (int col = 0; col < ps2_settings_binding_columns(); col++)
+                    {
+                        cells += (col > 0 ? "|" : "") + clean(ps2_settings_binding_key(p, r, col));
+                    }
+                    std::fprintf(out, "\t%s\t%s", cells.c_str(), clean(ps2_settings_binding_pad(p, r)).c_str());
+                }
+                std::fprintf(out, "\n");
+            }
+        }
+    }
+    std::fclose(out);
+}
 
 void SelectFrame(Ps2Cpu* c)
 {
     g_cpu = c;
+    static bool dumped = false;
+    if (!dumped)
+    {
+        dumped = true;
+        if (const char* path = std::getenv("BH_DUMP_SETTINGS"))
+        {
+            DumpSettings(path);
+            std::fprintf(stderr, "[native] settings written to %s\n", path);
+            std::_Exit(0);
+        }
+    }
     uint32_t title = 0;
     const bool active = DifficultyActive(title);
     g_inSelect = active;
@@ -1688,9 +1854,11 @@ void SelectFrame(Ps2Cpu* c)
         }
         ReleasePad();
         g_handled = false;
-        g_startNow = g_backNow = false;
+        g_startNow = g_backNow = g_customCursor = g_openCustom = false;
+        Rules::SetCustomActive(false);
         return;
     }
+    const uint32_t state = rd32(g_select->stateWord) & 0x1FFFFFFFu;
     if (g.open && g.overlay)
     {
         g.frames++;
@@ -1700,17 +1868,35 @@ void SelectFrame(Ps2Cpu* c)
             Paint(c);
             return;
         }
-        // The screen closed: on into the scenario with its level, or back
-        g_startNow = g.start;
-        g_backNow = !g.start;
-        g.start = false;
+        // The settings screen closed: START plays Custom (Normal underneath), Back returns to the box
+        if (g.start)
+        {
+            g.start = false;
+            Rules::SetCustomActive(true);
+            wr8(title + TitleCursor, 1);
+            wr8(state + g_select->screen + 1, WaitingStep);
+            g_customCursor = false;
+            g_startNow = true;
+        }
+        else
+        {
+            g.heldBefore = static_cast<uint32_t>(ps2_read_pad()); // Back: the box again, the pad still ours
+            g.heldFrames = 0;
+        }
     }
+    if ((g_startNow || g_backNow) && g_wait < 90 && (static_cast<uint32_t>(ps2_read_pad()) & 0xF008u) != 0)
+    {
+        // The key or button that chose is still down: the game's pad stays ours until it is let go, or its press would not be a new one
+        g_wait++;
+        return;
+    }
+    g_wait = 0;
     if (g_startNow)
     {
-        // The game is given the level's own difficulty and a circle, as its own row would
+        // The game confirms its own cursor row (Normal), as its own row would
         g_startNow = false;
-        wr8(title + g_select->difficulty, static_cast<uint8_t>(Rules::GameDifficulty()));
         ReleasePad();
+        g_firing = 40;
         ps2_press_buttons(1u << 13, 0.12);
         return;
     }
@@ -1718,19 +1904,120 @@ void SelectFrame(Ps2Cpu* c)
     {
         g_backNow = false;
         ReleasePad();
+        g_firing = 40;
         ps2_press_buttons(1u << 14, 0.12);
         return;
     }
     if (!g_handled)
     {
-        // The select has just come up: the Difficulty screen takes its place
         g_handled = true;
+        g_customCursor = false;
+        Rules::SetCustomActive(false);
+    }
+    // Hard and Very Hard are the game's own levels: shown from the start
+    if (rd8(state + g_select->screen + 1) >= 1 && rd8(title + TitleCount) >= 2 && rd8(title + TitleCount) < 4)
+    {
+        wr8(title + TitleCount, 4);
+    }
+    // The pad is ours while the cursor is on the game's last row or on Custom (a captured pad is read raw), so Down can go on to Custom;
+    // the game gets what it should have had (a circle, a cross) one press later, and Up moves its cursor for it
+    const uint8_t step = rd8(state + g_select->screen + 1);
+    const bool onLast = step == WaitingStep && rd8(title + TitleCursor) == 3;
+    if (std::getenv("BH_NATIVE_DIFF_LOG") != nullptr && ++g.frames % 20 == 0)
+    {
+        std::fprintf(stderr, "[native] difficulty: step %u cursor %u count %u captured %d custom %d pad %04x\n", step, rd8(title + TitleCursor),
+                     rd8(title + TitleCount), g_captured ? 1 : 0, g_customCursor ? 1 : 0, static_cast<unsigned>(ps2_read_pad()) & 0xFFFFu);
+    }
+    if (g_firing > 0)
+    {
+        g_firing--;
+    }
+    else if (!g_captured && onLast)
+    {
         ps2_capture_pad(1);
         g_captured = true;
-        Begin(true, true);
-        g.open = true;
-        Play(c, g_layout->soundChoose);
+        g.heldBefore = static_cast<uint32_t>(ps2_read_pad());
+        g.heldFrames = 0;
     }
+    else if (g_captured && !g_customCursor && !onLast && !g_startNow && !g_backNow)
+    {
+        ReleasePad(); // the cursor left the last row (the pointer moved it)
+    }
+    if (g_captured && !g.open && !g_startNow && !g_backNow)
+    {
+        uint32_t buttons = 0;
+        bool confirm = false;
+        RawButtons(buttons, confirm);
+        g.start = false;
+        if (!g_customCursor)
+        {
+            if (buttons & Down)
+            {
+                g_customCursor = true;
+                wr8(state + g_select->screen + 1, ParkedStep);
+                Play(c, g_layout->soundMove);
+            }
+            else if (buttons & Up)
+            {
+                wr8(title + TitleCursor, 2);
+                ReleasePad();
+                g_firing = 6;
+                Play(c, g_layout->soundMove);
+            }
+            else if (confirm)
+            {
+                g_startNow = true;
+            }
+            else if (buttons & Back)
+            {
+                g_backNow = true;
+            }
+        }
+        else if (buttons & Up)
+        {
+            g_customCursor = false;
+            wr8(state + g_select->screen + 1, WaitingStep);
+            Play(c, g_layout->soundMove);
+        }
+        else if (confirm)
+        {
+            g_openCustom = true;
+        }
+        else if (buttons & Back)
+        {
+            g_customCursor = false;
+            wr8(state + g_select->screen + 1, WaitingStep);
+            g_backNow = true;
+        }
+    }
+    if (g_openCustom)
+    {
+        g_openCustom = false;
+        g_customCursor = true;
+        wr8(state + g_select->screen + 1, ParkedStep);
+        OpenCustom(c);
+        return;
+    }
+    DrawCustomBox(c);
+}
+
+void RecordDrawing(std::vector<DrawOp>* out) { g_record = out; }
+
+void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mouseY)
+{
+    static Ps2Cpu cpu{};
+    g_cpu = &cpu;
+    Begin(which != 0, which == 2);
+    g.page = std::clamp(page, 0, std::max(0, g.pages - 1));
+    g.onTabs = row < 0;
+    if (row >= 0)
+    {
+        g.row[static_cast<size_t>(g.page)] = row;
+    }
+    g.scroll[static_cast<size_t>(g.page)] = scroll;
+    g.mx = mouseX;
+    g.my = mouseY;
+    Paint(&cpu);
 }
 
 void DrawBox(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba)
@@ -1757,5 +2044,14 @@ void PlaySound(Ps2Cpu* c, MenuSound sound)
     {
         Call(c, g_title->sound, sound == MenuSound::Move ? 2u : sound == MenuSound::Back ? 1u : 4u);
     }
+}
+
+void DifficultyStep(Ps2Cpu* c, Ps2Function original)
+{
+    if (g.open && g.overlay)
+    {
+        return; // ours is up: nothing of the game's own difficulty screen runs or is drawn
+    }
+    original(c);
 }
 }

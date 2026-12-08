@@ -784,7 +784,7 @@ void ArrangeOutbreakTabs()
     {
         page.title = page.title == "Gameplay" ? "Game settings" : page.title == "Sound" ? "Audio" : page.title;
     }
-    static const char* const Order[] = {"Controls", "Camera", "Game settings", "Difficulty", "Cheats", "Display", "Audio", "Language", "Default"};
+    static const char* const Order[] = {"Controls", "Camera", "Game settings", "Difficulty", "Cheats", "Saves", "Display", "Audio", "Language", "Default"};
     // Any other tab of the game's comes after Language and before Default
     auto rank = [](const std::string& title) {
         for (size_t i = 0; i < std::size(Order); i++)
@@ -2653,6 +2653,19 @@ int NativeOpen()
     return static_cast<int>(g_pages.size());
 }
 
+// A page taken out of the list (the Custom difficulty numbers are chosen where a scenario starts, not in the options)
+int NativeRemove(const char* title)
+{
+    for (size_t i = g_pages.size(); i-- > 0;)
+    {
+        if (g_pages[i].title == title)
+        {
+            g_pages.erase(g_pages.begin() + static_cast<long>(i));
+        }
+    }
+    return static_cast<int>(g_pages.size());
+}
+
 const char* NativePageTitle(int page)
 {
     return page >= 0 && page < static_cast<int>(g_pages.size()) ? g_pages[static_cast<size_t>(page)].title.c_str() : "";
@@ -2787,7 +2800,16 @@ extern "C" void ps2_open_settings(void)
 extern "C" int ps2_settings_open(void)
 {
     Ps2::Ui::g_context = Ps2::Ui::SettingsContext::Play;
-    return Ps2::Ui::NativeOpen();
+    Ps2::Ui::NativeOpen();
+    return Ps2::Ui::NativeRemove("Difficulty");
+}
+extern "C" int ps2_settings_open_rules(void)
+{
+    // The main menu's settings with only the Rules page: what the scenario select's Rules button shows
+    Ps2::Ui::g_context = Ps2::Ui::SettingsContext::Title;
+    const int count = Ps2::Ui::NativeOpen();
+    (void)count;
+    return Ps2::Ui::NativeKeepOnly("Difficulty");
 }
 extern "C" int ps2_settings_open_rules(void)
 {
@@ -2800,8 +2822,10 @@ extern "C" int ps2_settings_open_rules(void)
 extern "C" int ps2_settings_open_title(void)
 {
     Ps2::Ui::g_context = Ps2::Ui::SettingsContext::Title;
-    return Ps2::Ui::NativeOpen();
+    Ps2::Ui::NativeOpen();
+    return Ps2::Ui::NativeRemove("Difficulty");
 }
+extern "C" int ps2_settings_in_play(void) { return Ps2::Ui::g_context == Ps2::Ui::SettingsContext::Play ? 1 : 0; }
 extern "C" const char* ps2_settings_page_title(int page) { return Ps2::Ui::NativePageTitle(page); }
 extern "C" int ps2_settings_row_count(int page) { return Ps2::Ui::NativeRowCount(page); }
 extern "C" int ps2_settings_row(int page, int row, Ps2SettingsRow* out) { return Ps2::Ui::NativeRowText(page, row, out) ? 1 : 0; }

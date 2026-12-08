@@ -29,7 +29,7 @@ add_subdirectory(${PS2_RUNTIME_DIR} ps2-native-runtime)
 # The partners' AI (src/partner_ai.h), both games'
 set(PARTNER_AI_SOURCES src/partner_ai.cpp src/partner_ai_brain.cpp src/partner_ai_world.cpp src/partner_ai_telemetry.cpp)
 # The community mods (src/mods.h): the Modern and first-person cameras and the cheats
-set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/native_online.cpp src/online_preview.cpp src/rules.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp
+set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/native_online.cpp src/online_preview.cpp src/rules.cpp src/saves.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp
                  src/modern_camera_rig.cpp)
 
 # The partners' AI decisions' tests (no disc needed): ctest, or build/partner_ai_brain_test
@@ -49,6 +49,9 @@ add_test(NAME sixty_fps_blend COMMAND sixty_fps_blend_test)
 add_executable(collision_ray_test tests/collision_ray_test.cpp src/collision_ray.cpp)
 target_include_directories(collision_ray_test PRIVATE src)
 add_test(NAME collision_ray COMMAND collision_ray_test)
+# The native screens drawn without a game (tests/ui_preview.cpp, tools/ui_render.py): the screens' drawing code against a settings model read from a file
+add_executable(ui_preview tests/ui_preview.cpp src/native_settings.cpp src/mod_settings.cpp)
+target_include_directories(ui_preview PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
 
 # The online room directory (src/online_protocol.h): its messages, sockets, server and client, and the mock server the Online screens are tried against
 add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_server.cpp src/online_client.cpp src/online_session.cpp src/online_lan.cpp src/online_upnp.cpp)

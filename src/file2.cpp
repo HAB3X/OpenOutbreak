@@ -130,6 +130,7 @@ static const NativeSettings::TitleLayout g_nativeTitle = {.stateWord = 0x24b08c,
 static const NativeOnline::Layout g_nativeOnline = {.game = Online::Game::File2, .cancel = 0x5433d0};
 MOD_OVERRIDE(native_network_row, NativeOnline::NetworkRow, demo_00551060)
 MOD_OVERRIDE(native_title_options_tick, NativeSettings::TitleTick, demo_0055c7d0)
+MOD_OVERRIDE(native_difficulty_step, NativeSettings::DifficultyStep, demo_005577a0)
 MOD_OVERRIDE(native_title_options_draw, NativeSettings::TitleDraw, demo_0055cb80)
 MOD_OVERRIDE(native_options_tick, NativeSettings::Tick, game_006c9870)
 MOD_OVERRIDE(native_options_draw, NativeSettings::Draw, game_006c8510)

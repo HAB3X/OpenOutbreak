@@ -1,5 +1,5 @@
 // The scenario rules: how hard a scenario is, as numbers the player can change (virus rate, bite infection, the damage taken, the
-// pressure of the timers), with presets that set them together. Original keeps every number at the game's own. The rules act in single
+// pressure of the timers), for the Custom level of the difficulty box. The game's own levels keep every number at the game's own. The rules act in single
 // play only for now (online, the host's rules for everyone come later). Rows are in their own Rules tab of the settings (the main menu's and the pause's), group Difficulty; a Rules button on the scenario select
 // that opens the same tab comes next.
 #pragma once
@@ -12,8 +12,8 @@ void AddSettings();
 // Whether the rules may act now: single play only (set from the cheats' layout)
 void UseSinglePlay(bool (*singlePlay)());
 
-// The game's own difficulty under the chosen level: 0 Easy (Casual), 1 Normal (the rest)
-int GameDifficulty();
+// Whether the Custom level was chosen for the scenario now starting (the numbers apply only then)
+void SetCustomActive(bool on);
 
 // The rows' choices as text (lists ending in nullptr), for screens that offer the same numbers: the host's rules (src/native_online.cpp)
 const char* const* VirusChoices();   // the virus gauge's rise over time and its rise from a bite
