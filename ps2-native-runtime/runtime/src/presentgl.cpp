@@ -7,6 +7,8 @@
 // ui/crtfilter.cpp). With Reduce Flashing the picture is drawn into one of two textures of its place's size first, each frame's
 // limited by the last one's, and that copied into the window (presentmetal.mm does the same).
 #include "presenter.h"
+#include "interpolate_shaders.h"
+#include "smaa_shaders.h"
 
 #include "ui/menus.h"
 #include "ui/overlaydevice.h"
@@ -232,7 +234,23 @@ public:
     void SetVsync(bool on) override
     {
         vsync_ = on;
+        adaptive_ = false;
         vsyncSet_ = false;
+    }
+    void SetInBetween(bool on) override
+    {
+        inBetween_ = on;
+        interpolation_.prevValid = false;
+    }
+    bool SetNativeAdaptiveVsync() override
+    {
+        if (!adaptiveSupported_)
+        {
+            return false;
+        }
+        adaptive_ = true;
+        vsyncSet_ = false;
+        return true;
     }
     void UseShown(NativeGraphics::ShownTexture& shown) override;
     void UsePixels(const Gs::DisplayImage& image) override;
@@ -257,6 +275,16 @@ private:
     void Draw(const WindowFrame& frame, bool picture, GLuint framebuffer);
     // A picture texture of this size drawn into the viewport bound (of this size) with the frame's filter, scaling and this look;
     // history: the last frame's for Reduce Flashing (else unused)
+    // SMAA's three passes on the picture given: the picture to draw instead (0: it couldn't be made)
+    GLuint RunSmaa(GLuint picture);
+    // The in-between frame at this phase from the picture before and the one in use: the picture to draw instead (0: none now)
+    GLuint RunInBetween(const WindowFrame& frame);
+    // One full-target pass: the program drawn into the framebuffer of this size, reading these textures (units 0, 1 and 2)
+    void Pass(GLuint program, GLuint framebuffer, u32 width, u32 height, GLuint texture0, GLuint texture1, GLuint texture2);
+    // A texture and its framebuffer (made or made again at this size and format; the format's type for no data)
+    void Target(GLuint* texture, GLuint* framebuffer, u32 width, u32 height, GLint format, GLenum dataFormat, GLenum dataType);
+    void PrepareSmaa(u32 width, u32 height);
+    void KeepForInBetween(bool picture);
     void DrawPicture(GLuint picture, u32 width, u32 height, f32 viewWidth, f32 viewHeight, PictureFilter filter,
                      PictureScaling scaling, const PictureLook& look, const WindowFrame& frame, GLuint history);
     // Reduce Flashing's two textures and their framebuffers made the place's size; a new size starts them unlimited
@@ -267,6 +295,30 @@ private:
     GLuint program_ = 0;
     GLuint fxaaProgram_ = 0;
     GLuint crtProgram_ = 0;
+    // SMAA's programs, its textures (edges, weights, the blended picture) and their framebuffers, and their size
+    GLuint smaaPrograms_[3] = {};
+    GLuint smaaTextures_[3] = {};
+    GLuint smaaFramebuffers_[3] = {};
+    u32 smaaWidth_ = 0;
+    u32 smaaHeight_ = 0;
+    // In-between frames: wanted, the programs (luma, vectors, frame, copy), and what they keep: the picture before, the lumas of it and
+    // of the one in use, the vectors, the frame made, and the sizes they were made at
+    bool inBetween_ = false;
+    bool fromSlot_ = false;
+    GLuint interpolatePrograms_[4] = {};
+    struct Interpolation
+    {
+        GLuint before = 0, beforeFramebuffer = 0;
+        // A copy of the picture in use made when it was first shown, and which picture that was
+        GLuint latest = 0, latestFramebuffer = 0, latestFor = 0;
+        GLuint lumaBefore = 0, lumaBeforeFramebuffer = 0, lumaNow = 0, lumaNowFramebuffer = 0;
+        GLuint vectors = 0, vectorsFramebuffer = 0;
+        GLuint frame = 0, frameFramebuffer = 0;
+        u32 width = 0, height = 0, latestWidth = 0, latestHeight = 0, lumaWidth = 0, lumaHeight = 0;
+        // The picture before holds a picture, and the vectors are made for this pair
+        bool prevValid = false;
+        bool analysed = false;
+    } interpolation_;
     GLuint vertexArray_ = 0;
     // The software GS's pictures (and the hardware renderer's when the shown buffer isn't one of its targets) go up into this
     GLuint cpuTexture_ = 0;
@@ -275,6 +327,9 @@ private:
     u32 width_ = 0;
     u32 height_ = 0;
     bool vsync_ = true;
+    // Adaptive v-sync (swap interval -1) wanted, and whether the driver has it (found when the window opened)
+    bool adaptive_ = false;
+    bool adaptiveSupported_ = false;
     bool vsyncSet_ = false;
     std::unique_ptr<Ui::OverlayDevice> overlay_;
     // Reduce Flashing's frames: the one drawn last, its size, and whether it holds a frame yet
@@ -321,6 +376,7 @@ bool GlPresenter::Open(SDL_Window* window, bool vsync)
         return false;
     }
     vsync_ = vsync;
+    adaptiveSupported_ = SDL_GL_SetSwapInterval(-1);
     SDL_GL_SetSwapInterval(vsync_ ? 1 : 0);
     vsyncSet_ = true;
     Gl& gl = GetGl();
@@ -331,6 +387,13 @@ bool GlPresenter::Open(SDL_Window* window, bool vsync)
     }
     fxaaProgram_ = Program(gl, FxaaSource);
     crtProgram_ = Program(gl, CrtSource);
+    smaaPrograms_[0] = Program(gl, SmaaEdgesGlsl);
+    smaaPrograms_[1] = Program(gl, SmaaWeightsGlsl);
+    smaaPrograms_[2] = Program(gl, SmaaBlendGlsl);
+    interpolatePrograms_[0] = Program(gl, InterpolateLumaGlsl);
+    interpolatePrograms_[1] = Program(gl, InterpolateVectorsGlsl);
+    interpolatePrograms_[2] = Program(gl, InterpolateFrameGlsl);
+    interpolatePrograms_[3] = Program(gl, InterpolateCopyGlsl);
     overlay_ = Ui::MakeGlOverlayDevice();
     gl.GenVertexArrays(1, &vertexArray_);
     gl.GenTextures(1, &cpuTexture_);
@@ -395,6 +458,24 @@ void GlPresenter::UseShown(NativeGraphics::ShownTexture& shown)
         gl.DeleteSync(static_cast<GLsync>(shown.fence));
         shown.fence = nullptr;
     }
+    // In-between frames: the picture that was in use is the picture before this one, if it was copied when it was shown (the render
+    // thread may copy into its slot from now on)
+    {
+        Interpolation& in = interpolation_;
+        if (inBetween_ && fromSlot_ && texture_ != 0 && shown.texture != texture_ && in.latestFor == texture_ && in.latest != 0)
+        {
+            std::swap(in.before, in.latest);
+            std::swap(in.beforeFramebuffer, in.latestFramebuffer);
+            in.latestFor = 0;
+            in.prevValid = true;
+            in.analysed = false;
+        }
+        else if (shown.texture != texture_)
+        {
+            in.prevValid = false;
+        }
+    }
+    fromSlot_ = true;
     texture_ = shown.texture;
     width_ = shown.width;
     height_ = shown.height;
@@ -410,14 +491,181 @@ void GlPresenter::UsePixels(const Gs::DisplayImage& image)
     gl.TexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(GL_RGBA8), static_cast<GLsizei>(image.width),
                   static_cast<GLsizei>(image.height), 0, GL_RGBA, GL_UNSIGNED_BYTE, image.pixels.data());
     texture_ = cpuTexture_;
+    fromSlot_ = false;
+    interpolation_.prevValid = false;
     width_ = image.width;
     height_ = image.height;
+}
+
+void GlPresenter::PrepareSmaa(u32 width, u32 height)
+{
+    if (smaaTextures_[0] != 0 && smaaWidth_ == width && smaaHeight_ == height)
+    {
+        return;
+    }
+    Gl& gl = GetGl();
+    if (smaaTextures_[0] == 0)
+    {
+        gl.GenTextures(3, smaaTextures_);
+        gl.GenFramebuffers(3, smaaFramebuffers_);
+    }
+    for (u32 i = 0; i < 3; i++)
+    {
+        gl.BindTexture(GL_TEXTURE_2D, smaaTextures_[i]);
+        gl.TexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(GL_RGBA8), static_cast<GLsizei>(width), static_cast<GLsizei>(height), 0,
+                      GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, static_cast<GLint>(GL_LINEAR));
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, static_cast<GLint>(GL_LINEAR));
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, static_cast<GLint>(GL_CLAMP_TO_EDGE));
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, static_cast<GLint>(GL_CLAMP_TO_EDGE));
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+        gl.BindFramebuffer(GL_FRAMEBUFFER, smaaFramebuffers_[i]);
+        gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, smaaTextures_[i], 0);
+    }
+    smaaWidth_ = width;
+    smaaHeight_ = height;
+}
+
+void GlPresenter::Target(GLuint* texture, GLuint* framebuffer, u32 width, u32 height, GLint format, GLenum dataFormat, GLenum dataType)
+{
+    Gl& gl = GetGl();
+    if (*texture == 0)
+    {
+        gl.GenTextures(1, texture);
+        gl.GenFramebuffers(1, framebuffer);
+    }
+    gl.BindTexture(GL_TEXTURE_2D, *texture);
+    gl.TexImage2D(GL_TEXTURE_2D, 0, format, static_cast<GLsizei>(width), static_cast<GLsizei>(height), 0, dataFormat, dataType, nullptr);
+    gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, static_cast<GLint>(GL_LINEAR));
+    gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, static_cast<GLint>(GL_LINEAR));
+    gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, static_cast<GLint>(GL_CLAMP_TO_EDGE));
+    gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, static_cast<GLint>(GL_CLAMP_TO_EDGE));
+    gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, *framebuffer);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, *texture, 0);
+}
+
+void GlPresenter::Pass(GLuint program, GLuint framebuffer, u32 width, u32 height, GLuint texture0, GLuint texture1, GLuint texture2)
+{
+    Gl& gl = GetGl();
+    gl.Disable(GL_SCISSOR_TEST);
+    gl.Disable(GL_BLEND);
+    gl.Disable(GL_DEPTH_TEST);
+    gl.Disable(GL_STENCIL_TEST);
+    gl.ColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    gl.Viewport(0, 0, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
+    const GLuint textures[3] = {texture0, texture1, texture2};
+    for (int unit = 2; unit >= 0; unit--)
+    {
+        gl.ActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(unit));
+        gl.BindTexture(GL_TEXTURE_2D, textures[unit]);
+        if (textures[unit] != 0)
+        {
+            gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, static_cast<GLint>(GL_LINEAR));
+            gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, static_cast<GLint>(GL_LINEAR));
+        }
+    }
+    gl.UseProgram(program);
+    gl.Uniform4f(gl.GetUniformLocation(program, "uvRect"), 0, 0, 1, 1);
+    gl.BindVertexArray(vertexArray_);
+    gl.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    gl.ActiveTexture(GL_TEXTURE0);
+}
+
+GLuint GlPresenter::RunInBetween(const WindowFrame& frame)
+{
+    Interpolation& in = interpolation_;
+    if (!inBetween_ || !fromSlot_ || !in.prevValid || in.width != width_ || in.height != height_ || interpolatePrograms_[0] == 0 ||
+        interpolatePrograms_[1] == 0 || interpolatePrograms_[2] == 0)
+    {
+        return 0;
+    }
+    Gl& gl = GetGl();
+    const u32 lumaWidth = std::max<u32>(1, static_cast<u32>(frame.pictureLines[0] + 0.5f));
+    const u32 lumaHeight = std::max<u32>(1, static_cast<u32>(frame.pictureLines[1] + 0.5f));
+    const f32 scale = static_cast<f32>(width_) / static_cast<f32>(lumaWidth);
+    if (in.lumaWidth != lumaWidth || in.lumaHeight != lumaHeight || in.frame == 0)
+    {
+        constexpr GLint Rgba16f = static_cast<GLint>(GL_RGBA16F);
+        Target(&in.lumaBefore, &in.lumaBeforeFramebuffer, lumaWidth, lumaHeight, static_cast<GLint>(GL_RGBA8), GL_RGBA, GL_UNSIGNED_BYTE);
+        Target(&in.lumaNow, &in.lumaNowFramebuffer, lumaWidth, lumaHeight, static_cast<GLint>(GL_RGBA8), GL_RGBA, GL_UNSIGNED_BYTE);
+        Target(&in.vectors, &in.vectorsFramebuffer, (lumaWidth + 7) / 8, (lumaHeight + 7) / 8, Rgba16f, GL_RGBA, GL_HALF_FLOAT);
+        Target(&in.frame, &in.frameFramebuffer, width_, height_, static_cast<GLint>(GL_RGBA8), GL_RGBA, GL_UNSIGNED_BYTE);
+        in.lumaWidth = lumaWidth;
+        in.lumaHeight = lumaHeight;
+        in.analysed = false;
+    }
+    if (!in.analysed)
+    {
+        // The two pictures' lumas, then the vectors of the picture in use in the one before
+        auto setScale = [&](GLuint program) {
+            gl.UseProgram(program);
+            gl.Uniform1f(gl.GetUniformLocation(program, "scale"), scale);
+        };
+        setScale(interpolatePrograms_[0]);
+        Pass(interpolatePrograms_[0], in.lumaBeforeFramebuffer, lumaWidth, lumaHeight, in.before, 0, 0);
+        Pass(interpolatePrograms_[0], in.lumaNowFramebuffer, lumaWidth, lumaHeight, texture_, 0, 0);
+        Pass(interpolatePrograms_[1], in.vectorsFramebuffer, (lumaWidth + 7) / 8, (lumaHeight + 7) / 8, in.lumaBefore, in.lumaNow, 0);
+        in.analysed = true;
+    }
+    gl.UseProgram(interpolatePrograms_[2]);
+    gl.Uniform1f(gl.GetUniformLocation(interpolatePrograms_[2], "scale"), scale);
+    gl.Uniform1f(gl.GetUniformLocation(interpolatePrograms_[2], "phase"), std::clamp(frame.phase, 0.0f, 1.0f));
+    gl.Uniform1i(gl.GetUniformLocation(interpolatePrograms_[2], "vectors"), 2);
+    Pass(interpolatePrograms_[2], in.frameFramebuffer, width_, height_, in.before, texture_, in.vectors);
+    return in.frame;
+}
+
+GLuint GlPresenter::RunSmaa(GLuint picture)
+{
+    if (smaaPrograms_[0] == 0 || smaaPrograms_[1] == 0 || smaaPrograms_[2] == 0 || width_ == 0 || height_ == 0)
+    {
+        return 0;
+    }
+    Gl& gl = GetGl();
+    PrepareSmaa(width_, height_);
+    gl.Disable(GL_SCISSOR_TEST);
+    gl.Disable(GL_BLEND);
+    gl.Disable(GL_DEPTH_TEST);
+    gl.Disable(GL_STENCIL_TEST);
+    gl.ColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    gl.Viewport(0, 0, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
+    gl.BindVertexArray(vertexArray_);
+    // Edges of the picture, the weights of the edges, the picture blended by them (the weights are the history sampler's)
+    const GLuint inputs[3] = {picture, smaaTextures_[0], picture};
+    for (u32 pass = 0; pass < 3; pass++)
+    {
+        gl.BindFramebuffer(GL_FRAMEBUFFER, smaaFramebuffers_[pass]);
+        gl.ActiveTexture(GL_TEXTURE1);
+        gl.BindTexture(GL_TEXTURE_2D, pass == 2 ? smaaTextures_[1] : 0);
+        gl.ActiveTexture(GL_TEXTURE0);
+        gl.BindTexture(GL_TEXTURE_2D, inputs[pass]);
+        gl.UseProgram(smaaPrograms_[pass]);
+        gl.Uniform4f(gl.GetUniformLocation(smaaPrograms_[pass], "uvRect"), 0, 0, 1, 1);
+        gl.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
+    return smaaTextures_[2];
 }
 
 void GlPresenter::Draw(const WindowFrame& frame, bool picture, GLuint framebuffer)
 {
     Gl& gl = GetGl();
     const SDL_FRect& dst = frame.place;
+    // SMAA: the picture drawn is the blended one, plain
+    GLuint source = texture_;
+    PictureFilter filter = frame.filter;
+    if (picture && texture_ != 0 && frame.phase >= 0.0f)
+    {
+        const GLuint between = RunInBetween(frame);
+        source = between != 0 ? between : source;
+    }
+    if (filter == PictureFilter::Smaa)
+    {
+        filter = PictureFilter::Plain;
+        const GLuint smaa = picture && texture_ != 0 ? RunSmaa(source) : 0;
+        source = smaa != 0 ? smaa : source;
+    }
     gl.BindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     gl.Disable(GL_SCISSOR_TEST);
     gl.Disable(GL_BLEND);
@@ -439,7 +687,7 @@ void GlPresenter::Draw(const WindowFrame& frame, bool picture, GLuint framebuffe
         gl.Viewport(0, 0, static_cast<GLsizei>(placeWidth), static_cast<GLsizei>(placeHeight));
         PictureLook look = frame.look;
         look.flashStep = historyHeld_ ? look.flashStep : 1.0f;
-        DrawPicture(texture_, width_, height_, static_cast<f32>(placeWidth), static_cast<f32>(placeHeight), frame.filter,
+        DrawPicture(source, width_, height_, static_cast<f32>(placeWidth), static_cast<f32>(placeHeight), filter,
                     frame.scaling, look, frame, history_[historyLast_]);
         historyLast_ = next;
         historyHeld_ = true;
@@ -460,7 +708,7 @@ void GlPresenter::Draw(const WindowFrame& frame, bool picture, GLuint framebuffe
         }
         else
         {
-            DrawPicture(texture_, width_, height_, dst.w, dst.h, frame.filter, frame.scaling, frame.look, frame, texture_);
+            DrawPicture(source, width_, height_, dst.w, dst.h, filter, frame.scaling, frame.look, frame, source);
         }
     }
     gl.Viewport(0, 0, frame.width, frame.height);
@@ -530,15 +778,42 @@ void GlPresenter::PrepareHistory(u32 width, u32 height)
     historyHeld_ = false;
 }
 
+// In-between frames: the picture in use copied when it is first shown (before the fence of its drawing, while its slot is the render
+// thread's to leave alone), to be the picture before the next
+void GlPresenter::KeepForInBetween(bool picture)
+{
+    if (!inBetween_ || !picture || !fromSlot_ || texture_ == 0 || interpolation_.latestFor == texture_ || interpolatePrograms_[3] == 0)
+    {
+        return;
+    }
+    Interpolation& in = interpolation_;
+    if (in.latest == 0 || in.latestWidth != width_ || in.latestHeight != height_)
+    {
+        Target(&in.latest, &in.latestFramebuffer, width_, height_, static_cast<GLint>(GL_RGBA8), GL_RGBA, GL_UNSIGNED_BYTE);
+        in.latestWidth = width_;
+        in.latestHeight = height_;
+        if (in.before == 0 || in.width != width_ || in.height != height_)
+        {
+            Target(&in.before, &in.beforeFramebuffer, width_, height_, static_cast<GLint>(GL_RGBA8), GL_RGBA, GL_UNSIGNED_BYTE);
+            in.width = width_;
+            in.height = height_;
+            in.prevValid = false;
+        }
+    }
+    Pass(interpolatePrograms_[3], in.latestFramebuffer, width_, height_, texture_, 0, 0);
+    in.latestFor = texture_;
+}
+
 void* GlPresenter::Present(const WindowFrame& frame, bool picture)
 {
     Gl& gl = GetGl();
     if (!vsyncSet_)
     {
-        SDL_GL_SetSwapInterval(vsync_ ? 1 : 0);
+        SDL_GL_SetSwapInterval(adaptive_ ? -1 : vsync_ ? 1 : 0);
         vsyncSet_ = true;
     }
     Draw(frame, picture, 0);
+    KeepForInBetween(picture);
     void* drawn = nullptr;
     if (picture && texture_ != cpuTexture_)
     {
@@ -567,6 +842,8 @@ bool GlPresenter::Capture(const WindowFrame& frame, bool picture, std::vector<u3
     gl.BindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target, 0);
     Draw(frame, picture, framebuffer);
+    KeepForInBetween(picture);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, framebuffer);
     std::vector<u32> rows(static_cast<size_t>(width) * height);
     pixels.resize(rows.size());
     gl.BindFramebuffer(GL_FRAMEBUFFER, framebuffer);

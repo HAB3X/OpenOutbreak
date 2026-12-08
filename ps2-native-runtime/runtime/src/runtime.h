@@ -434,7 +434,25 @@ enum class DisplaySetting
     // The renderer for the next start: 0 OpenGL, 1 Metal (Apple-silicon Macs), 2 software (graphics.txt's renderer; this run
     // keeps the one it started with)
     Renderer,
+    // The picture in the window when their shapes differ: 0 fit (all of it, bars at the sides), 1 fill (the window full, the
+    // picture's edges cropped), 2 stretch (the window full, the picture's shape changed)
+    Fit,
+    // In-between frames on a display much faster than the game's pictures (interpolate_shaders.h): 0 off, 1 on
+    InBetween,
 };
+// The Anti-aliasing row's choices, as the menus list them (Off, FXAA, SMAA, supersampling 2x, 4x), and the setting's own values for
+// them (0, 1, 4, 2, 3: SMAA came after the others)
+int DisplayAntiAliasingChoice(int value);
+int DisplayAntiAliasingValue(int choice);
+// In-between frames: whether the window shows more frames than the game makes pictures now (so its loop shows one at each refresh),
+// and whether one is due
+bool DisplayInBetweenWanted();
+bool DisplayInBetweenDue();
+// A test's phase for in-between frames in the window's pictures (--control's phase): 0 to 1 shows the frame at that phase between the
+// last two pictures taken for a window picture, whatever the display; below 0: as the display makes it
+void DisplayForcePhase(double phase);
+// The window made this size (points) whatever the run: for a test's window pictures of a hidden window
+void DisplayTestWindowSize(int width, int height);
 int DisplayGet(DisplaySetting setting);
 void DisplaySet(DisplaySetting setting, int value);
 // A setting's default (the game's own where it has one: Ps2GameInfo::gsScale)

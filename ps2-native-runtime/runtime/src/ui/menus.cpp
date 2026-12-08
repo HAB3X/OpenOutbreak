@@ -511,7 +511,7 @@ void ResetPage(const std::string& title)
     {
         for (DisplaySetting setting : {DisplaySetting::Scale, DisplaySetting::TextureUpscale, DisplaySetting::Filtering,
                                        DisplaySetting::AntiAliasing, DisplaySetting::Crt, DisplaySetting::VSync,
-                                       DisplaySetting::Widescreen, DisplaySetting::ExclusiveFullscreen, DisplaySetting::Scaling,
+                                       DisplaySetting::Widescreen, DisplaySetting::ExclusiveFullscreen, DisplaySetting::Scaling, DisplaySetting::Fit, DisplaySetting::InBetween,
                                        DisplaySetting::Brightness, DisplaySetting::Gamma, DisplaySetting::ColourFilter,
                                        DisplaySetting::ReduceFlashing})
         {
@@ -646,6 +646,19 @@ std::vector<std::string> GameTabs(const std::vector<std::string>& except)
 }
 
 std::string Times(int n) { return std::to_string(n) + "×"; }
+
+// The Anti-aliasing row: the menus list SMAA next to FXAA (display.cpp's DisplayAntiAliasingChoice and Value have the order)
+Row AntiAliasingRow()
+{
+    Row row = Choice(
+        "Anti-aliasing",
+        "Smoother edges: FXAA or SMAA on the picture (SMAA is cleaner, a little slower), or supersampling (the resolution higher still; slower)",
+        [] { return DisplayAntiAliasingChoice(DisplayGet(DisplaySetting::AntiAliasing)); },
+        [](int v) { DisplaySet(DisplaySetting::AntiAliasing, DisplayAntiAliasingValue(v)); },
+        {"Off", "FXAA", "SMAA", "Supersampling " + Times(2), "Supersampling " + Times(4)});
+    row.initial = DisplayAntiAliasingChoice(DisplayDefault(DisplaySetting::AntiAliasing));
+    return row;
+}
 
 // A game with the "outbreak" menu theme has its Options as one set of tabs: Controls, Camera, Game settings (the game's own and its
 // cheats), Display, Audio, Language, and Default (a button per tab to put it back as it was at first, and one for everything)
@@ -860,8 +873,9 @@ Page OutbreakDisplay()
                                DisplaySetting::Widescreen, {"4:3", "16:9"});
     aspect.shown = [] { return DisplayGet(DisplaySetting::WidescreenOffered) != 0; };
     display.rows.push_back(aspect);
-    display.rows.push_back(DisplayChoice("V-sync", "The picture shown in step with the screen (no tearing)", DisplaySetting::VSync,
-                                         {"Off", "On"}));
+    display.rows.push_back(DisplayChoice("V-sync",
+                                         "The picture shown in step with the screen (no tearing). Adaptive: in step unless a picture comes late, then at once",
+                                         DisplaySetting::VSync, {"Off", "On", "Adaptive"}));
     AddGameRows(display, "Display", "Display", false); // the frame rate
     auto onGpu = [] { return DisplayGet(DisplaySetting::OnGpu) != 0; };
     display.rows.push_back(Heading("Quality"));
@@ -874,10 +888,7 @@ Page OutbreakDisplay()
     };
     scale.shown = onGpu;
     display.rows.push_back(scale);
-    display.rows.push_back(DisplayChoice("Anti-aliasing",
-                                         "Smoother edges: FXAA on the picture, or supersampling (the resolution higher still; slower)",
-                                         DisplaySetting::AntiAliasing,
-                                         {"Off", "FXAA", "Supersampling " + Times(2), "Supersampling " + Times(4)}));
+    display.rows.push_back(AntiAliasingRow());
     Row filtering = DisplayChoice("Texture filtering", "How the game's textures are smoothed: as the PS2 did, or more",
                                   DisplaySetting::Filtering, {"Original", "Bilinear", "Trilinear"});
     filtering.shown = onGpu;
@@ -889,6 +900,12 @@ Page OutbreakDisplay()
     display.rows.push_back(DisplayChoice("Picture scaling",
                                          "How the picture fills the window: smooth, sharp (crisp pixels, soft edges) or pixelated",
                                          DisplaySetting::Scaling, {"Smooth", "Sharp", "Pixelated"}));
+    display.rows.push_back(DisplayChoice("Picture fit",
+                                         "When the picture's shape and the window's differ: fit shows all of it, fill crops its edges, stretch changes its shape",
+                                         DisplaySetting::Fit, {"Fit", "Fill", "Stretch"}));
+    display.rows.push_back(DisplayChoice("In-between frames",
+                                         "On a display much faster than the game's pictures (120 or 144 Hz), frames made between them. The picture comes one picture's time later",
+                                         DisplaySetting::InBetween, {"Off", "On"}));
     display.rows.push_back(DisplayChoice("CRT filter", "Scanlines, as a television showed the picture", DisplaySetting::Crt,
                                          {"Off", "On"}));
     // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
@@ -970,17 +987,21 @@ void BuildOptions()
                                 DisplaySetting::TextureUpscale, {"Off", Times(2), Times(4)});
     upscale.shown = onGpu;
     display.rows.push_back(upscale);
-    display.rows.push_back(DisplayChoice("Anti-aliasing",
-                                         "Smoother edges: FXAA on the picture, or supersampling (the resolution higher still; slower)",
-                                         DisplaySetting::AntiAliasing,
-                                         {"Off", "FXAA", "Supersampling " + Times(2), "Supersampling " + Times(4)}));
+    display.rows.push_back(AntiAliasingRow());
     display.rows.push_back(DisplayChoice("CRT filter", "Scanlines, as a television showed the picture", DisplaySetting::Crt,
                                          {"Off", "On"}));
-    display.rows.push_back(DisplayChoice("V-sync", "The picture shown in step with the screen (no tearing)", DisplaySetting::VSync,
-                                         {"Off", "On"}));
+    display.rows.push_back(DisplayChoice("V-sync",
+                                         "The picture shown in step with the screen (no tearing). Adaptive: in step unless a picture comes late, then at once",
+                                         DisplaySetting::VSync, {"Off", "On", "Adaptive"}));
     display.rows.push_back(DisplayChoice("Picture scaling",
                                          "How the picture fills the window: smooth, sharp (crisp pixels, soft edges) or pixelated",
                                          DisplaySetting::Scaling, {"Smooth", "Sharp", "Pixelated"}));
+    display.rows.push_back(DisplayChoice("Picture fit",
+                                         "When the picture's shape and the window's differ: fit shows all of it, fill crops its edges, stretch changes its shape",
+                                         DisplaySetting::Fit, {"Fit", "Fill", "Stretch"}));
+    display.rows.push_back(DisplayChoice("In-between frames",
+                                         "On a display much faster than the game's pictures (120 or 144 Hz), frames made between them. The picture comes one picture's time later",
+                                         DisplaySetting::InBetween, {"Off", "On"}));
     // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
 #if defined(__APPLE__) && defined(__aarch64__)
     display.rows.push_back(DisplayChoice("Renderer",
