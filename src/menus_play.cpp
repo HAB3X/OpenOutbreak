@@ -218,11 +218,9 @@ bool StatusScreen(Pointer::Screen& screen)
             screen.wheelUp = Pointer::Up;
             screen.wheelDown = Pointer::Down;
             // Choosing what an action applies to (an item to combine with, a partner to give to) has no rows of its own here:
-            // a click confirms the choice the keys' cursor is on
-            if (screen.count == 0)
-            {
-                screen.clickElsewhere = Pointer::Circle;
-            }
+            // a click confirms the choice the keys' cursor is on. With the actions' rows up, a click on an empty place leaves
+            // them (cross), as the key does; the right button does nothing
+            screen.clickElsewhere = screen.count == 0 ? Pointer::Circle : Pointer::Cross;
             return true;
         }
         uint8_t step = Byte(L().state + ItemStep);

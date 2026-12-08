@@ -220,6 +220,25 @@ bool Diagnostics()
     return on;
 }
 
+// A number that changes when the targets do (their places, cursors and presses)
+uint32_t Shape(const Screen& screen)
+{
+    uint32_t hash = 2166136261u;
+    auto mix = [&hash](uint32_t v) { hash = (hash ^ v) * 16777619u; };
+    for (int n = 0; n < screen.count; n++)
+    {
+        const Target& t = screen.targets[n];
+        mix(static_cast<uint32_t>(t.rect.x0));
+        mix(static_cast<uint32_t>(t.rect.y0));
+        mix(static_cast<uint32_t>(t.rect.x1));
+        mix(static_cast<uint32_t>(t.rect.y1));
+        mix(t.cursor);
+        mix(static_cast<uint32_t>(t.value));
+        mix(t.press);
+    }
+    return hash;
+}
+
 void LogTargets(const Screen& screen)
 {
     if (!Diagnostics())
@@ -346,10 +365,14 @@ bool Vblank(const Finder* finders, int count)
         found = finders[n](g_screen);
     }
     const char* name = found ? g_screen.name : nullptr;
-    if (name != last)
+    // The same menu with other targets (a tab changed under it) is logged again: what the log lists is what is there now
+    uint32_t shape = found ? Shape(g_screen) : 0;
+    static uint32_t lastShape = 0;
+    if (name != last || (Diagnostics() && shape != lastShape))
     {
         Ps2::Log("pointer: %s (%d targets)", name != nullptr ? name : "no menu", found ? g_screen.count : 0);
         last = name;
+        lastShape = shape;
         if (found)
         {
             LogTargets(g_screen);

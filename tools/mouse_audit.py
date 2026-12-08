@@ -65,6 +65,36 @@ class Session(ai.Run):
                 wrong.append((t, (word >> shift) & 0xFFFF))
         return wrong
 
+    def _cursor_is(self, target):
+        x0, y0, x1, y1, cursor, value = target[:6]
+        word = self.peek(cursor & ~3)[0] >> (8 * (cursor & 3))
+        return word & 0xFF == value & 0xFF or word & 0xFFFF == value & 0xFFFF
+
+    def edges(self, inset=1.5):
+        """Points at each target's four corners (just inside them) and checks the cursor is that of the first target
+        containing the point, as the pointer's engine picks it: the corners whose cursor was another, as (point, expected)"""
+        ts = self.targets()
+        wrong = []
+        for t in ts:
+            if t[4] == 0:
+                continue
+            for x, y in ((t[0] + inset, t[1] + inset), (t[2] - inset, t[1] + inset), (t[0] + inset, t[3] - inset),
+                         (t[2] - inset, t[3] - inset)):
+                first = next((u for u in ts if u[0] <= x < u[2] and u[1] <= y < u[3]), None)
+                if first is None or first[4] == 0:
+                    continue
+                self.at(x, y)
+                if not self._cursor_is(first):
+                    wrong.append(((x, y), first[:6]))
+        return wrong
+
+    def flick(self, hover, click, button="Mouse_Left"):
+        """Points at one place and clicks another at once, with no pause: the click acts on what is under it"""
+        self.send(f"mouse {hover[0] / WIDTH:.5f} {hover[1] / HEIGHT:.5f}")
+        self.send(f"mouse {click[0] / WIDTH:.5f} {click[1] / HEIGHT:.5f}")
+        self.send(f"tap {button}")
+        time.sleep(1.0)
+
     def wait_screen(self, name, timeout=60):
         start = time.time()
         while time.time() - start < timeout:

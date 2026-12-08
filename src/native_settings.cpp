@@ -578,33 +578,29 @@ void EndCapture()
     g.settle = 15;
 }
 
-// A click on the screen (x, y in the picture's pixels): `right` for the right button
-bool Click(Ps2Cpu* c, int x, int y, bool right)
+// A left click on the screen (x, y in the picture's pixels). The right button does nothing here, but binds a key's cell to it
+// while a key is waited for (Input)
+bool Click(Ps2Cpu* c, int x, int y)
 {
     if (g_quitAsked)
     {
         const Region* hit = At(x, y);
-        if (hit != nullptr && (hit->part == Part::Yes || hit->part == Part::No) && !right)
+        if (hit != nullptr && (hit->part == Part::Yes || hit->part == Part::No))
         {
             const bool yes = hit->part == Part::Yes;
             Play(c, yes ? g_layout->soundChoose : g_layout->soundBack);
             g_quitAsked = false;
             g_quitFrames = yes ? 10 : 0;
         }
-        else if (right)
-        {
-            Play(c, g_layout->soundBack);
-            g_quitAsked = false;
-        }
         return false;
     }
     const Region* hit = At(x, y);
     if (g.capturing)
     {
-        // A click is a mouse button for the cell (the left one too)
+        // A click is the left mouse button for the cell
         if (g.capWait <= 0)
         {
-            ps2_settings_bind(g.page, g.capRow, g.capCol, 1, right ? 3 : 1);
+            ps2_settings_bind(g.page, g.capRow, g.capCol, 1, 1);
             EndCapture();
             Play(c, g_layout->soundChoose);
         }
@@ -612,27 +608,14 @@ bool Click(Ps2Cpu* c, int x, int y, bool right)
     }
     if (hit == nullptr)
     {
-        if (right)
-        {
-            if (g.onTabs)
-            {
-                Leave(c);
-                return true;
-            }
-            g.onTabs = true;
-            Play(c, g_layout->soundBack);
-        }
         return false;
     }
     switch (hit->part)
     {
     case Part::Tab:
-        if (!right)
-        {
-            g.page = hit->index;
-            g.onTabs = true;
-            Play(c, g_layout->soundMove);
-        }
+        g.page = hit->index;
+        g.onTabs = true;
+        Play(c, g_layout->soundMove);
         break;
     case Part::Back:
         Leave(c);
@@ -650,12 +633,7 @@ bool Click(Ps2Cpu* c, int x, int y, bool right)
     }
     case Part::Row:
         SelectRow(hit->index);
-        if (right)
-        {
-            g.onTabs = true;
-            Play(c, g_layout->soundBack);
-        }
-        else if (RowOf(g.page, hit->index).kind == 2)
+        if (RowOf(g.page, hit->index).kind == 2)
         {
             ps2_settings_activate(g.page, hit->index);
             Play(c, g_layout->soundChoose);
@@ -665,7 +643,7 @@ bool Click(Ps2Cpu* c, int x, int y, bool right)
     case Part::Value:
     {
         SelectRow(hit->index);
-        const int by = hit->part == Part::Arrow ? hit->column : right ? -1 : 1;
+        const int by = hit->part == Part::Arrow ? hit->column : 1;
         if (RowOf(g.page, hit->index).enabled != 0)
         {
             ps2_settings_change(g.page, hit->index, by);
@@ -675,25 +653,14 @@ bool Click(Ps2Cpu* c, int x, int y, bool right)
     }
     case Part::Bar:
         SelectRow(hit->index);
-        if (!right)
-        {
-            SetBar(c, hit->index, *hit, x);
-            g.drag = hit->index;
-        }
+        SetBar(c, hit->index, *hit, x);
+        g.drag = hit->index;
         break;
     case Part::Cell:
         SelectRow(hit->index);
         g.column = hit->column;
-        if (right)
-        {
-            ps2_settings_clear_key(g.page, hit->index, hit->column);
-            Play(c, g_layout->soundBack);
-        }
-        else
-        {
-            BeginCapture(hit->index, hit->column);
-            Play(c, g_layout->soundChoose);
-        }
+        BeginCapture(hit->index, hit->column);
+        Play(c, g_layout->soundChoose);
         break;
     default:
         break;
@@ -793,7 +760,7 @@ bool Input(Ps2Cpu* c)
     {
         g.mx = static_cast<int>(fx * 640);
         g.my = static_cast<int>(fy * 448);
-        if (Click(c, g.mx, g.my, false))
+        if (Click(c, g.mx, g.my))
         {
             return true;
         }
@@ -824,10 +791,6 @@ bool Input(Ps2Cpu* c)
             ps2_settings_bind(g.page, g.capRow, g.capCol, 1, kind);
             EndCapture();
             Play(c, g_layout->soundChoose);
-        }
-        else if (kind == 3 && Click(c, g.mx, g.my, true))
-        {
-            return true;
         }
     }
     return false;
