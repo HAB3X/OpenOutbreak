@@ -216,7 +216,10 @@ def ammo(g, log, a):
 def heal(g, log, a):
     """A partner at 35% hit points that carries a recovery item."""
     S.wait_game(log, 5)
-    who = next(n for n in (1, 2) if any(g.item_class_flags(i) & 4 and not g.item_class_flags(i) & 1 for i in g.pack(n) if i))
+    who = next((n for n in (1, 2) if any(g.item_class_flags(i) & 4 and not g.item_class_flags(i) & 1 for i in g.pack(n) if i)), None)
+    if who is None:
+        print("no partner carries a recovery item now")
+        return
     print("before:", g.describe(who))
     hp_set(g, who, 0.35)
     seen = watch(g, log, min(a.seconds, 30), f"c={who} did use recovery")
