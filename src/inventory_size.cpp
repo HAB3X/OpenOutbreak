@@ -279,6 +279,27 @@ void StatusShownPlayer(Ps2Cpu* c, const Layout& layout, Ps2Function original)
 
 void StatusAllPlayers(Ps2Cpu* c, const Layout& layout, Ps2Function original)
 {
+    // The layout makes the panel Yoko's size where a player's cell count is her 8, so a player with more than four slots has 8 for
+    // the layout's run; the count that fits the slots is put back after
+    const uint32_t screen = rd32(layout.screen);
+    uint8_t counts[Players];
+    bool raised[Players] = {};
+    for (int player = 0; player < Players; player++)
+    {
+        counts[player] = rd8(screen + ScreenCells + static_cast<uint32_t>(player));
+        raised[player] = Chosen(layout, ScreenRecord(layout, static_cast<uint32_t>(player))) > OwnSlots;
+        if (raised[player])
+        {
+            wr8(screen + ScreenCells + static_cast<uint32_t>(player), YokoSlots);
+        }
+    }
     AsBackpackCarriers(c, layout, (1u << Players) - 1, original);
+    for (int player = 0; player < Players; player++)
+    {
+        if (raised[player])
+        {
+            wr8(screen + ScreenCells + static_cast<uint32_t>(player), counts[player]);
+        }
+    }
 }
 }
