@@ -157,7 +157,7 @@ def share(g, log, a):
     S.wait_game(log, 5)
     before = [g.describe(n) for n in range(3)]
     hp_set(g, 0, 0.25)
-    seen = watch(g, log, a.seconds, "give recovery item")
+    seen = watch(g, log, min(a.seconds, 30), "give recovery item")
     after = [g.describe(n) for n in range(3)]
     print("before:", *before, sep="\n  ")
     print("after:", *after, sep="\n  ")
@@ -191,7 +191,7 @@ def heal(g, log, a):
     who = next(n for n in (1, 2) if any(g.item_class_flags(i) & 4 and not g.item_class_flags(i) & 1 for i in g.pack(n) if i))
     print("before:", g.describe(who))
     hp_set(g, who, 0.35)
-    seen = watch(g, log, a.seconds, f"c={who} heal")
+    seen = watch(g, log, min(a.seconds, 30), f"c={who} did use recovery")
     print("after:", g.describe(who))
     print("events:", *[l for l in seen if "heal" in l or "item plan" in l], sep="\n  ")
 
@@ -255,7 +255,22 @@ def commands(g, log, a):
               f"distance 10 s on {next((d for t, d in values if t >= 10), values[-1][1]):.0f}")
 
 
-CHECKS = {"follow": follow, "commands": commands, "dump": dump, "share": share, "ammo": ammo, "heal": heal, "keys": keys}
+def tour(g, log, a):
+    """Several checks in one game: the player hurt (Partners give you items), a partner hurt (Partners heal themselves), the player
+    running off and standing (Partner follow distance), and "This way!" from afar (Partners obey your calls)"""
+    S.wait_game(log, 5)
+    if any(g.item_class_flags(i) & 4 and not g.item_class_flags(i) & 1 for n in (1, 2) for i in g.pack(n) if i):
+        share(g, log, a)
+        hp_set(g, 0, 1.0)
+        print("--")
+        heal(g, log, a)
+        print("--")
+    follow(g, log, a)
+    print("--")
+    commands(g, log, a)
+
+
+CHECKS = {"tour": tour, "follow": follow, "commands": commands, "dump": dump, "share": share, "ammo": ammo, "heal": heal, "keys": keys}
 
 if __name__ == "__main__":
     main()
