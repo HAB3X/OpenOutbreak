@@ -43,6 +43,21 @@ More help: [docs/PLAYING.md](docs/PLAYING.md). Bugs: [KNOWN BUGS.md](KNOWN%20BUG
 - Optional smarter partner AI
 - Online: login, lobby and rooms
 
+## New screens
+
+The settings are screens of the games themselves (in the pause menu and the main menu's Options), made with the game's own boxes and font and
+used with the keyboard, the mouse or a controller. These pictures are drawn by `tools/ui_preview.py` with a stand-in font (the games use their
+own), so they show the layout, not the exact look.
+
+| | |
+|---|---|
+| ![Game settings](docs/images/options-game-settings.png) | ![Saves](docs/images/options-saves.png) |
+| Game settings: partner AI, tools, cheats menu | Saves: profiles, backups, bring in a PCSX2 card |
+| ![Help](docs/images/options-help.png) | ![Custom difficulty](docs/images/custom-difficulty.png) |
+| Help: what's new, statistics, hints, problem report | Custom difficulty: the numbers behind the difficulty box's Custom |
+| ![Controls](docs/images/options-controls.png) | ![Display](docs/images/options-display.png) |
+| Controls: every key a row you can change | Display: window, picture fit, resolution |
+
 ## Building
 
 ```sh
