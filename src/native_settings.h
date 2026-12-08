@@ -7,6 +7,7 @@
 #include "ps2/recomp.h"
 
 #include <cstdint>
+#include <string>
 
 namespace NativeSettings
 {
@@ -52,8 +53,22 @@ struct TitleLayout
     uint32_t stateWord, counter, rowCount, sound, leaveSound;
 };
 
+// The difficulty select's third choice, Custom (its screen is 11 here, in the select's state): where the select keeps its state (a word holding its address, and the byte in it that says which select
+// is up: 8 is the scenario select), and the overlay file it lives in. The Difficulty screen takes its place: a level (Casual, Normal, Hard, Insane or Custom) with the custom numbers under it and a START,
+// drawn in the game's own style over the select, with the pad kept from the game while the select is up
+struct SelectLayout
+{
+    const char* overlay;
+    uint32_t stateWord, screen;
+    uint32_t titleWord, difficulty; // the title's state (a word holding its address) and the difficulty's cursor byte in it
+};
+
 // The layout, and the game's own options as rows of the tabs they belong to (before Mods::Install collects the rows)
 void Use(const Layout& layout);
+
+// Drawing for other features in the game's own look (src/hud.h): a solid box and a line of text, in the picture's 640 x 448
+void DrawBox(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba);
+void DrawText(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& text, int size);
 
 // Whether the screen is up (the game's own pointer help stands aside while it is)
 bool Open();
@@ -65,6 +80,9 @@ void Draw(Ps2Cpu* c, Ps2Function original);
 // The main menu's options list: its tick (ours while the list is choosing, the game's otherwise), and the list's draw callback (File 2
 // only: nothing while ours is up). The title's frame has no window pieces to draw: boxes make it
 void UseTitle(const TitleLayout& layout);
+void UseSelect(const SelectLayout& layout);
+// Each frame, before the game's frame end: the Custom row on the difficulty select, and its screen while it is up
+void SelectFrame(Ps2Cpu* c);
 void TitleTick(Ps2Cpu* c, Ps2Function original);
 void TitleDraw(Ps2Cpu* c, Ps2Function original);
 }

@@ -286,6 +286,9 @@ std::vector<bool> g_ignoredKeys(SDL_SCANCODE_COUNT, false);
 SDL_MouseButtonFlags g_ignoredMouse = 0;
 u32 g_ignoredPad = 0;
 bool g_ignoreAll = false;
+// A game's own screen has the pad (ps2_capture_pad): the game gets a still pad, and the buttons held are kept for the screen to read
+std::atomic<bool> g_capturePad{false};
+std::atomic<u32> g_capturedHeld{0};
 // The device the player used last (the prompts follow it): the keyboard and mouse, or the gamepad
 std::atomic<bool> g_lastKeyboard{true};
 SDL_MouseButtonFlags g_mouse = 0;
@@ -572,6 +575,18 @@ void ScriptedKeys(double t)
 
 void InputLiveKeys(const std::vector<std::string>& names, double hold)
 {
+    {
+        // A key pressed through the control pipe is a key press to a game's own screen as well (ps2_take_key)
+        std::lock_guard<std::mutex> lock(g_typedLock);
+        for (const std::string& name : names)
+        {
+            const SDL_Scancode code = SDL_GetScancodeFromName(name.c_str());
+            if (code != SDL_SCANCODE_UNKNOWN && g_menu && g_keyPresses.size() < 32)
+            {
+                g_keyPresses.push_back(static_cast<int>(code));
+            }
+        }
+    }
     std::lock_guard<std::mutex> lock(g_liveLock);
     g_liveKeys.push_back({g_liveNow.load() + hold, names});
 }
@@ -1385,7 +1400,17 @@ void InputUpdate(double t, SDL_Window* window)
     g_anyHeld = pressed != 0 || std::abs(out[2] - 0x80) > StickHeld || std::abs(out[3] - 0x80) > StickHeld;
     if (!ReplayActive())
     {
-        PadSetInput(0, HoldsToggled(pressed, mode, menus), out);
+        const u32 held = HoldsToggled(pressed, mode, menus);
+        g_capturedHeld = held;
+        if (g_capturePad)
+        {
+            static const u8 still[4] = {0x80, 0x80, 0x80, 0x80};
+            PadSetInput(0, 0, still);
+        }
+        else
+        {
+            PadSetInput(0, held, out);
+        }
     }
 }
 
@@ -1807,6 +1832,17 @@ extern "C" int ps2_take_mouse_event(int* kind, float* x, float* y)
     g_mouseEvents.erase(g_mouseEvents.begin());
     return 1;
 }
+
+extern "C" void ps2_capture_pad(int on)
+{
+    const bool was = g_capturePad.exchange(on != 0);
+    if (was && on == 0)
+    {
+        InputIgnoreHeld(); // what is still held as the screen closes is let go before the game sees it
+    }
+}
+
+extern "C" int ps2_read_pad(void) { return static_cast<int>(g_capturedHeld.load()); }
 
 extern "C" int ps2_take_key(int* scancode)
 {
