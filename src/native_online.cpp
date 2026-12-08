@@ -1700,7 +1700,7 @@ void PumpSession(Ps2Cpu* c)
             g.startOriginal = event.original;
             // Every OpenOutbreak player plays the scenario by these (they act once the game is in network play)
             Rules::SetRoomRules({event.rules.virus, event.rules.bite, event.rules.damage, event.rules.time});
-            Log("the room's rules arrived: " + Online::EncodeRules(event.rules) + (event.original ? " (the original rules: a PS2 player is in the room)" : ""));
+            Log("the room's rules arrived: " + Online::EncodeRules(event.rules) + " = " + RulesText(event.rules) + (event.original ? " (the original rules: a PS2 player is in the room)" : ""));
             Play(c, NativeSettings::MenuSound::Choose);
             break;
         case Event::Closed:
