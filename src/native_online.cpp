@@ -11,6 +11,7 @@
 #include "ps2/runtime.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -1787,11 +1788,20 @@ bool Open() { return g.open; }
 void NetworkRow(Ps2Cpu* c, Ps2Function original)
 {
     static const bool off = std::getenv("BH_ONLINE_SCREENS_OFF") != nullptr;
-    if (g_layout == nullptr || off)
+    using Clock = std::chrono::steady_clock;
+    // After a server was chosen the game's own step runs each frame until the title hands over to the network overlay: a call within a second
+    // of the last is the same visit (a new visit to the row comes a while after)
+    static bool handedOver = false;
+    static Clock::time_point lastCall;
+    const Clock::time_point now = Clock::now();
+    const bool sameVisit = now - lastCall < std::chrono::seconds(1);
+    lastCall = now;
+    if (g_layout == nullptr || off || (handedOver && sameVisit))
     {
         original(c);
         return;
     }
+    handedOver = false;
     if (!g.open)
     {
         Begin();
@@ -1809,11 +1819,14 @@ void NetworkRow(Ps2Cpu* c, Ps2Function original)
         // On to the game's own network code, pointed at the server chosen: the old PS2 servers' DNS, or the OpenOutbreak server's own
         ps2_network_set_dns(chosen.address.c_str());
         Log("on to the game's network setup with " + chosen.name + " (" + chosen.address + ")");
+        handedOver = true;
         original(c);
     }
     else
     {
+        const Ps2Cpu saved = *c;
         ps2_call(c, g_layout->cancel);   // the title's own "back to the menu", with the title's work area still in a0
+        *c = saved;
     }
 }
 }
