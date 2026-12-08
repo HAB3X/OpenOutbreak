@@ -2,6 +2,7 @@
 #include "audio_cues.h"
 #include "cheats.h"
 #include "controls.h"
+#include "first_person_aim.h"
 #include "guest_weapons.h"
 #include "intro.h"
 #include "menus.h"
@@ -23,6 +24,9 @@
 #include "widescreen.h"
 
 #include "ps2/recomp.h"
+
+// The scene's first-hit segment query (src/first_person_aim.cpp), as recompiled
+extern "C" void game_0054bab0(Ps2Cpu* c);
 
 // netwk's software keyboard's step (src/typing.cpp), its body as recompiled
 extern "C" void netwk_00552f10(Ps2Cpu* c);
@@ -145,7 +149,9 @@ MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::CutHandler, game_00595410)
 MOD_OVERRIDE(game_camera_rail_cut, ModernCamera::CutHandler, game_00595520)
 MOD_OVERRIDE(game_camera_spline_cut, ModernCamera::CutHandler, game_005959c0)
 MOD_OVERRIDE(game_camera_follow, ModernCamera::Follow, game_005aa6c0)
-MOD_OVERRIDE(game_gun_elevation, ModernCamera::GunElevation, game_00557b30)
+extern "C" void game_00557b30(Ps2Cpu* c);
+static void CameraGunElevation(Ps2Cpu* c) { ModernCamera::GunElevation(c, game_00557b30); }
+extern "C" void game_gun_elevation(Ps2Cpu* c) { FirstPersonAim::GunElevation(c, CameraGunElevation); }
 MOD_OVERRIDE(cheat_single_play, Cheats::SinglePlay, f_001afb10)
 MOD_OVERRIDE(cheat_ammo, Cheats::Ammo, game_00586500)
 MOD_OVERRIDE(cheat_item_use, Cheats::ItemUse, game_005867a0)
@@ -193,7 +199,9 @@ extern "C" void f_001bc2a0(Ps2Cpu* c);
 MOD_OVERRIDE(guest_characters_update, GuestWeapons::CharactersUpdate, game_0063eaf0)
 MOD_OVERRIDE(guest_control_step, GuestWeapons::ControlStep, game_0063d780)
 MOD_OVERRIDE(guest_reload_slot, GuestWeapons::ReloadSlot, game_00556ee0)
-MOD_OVERRIDE(guest_fire, GuestWeapons::Fire, game_00551b60)
+extern "C" void game_00551b60(Ps2Cpu* c);
+static void WeaponsFire(Ps2Cpu* c) { GuestWeapons::Fire(c, game_00551b60); }
+extern "C" void guest_fire(Ps2Cpu* c) { FirstPersonAim::Fire(c, WeaponsFire); }
 MOD_OVERRIDE(guest_shot_frame, GuestWeapons::ShotFrame, game_00552320)
 MOD_OVERRIDE(guest_heal, GuestWeapons::Heal, game_00586940)
 MOD_OVERRIDE(guest_sweep, GuestWeapons::Sweep, game_005acef0)
@@ -254,6 +262,9 @@ int main(int argc, char** argv)
     Hud::Use(hud);
     static const Jukebox::Layout jukebox = {"file2", 0x3137a0, 0x1b9800, 0x24AD3C, 0x2AA890, 0x344CB0, 0x344C10, 0x6C8FA0};
     Jukebox::Use(jukebox);
+    // The first-person aim: the game's list of attacks in progress and its scene's first-hit segment query
+    static const FirstPersonAim::Layout aim = {0x24af58, game_0054bab0};
+    FirstPersonAim::Use(aim);
     static const NativeSettings::SelectLayout select = {"BIN/1.DAT", 0x24b080, 8, 0x24b070, 0xe};
     NativeSettings::UseSelect(select);
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
