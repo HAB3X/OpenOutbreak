@@ -43,6 +43,13 @@ int main()
         // (the peer's name is the screen's own: set below; the room is made once a name is set)
     }
 
+    // --- a player with no name is asked for one first; backing out leaves the browser, the cursor on its first row
+    CHECK(WaitFor("Choose a name to play online"));
+    CHECK(g_claimed);
+    Tap(Cross);
+    Frames(2);
+    CHECK(!g_claimed);
+
     // --- the browser, before a name is set
     CHECK(WaitFor("Playing as"));
     CHECK(Has("Online") && Has("(set a name)") && Has("Host a game") && Has("Join by address") && Has("Quick join") && Has("Help"));
@@ -218,21 +225,19 @@ int main()
     CHECK(Rules::RoomRulesSet());
     CHECK(g_originalCalls == 0);
     Picture("p07-room-started");
-    Tap(Circle);   // on to the game's own network setup, pointed at this server
+    Tap(Circle);   // an OpenOutbreak server has no game lobby of its own yet: a notice, and no hand-over to the game's network setup
     Frames(2);
-    CHECK(g_originalCalls >= 1 && g_dns == "127.0.0.1");
-    CHECK(!g_padCaptured && !g_claimed);
-    // The title's own step keeps running for a moment after the hand-over; the screen does not come back
-    const int calls = g_originalCalls;
-    Frames(5);
-    CHECK(g_originalCalls == calls + 5 && !Has("Online"));
+    CHECK(g_originalCalls == 0 && Has("OpenOutbreak servers is not") && g_padCaptured);
+    Tap(Circle);   // (the notice)
+    Frames(2);
     peer.Leave();
     std::this_thread::sleep_for(std::chrono::milliseconds(1200));   // (a new visit to the row comes later than the title's own steps)
 
-    // --- A new visit: the room rules of the last one are put aside, and the PS2 servers' way hands over with their DNS
-    Rules::ClearRoomRules();
+    // --- Leaving the room: the browser again; the PS2 servers' way hands over with their DNS, and the room rules of the last room are put aside
+    Tap(Cross);
+    Frames(3);
     CHECK(WaitFor("Playing as"));
-    CHECK(!Rules::RoomRulesSet());
+    for (int i = 0; i < 14; i++) Tap(Up);   // (the cursor is where the room was)
     for (int i = 0; i < DownsToPs2; i++) Tap(Down);
     Tap(Circle);
     Frames(2);
@@ -384,8 +389,12 @@ int main()
     CHECK(Rules::RoomRulesSet());
 
     // --- A room with a PS2 player in it: the screen says so, and the rules that arrive are the original game's
-    Tap(Circle);   // (on to the lobby: the earlier visit is over)
+    Tap(Circle);   // (the game's lobby for our servers is not ready: a notice)
     Frames(2);
+    Tap(Circle);   // (the notice)
+    Frames(2);
+    Tap(Cross);    // out of the room, to the browser
+    Frames(3);
     joiner.Leave();
     peer.Leave();
     std::this_thread::sleep_for(std::chrono::milliseconds(1300));

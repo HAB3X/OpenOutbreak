@@ -4,6 +4,7 @@
 #include "hud.h"
 #include "native_settings.h"
 #include "online_preview.h"
+#include "network.h"
 #include "online_code.h"
 #include "online_session.h"
 #include "online_upnp.h"
@@ -199,6 +200,7 @@ struct State
     bool open = false;
     Page page = Page::Browser;
     int frames = 0;
+    bool askedName = false;   // the name entry has been offered once, for a player with no name
     // The waiting room's marks, from the server
     std::vector<std::string> readyNames;
     std::vector<std::pair<std::string, int>> votes;
@@ -427,7 +429,7 @@ Input Gather()
     {
         g.mx = static_cast<int>(fx * 640);
         g.my = static_cast<int>(fy * 448);
-        in.moved = true;
+        in.moved = g.frames > 3;   // (a pointer reported on the first frames is where it already was, not the player moving it: the cursor stays on the first row)
     }
     in.mx = g.mx;
     in.my = g.my;
@@ -1255,6 +1257,12 @@ void ChooseServer(const ServerEntry& server)
             g.page = Page::Lobby;
             g.lobbyList = List{};
         }
+        return;
+    }
+    if (server.directory && !Network::LobbyRedirected())
+    {
+        // An OpenOutbreak server has no lobby of the game's own yet: only a PS2 server is handed over to the game's own network setup
+        g.notice = "The game's own lobby for OpenOutbreak servers is not ready yet. Host a game or join a room on this server instead.";
         return;
     }
     if (!g.started)
@@ -2338,6 +2346,12 @@ void Frame(Ps2Cpu* c)
     g.frames++;
     const Input in = Gather();   // (the pointer hits the regions the last frame drew)
     PumpSession(c);
+    if (!g.askedName)
+    {
+        // A player with no name is asked for one first (Back leaves the entry for the browser)
+        g.askedName = true;
+        NeedName(Next::None);
+    }
     Typing::Claim(g.entry.open);
     if (!g.notice.empty())
     {

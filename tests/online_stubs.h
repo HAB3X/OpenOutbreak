@@ -266,3 +266,7 @@ static void CheckFits()
     }
 }
 
+namespace Network
+{
+bool LobbyRedirected() { return false; }   // (the game is not started with BH_LOBBY)
+}
