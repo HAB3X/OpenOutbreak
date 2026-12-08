@@ -379,6 +379,13 @@ extern "C"
     const char*
     ps2_memcard_dir(void);
 
+// The settings folder (options.txt, bindings.txt, the logs, the memory cards, the settings written by the games' own code)
+#ifdef __cplusplus
+extern "C"
+#endif
+    const char*
+    ps2_settings_dir(void);
+
 // Ps2GameInfo::mouseStick's value for the mouse's motion taken by the game itself (ps2_take_mouse_motion)
 #define PS2_MOUSE_LOOK 3
 

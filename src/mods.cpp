@@ -7,6 +7,7 @@
 #include "hud.h"
 #include "native_settings.h"
 #include "perf_counter.h"
+#include "report.h"
 #include "rules.h"
 #include "run_timer.h"
 #include "saves.h"
@@ -61,6 +62,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Rules::AddSettings();
     PerfCounter::AddSettings();
     Saves::AddSettings();
+    Report::AddSettings();
     Controller::AddSettings();
     RunTimer::AddSettings();
     Language::AddSettings();
@@ -69,6 +71,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     static std::vector<Ps2GameAction> actions;
     actions.assign(game.actions, game.actions + game.actionCount);
     Saves::AddActions(actions);
+    Report::AddActions(actions);
     game.actions = actions.data();
     game.actionCount = static_cast<int>(actions.size());
 
