@@ -11,6 +11,7 @@
 #include "rules.h"
 #include "run_timer.h"
 #include "saves.h"
+#include "stats.h"
 
 #include "mod_settings.h"
 #include "modern_camera.h"
@@ -62,6 +63,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Rules::AddSettings();
     PerfCounter::AddSettings();
     Saves::AddSettings();
+    Stats::AddSettings();
     Report::AddSettings();
     Controller::AddSettings();
     RunTimer::AddSettings();
@@ -99,6 +101,7 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     NativeSettings::SelectFrame(c); // (drawn before the frame is closed)
     Hud::Frame(c);
     Controller::Frame();
+    Stats::Frame();
     original(c);
     ModernCamera::Frame();
     Cheats::Frame();

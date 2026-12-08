@@ -10,6 +10,7 @@
 #include "game_pad.h"
 #include "mod_settings.h"
 #include "rules.h"
+#include "stats.h"
 
 #include <algorithm>
 #include <array>
@@ -853,9 +854,14 @@ void GaugeOverTime(Ps2Cpu* c, Ps2Function original)
 
 void GaugeBite(Ps2Cpu* c, Ps2Function original)
 {
-    const uint32_t gauge = c->r[4].uw[0] + F().gauge;
+    const uint32_t record = c->r[4].uw[0];
+    const uint32_t gauge = record + F().gauge;
     const uint32_t before = rd32(gauge);
     original(c);
+    if (record == Record(0) && rd32(gauge) > before)
+    {
+        Stats::Bite();
+    }
     if (const float rate = Rules::BiteInfection(); rate != 1.0f)
     {
         const int32_t rise = static_cast<int32_t>(rd32(gauge)) - static_cast<int32_t>(before);
@@ -897,6 +903,10 @@ void PlayerDamage(Ps2Cpu* c, Ps2Function original)
     const uint32_t record = c->r[4].uw[0];
     const int16_t before = F().hp != 0 ? static_cast<int16_t>(rd16(record + F().hp)) : 0;
     original(c);
+    if (record == Record(0) && F().hp != 0 && static_cast<int16_t>(rd16(record + F().hp)) < before)
+    {
+        Stats::Hit();
+    }
     if (const float k = Rules::DamageTaken(); k != 1.0f && F().hp != 0)
     {
         // The rule: the hit points lost to this hit, scaled (at least 1 when a hit lost any)
