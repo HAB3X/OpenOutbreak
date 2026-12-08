@@ -25,3 +25,23 @@ crosshair, shots that leave along the aim and hit what the crosshair is over).
 - Hit volumes: enemies have hit spheres (hits.c: offset, radius, bone, 0x14 bytes each, world centres per frame at +0x1DC). Damage
   is the weapon's `damage` added to the target's total whichever sphere is hit (ADD_DAMAGE), so the data has no body parts:
   see the report for what that means for headshots.
+
+### Findings from the first game runs (File 1 bar and File 2 zoo, headless, tools/aim_check.py)
+- Eye height in play 161 to 171 units above her feet; the units are centimetres (enemy feet at y 0, hit spheres 25 to 32 across).
+- The gun's elevation is the s16 at +0xBC8 (File 1) and +0xBE0 (File 2): 45 degrees at +-0x2000. With the free aim on, the gun is held
+  at the view's pitch after the game's own function eased it from the stick; the checks read +45.0 at the top and -45.0 at the bottom.
+- The crosshair's ray test sees enemy hit spheres at 120 to 3000 units and the walls through the game's own segment query
+  (query_grid_b_first_list_with_triangle_segment_hit, File 1 0x54D420, File 2 0x54BAB0).
+- The game's boxes drawn over each other: the second box does not show (the first wins), so the crosshair is made of boxes that
+  never overlap, each bar with a dark edge of four thin boxes around it.
+- Nothing is in her hands at the start of either game: the check opens the status screen and equips the first item.
+- Shot code facts: the gun's shots come from Shot_Fire through the motion events (MotEvent_Attack, what 2, then 3 to end it), the shot
+  is an object with its own matrix copy, so turning that matrix after Shot_Fire made it is enough; bone-bound attacks (melee)
+  are left as the game has them.
+
+### Keyboard look
+- Four controls on the Controls tab (First person: look left, right, up, down; J L I K), "port" controls read as held through the new
+  runtime call ps2_control_held (input.cpp), added to the view's look input in FirstPerson::Frame.
+
+### Rows added (all on the Camera tab, group "First person: aiming", saved by the runtime in options.txt)
+Free aim, Aim speed, Aim crosshair, Aim cross colour, Mark enemies = 5 rows of the 192; plus 4 controls (not settings rows).

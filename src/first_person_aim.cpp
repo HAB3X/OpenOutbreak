@@ -374,16 +374,15 @@ void Use(const Layout& layout) { g_layout = &layout; }
 void AddSettings()
 {
     g_rows.freeAim = ModSettings::Add({ModernCamera::SettingsTab, Group, "Free aim",
-                                       "In first person she aims where the crosshair points, up and down too, and her shots leave along "
-                                       "that line. Off: the game's own aim (its auto-aim and its up and down angles)",
+                                       "Her shots go where the crosshair points, up and down too",
                                        OnOff, 0});
     g_rows.sensitivity = ModSettings::Add({ModernCamera::SettingsTab, Group, "Aim speed",
-                                           "How fast the mouse and the right stick turn the aim while she aims, times the look's speed",
+                                           "How fast the aim turns while she aims, times the look's speed",
                                            SensitivityLabels, SensitivityStart});
     g_rows.crosshair = ModSettings::Add({ModernCamera::SettingsTab, Group, "Aim crosshair", "Shown in the middle while she aims",
                                          CrosshairLabels, 2});
     g_rows.colour = ModSettings::Add({ModernCamera::SettingsTab, Group, "Aim cross colour", "The crosshair's colour", ColourLabels, 0});
-    g_rows.mark = ModSettings::Add({ModernCamera::SettingsTab, Group, "Mark enemies", "The crosshair turns red while it is over an enemy",
+    g_rows.mark = ModSettings::Add({ModernCamera::SettingsTab, Group, "Mark enemies", "The crosshair turns red over an enemy",
                                     OffOn, 1});
     Hud::Add(DrawCrosshair);
 }
