@@ -49,6 +49,9 @@ struct View
 void Publish(const ModernCamera::Layout& layout, const View& view);
 void Retire();
 
+// The look keys (the Controls tab's "First person: look ...", J L I K to start with) added to the view's look input
+void KeyboardLook(float* stickX, float* stickY);
+
 // The settings (rows of the Camera tab)
 bool FreeAim();
 float Sensitivity(); // the look's speed while she aims, times this

@@ -404,8 +404,10 @@ void HandBack(Game& game, bool restoreCamera)
 
 bool CentreRightStick() { return s.padCentred; }
 
-bool Frame(Game& game, const Look& lookInput)
+bool Frame(Game& game, const Look& pointerLook)
 {
+    Look lookInput = pointerLook;
+    FirstPersonAim::KeyboardLook(&lookInput.stickX, &lookInput.stickY);
     const ModernCamera::Layout& l = game.layout();
     F = &l.field;
     const uint32_t rec = game.PlayerRecord();

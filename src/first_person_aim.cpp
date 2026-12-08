@@ -388,6 +388,16 @@ void AddSettings()
     Hud::Add(DrawCrosshair);
 }
 
+void KeyboardLook(float* stickX, float* stickY)
+{
+    if (ps2_menus_open() != 0)
+    {
+        return;
+    }
+    *stickX += static_cast<float>(ps2_control_held("look_right") - ps2_control_held("look_left"));
+    *stickY += static_cast<float>(ps2_control_held("look_up") - ps2_control_held("look_down"));
+}
+
 bool FreeAim() { return g_rows.freeAim >= 0 && ModSettings::Choice(g_rows.freeAim) == 0; }
 
 float Sensitivity()
@@ -418,6 +428,11 @@ void GunElevation(Ps2Cpu* c, Ps2Function original)
 void Fire(Ps2Cpu* c, Ps2Function original)
 {
     const uint32_t record = c->r[4].uw[0];
+    if (Logging())
+    {
+        std::fprintf(stderr, "aim: Shot_Fire for %08x item %u (her record %08x, aiming %d, free aim %d)\n", record, c->r[7].uw[0] & 0xFF,
+                     g_view.record, Active() ? 1 : 0, FreeAim() ? 1 : 0);
+    }
     if (!(Active() && FreeAim() && record == g_view.record && g_layout != nullptr))
     {
         original(c);

@@ -18,8 +18,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import ai_scenario as ai  # noqa: E402
 
 LAYOUT = {
-    "file1": dict(player=0x476DD0, enemies=0x3FFCA0, size=0xD90, count=140, eye=0x306338, elevation=0xBC8),
-    "file2": dict(player=0x47BD30, enemies=0x403DB0, size=0xDB0, count=140, eye=0x313548, elevation=0xBE0),
+    "file1": dict(player=0x476DD0, enemies=0x3FFCA0, size=0xD90, count=140, eye=0x306338, elevation=0xBC8, weapon=0xC7C, items=0x3967D0),
+    "file2": dict(player=0x47BD30, enemies=0x403DB0, size=0xDB0, count=140, eye=0x313548, elevation=0xBE0, weapon=0xC8C, items=0x397B40),
 }
 HEADING, ELEVATION, STANCE, WEAPON = 0x92, 0xBC8, 0x08, None
 
@@ -113,6 +113,11 @@ class Probe:
         c, t = got[centres], got[table]
         return [([fl(c[3 * k + j]) for j in range(3)], fl(t[5 * k + 3])) for k in range(n)]
 
+    def rounds(self):
+        """The rounds in the weapon in her hand"""
+        item = self.words(self.L["player"] + self.L["weapon"], 1)[0] & 0xFF
+        return item, s16(self.words(self.L["items"] + item * 0x3C + 0x24, 1)[0])
+
     def record_words(self, record, n=0x180):
         return self.words(record, n)
 
@@ -141,6 +146,19 @@ def main():
         p = Probe(run)
         L = LAYOUT[game]
         snap(run, "00-start")
+        # Nothing is in her hands at the start: equip the first item of the status screen (START, then circle twice)
+        run.send("key Tab 0.3")
+        time.sleep(2.0)
+        snap(run, "00-status-0", wait=0.2)
+        for step in range(1, 4):
+            if p.rounds()[0]:
+                break
+            run.send("key E 0.3")
+            time.sleep(1.2)
+            snap(run, f"00-status-{step}", wait=0.2)
+        run.send("key Tab 0.3")
+        time.sleep(1.5)
+        say(f"in hand now: {p.rounds()} (item, rounds)")
         player = p.player()
         enemies = p.enemies()
         say(f"player {player}; enemies live: {[(i, [round(v) for v in pos]) for i, _, pos in enemies]}")
@@ -168,6 +186,14 @@ def main():
         time.sleep(0.8)
         say(f"elevation at the bottom {p.elevation_degrees():.1f}")
         snap(run, "03-looking-down")
+        # the keyboard's look (the controls "First person: look up" I and down K): held for half a second each
+        before = p.elevation_degrees()
+        run.send("key I 0.5")
+        time.sleep(1.2)
+        up = p.elevation_degrees()
+        run.send("key K 0.3")
+        time.sleep(1.2)
+        say(f"keyboard look: elevation {before:.1f} -> I held {up:.1f} -> K held {p.elevation_degrees():.1f}")
         shot = 4
         for index, record, pos in enemies[:2]:
             for sphere_name, pick in (("body", None), ("highest", max), ("lowest", min)):
@@ -192,8 +218,10 @@ def main():
                 before_rec = p.record_words(record)
                 line0 = run.log.read_text(errors="replace").count("\n")
                 snap(run, f"{shot:02d}-enemy{index}-{sphere_name}-aimed")
+                ammo_before = p.rounds()
                 run.send("key E 0.25")
-                time.sleep(0.4)
+                time.sleep(0.6)
+                say(f"   weapon and rounds {ammo_before} -> {p.rounds()}")
                 snap(run, f"{shot:02d}-enemy{index}-{sphere_name}-shot", wait=0.1)
                 time.sleep(1.2)
                 after_rec = p.record_words(record)
