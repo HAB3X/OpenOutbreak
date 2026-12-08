@@ -71,6 +71,7 @@ void AddSettings()
     // Seeing things
     ReadoutAddSettings();
     EnemiesAddSettings();
+    AimAddSettings();
     SubtitleAddSettings();
     // Controls (each a key as well, in the Controls tab)
     QuickTurnAddSettings();

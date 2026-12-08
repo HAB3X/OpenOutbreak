@@ -49,4 +49,6 @@ void FastFrame();
 void EnemiesAddSettings();
 // The Advanced fold of the Controls group: whether its rows are shown now
 bool AdvancedShown();
+// 44: a dot on the enemy being aimed at (comfort_aim.cpp)
+void AimAddSettings();
 }
