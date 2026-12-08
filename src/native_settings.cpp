@@ -164,6 +164,24 @@ void Text(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& shown, int 
 }
 
 
+// Every printable letter in the game's own font on a black page, for tools/ui_font_atlas.py to cut into the glyph set the preview draws with
+// ($BH_FONT_SHEET): four white corner marks at (10,10), (620,10), (10,430) and (620,430), then the letters 0x20 to 0x7E in 16 columns, each
+// at size 0x18 in a cell at x 20 + 36 * column, y 24 + 56 * row
+void DrawFontSheet(Ps2Cpu* c)
+{
+    constexpr uint32_t White = 0x80808080;
+    Box(c, 0, 0, 640, 448, 0x80000000u);
+    for (int corner = 0; corner < 4; corner++)
+    {
+        const int x = corner % 2 == 0 ? 10 : 620, y = corner < 2 ? 10 : 430;
+        Box(c, x, y, x + 10, y + 10, White);
+    }
+    for (int i = 0; i < 95; i++)
+    {
+        Text(c, 20 + (i % 16) * 36, 24 + (i / 16) * 56, White, std::string(1, static_cast<char>(0x20 + i)), 0x18);
+    }
+}
+
 // A contact sheet of the game's UI pictures (for finding the right pieces): 64 a page, each at its own size scaled to fit a cell, its
 // number beside it, the page changing every few seconds. Only with $BH_NATIVE_SHEET
 void DrawSheet(Ps2Cpu* c)
@@ -1831,6 +1849,11 @@ void DumpSettings(const char* path)
 void SelectFrame(Ps2Cpu* c)
 {
     g_cpu = c;
+    if (g_layout != nullptr && std::getenv("BH_FONT_SHEET") != nullptr)
+    {
+        DrawFontSheet(c);
+        return;
+    }
     static bool dumped = false;
     if (!dumped)
     {

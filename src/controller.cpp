@@ -8,13 +8,13 @@ namespace Controller
 {
 namespace
 {
-const char* const LightLabels[] = {"The controller's own", "By health", nullptr};
+const char* const LightLabels[] = {"Own colour", "By health", nullptr};
 int g_light = -1;
 }
 
 void AddSettings()
 {
-    g_light = ModSettings::Add({"Controls", "Controller", "Light bar colour",
+    g_light = ModSettings::Add({"Controls", "Controller", "Light bar",
                                 "A DualSense's or DualShock 4's light shows your health: green, yellow, then red", LightLabels, 0});
 }
 
