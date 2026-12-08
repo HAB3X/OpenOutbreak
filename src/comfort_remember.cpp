@@ -31,6 +31,7 @@ constexpr int PressGap = 14; // game frames between one press of the wheel and t
 
 bool g_scenarioApplied = false;
 bool g_characterDone = false;
+int g_lastCharacter = -1;     // the character the wheel was on last while the character select was up
 int g_sincePress = 0, g_presses = 0, g_before = -1;
 bool g_flipped = false;      // Right turns the character wheel down, not up
 bool g_pressedRight = true;  // the last press was Right
@@ -175,6 +176,7 @@ void RememberFrame()
         g_scenarioApplied = g_characterDone = false;
         g_sincePress = g_presses = 0;
         g_before = -1;
+        g_lastCharacter = -1;
         return;
     }
     const uint8_t sub = rd8(work + game.selectStep); // the select's own step within a screen
@@ -200,9 +202,13 @@ void RememberFrame()
     {
         StartCharacter(work, title);
     }
+    if (step == StepCharacter)
+    {
+        g_lastCharacter = rd8(title + game.titleCharacter); // (File 2 puts the wheel back to the first as the partners' select comes up)
+    }
     else if (step == StepPartner)
     {
-        Remember(g_character, rd8(title + game.titleCharacter));
+        Remember(g_character, g_lastCharacter);
     }
 }
 }
