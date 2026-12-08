@@ -62,3 +62,21 @@ end: room_word=0x3 x=8172.3 z=13600.0
 ```
 Pictures: `~/Documents/OpenOutbreak-review/file3-feasibility/spike1_*.jpg` (the bar fully textured with Kevin standing in it, the camera changing
 as he walks) against `baseline_f2_zoo_start.jpg`. Not tried in spike 1: doors, enemies, items, the scripts of the room.
+
+## 5. Spike 2: File 1's whole first scenario in File 2's engine (partly seen working)
+
+Tool: `tools/bh_cross_scenario.py`. It renames every member of File 1's `r001.afs` to carry scenario number 40, writes a new archive and list file
+(`r040_h.bin`), and lays them in place of File 2's scenario 40 (Wild Things). `--keep PATTERN` keeps File 2's own members of those names.
+Four runs, File 2's program, the menus as for Wild Things, headless and muted (the log of each is the game's own `game.log`):
+
+| run | what was File 1's, what File 2's | result |
+|---|---|---|
+| t2 | all of File 1's scenario 1 | `fatal: call to 007d4370: not a function start of BIN/8.DAT` right after "Play" starts. The game's mode byte (0x4912A0) went to 7, the step that belongs to the network overlay (BIN/9.DAT); the single play overlay (BIN/8.DAT) is in memory. |
+| t3 | the same, File 2's own `r040.sto` kept | the same fatal, so the `.sto` format difference (version 2 against 3) is not the cause |
+| t4 | the same, File 2's own `r040.sto` and `r040.evb` kept | **in play**: Kevin stands in File 1's toilets (room 3), walks, the game's mode byte is 2 (normal play) 95 seconds later (`start: x=9686 z=13207`, `end: x=9450 z=13350`) |
+
+So the cause is File 1's scenario event script run by File 2's op handlers (see section 3: op 0x62 and others differ). With File 2's own event file, every other
+file of File 1's scenario (about 1 860 members: 60 rooms with models, collision, light, fog; 775 pictures; enemy, item, NPC and demo files) loaded and ran
+in File 2's engine without a crash. Pictures: `spike2_*.jpg` (File 1's restroom drawn by File 2's program).
+What is not seen yet: doors between File 1 rooms (queued), File 1's enemies and items working, File 1's events and cutscenes, the map, document and item text screens
+(File 2's program never reads File 1's `map`, `file` and `itmsg` files: see needs-functions.md, group D).
