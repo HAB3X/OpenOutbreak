@@ -107,6 +107,8 @@ enum Action
     ARoomKick,
     ARoomAddress,
     ARoomCode,
+    ARoomCopyAddress,
+    ARoomCopyCode,
     ARoomSay,
     ARoomLeave,
     ARoomContinue,
@@ -1779,9 +1781,19 @@ std::vector<Row> RoomRows()
         const std::string address = g.roomServer.address + ":" + std::to_string(g.roomServer.port);
         const std::string code = Online::MakeRoomCode(g.roomServer.address, g.roomServer.port);
         const bool addressShown = g.frames < g.showAddressUntil, codeShown = g.frames < g.showCodeUntil;
-        rows.push_back(ActionRow(ARoomAddress, "Address to share", addressShown ? address : "**********", "Hidden until chosen, so it stays off a stream. Chosen again, or after a few seconds, it hides."));
-        rows.push_back(ActionRow(ARoomCode, "Room code to share", code.empty() ? "needs a numbered address" : codeShown ? code : "***********",
-                                 "A short code for the same address: a friend types it under Join. Hidden until chosen.", !code.empty()));
+        Row addressRow = ActionRow(ARoomAddress, "Address to share", addressShown ? address : "**********", "Hidden until chosen, so it stays off a stream. Chosen again, or after a few seconds, it hides.");
+        Row codeRow = ActionRow(ARoomCode, "Room code to share", code.empty() ? "needs a numbered address" : codeShown ? code : "***********",
+                                "A short code for the same address: a friend types it under Join. Hidden until chosen.", !code.empty());
+        // Two buttons each: show or hide, and copy (the clipboard gets the text without it being shown)
+        addressRow.cells.clear();
+        addressRow.subs = {Button(ARoomAddress, addressShown ? address : "Address: **********", "Hidden until chosen, so it stays off a stream. Chosen again, or after a few seconds, it hides."),
+                           Button(ARoomCopyAddress, "Copy", "Puts the address on the clipboard to paste to a friend, without showing it.")};
+        codeRow.cells.clear();
+        codeRow.subs = {Button(ARoomCode, code.empty() ? "Code: needs a numbered address" : codeShown ? code : "Code: ***********",
+                               "A short code for the same address: a friend types it under Join. Hidden until chosen.", !code.empty()),
+                        Button(ARoomCopyCode, "Copy", "Puts the room code on the clipboard to paste to a friend, without showing it.", !code.empty())};
+        rows.push_back(addressRow);
+        rows.push_back(codeRow);
     }
     if (!g.started && !g.room.id.empty())
     {
@@ -1906,6 +1918,14 @@ void RoomStep(Ps2Cpu* c, const Input& in)
         {
             g.session->Start();
         }
+        break;
+    case ARoomCopyAddress:
+        ps2_set_clipboard((g.roomServer.address + ":" + std::to_string(g.roomServer.port)).c_str());
+        g.notice = "Address copied";
+        break;
+    case ARoomCopyCode:
+        ps2_set_clipboard(Online::MakeRoomCode(g.roomServer.address, g.roomServer.port).c_str());
+        g.notice = "Room code copied";
         break;
     case ARoomAddress:
         g.showAddressUntil = g.frames < g.showAddressUntil ? 0 : g.frames + 6 * 60;

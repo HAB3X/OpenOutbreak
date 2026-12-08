@@ -1621,6 +1621,15 @@ std::string InputPrompt()
 
 using namespace Ps2;
 
+// Text put on the system clipboard (an address or a room code to share)
+extern "C" void ps2_set_clipboard(const char* text)
+{
+    if (text != nullptr)
+    {
+        SDL_SetClipboardText(text);
+    }
+}
+
 // The gamepad's light (a DualSense's or DualShock 4's bar): a colour, or red below 0 to give it back to the controller. Other gamepads have none and ignore it
 extern "C" void ps2_set_gamepad_light(int red, int green, int blue)
 {

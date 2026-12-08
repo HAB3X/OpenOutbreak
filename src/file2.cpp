@@ -269,7 +269,7 @@ int main(int argc, char** argv)
     // Widescreen (16:9) unless the player chooses the TV's 4:3: the 3D wider (src/widescreen.cpp), the 2D keeping its shape
     game.widescreen = PS2_WIDESCREEN_ON;
     BiohazardControls::Apply(game, BiohazardControls::File2);
-    game.networkDns = Network::ObsrvDns;
+    game.networkDns = Network::LobbyRedirected() ? "127.0.0.1" : Network::ObsrvDns;   // (with BH_LOBBY no name is looked up outside this machine)
     game.settings = PartnerAi::Settings;
     game.settingCount = PartnerAi::SettingCount;
     game.typing = Typing::Typing;

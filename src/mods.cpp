@@ -6,6 +6,7 @@
 #include "language.h"
 #include "packs.h"
 #include "controller.h"
+#include "hints.h"
 #include "hud.h"
 #include "jukebox.h"
 #include "online_preview.h"
@@ -77,6 +78,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     PerfCounter::AddSettings();
     Saves::AddSettings();
     Stats::AddSettings();
+    Hints::AddSettings();
     Report::AddSettings();
     Controller::AddSettings();
     RunTimer::AddSettings();
