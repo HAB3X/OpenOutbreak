@@ -138,6 +138,7 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     Hud::Frame(c);
     Controller::Frame();
     Stats::Frame();
+    Jukebox::Frame(c);
     original(c);
     ModernCamera::Frame(c);
     Cheats::Frame();

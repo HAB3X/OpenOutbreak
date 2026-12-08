@@ -26,6 +26,9 @@ void Use(const Layout& layout);
 void AddSettings();
 void Prepare(const char* settingsDir);
 
+// Each frame, before the game closes its frame (src/mods.cpp FrameEnd): a track chosen in the settings is started once the game is back in play
+void Frame(Ps2Cpu* c);
+
 // Overrides: the request for a stream's music (a0 the stream, a1 the track) and the script op that plays music (a0 the op's arguments)
 void RequestStream(Ps2Cpu* c, Ps2Function original);
 void ScriptMusic(Ps2Cpu* c, Ps2Function original);
