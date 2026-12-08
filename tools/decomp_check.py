@@ -124,7 +124,7 @@ def replay_compare(args, game, one, other):
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import replay_run
     return replay_run.compare(os.path.join(args.out, f"{game}-{one}", "hashes.txt"),
-                              os.path.join(args.out, f"{game}-{other}", "hashes.txt"))
+                              os.path.join(args.out, f"{game}-{other}", "hashes.txt"), args.blanks)
 
 
 def main():

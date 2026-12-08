@@ -1,0 +1,22 @@
+# File 2: from boot through the menus (single play, new game, the second scenario, the first character and partners) into play,
+# then some walking and a button press. format: BLANK press BUTTONS HOLD | BLANK stick RX RY LX LY HOLD
+# (the menus move on the game's own timing: the title menu is up from about blank 1800, play starts at about blank 4400)
+900 press start 18
+1500 press start 18
+2100 press circle 18
+2400 press circle 18
+2700 press right 18
+3000 press circle 18
+3300 press circle 18
+3600 press circle 18
+3900 press circle 18
+4200 press up 18
+4500 press circle 18
+5400 stick 0 0 0 -1 240
+5750 stick 0 0 1 0 150
+6000 stick 0 0 0 1 150
+6250 press cross 18
+6400 stick 0 0 -1 0 150
+6700 stick 0 0 0 -1 200
+7000 press circle 18
+7200 stick 0 0 1 0 200

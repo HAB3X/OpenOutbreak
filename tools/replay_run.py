@@ -66,11 +66,14 @@ def load(path):
     return rows, order
 
 
-def compare(base_file, other_file):
-    """The first (blank, region, base value, other value) where two hash files differ, or None."""
+def compare(base_file, other_file, limit=None):
+    """The first (blank, region, base value, other value) where two hash files differ, or None. A run stops a few blanks after its
+    last asked-for one (the stop is made on another thread), so with `limit` the blanks after it are not compared."""
     base, order = load(base_file)
     other, _ = load(other_file)
     for key in order:
+        if limit is not None and key[0] > limit:
+            break
         if other.get(key) != base[key]:
             return [key[0], key[1], base[key], other.get(key)]
     return None
@@ -101,7 +104,7 @@ def main():
     report = {"game": args.game, "runs": [{k: r[k] for k in ("name", "mode", "forced")} for r in runs], "blanks": args.blanks,
               "lines": len(load(runs[0]["hashes"])[1]), "identical": True, "first": None}
     for r in runs[1:]:
-        first = compare(runs[0]["hashes"], r["hashes"])
+        first = compare(runs[0]["hashes"], r["hashes"], args.blanks)
         if first is not None:
             report["identical"] = False
             if report["first"] is None or first[0] < report["first"][0]:

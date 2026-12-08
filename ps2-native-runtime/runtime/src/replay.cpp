@@ -124,6 +124,43 @@ void ReplayInit()
 
 bool ReplayActive() { return !g_options.replayFile.empty(); }
 
+namespace
+{
+// PS2_REPLAY_PEEK="EVERY,ADDR:WORDS,ADDR:WORDS...": the words of main memory at those addresses, logged every EVERY blanks (to find
+// where in the game a script stands: its task list, menu cursor and so on)
+void PeekWords(u64 blank)
+{
+    static const std::string spec = [] {
+        const char* v = std::getenv("PS2_REPLAY_PEEK");
+        return v != nullptr ? std::string(v) : std::string();
+    }();
+    static const u64 every = spec.empty() ? 0 : std::strtoull(spec.c_str(), nullptr, 0);
+    if (every == 0 || blank % every != 0)
+    {
+        return;
+    }
+    std::string line;
+    std::stringstream items(spec.substr(spec.find(',') == std::string::npos ? spec.size() : spec.find(',') + 1));
+    for (std::string item; std::getline(items, item, ',');)
+    {
+        const u32 address = static_cast<u32>(std::strtoul(item.c_str(), nullptr, 16));
+        const size_t colon = item.find(':');
+        const u32 words = colon == std::string::npos ? 1 : static_cast<u32>(std::strtoul(item.c_str() + colon + 1, nullptr, 0));
+        char text[32];
+        std::snprintf(text, sizeof(text), " %06x:", address);
+        line += text;
+        for (u32 k = 0; k < words; k++)
+        {
+            u32 word;
+            std::memcpy(&word, Host((address + k * 4) & 0x1FFFFFFF), 4);
+            std::snprintf(text, sizeof(text), " %08x", word);
+            line += text;
+        }
+    }
+    Log("peek %llu:%s", static_cast<unsigned long long>(blank), line.c_str());
+}
+}
+
 bool ReplayLockstep() { return ReplayActive() && g_options.headless; }
 
 time_t ReplayTime()
@@ -172,6 +209,7 @@ void ReplayVblank()
         }
         PadSetInput(0, pressed, sticks);
     }
+    PeekWords(blank);
     char line[96];
     for (const Options::HashRegion& r : g_options.hashRegions)
     {

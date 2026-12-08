@@ -130,6 +130,8 @@ if(FILE1_DISC)
     if(DECOMP_FILE1_SOURCES)
         target_sources(biohazard-file1 PRIVATE ${DECOMP_FILE1_SOURCES})
         target_include_directories(biohazard-file1 PRIVATE ${DECOMP_INCLUDES})
+        # The PS2's float instructions round each product and sum apart: no fused multiply-add in the ported source
+        set_source_files_properties(${DECOMP_FILE1_SOURCES} PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
     endif()
 endif()
 
@@ -143,6 +145,8 @@ if(FILE2_DISC)
     if(DECOMP_FILE2_SOURCES)
         target_sources(biohazard-file2 PRIVATE ${DECOMP_FILE2_SOURCES})
         target_include_directories(biohazard-file2 PRIVATE ${DECOMP_INCLUDES})
+        # The PS2's float instructions round each product and sum apart: no fused multiply-add in the ported source
+        set_source_files_properties(${DECOMP_FILE2_SOURCES} PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
     endif()
 endif()
 
