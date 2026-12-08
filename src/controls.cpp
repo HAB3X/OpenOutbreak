@@ -263,8 +263,6 @@ const Layout File1 = {.taskCount = 0x23bb30,
                       .statusKind = 0x720be4,
                       .optionsState = 0x23be40};
 
-bool InPlay() { return CurrentMode() == Play; }
-
 bool InCutscene() { return SceneNow(); }
 
 int StatusScreen() { return HasTask(g_layout.gameTask) && HasTask(g_layout.statusTask) ? static_cast<int>(Word(g_layout.statusKind) & 0xFF) : 0; }
