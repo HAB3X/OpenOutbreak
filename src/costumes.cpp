@@ -90,6 +90,11 @@ void Draw(Ps2Cpu* c, const Panel& panel)
 
 void AddSettings()
 {
+    // Only where the select's work area is known (File 1): elsewhere the row is not offered and the select runs as the game made it
+    if (g_layout == nullptr || g_layout->costumes == 0)
+    {
+        return;
+    }
     g_row = ModSettings::Add({"Gameplay", "Character select", "Costume choice",
                               "Lists the costumes you have unlocked under the highlighted character, to choose with the pad, the keys or the mouse",
                               OffOn, 0});

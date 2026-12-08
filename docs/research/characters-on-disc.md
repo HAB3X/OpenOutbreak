@@ -425,3 +425,8 @@ Not done:
 - The cheat "Character model" row only changes the field the game reads when it loads the body: setting it at the start of play changes nothing until a
   reload (see "In-game runs").
 - The collection's item data on the disc (which file ids its entries carry) was not read, so "no original unlock sets a hidden bit" is not proven.
+
+## Parked: the costume picker (carried over from the costumes worktree)
+
+Parked by the owner's decision on 2026-12-08; the game's own costume choice stays. The code is in `src/costumes.cpp`, `src/native_ui.cpp` and
+`docs/mods.md` ("Costume picker", with its own parked note); the row is off by default and not offered in File 2. Not built into a picture or tested in either game.

@@ -211,3 +211,12 @@ the aligned instruction that forms it in both (voted over every matched pair: th
   its 0x1E0 halfwords), the whole-magazine reload and the magazine swap (File 2's 0x5884D0 and 0x588440 take other
   arguments), the models' heap measured, grenades and the Mine Thrower in play, File 2's own weapons as RE4 kinds (none
   listed), the RE4 pack's enemies, effects and sounds (src/re4_file2_absent.cpp), the Studio's Library for File 2.
+
+**Parked: where I stopped (the costume picker).** Parked by the owner's decision on 2026-12-08: the game's own costume choice stays. The row is off by
+default and, in File 2, not offered (its work-area fields are not known, so `AddSettings` adds nothing and `Step` runs the game's tick unchanged). Never built
+or seen working in File 1 either: the carried-over code compiled once but no picture of the box was taken. For File 2, a run on the select with the save's costume
+bytes poked to unlocked showed the select work area at `0x8e8e40` (title work `0x8bfe40`) whose layout is not File 1's: the wheel's nine x positions (floats) are at
+`+0x786C`, 0x18 above File 1's `+0x7854`, and the 32-bit costume flags and counts were not found by pattern (no 8 triples of 0 or 1, counts of 1 at `+0x7A14` might be
+something else). Next steps: find where File 2's select writes the costume flags (the tick `0x553C30` and its callees), fill `Costumes::Layout` in `src/file2.cpp`,
+then take the pictures in both games.
+
