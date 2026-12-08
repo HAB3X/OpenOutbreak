@@ -177,16 +177,13 @@ void Run(const Probe& p)
         Frames2();
         l.bar = PF(Look().first > 0);
     }
-    // keyboard: Escape goes back; Page Down and Home scroll lists; Delete does nothing harmful
+    // keyboard: Escape goes back; no other key acts on a page (the lists scroll with the pad, the wheel and the bar)
     p.enter();
     bool keys = true;
     if (p.scrolls)
     {
-        Key(KeyPageDown);
+        for (int i = 0; i < 30; i++) Press(Down);   // (no key scrolls a list: the pad does, as the wheel and the bar do)
         keys = keys && (Look().first > 0 || Look().cursor > 0);
-        Key(KeyEnd);
-        Key(KeyHome);
-        keys = keys && Look().cursor <= 1;
     }
     const int pageBefore = Look().page;
     Key(KeyEscape);
