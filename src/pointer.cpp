@@ -265,6 +265,9 @@ struct Owed
 } g_presses;
 // Vertical blanks between two owed presses (the menus' tap spacing is 7 game frames; a press shows for a frame or two)
 constexpr int PressGap = 10;
+// Vertical blanks after a click's press during which the cursor stays where the click put it: the game reads the press a frame or two
+// later, and a hover (or the next click) that moved the cursor in between would make the press act on another item
+constexpr int SettleBlanks = 6;
 // The pointer moving this many pixels of the picture in one move pushes a dragged stick fully (a map's scroll)
 constexpr float DragPixels = 6.0f;
 
@@ -376,10 +379,26 @@ bool Vblank(const Finder* finders, int count)
     }
     static float dragX = 0, dragY = 0;
     static bool dragging = false;
+    // While a click's press is on its way the cursor is the click's: the pointer's latest place is kept and the cursor follows
+    // it once the press has been taken
+    static int settle = 0;
+    static bool hoverWaits = false;
+    static float hoverX = 0, hoverY = 0;
+    const bool pressing = settle > 0 || g_presses.left > 0;
+    if (settle > 0)
+    {
+        settle--;
+    }
     if (ps2_mouse_moved(&fx, &fy))
     {
         Follow(fx, fy);
-        if (const Target* t = Under(g_screen, fx * Width, fy * Height))
+        if (pressing)
+        {
+            hoverWaits = true;
+            hoverX = fx;
+            hoverY = fy;
+        }
+        else if (const Target* t = Under(g_screen, fx * Width, fy * Height))
         {
             Point(*t);
         }
@@ -401,9 +420,20 @@ bool Vblank(const Finder* finders, int count)
     {
         dragging = false;
     }
-    while (ps2_take_click(&fx, &fy))
+    if (hoverWaits && !pressing)
+    {
+        hoverWaits = false;
+        if (const Target* t = Under(g_screen, hoverX * Width, hoverY * Height))
+        {
+            Point(*t);
+        }
+    }
+    // One click at a time, each with the cursor on what was under the pointer when it was made (the click's own place decides);
+    // the rest wait in the queue until this one's press has been taken
+    if (!pressing && ps2_take_click(&fx, &fy))
     {
         Follow(fx, fy);
+        hoverWaits = false;
         const Target* t = Under(g_screen, fx * Width, fy * Height);
         if (t != nullptr)
         {
@@ -411,11 +441,13 @@ bool Vblank(const Finder* finders, int count)
             if (t->press != 0)
             {
                 Press(t->press, t->times);
+                settle = SettleBlanks;
             }
         }
         else if (g_screen.clickElsewhere != 0)
         {
             Press(g_screen.clickElsewhere, 1);
+            settle = SettleBlanks;
         }
     }
     while (ps2_take_mouse_event(&kind, &fx, &fy))
