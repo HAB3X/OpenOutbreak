@@ -88,13 +88,13 @@ float EnemyMoveFactor()
 void EnemySetUp(Ps2Cpu* c, Ps2Function original)
 {
     const float k = EnemyHealth();
+    const uint32_t thing = c->r[4].uw[0], set = c->r[5].uw[0]; // (the registers are the game's again after its call)
     if (Logging())
     {
-        std::fprintf(stderr, "[rules] enemy set %u kind %u made (health x%.2f, count x%.2f)\n", rd8(c->r[5].uw[0] + SetIndex), rd8(c->r[5].uw[0] + SetKind), k, EnemyCount());
+        std::fprintf(stderr, "[rules] enemy set %u kind %u made (health x%.2f, count x%.2f)\n", rd8(set + SetIndex), rd8(set + SetKind), k, EnemyCount());
     }
     if (k != 1.0f)
     {
-        const uint32_t set = c->r[5].uw[0];
         const uint8_t index = rd8(set + SetIndex);
         if (!g_scaled.test(index))
         {
@@ -112,13 +112,11 @@ void EnemySetUp(Ps2Cpu* c, Ps2Function original)
             }
         }
     }
-    const uint32_t thing = c->r[4].uw[0];
     original(c);
     if (const float keep = EnemyCount(); keep < 1.0f && g_layout != nullptr)
     {
         // Fewer zombies: those the seed leaves out are made as the game makes them, then stood down (not updated, not drawn, no hit
         // points), as a room's enemies that are not there. Other kinds (the bosses, the scenario's own) are never left out
-        const uint32_t set = c->r[5].uw[0];
         const uint32_t number = rd8(set + SetIndex);
         const uint32_t drawn = static_cast<uint32_t>(Random(static_cast<uint64_t>(Seed()) * 7919ull + number).Next() % 100u);
         if (rd8(set + SetKind) == ZombieKind && static_cast<float>(drawn) >= keep * 100.0f)
