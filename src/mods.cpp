@@ -3,13 +3,17 @@
 
 #include "language.h"
 #include "packs.h"
+#include "controller.h"
 #include "hud.h"
 #include "online_preview.h"
 #include "online_session.h"
 #include "native_settings.h"
 #include "perf_counter.h"
+#include "report.h"
 #include "rules.h"
+#include "run_timer.h"
 #include "saves.h"
+#include "stats.h"
 
 #include "mod_settings.h"
 #include "modern_camera.h"
@@ -63,12 +67,17 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Online::AddPreviewSetting();
     PerfCounter::AddSettings();
     Saves::AddSettings();
+    Stats::AddSettings();
+    Report::AddSettings();
+    Controller::AddSettings();
+    RunTimer::AddSettings();
     Language::AddSettings();
     game.extraPatch = SettingsReady;
 
     static std::vector<Ps2GameAction> actions;
     actions.assign(game.actions, game.actions + game.actionCount);
     Saves::AddActions(actions);
+    Report::AddActions(actions);
     game.actions = actions.data();
     game.actionCount = static_cast<int>(actions.size());
 
@@ -84,9 +93,9 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     // src/modern_camera_game.h), recenter L3, the Alt view L3 and R3 at once
     static std::vector<Ps2GameControl> controls;
     controls.assign(game.controls, game.controls + game.controlCount);
-    controls.push_back({"camera_shoulder", "Modern camera: swap shoulder", "r3", "Mouse Middle, X", ModeNamed(game, "Play")});
-    controls.push_back({"camera_recenter", "Modern camera: recenter behind her", "l3", "C", ModeNamed(game, "Play")});
-    controls.push_back({"camera_alt_view", "Modern camera: Alt view", "l3+r3", "V", ModeNamed(game, "Play")});
+    controls.push_back({"camera_shoulder", "Swap shoulder", "r3", "Mouse Middle, X", ModeNamed(game, "Play")});
+    controls.push_back({"camera_recenter", "Recenter camera", "l3", "C", ModeNamed(game, "Play")});
+    controls.push_back({"camera_alt_view", "Alt camera view", "l3+r3", "V", ModeNamed(game, "Play")});
     game.controls = controls.data();
     game.controlCount = static_cast<int>(controls.size());
 }
@@ -95,6 +104,8 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
 {
     NativeSettings::SelectFrame(c); // (drawn before the frame is closed)
     Hud::Frame(c);
+    Controller::Frame();
+    Stats::Frame();
     original(c);
     ModernCamera::Frame();
     Cheats::Frame();

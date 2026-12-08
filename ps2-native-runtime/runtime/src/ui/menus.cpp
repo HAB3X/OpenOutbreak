@@ -784,7 +784,7 @@ void ArrangeOutbreakTabs()
     {
         page.title = page.title == "Gameplay" ? "Game settings" : page.title == "Sound" ? "Audio" : page.title;
     }
-    static const char* const Order[] = {"Controls", "Camera", "Game settings", "Difficulty", "Cheats", "Saves", "Display", "Audio", "Language", "Default"};
+    static const char* const Order[] = {"Controls", "Camera", "Game settings", "Difficulty", "Cheats", "Saves", "Help", "Display", "Audio", "Language", "Default"};
     // Any other tab of the game's comes after Language and before Default
     auto rank = [](const std::string& title) {
         for (size_t i = 0; i < std::size(Order); i++)

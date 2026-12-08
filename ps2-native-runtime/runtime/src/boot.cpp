@@ -776,6 +776,7 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
     ExitNow(0);
 }
 
+extern "C" const char* ps2_settings_dir(void) { return g_options.settingsDir.c_str(); }
 extern "C" const char* ps2_memcard_dir(void) { return g_options.memcardDir.c_str(); }
 
 extern "C" const char* ps2_settings_root(void)

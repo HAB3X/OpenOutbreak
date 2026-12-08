@@ -164,6 +164,24 @@ void Text(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& shown, int 
 }
 
 
+// Every printable letter in the game's own font on a black page, for tools/ui_font_atlas.py to cut into the glyph set the preview draws with
+// ($BH_FONT_SHEET): four white corner marks at (10,10), (620,10), (10,430) and (620,430), then the letters 0x20 to 0x7E in 16 columns, each
+// at size 0x18 in a cell at x 20 + 36 * column, y 24 + 56 * row
+void DrawFontSheet(Ps2Cpu* c)
+{
+    constexpr uint32_t White = 0x80808080;
+    Box(c, 0, 0, 640, 448, 0x80000000u);
+    for (int corner = 0; corner < 4; corner++)
+    {
+        const int x = corner % 2 == 0 ? 10 : 620, y = corner < 2 ? 10 : 430;
+        Box(c, x, y, x + 10, y + 10, White);
+    }
+    for (int i = 0; i < 95; i++)
+    {
+        Text(c, 20 + (i % 16) * 36, 24 + (i / 16) * 56, White, std::string(1, static_cast<char>(0x20 + i)), 0x18);
+    }
+}
+
 // A contact sheet of the game's UI pictures (for finding the right pieces): 64 a page, each at its own size scaled to fit a cell, its
 // number beside it, the page changing every few seconds. Only with $BH_NATIVE_SHEET
 void DrawSheet(Ps2Cpu* c)
@@ -288,7 +306,18 @@ void TitleWindow(Ps2Cpu* c, int x0, int y0, int x1, int y1)
 {
     // Over a screen of the game's (the difficulty select) the panel is solid, so nothing of that screen shows through it; over the main
     // menu's picture it is a dim glass
-    Box(c, x0, y0, x1, y1, g.overlay ? 0x80402010u : 0x50301008u);
+    if (g.overlay)
+    {
+        // (one box over the character select shows it through: stacked, they hide what is behind, the game's own difficulty frames included)
+        for (int i = 0; i < 8; i++)
+        {
+            Box(c, x0, y0, x1, y1, 0x80402010u);
+        }
+    }
+    else
+    {
+        Box(c, x0, y0, x1, y1, 0x50301008u);
+    }
     Box(c, x0, y0, x1, y0 + 3, 0x80C09060u);
     Box(c, x0, y1 - 3, x1, y1, 0x80C09060u);
     Box(c, x0, y0, x0 + 3, y1, 0x80C09060u);
@@ -516,7 +545,7 @@ namespace Lay
 constexpr int x0 = 16, y0 = 56, x1 = 624, y1 = 424;
 constexpr int listLeft = x0 + 16, listRight = x0 + 174, divider = x0 + 182, rowsLeft = x0 + 198, rowsRight = x1 - 28;
 constexpr int top = 92, line = 24, shown = 11, tabTop = 90, tabPitch = 40;
-constexpr int cellWidth = 84, charWidth = 10; // (the font moves on half its size for each letter: 10 at size 20)
+constexpr int cellWidth = 76, charWidth = 10; // (the font moves on half its size for each letter: 10 at size 20)
 }
 
 // A colour as the game's solid boxes and font take it: 0x80 is a channel's full value, so r, g, b of 0 to 255 are halved
@@ -960,6 +989,24 @@ std::vector<std::string> Wrap(const std::string& text, int chars)
     }
     return lines;
 }
+}
+
+// A key's name as the cells show it: the side first as a letter, the mouse's buttons short ("Left Ctrl" is "L Ctrl", "Mouse Right" "Mouse R")
+std::string ShortKey(std::string key)
+{
+    auto swap = [&](const char* from, const char* to) {
+        if (key.rfind(from, 0) == 0)
+        {
+            key = std::string(to) + key.substr(std::string(from).size());
+        }
+    };
+    if (key == "Mouse Left" || key == "Mouse Right" || key == "Mouse Middle")
+    {
+        return "Mouse " + key.substr(6, 1);
+    }
+    swap("Left ", "L ");
+    swap("Right ", "R ");
+    return key;
 }
 
 bool Open() { return g.open; }
@@ -1457,8 +1504,9 @@ void Paint(Ps2Cpu* c)
         }
         if (info.kind == 3)
         {
-            const int labelChars = (pr - columns * (cellWidth + 8) - (rowsL + 10)) / charWidth;
-            Text(c, rowsL + 10, y, labelColour, Fit(info.label, labelChars));
+            // (a binding's label is drawn a size smaller than the others', so the long ones ("Action, check, pick up") fit before the cells)
+            const int labelChars = (pr - columns * (cellWidth + 8) - (rowsL + 10)) / 9;
+            Text(c, rowsL + 10, y + 1, labelColour, Fit(info.label, labelChars), 0x12);
             for (int col = 0; col < columns; col++)
             {
                 const int cx1 = pr - (columns - 1 - col) * (cellWidth + 8), cx0 = cx1 - cellWidth;
@@ -1479,8 +1527,10 @@ void Paint(Ps2Cpu* c)
                     key = "(none)";
                     colour = Dim;
                 }
-                key = Fit(key, cellWidth / charWidth - 1);
-                Text(c, cx0 + (cellWidth - static_cast<int>(key.size()) * charWidth) / 2, y, colour, key);
+                key = ShortKey(key);
+                const int keySize = key.size() <= 7 ? 0x14 : key.size() <= 8 ? 0x12 : 0x10; // a longer name a size smaller, to fit its cell
+                key = Fit(key, (cellWidth - 4) / (keySize / 2));
+                Text(c, cx0 + (cellWidth - static_cast<int>(key.size()) * (keySize / 2)) / 2, y + (keySize < 0x14 ? 1 : 0), colour, key, keySize);
             }
         }
         else if (info.kind == 2)
@@ -1831,6 +1881,11 @@ void DumpSettings(const char* path)
 void SelectFrame(Ps2Cpu* c)
 {
     g_cpu = c;
+    if (g_layout != nullptr && std::getenv("BH_FONT_SHEET") != nullptr)
+    {
+        DrawFontSheet(c);
+        return;
+    }
     static bool dumped = false;
     if (!dumped)
     {

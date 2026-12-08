@@ -312,6 +312,13 @@ extern "C"
     void
     ps2_network_set_dns(const char* address);
 
+// The gamepad's light bar (DualSense, DualShock 4) set to a colour (0 to 255 each); red below 0 gives it back to the controller. Gamepads without one ignore it
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_gamepad_light(int red, int green, int blue);
+
 // The least time between the starts of two taps, in the game's frames (0: none, the default). A tap shorter than the
 // game's frame is shown to it for whole frames, and taps close together one after the other; for a menu that ignores input for a
 // while after each move, this keeps quick taps from falling in that time (each waits its turn). A key held isn't spaced. Any thread
@@ -386,6 +393,13 @@ extern "C"
 #endif
     const char*
     ps2_memcard_dir(void);
+
+// The settings folder (options.txt, bindings.txt, the logs, the memory cards, the settings written by the games' own code)
+#ifdef __cplusplus
+extern "C"
+#endif
+    const char*
+    ps2_settings_dir(void);
 
 // Ps2GameInfo::mouseStick's value for the mouse's motion taken by the game itself (ps2_take_mouse_motion)
 #define PS2_MOUSE_LOOK 3

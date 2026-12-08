@@ -4,13 +4,15 @@
     ui_render.py OPS.txt OUT.png [--scale N] [--background PICTURE] [--glyphs ATLAS_DIR] [--check]
 
 OPS.txt: one line a box ("box x0 y0 x1 y1 rgba") or text ("text x y rgba size string"), in the picture's 640 x 448; rgba as the game's font takes
-colours (red lowest, 0x80 a channel's own value). The text uses the game's own glyphs when --glyphs names a folder cut from the game (tools/ui_font_atlas.py:
+colours (red lowest, 0x80 a channel's own value). The text uses the game's own glyphs from ~/.cache/openoutbreak-preview/glyphs (tools/ui_font_atlas.py cuts them;
 one picture a character, kept outside the repository, it is game art); otherwise a monospaced font at the game's letter width (half the size).
 --check prints what looks wrong: text that runs out of its screen, boxes over the edge, more rows than the list shows.
 """
 import argparse
+import json
 import os
 import sys
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -46,7 +48,46 @@ def monospaced(px_advance):
     return ImageFont.load_default(), None
 
 
+GLYPHS = Path.home() / ".cache" / "openoutbreak-preview" / "glyphs"
+
+
+def load_glyphs(folder):
+    """The game's own letters (tools/ui_font_atlas.py), or None."""
+    folder = Path(folder) if folder else GLYPHS
+    meta = folder / "glyphs.json"
+    if not meta.exists():
+        return None
+    info = json.load(open(meta))
+    letters = {}
+    for code in range(0x20, 0x7F):
+        f = folder / f"{code:02x}.png"
+        if f.exists():
+            letters[chr(code)] = Image.open(f).convert("RGBA")
+    return info, letters
+
+
+def draw_glyphs(img, x, y, text, size, rgba, loaded, scale):
+    """Text drawn with the game's letters: each tinted by the colour and placed at the game's advance (half the size)."""
+    info, letters = loaded
+    f = size / info["size"]
+    r, g, b, a = rgba
+    for i, ch in enumerate(text):
+        glyph = letters.get(ch) or letters.get("?")
+        if glyph is None or ch == " ":
+            continue
+        w = max(1, round(glyph.size[0] / info["sx"] * f * scale))
+        h = max(1, round(glyph.size[1] / info["sy"] * f * scale))
+        small = glyph.resize((w, h), Image.LANCZOS)
+        tint = Image.new("RGBA", small.size, (r, g, b, 255))
+        alpha = small.getchannel("A").point(lambda v: v * a // 255)
+        tint.putalpha(alpha)
+        px = round((x + i * (size // 2) - info["pad_x"] * f) * scale)
+        py = round((y - info["pad_top"] * f) * scale)
+        img.alpha_composite(tint, (max(0, px), max(0, py)))
+
+
 def render(ops, scale, background, glyphs):
+    loaded = None if glyphs == "none" else load_glyphs(glyphs)
     img = Image.new("RGBA", (W * scale, H * scale), (0, 0, 0, 255))
     if background:
         img.paste(Image.open(background).convert("RGBA").resize((W * scale, H * scale)), (0, 0))
@@ -64,8 +105,11 @@ def render(ops, scale, background, glyphs):
             _, x, y, c, size, text = op
             advance = size // 2
             r, g, b, a = colour(c)
-            if size not in cache:
+            if loaded is None and size not in cache:
                 cache[size] = monospaced(advance * scale)[0]
+            if loaded is not None:
+                draw_glyphs(img, x, y, text, size, (r, g, b, a), loaded, scale)
+                continue
             font = cache[size]
             for i, ch in enumerate(text):
                 part = Image.new("RGBA", img.size, (0, 0, 0, 0))
