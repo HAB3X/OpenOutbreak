@@ -275,7 +275,7 @@ QWidget* LauncherWindow::MakeModsPage()
     auto* page = new QWidget;
     auto* layout = new QVBoxLayout(page);
     layout->setContentsMargins(0, 0, 0, 0);
-    m_original = new QCheckBox(QStringLiteral("Original game: play it as it was on the PS2"), page);
+    m_original = new QCheckBox(QStringLiteral("Classic mode: play it as it was on the PS2, with none of this port's changes"), page);
     m_original->setObjectName(QStringLiteral("original"));
     QFont font = m_original->font();
     font.setBold(true);
