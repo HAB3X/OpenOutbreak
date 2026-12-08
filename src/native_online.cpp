@@ -1214,7 +1214,7 @@ std::vector<Row> BrowserRows()
         if (list.server.saved && list.server.directory)
         {
             // A server of the player's own list: the server, and two buttons for what can be done with it (nothing is left to a key nobody sees)
-            const std::string label = Fit(list.serverName.empty() ? list.server.name : list.serverName, 14) + "  " + Fit(where, 17) + "  " + state;
+            const std::string label = std::string(list.server.favourite ? "* " : "") + Fit(list.serverName.empty() ? list.server.name : list.serverName, 14) + "  " + Fit(where, 17) + "  " + state;
             Sub open = Button(AServer, label, list.motd.empty() ? "An OpenOutbreak server. Choose it to go to its lobby." : list.motd + ". Choose it to go to its lobby.");
             Sub pin = Button(AFavourite, list.server.favourite ? "Unpin" : "Pin", "A pinned server stays at the top of the list.");
             Sub forget = Button(AForget, "Forget", "Takes this server off your list. Servers you play on come back when you join them again.");
