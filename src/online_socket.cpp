@@ -236,7 +236,7 @@ bool SendUdp(const std::string& host, int port, const std::string& data, bool br
     return sent;
 }
 
-Wait ReceiveUdp(SocketHandle socket, std::string& out, std::string& from, int milliseconds)
+Wait ReceiveUdp(SocketHandle socket, std::string& out, std::string& from, int milliseconds, int* fromPort)
 {
     const int ready = PollOne(N(socket), POLLIN, milliseconds);
     if (ready == 0)
@@ -259,6 +259,23 @@ Wait ReceiveUdp(SocketHandle socket, std::string& out, std::string& from, int mi
     char text[INET_ADDRSTRLEN] = {};
     inet_ntop(AF_INET, &sender.sin_addr, text, sizeof(text));
     from = text;
+    if (fromPort != nullptr)
+    {
+        *fromPort = ntohs(sender.sin_port);
+    }
     return Wait::Data;
+}
+
+bool SendUdpFrom(SocketHandle socket, const std::string& host, int port, const std::string& data)
+{
+    sockaddr_in to = {};
+    to.sin_family = AF_INET;
+    to.sin_port = htons(static_cast<uint16_t>(port));
+    if (inet_pton(AF_INET, host.c_str(), &to.sin_addr) != 1)
+    {
+        return false;
+    }
+    const auto n = sendto(N(socket), data.data(), static_cast<int>(data.size()), 0, reinterpret_cast<sockaddr*>(&to), sizeof(to));
+    return n == static_cast<decltype(n)>(data.size());
 }
 }

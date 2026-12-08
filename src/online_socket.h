@@ -28,6 +28,8 @@ Wait Receive(SocketHandle socket, std::string& out, int milliseconds, size_t max
 SocketHandle ListenUdp(int& port, bool loopbackOnly, bool shared);
 // A datagram to a dotted address and port; `broadcast` allows the broadcast address
 bool SendUdp(const std::string& address, int port, const std::string& data, bool broadcast);
-// Waits up to `milliseconds` for a datagram: its text into `out` and the sender's dotted address into `from`
-Wait ReceiveUdp(SocketHandle socket, std::string& out, std::string& from, int milliseconds);
+// Waits up to `milliseconds` for a datagram: its text into `out` and the sender's dotted address into `from` (and its port into `fromPort`)
+Wait ReceiveUdp(SocketHandle socket, std::string& out, std::string& from, int milliseconds, int* fromPort = nullptr);
+// A datagram sent from an open UDP socket (so an answer comes back to it), and the same to a dotted address
+bool SendUdpFrom(SocketHandle socket, const std::string& address, int port, const std::string& data);
 }

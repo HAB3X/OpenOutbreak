@@ -43,7 +43,7 @@ target_include_directories(collision_ray_test PRIVATE src)
 add_test(NAME collision_ray COMMAND collision_ray_test)
 
 # The online room directory (src/online_protocol.h): its messages, sockets, server and client, and the mock server the Online screens are tried against
-add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_server.cpp src/online_client.cpp src/online_session.cpp src/online_lan.cpp)
+add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_server.cpp src/online_client.cpp src/online_session.cpp src/online_lan.cpp src/online_upnp.cpp)
 target_include_directories(online_core PUBLIC src)
 find_package(Threads REQUIRED)
 target_link_libraries(online_core PUBLIC Threads::Threads)
@@ -65,6 +65,9 @@ add_test(NAME rules_room COMMAND rules_room_test)
 add_executable(online_lan_test tests/online_lan_test.cpp)
 target_link_libraries(online_lan_test PRIVATE online_core)
 add_test(NAME online_lan COMMAND online_lan_test)
+add_executable(online_upnp_test tests/online_upnp_test.cpp)
+target_link_libraries(online_upnp_test PRIVATE online_core)
+add_test(NAME online_upnp COMMAND online_upnp_test)
 add_executable(online_mock_server tools/online_mock_server.cpp)
 target_link_libraries(online_mock_server PRIVATE online_core)
 
