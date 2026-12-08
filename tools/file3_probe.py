@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Plays a game headless into its first scenario and reports where the player is: for trying a patched room (File 3 feasibility, docs/research/file3-feasibility.md).
+
+    file3_probe.py GAME --out DIR [--patch FILE]... [--scale 2] [--walk 8] [--wait 12]
+
+GAME      file1 (the bar, "Outbreak") or file2 (the zoo, "Wild Things"); the English patch is laid first, then each --patch in order
+--walk    seconds of walking forward (W) after play starts, with a picture before, during and after
+--wait    seconds to let the room settle after play starts
+
+Prints one line per measurement: the room number and the player's position (the addresses of tools/bh_autoplay.py's KNOWN), and writes
+pictures to DIR/shots and the game's log to DIR/game.log. Muted, no window, one game at a time through the caller's job queue."""
+import argparse
+import shutil
+import struct
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_scenario as S  # noqa: E402
+import bh_autoplay as A  # noqa: E402
+
+SCENARIO = {"file1": 1, "file2": 40}
+
+
+def floats(run, address, count):
+    return [round(struct.unpack("<f", struct.pack("<I", w))[0], 1) for w in run.peek(address, count)]
+
+
+def where(run, info):
+    room = run.peek(info["room_at"])[0]
+    x, z = floats(run, info["player"] + 0x38, 1)[0], floats(run, info["player"] + 0x40, 1)[0]
+    hp = run.peek(info["player"] + info["hp"])[0]
+    return f"room_word={room:#x} x={x} z={z} hp={hp}"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("game", choices=["file1", "file2"])
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--patch", action="append", default=[])
+    ap.add_argument("--scale", type=int, default=2)
+    ap.add_argument("--walk", type=float, default=8)
+    ap.add_argument("--wait", type=float, default=12)
+    a = ap.parse_args()
+    folder = Path(a.out)
+    shutil.rmtree(folder, ignore_errors=True)
+    (folder / "card").mkdir(parents=True)
+    (folder / "shots").mkdir()
+    (folder / "card" / "options.txt").write_text("pause_in_background = 0\n")
+    extra = ["--scale", str(a.scale), "--mute"]
+    for p in a.patch:
+        extra += ["--patch", p]
+    run = S.Run(a.game, folder, {}, args=tuple(extra))
+    info = A.KNOWN[(a.game, SCENARIO[a.game])]
+    try:
+        S.through_menus(run, A.keys_for(info["menus"]))
+        print("in play", flush=True)
+        time.sleep(a.wait)
+        print("start:", where(run, info), flush=True)
+        run.send("snap 01_start")
+        time.sleep(2)
+        run.send(f"key W {a.walk / 2}")
+        time.sleep(a.walk / 2 + 0.5)
+        print("walking:", where(run, info), flush=True)
+        run.send("snap 02_walking")
+        run.send(f"key W {a.walk / 2}")
+        time.sleep(a.walk / 2 + 0.5)
+        print("end:", where(run, info), flush=True)
+        run.send("snap 03_end")
+        time.sleep(2)
+    finally:
+        run.quit()
+
+
+if __name__ == "__main__":
+    main()
