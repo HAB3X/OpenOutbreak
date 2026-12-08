@@ -91,7 +91,7 @@ void AddSettings()
     g_speed = AddRow(nullptr, "Enemy walking speed", "How fast enemies walk and run after you (their animations keep their own pace)", SpeedLabels, 2);
     g_notice = AddRow(nullptr, "Enemy sight distance", "How far away an enemy notices a player: 25% only when close, 300% from across the room", NoticeLabels, 3);
 
-    g_amounts = AddRow("Items", "Amount in each item found", "How much ammunition and how many herbs each item you find holds", AmountLabels, 2);
+    g_amounts = AddRow("Items", "Ammunition found", "How much ammunition each item you find holds (never more than a pack takes)", AmountLabels, 2);
     g_heal = AddRow(nullptr, "Healing strength", "The hit points a herb or a first aid item gives back", HealLabels, 3);
     g_shuffle = AddRow(nullptr, "Item randomiser", "Items: the items of a room swapped among its spots. Items and guns: the guns swapped in as well. Key items stay where they are", ShuffleLabels, 0);
     g_ammo = AddRow(nullptr, "Random ammunition amounts", "Each ammunition item holds a random amount from half to double what it holds, drawn from the seed", OffOn, 0);
@@ -132,8 +132,6 @@ int Seed()
     const int chosen = ModSettings::Choice(g_seed);
     return chosen != 0 ? chosen : g_drawnSeed;
 }
-
-float EnemyMoveFactor() { return EnemySpeed(); }
 
 std::vector<int> Snapshot()
 {

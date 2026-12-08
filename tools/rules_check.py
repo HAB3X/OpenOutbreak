@@ -24,9 +24,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 import ai_scenario as ai  # noqa: E402
 
 # The keys of tools/ai_scenario.py's to_bar and to_zoo up to the difficulty box, then Custom and START
-BAR = [("E", 3), ("E", 4), ("E", 3), ("E", 3), ("E", 3)]
+BAR = [("E", 3), ("E", 4), ("E", 3), ("E", 3)]
 ZOO = [("E", 4), ("E", 6), ("Right", 3), ("E", 4), ("E", 4), ("E", 4), ("E", 3)]
 CUSTOM = [("Down", 1), ("Down", 1), ("Down", 1), ("E", 3), ("S", 8)]
+# (File 2's difficulty cursor starts on Easy: one more Down)
+CUSTOM2 = [("Down", 1)] + CUSTOM
 
 
 def main():
@@ -50,12 +52,14 @@ def main():
     (out / "card" / "options.txt").write_text(options)
     run = ai.Run(a.game, out, {"BH_RULES_LOG": "1"}, ("--mute",))
     try:
-        keys = (BAR if a.game == "file1" else ZOO) + ([("E", 10)] if a.normal else CUSTOM)
+        keys = (BAR if a.game == "file1" else ZOO) + ([("E", 10)] if a.normal else CUSTOM if a.game == "file1" else CUSTOM2)
         if a.page:
             # The Difficulty screen's Custom page: through the menus to Custom and Enter, pictures, a page down between them
             ai.to_title_menu(run)
-            for key, wait in (BAR if a.game == "file1" else ZOO) + CUSTOM[:-1]:
+            for n, (key, wait) in enumerate((BAR if a.game == "file1" else ZOO) + (CUSTOM if a.game == "file1" else CUSTOM2)[:-1]):
                 run.key(key, wait=wait)
+                run.send(f"snap key{n:02d}{key}")
+                time.sleep(1)
             for n in range(a.page):
                 time.sleep(1.5)
                 run.send(f"snap page{n}")

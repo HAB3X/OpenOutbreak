@@ -2914,6 +2914,19 @@ extern "C" void ps2_settings_activate(int page, int row) { Ps2::Ui::NativeActiva
 
 
 
+extern "C" int ps2_prompt_choice(void) { return Ps2::Ui::g_promptChoice; }
+extern "C" void ps2_set_prompt_choice(int choice)
+{
+    Ps2::Ui::g_promptChoice = std::clamp(choice, 0, 4);
+    Ps2::Ui::SaveOptions();
+}
+extern "C" const char* ps2_settings_directory(void)
+{
+    static std::string directory;
+    directory = Ps2::g_options.settingsDir;
+    return directory.c_str();
+}
+
 extern "C" int ps2_prompt_style(void)
 {
     // A style chosen is that one; the automatic one is the device used last, as the presenter found it

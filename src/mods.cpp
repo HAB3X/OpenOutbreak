@@ -18,6 +18,7 @@
 #include "perf_counter.h"
 #include "report.h"
 #include "rules.h"
+#include "rule_sets.h"
 #include "classic_controls.h"
 #include "run_timer.h"
 #include "saves.h"
@@ -62,6 +63,7 @@ static const char* SettingsReady(const char* settingsDir)
     Packs::Prepare(settingsDir);
     Jukebox::Prepare(settingsDir);
     Comfort::SettingsFolder(settingsDir);
+    RuleSets::Load(settingsDir);
     return Language::Patch(settingsDir);
 }
 
@@ -74,6 +76,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Cheats::Use(cheats);
     Cheats::AddSettings();
     Packs::AddSettings();
+    RuleSets::AddSettings(); // (its row is first on the Difficulty page)
     Rules::AddSettings();
     ClassicControls::AddSettings();
     Online::AddPreviewSetting();
@@ -102,6 +105,10 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     settings = ModSettings::Settings(game.settings, game.settingCount);
     game.settings = settings.data();
     game.settingCount = static_cast<int>(settings.size());
+
+    // A line of text asked for on the Difficulty screen (a rule set's name) is typed on the keyboard
+    static int (*gameTyping)(void) = game.typing;
+    game.typing = [] { return (gameTyping != nullptr && gameTyping() != 0) || NativeSettings::Typing() ? 1 : 0; };
 
     g_gameMouseStick = game.mouseStick;
     game.mouseStick = MouseStick;

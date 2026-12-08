@@ -296,6 +296,26 @@ extern "C"
     int
     ps2_prompt_style(void);
 
+// The Button prompts choice (0 automatic, 1 keyboard, 2 PlayStation, 3 Xbox, 4 Nintendo Switch) and a way to make it: kept in options.txt
+// as if chosen in the PC menus. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    int
+    ps2_prompt_choice(void);
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_prompt_choice(int choice);
+
+// The folder of this game's settings (options.txt, the bindings, what a mod keeps for the player), without a final separator (UTF-8)
+#ifdef __cplusplus
+extern "C"
+#endif
+    const char*
+    ps2_settings_directory(void);
+
 // What the player presses for one of port 0's controls in the game's current mode, named for a prompt in a style (above): a
 // control is a PS2 button or several as --press names them ("cross", "l1"), "left" or "right" (a stick, all its directions),
 // or "dpad". On the keyboard, the first key bound to it ("Space"; a stick's or the d-pad's four keys "W/A/S/D", "WASD" and

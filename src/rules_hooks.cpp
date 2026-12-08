@@ -73,12 +73,24 @@ void UseLayout(const Cheats::Layout& layout) { g_layout = &layout; }
 
 void NewScenario() { g_scaled.reset(); }
 
+float EnemyMoveFactor()
+{
+    const float k = EnemySpeed();
+    static bool logged = false;
+    if (k != 1.0f && Logging() && !logged)
+    {
+        logged = true;
+        std::fprintf(stderr, "[rules] enemy speed factor x%.2f\n", k);
+    }
+    return k;
+}
+
 void EnemySetUp(Ps2Cpu* c, Ps2Function original)
 {
     const float k = EnemyHealth();
     if (Logging())
     {
-        std::fprintf(stderr, "[rules] enemy set %u made (health x%.2f)\n", rd8(c->r[5].uw[0] + SetIndex), k);
+        std::fprintf(stderr, "[rules] enemy set %u kind %u made (health x%.2f, count x%.2f)\n", rd8(c->r[5].uw[0] + SetIndex), rd8(c->r[5].uw[0] + SetKind), k, EnemyCount());
     }
     if (k != 1.0f)
     {
@@ -126,6 +138,11 @@ void EnemyNotices(Ps2Cpu* c, Ps2Function original)
 {
     if (const float k = EnemyNoticing(); k != 1.0f)
     {
+        static int logged = 0;
+        if (Logging() && logged++ < 3)
+        {
+            std::fprintf(stderr, "[rules] enemy sight distance %.0f -> %.0f\n", c->f[12].f, c->f[12].f * k);
+        }
         c->f[12].f *= k;
     }
     original(c);
@@ -148,6 +165,10 @@ void Heal(Ps2Cpu* c, Ps2Function original)
     if (after > before && most > 0)
     {
         const int gained = std::max(1, static_cast<int>(static_cast<float>(after - before) * k + 0.5f));
+        if (Logging())
+        {
+            std::fprintf(stderr, "[rules] healing %d -> %d (hit points %d of %d)\n", after - before, gained, before, most);
+        }
         wr16(hp, static_cast<uint16_t>(std::min<int>(before + gained, most)));
     }
 }
@@ -184,6 +205,15 @@ void ItemSpots(Ps2Cpu* c, Ps2Function original)
         {
             found.push_back(i);
             sum = sum * 31u + rd16(slot + SlotItem) + 7u * rd16(slot + SlotPlace);
+        }
+    }
+    if (Logging())
+    {
+        for (const int i : found)
+        {
+            const uint32_t slot = slotAt(i);
+            std::fprintf(stderr, "[rules] item place %u was item %u count %d kind %d\n", rd16(slot + SlotPlace), rd16(slot + SlotItem),
+                         static_cast<int16_t>(rd16(slot + SlotCount)), static_cast<int>(KindOf(rd32(infoOf(slot) + TypeFlags))));
         }
     }
     // The same seed and the same room give the same result on every visit and every machine
