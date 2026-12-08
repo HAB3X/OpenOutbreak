@@ -48,7 +48,7 @@ def page_names(path, context):
     return names
 
 
-def draw(rows, screen, page, row, scroll, style, scale, background, out, check=True):
+def draw(rows, screen, page, row, scroll, style, scale, background, out, check=True, glyphs=None):
     ops = out.with_suffix(".ops")
     cmd = [str(ROOT / "build" / "ui_preview"), str(rows), screen, "--page", str(page), "--row", str(row), "--scroll", str(scroll)]
     if style is not None:
@@ -60,6 +60,8 @@ def draw(rows, screen, page, row, scroll, style, scale, background, out, check=T
         cmd.append("--check")
     if background:
         cmd += ["--background", background]
+    if glyphs:
+        cmd += ["--glyphs", glyphs]
     subprocess.run(cmd, check=True)
     ops.unlink()
 
@@ -77,6 +79,7 @@ def main():
     ap.add_argument("--out", default="preview.png")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--refresh", action="store_true")
+    ap.add_argument("--glyphs", help="a glyph folder, or none for the stand-in font (pictures that are published use none: the game's letters are its art)")
     a = ap.parse_args()
     rows = rows_file(a.game, a.refresh)
     context = {"options": "title", "pause": "play", "custom": "rules"}[a.screen]
@@ -85,10 +88,10 @@ def main():
     if a.all:
         out.mkdir(parents=True, exist_ok=True)
         for i, name in enumerate(names):
-            draw(rows, a.screen, i, a.row, 0, a.style, a.scale, a.background, out / f"{a.screen}-{i:02d}-{name.lower().replace(' ', '-')}.png")
+            draw(rows, a.screen, i, a.row, 0, a.style, a.scale, a.background, out / f"{a.screen}-{i:02d}-{name.lower().replace(' ', '-')}.png", glyphs=a.glyphs)
         return 0
     page = int(a.page) if a.page.isdigit() else next((i for i, n in enumerate(names) if n.lower() == a.page.lower()), 0)
-    draw(rows, a.screen, page, a.row, a.scroll, a.style, a.scale, a.background, out)
+    draw(rows, a.screen, page, a.row, a.scroll, a.style, a.scale, a.background, out, glyphs=a.glyphs)
     return 0
 
 

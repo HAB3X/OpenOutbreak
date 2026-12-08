@@ -23,6 +23,7 @@
 #include "run_timer.h"
 #include "saves.h"
 #include "stats.h"
+#include "whats_new.h"
 
 #include "mod_settings.h"
 #include "modern_camera.h"
@@ -82,6 +83,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Online::AddPreviewSetting();
     PerfCounter::AddSettings();
     Saves::AddSettings();
+    WhatsNew::AddSettings();
     Stats::AddSettings();
     Hints::AddSettings();
     Report::AddSettings();
