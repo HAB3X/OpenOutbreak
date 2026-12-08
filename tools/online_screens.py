@@ -218,9 +218,9 @@ def scenarios(game):
         # the restyled screens one after another, with a name set and the mock's demo rooms: browser and its cards, help (a section unfolded), the host page
         # (the Custom difficulty), the name entry, a joined room
         "restyle": [("wait", 3), ("snap", "r01-browser"), ("key", "Down"), ("wait", 1), ("snap", "r02-browser-buttons"), ("key", "Down"), ("wait", 1),
-                    ("snap", "r03-ps2-server"), ("key", "Down"), ("key", "Down"), ("wait", 1), ("snap", "r04-room-card")] + up(3) + [("key", "Down")] + [
+                    ("snap", "r03-ps2-server"), ("key", "Down"), ("key", "Down"), ("wait", 1), ("snap", "r04-room-card")] + up(3) + [
                     ("key", "Right")] * buttons + [("key", "E"), ("wait", 1), ("snap", "r05-help")] + down(7) + [("key", "E"), ("wait", 1), ("snap", "r06-help-unfolded"),
-                    ("key", "Tab"), ("wait", 1)] + [("key", "Left")] * buttons + [("key", "E"), ("wait", 1), ("snap", "r07-host")] + down(3) + [("key", "Right")] * 4 + [
+                    ("key", "Tab"), ("wait", 1)] + [("key", "Left")] * buttons + [("key", "E"), ("wait", 1), ("snap", "r07-host")] + down(3) + [("key", "Right")] * 3 + [
                     ("wait", 1), ("snap", "r08-host-custom"), ("key", "Tab"), ("wait", 1), ("key", "Up"), ("key", "E"), ("wait", 1), ("snap", "r09-name-entry"),
                     ("key", "Tab"), ("wait", 1)] + down(4) + [("key", "E"), ("wait", 4), ("snap", "r10-room")],
         # every screen once, with a name set from the keyboard
@@ -285,6 +285,7 @@ def main():
     ap.add_argument("scenarios", help="one or several, comma separated, run in one game: " + ", ".join(sorted(DEMO)))
     ap.add_argument("--out", default=None)
     ap.add_argument("--name", default="Kevin")
+    ap.add_argument("--scale", default="4", help="the pictures' scale (4 for the review pictures, 2 for a quick look: a 4x run writes about 4 GB)")
     ap.add_argument("--ps2-in-room", action="store_true")
     a = ap.parse_args()
     # One game of this agent's at a time, whatever the slots allow (the lead's rule): a lock the runs wait on in turn
@@ -304,7 +305,7 @@ def main():
     env = {"BH_ONLINE_SCREENS_OFF": "1"} if names == ["original"] else {}
     server = mock_server(DEMO[names[0]], a.ps2_in_room, port)
     (out / "shots").mkdir(exist_ok=True)   # (the runtime writes the pictures into it)
-    run = ai_scenario.Run(a.game, out, env, ["--mute", "--scale", "4"] + (["--online-preview"] if "preview" in names else []))
+    run = ai_scenario.Run(a.game, out, env, ["--mute", "--scale", a.scale] + (["--online-preview"] if "preview" in names else []))
     ctx = {"port": port, "game": a.game, "ps2": a.ps2_in_room, "run": run}
     failed = []
     try:

@@ -9,6 +9,18 @@ the lead's message of this session: (A) a lobby server in C++ speaking the game'
 (C) hooks into the NET overlay's screens (not started; waits on A). A look-alike restyle of the prototype (black bars, boxes, orange cursor, measured from the five reference pictures) was
 started and set aside unfinished: `~/Documents/OpenOutbreak-review/online-menu/lobby-look-restyle-unfinished.patch`.
 
+## 2026-12-09 (branch `online3`): the look, the one-line rule, the returning-player bug
+
+- The look: every screen drawn in `src/native_online.cpp` now has the game's lobby grid (black bars top and bottom, the title top left in white with the purple glow, boxes with a
+  light blue edge on the dark blue ground with its scan lines, the chosen row orange with a white edge, header boxes, a two-line caption box under the list, the pad's
+  button legend on the bottom bar, the waiting room's name plate, head count and big window). Measured from the owner's pictures in `~/Documents/OpenOutbreak-review/online-menu/reference/`.
+- One line: `Wrap` is gone. A row's caption is one or two lines, each its own line (`Card`); notices are a list of lines; the help is separate short rows. Dynamic text (names,
+  server messages) is cut with `Fit`; fixed text is never cut. The tests draw every frame through `CheckFits` (`tests/online_stubs.h`): a text longer than the innermost box it
+  starts in fails the test, so a long line cannot come back. `native_online_test` also draws the longest room, host and rule set names, every host choice and every help section.
+- Bug: with a saved name, Down then E on NETWORK PLAY did nothing. The Escape pressed at START on the way to the menu stayed unread in the key queue; the screen read it on its
+  first frame as Back and returned to the title. (With no name the name entry took that Back, so the browser still showed.) `Begin` now drops what was pressed before the screen
+  came up (`DropEarlierInput`); `native_online_returning_test` covers it.
+
 ## The plan, in order (the owner's decisions, the lead's briefs and every later instruction merged)
 
 | # | Step | State now |
