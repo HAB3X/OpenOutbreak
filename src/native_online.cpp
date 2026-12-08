@@ -4,6 +4,7 @@
 #include "hud.h"
 #include "native_settings.h"
 #include "online_session.h"
+#include "online_upnp.h"
 #include "rules.h"
 #include "typing.h"
 
@@ -13,6 +14,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <mutex>
+#include <thread>
 #include <string>
 #include <vector>
 
@@ -37,14 +40,14 @@ constexpr uint32_t PadUp = 1u << 4, PadRight = 1u << 5, PadDown = 1u << 6, PadLe
 constexpr int KeyEscape = 41, KeyDelete = 76, KeyHome = 74, KeyPageUp = 75, KeyEnd = 77, KeyPageDown = 78;
 
 // Colours, as the settings screen has them (Classic style)
-const uint32_t White = Rgb(255, 255, 255), Dim = Rgb(150, 156, 170), Green = Rgb(0, 255, 0), HeadingColour = Rgb(255, 190, 80),
+const uint32_t White = Rgb(255, 255, 255), Dim = Rgb(150, 156, 170), HeadingColour = Rgb(255, 190, 80),
                Warn = Rgb(255, 120, 90), Good = Rgb(110, 235, 130), Line = Rgb(120, 80, 20);
 
 // The panel (the settings screen's, as the title draws it: boxes, the game has no window pieces loaded there)
 constexpr int X0 = 16, Y0 = 56, X1 = 624, Y1 = 424;
 constexpr int RowsLeft = 32, RowsRight = 608, RowTop = 92, RowHeight = 24, ValueColumn = 330;
 
-enum class Page { Browser, Host, Room };
+enum class Page { Browser, Host, Room, Help };
 enum class Purpose { None, Username, RoomName, Password, Address, JoinPassword, Say };
 enum class Next { None, Host, Join, Address };   // what the name entry goes on to once a name is set
 
@@ -58,6 +61,9 @@ enum Action
     ARefresh,
     AFilter,
     AQuick,
+    AHelp,
+    AUpnpOpen,
+    AUpnpClose,
     AServer,       // arg: the server's number in the browser's lists
     ARoom,         // arg: the server's number, arg2: the room's
     AHostServer,
@@ -85,6 +91,7 @@ struct Row
     Action action = ANone;
     int arg = 0, arg2 = 0;
     bool heading = false;
+    bool plain = false;        // text only: the cursor skips it, and it has no underline
     bool enabled = true;
     std::vector<Cell> cells;
     std::vector<std::string> card;   // what the card under the list says while this row has the cursor
@@ -125,7 +132,7 @@ struct Entry
 
 struct HostForm
 {
-    int server = 1;            // the number in the host page's server choices
+    int server = 0;            // the number in the host page's server choices (the first OpenOutbreak server, or the PS2 one when there is none)
     std::string name = "My room";
     int scenario = 0;
     int players = 4;
@@ -141,7 +148,7 @@ struct State
     uint32_t heldBefore = 0;
     int heldFrames = 0;
     int mx = -1, my = -1;
-    List browserList, hostList, roomList;
+    List browserList, hostList, roomList, helpList;
     int filter = 0;               // 0 all servers, 1 OpenOutbreak, 2 PS2
     Online::Browser browser;
     bool refreshed = false;
@@ -166,6 +173,13 @@ struct State
     ServerEntry chosen;
 };
 State g;
+
+// A line in the game's log
+void Log(const std::string& text)
+{
+    std::fprintf(stderr, "online: %s\n", text.c_str());
+    std::fflush(stderr);
+}
 
 // --- drawing --------------------------------------------------------------------------------------------------------------
 
@@ -374,7 +388,7 @@ int Rest(const std::vector<Row>& rows, int from, int by)
 {
     for (int i = from; i >= 0 && i < static_cast<int>(rows.size()); i += by)
     {
-        if (!rows[static_cast<size_t>(i)].heading)
+        if (!rows[static_cast<size_t>(i)].heading && !rows[static_cast<size_t>(i)].plain)
         {
             return i;
         }
@@ -390,7 +404,7 @@ struct Chosen
 
 constexpr int Visible = 9;
 
-Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input& in)
+Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input& in, int visible = Visible)
 {
     Chosen chosen;
     const int count = static_cast<int>(rows.size());
@@ -399,7 +413,7 @@ Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input&
         return chosen;
     }
     list.cursor = std::clamp(list.cursor, 0, count - 1);
-    if (rows[static_cast<size_t>(list.cursor)].heading)
+    if (rows[static_cast<size_t>(list.cursor)].heading || rows[static_cast<size_t>(list.cursor)].plain)
     {
         const int next = Rest(rows, list.cursor, 1);
         list.cursor = next >= 0 ? next : std::max(0, Rest(rows, list.cursor, -1));
@@ -431,7 +445,7 @@ Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input&
     {
         // Hover moves the cursor to the row under the pointer
         const int tag = RegionAt(in.mx, in.my);
-        if (tag >= 0 && tag < count && !rows[static_cast<size_t>(tag)].heading && tag != list.cursor)
+        if (tag >= 0 && tag < count && !rows[static_cast<size_t>(tag)].heading && !rows[static_cast<size_t>(tag)].plain && tag != list.cursor)
         {
             list.cursor = tag;
             Play(c, NativeSettings::MenuSound::Move);
@@ -441,7 +455,7 @@ Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input&
     {
         // The click's own place decides, whatever the cursor was on
         const int tag = RegionAt(in.cx, in.cy);
-        if (tag >= 0 && tag < count && !rows[static_cast<size_t>(tag)].heading)
+        if (tag >= 0 && tag < count && !rows[static_cast<size_t>(tag)].heading && !rows[static_cast<size_t>(tag)].plain)
         {
             list.cursor = tag;
             chosen.row = tag;
@@ -466,11 +480,11 @@ Chosen RunList(Ps2Cpu* c, List& list, const std::vector<Row>& rows, const Input&
     {
         list.first = list.cursor;
     }
-    if (list.cursor >= list.first + Visible)
+    if (list.cursor >= list.first + visible)
     {
-        list.first = list.cursor - Visible + 1;
+        list.first = list.cursor - visible + 1;
     }
-    list.first = std::clamp(list.first, 0, std::max(0, count - Visible));
+    list.first = std::clamp(list.first, 0, std::max(0, count - visible));
     return chosen;
 }
 
@@ -482,13 +496,16 @@ void PaintList(Ps2Cpu* c, const List& list, const std::vector<Row>& rows, int to
         const int r = list.first + i;
         const Row& row = rows[static_cast<size_t>(r)];
         const int y = top + i * RowHeight;
-        if (row.heading)
+        if (row.heading || row.plain)
         {
             for (const Cell& cell : row.cells)
             {
-                Hud::Text(c, RowsLeft + cell.x, y, cell.colour, cell.text);
+                Hud::Text(c, RowsLeft + cell.x, y, cell.colour, cell.text, row.plain ? 0x12 : 0x14);
             }
-            Hud::Box(c, RowsLeft, y + 20, RowsRight, y + 21, Line);
+            if (row.heading)
+            {
+                Hud::Box(c, RowsLeft, y + 20, RowsRight, y + 21, Line);
+            }
             continue;
         }
         g.regions.push_back({RowsLeft - 6, y - 3, RowsRight, y + 21, r});
@@ -878,6 +895,7 @@ std::vector<Row> BrowserRows()
         }
         rows.push_back(ActionRow(AQuick, "Quick join", "", "Join the fullest open room without a password on any OpenOutbreak server.", any));
     }
+    rows.push_back(ActionRow(AHelp, "Help with connecting", "", "Opening ports on the router, playing over a VPN, and which ports a server uses."));
     rows.push_back(Heading("SERVERS AND ROOMS"));
     for (size_t s = 0; s < g_lists.size(); s++)
     {
@@ -889,7 +907,7 @@ std::vector<Row> BrowserRows()
         Row server;
         server.action = AServer;
         server.arg = static_cast<int>(s);
-        std::string where = list.server.directory ? list.server.address + (list.server.port != Online::DirectoryPort ? ":" + std::to_string(list.server.port) : "") : "PS2 lobby";
+        std::string where = list.server.directory ? (list.server.lan ? "LAN " : "") + list.server.address + (list.server.port != Online::DirectoryPort ? ":" + std::to_string(list.server.port) : "") : "PS2 lobby";
         std::string state;
         uint32_t colour = Good;
         if (!list.server.directory)
@@ -910,7 +928,7 @@ std::vector<Row> BrowserRows()
         {
             state = std::to_string(list.rooms.size()) + (list.rooms.size() == 1 ? " room" : " rooms");
         }
-        server.cells = {{0, Fit(list.serverName.empty() ? list.server.name : list.serverName, 26), HeadingColour}, {290, Fit(where, 16), Dim}, {450, state, colour}};
+        server.cells = {{0, Fit(list.serverName.empty() ? list.server.name : list.serverName, 26), HeadingColour}, {290, Fit(where, 17), Dim}, {450, state, colour}};
         if (!list.server.directory)
         {
             server.card = Wrap("The old PS2 Outbreak servers. The game's own lobby makes and lists the rooms, with the original rules. Choose it to go there.", 56);
@@ -1038,6 +1056,11 @@ void BrowserStep(Ps2Cpu* c, const Input& in)
         break;
     case ARefresh:
         RefreshRooms();
+        break;
+    case AHelp:
+        Log("the Help page is up");
+        g.page = Page::Help;
+        g.helpList = List{};
         break;
     case AFilter:
         g.filter = (g.filter + 1) % 3;
@@ -1291,6 +1314,7 @@ void PumpSession(Ps2Cpu* c)
             g.startOriginal = event.original;
             // Every OpenOutbreak player plays the scenario by these (they act once the game is in network play)
             Rules::SetRoomRules({event.rules.virus, event.rules.bite, event.rules.damage, event.rules.time});
+            Log("the room's rules arrived: " + Online::EncodeRules(event.rules) + (event.original ? " (the original rules: a PS2 player is in the room)" : ""));
             Play(c, NativeSettings::MenuSound::Choose);
             break;
         case Event::Closed:
@@ -1430,6 +1454,161 @@ void PaintRoom(Ps2Cpu* c, const std::vector<Row>& rows)
     PaintHint(c, "Circle: choose   Cross: leave the room");
 }
 
+
+// --- help with connecting -----------------------------------------------------------------------------------------------------
+
+// What the router's port-opening is doing (a worker thread fills it in)
+struct Upnp
+{
+    std::mutex mutex;
+    std::string status = "Not tried";
+    bool busy = false;
+    bool mapped = false;
+    Online::Gateway gateway;
+};
+std::shared_ptr<Upnp> g_upnp = std::make_shared<Upnp>();
+
+void UpnpOpen()
+{
+    const std::shared_ptr<Upnp> upnp = g_upnp;
+    {
+        std::lock_guard<std::mutex> lock(upnp->mutex);
+        if (upnp->busy)
+        {
+            return;
+        }
+        upnp->busy = true;
+        upnp->status = "Looking for your router...";
+    }
+    std::thread([upnp] {
+        Online::Gateway gateway;
+        std::string error, status;
+        bool mapped = false;
+        if (Online::FindGateway(gateway, error))
+        {
+            const std::string local = Online::LocalAddressFor(gateway.host, gateway.port);
+            if (local.empty())
+            {
+                status = "Found the router, but not this machine's address on it";
+            }
+            else if (Online::MapPorts(gateway, local, Online::ServerPorts(), error))
+            {
+                const std::string outside = Online::ExternalAddress(gateway);
+                status = "Ports opened to " + local + (outside.empty() ? "" : ". Your address on the internet: " + outside);
+                mapped = true;
+            }
+            else
+            {
+                status = error;
+            }
+        }
+        else
+        {
+            status = error;
+        }
+        std::lock_guard<std::mutex> lock(upnp->mutex);
+        upnp->gateway = gateway;
+        upnp->mapped = mapped;
+        upnp->status = status;
+        upnp->busy = false;
+    }).detach();
+}
+
+void UpnpClose()
+{
+    const std::shared_ptr<Upnp> upnp = g_upnp;
+    {
+        std::lock_guard<std::mutex> lock(upnp->mutex);
+        if (upnp->busy || !upnp->mapped)
+        {
+            return;
+        }
+        upnp->busy = true;
+        upnp->status = "Closing the ports...";
+    }
+    std::thread([upnp] {
+        Online::Gateway gateway;
+        {
+            std::lock_guard<std::mutex> lock(upnp->mutex);
+            gateway = upnp->gateway;
+        }
+        const bool closed = Online::UnmapPorts(gateway, Online::ServerPorts());
+        std::lock_guard<std::mutex> lock(upnp->mutex);
+        upnp->mapped = !closed;
+        upnp->status = closed ? "The ports are closed again" : "The router would not close some ports; they stay open until it restarts";
+        upnp->busy = false;
+    }).detach();
+}
+
+Row TextRow(const std::string& text, uint32_t colour = White)
+{
+    Row row;
+    row.plain = true;
+    row.cells = {{0, text, colour}};
+    return row;
+}
+
+std::vector<Row> HelpRows()
+{
+    std::vector<Row> rows;
+    std::string status;
+    bool busy, mapped;
+    {
+        std::lock_guard<std::mutex> lock(g_upnp->mutex);
+        status = g_upnp->status;
+        busy = g_upnp->busy;
+        mapped = g_upnp->mapped;
+    }
+    rows.push_back(ActionRow(AUpnpOpen, "Open the server's ports (UPnP)", busy ? "working..." : "",
+                             "For someone running a server here: asks the router to send the server's ports to this machine. Routers with UPnP off need the ports opened by hand.", !busy));
+    rows.push_back(ActionRow(AUpnpClose, "Close them again", "", "Gives the ports back to the router.", !busy && mapped));
+    rows.push_back(TextRow(Fit(status, 62), mapped ? Good : Dim));
+    rows.push_back(Heading("ON THE SAME NETWORK"));
+    for (const char* line : {"Nothing to open. Servers announce themselves, so they show", "up in the list. Or use Join by address with the host's", "address on your network (for example 192.168.1.20)."})
+    {
+        rows.push_back(TextRow(line));
+    }
+    rows.push_back(Heading("OVER THE INTERNET"));
+    for (const char* line : {"The host's router must send these ports to the server:", "8700 TCP (rooms), 8701 UDP (network announcements),", "53 UDP and 80, 443, 8200, 8300, 8590, 8690 TCP (the game's", "own lobby on an OpenOutbreak server). Use the UPnP row", "above, or forward them in the router by hand. Then give", "players your internet address; they use Join by address."})
+    {
+        rows.push_back(TextRow(line));
+    }
+    rows.push_back(Heading("WITH A VPN (NO PORTS TO OPEN)"));
+    for (const char* line : {"Everyone joins one VPN network (Tailscale, ZeroTier,", "Hamachi, WireGuard). The host gives the address the VPN", "gave them; players use Join by address. Nothing to open."})
+    {
+        rows.push_back(TextRow(line));
+    }
+    rows.push_back(Heading("NO ACCOUNTS"));
+    for (const char* line : {"Nothing to sign up for. Your name stays on this machine", "and goes only to the server you join."})
+    {
+        rows.push_back(TextRow(line));
+    }
+    return rows;
+}
+
+void HelpStep(Ps2Cpu* c, const Input& in)
+{
+    const std::vector<Row> rows = HelpRows();
+    const Chosen chosen = RunList(c, g.helpList, rows, in, 11);
+    if (in.back)
+    {
+        g.page = Page::Browser;
+        Play(c, NativeSettings::MenuSound::Back);
+        return;
+    }
+    if (chosen.row < 0)
+    {
+        return;
+    }
+    Play(c, NativeSettings::MenuSound::Choose);
+    switch (rows[static_cast<size_t>(chosen.row)].action)
+    {
+    case AUpnpOpen: UpnpOpen(); break;
+    case AUpnpClose: UpnpClose(); break;
+    default: break;
+    }
+}
+
 // --- the screen ----------------------------------------------------------------------------------------------------------------
 
 void Begin()
@@ -1482,6 +1661,7 @@ void Frame(Ps2Cpu* c)
         case Page::Browser: BrowserStep(c, in); break;
         case Page::Host: HostStep(c, in); break;
         case Page::Room: RoomStep(c, in); break;
+        case Page::Help: HelpStep(c, in); break;
         }
     }
     if (g.end != State::End::Open)
@@ -1509,6 +1689,14 @@ void Frame(Ps2Cpu* c)
         Panel(c, "ROOM");
         PaintRoom(c, RoomRows());
         break;
+    case Page::Help:
+    {
+        Panel(c, "HELP WITH CONNECTING");
+        const std::vector<Row> rows = HelpRows();
+        PaintList(c, g.helpList, rows, RowTop, 11);
+        PaintHint(c, "Circle: choose   Cross: back   Wheel: scroll");
+        break;
+    }
     }
     if (g.entry.open)
     {
@@ -1557,7 +1745,7 @@ void NetworkRow(Ps2Cpu* c, Ps2Function original)
     {
         // On to the game's own network code, pointed at the server chosen: the old PS2 servers' DNS, or the OpenOutbreak server's own
         ps2_network_set_dns(chosen.address.c_str());
-        std::fprintf(stderr, "online: on to the game's network setup with %s (%s)\n", chosen.name.c_str(), chosen.address.c_str());
+        Log("on to the game's network setup with " + chosen.name + " (" + chosen.address + ")");
         original(c);
     }
     else

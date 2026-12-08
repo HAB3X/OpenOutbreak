@@ -25,23 +25,203 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import ai_scenario  # noqa: E402
 
+
+import socket
+import urllib.parse
+
+
+class Peer:
+    """A second player on the mock server, speaking the directory protocol from here (the games' own client code is what the game under test runs)"""
+
+    def __init__(self, port, name, game):
+        self.sock = socket.create_connection(("127.0.0.1", port), timeout=5)
+        self.buffer = b""
+        self.pushes = []
+        reply = self.ask("HELLO", version=1, game=game, name=name)
+        assert reply[0].startswith("SERVER"), reply
+
+    @staticmethod
+    def line(verb, **fields):
+        return verb + "".join(f" {k}={urllib.parse.quote(str(v), safe='-_.:')}" for k, v in fields.items()) + "\n"
+
+    def read(self, timeout=1.0):
+        """Every line that arrives within the time"""
+        self.sock.settimeout(timeout)
+        lines = []
+        try:
+            while True:
+                data = self.sock.recv(4096)
+                if not data:
+                    break
+                self.buffer += data
+                while b"\n" in self.buffer:
+                    text, self.buffer = self.buffer.split(b"\n", 1)
+                    lines.append(text.decode())
+                self.sock.settimeout(0.3)
+        except socket.timeout:
+            pass
+        return lines
+
+    def ask(self, verb, **fields):
+        self.sock.sendall(self.line(verb, **fields).encode())
+        got = []
+        for _ in range(10):
+            lines = self.read(1.0)
+            got += lines
+            if any(l.split(" ")[0] in ("OK", "ERR", "SERVER", "END") for l in lines):
+                break
+        self.pushes += got
+        return got
+
+    def verbs(self):
+        return [l.split(" ")[0] for l in self.pushes]
+
+
 TITLE_NETWORK = [("key", "Down"), ("wait", 1), ("key", "E"), ("wait", 3)]
 
-SCENARIOS = {
-    # the first screen: the name is asked for, then the browser
-    "browser": [("snap", "browser-no-name"), ("key", "Up"), ("key", "E"), ("wait", 1), ("snap", "name-entry"), ("key", "Tab"), ("wait", 1),
-                ("snap", "browser-after-cancel")],
-    "browser-list": [("wait", 2), ("snap", "browser-top"), ("key", "Down"), ("key", "Down"), ("key", "Down"), ("key", "Down"), ("key", "Down"),
-                     ("key", "Down"), ("key", "Down"), ("key", "Down"), ("wait", 1), ("snap", "browser-room"), ("key", "Down"), ("wait", 1),
-                     ("snap", "browser-room-2")],
-}
+# The browser's rows from the top (File 2 has the Quick join row, File 1 does not): 0 Playing as, 1 Host a game, 2 Join by address, 3 Refresh,
+# 4 Show, [5 Quick join,] Help, then the PS2 server, the mock server and its rooms
+def row(game, name):
+    base = {"name": 0, "host": 1, "address": 2, "refresh": 3, "show": 4}
+    if name in base:
+        return base[name]
+    quick = 1 if game == "file2" else 0
+    return {"help": 5 + quick, "ps2": 6 + quick, "mock": 7 + quick, "room1": 8 + quick, "room2": 9 + quick, "room3": 10 + quick}[name]
 
 
-def mock_server(out, ps2):
+def down(n):
+    return [("key", "Down")] * n
+
+
+def up(n):
+    return [("key", "Up")] * n
+
+
+# The on-screen keyboard: its rows, and the cursor's moves (the game clamps the column to the row it moves to)
+KEYS = ["ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "abcdefghijklm", "nopqrstuvwxyz", "0123456789", ".-_:/@!?'"]
+
+
+def type_name(text, start=(6, 3)):
+    """The keys that move the keyboard's cursor to each letter and press it (E), from `start`"""
+    steps, (r, c) = [], start
+    for ch in text:
+        target = (6, 0) if ch == " " else next((i, rowtext.index(ch)) for i, rowtext in enumerate(KEYS) if ch in rowtext)
+        while r != target[0]:
+            step = 1 if target[0] > r else -1
+            steps.append(("key", "Down" if step > 0 else "Up"))
+            r += step
+            c = min(c, (len(KEYS[r]) if r < 6 else 5) - 1)
+        while c != target[1]:
+            step = 1 if target[1] > c else -1
+            steps.append(("key", "Right" if step > 0 else "Left"))
+            c += step
+        steps.append(("key", "E"))
+    return steps, (r, c)
+
+
+def to_ok(cursor):
+    """From a keyboard cursor to OK (row 6, column 3), then press it"""
+    r, c = cursor
+    steps = []
+    while r < 6:
+        steps.append(("key", "Down"))
+        r += 1
+    while c != 3:
+        steps.append(("key", "Right" if c < 3 else "Left"))
+        c += 1 if c < 3 else -1
+    return steps + [("key", "E")]
+
+
+def mouse_at(index, first=0):
+    """The picture's place (0 to 1 across and down) of the list's row `index`, the list scrolled to `first`"""
+    return (300 / 640, (92 + (index - first) * 24 + 9) / 448)
+
+
+ROOM_RULES = "v4,b0,d5,t4"
+
+
+def peer_hosts(ctx):
+    ctx["peer"] = Peer(ctx["port"], "Mark", ctx["game"])
+    reply = ctx["peer"].ask("HOST", game=ctx["game"], name="Peer room", scenario=2, max=4, ruleset="Rough", rules=ROOM_RULES)
+    assert any(l.startswith("OK") for l in reply), reply
+
+
+def peer_changes_rules(ctx):
+    ctx["peer"].ask("SETRULES", rules="v1,b1,d1,t1", ruleset="Gentle")
+    ctx["peer"].ask("CHAT", text="hello from the host")
+
+
+def peer_starts(ctx):
+    ctx["peer"].ask("START")
+
+
+def peer_joins(ctx):
+    ctx["peer"] = Peer(ctx["port"], "Mark", ctx["game"])
+    reply = ctx["peer"].ask("JOIN", id="r1")
+    assert any(l.startswith("OK") for l in reply), reply
+
+
+def peer_chats(ctx):
+    ctx["peer"].ask("CHAT", text="ready when you are")
+
+
+def peer_ps2_joins(ctx):
+    if ctx["ps2"]:
+        reply = ctx["peer"].ask("ADMIN", what="ps2join", id="r1")
+        assert any(l.startswith("OK") for l in reply), reply
+
+
+def peer_expects_start(ctx):
+    rules, original = ("v2,b2,d2,t2", 1) if ctx["ps2"] else (ROOM_RULES, 0)
+    ctx["peer"].pushes += ctx["peer"].read(4.0)
+    starts = [l for l in ctx["peer"].pushes if l.startswith("START")]
+    assert starts, f"the peer got no START: {ctx['peer'].pushes}"
+    assert f"rules={urllib.parse.quote(rules, safe='-_.:')}" in starts[-1], starts[-1]
+    assert f"original={original}" in starts[-1], starts[-1]
+    print("peer got", starts[-1])
+
+
+# which scenarios want the mock's demo rooms, and which start with no name set
+DEMO = {"tour": True, "mouse": True, "join": False, "host": False, "ps2card": True}
+NO_NAME = {"tour"}
+
+
+def scenarios(game):
+    name_keys, cursor = type_name("Kevin")
+    return {
+        # every screen once, with a name set from the keyboard
+        "tour": [("wait", 2), ("snap", "01-browser-no-name"), ("key", "E"), ("wait", 1), ("snap", "02-name-entry")] + name_keys + [
+                 ("snap", "03-name-typed")] + to_ok(cursor) + [("wait", 1), ("snap", "04-browser-named")] + down(row(game, "ps2")) + [
+                 ("wait", 1), ("snap", "05-ps2-server")] + down(2) + [("wait", 1), ("snap", "06-room-card")] + up(row(game, "room1") - row(game, "help")) + [
+                 ("key", "E"), ("wait", 1), ("snap", "07-help"), ("key", "Tab"), ("wait", 1)] + up(row(game, "help") - row(game, "host")) + [
+                 ("key", "E"), ("wait", 1), ("snap", "08-host"), ("key", "Right"), ("wait", 1), ("snap", "09-host-ps2"), ("key", "Left"),
+                 ("wait", 1), ("key", "Tab"), ("wait", 1), ("snap", "10-back-to-browser")],
+        # the mouse: hover, and a click on another row right after hovering one
+        "mouse": [("wait", 3), ("snap", "m01-browser")] + down(row(game, "room1")) + [("wait", 1), ("snap", "m02-room1-card")] + down(1) + [
+                  ("wait", 1), ("snap", "m03-room2-card"), ("mouse", *mouse_at(row(game, "refresh"))), ("wait", 1), ("snap", "m04-hover-refresh"),
+                  ("mouse", *mouse_at(row(game, "refresh"))), ("mouse", *mouse_at(row(game, "help"))), ("click",), ("wait", 1),
+                  ("snap", "m05-clicked-help-after-hovering-refresh"), ("expect", "online: the Help page is up")],
+        # a room made by a peer: join it, the host's rules change under us, the scenario starts, on to the game's own network setup
+        "join": [("do", peer_hosts)] + down(row(game, "refresh")) + [("key", "E"), ("wait", 3)] + down(row(game, "room1") - row(game, "refresh")) + [
+                 ("wait", 1), ("snap", "j01-browser-with-room"), ("key", "E"), ("wait", 3), ("snap", "j02-room-joined"), ("do", peer_changes_rules),
+                 ("wait", 3), ("snap", "j03-rules-changed"), ("do", peer_starts), ("wait", 3), ("snap", "j04-started"),
+                 ("expect", "online: the room's rules arrived: v1,b1,d1,t1"), ("key", "E"), ("wait", 5), ("snap", "j05-handover-caution"),
+                 ("expect", "online: on to the game's network setup with Mock server")],
+        # we make the room, with rules; a peer joins and chats; we start; the peer must get the rules before anything loads
+        "host": [("key", "Down"), ("key", "E"), ("wait", 1), ("snap", "h01-host-page")] + down(5) + [
+                 ("key", "Right"), ("key", "Right"), ("key", "Down"), ("key", "Left"), ("key", "Left"), ("key", "Down"), ("key", "Right"),
+                 ("key", "Right"), ("key", "Right"), ("key", "Down"), ("key", "Right"), ("key", "Right"), ("wait", 1), ("snap", "h02-host-rules-set"),
+                 ("key", "Down"), ("key", "E"), ("wait", 3), ("snap", "h03-room-open"), ("do", peer_joins), ("wait", 2), ("do", peer_chats),
+                 ("do", peer_ps2_joins), ("wait", 3), ("snap", "h04-peer-joined"), ("key", "E"), ("wait", 3), ("snap", "h05-started"),
+                 ("do", peer_expects_start)],
+    }
+
+
+def mock_server(demo, ps2):
     """Starts the mock directory server on a free port; returns (process, port)"""
     exe = ROOT / "build" / "online_mock_server"
-    process = subprocess.Popen([str(exe), "--port", "0", "--demo", *(["--ps2"] if ps2 else [])], stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    args = ["--port", "0"] + (["--demo"] if demo else []) + (["--ps2"] if ps2 and demo else [])
+    process = subprocess.Popen([str(exe), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
     line = process.stdout.readline()
     if not line.startswith("port "):
         raise RuntimeError(f"the mock server did not start: {line!r}")
@@ -51,34 +231,47 @@ def mock_server(out, ps2):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game", choices=["file1", "file2"])
-    ap.add_argument("scenario", choices=sorted(SCENARIOS))
+    ap.add_argument("scenario", choices=["tour", "mouse", "join", "host"])
     ap.add_argument("--out", default=None)
-    ap.add_argument("--name", default="")
+    ap.add_argument("--name", default="Kevin")
     ap.add_argument("--ps2-in-room", action="store_true")
     a = ap.parse_args()
-    out = Path(a.out or f"/private/tmp/claude-501/online/{a.game}-{a.scenario}")
+    out = Path(a.out or f"/private/tmp/claude-501/online/{a.game}-{a.scenario}" + ("-ps2" if a.ps2_in_room else ""))
     shutil.rmtree(out, ignore_errors=True)
     (out / "card").mkdir(parents=True)
-    server, port = mock_server(out, a.ps2_in_room)
-    lines = [f"username={a.name}"] if a.name else []
+    server, port = mock_server(DEMO[a.scenario], a.ps2_in_room)
+    lines = [] if a.scenario in NO_NAME else [f"username={a.name}"]
     lines.append(f"server=Mock server|127.0.0.1|{port}")
     (out / "card" / "online.txt").write_text("\n".join(lines) + "\n")
     run = ai_scenario.Run(a.game, out, {}, ["--mute", "--scale", "4"])
+    ctx = {"port": port, "game": a.game, "ps2": a.ps2_in_room, "run": run}
     failed = []
     try:
         ai_scenario.to_title_menu(run)
-        for verb, arg in [(v, x) for v, x in TITLE_NETWORK] + [(v, x) for v, x in SCENARIOS[a.scenario]]:
+        for step in TITLE_NETWORK + scenarios(a.game)[a.scenario]:
+            verb, *args = step
             if verb == "key":
-                run.key(arg, 0.3)
+                run.key(args[0], 0.3)
             elif verb == "wait":
-                time.sleep(float(arg))
+                time.sleep(float(args[0]))
             elif verb == "snap":
-                run.send(f"snap {arg}")
+                run.send(f"snap {args[0]}")
                 time.sleep(2.0)
+            elif verb == "mouse":
+                run.send(f"mouse {args[0]} {args[1]}")
+                time.sleep(0.4)
+            elif verb == "click":
+                run.send("tap mouse_left")
+                time.sleep(0.6)
+            elif verb == "do":
+                try:
+                    args[0](ctx)
+                except AssertionError as error:
+                    failed.append(f"{args[0].__name__}: {error}")
             elif verb in ("expect", "noexpect"):
                 log = run.log.read_text(errors="replace")
-                if (arg in log) != (verb == "expect"):
-                    failed.append(f"{verb} {arg!r}")
+                if (args[0] in log) != (verb == "expect"):
+                    failed.append(f"{verb} {args[0]!r}")
     finally:
         run.quit()
         server.terminate()
