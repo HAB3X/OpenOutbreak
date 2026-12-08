@@ -8,6 +8,8 @@
 
 #include "ps2/recomp.h"
 
+#include <string>
+
 namespace NativeOnline
 {
 // Where the title keeps what the screen needs
@@ -21,6 +23,9 @@ void Use(const Layout& layout);
 // The title's NETWORK PLAY row's step (File 1 0x5423B0, File 2 0x551060, called each frame while it is chosen; its argument the title's work area):
 // ours while the screen is up, then the row's own step once a server is chosen
 void NetworkRow(Ps2Cpu* c, Ps2Function original);
+
+// How wide the game's font draws a line at a size (0x12, 0x14, 0x18 or 0x20), each letter counted at its full width: what the one-line tests measure with
+int TextWidth(const std::string& text, int size = 0x14);
 
 // Whether the screen is up (the game's own pointer help stands aside while it is)
 bool Open();

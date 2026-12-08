@@ -135,7 +135,7 @@ def to_ok(cursor):
 
 def mouse_at(index, first=0):
     """The picture's place (0 to 1 across and down) of the list's row `index`, the list scrolled to `first`"""
-    return (300 / 640, (92 + (index - first) * 24 + 9) / 448)
+    return (300 / 640, (56 + (index - first) * 26 + 10) / 448)
 
 
 ROOM_RULES = "v4,b0,d5,t4"
@@ -190,7 +190,7 @@ def peer_expects_start(ctx):
 
 
 # which scenarios want the mock's demo rooms, and which start with no name set
-DEMO = {"preview": False, "tour": True, "mouse": True, "join": False, "host": False, "ps2": True, "original": True}
+DEMO = {"restyle": True, "preview": False, "tour": True, "mouse": True, "join": False, "host": False, "ps2": True, "original": True}
 NO_NAME = {"tour"}
 
 
@@ -212,8 +212,17 @@ def preview_tour(game):
 
 def scenarios(game):
     name_keys, cursor = type_name("Kevin")
+    buttons = 4 if game == "file2" else 3   # (Host, Join address, Refresh, [Quick join], Help: the Help button's place in the buttons' row)
     return {
         "preview": preview_tour(game),
+        # the restyled screens one after another, with a name set and the mock's demo rooms: browser and its cards, help (a section unfolded), the host page
+        # (the Custom difficulty), the name entry, a joined room
+        "restyle": [("wait", 3), ("snap", "r01-browser"), ("key", "Down"), ("wait", 1), ("snap", "r02-browser-buttons"), ("key", "Down"), ("wait", 1),
+                    ("snap", "r03-ps2-server"), ("key", "Down"), ("key", "Down"), ("wait", 1), ("snap", "r04-room-card")] + up(3) + [("key", "Down")] + [
+                    ("key", "Right")] * buttons + [("key", "E"), ("wait", 1), ("snap", "r05-help")] + down(7) + [("key", "E"), ("wait", 1), ("snap", "r06-help-unfolded"),
+                    ("key", "Tab"), ("wait", 1)] + [("key", "Left")] * buttons + [("key", "E"), ("wait", 1), ("snap", "r07-host")] + down(3) + [("key", "Right")] * 4 + [
+                    ("wait", 1), ("snap", "r08-host-custom"), ("key", "Tab"), ("wait", 1), ("key", "Up"), ("key", "E"), ("wait", 1), ("snap", "r09-name-entry"),
+                    ("key", "Tab"), ("wait", 1)] + down(4) + [("key", "E"), ("wait", 4), ("snap", "r10-room")],
         # every screen once, with a name set from the keyboard
         "tour": [("wait", 2), ("snap", "01-browser-no-name"), ("key", "E"), ("wait", 1), ("snap", "02-name-entry")] + name_keys + [
                  ("snap", "03-name-typed")] + to_ok(cursor) + [("wait", 1), ("snap", "04-browser-named")] + down(row(game, "ps2")) + [

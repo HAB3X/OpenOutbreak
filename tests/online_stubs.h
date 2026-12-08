@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <deque>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -180,11 +181,42 @@ static void Original(Ps2Cpu*) { g_originalCalls++; }
 // The pad buttons, PS2 bits
 constexpr uint32_t Up = 1u << 4, Right = 1u << 5, Down = 1u << 6, Left = 1u << 7, Circle = 1u << 13, Cross = 1u << 14;
 
+// No text runs off its line: every line starts on the picture and ends inside the innermost box it starts in (a row, a button, a plate, a window), above
+// the bottom bar's text line. This is the one-line rule: a text longer than its box is a failure, never wrapped. Checked on every frame drawn
+static std::set<std::string> g_reportedLong;
+static void CheckFits()
+{
+    for (const Drawn& d : g_text)
+    {
+        const int width = NativeOnline::TextWidth(d.text, d.size);
+        int limit = 624;
+        int smallest = 640 * 448;
+        for (const DrawnBox& b : g_boxList)
+        {
+            const int area = (b.x1 - b.x0) * (b.y1 - b.y0);
+            if (b.x1 - b.x0 >= 20 && b.y1 - b.y0 >= 10 && b.x1 - b.x0 < 640 && b.x0 <= d.x + 1 && d.x + 1 < b.x1 && b.y0 <= d.y + 4 && d.y + 4 < b.y1 && area < smallest)
+            {
+                smallest = area;
+                limit = b.x1 - 3;
+            }
+        }
+        if (d.x < 16 || d.x + width > limit || d.y < 8 || d.y > 420)
+        {
+            if (g_reportedLong.insert(d.text).second)
+            {
+                std::printf("  does not fit its line (%d wide at %d, ends by %d): (%d,%d) size %x \"%s\"\n", width, d.x, limit, d.x, d.y, d.size, d.text.c_str());
+                g_failures++;
+            }
+        }
+    }
+}
+
 static void Frame()
 {
     g_text.clear();
     g_boxList.clear();
     NativeOnline::NetworkRow(&g_cpu, Original);
+    CheckFits();
 }
 
 // A button pressed and let go, a frame each
@@ -265,22 +297,8 @@ static bool WaitFor(const std::string& text, int milliseconds = 4000)
 
 static void Click(int x, int y) { g_clicks.push_back({static_cast<float>(x) / 640, static_cast<float>(y) / 448}); }
 static void Hover(int x, int y) { g_moves.push_back({static_cast<float>(x) / 640, static_cast<float>(y) / 448}); }
-static int RowY(int index) { return 92 + index * 24 + 9; }
+static int RowY(int index) { return 56 + index * 26 + 10; }   // (the list's rows: 26 apart from y 56)
 static void Type(const std::string& text) { g_typed += text; }
-
-// No text runs off the panel: every line fits between the panel's sides and above its bottom
-static void CheckFits()
-{
-    for (const Drawn& d : g_text)
-    {
-        const int width = static_cast<int>(d.text.size()) * (d.size == 0x12 ? 9 : d.size == 0x18 ? 12 : 10);
-        if (d.x < 16 || d.x + width > 624 || d.y < 16 || d.y > 420)
-        {
-            std::printf("  does not fit: (%d,%d) size %x \"%s\"\n", d.x, d.y, d.size, d.text.c_str());
-            g_failures++;
-        }
-    }
-}
 
 namespace Network
 {

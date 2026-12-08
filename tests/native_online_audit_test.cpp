@@ -11,8 +11,6 @@ using namespace Online;
 namespace
 {
 // A mouse place of a row on the picture: the rows are 24 apart from y 92
-int RowTopY(int index) { return 92 + index * 24 - 2; }
-int RowBottomY(int index) { return 92 + index * 24 + 20; }
 
 constexpr int KeyEscape = 41, KeyHome = 74, KeyPageUp = 75, KeyEnd = 77, KeyPageDown = 78;
 
@@ -114,17 +112,27 @@ struct Probe
     std::function<bool(int)> effect;           // after a click or a Circle on row b
     bool scrolls = false;
     int x = 300;
-    int top = 92;                               // where the list's first row is on the picture
+    int top = 56;                               // where the list's first row is on the picture
     int backPage = -2;                          // the page Escape leads to (-1: the screen is left)
 };
 
 void Run(const Probe& p)
 {
-    auto RowY = [&](int i) { return p.top + i * 24 + 9; };
-    auto RowTopY = [&](int i) { return p.top + i * 24 - 2; };
-    auto RowBottomY = [&](int i) { return p.top + i * 24 + 20; };
+    auto RowY = [&](int i) { return p.top + i * 26 + 10; };
+    auto RowTopY = [&](int i) { return p.top + i * 26; };           // (a row's own pixels are its box's)
+    auto RowBottomY = [&](int i) { return p.top + i * 26 + 22; };
     Line l;
     l.name = p.name;
+    // a picture of the page (as a list of boxes and text; tools/online_preview.py draws it)
+    p.enter();
+    {
+        std::string file = p.name;
+        for (char& ch : file)
+        {
+            ch = (ch == ' ' || ch == '\'' || ch == '(' || ch == ')') ? '-' : ch;
+        }
+        Picture(file.c_str());
+    }
     // hover: the cursor goes to the row under the pointer
     p.enter();
     Hover2(p.x, RowY(p.b));
@@ -335,13 +343,13 @@ int main()
             Home();
             WaitFor2(" room");   // (the rooms are loaded: "3 rooms")
             // the first room of the preview server: the row after the server's, which is the 5th row on the picture
-            Click2(300, 92 + 5 * 24 + 9);
+            Click2(300, 56 + 5 * 26 + 10);
             Frames2();
             WaitFor2("Welcome");
         };
         room.a = 0;
         room.b = 1;   // Say something: opens the entry
-        room.top = 216;
+        room.top = 228;
         room.effect = [](int) { return Look().entryOpen; };
         Run(room);
 

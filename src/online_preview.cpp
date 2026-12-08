@@ -42,7 +42,7 @@ void AddPreviewSetting()
 {
     static const char* const Choices[] = {"Off", "On", nullptr};
     g_row = ModSettings::Add({"Gameplay", "Online", "Online: browse without connecting",
-                              "Network Play opens the game's own Online screens on made-up rooms, players and records, and connects to nothing. For looking at the screens",
+                              "Network Play shows made-up rooms and connects to nothing.",
                               Choices, 0});
 }
 
@@ -217,7 +217,7 @@ std::vector<std::string> PageLines(LobbyPage page, Game game)
         }
         break;
     case LobbyPage::Motd:
-        for (const char* line : {"Welcome to the preview server.", "", "Nothing on this screen is real: the rooms, players, chat and records", "are made up so every page has something to show.", "",
+        for (const char* line : {"Welcome to the preview server.", "", "Nothing on this screen is real.", "The rooms, players, chat and records are made up.", "",
                                  "Be kind in chat. Keep the room's rules.", "", "Next maintenance: never."})
         {
             add(line);

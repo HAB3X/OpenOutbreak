@@ -6,11 +6,11 @@
 
 using namespace Online;
 
-// The browser's rows: 0 the name and the filter (buttons), 1 Host a game, Join by address, Refresh, Quick join, Help (buttons), 2 the heading, 3 the PS2 server, 4 the mock, 5 its rooms
+// The browser's rows: 0 the name and the filter (buttons), 1 Host a game, Join address, Refresh, Quick join, Help (buttons), 2 the heading, 3 the PS2 server, 4 the mock, 5 its rooms
 constexpr int RowTop = 0, RowButtons = 1, RowRoom1 = 5;   // (rows on the picture, the heading at 2 counted)
 constexpr int DownsToPs2 = 2;                              // (the pad's Down steps from the top row: the heading is skipped)
-// The buttons' places across (File 2): Host a game, Join by address, Refresh, Quick join, Help
-constexpr int XName = 60, XShow = 300, XHost = 90, XRefresh = 350, XHelp = 540;
+// The buttons' places across (File 2): Host a game, Join address, Refresh, Quick join, Help
+constexpr int XName = 60, XShow = 300, XHost = 90, XRefresh = 350, XHelp = 500;
 
 int main()
 {
@@ -44,7 +44,7 @@ int main()
     }
 
     // --- a player with no name is asked for one first; backing out leaves the browser, the cursor on its first row
-    CHECK(WaitFor("Choose a name to play online"));
+    CHECK(WaitFor("CHOOSE A NAME TO PLAY ONLINE"));
     CHECK(g_claimed);
     Tap(Cross);
     Frames(2);
@@ -52,19 +52,18 @@ int main()
 
     // --- the browser, before a name is set
     CHECK(WaitFor("Playing as"));
-    CHECK(Has("Online") && Has("(set a name)") && Has("Host a game") && Has("Join by address") && Has("Quick join") && Has("Help"));
+    CHECK(Has("ONLINE") && Has("(set a name)") && Has("Host a game") && Has("Join address") && Has("Quick join") && Has("Help"));
     if (!Has("Playing as: (set a name)")) Dump();
     CHECK(g_padCaptured);
     CHECK(WaitFor("obsrv.org") && Has("PS2 lobby") && Has("own lobby"));
     CHECK(WaitFor("Test server") && Has("0 rooms"));
     Picture("p01-browser-no-name");
     if (!Has("0 rooms")) Dump();
-    CheckFits();
 
     // --- The name: the button opens the entry; the checks refuse what the lobbies would not take
     Click(XName, RowY(RowTop));
     Frames(2);
-    CHECK(Has("Your name"));
+    CHECK(Has("YOUR NAME"));
     CHECK(g_claimed);   // the keyboard types into the entry while it is up
     Type("\r");
     Frames(2);
@@ -80,12 +79,12 @@ int main()
     Picture("p03-name-typed");
     Tap(Cross);                 // back out: nothing set
     Frames(2);
-    CHECK(!g_claimed && Username().empty() && Has("Online"));
+    CHECK(!g_claimed && Username().empty() && Has("ONLINE"));
 
     // --- Host with no name set: the name is asked for first, with the pad (the keyboard's cursor starts on OK), then on to the Host page
     Click(XHost, RowY(RowButtons));
     Frames(2);
-    CHECK(Has("Choose a name to play online"));
+    CHECK(Has("CHOOSE A NAME TO PLAY ONLINE"));
     Tap(Up);       // the punctuation row
     Tap(Up);       // the digits' row: column 3 is "3"
     Tap(Circle);
@@ -96,14 +95,14 @@ int main()
     Tap(Circle);
     Frames(2);
     CHECK(Username() == "3" && !g_claimed);
-    CHECK(Has("Host a game"));
+    CHECK(Has("HOST A GAME"));
     Tap(Cross);    // back to the browser
     Frames(2);
-    CHECK(Has("Online") && Has("Playing as: 3"));
+    CHECK(Has("ONLINE") && Has("Playing as: 3"));
     // The name can be changed from the browser, and has the same checks
     Click(XName, RowY(RowTop));
     Frames(2);
-    CHECK(Has("Your name"));
+    CHECK(Has("YOUR NAME"));
     Type("\bKevin\r");
     Frames(2);
     CHECK(Username() == "Kevin" && Has("Playing as: Kevin"));
@@ -111,7 +110,7 @@ int main()
     // --- Join by address: a bad address is refused in words; a good one joins the list and its rooms are asked for
     Click(200, RowY(RowButtons));
     Frames(2);
-    CHECK(Has("Server address"));
+    CHECK(Has("SERVER ADDRESS"));
     Type("bad address\r");
     Frames(2);
     CHECK(Has("That is not an address"));
@@ -149,7 +148,6 @@ int main()
     CHECK(WaitFor("Zoo run"));
     CHECK(Has("Wild Things") && Has("1/3") && Has("Hard night"));
     Picture("p04-browser-with-room");
-    CheckFits();
 
     // --- A click acts on what is under the pointer, not where the cursor was: hover one row, click another at once
     Hover(XRefresh, RowY(RowButtons));
@@ -157,17 +155,16 @@ int main()
     Hover(XRefresh, RowY(RowButtons));
     Click(XHelp, RowY(RowButtons));   // (no frame between the hover and the click)
     Frames(2);
-    if (!Has("Help with connecting")) Dump();
-    CHECK(Has("Help with connecting"));
-    CHECK(Has("Open the server's ports (UPnP)") && Has("On the same network") && Has("With a VPN"));   // (the sections fold: the first is open)
-    CHECK(Has("Nothing to open.") && !Has("Everyone joins one VPN"));
+    if (!Has("HELP WITH CONNECTING")) Dump();
+    CHECK(Has("HELP WITH CONNECTING"));
+    CHECK(Has("Open ports (UPnP)") && Has("On the same network") && Has("With a VPN"));   // (the sections fold: the first is open)
+    CHECK(Has("Nothing to open: servers") && !Has("Everyone joins one VPN ("));
     Picture("p05-help");
-    CheckFits();
     // Right click and the other buttons do nothing
     g_events.push_back({3, {0.5f, RowY(0) / 448.0f}});
     g_events.push_back({2, {0.5f, RowY(1) / 448.0f}});
     Frames(2);
-    CHECK(Has("Help with connecting"));
+    CHECK(Has("HELP WITH CONNECTING"));
     // The wheel scrolls the help; Cross goes back
     for (int i = 0; i < 6; i++) g_events.push_back({PS2_MOUSE_WHEEL_DOWN, {0.5f, 0.5f}});
     Frames(3);
@@ -175,16 +172,15 @@ int main()
     // A section unfolds when chosen
     Click(300, RowY(6));    // (the VPN section's heading: 3 rows of the first section's text above it)
     Frames(2);
-    CheckFits();
     Tap(Cross);
     Frames(2);
-    CHECK(Has("Online") && !Has("Help with connecting"));
+    CHECK(Has("ONLINE") && !Has("HELP WITH CONNECTING"));
 
     // --- Clicks near the edges: the top and bottom pixels of a button are that button's, the gap between two rows is nobody's
-    Click(XRefresh, 92 + RowButtons * 24 - 2);    // the button's top edge
+    Click(XRefresh, 56 + RowButtons * 26);        // the button's top edge
     Frames(2);
     CHECK(Has("asking...") || WaitFor("Test server"));
-    Click(XRefresh, 92 + RowButtons * 24 + 20);   // its bottom edge
+    Click(XRefresh, 56 + RowButtons * 26 + 22);   // its bottom edge
     Frames(2);
     Click(XShow, RowY(RowTop));                   // the filter button: choosing it changes what is shown
     Frames(2);
@@ -196,7 +192,7 @@ int main()
     Frames(2);
     CHECK(Has("Show: All servers"));
     const int textCount = static_cast<int>(g_text.size());
-    Click(XRefresh, 92 + RowButtons * 24 - 3);    // the gap above the buttons' row (the top row ends one pixel short of it): nothing
+    Click(XRefresh, 56 + RowButtons * 26 - 1);    // the gap above the buttons' row (the top row's box ends two pixels short of it): nothing
     Frames(2);
     CHECK(static_cast<int>(g_text.size()) > 0 && textCount > 0 && Has("Show: All servers"));
 
@@ -204,11 +200,10 @@ int main()
     Click(300, RowY(RowRoom1));
     CHECK(WaitFor("Zoo run"));
     Frames(2);
-    CHECK(Has("Room"));
+    CHECK(Has("ROOM"));
     CHECK(WaitFor("Virus x2") || Has("Virus"));
     CHECK(Has("Hard night") && Has("Wild Things"));
     Picture("p06-room-joined");
-    CheckFits();
     peer.SetRules(HostRules{1, 1, 0, 3, -1, -1}, "Gentle");
     CHECK(WaitFor("Gentle"));
     peer.Say("hello joiner");
@@ -227,7 +222,7 @@ int main()
     Picture("p07-room-started");
     Tap(Circle);   // an OpenOutbreak server has no game lobby of its own yet: a notice, and no hand-over to the game's network setup
     Frames(2);
-    CHECK(g_originalCalls == 0 && Has("OpenOutbreak servers is not") && g_padCaptured);
+    CHECK(g_originalCalls == 0 && Has("have no game lobby yet") && g_padCaptured);
     Tap(Circle);   // (the notice)
     Frames(2);
     peer.Leave();
@@ -259,9 +254,8 @@ int main()
     Tap(Down);
     Tap(Circle);   // Host a game (the buttons' row, the first button)
     Frames(2);
-    CHECK(Has("Host a game") && Has("127.0.0.1") && Has("Room name") && Has("Scenario") && Has("Difficulty"));
+    CHECK(Has("HOST A GAME") && Has("127.0.0.1") && Has("Room name") && Has("Scenario") && Has("Difficulty"));
     Picture("p08-host-page");
-    CheckFits();
     // The custom numbers show only when the difficulty is Custom: Server, Room name, Scenario, Difficulty
     CHECK(!Has("Virus gauge rise over time"));
     for (int i = 0; i < 3; i++) Tap(Down);
@@ -295,7 +289,7 @@ int main()
     CHECK(Has("Save these rules as a set"));
     Tap(Circle);
     Frames(2);
-    CHECK(Has("Name for this rule set"));
+    CHECK(Has("NAME FOR THIS RULE SET"));
     Picture("p09-rule-set-name");
     Type("a|b\r");       // (the bar is not allowed in a name)
     Frames(2);
@@ -437,15 +431,81 @@ int main()
     CHECK(Has("Elimination 3") && Has("PS2 rules"));   // the list says so on the room's row
     Click(300, RowY(RowRoom1));
     Frames(2);
-    CHECK(WaitFor("A PS2 player is in this room"));
+    CHECK(WaitFor("A PS2 player is in: the original"));
     Picture("p11-room-with-ps2-player");
     CHECK(Has("2 on PS2") || Has("1 on PS2"));
-    CheckFits();
     mixed.Start();
     CHECK(WaitFor("Continue to the game's lobby"));
     CHECK(Rules::RoomRulesSet());
     // The rules the room plays by are the original's (every row at x1), not the host's x3 and x4
     CHECK(Has("Virus x1") && Has("damage x1"));
+
+    // --- The one-line rule on the longest data the screens take: a room, its host and its rule set at their longest, the host page with every choice
+    // cycled, and every help section open. Every frame is checked as it is drawn (online_stubs.h): a text longer than its box fails the test
+    Tap(Cross);    // back to the browser (the room's)
+    Frames(3);
+    CHECK(WaitFor("Playing as"));
+    RoomSession longest;
+    Room wide;
+    wide.name = "WWWWWWWWWWWWWWWW";
+    wide.scenario = 3;
+    wide.maxPlayers = 4;
+    wide.difficulty = 4;
+    wide.infinity = wide.nightmare = true;
+    wide.rules = HostRules{5, 5, 5, 4, -1, -1};
+    wide.ruleSet = "RRRRRRRRRRRRRRRR";
+    SetUsername("WWWWWWWW", problem);
+    longest.Host(local, Game::File2, wide, "pw");
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    SetUsername("Kevin", problem);
+    Click(XRefresh, RowY(RowButtons));
+    CHECK(WaitFor("WWWWWWWWWWW"));
+    for (int i = 0; i < 12; i++) Tap(Down);
+    Frames(2);
+    for (int i = 0; i < 12; i++) Tap(Up);
+    Click(300, RowY(RowRoom1 + 1));
+    Frames(2);
+    CHECK(WaitFor("WWWWWWWW"));
+    Tap(Cross);
+    Frames(3);
+    CHECK(WaitFor("Playing as"));
+    longest.Leave();
+    Click(XHost, RowY(RowButtons));
+    Frames(2);
+    CHECK(Has("HOST A GAME"));
+    for (int row = 0; row < 24; row++)
+    {
+        for (int step = 0; step < 9; step++)
+        {
+            Tap(Right);
+        }
+        Tap(Down);
+    }
+    for (int row = 0; row < 24; row++)
+    {
+        Tap(Up);
+    }
+    Tap(Cross);
+    Frames(3);
+    Click(XHelp, RowY(RowButtons));
+    Frames(2);
+    CHECK(Has("HELP WITH CONNECTING"));
+    for (int pass = 0; pass < 2; pass++)
+    {
+        for (int row = 0; row < 7; row++)
+        {
+            Tap(Circle);   // folds or unfolds the section under the cursor
+            for (int down = 0; down < 12; down++)
+            {
+                Tap(Down);
+            }
+            for (int up = 0; up < 12; up++)
+            {
+                Tap(Up);
+            }
+            Tap(Down);
+        }
+    }
 
     std::remove((std::string(folder) + "/online.txt").c_str());
     rmdir(folder);
