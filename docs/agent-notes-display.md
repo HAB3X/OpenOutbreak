@@ -43,6 +43,11 @@ docs/PERFORMANCE.md (GPU 8-13 ms of 33 on the M4) stand. Nothing more to remove 
 ## Checked for hotkeys (owner's order)
 None added. The old Cmd+F / Alt+Enter window toggle is the runtime's; the Display tab has a Window mode row for it. F7 (camera view) is not mine.
 
+## Pictures
+~/Documents/OpenOutbreak-review/ultrawide-and-hud, display-tab, auto-resolution (both games; WAITING FOR REVIEW).
+The Edges placement was seen with the performance counter in both games (File 1 once play had control: its opening dialogue is not counted as play);
+subtitles were seen whole in Edges mode (old build, before the neighbour rule) in File 1.
+
 ## Left
-- The real in-play HUD (status panels) was not pictured: both games' opening scenes hide it.
-- Auto resolution's Display tab pictures (queued behind other agents' game runs).
+- The real in-play HUD (status panels) was not pictured: both games' opening scenes hide it. Thresholds (0.22 / 0.78 of the width) are a guess for them.
+- Cheats (QUEUE 13) not started; its claim was released.
