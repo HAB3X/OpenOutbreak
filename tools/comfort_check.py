@@ -44,7 +44,7 @@ def main():
 
     def shot(name, wait=1.5):
         time.sleep(0.4)
-        r.send(f"snap {name}.png")
+        r.send(f"snap {name}")
         time.sleep(wait)
         for p in (out / "shots").glob(f"{name}.png"):
             print("picture", p, flush=True)

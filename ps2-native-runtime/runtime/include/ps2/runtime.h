@@ -390,6 +390,14 @@ extern "C"
     int
     ps2_take_mouse_wheel(float* lines);
 
+// The game's picture saved as a PNG: `path` is the whole path without the ".png" (its folder must exist); taken at the next picture,
+// without what the PC menus draw over it. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_screenshot(const char* path);
+
 // A crosshair drawn over the middle of the game's picture by the PC menus' overlay (not part of the picture: the picture's
 // snapshots and recordings don't have it), until changed; not drawn while the PC menus are up. Sizes in the overlay's
 // reference pixels (a 1280 x 720 window's: scaled with the window)

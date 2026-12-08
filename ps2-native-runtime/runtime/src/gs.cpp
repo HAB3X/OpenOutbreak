@@ -298,6 +298,15 @@ void GsLiveSnapshot(const std::string& name)
     g_liveSnaps.push_back(name);
 }
 
+// The game's own screenshots (ps2_screenshot): whole paths (without .png), saved whether or not --snapshots is on
+static std::vector<std::string> g_userShots;
+
+extern "C" void ps2_screenshot(const char* path)
+{
+    std::lock_guard<std::mutex> lock(g_liveSnapLock);
+    g_userShots.push_back(path);
+}
+
 // --control's stream: the picture written to a file as the game runs, for an editor to show live (raw, every other pixel kept)
 static std::mutex g_streamLock;
 static std::string g_streamPath;
@@ -390,19 +399,26 @@ bool GsVblank(bool newest, bool gameThread)
             nextAt++;
         }
     }
-    if (!g_options.snapshotDir.empty())
     {
         std::lock_guard<std::mutex> lock(g_liveSnapLock);
-        for (const std::string& n : g_liveSnaps)
+        if (!g_options.snapshotDir.empty())
         {
-            names.push_back(n);
+            for (const std::string& n : g_liveSnaps)
+            {
+                names.push_back(n);
+            }
         }
         g_liveSnaps.clear();
+        for (const std::string& n : g_userShots)
+        {
+            names.push_back(n); // (a whole path: SavePicture keeps it as it is)
+        }
+        g_userShots.clear();
     }
     // The picture: every frame for a window or snapshots (the game's thread kept at most two pictures ahead), its pixels read
     // for a snapshot when one is due. Headless, --ui's and --control's hidden window has it too (their pictures of the window)
     bool show = !g_options.headless || !g_options.ui.empty() || !g_options.controlPath.empty();
-    if ((!show && g_options.snapshotDir.empty()) || !newest)
+    if ((!show && g_options.snapshotDir.empty() && names.empty()) || !newest)
     {
         return false;
     }
@@ -484,7 +500,7 @@ static void SavePicture(const Gs::DisplayImage& image, const std::string& name)
     {
         return;
     }
-    std::string path = g_options.snapshotDir + "/" + name;
+    std::string path = !name.empty() && (name[0] == '/' || name.find(':') == 1) ? name : g_options.snapshotDir + "/" + name;
     if (WritePng(path, image.pixels.data(), image.width, image.height))
     {
         Log("saved %s (%ux%u)", path.c_str(), image.width, image.height);

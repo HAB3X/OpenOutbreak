@@ -27,6 +27,10 @@ void Use(const Layout& layout);
 using Draw = void (*)(Ps2Cpu* c);
 void Add(Draw draw);
 
+// Everything drawn here left out while hidden (a screenshot without the extras, a recording)
+void SetHidden(bool hidden);
+bool Hidden();
+
 // Run by the frame hook (src/mods.cpp)
 void Frame(Ps2Cpu* c);
 

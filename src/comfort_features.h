@@ -33,4 +33,8 @@ void SubtitleAddSettings();
 // 60: hold a key to list the controls (comfort_bindings.cpp)
 void BindingsAddSettings();
 void BindingsControls(std::vector<Ps2GameControl>& controls, int playMode);
+// 59: a key that saves the picture (comfort_screenshot.cpp)
+void ScreenshotAddSettings();
+void ScreenshotControls(std::vector<Ps2GameControl>& controls, int playMode);
+void ScreenshotFrame();
 }
