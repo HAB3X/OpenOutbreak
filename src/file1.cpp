@@ -214,6 +214,7 @@ static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x1959
 static const NativeSettings::TitleLayout g_nativeTitle = {.stateWord = 0x23be40, .counter = 0x154, .rowCount = 0x168,
                                                           .sound = 0x1b6ef0, .leaveSound = 0x1ba7a0};
 MOD_OVERRIDE(native_title_options_tick, NativeSettings::TitleTick, demo_00549b00)
+MOD_OVERRIDE(native_difficulty_step, NativeSettings::DifficultyStep, demo_005482f0)
 MOD_OVERRIDE(native_options_tick, NativeSettings::Tick, game_006b9d20)
 MOD_OVERRIDE(native_options_draw, NativeSettings::Draw, game_006b89a0)
 
