@@ -4,6 +4,7 @@
 // measures, on this disc's addresses (src/modern_camera_game.cpp); its host calls made the runtime's.
 #include "first_person.h"
 
+#include "first_person_aim.h"
 #include "guest_memory.h"
 
 #include "ps2/recomp.h"
@@ -94,6 +95,7 @@ constexpr float TakenDistance2 = 25.0f * 25.0f;
 constexpr float PredictGrow = 6.0f, PredictGrowAxis = 0.1f, PredictJump = 40.0f, CarryMax = 11.0f;
 constexpr float EyeEase = 0.5f, EyeEaseMin = 1.5f, EyeEaseMax = 6.0f, HeadClear = 14.0f, EaseReach = 20.0f;
 constexpr int32_t GameTurn = 2731, TurnUnseen = 364, TurnStep = 5461, TurnAside = 1456;
+constexpr float GunElevationMax = 45.0f, AimedBlend = 0.75f; // the game's gun elevation range (0x2000), the view mostly at her sights
 constexpr float TurnSwing = 10.0f, YawPerRadian = 10430.378f;
 constexpr uint8_t KindQuickTurn = 0x15;
 constexpr float QuickBackCos = 0.9396926f;
@@ -170,7 +172,6 @@ struct State
     bool havePrev = false;
     V3 prevBarrel;
     uint32_t prevAim = 0;
-    bool crossOn = false;
     Track trY, trZ, trT, trF;
     bool easing = false;
     V3 ease;
@@ -355,23 +356,6 @@ uint32_t DashButton(const Game& game)
     return 0;
 }
 
-void Crosshair(bool on)
-{
-    if (on == s.crossOn)
-    {
-        return;
-    }
-    s.crossOn = on;
-    // A small white dot in the middle while she aims
-    Ps2Crosshair c{};
-    c.visible = on ? 1 : 0;
-    c.style = 0;
-    c.size = 2;
-    c.rgb = 0xFFFFFF;
-    c.opacity = on ? 1.0f : 0.0f;
-    ps2_set_crosshair(&c);
-}
-
 void RestoreHide(const Game& game)
 {
     if (s.haveNear)
@@ -411,7 +395,7 @@ void HandBack(Game& game, bool restoreCamera)
     }
     RestoreHide(game);
     game.RestoreArtwork();
-    Crosshair(false);
+    FirstPersonAim::Retire();
     s.padCentred = false;
     s.driving = false;
     s.yielded = false;
@@ -540,7 +524,10 @@ bool Frame(Game& game, const Look& lookInput)
     // (the right stick, the mouse) turns it; while she aims the view is her aim's
     float sec = dt * VblankSeconds;
     uint32_t h16 = rd16(rec + F->Heading);
-    float turn = -lookInput.stickX * StickTurn * sec * YawUnits - lookInput.mouseYawDegrees * YawUnits;
+    // (free aim: the aim turns at the aim sensitivity's speed, the gun's own limits kept: +-45 degrees up and down)
+    const bool freeAim = FirstPersonAim::FreeAim();
+    const float aimScale = raised && freeAim ? FirstPersonAim::Sensitivity() : 1.0f;
+    float turn = (-lookInput.stickX * StickTurn * sec * YawUnits - lookInput.mouseYawDegrees * YawUnits) * aimScale;
     bool viewWas = s.haveView;
     int32_t gameTurn = YawDiff(h16, s.lastH) - s.aimApplied;
     s.aimApplied = 0;
@@ -581,6 +568,15 @@ bool Frame(Game& game, const Look& lookInput)
     if (raised)
     {
         s.aimTurn = YawDiff(static_cast<uint32_t>(static_cast<int32_t>(s.viewYaw + 0.5f)), h16);
+        if (freeAim)
+        {
+            s.viewPitch = Clamp(s.viewPitch + (lookInput.stickY * StickTilt * sec + lookInput.mousePitchDegrees) * aimScale,
+                                -GunElevationMax, GunElevationMax);
+            if (stance == 2 && rd8(rec + F->AimState) <= 2)
+            {
+                wr16(rec + F->AutoAimLeft, 0); // (the game's auto-aim turn of her toward a target: not with a free aim)
+            }
+        }
     }
     else
     {
@@ -595,6 +591,10 @@ bool Frame(Game& game, const Look& lookInput)
     bool aimReady = stance == 2 && rd8(rec + F->AimState) == 1 && rd8(rec + F->ActionPhase) == ActionAim;
     float elev = Clamp(static_cast<float>(static_cast<int16_t>(rd16(rec + F->GunElevation))) * (6.2831853f / 65536.0f),
                        -1.2f, 1.2f);
+    if (raised && freeAim)
+    {
+        elev = s.viewPitch * 0.017453293f; // (her gun is held at the view's pitch: src/first_person_aim.cpp)
+    }
     int32_t aimCarry = 0;
     if (stance == 2 && rd8(rec + F->AimState) == 0 && rd8(rec + F->ActionPhase) == ActionAim &&
         rd16(rec + F->AutoAimLeft) != 0)
@@ -861,7 +861,13 @@ bool Frame(Game& game, const Look& lookInput)
         s.haveHide = true;
     }
     Wrf(l.nearHide + 4, 0.0f);
-    Crosshair(stance == 2);
+    FirstPersonAim::View view;
+    view.aiming = raised && s.aimBlend > AimedBlend;
+    view.eye[0] = camPos.x, view.eye[1] = camPos.y, view.eye[2] = camPos.z;
+    view.dir[0] = camDir.x, view.dir[1] = camDir.y, view.dir[2] = camDir.z;
+    view.pitchDegrees = s.viewPitch;
+    view.record = rec;
+    FirstPersonAim::Publish(l, view);
     return true;
 }
 

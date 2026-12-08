@@ -5,6 +5,7 @@
 #include "packs.h"
 #include "hud.h"
 #include "native_settings.h"
+#include "first_person_aim.h"
 #include "perf_counter.h"
 #include "rules.h"
 
@@ -52,6 +53,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
 {
     ModernCamera::Use(camera, play);
     ModernCamera::AddSettings();
+    FirstPersonAim::AddSettings();
     Cheats::Use(cheats);
     Cheats::AddSettings();
     Packs::AddSettings();

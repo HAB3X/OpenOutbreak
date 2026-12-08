@@ -1,6 +1,7 @@
 // Biohazard Outbreak for Mac: the recompiled executable and its overlays on the PS2 runtime
 #include "cheats.h"
 #include "controls.h"
+#include "first_person_aim.h"
 #include "guest_weapons.h"
 #include "intro.h"
 #include "menus.h"
@@ -25,6 +26,9 @@
 #include "widescreen.h"
 
 #include "ps2/recomp.h"
+
+// The scene's first-hit segment query (src/first_person_aim.cpp), as recompiled
+extern "C" void game_0054d420(Ps2Cpu* c);
 
 // netwk's software keyboard's step (src/typing.cpp), its body as recompiled
 extern "C" void netwk_00553820(Ps2Cpu* c);
@@ -119,7 +123,8 @@ MOD_OVERRIDE(game_camera_follow, ModernCamera::Follow, game_005a9080)
 // (the gun's elevation: ModernCamera's free aim over RE4's boxes' over the game's)
 extern "C" void game_00556800(Ps2Cpu* c);
 static void BoxGunElevation(Ps2Cpu* c) { Re4Enemies::GunElevation(c, game_00556800); }
-extern "C" void game_gun_elevation(Ps2Cpu* c) { ModernCamera::GunElevation(c, BoxGunElevation); }
+static void CameraGunElevation(Ps2Cpu* c) { ModernCamera::GunElevation(c, BoxGunElevation); }
+extern "C" void game_gun_elevation(Ps2Cpu* c) { FirstPersonAim::GunElevation(c, CameraGunElevation); }
 // J's Bar's restroom mirrors while the Modern or first-person camera drives (src/restroom_mirrors.h)
 MOD_OVERRIDE(room_group_draw, RestroomMirrors::RoomGroup, game_00680ab0)
 // The cheats (src/cheats.cpp): the functions whose code the cheats' codes patched, as recompiled
@@ -162,7 +167,9 @@ MOD_OVERRIDE(guest_shot_frame, GuestWeapons::ShotFrame, game_00552940)
 // (a block from a heap's top: the models' heap made bigger in the extra main memory)
 MOD_OVERRIDE(guest_heap_top, GuestWeapons::HeapTop, f_0018d6b0)
 // (a character's weapon fired: the player's noted, GuestWeapons::PlayerFiredThisFrame)
-MOD_OVERRIDE(guest_fire, GuestWeapons::Fire, game_005521b0)
+extern "C" void game_005521b0(Ps2Cpu* c);
+static void WeaponsFire(Ps2Cpu* c) { GuestWeapons::Fire(c, game_005521b0); }
+extern "C" void guest_fire(Ps2Cpu* c) { FirstPersonAim::Fire(c, WeaponsFire); }
 // (an item used: RE4's healing items give RE4's life back)
 MOD_OVERRIDE(guest_heal, GuestWeapons::Heal, game_00581ce0)
 // (an attack's sweep: RE4's grenades' blasts reach as far as RE4's)
@@ -297,6 +304,9 @@ int main(int argc, char** argv)
     NativeSettings::UseTitle(g_nativeTitle);
     static const Hud::Layout hud = {0x23ba98};
     Hud::Use(hud);
+    // The first-person aim: the game's list of attacks in progress and its scene's first-hit segment query
+    static const FirstPersonAim::Layout aim = {0x23bda0, game_0054d420};
+    FirstPersonAim::Use(aim);
     static const NativeSettings::SelectLayout select = {"PROG/DEMO.BIN", 0x3065fc, 4, 0x23be34, 0xe};
     NativeSettings::UseSelect(select);
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);
