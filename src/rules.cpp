@@ -1,7 +1,13 @@
-// The scenario rules (rules.h)
+// The scenario rules (rules.h): the rows and the numbers they give. What each rule changes in the game is in rules_hooks.cpp.
 #include "rules.h"
 
 #include "mod_settings.h"
+
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <random>
+#include <string>
 
 namespace Rules
 {
@@ -9,33 +15,154 @@ namespace
 {
 const char* const VirusLabels[] = {"x0 (none)", "x0.5", "x1", "x1.5", "x2", "x3", nullptr};
 const char* const DamageLabels[] = {"x0.5", "x0.75", "x1", "x1.5", "x2", "x4", nullptr};
-const char* const TimeLabels[] = {"x0.5 (slower)", "x0.75", "x1", "x1.5", "x2 (faster)", nullptr};
 const float VirusValues[] = {0.0f, 0.5f, 1.0f, 1.5f, 2.0f, 3.0f};
 const float DamageValues[] = {0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 4.0f};
-const float TimeValues[] = {0.5f, 0.75f, 1.0f, 1.5f, 2.0f};
 
-int g_virus = -1, g_bite = -1, g_damage = -1, g_time = -1;
+// Numbers shown as percentages are bars in the settings screen (a row whose every choice is a number)
+const char* const EscapeLabels[] = {"50%", "75%", "100%", "150%", "200%", nullptr};
+const float EscapeValues[] = {0.5f, 0.75f, 1.0f, 1.5f, 2.0f};
+const char* const HealthLabels[] = {"25%", "50%", "75%", "100%", "150%", "200%", "300%", nullptr};
+const float HealthValues[] = {0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 3.0f};
+const char* const CountLabels[] = {"25%", "50%", "75%", "100%", nullptr};
+const float CountValues[] = {0.25f, 0.5f, 0.75f, 1.0f};
+const char* const SpeedLabels[] = {"50%", "75%", "100%", "125%", "150%", "200%", nullptr};
+const float SpeedValues[] = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
+const char* const NoticeLabels[] = {"25%", "50%", "75%", "100%", "150%", "200%", "300%", nullptr};
+const float NoticeValues[] = {0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 3.0f};
+const char* const AmountLabels[] = {"50%", "75%", "100%", "150%", "200%", "300%", nullptr};
+const float AmountValues[] = {0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 3.0f};
+const char* const HealLabels[] = {"25%", "50%", "75%", "100%", "150%", "200%", "300%", nullptr};
+const float HealValues[] = {0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 3.0f};
+const char* const ShuffleLabels[] = {"Off", "Items", "Items and guns", nullptr};
+const char* const OffOn[] = {"Off", "On", nullptr};
+
+// The seed: a new one each game (drawn when the scenario starts), or one of 1 to 99 kept
+std::array<std::string, 100> g_seedText;
+std::array<const char*, 101> g_seedLabels;
+
+int g_virus = -1, g_bite = -1, g_damage = -1, g_escape = -1;
+int g_count = -1, g_health = -1, g_speed = -1, g_notice = -1;
+int g_amounts = -1, g_heal = -1, g_shuffle = -1, g_ammo = -1, g_seed = -1;
+std::vector<int> g_all; // every row's index, in the order added (Snapshot's list)
 bool (*g_singlePlay)() = nullptr;
 bool g_customActive = false; // the Custom level was chosen for this scenario
+int g_drawnSeed = 1;         // the seed of this scenario when the row says a new one each game
 
 bool Applies() { return g_customActive && g_singlePlay != nullptr && g_singlePlay(); }
+
+int AddRow(const char* group, const char* name, const char* description, const char* const* labels, int initial)
+{
+    const int index = ModSettings::Add({"Difficulty", group, name, description, labels, initial});
+    g_all.push_back(index);
+    return index;
+}
+
+float Value(int row, const float* values) { return Applies() ? values[ModSettings::Choice(row)] : 1.0f; }
 }
 
 void AddSettings()
 {
+    g_seedText[0] = "New each game";
+    for (int i = 1; i < 100; i++)
+    {
+        g_seedText[i] = std::to_string(i);
+    }
+    for (int i = 0; i < 100; i++)
+    {
+        g_seedLabels[i] = g_seedText[i].c_str();
+    }
+    g_seedLabels[100] = nullptr;
+
     // The numbers of the Custom level (the game's own levels leave them unused)
-    g_virus = ModSettings::Add({"Difficulty", "Custom settings", "Virus gauge rise over time", "How fast the virus gauge rises with time (x0 stops it)", VirusLabels, 2});
-    g_bite = ModSettings::Add({"Difficulty", nullptr, "Virus gauge added per bite", "How much a bite adds to the virus gauge", VirusLabels, 2});
-    g_damage = ModSettings::Add({"Difficulty", nullptr, "Damage taken per hit", "The hit points you lose to each hit", DamageLabels, 2});
-    g_time = ModSettings::Add({"Difficulty", nullptr, "Scenario timer speed", "How fast the scenario's timers (the escape countdown) run", TimeLabels, 2});
+    g_virus = AddRow("Custom settings", "Virus gauge rise over time", "How fast the virus gauge rises with time (x0 stops it)", VirusLabels, 2);
+    g_bite = AddRow(nullptr, "Virus gauge added per bite", "How much a bite adds to the virus gauge", VirusLabels, 2);
+    g_damage = AddRow(nullptr, "Damage taken per hit", "The hit points you lose to each hit", DamageLabels, 2);
+    g_escape = AddRow(nullptr, "Escape time", "How long the scenario's countdowns last: 50% runs out twice as fast, 200% lasts twice as long", EscapeLabels, 2);
+
+    g_health = AddRow("Enemies", "Enemy health", "The hit points enemies start with; a room's enemies keep what they lost when you leave it", HealthLabels, 3);
+    g_count = AddRow(nullptr, "Zombie count", "How many of a room's zombies are there; bosses and the scenario's own enemies always are", CountLabels, 3);
+    g_speed = AddRow(nullptr, "Enemy walking speed", "How fast enemies walk and run after you (their animations keep their own pace)", SpeedLabels, 2);
+    g_notice = AddRow(nullptr, "Enemy sight distance", "How far away an enemy notices a player: 25% only when close, 300% from across the room", NoticeLabels, 3);
+
+    g_amounts = AddRow("Items", "Amount in each item found", "How much ammunition and how many herbs each item you find holds", AmountLabels, 2);
+    g_heal = AddRow(nullptr, "Healing strength", "The hit points a herb or a first aid item gives back", HealLabels, 3);
+    g_shuffle = AddRow(nullptr, "Item randomiser", "Items: the items of a room swapped among its spots. Items and guns: the guns swapped in as well. Key items stay where they are", ShuffleLabels, 0);
+    g_ammo = AddRow(nullptr, "Random ammunition amounts", "Each ammunition item holds a random amount from half to double what it holds, drawn from the seed", OffOn, 0);
+    g_seed = AddRow(nullptr, "Randomiser seed", "The same seed gives the same items and amounts. New each game picks a seed when the scenario starts", g_seedLabels.data(), 0);
 }
 
 void UseSinglePlay(bool (*singlePlay)()) { g_singlePlay = singlePlay; }
 
-void SetCustomActive(bool on) { g_customActive = on; }
+void SetCustomActive(bool on)
+{
+    if (on && !g_customActive)
+    {
+        std::random_device device;
+        g_drawnSeed = 1 + static_cast<int>(device() % 99u);
+        NewScenario();
+    }
+    if (on != g_customActive && std::getenv("BH_RULES_LOG") != nullptr)
+    {
+        std::fprintf(stderr, "[rules] Custom level %s (seed %d)\n", on ? "on" : "off", Seed());
+    }
+    g_customActive = on;
+}
 
-float VirusRate() { return Applies() ? VirusValues[ModSettings::Choice(g_virus)] : 1.0f; }
-float BiteInfection() { return Applies() ? VirusValues[ModSettings::Choice(g_bite)] : 1.0f; }
-float DamageTaken() { return Applies() ? DamageValues[ModSettings::Choice(g_damage)] : 1.0f; }
-float TimePressure() { return Applies() ? TimeValues[ModSettings::Choice(g_time)] : 1.0f; }
+float VirusRate() { return Value(g_virus, VirusValues); }
+float BiteInfection() { return Value(g_bite, VirusValues); }
+float DamageTaken() { return Value(g_damage, DamageValues); }
+float TimePressure() { return Applies() ? 1.0f / EscapeValues[ModSettings::Choice(g_escape)] : 1.0f; }
+float EnemyHealth() { return Value(g_health, HealthValues); }
+float EnemyCount() { return Value(g_count, CountValues); }
+float EnemySpeed() { return Value(g_speed, SpeedValues); }
+float EnemyNoticing() { return Value(g_notice, NoticeValues); }
+float ItemAmounts() { return Value(g_amounts, AmountValues); }
+float HealingStrength() { return Value(g_heal, HealValues); }
+int ItemShuffle() { return Applies() ? ModSettings::Choice(g_shuffle) : 0; }
+bool RandomAmmo() { return Applies() && ModSettings::Choice(g_ammo) != 0; }
+int Seed()
+{
+    const int chosen = ModSettings::Choice(g_seed);
+    return chosen != 0 ? chosen : g_drawnSeed;
+}
+
+float EnemyMoveFactor() { return EnemySpeed(); }
+
+std::vector<int> Snapshot()
+{
+    std::vector<int> choices;
+    for (const int row : g_all)
+    {
+        choices.push_back(ModSettings::Choice(row));
+    }
+    return choices;
+}
+
+bool Restore(const std::vector<int>& choices)
+{
+    if (choices.size() != g_all.size())
+    {
+        return false;
+    }
+    for (size_t i = 0; i < choices.size(); i++)
+    {
+        if (choices[i] < 0 || choices[i] >= ModSettings::ChoiceCount(g_all[i]))
+        {
+            return false;
+        }
+    }
+    for (size_t i = 0; i < choices.size(); i++)
+    {
+        ModSettings::Put(g_all[i], choices[i]);
+    }
+    return true;
+}
+
+void Reset()
+{
+    for (const int row : g_all)
+    {
+        ModSettings::Put(row, ModSettings::Initial(row));
+    }
+}
 }

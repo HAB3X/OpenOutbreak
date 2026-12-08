@@ -1,5 +1,6 @@
 // Biohazard Outbreak for Mac: the recompiled executable and its overlays on the PS2 runtime
 #include "cheats.h"
+#include "rules.h"
 #include "controls.h"
 #include "guest_weapons.h"
 #include "intro.h"
@@ -122,6 +123,10 @@ static void BoxGunElevation(Ps2Cpu* c) { Re4Enemies::GunElevation(c, game_005568
 extern "C" void game_gun_elevation(Ps2Cpu* c) { ModernCamera::GunElevation(c, BoxGunElevation); }
 // J's Bar's restroom mirrors while the Modern or first-person camera drives (src/restroom_mirrors.h)
 MOD_OVERRIDE(room_group_draw, RestroomMirrors::RoomGroup, game_00680ab0)
+// The scenario rules (src/rules_hooks.cpp)
+MOD_OVERRIDE(rules_enemy_set_up, Rules::EnemySetUp, game_00689980)
+MOD_OVERRIDE(rules_enemy_notices, Rules::EnemyNotices, game_00603640)
+MOD_OVERRIDE(rules_item_spots, Rules::ItemSpots, game_00561f90)
 // The cheats (src/cheats.cpp): the functions whose code the cheats' codes patched, as recompiled
 MOD_OVERRIDE(cheat_single_play, Cheats::SinglePlay, f_001af4d0)
 MOD_OVERRIDE(cheat_ammo, Cheats::Ammo, game_00581a00)
@@ -164,7 +169,9 @@ MOD_OVERRIDE(guest_heap_top, GuestWeapons::HeapTop, f_0018d6b0)
 // (a character's weapon fired: the player's noted, GuestWeapons::PlayerFiredThisFrame)
 MOD_OVERRIDE(guest_fire, GuestWeapons::Fire, game_005521b0)
 // (an item used: RE4's healing items give RE4's life back)
-MOD_OVERRIDE(guest_heal, GuestWeapons::Heal, game_00581ce0)
+extern "C" void game_00581ce0(Ps2Cpu* c);
+static void RulesHealOriginal(Ps2Cpu* c) { Rules::Heal(c, game_00581ce0); }
+extern "C" void guest_heal(Ps2Cpu* c) { GuestWeapons::Heal(c, RulesHealOriginal); }
 // (an attack's sweep: RE4's grenades' blasts reach as far as RE4's)
 MOD_OVERRIDE(guest_sweep, GuestWeapons::Sweep, game_005aa9b0)
 // (the item messages' second table: the RE4 ammunition's names and descriptions)
