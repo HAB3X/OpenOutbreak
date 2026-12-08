@@ -152,6 +152,12 @@ void Frame(Ps2Cpu* c, const PartnerAi::Layout& game)
     }
     if (Pointer::Byte(game.playMode) != 0 || !BiohazardControls::InPlay() || Pointer::Byte(game.characters) == 0)
     {
+        static int said = 0;
+        if (said++ % 600 == 0)
+        {
+            Ps2::Log("cues: not now (play mode %u, in play %d, player active %u)", Pointer::Byte(game.playMode), BiohazardControls::InPlay() ? 1 : 0,
+                     Pointer::Byte(game.characters));
+        }
         return;
     }
     const uint32_t player = game.characters;
@@ -169,6 +175,16 @@ void Frame(Ps2Cpu* c, const PartnerAi::Layout& game)
     {
         // A new room: the cues start from its first moment
         g_lastHead = head;
+        int tags[16] = {};
+        int total = 0;
+        for (uint32_t area = head; area != 0 && GuestMemory::Holds(area, 64) && total < MaxAreas; area = Pointer::Word(area + AreaNext), total++)
+        {
+            tags[Pointer::Byte(area + AreaTag) & 15]++;
+        }
+        float cx = 0, cz = 0;
+        Centre(head, cx, cz);
+        Ps2::Log("cues: room list at %08x: %d areas (tag 0 %d, 1 %d, 2 %d, 3 %d, 7 %d); the first one's centre %.0f, %.0f; the player at %.0f, %.0f", head, total,
+                 tags[0], tags[1], tags[2], tags[3], tags[7], cx, cz, px, pz);
         for (Clock::time_point& next : g_next)
         {
             next = Clock::now();
