@@ -229,8 +229,8 @@ def follow(g, log, a):
     run.key("Left_Shift+W", 4.0)
     ran = S.log_time(log)
     S.wait_game(log, a.seconds)
-    for who, values in sorted(distances(log, ran + 10, ran + a.seconds).items()):
-        print(f"partner {who} from the player while they stand, from {ran + 10:.0f} s: {summary(values)}")
+    for who, values in sorted(distances(log, ran + a.seconds - 10, ran + a.seconds).items()):
+        print(f"partner {who} from the player while they stand, in the last 10 s: {summary(values)}")
 
 
 def commands(g, log, a):
@@ -256,18 +256,22 @@ def commands(g, log, a):
 
 
 def tour(g, log, a):
-    """Several checks in one game: the player hurt (Partners give you items), a partner hurt (Partners heal themselves), the player
-    running off and standing (Partner follow distance), and "This way!" from afar (Partners obey your calls)"""
-    S.wait_game(log, 5)
+    """Several checks in one game, before the enemies come in: the player running off and standing (Partner follow distance), "This
+    way!" from afar (Partners obey your calls); then the player hurt (Partners give you items) and a partner hurt (Partners heal
+    themselves)"""
+    import copy
+    short = copy.copy(a)
+    short.seconds = 16
+    S.wait_game(log, 3)
+    follow(g, log, short)
+    print("--")
+    commands(g, log, short)
+    print("--")
     if any(g.item_class_flags(i) & 4 and not g.item_class_flags(i) & 1 for n in (1, 2) for i in g.pack(n) if i):
         share(g, log, a)
         hp_set(g, 0, 1.0)
         print("--")
         heal(g, log, a)
-        print("--")
-    follow(g, log, a)
-    print("--")
-    commands(g, log, a)
 
 
 CHECKS = {"tour": tour, "follow": follow, "commands": commands, "dump": dump, "share": share, "ammo": ammo, "heal": heal, "keys": keys}
