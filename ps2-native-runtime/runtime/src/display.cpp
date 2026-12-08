@@ -807,6 +807,11 @@ bool DisplayShot(const std::string& path, const Gs::DisplayImage* image)
     {
         return false;
     }
+    const int64_t testSize = g_testWindowSize.exchange(0);
+    if (testSize != 0)
+    {
+        SDL_SetWindowSize(g_window, static_cast<int>(testSize >> 32), static_cast<int>(testSize & 0xFFFFFFFF));
+    }
     // The window's own size (headless, its hidden one's points: a 1280 x 960 window as on a screen of one pixel a point)
     int width = 0, height = 0;
     if (g_options.headless)
@@ -820,11 +825,6 @@ bool DisplayShot(const std::string& path, const Gs::DisplayImage* image)
     int points = 0, pointsHigh = 0;
     SDL_GetWindowSize(g_window, &points, &pointsHigh);
     float density = points > 0 && !g_options.headless ? static_cast<float>(width) / static_cast<float>(points) : 1.0f;
-    const int64_t testSize = g_testWindowSize.exchange(0);
-    if (testSize != 0)
-    {
-        SDL_SetWindowSize(g_window, static_cast<int>(testSize >> 32), static_cast<int>(testSize & 0xFFFFFFFF));
-    }
     ApplyInBetween();
     int slot = -1;
     bool picture = TakePicture(image, true, &slot);

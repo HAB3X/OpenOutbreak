@@ -189,3 +189,28 @@ phase 0x1AF3A0, the frame's tail 0x1BA360, the skeleton walk 0x1930F0), every va
 setup (the play task 0x344CB0, the scene task 0x344C10, the status task 0x6C8FA0). The camera block and the object matrices were
 already known from the Modern camera's layout. **Not yet seen running**: File 2's 60 fps needs a play session with the
 Display tab's row on; until then it is as much as the twin names say.
+
+## Checked against the decompilation (2026-12-08, display2)
+
+The frame's pacing and every address this mode uses, read from the decompilation (`src/shared/main/frame.c`, `display.c`, `sys.c`,
+`include/system.h`; File 1's `flPs2State` is 0x281DB0, File 2's 0x28FF70):
+
+| Used here | Decompilation | File 1 | File 2 |
+|---|---|---|---|
+| `vblanksSinceFrame` | `flPs2State.vcount`, +0x5C: the v-blanks since the last frame was finished (`flPS2VSyncCallback` counts it; `flFlip` zeroes it) | 0x281E0C | 0x28FFCC |
+| `flipInterval` (+4: the next one) | `swapWait` +0x54 and `nextSwapWait` +0x58: the blanks to wait before the next flip (the start-up's `sys.c` sets 0, a later call sets `nextSwapWait`; the flip is made when `vcount > swapWait`, so 1 is a picture every second blank) | 0x281E04 / 0x281E08 | 0x28FFC4 / 0x28FFC8 |
+| `flipWaiting` | `swapRequest` +0x60: set by `flmwFlip` (File 1) or `tick_sync_counter` (File 2), cleared by the v-blank handler when it flips | 0x281E10 | 0x28FFD0 |
+| `waitFlip` | `flmwFlip`: when `vcount <= swapWait` it asks for the flip and waits (`sceGsSyncV`) until it is made; when the frame was late (`vcount` already past) it asks and waits one blank | 0x1A84A0 | 0x1A8990 |
+| `waitTransfer`, `kick`, `packetSwap`, `drawEnvironment` | `flPS2DmaWait`, `start_dma_send`, `flPS2SystemTmpBuffFlush`, `flPS2DrawPreparation`, in the order `flFlip` calls them | 0x18D0E0, 0x18CF10, 0x18D7C0, 0x19FEE0 | 0x18D4C0, 0x18D2F0, 0x18DBA0, 0x1A05C0 |
+| the frame's end that `mods_frame_end` wraps | `flFlip` (`draw_frame`, `flPS2DmaWait`, `flmwFlip`, the timer and counters, `start_dma_send`, ...) | 0x19ECB0 | 0x19F390 |
+
+What this says about the mode:
+- The game's pace is the v-blank handler's: a frame that finishes early waits for its blank, one that finishes late is flipped at the next
+  blank (a step then takes 3 blanks or more, the game's own slowdown). The halfway picture holds the flip for one blank (`swapWait` 0,
+  `nextSwapWait` 1), so the step's picture flips at the blank the game's own would have: nothing the logic reads moves.
+- File 2 differs in one place: `flmwFlip` calls `tick_sync_counter`, which does not ask for the flip until `D_0024AC1C` has counted down
+  to 0. `flPS2DmaTerminate` sets it to 2 (a load, a scene change) and `sys.c` and `func_001B9140` clear it, so in play it is 0 and the flip
+  is asked for at once, as File 1's. During a terminate the flip waits two frames; the 60 fps path is not on then (loads and menus draw one
+  picture a step), so nothing to change.
+- `flPS2VSyncCallback` also runs `service_adx_vblank` each blank: sound is on the blank, not the picture, so the extra picture does not
+  speed it.
