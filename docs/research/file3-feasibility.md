@@ -33,8 +33,8 @@ is written once and each game fills in its own addresses.
 
 - File 1's scenarios are numbers 1, 2, 28, 35, 41; File 2's are 6, 10, 15, 20, 26, 40. No number is shared, and a scenario is one archive
   (`r001.afs`, with `r001_h.bin` beside it) in `NETBIO00.DAT`. So both games' scenario archives can lie side by side in one disc without a clash.
-- The playable characters are the same eight (PL00 to PL07) in both games. Their costume models (`Pnn_cc.NBD`) are byte for byte the same in 26 of 29
-  common names (File 2 adds costumes 02 to 04). The two games' enemy and NPC models share names but differ in bytes (561 of 970 common romdata
+- The playable characters are the same eight (PL00 to PL07) in both games. Their costume models (`Pnn_cc.NBD`) are byte for byte the same in 16 of the 19
+  names both games have (P01_01, P06_01 and P07_02 differ a little; File 2 adds costumes 02 to 04: 10 more models). The two games' enemy and NPC models share names but differ in bytes (561 of 970 common romdata
   member names differ).
 - Script ops: both games' op tables hold about 445 handlers with the same op numbers (File 1's table is at 0x708490, File 2's at 0x74CCE0).
   Of 444 handlers, 348 are the same code apart from addresses and structure offsets; 73 differ in length; 23 differ in other ways. File 1's scripts
