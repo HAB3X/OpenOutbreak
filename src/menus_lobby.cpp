@@ -46,14 +46,14 @@ struct Layout
     uint16_t arrows[4];            // the graphics of the up, down, left and right arrows the menus' kinds use
     uint32_t roomRows, rowCursor;  // the room list's rows' step and its row byte (0: not found)
     uint32_t roomScreen, roomCursor, members;  // a room's screen's parts' step, its cursor, its member count (0: not found)
-    uint32_t waitingRoom;                      // the step of the waiting room's member slots as it is for a room's host (seen in a run; 0: not found)
+    uint32_t waitingRoom;                      // the step of the waiting room's chat window, which only the room's chat view has (the member data page has others instead; seen in runs; 0: not found)
     uint32_t frameCount;
     Pointer::Sound move;
 };
 
 const Layout File2 = {"BIN/3.DAT", 0x24ad3c, 0x2aa890, 0x549370, 0x6358a0, 0x54, 0x5d8f00,
                       {0x54f620, 0x54fb40, 0x54fd00, 0x54fe90, 0x54ffe0}, {0xd7, 0xd8, 0xd9, 0xda},
-                      0x5a9df0, 0x62e239, 0x5a6810, 0x62e6ef, 0x62d87e, 0x5af8f0, 0x24adb4, {0x1b8010, 0}};
+                      0x5a9df0, 0x62e239, 0x5a6810, 0x62e6ef, 0x62d87e, 0x5b04e0, 0x24adb4, {0x1b8010, 0}};
 const Layout File1 = {"PROG/NETWK.BIN", 0x23bb30, 0x29b0d0, 0x548140, 0x639af0, 0x4c, 0x5d9fc0,
                       {0x5503e0, 0x550880, 0x550a40, 0x550bd0, 0x550d20}, {0xc2, 0xc3, 0xc4, 0xc5},
                       0x5af010, 0x62e675, 0, 0, 0, 0, 0x23bba4, {0x1b6f00, 0}};

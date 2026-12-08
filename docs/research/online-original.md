@@ -50,6 +50,13 @@ window: rule set, AI partners, difficulty, players, and the address, hidden unti
 The Rule screen has room for two more rows than the game's own list, so the four Difficulty numbers come as one named rule set (`original`, `gentle`, `rough`, `brutal`:
 `RuleSets` in `lobby_server.cpp`) and the AI partners as a switch.
 
+## Running a server for these screens
+
+`build/lobby_server_main [PORT] [--file1] [--extras] [--any-address]` is the lobby (File 2's on 8200, File 1's on 8300 by default; `--extras` adds our two Rule rows;
+`--any-address` listens beyond the loopback). Our browser's server line is `server=NAME|HOST|DIRECTORY_PORT|FAVOURITE|LAST_SEEN|LOBBY_PORT|GAME_PORT` in `online.txt`; with no lobby
+port the disc's own ports on HOST are used. The directory server (`online_mock_server`, `src/online_server.h`) is a separate program from the lobby; nothing starts the lobby from the
+launcher yet. `build/lobby_peer PORT NAME` is a scripted second player (`--slot 0` joins the first open game of the room).
+
 ## Seen working, not seen
 
 See `~/Documents/OpenOutbreak-review/online-original/note.md` for the pictures. Not done: ready marks, the map vote, mute and kick, chat on our side (the game's own chat works),

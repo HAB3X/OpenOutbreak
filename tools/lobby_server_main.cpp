@@ -52,6 +52,11 @@ int main(int argc, char** argv)
     {
         std::this_thread::sleep_for(std::chrono::seconds(5));
         std::printf("lobby: %d players, %zu games\n", server.Clients(), server.Slots().size());
+        for (const Lobby::SlotView& slot : server.Slots())
+        {
+            std::printf("lobby:   area %d room %d slot %d status %d, %d of %d players, \"%s\"\n", slot.area, slot.room, slot.slot, slot.status, slot.players, slot.maxPlayers,
+                        slot.title.c_str());
+        }
         std::fflush(stdout);
     }
 }

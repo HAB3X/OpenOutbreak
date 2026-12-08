@@ -1,6 +1,7 @@
 // A scripted second player for the real-game runs against our lobby server (src/lobby_server.h): logs in as a game does, goes to an area's room, joins the game
 // in a slot (the one the game being tested made) and stays, saying what it is told. The game under test is the host; this is who joins it.
 //   lobby_peer PORT NAME [--area N] [--room N] [--slot N] [--password TEXT] [--chat TEXT] [--seconds S]
+// --slot 0 (the default) joins the first game that is open in the room, whichever slot the game under test made it in
 // Prints one line a thing that happened ("joined slot 1", "told 6910") and exits after S seconds (60) or when the server closes.
 #include "lobby_player.h"
 
@@ -22,7 +23,7 @@ int main(int argc, char** argv)
     }
     const int port = std::atoi(argv[1]);
     const std::string name = argv[2];
-    int area = 0, room = 1, slot = 1, seconds = 60;
+    int area = 1, room = 1, slot = 0, seconds = 60;
     std::string password, chat;
     for (int i = 3; i + 1 < argc; i += 2)
     {
@@ -79,8 +80,18 @@ int main(int argc, char** argv)
     {
         if (!joined)
         {
-            if (player.Ask(Cmd::SlotStatus, {0, static_cast<uint8_t>(slot)}, f) && f.payload.size() > 2 && f.payload[2] == 3)
+            // The slot asked for, or the first open one of the room's twenty
+            int found = 0;
+            for (int candidate = slot != 0 ? slot : 1; candidate <= (slot != 0 ? slot : 20) && found == 0; candidate++)
             {
+                if (player.Ask(Cmd::SlotStatus, {0, static_cast<uint8_t>(candidate)}, f) && f.payload.size() > 2 && f.payload[2] == 3)
+                {
+                    found = candidate;
+                }
+            }
+            if (found != 0)
+            {
+                slot = found;
                 const uint16_t id = 700;
                 Bytes join = {0, static_cast<uint8_t>(slot)};
                 PutBytes(join, Pack(password, id));
