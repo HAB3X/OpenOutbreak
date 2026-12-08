@@ -23,7 +23,7 @@ struct Settings
     // File 1's lobby is not File 2's: two areas (East Town, West Town), ten rooms, a different list of start-up data, and a game that starts by itself
     // in East Town when its wait ends (the commands that differ are listed in docs/research/lobby-file1-differences.md)
     bool file1 = false;
-    // OpenOutbreak's additions to the game's own Rule screen: more entries in the slot's rule list (custom difficulty and its four numbers, partner AI).
+    // OpenOutbreak's additions to the game's own Rule screen: two more entries in the slot's rule list (a named rule set that stands for the four Difficulty numbers, partner AI): the Rule screen has room for no more.
     // A game with a player who did not say he is ours (a PS2 player: he sends no hello) keeps the original rules and shows these as fixed
     bool extras = false;
 };
@@ -40,8 +40,8 @@ struct SlotView
     int difficulty = 0;
     std::vector<std::string> members; // handles
     // The additions (Settings::extras): what the slot's rule list holds, and what applies
-    bool custom = false;              // the host chose custom difficulty
-    int numbers[4] = {2, 2, 2, 2};    // the choice numbers of virus rise, bite, damage and timer speed (src/rules.cpp's rows)
+    bool custom = false;              // the host chose a rule set other than the original
+    int numbers[4] = {2, 2, 2, 2};    // the rule set's choice numbers of virus rise, bite, damage and timer speed (src/rules.cpp's rows)
     bool aiPartners = false;          // AI partners fill empty places
     bool legacyPlayer = false;        // a player who is not ours is in: the original rules apply and the additions are fixed
     bool customActive() const { return custom && !legacyPlayer; }

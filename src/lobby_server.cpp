@@ -39,6 +39,14 @@ Bytes TextPayload(unsigned number, const std::string& text)
 }
 }
 
+// The rule sets of the Rule screen's "rule set" row (choice 0 keeps the original rules): the choices of the four Difficulty rows (src/rules.cpp) each sets
+struct RuleSetNumbers
+{
+    const char* name;
+    int numbers[4];   // virus gauge rise, virus gauge per bite, damage taken, scenario timer speed
+};
+constexpr RuleSetNumbers RuleSets[4] = {{"original", {2, 2, 2, 2}}, {"gentle", {1, 1, 1, 2}}, {"rough", {3, 3, 3, 2}}, {"brutal", {4, 4, 4, 3}}};
+
 struct Server::State
 {
     struct Client
@@ -141,12 +149,9 @@ struct Server::State
         }
         if (settings.extras)
         {
-            // OpenOutbreak's additions, drawn by the game's own Rule screen. The numbers are the choices of the Difficulty rows (src/rules.cpp)
-            rules.push_back({"custom difficulty", true, 0, offOn});
-            rules.push_back({"virus gauge rise", true, 2, {"x0 (none)", "x0.5", "x1", "x1.5", "x2", "x3"}});
-            rules.push_back({"virus gauge per bite", true, 2, {"x0 (none)", "x0.5", "x1", "x1.5", "x2", "x3"}});
-            rules.push_back({"damage taken", true, 2, {"x0.5", "x0.75", "x1", "x1.5", "x2", "x4"}});
-            rules.push_back({"scenario timer speed", true, 2, {"x0.5", "x0.75", "x1", "x1.5", "x2"}});
+            // OpenOutbreak's additions, drawn by the game's own Rule screen: its list has room for two more rows, so the four Difficulty numbers come as one
+            // named set (RuleSets below) and the AI partners as a switch
+            rules.push_back({"rule set", true, 0, {RuleSets[0].name, RuleSets[1].name, RuleSets[2].name, RuleSets[3].name}});
             rules.push_back({"ai partners", true, 0, offOn});
         }
         return rules;
@@ -215,18 +220,8 @@ struct Server::State
             return false;
         }
         const std::string& name = s.rules[rule].name;
-        const bool addition = name == "custom difficulty" || name == "virus gauge rise" || name == "virus gauge per bite" || name == "damage taken" ||
-                              name == "scenario timer speed" || name == "ai partners";
-        if (!addition)
-        {
-            return s.rules[rule].changeable;
-        }
-        if (LegacyIn(area, room, slot))
-        {
-            return false;
-        }
-        const bool number = name == "virus gauge rise" || name == "virus gauge per bite" || name == "damage taken" || name == "scenario timer speed";
-        return !number || RuleByName(s, "custom difficulty") == 1;
+        const bool addition = name == "rule set" || name == "ai partners";
+        return addition ? !LegacyIn(area, room, slot) : s.rules[rule].changeable;
     }
 
     int CountInSlot(int area, int room, int slot) const
@@ -1407,11 +1402,9 @@ std::vector<SlotView> Server::Slots()
         v.players = static_cast<int>(v.members.size());
         if (s.settings.extras)
         {
-            v.custom = State::RuleByName(slot, "custom difficulty") == 1;
-            v.numbers[0] = State::RuleByName(slot, "virus gauge rise");
-            v.numbers[1] = State::RuleByName(slot, "virus gauge per bite");
-            v.numbers[2] = State::RuleByName(slot, "damage taken");
-            v.numbers[3] = State::RuleByName(slot, "scenario timer speed");
+            const int set = std::clamp(State::RuleByName(slot, "rule set"), 0, 3);
+            v.custom = set != 0;
+            std::copy(RuleSets[set].numbers, RuleSets[set].numbers + 4, v.numbers);
             v.aiPartners = State::RuleByName(slot, "ai partners") == 1;
             v.legacyPlayer = s.LegacyIn(v.area, v.room, v.slot);
         }

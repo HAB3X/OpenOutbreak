@@ -171,18 +171,15 @@ int main()
         CHECK(ours.Ask(Cmd::AreaSelect, {0, 2}, g) && ps2.Ask(Cmd::AreaSelect, {0, 2}, g));
         CHECK(ours.Ask(Cmd::RoomEnter, {0, 1}, g) && ps2.Ask(Cmd::RoomEnter, {0, 1}, g));
         CHECK(ours.Ask(Cmd::SlotCreate, {0, 5}, g));
-        CHECK(ours.Ask(Cmd::RuleCount, {0, 5}, g) && g.payload[0] == 4 + 6);   // the area's four, our six
-        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 4}, g) && g.payload[1] == 1);  // custom difficulty may be switched
-        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 5}, g) && g.payload[1] == 0);  // its numbers are fixed until it is on
-        CHECK(ours.Ask(Cmd::SetRule, {5, 4}, g));                                   // (ignored: fixed)
-        CHECK(ours.Ask(Cmd::SetRule, {4, 1}, g));                                   // custom on
-        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 5}, g) && g.payload[1] == 1);
-        CHECK(ours.Ask(Cmd::SetRule, {5, 4}, g) && ours.Ask(Cmd::SetRule, {7, 5}, g)); // virus x2, damage x4
-        CHECK(ours.Ask(Cmd::SetRule, {9, 1}, g));                                   // AI partners on
+        CHECK(ours.Ask(Cmd::RuleCount, {0, 5}, g) && g.payload[0] == 4 + 2);   // the area's four, our two (the Rule screen has room for no more)
+        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 4}, g) && g.payload[1] == 1);  // the rule set may be chosen
+        CHECK(ours.Ask(Cmd::RuleChoiceCount, {0, 5, 4}, g) && g.payload[1] == 4);
+        CHECK(ours.Ask(Cmd::SetRule, {4, 3}, g));                                   // brutal
+        CHECK(ours.Ask(Cmd::SetRule, {5, 1}, g));                                   // AI partners on
         CHECK(ours.Ask(Cmd::Unknown6504, {1}, g));
         {
             const std::vector<SlotView> views = extra.Slots();
-            CHECK(views.size() == 1 && views[0].customActive() && views[0].numbers[0] == 4 && views[0].numbers[2] == 5 && views[0].aiPartners &&
+            CHECK(views.size() == 1 && views[0].customActive() && views[0].numbers[0] == 4 && views[0].numbers[2] == 4 && views[0].numbers[3] == 3 && views[0].aiPartners &&
                   !views[0].legacyPlayer);
         }
         // A PS2 player joins: the original rules apply and the additions are fixed

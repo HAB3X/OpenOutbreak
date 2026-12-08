@@ -1,4 +1,4 @@
-// Runs the lobby server (src/lobby_server.h) on its own, for the games to log into: lobby_server_main [port] [--any-address] [--file1]
+// Runs the lobby server (src/lobby_server.h) on its own, for the games to log into: lobby_server_main [port] [--any-address] [--file1] [--extras]
 // The port is 8200 by default, the one File 2's network code dials (--file1: File 1's lobby, port 8300). It listens on the loopback unless told otherwise.
 #include "lobby_server.h"
 
@@ -12,12 +12,16 @@ int main(int argc, char** argv)
 {
     int port = 0;
     bool loopbackOnly = true;
-    bool file1 = false;
+    bool file1 = false, extras = false;
     for (int i = 1; i < argc; i++)
     {
         if (std::strcmp(argv[i], "--any-address") == 0)
         {
             loopbackOnly = false;
+        }
+        else if (std::strcmp(argv[i], "--extras") == 0)
+        {
+            extras = true;
         }
         else if (std::strcmp(argv[i], "--file1") == 0)
         {
@@ -35,6 +39,7 @@ int main(int argc, char** argv)
     Lobby::Server server;
     Lobby::Settings settings;
     settings.file1 = file1;
+    settings.extras = extras;
     settings.motd = "<BODY><SIZE=3>OpenOutbreak lobby<END>";
     if (!server.Start(port, loopbackOnly, settings))
     {
