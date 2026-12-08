@@ -66,7 +66,14 @@ def to_play(run):
 
 def open_audio_row(run):
     """The pause opened (Escape), its Audio tab (the sixth), the cursor on 'Music in this room'"""
-    run.key("Escape", 0.4, wait=5)
+    status = scenario.TASKS[run.game]["status"]
+    for _ in range(4):
+        if status in scenario.tasks(run):
+            break
+        run.key("Escape", 0.4, wait=5)
+    else:
+        raise RuntimeError("the pause didn't open")
+    time.sleep(3)
     for _ in range(5):
         run.key("Down", 0.3, wait=1.0)
     run.key("Right", 0.3, wait=1.5)
@@ -94,9 +101,12 @@ def main(argv):
     run = scenario.Run(game, out, {}, ["--audio-dump", str(out / "audio.wav"), "--mute", "--scale", "4"])
     try:
         to_play(run)
-        time.sleep(10)
-        original = track(run)
-        report(original >= 0, f"the room's own music plays: track {original}")
+        for _ in range(60):  # the room's script starts its music a little after play begins
+            time.sleep(2)
+            original = track(run)
+            if original < 0x80000000:
+                break
+        report(original < 0x80000000, f"the room's own music plays: track {original}")
         # A track for this room: the ninth choice after Original is the file 7 (File 1: m0007; File 2: the 8th playable)
         open_audio_row(run)
         snap(run, "audio-tab")
@@ -106,7 +116,7 @@ def main(argv):
         close_pause(run)
         time.sleep(8)
         now = track(run)
-        report(now >= 0 and now != original, f"after choosing a track for this room the stream plays {now} (it played {original})")
+        report(now < 0x80000000 and now != original, f"after choosing a track for this room the stream plays {now} (it played {original})")
         report(bool(lines(run, "now plays")), "the jukebox started it (log: now plays)")
         saved = (out / "card" / "jukebox.txt").read_text()
         report(len([l for l in saved.splitlines() if not l.startswith("#")]) == 1, "the choice is kept: " + saved.splitlines()[-1])

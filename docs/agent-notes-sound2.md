@@ -35,3 +35,23 @@ Branch base: 7c3710b (the lead's base code: Hud, settings, rules).
   own behaviour, as read). A resume is command 2 with 1.
 - The jukebox never starts music under a cutscene, movie or the status screen: a track chosen in the settings is started only when the
   play task runs with no cutscene or status task in the task list (src/jukebox.cpp InPlay), and kept until then.
+
+## Checked in real runs (both games, headless and muted; tools/jukebox_check.py)
+- File 1, J's Bar: the room's own music plays track 39; "Music in this room" set to m0007 in the pause's Audio tab: when the pause closes
+  the stream plays track 7 (log "jukebox: room 1/1 now plays 7"); the choice is kept in jukebox.txt ("1 1 m0007").
+- File 2, the zoo's first room: the room's own music is 66; set to stg_01a the stream plays 16; kept ("40 3 stg_01a").
+- When the zombies come in (script asks for 42) the chosen track stays (the request is swapped), as seen before the Apply was moved.
+- Found while testing, not changed (it is the pause's own code): after the pause has been closed once through our screen, the next Escape
+  was ignored in two of three runs (4 tries, 5 s apart), so the check's "Original again" step could not be made; the earlier manual
+  runs opened it again after several presses. The jukebox's track start does not depend on it.
+- The first version drew its start from the Hud's drawing functions, which are skipped while NativeSettings::Open() is true; the pause
+  closing did not clear that for a long time, so nothing started. It now runs from mods.cpp FrameEnd (one line) and checks the task list.
+- Not done: Silence and Forget all were not run in the game (the code paths are the same map; unit-simple but unseen), no pictures of
+  the main menu's Audio tab (the same rows; the pause's pictures are in the review folder).
+- 192 (paused music): no engine fault found by reading the module's pause path and the stream commands (File 2 run with --log iop: each
+  stop of stream 0 is followed by a start only when the game asks); not measured by bus (sound's PS2_AUDIO_LEVELS is in its branch and was
+  not available here), so "music never continues under a cutscene" is only argued from the command log, not measured.
+
+## Hotkeys
+None: the jukebox has no key of its own; everything is a row in the Audio tab. (grep for getenv and function keys in src/jukebox.*: none.)
+Rows added: 3 (of the 192 the runtime allows).
