@@ -571,6 +571,7 @@ void ServiceLocked(std::unique_lock<std::mutex>& lock)
 
 // The timer thread: vertical blanks at the TV's rate, alarms, and the handlers while every thread waits
 double g_vblankRate = 59.94;
+static double GameSpeed();
 
 void TimerThread()
 {
