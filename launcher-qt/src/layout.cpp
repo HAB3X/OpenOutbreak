@@ -50,8 +50,31 @@ void SetShippedDefaults(Layout& layout)
     layout.python = QFileInfo::exists(own) ? own : QStringLiteral("python3");
     layout.pythonEnvironment = QProcessEnvironment::systemEnvironment();
 #endif
-    layout.launcherFolder = DefaultLauncherFolder();
+    const QString portable = PortableRoot(here.path());
+    if (portable.isEmpty())
+    {
+        layout.launcherFolder = DefaultLauncherFolder();
+    }
+    else
+    {
+        layout.launcherFolder = QDir(portable).filePath(QStringLiteral("data/launcher"));
+        layout.gameSettingsRoot = QDir(portable).filePath(QStringLiteral("data"));
+    }
 }
+}
+
+QString PortableRoot(const QString& applicationDir)
+{
+    QString folder = QDir::cleanPath(applicationDir);
+#if defined(Q_OS_MACOS)
+    // The launcher is Contents/MacOS/<name> inside the app: the file sits beside the .app
+    const QString insideApp = QStringLiteral(".app/Contents/MacOS");
+    if (folder.endsWith(insideApp))
+    {
+        folder = QFileInfo(folder.left(folder.size() - insideApp.size()) + QStringLiteral(".app")).absolutePath();
+    }
+#endif
+    return QFileInfo::exists(QDir(folder).filePath(QStringLiteral("portable.txt"))) ? folder : QString();
 }
 
 // The launcher's settings folder: beside the games' own (the runtime's settings root), in a folder of its own

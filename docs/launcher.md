@@ -84,6 +84,14 @@ Options, for a development build or a test (`biohazard-launcher --help` isn't on
 -- OPTIONS...        passed on to the game when Play starts it
 ```
 
+### Portable mode
+
+Put a file named `portable.txt` (it can be empty) in the folder that holds the launcher: beside the app on a Mac, beside
+`biohazard-launcher.exe` on Windows, beside the program on Linux. The launcher then keeps its own settings in `data/launcher`
+there, and starts each game with its settings, saves and mods in `data/file1` and `data/file2`. Copy the folder to another
+computer or a USB stick and everything goes with it. Without the file nothing changes. `--config` and `--game-settings` still
+win over it. Only a game started from the launcher is portable; a game started by itself uses the usual folder.
+
 ## Building
 
 The launcher is its own CMake project: the games don't need Qt. It needs Qt 6.5 or later (6.12.1 is what was used).

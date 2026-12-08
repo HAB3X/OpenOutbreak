@@ -22,7 +22,8 @@ struct Layout
     QProcessEnvironment pythonEnvironment;
     // The launcher's own settings folder (launcher.ini)
     QString launcherFolder;
-    // Tests only: each game's settings in ROOT/file1 and ROOT/file2 (--settings); empty for the games' own folders
+    // Each game's settings in ROOT/file1 and ROOT/file2 (--settings): set in portable mode and by --game-settings (tests); empty
+    // for the games' own folders
     QString gameSettingsRoot;
     // Passed on to the game when it starts (the launcher's arguments after "--")
     QStringList gameArguments;
@@ -36,6 +37,10 @@ struct Layout
 // The layout from the launcher's arguments (see Usage()); false with `error` set when they're wrong
 bool LayoutFromArguments(const QStringList& arguments, Layout& layout, QString& error);
 QString Usage();
+// The portable folder, or an empty string: the folder that holds the launcher (beside the .app on a Mac) when a file named
+// portable.txt is in it. In portable mode the launcher's settings, and each game's settings, saves and mods, are kept in that
+// folder's data folder, so the whole folder can be copied to another computer or a USB stick
+QString PortableRoot(const QString& applicationDir);
 // The launcher's own folder when --config doesn't name one: "Biohazard Outbreak Launcher" beside the games' settings
 // folders (the runtime's settings root: ps2_settings_root). The Studio writes the RE4 pack in it, where the games read it
 QString DefaultLauncherFolder();

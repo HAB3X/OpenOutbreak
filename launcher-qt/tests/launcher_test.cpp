@@ -74,6 +74,27 @@ private:
     }
 
 private slots:
+    // Portable mode: a portable.txt beside the launcher (beside the .app on a Mac) makes the launcher's and the games'
+    // settings live in that folder's data folder; without the file nothing changes
+    void PortableFolders()
+    {
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const QString folder = QDir(work.path()).filePath(QStringLiteral("Games"));
+        QVERIFY(QDir().mkpath(folder));
+        QVERIFY(PortableRoot(folder).isEmpty());
+        QFile marker(QDir(folder).filePath(QStringLiteral("portable.txt")));
+        QVERIFY(marker.open(QIODevice::WriteOnly));
+        marker.close();
+        QCOMPARE(PortableRoot(folder), QDir::cleanPath(folder));
+#if defined(Q_OS_MACOS)
+        // On a Mac the file sits beside the app, and the launcher runs from inside it
+        const QString inside = QDir(folder).filePath(QStringLiteral("Outbreak.app/Contents/MacOS"));
+        QVERIFY(QDir().mkpath(inside));
+        QCOMPARE(PortableRoot(inside), QDir::cleanPath(folder));
+#endif
+    }
+
     // A PCSX2 card is brought in as the game's card: wrong files refused with the game's card untouched, a right one put in
     // place, and the card it replaces kept in the backups folder
     void MemoryCardImport()
