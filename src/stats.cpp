@@ -23,7 +23,7 @@ Totals g_totals;
 bool g_loaded = false, g_dirty = false;
 std::string g_loadedFrom;
 
-char g_time[32], g_scenarios[32], g_bites[32], g_hits[32];
+char g_time[32] = "0h 00m", g_scenarios[32] = "0", g_bites[32] = "0", g_hits[32] = "0";
 const char* const TimeLabels[] = {g_time, nullptr};
 const char* const ScenarioLabels[] = {g_scenarios, nullptr};
 const char* const BiteLabels[] = {g_bites, nullptr};
@@ -82,10 +82,10 @@ void Ignore(int) {}
 
 void AddSettings()
 {
-    ModSettings::Add({"Saves", "Statistics", "Time played", "Time spent in scenarios, in this save profile", TimeLabels, 0, ReadTime, Ignore});
-    ModSettings::Add({"Saves", nullptr, "Scenarios started", "How many scenarios you have started", ScenarioLabels, 0, ReadScenarios, Ignore});
-    ModSettings::Add({"Saves", nullptr, "Bites taken", "How many times you were bitten", BiteLabels, 0, ReadBites, Ignore});
-    ModSettings::Add({"Saves", nullptr, "Hits taken", "How many hits you took", HitLabels, 0, ReadHits, Ignore});
+    ModSettings::Add({"Help", "Statistics", "Time played", "Time spent in scenarios, in this save profile", TimeLabels, 0, ReadTime, Ignore});
+    ModSettings::Add({"Help", nullptr, "Scenarios started", "How many scenarios you have started", ScenarioLabels, 0, ReadScenarios, Ignore});
+    ModSettings::Add({"Help", nullptr, "Bites taken", "How many times you were bitten", BiteLabels, 0, ReadBites, Ignore});
+    ModSettings::Add({"Help", nullptr, "Hits taken", "How many hits you took", HitLabels, 0, ReadHits, Ignore});
 }
 
 void Frame()
@@ -94,6 +94,14 @@ void Frame()
     static uint32_t last = 0;
     static uint32_t sinceSave = 0;
     Load();
+    static uint32_t refresh = 0;
+    if (refresh++ % 30 == 0)
+    {
+        ReadTime();
+        ReadScenarios();
+        ReadBites();
+        ReadHits();
+    }
     float health;
     const bool now = Cheats::PlayerHealth(health);
     const uint32_t frames = Hud::GameFrames();
