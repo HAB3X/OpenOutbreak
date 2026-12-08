@@ -548,7 +548,11 @@ public:
     // each keeping its shape, instead of all together about the picture's middle. It applies to the pictures whose 2D is the
     // HUD in play (the game says which: SetHudZone, from the game's side, in step with the picture's data)
     void SetHudAtEdges(bool on) { hudAtEdges_ = on; }
-    void SetHudZone(bool on) { hudZone_ = on; }
+    void SetHudZone(bool on)
+    {
+        hudZone_ = on;
+        hudLast_.valid = false;
+    }
     // The GIF path the data being taken comes on (0-2: paths 1-3), set by the GIF
     u32 sourcePath = 2;
     // HOST_3D's: the primitives now are the 3D whatever their path
@@ -764,8 +768,15 @@ private:
     bool widescreen_ = false;
     s32 squeezeNumerator_ = 3, squeezeDenominator_ = 4;
     bool hudAtEdges_ = false;
-    // The 2D now is the HUD in play
+    // The 2D now is the HUD in play, and the last primitive of it that was placed (its box in the primitive's coordinates, and its
+    // place: 0 left, 1 middle, 2 right)
     bool hudZone_ = false;
+    struct HudPlaced
+    {
+        bool valid = false;
+        s32 x0 = 0, x1 = 0, y0 = 0, y1 = 0;
+        s32 place = 1;
+    } hudLast_;
     std::array<u32, 4> shownBuffers_ = {~0u, ~0u, ~0u, ~0u};
     std::array<u32, 8> targets_ = {~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
     // A primitive squeezed for widescreen when it's 2D: its vertexes into squeezed and the state's scissor squeezed (false: it

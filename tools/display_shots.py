@@ -15,6 +15,8 @@ OUT     the folder the picture goes in (made if missing)
 --options  lines for options.txt, ";" between them (Display: Frame rate = 60)
 --variants "label:aspect=2,hud=1;label2:aspect=3": pictures of each, the settings changed live between (display command)
 --keys      keys pressed one by one in play after the variants (Escape,Down,...), a picture of the window after each
+--prekeys   keys pressed in play before the pictures (to get past an opening talk to where the HUD shows)
+--renderer metal (default), hardware (OpenGL) or software
 --steps    a folder for a picture of the window after each menu key (to see where the keys lead)
 
 One game run through ai_scenario's Run; the runtime takes the pictures with its `window` control command in a hidden window."""
@@ -29,8 +31,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import ai_scenario as scenario  # noqa: E402
 
 
-def graphics(aspect, hud, window, scale):
-    return (f"renderer = metal\nscale = {scale}\nwidescreen = {aspect}\nhud_placement = {hud}\nwindow = {window}\nversion = 2\n")
+def graphics(aspect, hud, window, scale, renderer="metal"):
+    return (f"renderer = {renderer}\nscale = {scale}\nwidescreen = {aspect}\nhud_placement = {hud}\nwindow = {window}\nversion = 2\n")
 
 
 # (the Difficulty screen comes up after the character select: START, Tab, plays with its settings)
@@ -57,7 +59,7 @@ def to_play(run, steps=None):
 
 
 def take(game, out, aspect=1, hud=0, window="1280x720", scale=4, scene="bar", wait=8.0, name=None, steps=None, options="",
-         variants=None, keys=None):
+         variants=None, keys=None, prekeys=None, renderer="metal"):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     name = name or f"{game}-{aspect}-{hud}-{scene}"
@@ -66,7 +68,7 @@ def take(game, out, aspect=1, hud=0, window="1280x720", scale=4, scene="bar", wa
     (folder / "card").mkdir(parents=True)
     (folder / "shots").mkdir()
     (folder / "card" / "options.txt").write_text("pause_in_background = 0\n" + options)
-    (folder / "card" / "graphics.txt").write_text(graphics(aspect, hud, window, scale))
+    (folder / "card" / "graphics.txt").write_text(graphics(aspect, hud, window, scale, renderer))
     run = scenario.Run(game, folder, {"PS2_HIDDEN_WINDOW": window}, ("--mute", "--ui", "999999:x"))
     try:
         if scene == "title":
@@ -74,6 +76,8 @@ def take(game, out, aspect=1, hud=0, window="1280x720", scale=4, scene="bar", wa
         else:
             to_play(run, steps)
         time.sleep(wait)
+        for key in prekeys or []:
+            run.key(key, wait=1.5)
         pictures = []
         # variants: (name, [(setting, value)...]) set live through the control FIFO's display command, a picture of each
         for label, settings in variants or [(name, [])]:
@@ -106,6 +110,8 @@ def take(game, out, aspect=1, hud=0, window="1280x720", scale=4, scene="bar", wa
                 raise RuntimeError(f"no picture {picture}")
             shutil.copy(picture, out / f"{label}.png")
             pictures.append(out / f"{label}.png")
+        # the run's log (its frame counts a second show the frame rate), kept beside the pictures
+        shutil.copy(folder / "game.log", out / f"{name}.log")
         shutil.rmtree(folder, ignore_errors=True)
         return pictures
     finally:
@@ -125,7 +131,8 @@ def main():
     path = take(args[0], args[1], int(opt.get("--aspect", 1)), int(opt.get("--hud", 0)), opt.get("--window", "1280x720"),
                 int(opt.get("--scale", 4)), opt.get("--scene", "bar" if args[0] == "file1" else "zoo"), float(opt.get("--wait", 8)),
                 opt.get("--name"), opt.get("--steps"), opt.get("--options", "").replace(";", "\n") + ("\n" if opt.get("--options") else ""), variants,
-                opt["--keys"].split(",") if "--keys" in opt else None)
+                opt["--keys"].split(",") if "--keys" in opt else None, opt["--prekeys"].split(",") if "--prekeys" in opt else None,
+                opt.get("--renderer", "metal"))
     print(path)
 
 

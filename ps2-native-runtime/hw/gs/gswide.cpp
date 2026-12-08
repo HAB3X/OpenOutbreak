@@ -118,18 +118,42 @@ bool Gs::SqueezeForWidescreen(DrawState& state, const Vertex* vertexes, u32 coun
         return false;
     }
 
-    // Where the squeeze holds still: the picture's middle, or with the HUD at the edges the edge of the half it is in (a primitive
-    // is in the left half when its middle is in the left two fifths, the right half in the right two fifths; the fifth between
-    // is the middle's, as a line of text or a bar across it)
+    // Where the squeeze holds still: the picture's middle, or with the HUD at the edges the edge of the half it is in. A primitive
+    // is in the left half when its middle is left of 0.22 of the picture's width, in the right half past 0.78; one that touches the
+    // one drawn before it (the next letter of a line, the next piece of a gauge) goes where that one went, so a line of text or a
+    // gauge is never torn between two places
     s32 anchor = middle, anchorAt = middleAt;
     if (hudAtEdges_ && hudZone_)
     {
+        enum Place
+        {
+            Left,
+            Middle,
+            Right
+        };
         const s32 centre = (x0 + x1) / 2;
-        if (centre < middleAt - width * 16 / 10)
+        const s32 gap = 12 * 16;
+        const bool touches = hudLast_.valid && x0 <= hudLast_.x1 + gap && x1 >= hudLast_.x0 - gap &&
+                             std::min(y1, hudLast_.y1) - std::max(y0, hudLast_.y0) > std::min(y1 - y0, hudLast_.y1 - hudLast_.y0) / 2;
+        s32 place = Middle;
+        if (touches)
+        {
+            place = hudLast_.place;
+        }
+        else if (centre < middleAt - width * 9 / 2)
+        {
+            place = Left;
+        }
+        else if (centre > middleAt + width * 9 / 2)
+        {
+            place = Right;
+        }
+        hudLast_ = {true, x0, x1, y0, y1, place};
+        if (place == Left)
         {
             anchor = middle - width / 2;
         }
-        else if (centre > middleAt + width * 16 / 10)
+        else if (place == Right)
         {
             anchor = middle + width / 2;
         }

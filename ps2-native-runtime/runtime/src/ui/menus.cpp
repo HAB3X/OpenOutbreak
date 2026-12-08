@@ -857,12 +857,12 @@ Page OutbreakDisplay()
     size.asksToKeep = true;
     display.rows.push_back(size);
     Row aspect = DisplayChoice("Aspect ratio",
-                               "The picture's shape: 4:3 as on the television, or wider (the view wider, the menus and text keeping their shape). Window follows the window's own shape",
+                               "The picture's shape: 4:3, or wider with the view wider. Window follows the window's own shape",
                                DisplaySetting::Widescreen, {"4:3", "16:9", "21:9", "32:9", "Window"});
     aspect.shown = [] { return DisplayGet(DisplaySetting::WidescreenOffered) != 0; };
     display.rows.push_back(aspect);
     Row hud = DisplayChoice("HUD placement",
-                            "Where the game's own indicators in play stand in a wide picture: together in the middle, or out at the picture's edges",
+                            "Where the game's own indicators stand in a wide picture: together in the middle, or out at the edges",
                             DisplaySetting::HudPlacement, {"Centred", "Edges"});
     hud.shown = [] { return DisplayGet(DisplaySetting::WidescreenOffered) != 0 && DisplayGet(DisplaySetting::Widescreen) != 0; };
     display.rows.push_back(hud);
@@ -873,7 +873,7 @@ Page OutbreakDisplay()
     display.rows.push_back(Heading("Quality"));
     Row scale = Choice(
         "Render resolution",
-        "The picture drawn at a multiple of the PS2's resolution: sharper, and slower, the higher it is. Auto matches it to the picture's size in the window",
+        "The picture drawn at a multiple of the PS2's resolution: sharper, slower. Auto matches it to the window",
         [] { return DisplayGet(DisplaySetting::AutoScale) != 0 ? 0 : DisplayGet(DisplaySetting::Scale); },
         [](int v) {
             if (v == 0)
