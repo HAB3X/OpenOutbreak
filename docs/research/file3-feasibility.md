@@ -38,7 +38,7 @@ is written once and each game fills in its own addresses.
   member names differ).
 - Script ops: both games' op tables hold about 445 handlers with the same op numbers (File 1's table is at 0x708490, File 2's at 0x74CCE0).
   Of 444 handlers, 348 are the same code apart from addresses and structure offsets; 73 differ in length; 23 differ in other ways. File 1's scripts
-  hold 9 179 records; 722 of them (7.9 percent, 25 different ops) use an op whose handler differs in File 2.
+  hold 9 179 records; 722 of them (7.9 percent, 25 different ops) use an op whose handler differs in File 2. Its scenario event file `r001.evb` adds two more (0x62, used 12 times, and 0xea).
 - Enemy AI: File 1's scenarios use 29 enemy kinds, File 2's use 46. Of the kinds that have AI in a game, 5 are the same code in both, 16 are the
   same kind with changed code, 8 are File 1 only (kinds 9, 10, 17, 26, 27, 37, 38, 52), 25 are File 2 only. File 1 scenarios running in File 2's engine need
   the 8 File 1-only kinds' code; the reverse needs 25.
@@ -149,7 +149,7 @@ engine at all) is true for rooms, collision, cameras, models, pictures, doors an
 menus. All of it is known by name and measured below. "Feasible now" is true for a File 1 room in a File 2 game, not yet for a File 1 scenario you can play to its end.
 
 **Base: File 2's program, extended.** Reasons, each measured: the engine is one family (43 to 76 percent of functions identical by address-free comparison); File 2 lacks the AI
-of 8 File 1 enemy kinds where File 1 would lack 25 of File 2's; File 1 data loaded without conversion in 5 of the 6 data groups tried; the port's code is 76 percent
+of 8 File 1 enemy kinds where File 1 would lack 25 of File 2's; rooms, models, pictures, collision and doors needed only the height rule converted (spikes 1 and 2); the port's code is 76 percent
 shared already. A "new shared program" that holds both engines side by side is not recommended now: it needs the finished decompilation and one data layout schema first;
 it can come later by replacing the extended File 2 piece by piece.
 
@@ -164,18 +164,19 @@ session, not a calendar day; three agents in parallel is the team limit.
 | phase | what | agent-days | exit check |
 |---|---|---|---|
 | 0 (done) | rooms and a whole scenario's data in File 2's engine; tools; this report | 0 | seen in headless runs |
-| 1 | File 1 scenario 1 plays from the start to its first locked door: second op table for File 1's scripts (26 ops incl. 0x62 and 0xea), File 1's event file runs; the 8 File 1 enemy kinds carried (6 build today; 2 need data mapping); enemy file converter (4 copies to one with a mask); `.sto`, `.npc`, `.rtp`, `.epp` and demo files checked one by one | 12 to 20 | the bar, toilets and hall with their zombies, doors and the first event, in a scripted run with picture hashes |
+| 1 | File 1 scenario 1 plays from the start to its first locked door: second op table for File 1's scripts (27 ops: the 25 that its room scripts use and 0x62 and 0xea of its event file), File 1's event file runs; the 8 File 1 enemy kinds carried (6 build today; 2 need data mapping); enemy file converter (4 copies to one with a mask); `.sto`, `.npc`, `.rtp`, `.epp` and demo files checked one by one | 12 to 20 | the bar, toilets and hall with their zombies, doors and the first event, in a scripted run with picture hashes |
 | 2 | text and map: File 1's `file`, `itmsg`, `map`, `door`, `dlmsg` files read by hooks into File 2's screens (or converted into `pit` files); sound: per-scenario music and ambience mapping | 8 to 14 | an item's description, a document and the map screen show File 1's text; music matches |
 | 3 | game flow: the scenario select lists File 1's 5 and File 2's 6 scenarios, the difficulty and partner screens work for both; both discs read as one (the runtime reads a second disc image so the patch holds no copy of File 1's 4 GB) | 8 to 12 | choose either game's scenario from one menu, play 3 minutes in each |
 | 4 | saves (a File 3 layout), rules menu on the combined select, a first online session on OpenOutbreak's servers | 10 to 16 | quit and reload keeps both games' progress; two players in one File 1 room |
 | slice total | phases 1 to 3 (what the owner called a slice) | **28 to 46** | |
 | the other four File 1 scenarios | each is data checking and fixes once phase 1 to 3 exist | 2 to 4 each | |
 
-Spike evidence for the order: the first four runs of this session found one crash cause (the event script) in about 40 minutes of run time; the earlier plans'
-estimates of 3 to 7 days for "room import" and "script bridge" are in line.
+How these numbers were made: a room import (phase 0) took one agent session; the script op carry reuses `bh_transplant.py`, which built 6 of 8 enemy kinds without change;
+the text, menu and save items are the least known (nobody has decoded the `pit` file or the scenario list), so their ranges are the widest. Treat the slice total as a planning range,
+not a promise.
 
 ### Risks
-1. Script ops: 25 ops differ, plus about 200 undecoded ops in both games (`docs/research/script-ops.md`); the first one that matters for a puzzle may be a deep one. Mitigation: carry File 1's handlers whole.
+1. Script ops: 27 ops differ for File 1's data, plus about 200 undecoded ops in both games (`docs/research/script-ops.md`); the first one that matters for a puzzle may be a deep one. Mitigation: carry File 1's handlers whole.
 2. Memory: more kinds' AI code (about 40 KB per kind carried) and bigger packs (File 1's scenario 1 is 104 MB, 1 860 members) in File 2's fixed pools; not measured under load. Mitigation: high-water marks per scenario (the roadmap's spike 7).
 3. Behaviour that lives in File 1's game overlay outside scripts and enemy AI (scenario-specific rules in scenarios 2, 28, 35, 41): nothing is known; only scenario 1 was looked at.
 4. Translation: the English patches are laid on each game's own archive; combining must apply File 1's patch before the data is moved, or File 1's maps stay Japanese.
