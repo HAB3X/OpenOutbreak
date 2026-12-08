@@ -13,8 +13,8 @@ Partner AI and inventory size sit on the new Gameplay tab and apply on every lev
 **Partners and inventory.** An Improved partner AI with a switch for each ability: sharing items and ammunition, using healing, handing over key
 items, opening doors, using weapons, how close they follow and how bold they are. Item slots for you and each partner, from 2 to 8.
 
-**Online.** A first lobby server and the pages for hosting and joining, with room codes, a blurred address, ready marks, map votes, and kick and
-mute. This is the part with the least proof: the real game has not yet been logged into it. Treat online as a preview.
+**Online.** Pages for hosting and joining in the look of the original lobby, with room codes, a hidden address, ready marks, map votes, and kick and
+mute, and a lobby server. These are our own pages: the game's original lobby screens are not used yet, and the real game has not yet been logged into the lobby server. Choosing the old PS2 server still goes to the game's own network setup and login. Treat online as a preview.
 
 **Display.** Picture fit (Fit, Fill, Stretch), SMAA, V-sync Off, On and Adaptive, aspect choices up to 32:9, HUD at the edges or centred, and an
 Auto resolution. In-between frames for the 60 frames a second mode.

@@ -64,6 +64,15 @@ Options, one picture per tab (File 2). Each is the game's own screen, taken from
 | ![Picture fit](docs/images/game/picture-fit-wide.png) | ![In-between frames](docs/images/game/in-between-frames.png) |
 | Picture fit in a wide window: Fit, Fill, Stretch | The 60 frames a second mode's in-between frames |
 
+Online (File 2, against a local test server; nothing is connected). The pages follow the original lobby's look.
+
+| | |
+|---|---|
+| ![Online browser](docs/images/game/online-browser-file2.png) | ![Host a game](docs/images/game/online-host-file2.png) |
+| The browser: servers, rooms, join, host | Host a game: scenario, difficulty, rules |
+| ![Waiting room](docs/images/game/online-room-file2.png) | |
+| The waiting room: ready, vote, chat | |
+
 ![SMAA](docs/images/game/smaa-compare.png)
 
 SMAA anti-aliasing, off and on.
