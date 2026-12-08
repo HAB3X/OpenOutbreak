@@ -115,7 +115,7 @@ set_source_files_properties(runtime/src/ui/overlay.cpp PROPERTIES
 # What differs between the hosts: platform.h's interface, one file for each
 if(WIN32)
     target_sources(ps2runtime PRIVATE runtime/src/platform_win32.cpp runtime/src/iop/hostnet_win32.cpp
-                   runtime/src/presentnometal.cpp)
+                   runtime/src/presentnometal.cpp runtime/src/speech_none.cpp)
     # Winsock (AVE-TCP's sockets), the adapters' addresses (the default route's interface)
     target_link_libraries(ps2runtime PUBLIC ws2_32 iphlpapi avrt)
     # The C library's localtime_r and gmtime_r (MinGW's time.h has them behind this)
@@ -126,14 +126,14 @@ if(WIN32)
     endif()
 elseif(APPLE)
     target_sources(ps2runtime PRIVATE runtime/src/platform_posix.cpp runtime/src/platform_mac.cpp runtime/src/iop/hostnet_posix.cpp
-                   runtime/src/iop/hostnet_mac.cpp runtime/src/presentmetal.mm runtime/src/ui/overlaymetal.mm)
-    set_source_files_properties(runtime/src/presentmetal.mm runtime/src/ui/overlaymetal.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-    target_link_libraries(ps2runtime PUBLIC resolv "-framework QuartzCore")
+                   runtime/src/iop/hostnet_mac.cpp runtime/src/presentmetal.mm runtime/src/ui/overlaymetal.mm runtime/src/speech_mac.mm)
+    set_source_files_properties(runtime/src/presentmetal.mm runtime/src/ui/overlaymetal.mm runtime/src/speech_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(ps2runtime PUBLIC resolv "-framework QuartzCore" "-framework AVFoundation")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # (docs/linux.md) OpenGL is loaded through SDL (SDL_GL_GetProcAddress), so nothing links libGL
     find_package(Threads REQUIRED)
     target_sources(ps2runtime PRIVATE runtime/src/platform_posix.cpp runtime/src/platform_linux.cpp runtime/src/iop/hostnet_posix.cpp
-                   runtime/src/iop/hostnet_linux.cpp runtime/src/presentnometal.cpp)
+                   runtime/src/iop/hostnet_linux.cpp runtime/src/presentnometal.cpp runtime/src/speech_none.cpp)
     target_link_libraries(ps2runtime PUBLIC Threads::Threads resolv ${CMAKE_DL_LIBS})
     # The program's own functions in its dynamic symbol table, so a crash's call stack (backtrace_symbols) names them: the
     # recompiled functions' names are their guest addresses (log.cpp's Backtrace)
