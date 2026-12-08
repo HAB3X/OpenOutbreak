@@ -54,13 +54,13 @@ void Draw(Ps2Cpu* c)
 
 void BindingsAddSettings()
 {
-    g_row = ModSettings::Add({"Comfort", "Seeing things", "Hold a key for the controls",
-                              "Hold F1 to list the controls", OffOn, 0});
+    g_row = ModSettings::Add({"Comfort", "Controls", "Hold a key for the controls",
+                              "Hold H to list the controls", OffOn, 0});
     Hud::Add(Draw);
 }
 
 void BindingsControls(std::vector<Ps2GameControl>& controls, int playMode)
 {
-    controls.push_back({ControlName, "Show the controls (Comfort, hold)", "port", "F1", playMode});
+    controls.push_back({ControlName, "Show the controls (Comfort, hold)", "port", "H", playMode});
 }
 }

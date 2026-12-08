@@ -47,4 +47,6 @@ void FastControls(std::vector<Ps2GameControl>& controls, int playMode);
 void FastFrame();
 // 45: health bars over the enemies and the damage as numbers (comfort_enemies.cpp)
 void EnemiesAddSettings();
+// The Advanced fold of the Controls group: whether its rows are shown now
+bool AdvancedShown();
 }

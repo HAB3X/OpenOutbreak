@@ -2,6 +2,7 @@
 #include "comfort.h"
 
 #include "comfort_features.h"
+#include "mod_settings.h"
 #include "ps2/recomp.h"
 
 namespace Comfort
@@ -57,19 +58,30 @@ const Layout& Game() { return *g_layout; }
 
 bool SinglePlay() { return g_layout != nullptr && rd8(g_layout->playMode) == 0; }
 
-// The rows in the Comfort tab's order: the groups Seeing things, Controls, Saving time and Unlocks
+// The rows in the Comfort tab's order: the groups Seeing things, Controls and Saving time
+namespace
+{
+int g_advanced = -1;
+}
+
+bool AdvancedShown() { return ModSettings::Shown(g_advanced); }
+
 void AddSettings()
 {
+    // Seeing things
     ReadoutAddSettings();
     EnemiesAddSettings();
     SubtitleAddSettings();
-    BindingsAddSettings();
-    RecordingAddSettings();
+    // Controls (each a key as well, in the Controls tab)
     QuickTurnAddSettings();
-    PauseAddSettings();
-    DoorAddSettings();
+    BindingsAddSettings();
+    g_advanced = ModSettings::AddFold("Comfort", "Controls", "Advanced controls", "Recording, screenshot, fast-forward");
+    RecordingAddSettings();
     ScreenshotAddSettings();
     FastAddSettings();
+    // Saving time
+    PauseAddSettings();
+    DoorAddSettings();
     SkipAddSettings();
     RememberAddSettings();
     UnlockAddSettings();

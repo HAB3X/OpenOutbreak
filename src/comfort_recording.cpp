@@ -17,14 +17,14 @@ constexpr const char* ControlName = "recording_mode";
 
 void RecordingAddSettings()
 {
-    g_row = ModSettings::Add({"Comfort", "Seeing things", "Recording key hides extras",
-                              "F10 hides or shows these extras",
-                              OffOn, 0});
+    g_row = ModSettings::Add({"Comfort", "Controls", "Recording key hides extras",
+                              "O hides or shows these extras",
+                              OffOn, 0, nullptr, nullptr, AdvancedShown});
 }
 
 void RecordingControls(std::vector<Ps2GameControl>& controls, int playMode)
 {
-    controls.push_back({ControlName, "Hide the extras (Comfort)", "port", "F10", playMode});
+    controls.push_back({ControlName, "Hide the extras (Comfort)", "port", "O", playMode});
 }
 
 void RecordingFrame()
