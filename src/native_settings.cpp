@@ -8,6 +8,7 @@
 
 #include "ps2/runtime.h"
 
+#include <cstring>
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -530,7 +531,7 @@ constexpr uint32_t White = Rgb(255, 255, 255), Dim = Rgb(150, 156, 170), Green =
                    OnText = Rgb(110, 235, 130), HeadingText = Rgb(255, 190, 80), Hover = Rgb(255, 255, 255, 0x1C);
 
 // What the pointer can act on: the part of the screen, which tab or row it belongs to, and for an arrow its direction
-enum class Part { Tab, Row, Arrow, Value, Bar, Cell, Back, Track, Yes, No, Start };
+enum class Part { Tab, Row, Arrow, Value, Bar, Cell, Back, Track, Yes, No, Start, Footer, AskKey };
 struct Region
 {
     int x0, y0, x1, y1;
@@ -539,6 +540,20 @@ struct Region
     int column;
 };
 std::vector<Region> g_regions; // as the last frame drew them
+
+// What other modules add to the Difficulty screen: buttons in its foot (with a key each) and a line of text asked for
+// (the rule sets' name); written after Outline, below
+struct FooterButton
+{
+    std::string label;
+    int key;
+    void (*press)(Ps2Cpu*);
+    bool (*enabled)();
+};
+std::vector<FooterButton> g_footer;
+bool AskOpen();
+void AskStep(Ps2Cpu* c);
+void AskPaint(Ps2Cpu* c);
 
 const Region* At(int x, int y)
 {
@@ -688,6 +703,13 @@ bool Click(Ps2Cpu* c, int x, int y, bool right)
             Play(c, g_layout->soundMove);
         }
         break;
+    case Part::Footer:
+        if (g_footer[static_cast<size_t>(hit->index)].enabled == nullptr || g_footer[static_cast<size_t>(hit->index)].enabled())
+        {
+            Play(c, g_layout->soundChoose);
+            g_footer[static_cast<size_t>(hit->index)].press(c);
+        }
+        break;
     case Part::Start:
         g.start = true;
         Leave(c);
@@ -819,7 +841,19 @@ bool Input(Ps2Cpu* c)
         case KeyEnd:
             Scroll(100000);
             break;
-        default: break;
+        default:
+            if (g.overlay)
+            {
+                for (const FooterButton& button : g_footer)
+                {
+                    if (button.key == key && (button.enabled == nullptr || button.enabled()))
+                    {
+                        Play(c, g_layout->soundChoose);
+                        button.press(c);
+                    }
+                }
+            }
+            break;
         }
     }
     if (g.capWait > 0)
@@ -1004,6 +1038,11 @@ void RawButtons(uint32_t& buttons, bool& confirm)
 void Step(Ps2Cpu* c)
 {
     g.frames++;
+    if (AskOpen())
+    {
+        AskStep(c); // a line of text is being asked for: it takes the keys, the pad and the mouse
+        return;
+    }
     const bool wasCapturing = g.capturing;
     if (Input(c))
     {
@@ -1222,6 +1261,236 @@ void Outline(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t line, uint32_t 
 {
     Box(c, x0, y0, x1, y1, line);
     Box(c, x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill);
+}
+
+// --- a line of text asked for (a module's: the rule sets' name) ----------------------------------------------------------------
+// A box over the screen with the text, a grid of letters (the pad and the mouse choose from it) and DEL, OK and CANCEL; the keyboard
+// types straight into it, Backspace deletes, Enter accepts and Escape cancels
+struct AskState
+{
+    bool open = false;
+    std::string title, text, problem;
+    size_t max = 16;
+    std::string (*accept)(const std::string&) = nullptr; // "" accepted, else what is wrong
+    int row = 0, col = 0;
+    uint32_t heldBefore = 0;
+    int frames = 0;
+};
+AskState g_ask;
+const char* const AskRows[] = {"ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "0123456789 ._-"};
+constexpr int AskLetterRows = 3;
+const char* const AskActions[] = {"DEL", "OK", "CANCEL"};
+
+int AskRowLength(int row) { return row < AskLetterRows ? static_cast<int>(std::strlen(AskRows[row])) : 3; }
+
+void AskKeyPlace(int row, int col, int& x0, int& y0, int& x1, int& y1)
+{
+    if (row < AskLetterRows)
+    {
+        x0 = 130 + col * 28;
+        y0 = 214 + row * 30;
+        x1 = x0 + 26;
+        y1 = y0 + 24;
+    }
+    else
+    {
+        x0 = 130 + col * 128;
+        y0 = 214 + AskLetterRows * 30 + 6;
+        x1 = x0 + 120;
+        y1 = y0 + 24;
+    }
+}
+
+bool AskOpen() { return g_ask.open; }
+
+void AskType(char ch)
+{
+    const bool plain = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == ' ' || ch == '.' || ch == '_' || ch == '-';
+    if (plain && g_ask.text.size() < g_ask.max)
+    {
+        g_ask.text += ch;
+        g_ask.problem.clear();
+    }
+}
+
+void AskAccept(Ps2Cpu* c)
+{
+    g_ask.problem = g_ask.accept != nullptr ? g_ask.accept(g_ask.text) : std::string();
+    if (g_ask.problem.empty())
+    {
+        g_ask.open = false;
+        Play(c, g_layout->soundChoose);
+    }
+    else
+    {
+        Play(c, g_layout->soundBack);
+    }
+}
+
+void AskCancel(Ps2Cpu* c)
+{
+    g_ask.open = false;
+    Play(c, g_layout->soundBack);
+}
+
+void AskPress(Ps2Cpu* c, int row, int col)
+{
+    if (row < AskLetterRows)
+    {
+        AskType(AskRows[row][col]);
+        Play(c, g_layout->soundMove);
+    }
+    else if (col == 0)
+    {
+        if (!g_ask.text.empty())
+        {
+            g_ask.text.pop_back();
+        }
+        g_ask.problem.clear();
+        Play(c, g_layout->soundMove);
+    }
+    else if (col == 1)
+    {
+        AskAccept(c);
+    }
+    else
+    {
+        AskCancel(c);
+    }
+}
+
+void AskStep(Ps2Cpu* c)
+{
+    g_ask.frames++;
+    char typed[32];
+    const int count = ps2_take_typed(typed, sizeof(typed));
+    for (int i = 0; i < count; i++)
+    {
+        const char ch = typed[i];
+        if (ch == '\b' || ch == 0x7F)
+        {
+            if (!g_ask.text.empty())
+            {
+                g_ask.text.pop_back();
+            }
+            g_ask.problem.clear();
+        }
+        else if (ch == '\r' || ch == '\n')
+        {
+            AskAccept(c);
+            return;
+        }
+        else
+        {
+            AskType(ch);
+        }
+    }
+    auto clampCol = [&] { g_ask.col = std::clamp(g_ask.col, 0, AskRowLength(g_ask.row) - 1); };
+    auto move = [&](int dr, int dc) {
+        g_ask.row = std::clamp(g_ask.row + dr, 0, AskLetterRows);
+        g_ask.col = std::clamp(g_ask.col + dc, 0, AskRowLength(g_ask.row) - 1);
+        clampCol();
+        Play(c, g_layout->soundMove);
+    };
+    int key;
+    while (ps2_take_key(&key))
+    {
+        switch (key)
+        {
+        case KeyEscape: AskCancel(c); return;
+        case 79: move(0, 1); break;  // right
+        case 80: move(0, -1); break; // left
+        case 81: move(1, 0); break;  // down
+        case 82: move(-1, 0); break; // up
+        default: break;
+        }
+    }
+    const uint32_t held = static_cast<uint32_t>(ps2_read_pad()), fresh = held & ~g_ask.heldBefore;
+    g_ask.heldBefore = held;
+    if ((fresh >> 4) & 1) move(-1, 0);
+    if ((fresh >> 5) & 1) move(0, 1);
+    if ((fresh >> 6) & 1) move(1, 0);
+    if ((fresh >> 7) & 1) move(0, -1);
+    if ((fresh >> 15) & 1) // square deletes
+    {
+        AskPress(c, AskLetterRows, 0);
+    }
+    if ((fresh >> 14) & 1 || (fresh >> 12) & 1) // cross and triangle go back
+    {
+        AskCancel(c);
+        return;
+    }
+    if ((fresh >> 13) & 1) // circle presses the key the cursor is on
+    {
+        AskPress(c, g_ask.row, g_ask.col);
+        return;
+    }
+    float fx, fy;
+    int kind;
+    if (ps2_mouse_moved(&fx, &fy))
+    {
+        const Region* hit = At(static_cast<int>(fx * 640), static_cast<int>(fy * 448));
+        if (hit != nullptr && hit->part == Part::AskKey && (hit->index / 100 != g_ask.row || hit->index % 100 != g_ask.col))
+        {
+            g_ask.row = hit->index / 100;
+            g_ask.col = hit->index % 100;
+        }
+    }
+    while (ps2_take_click(&fx, &fy))
+    {
+        // (the click's own place decides, as everywhere)
+        const Region* hit = At(static_cast<int>(fx * 640), static_cast<int>(fy * 448));
+        if (hit != nullptr && hit->part == Part::AskKey)
+        {
+            g_ask.row = hit->index / 100;
+            g_ask.col = hit->index % 100;
+            AskPress(c, g_ask.row, g_ask.col);
+            if (!g_ask.open)
+            {
+                return;
+            }
+        }
+    }
+    while (ps2_take_mouse_event(&kind, &fx, &fy))
+    {
+    }
+}
+
+void AskPaint(Ps2Cpu* c)
+{
+    Outline(c, 112, 104, 528, 358, Accent, Rgb(18, 28, 66));
+    Text(c, 128, 112, Rgb(255, 190, 80), g_ask.title);
+    Outline(c, 128, 142, 512, 174, Rgb(80, 104, 160), Rgb(8, 12, 26));
+    const bool blink = (g_ask.frames / 20) % 2 == 0;
+    Text(c, 138, 148, White, g_ask.text + (blink ? "_" : ""));
+    if (!g_ask.problem.empty())
+    {
+        Text(c, 128, 182, Rgb(255, 120, 100), g_ask.problem, 0x12);
+    }
+    else
+    {
+        Text(c, 128, 182, Dim, std::to_string(g_ask.text.size()) + " of " + std::to_string(g_ask.max) + " letters. Type, or choose keys", 0x12);
+    }
+    for (int row = 0; row <= AskLetterRows; row++)
+    {
+        for (int col = 0; col < AskRowLength(row); col++)
+        {
+            int x0, y0, x1, y1;
+            AskKeyPlace(row, col, x0, y0, x1, y1);
+            g_regions.push_back({x0, y0, x1, y1, Part::AskKey, row * 100 + col, 0});
+            const bool here = row == g_ask.row && col == g_ask.col;
+            Outline(c, x0, y0, x1, y1, here ? White : Rgb(80, 104, 160), here ? Rgb(34, 70, 160) : Rgb(24, 36, 64));
+            if (row < AskLetterRows)
+            {
+                Text(c, x0 + 8, y0 + 2, White, std::string(1, AskRows[row][col]));
+            }
+            else
+            {
+                const std::string label = AskActions[col];
+                Text(c, x0 + (120 - 10 * static_cast<int>(label.size())) / 2, y0 + 2, White, label);
+            }
+        }
+    }
 }
 
 // Four corner marks round a rectangle, as the game's targeting marks
@@ -1593,7 +1862,8 @@ void Paint(Ps2Cpu* c)
                        : chosenInfo.kind == 3 ? "Left/Right: cell  Enter  Del"
                        : g.overlay ? "Left/Right: change  START: play" : chosenInfo.changed != 0 ? "Left/Right: change  Del: reset"
                                               : "Left/Right: change  Back: tabs";
-    Text(c, rowsL, 399, Dim, Fit(hint, (rowsR - rowsL - (g.overlay ? 210 : 70)) / charWidth));
+    const int footerWidth = g.overlay ? 210 + 98 * static_cast<int>(g_footer.size()) : 70;
+    Text(c, rowsL, 399, Dim, Fit(g.overlay && !g_footer.empty() ? "Left/Right: change" : hint, (rowsR - rowsL - footerWidth) / charWidth));
     g_regions.push_back({rowsR - 62, 397, rowsR, 417, Part::Back, 0, 0});
     Outline(c, rowsR - 62, 397, rowsR, 417, Rgb(80, 104, 160), Pill);
     Text(c, rowsR - 51, 399, White, "BACK");
@@ -1603,6 +1873,24 @@ void Paint(Ps2Cpu* c)
         g_regions.push_back({rowsR - 62 - 126, 397, rowsR - 68, 417, Part::Start, 0, 0});
         Outline(c, rowsR - 62 - 126, 397, rowsR - 68, 417, Rgb(255, 255, 255), Rgb(150, 90, 30));
         Text(c, rowsR - 62 - 120, 399, White, "START [S]");
+        int right = rowsR - 62 - 126 - 6;
+        for (size_t i = g_footer.size(); i-- > 0;)
+        {
+            const FooterButton& button = g_footer[i];
+            const bool usable = button.enabled == nullptr || button.enabled();
+            const int left = right - 92;
+            if (usable)
+            {
+                g_regions.push_back({left, 397, right, 417, Part::Footer, static_cast<int>(i), 0});
+            }
+            Outline(c, left, 397, right, 417, Rgb(80, 104, 160), Pill);
+            Text(c, left + (92 - 10 * static_cast<int>(button.label.size())) / 2, 399, usable ? White : Dim, button.label);
+            right = left - 6;
+        }
+    }
+    if (AskOpen())
+    {
+        AskPaint(c);
     }
     if (std::getenv("BH_NATIVE_GLYPHS") != nullptr && g.frames % 120 == 0)
     {
@@ -1841,6 +2129,15 @@ void SelectFrame(Ps2Cpu* c)
     uint32_t title = 0;
     const bool active = DifficultyActive(title);
     g_inSelect = active;
+    // The Custom level lasts from START through the scenario played, and ends when the title's code is loaded again (the game
+    // is back at its menus: a new game goes through this screen again, a loaded one does not carry the numbers)
+    static bool menusLoaded = false;
+    const bool loaded = g_select != nullptr && Pointer::OverlayLoaded(g_select->overlay);
+    if (loaded && !menusLoaded)
+    {
+        Rules::SetCustomActive(false);
+    }
+    menusLoaded = loaded;
     if (!active)
     {
         if (g.open && g.overlay)
@@ -1851,7 +2148,6 @@ void SelectFrame(Ps2Cpu* c)
         ReleasePad();
         g_handled = false;
         g_startNow = g_backNow = g_customCursor = g_openCustom = false;
-        Rules::SetCustomActive(false);
         return;
     }
     const uint32_t state = rd32(g_select->stateWord) & 0x1FFFFFFFu;
@@ -2041,5 +2337,25 @@ void DifficultyStep(Ps2Cpu* c, Ps2Function original)
         return; // ours is up: nothing of the game's own difficulty screen runs or is drawn
     }
     original(c);
+}
+
+bool Typing() { return g_ask.open; }
+
+void AddFooterButton(const std::string& label, int key, void (*press)(Ps2Cpu*), bool (*enabled)())
+{
+    g_footer.push_back({label, key, press, enabled});
+}
+
+void AskText(const std::string& title, const std::string& initial, size_t max, std::string (*accept)(const std::string&))
+{
+    g_ask = AskState{};
+    g_ask.open = true;
+    g_ask.title = title;
+    g_ask.text = initial;
+    g_ask.max = max;
+    g_ask.accept = accept;
+    g_ask.heldBefore = static_cast<uint32_t>(ps2_read_pad());
+    g_ask.row = AskLetterRows;
+    g_ask.col = 1;
 }
 }

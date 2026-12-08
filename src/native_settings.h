@@ -71,6 +71,14 @@ void Use(const Layout& layout);
 void DrawBox(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba);
 void DrawText(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& text, int size);
 
+// Added to the Difficulty screen by another module: a button in its foot (and a key that does the same; `enabled` says whether it can be
+// pressed now, null: always), and a line of text asked for in a box over the screen: `accept` is given the text and answers "" to take it or what is
+// wrong with it (the box stays up, saying so)
+// Whether a line of text is being asked for (the keyboard then types into it)
+bool Typing();
+void AddFooterButton(const std::string& label, int key, void (*press)(Ps2Cpu*), bool (*enabled)());
+void AskText(const std::string& title, const std::string& initial, size_t max, std::string (*accept)(const std::string&));
+
 // Whether the screen is up (the game's own pointer help stands aside while it is)
 bool Open();
 

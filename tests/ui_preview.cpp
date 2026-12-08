@@ -46,6 +46,7 @@ extern "C"
 int ps2_mouse_moved(float*, float*) { return 0; }
 int ps2_take_click(float*, float*) { return 0; }
 int ps2_take_key(int*) { return 0; }
+int ps2_take_typed(char*, int) { return 0; }
 void ps2_capture_pad(int) {}
 int ps2_read_pad(void) { return 0; }
 int ps2_take_mouse_event(int*, float*, float*) { return 0; }
