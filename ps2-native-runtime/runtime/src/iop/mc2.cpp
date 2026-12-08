@@ -618,7 +618,7 @@ private:
     // console's clock keeping Japan's time
     void ReadClock()
     {
-        std::time_t now = std::time(nullptr) + 9 * 3600;
+        std::time_t now = ReplayTime() + 9 * 3600;
         std::tm t;
         gmtime_r(&now, &t);
         const u8 clock[8] = {0, Bcd(t.tm_sec), Bcd(t.tm_min), Bcd(t.tm_hour), 0, Bcd(t.tm_mday), Bcd(t.tm_mon + 1),

@@ -717,7 +717,7 @@ void IopRegisterServer(u32 sid, const char* name, RpcServer server) { Registry()
 
 void CdClock(u8 clock[8])
 {
-    time_t japan = time(nullptr) + 9 * 3600;
+    time_t japan = ReplayTime() + 9 * 3600;
     struct tm t;
     gmtime_r(&japan, &t);
     auto bcd = [](int v) { return static_cast<u8>(((v / 10) << 4) | (v % 10)); };

@@ -214,6 +214,7 @@ u64 GsPrivRead(u32 a)
     case 0x12001000:
         // The game may be waiting for a FINISH or SIGNAL in data the render thread hasn't been handed yet
         RenderFlush();
+        LockstepRegisterRead();
         if (ps2_irq_pending && t_cpu != nullptr)
         {
             ps2_irq_service(t_cpu);

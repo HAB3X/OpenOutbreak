@@ -3,7 +3,9 @@
 // hash options)
 #include "runtime.h"
 
+#include <atomic>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <sstream>
@@ -27,6 +29,9 @@ std::vector<Step> g_steps;
 std::vector<std::string> g_lines;
 u64 g_blank = 0;
 bool g_active = false;
+std::atomic<u64> g_forced{0};
+// A lockstep replay's date for the game's clock: 2004-01-01 00:00:00 UTC (the console's clock keeps Japan's time: the cdvd adds it)
+constexpr time_t LockstepEpoch = 1072915200;
 
 // The PS2 pad's button bits, by name (iop/padman.cpp's order)
 u32 ButtonBits(const std::string& names)
@@ -119,6 +124,15 @@ void ReplayInit()
 
 bool ReplayActive() { return !g_options.replayFile.empty(); }
 
+bool ReplayLockstep() { return ReplayActive() && g_options.headless; }
+
+time_t ReplayTime()
+{
+    return ReplayLockstep() ? LockstepEpoch + static_cast<time_t>(g_blank * 100 / 5994) : time(nullptr);
+}
+
+void ReplayForcedBlank() { g_forced++; }
+
 u64 ReplayBlankCount() { return g_blank; }
 
 void ReplayVblank()
@@ -128,6 +142,10 @@ void ReplayVblank()
         return;
     }
     const u64 blank = ++g_blank;
+    if (ReplayLockstep())
+    {
+        SoundReplayStep(blank);
+    }
     if (ReplayActive())
     {
         u32 pressed = 0;
@@ -179,6 +197,10 @@ void ReplayVblank()
 
 void ReplayFinish()
 {
+    if (const char* report = std::getenv("PS2_PORTED_REPORT"))
+    {
+        PortedReport(report);
+    }
     if (g_options.hashFile.empty())
     {
         return;
@@ -190,5 +212,9 @@ void ReplayFinish()
     }
     Log("replay: %llu blanks, %zu hash lines written to %s", static_cast<unsigned long long>(g_blank), g_lines.size(),
         g_options.hashFile.c_str());
+    if (ReplayLockstep())
+    {
+        Log("replay: lockstep, %llu blanks made without every thread waiting", static_cast<unsigned long long>(g_forced.load()));
+    }
 }
 }

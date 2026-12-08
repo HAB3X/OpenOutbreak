@@ -133,10 +133,52 @@ void Put(const Snapshot& s, Ps2Cpu* c)
 }
 }
 
+namespace
+{
+// What a run did with each function the game's own ported source stands in for (not the default mode: the ported source runs
+// there with nothing counted): the calls, those compared (verify mode) and those whose comparison differed
+struct PortedCount
+{
+    u64 calls = 0;
+    u64 checked = 0;
+    u64 differed = 0;
+};
+std::mutex g_portedLock;
+std::map<u32, PortedCount> g_portedCounts;
+
+void CountPorted(u32 address, bool checked, bool differed)
+{
+    std::lock_guard<std::mutex> guard(g_portedLock);
+    PortedCount& n = g_portedCounts[address];
+    n.calls++;
+    n.checked += checked ? 1 : 0;
+    n.differed += differed ? 1 : 0;
+}
+}
+
+namespace Ps2
+{
+void PortedReport(const char* path)
+{
+    std::lock_guard<std::mutex> guard(g_portedLock);
+    if (FILE* f = std::fopen(path, "w"))
+    {
+        std::fprintf(f, "# address calls checked differed\n");
+        for (const auto& [address, n] : g_portedCounts)
+        {
+            std::fprintf(f, "%08x %llu %llu %llu\n", address, static_cast<unsigned long long>(n.calls),
+                         static_cast<unsigned long long>(n.checked), static_cast<unsigned long long>(n.differed));
+        }
+        std::fclose(f);
+    }
+}
+}
+
 extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Function ported, u32 address)
 {
     if (ps2_ported_mode == 1)
     {
+        CountPorted(address, false, false);
         recompiled(c);
         return;
     }
@@ -159,6 +201,7 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
     }();
     if (!only.empty() && std::find(only.begin(), only.end(), address) == only.end())
     {
+        CountPorted(address, false, false);
         ported(c);
         return;
     }
@@ -225,6 +268,7 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
         if (k == 1 || k == 10 || k == 100 || k == 1000)
             std::fprintf(stderr, "[verify] %08x: %u calls checked\n", address, k);
     }
+    CountPorted(address, true, differs);
     if (differs)
         ++mismatches;
     if (n % 500 == 0)

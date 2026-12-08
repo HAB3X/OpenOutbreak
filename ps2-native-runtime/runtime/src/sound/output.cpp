@@ -217,6 +217,33 @@ void SoundRemoveMixer(int id)
     g_mixers.erase(id);
 }
 
+// The samples made so far in a lockstep replay
+static u64 g_replayMade = 0;
+
+bool SoundLockstep() { return ReplayLockstep(); }
+
+void SoundLockstepAdvance()
+{
+    std::lock_guard<std::recursive_mutex> lock(g_lock);
+    s16 buffer[StepFrames * 2];
+    Make(buffer, StepFrames);
+    g_replayMade += StepFrames;
+}
+
+void SoundReplayStep(u64 blank)
+{
+    // The samples of the blanks so far: blank * 48000 / 59.94, whole, each blank taking up where the last left off
+    const u64 due = blank * (SampleRate * 100ull) / 5994;
+    std::lock_guard<std::recursive_mutex> lock(g_lock);
+    s16 buffer[StepFrames * 2];
+    while (g_replayMade < due)
+    {
+        const u32 frames = static_cast<u32>(std::min<u64>(StepFrames, due - g_replayMade));
+        Make(buffer, frames);
+        g_replayMade += frames;
+    }
+}
+
 void SoundPause(bool paused)
 {
     g_paused = paused;
@@ -277,6 +304,10 @@ void SoundInit()
                 return;
             }
         }
+    }
+    if (ReplayLockstep())
+    {
+        return;
     }
     g_running = true;
     g_thread = std::thread(Thread);

@@ -431,7 +431,16 @@ void RenderCall(std::function<void()> work)
 
 void RenderFlush()
 {
-    if (g_render != nullptr)
+    if (g_render == nullptr)
+    {
+        return;
+    }
+    // A lockstep replay's GS events (FINISH, SIGNAL) come at the point the data was handed over, not when the render thread gets to it
+    if (ReplayLockstep())
+    {
+        g_render->Sync();
+    }
+    else
     {
         g_render->Flush();
     }
