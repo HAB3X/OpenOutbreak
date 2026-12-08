@@ -77,4 +77,14 @@ the choice changes.
 
 ## Seen in the running game
 
-(filled in as it is checked; see docs/agent-notes-camera.md)
+* Both games, camera block: in J's Bar the block read eye (8461, 197, 12764) with the old camera, near 1.0 at 0x30637C and the look distance
+  500 (0x43FA0000) at 0x306374, far 50000, field of view 60 (0x42700000): the decomp's `Camera` as written above.
+* The pad record's `cur` (+8): the L3 key sets 0x1000, R3 0x2000, W (up) 0x10000; the walking stick (+0x20) gave magnitude 125 and angle 0 for
+  W, `ry` -125.
+* `options.online` (0x32 of the options at 0x306590 / 0x3137D2 in File 2) is the play-mode byte the camera reads to keep the game's own camera
+  in network play (`Options.online`, include/options.h).
+* The camera written over the handlers' writes: behind her in both games, the walking relative to it, and the cut handlers still choosing
+  the room's camera (the nearest cut is forced; the part flags follow).
+* The gun elevation (0xBC8 / 0xBE0) read back as 0xF444 (-3004, -16.5 degrees) after 16.5 degrees of looking down while aiming: the game's own
+  servo did not overwrite it.
+* The zombies' cutscene in File 1: the game's camera while the cutscene task runs, ours again behind her afterwards.
