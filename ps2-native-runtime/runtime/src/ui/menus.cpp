@@ -588,14 +588,19 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
             page.rows.push_back(Heading(action.group));
         }
         group = action.group;
-        Row row = Action(action.name, "", [i] {
+        // (the Saves and Help tabs' actions only change files: the screen stays up and shows what they did)
+        const bool stays = SameName(action.tab, "Saves") || SameName(action.tab, "Help");
+        Row row = Action(action.name, "", [i, stays] {
             // The menus closed, then the action done on the game's side before it goes on
             void (*run)(void) = g_game->actions[i].run;
             if (run != nullptr)
             {
                 KernelOnGameSide(run);
             }
-            Close();
+            if (!stays)
+            {
+                Close();
+            }
         });
         if (action.available != nullptr)
         {
