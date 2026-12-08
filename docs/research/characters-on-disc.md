@@ -241,10 +241,12 @@ code's `lui`/`addiu` pair lands on a different address in each; I read the table
     u16 npc file number | 5 bytes (stat values) | 1 byte 0 | f32 speed factor
 
 File 2 has 93 entries (bits 0-92). File 1 has the same first 90 (entry 36's first stat byte differs: 4 in File 1, 1 in File 2); the last three
-(`N116`-`N118`) are File 2's. The stat bytes are small numbers (first 0-7, second 0-6, third 0 or 1, fourth 0-6, fifth 0-4) and the speed
-runs 0.75 to 1.5. I did not decode what the stats mean on the select screen: the first
-byte's 0-7 range matches the eight character numbers, so it may name the character the NPC borrows abilities from, but that is a guess.
-In File 2 an extra online gate also applies: the room's record (`func_005522B0`, a 16-byte mask at offset 4 of the 0x3C-byte record) must allow the NPC.
+(`N116`-`N118`) are File 2's. The speed runs 0.75 to 1.5. **The first stat byte (0-7) is the character the NPC plays as**: the offline select's confirm step
+(`func_00545AB0`, `src/shared/demo/title.c`, the case with `w->unkC == 8`, the extra characters' slot) copies that byte into the setup block as the
+character type, and the NPC's file number plus 1 as the model. So a chosen extra character has the abilities, moves and voice of that main character
+and the NPC's looks, which is exactly what the cheat row "Character model" does by hand. The other four bytes (0-6, 0 or 1, 0-6, 0-4) I did not decode.
+The offline select already has the place for them: it builds a list of every set bit of the mask (`extras[]`, up to 128) when it opens, and shows it as the
+wheel's ninth slot, so setting a bit is all it takes. In File 2 an extra online gate also applies: the room's record (`func_005522B0`, a 16-byte mask at offset 4 of the 0x3C-byte record) must allow the NPC.
 
 **The three groups in File 2** (bit = table entry, then the NPC file and the cheat list's name; the masks are File 2's `D_0021C0E0` and
 `D_0021C0F0`, read from the executable's data):
@@ -287,8 +289,7 @@ playable has to test each model in its own build, and should set the model befor
   table and the mask, not new data. File 2's list builder is `build_character_choices` in `src/SLPM_656.92/netwk/class_choice.c` and File 1's is the
   shared one.
 - Every body has the same skeleton size, so the player's own motions drive an NPC body: this is how the cheat row already works ("only your
-  looks; the voice and moves stay"). Moves belong to the player's character, so a hidden character's "own motion set" is the motion of the
-  borrowed character (the stat table's first byte may say which).
+  looks; the voice and moves stay"). A hidden character's "own motion set" is the motion of the main character the table's first byte names.
 - Models to leave out of any select: N14, N15, N45 (broken), the seven soldier-body copies (N08, N20, N33, N37, N57, N60, N61), the stick figures
   (unless wanted as markers), and the infected variants.
 - The hidden ones that exist as a full, clean body in both games and are in the table: Mac, Conrad, Hunk, Hunk:B, Miguel, Matt, Billy, Clint, Bone, Roger, Jake, Gary, Man9,

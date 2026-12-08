@@ -1,6 +1,7 @@
 // The community mods' installation (mods.h)
 #include "mods.h"
 
+#include "extra_characters.h"
 #include "language.h"
 #include "packs.h"
 
@@ -50,6 +51,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     ModernCamera::AddSettings();
     Cheats::Use(cheats);
     Cheats::AddSettings();
+    ExtraCharacters::AddSettings(cheats.name);
     Packs::AddSettings();
     Language::AddSettings();
     game.extraPatch = SettingsReady;
@@ -78,5 +80,6 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     original(c);
     ModernCamera::Frame();
     Cheats::Frame();
+    ExtraCharacters::Frame();
 }
 }
