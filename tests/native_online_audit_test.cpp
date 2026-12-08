@@ -214,7 +214,7 @@ int main()
     g_out = std::getenv("ONLINE_AUDIT_OUT") != nullptr ? std::fopen(std::getenv("ONLINE_AUDIT_OUT"), "w") : nullptr;
     UseFolder(folder);
     std::string problem;
-    SetUsername("Kevin", problem);
+    SetUsername("Tester", problem);
     Rules::AddSettings();
     Rules::UseSinglePlay([]() { return false; });
     ForcePreview(true);
@@ -229,7 +229,7 @@ int main()
             std::fprintf(g_out, "\n%s\n", game == 0 ? "File 1" : "File 2");
         }
         Home();
-        CHECK(WaitFor2("Playing as: Kevin"));
+        CHECK(WaitFor2("Playing as: Tester"));
         CHECK(WaitFor2("Preview server"));
         if (!(WaitFor2("Zoo run") || WaitFor2("Bar and chill")))
         {
@@ -367,7 +367,7 @@ int main()
         help.a = 0;
         help.b = 1;
         help.effect = [](int) { return Look().page == PageHelp; };
-        help.scrolls = true;
+        help.scrolls = false;   // (its sections fold: it fits the picture)
         Run(help);
 
         // --- The browser itself
