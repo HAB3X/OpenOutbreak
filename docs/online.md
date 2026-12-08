@@ -65,3 +65,12 @@ screen draws what it is sent; that needs the game to get past the KDDI browser s
 the replay file's hash and size. A result counts only when its replay (tools/replay_run.py, runtime/src/replay.cpp) plays back to the same time:
 `verified` is set by the server alone and never read from a message. Ghost races (racing another run's replay) use the same file. Nothing of the ranking
 itself is built.
+
+## Switches for testing, and what the player uses (owner's rule: no hidden hotkeys, every feature a visible row)
+
+- Player: the Options row "Online: browse without connecting" (Game settings tab, group Online) opens the Online screens on made-up rooms; the screens are reached by
+  NETWORK PLAY. Everything on the screens is a visible row or button: Host, Join, Refresh, Help and the server rows' Pin and Forget; in a room Ready, Vote, Lock,
+  Difficulty, each player's Mute and Kick, the address and the room code (hidden until chosen) with their Copy buttons, Say something, Leave.
+- The screens read Escape (back, as everywhere), the pad, the mouse and typing into the on-screen keyboard. No other key does anything on them (the Delete, Page
+  Up and Down, Home and End shortcuts of the first version were taken out; the lists scroll with the pad, the wheel and the bar).
+- Testing only, not for players: `BH_LOBBY`, `BH_ONLINE_SCREENS_OFF`, `BH_ONLINE_PREVIEW`, `--online-preview`, and the test tools' `BH_BUILD`.
