@@ -141,9 +141,9 @@ static void SixtyFrameEnd(Ps2Cpu* c) { SixtyFps::FrameEnd(c, f_0019f390); }
 extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::FrameEnd(c, SixtyFrameEnd); }
 MOD_OVERRIDE(mods_pad_map, ModernCamera::PadMap, f_001b08b0)
 MOD_OVERRIDE(game_walk_step, ModernCamera::WalkStep, game_00636040)
-MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_00595410)
-MOD_OVERRIDE(game_camera_rail_cut, ModernCamera::RailCut, game_00595520)
-MOD_OVERRIDE(game_camera_spline_cut, ModernCamera::RailCut, game_005959c0)
+MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::CutHandler, game_00595410)
+MOD_OVERRIDE(game_camera_rail_cut, ModernCamera::CutHandler, game_00595520)
+MOD_OVERRIDE(game_camera_spline_cut, ModernCamera::CutHandler, game_005959c0)
 MOD_OVERRIDE(game_camera_follow, ModernCamera::Follow, game_005aa6c0)
 MOD_OVERRIDE(game_gun_elevation, ModernCamera::GunElevation, game_00557b30)
 MOD_OVERRIDE(cheat_single_play, Cheats::SinglePlay, f_001afb10)

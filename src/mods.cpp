@@ -109,7 +109,7 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     Controller::Frame();
     Stats::Frame();
     original(c);
-    ModernCamera::Frame();
+    ModernCamera::Frame(c);
     Cheats::Frame();
 }
 }

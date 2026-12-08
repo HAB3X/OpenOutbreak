@@ -1,7 +1,4 @@
 // The Modern camera's view of the game's memory (modern_camera_game.h).
-//
-// Adapted from REO-ModernCam by RaccoonRecomp (MIT), a recreation of Outbreak ModernCam by Snippy (MIT): game.c and
-// collision.c's wall reader. Widths, offsets and write order are the originals'.
 #include "modern_camera_game.h"
 
 #include "guest_memory.h"
@@ -15,14 +12,12 @@
 
 namespace ModernCamera
 {
-// File 1 (SLPM-65428). Snippy's ro_addresses.py (his ModernCam's File 1 map) for the camera block, the pad records and the
-// button map, the characters, the cuts, the objects, the walls, the hide radii and the light; each checked in the recompiled
-// code (docs/mods.md). The rest moved from the US port's (reo_camera_us.h) by the shifts its own notes give for each block
-// (camera block +0x1DE00, submain's bss +0x2EE60) and checked the same way
+// File 1 (SLPM-65428): each address read from the decomp's symbols and structures (docs/research/camera-decomp.md), the camera block's
+// fields from `Camera`, the characters' from `DrawObjFull`, the room's from `Room` and `RoomCams`
 const Layout File1 = {.name = "file1",
                       .eye = 0x306338,
                       .target = 0x306344,
-                      .nearValue = 0x306374,
+                      .nearValue = 0x30637C,
                       .farPlane = 0x306378,
                       .fovDeg = 0x306380,
                       .block = 0x306320,
@@ -47,19 +42,18 @@ const Layout File1 = {.name = "file1",
                       .objectCount = 0x470902,
                       .objectFlags = 0x470930,
                       .objectMatrices = 0x470BB0,
-                      .wallPointer = 0x3938C4,
+                      .castFunction = 0x5494C0,
                       .nearHide = 0x6D6CF0,
                       .systemPadPressed = 0x3063E0,
                       .roomNow = 0x3065AC,
                       .field = File1Fields};
 
-// File 2 (SLPM-65692). Snippy's ro_addresses_f2.py for the camera block, the cuts, the objects, the walls, the hide radii, the
-// light, the button map and the raw pad; the rest found by matching File 1's code in File 2's (the camera block and the pad
-// block are File 1's + 0xD210 there: the fixed-cut handler's stores, the button mapper's loads) and checked in play
+// File 2 (SLPM-65692): the same code at the addresses of its map (the camera block is File 1's + 0xD210, the characters' fields from 0xB1C on
+// sit higher: object.h's header)
 const Layout File2 = {.name = "file2",
                       .eye = 0x313548,
                       .target = 0x313554,
-                      .nearValue = 0x313584,
+                      .nearValue = 0x31358C,
                       .farPlane = 0x313588,
                       .fovDeg = 0x313590,
                       .block = 0x313530,
@@ -84,7 +78,7 @@ const Layout File2 = {.name = "file2",
                       .objectCount = 0x475052,
                       .objectFlags = 0x475080,
                       .objectMatrices = 0x475300,
-                      .wallPointer = 0x394FB4,
+                      .castFunction = 0x549660,
                       .nearHide = 0x718DB0,
                       .systemPadPressed = 0x3135F0,
                       .roomNow = 0x3137BC,
@@ -98,21 +92,17 @@ constexpr uint32_t CutSize = 0x198, CutFovAt = 0x14, CutEyeAt = 0xA0, CutTargetA
 constexpr uint32_t CutMask = 0x154; // 4 words, bit i: object i drawn by this cut
 // An enemy record's fields the target finder checks: live (u8 +0), its model (+0x34), untargetable (bit 0 of +0xC94)
 constexpr uint32_t EnemyLive = 0x000, EnemyModel = 0x034, EnemyPosition = 0x038;
-// A pad record (Layout::padRecords)
-constexpr uint32_t PadHeld = 0x08, PadLeftStick = 0x20, PadRightStick = 0x28;
-// The mapper's source word (the pad records' +8): the three buttons the control type maps
-constexpr uint32_t SrcCross = 0x0010, SrcCircle = 0x0020, SrcSquare = 0x0100;
-// R3's bit there (measured: set while R3 is held, the mapper's action 0x2000)
-constexpr uint32_t SrcR3 = 0x2000;
-// The walls
-constexpr uint32_t WallSize = 0x38, MaxWalls = 256;
-constexpr float WallRefreshSeconds = 1.0f;
 // The artwork: a cut "looks at" an object whose origin is within its field of view and 15 degrees more
-constexpr float ArtMarginTan = 0.267949f;
 
 float F32(uint32_t a) { return std::bit_cast<float>(rd32(a)); }
 void SetF32(uint32_t a, float v) { wr32(a, std::bit_cast<uint32_t>(v)); }
 bool Sane(float v) { return std::isfinite(v) && v > -1e6f && v < 1e6f; }
+// tan(a + b) from tan a and tan b (0 when the sum is past a right angle)
+float TanAdd(float a, float b)
+{
+    float d = 1.0f - a * b;
+    return d > 0.01f ? (a + b) / d : 0.0f;
+}
 bool InRam(uint32_t a, uint32_t n) { return GuestMemory::Holds(a, n); }
 
 Vec3 ReadVec(uint32_t a) { return {F32(a), F32(a + 4), F32(a + 8)}; }
@@ -123,18 +113,6 @@ Vec3 ReadIntVec(uint32_t a)
             static_cast<float>(static_cast<int32_t>(rd32(a + 8)))};
 }
 
-// A centred stick as the mapper reads one: magnitude 0, angle 0xC000, x 0, y 0
-void CentreStick(uint32_t a)
-{
-    wr32(a, 0xC0000000u);
-    wr32(a + 4, 0);
-}
-
-float TanAdd(float a, float b)
-{
-    float d = 1.0f - a * b;
-    return d > 0.01f ? (a + b) / d : 0.0f;
-}
 }
 
 uint32_t Game::PlayerRecord() const
@@ -228,27 +206,6 @@ bool Game::AimTarget(Vec3* position) const
     }
     *position = ReadVec(t + EnemyPosition);
     return Sane(position->x) && Sane(position->y) && Sane(position->z);
-}
-
-void Game::AimMoveStep(float right, float forward, float dt, float speed) const
-{
-    float r = std::clamp(right, -1.0f, 1.0f), f = std::clamp(forward, -1.0f, 1.0f);
-    if (r == 0 && f == 0)
-    {
-        return;
-    }
-    float mag = std::hypot(r, f);
-    if (mag > 1.0f)
-    {
-        r /= mag;
-        f /= mag;
-    }
-    float yaw = PlayerHeading() * DegToRad, step = speed * dt;
-    // forward = (sin yaw, cos yaw), right = (-cos yaw, sin yaw); the game still resolves her against the world afterwards
-    Vec3 p = PlayerPosition();
-    p.x += (-std::cos(yaw) * r + std::sin(yaw) * f) * step;
-    p.z += (std::sin(yaw) * r + std::cos(yaw) * f) * step;
-    SetPlayerPosition(p);
 }
 
 void Game::WriteCamera(const Vec3& eye, const Vec3& look) const
@@ -384,186 +341,82 @@ void Game::ShowAllObjects() const
     }
 }
 
-// Each of the room's fixed cameras draws only the objects of its mask: a cut leaves out what stands between its lens and the
-// room (the wall it looks through, the pictures on it, a bulb by the lens), and the game still picks its cut from where she
-// stands while this camera drives, so those walls went missing from the view. Every cut's mask also gets the objects the cuts
-// that look at them draw; one every cut that looks at it leaves out stays out (the bar restroom's vent grille), as do objects
-// no cut draws and an event's hide (bit 7). Some objects no cut draws while it drives (the drop: J's Bar's restroom's mirrored
-// copy, src/restroom_mirrors.h)
-uint32_t Game::ArtMask(uint32_t cut, uint32_t word) const
+void Game::KeepArtwork()
 {
-    return (m_artOriginal[cut][word] | m_artAdd[word]) & ~m_artDrop[word];
-}
-
-static uint32_t ArtMaskAddress(const Layout& l, uint32_t cut, uint32_t word)
-{
-    return l.cuts + l.cutRecords + cut * CutSize + CutMask + 4 * word;
-}
-
-bool Game::ArtOurs() const
-{
-    if (rd8(m_layout.cuts + CutCountAt) != m_artCuts || (rd16(m_layout.objectCount) + 31u) / 32u != m_artWords)
-    {
-        return false;
-    }
-    for (uint32_t c = 0; c < m_artCuts; c++)
-    {
-        for (uint32_t w = 0; w < m_artWords; w++)
-        {
-            if (rd32(ArtMaskAddress(m_layout, c, w)) != ArtMask(c, w))
-            {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
-// Bit 0 of the objects whose bit the camera's mask of the current cut changes, as the camera's mask has it (ours) or the game's
-void Game::ArtCurrent(bool ours) const
-{
-    uint32_t cur = rd8(m_layout.cuts + CutCurrentAt), count = rd16(m_layout.objectCount);
-    if (cur >= m_artCuts)
+    const uint32_t cuts = rd8(m_layout.cuts + CutCountAt), parts = rd16(m_layout.objectCount);
+    if (cuts == 0 || cuts > MaxCuts || parts == 0 || parts > 32 * MaskWords)
     {
         return;
     }
-    for (uint32_t i = 0; i < count; i++)
-    {
-        uint32_t bit = 1u << (i & 31);
-        uint32_t game = m_artOriginal[cur][i >> 5] & bit, mine = ArtMask(cur, i >> 5) & bit;
-        if (mine == game)
-        {
-            continue;
-        }
-        bool want = (ours ? mine : game) != 0;
-        uint8_t f = rd8(m_layout.objectFlags + i);
-        if (((f & 1) != 0) != want)
-        {
-            wr8(m_layout.objectFlags + i, want ? (f | 1) : (f & ~1u));
-        }
-    }
-}
-
-void Game::ArtWrite() const
-{
-    for (uint32_t c = 0; c < m_artCuts; c++)
-    {
-        for (uint32_t w = 0; w < m_artWords; w++)
-        {
-            if (rd32(ArtMaskAddress(m_layout, c, w)) != ArtMask(c, w))
-            {
-                wr32(ArtMaskAddress(m_layout, c, w), ArtMask(c, w));
-            }
-        }
-    }
-}
-
-void Game::ArtKeep()
-{
     uint32_t drop[MaskWords] = {};
     static_assert(MaskWords == RestroomMirrors::MaskWords);
     if (&m_layout == &File1)
     {
         RestroomMirrors::Drop(drop);
     }
-    if (m_artOn && ArtOurs())
+    // The cuts whose masks are shown: the nearest to the eye by their lens or by the point they look at (what they draw lies
+    // between and beyond), and the one the game has chosen
+    uint32_t shown[MaskWords] = {};
+    auto add = [&](uint32_t cut)
     {
-        if (!std::equal(std::begin(drop), std::end(drop), m_artDrop))
+        for (uint32_t w = 0; w < MaskWords; w++)
         {
-            // the same room, another drop: the current cut's objects back as the game's, then the new masks
-            ArtCurrent(false);
-            std::copy(std::begin(drop), std::end(drop), m_artDrop);
-            ArtWrite();
-            ArtCurrent(true);
+            shown[w] |= rd32(m_layout.cuts + m_layout.cutRecords + cut * CutSize + CutMask + 4 * w);
         }
-        return;
+    };
+    if (m_artMatch)
+    {
+        const Vec3 eye = CameraEye();
+        std::pair<float, uint32_t> ranked[MaxCuts];
+        for (uint32_t i = 0; i < cuts; i++)
+        {
+            uint32_t rec = m_layout.cuts + m_layout.cutRecords + i * CutSize;
+            Vec3 lens = ReadIntVec(rec + CutEyeAt), look = ReadIntVec(rec + CutTargetAt);
+            ranked[i] = {std::min(Length(lens - eye), Length(look - eye)), i};
+        }
+        std::sort(ranked, ranked + cuts);
+        for (uint32_t i = 0; i < std::min(cuts, m_artNearest); i++)
+        {
+            add(ranked[i].second);
+        }
+        if (CutIndex() < cuts)
+        {
+            add(CutIndex());
+        }
     }
-    m_artOn = false;
-    uint32_t n = rd8(m_layout.cuts + CutCountAt), count = rd16(m_layout.objectCount);
-    if (n == 0 || n > MaxCuts || count == 0 || count > 32 * MaskWords)
+    else
     {
-        return;
+        for (uint32_t i = 0; i < cuts; i++)
+        {
+            add(i);
+        }
     }
-    m_artCuts = n;
-    m_artWords = (count + 31) / 32;
-    for (uint32_t c = 0; c < n; c++)
+    for (uint32_t i = 0; i < parts; i++)
     {
-        for (uint32_t w = 0; w < m_artWords; w++)
+        const uint32_t bit = 1u << (i & 31), word = i >> 5;
+        uint8_t f = rd8(m_layout.objectFlags + i);
+        uint8_t g = f;
+        if (drop[word] & bit)
         {
-            m_artOriginal[c][w] = rd32(ArtMaskAddress(m_layout, c, w));
+            g &= ~1;
         }
-        // The cut's camera: its eye, axes and the tangents of its half fields of view (with the margin)
-        uint32_t rec = m_layout.cuts + m_layout.cutRecords + c * CutSize;
-        CutCamera& k = m_artCamera[c];
-        Vec3 target = ReadIntVec(rec + CutTargetAt);
-        float fov = F32(rec + CutFovAt);
-        if (!Sane(fov) || fov < 1 || fov > 170)
+        else if (shown[word] & bit)
         {
-            fov = 60;
-        }
-        k.eye = ReadIntVec(rec + CutEyeAt);
-        k.forward = {target.x - k.eye.x, target.y - k.eye.y, target.z - k.eye.z};
-        float l = std::sqrt(k.forward.x * k.forward.x + k.forward.y * k.forward.y + k.forward.z * k.forward.z);
-        k.ok = l > 1e-3f;
-        if (!k.ok)
-        {
-            continue;
-        }
-        k.forward = {k.forward.x / l, k.forward.y / l, k.forward.z / l};
-        l = std::hypot(k.forward.z, k.forward.x);
-        k.right = {l > 1e-4f ? k.forward.z / l : 1.0f, 0.0f, l > 1e-4f ? -k.forward.x / l : 0.0f};
-        k.up = {k.right.y * k.forward.z - k.right.z * k.forward.y, k.right.z * k.forward.x - k.right.x * k.forward.z,
-                k.right.x * k.forward.y - k.right.y * k.forward.x};
-        float tv = std::tan(fov * 0.5f * DegToRad);
-        k.tanY = TanAdd(tv, ArtMarginTan);
-        k.tanX = TanAdd(tv * (4.0f / 3.0f), ArtMarginTan);
-    }
-    // Per object: drawn by a cut that looks at it; one no cut looks at: drawn by any cut
-    std::fill(std::begin(m_artAdd), std::end(m_artAdd), 0u);
-    for (uint32_t i = 0; i < count; i++)
-    {
-        Vec3 p = ReadVec(m_layout.objectMatrices + 0x40 * i + 0x30);
-        bool sane = Sane(p.x) && Sane(p.y) && Sane(p.z);
-        bool any = false, looked = false, drawn = false;
-        for (uint32_t c = 0; c < n; c++)
-        {
-            bool bit = ((m_artOriginal[c][i >> 5] >> (i & 31)) & 1) != 0;
-            any |= bit;
-            const CutCamera& k = m_artCamera[c];
-            if (!k.ok || !sane)
+            g |= 1;
+            if (m_artHidden)
             {
-                continue;
-            }
-            float rx = p.x - k.eye.x, ry = p.y - k.eye.y, rz = p.z - k.eye.z;
-            float z = rx * k.forward.x + ry * k.forward.y + rz * k.forward.z;
-            float x = std::fabs(rx * k.right.x + ry * k.right.y + rz * k.right.z);
-            float y = std::fabs(rx * k.up.x + ry * k.up.y + rz * k.up.z);
-            if (z > 0 && (k.tanX == 0 || x <= z * k.tanX) && (k.tanY == 0 || y <= z * k.tanY))
-            {
-                looked = true;
-                drawn |= bit;
+                g &= ~0x80;
             }
         }
-        if (looked ? drawn : any)
+        if (g != f)
         {
-            m_artAdd[i >> 5] |= 1u << (i & 31);
+            wr8(m_layout.objectFlags + i, g);
         }
     }
-    std::copy(std::begin(drop), std::end(drop), m_artDrop);
-    ArtWrite();
     m_artOn = true;
-    ArtCurrent(true); // the current cut was set with the game's mask
-}
-
-void Game::KeepArtwork()
-{
-    ArtKeep();
     if (&m_layout == &File1)
     {
-        if (m_artOn)
-            RestroomMirrors::Frame();
-        else
-            RestroomMirrors::Stop();
+        RestroomMirrors::Frame();
     }
 }
 
@@ -573,25 +426,12 @@ void Game::RestoreArtwork()
     {
         RestroomMirrors::Stop();
     }
-    if (!m_artOn)
+    if (m_artOn)
     {
-        return;
+        // The game chooses its camera again at its next frame, as a new one: that sets the parts shown and the lights
+        wr8(m_layout.cuts + CutCurrentAt, 0xFF);
+        m_artOn = false;
     }
-    if (ArtOurs())
-    {
-        for (uint32_t c = 0; c < m_artCuts; c++)
-        {
-            for (uint32_t w = 0; w < m_artWords; w++)
-            {
-                if (rd32(ArtMaskAddress(m_layout, c, w)) != m_artOriginal[c][w])
-                {
-                    wr32(ArtMaskAddress(m_layout, c, w), m_artOriginal[c][w]);
-                }
-            }
-        }
-        ArtCurrent(false);
-    }
-    m_artOn = false;
 }
 
 void Game::SetNearHideScale(float scale)
@@ -651,136 +491,36 @@ void Game::RestoreEntityLight()
     }
 }
 
-const std::vector<Wall>& Game::Walls(float dt)
+bool Game::Cast(Ps2Cpu* c, const Vec3& from, const Vec3& to, uint32_t mask, Vec3* hit) const
 {
-    uint32_t base = rd32(m_layout.wallPointer);
-    m_wallsAge += dt;
-    if (m_haveWalls && base == m_wallsBase && m_wallsAge < WallRefreshSeconds)
+    // The game's own test of a segment against the room's collision (the decomp's shorten_segment_endpoint_across_grid_lists_...:
+    // a0 from, a1 to, a2 the point hit, a3 the normal, t0 the kinds and flags wanted, t1 0, t2 the kind found; 1 when it hits).
+    // The arguments live on the stack below the caller's, which the call then builds its own frame under
+    const uint32_t sp = c->r[29].uw[0];
+    const uint32_t base = (sp - 0x100) & ~15u;
+    const uint32_t pFrom = base + 0x10, pTo = base + 0x20, pHit = base + 0x30, pNormal = base + 0x40, pKind = base + 0x50;
+    SetF32(pFrom, from.x);
+    SetF32(pFrom + 4, from.y);
+    SetF32(pFrom + 8, from.z);
+    SetF32(pTo, to.x);
+    SetF32(pTo + 4, to.y);
+    SetF32(pTo + 8, to.z);
+    wr32(pKind, 0);
+    c->r[29].sd[0] = static_cast<int32_t>(base);
+    c->r[4].sd[0] = static_cast<int32_t>(pFrom);
+    c->r[5].sd[0] = static_cast<int32_t>(pTo);
+    c->r[6].sd[0] = static_cast<int32_t>(pHit);
+    c->r[7].sd[0] = static_cast<int32_t>(pNormal);
+    c->r[8].sd[0] = static_cast<int32_t>(mask);
+    c->r[9].sd[0] = 0;
+    c->r[10].sd[0] = static_cast<int32_t>(pKind);
+    ps2_call(c, m_layout.castFunction);
+    const bool hits = c->r[2].sd[0] != 0;
+    c->r[29].sd[0] = static_cast<int32_t>(sp);
+    if (hits)
     {
-        return m_walls;
+        *hit = ReadVec(pHit);
     }
-    m_haveWalls = true;
-    m_wallsBase = base;
-    m_wallsAge = 0;
-    m_walls.clear();
-    m_slabs.clear();
-    if (base == 0x100000 || !GuestMemory::Holds(base, 1))
-    {
-        return m_walls;
-    }
-    for (uint32_t i = 0; i < MaxWalls; i++)
-    {
-        uint32_t rec = base + i * WallSize;
-        if (!InRam(rec, WallSize))
-        {
-            break;
-        }
-        uint32_t flags = rd32(rec);
-        if (flags == 0 || flags == 0xFFFFFFFFu)
-        {
-            break; // the list's end
-        }
-        float corners[9];
-        for (int k = 0; k < 9; k++)
-        {
-            corners[k] = F32(rec + 4 + 4 * k);
-        }
-        Wall wall;
-        Slab slab;
-        if (WallFromRecord(flags, corners, F32(rec + 0x2C), &wall))
-        {
-            m_walls.push_back(wall);
-        }
-        else if (SlabFromRecord(corners, F32(rec + 0x2C), &slab))
-        {
-            m_slabs.push_back(slab);
-        }
-    }
-    return m_walls;
-}
-
-void Game::PadMapApply(bool centreLeft, bool centreRight, bool hideR3) const
-{
-    // Offline the local player is mapped record 0 (the mapper's index for her)
-    if (hideR3)
-    {
-        uint32_t held = rd32(m_layout.padRecords + PadHeld);
-        if ((held & SrcR3) != 0)
-        {
-            wr32(m_layout.padRecords + PadHeld, held & ~SrcR3);
-        }
-    }
-    if (centreLeft)
-    {
-        CentreStick(m_layout.padRecords + PadLeftStick);
-    }
-    if (centreRight)
-    {
-        CentreStick(m_layout.padRecords + PadRightStick);
-    }
-}
-
-void Game::ReleaseWalkHold() const
-{
-    uint32_t a = PlayerRecord() + m_layout.field.Actions + ActWalkHold;
-    if (rd16(a) != 0)
-    {
-        wr16(a, 0);
-    }
-}
-
-// The actions the mapper makes of a held word: square, cross and circle through the control type's row of the button map,
-// every other bit as it is
-uint32_t Game::MappedActions(uint32_t held) const
-{
-    uint32_t row = m_layout.buttonMap + 12 * (rd8(m_layout.controlType) & 3);
-    uint32_t out = held & ~(SrcSquare | SrcCross | SrcCircle);
-    out |= (held & SrcSquare) ? rd32(row) : 0;
-    out |= (held & SrcCross) ? rd32(row + 4) : 0;
-    out |= (held & SrcCircle) ? rd32(row + 8) : 0;
-    return out;
-}
-
-int Game::WalkTurn(int side) const
-{
-    // Just inside the turn limit (a step of the game's yaw, 16, is 0.09 degrees), and the part of a turn round near straight
-    // behind her in which the side it began on is kept (a stick held straight back wobbles across it)
-    constexpr int TurnTo = WalkTurnLimit - 0x100;
-    constexpr int KeepSide = 0x7000;
-    uint32_t stick = m_layout.padRecords + PadLeftStick;
-    uint32_t record = PlayerRecord();
-    // Only where the game can step her back: her own walking with the weapon down, player-driven, the stick pushed, and none
-    // of the game's own turns round (the dash, its turn-round flag)
-    if (static_cast<int16_t>(rd16(stick)) < WalkStickMin || rd8(record + m_layout.field.Stance) != StanceNormal ||
-        rd8(record + m_layout.field.Action) > ActionBackStep || rd8(record + m_layout.field.Cpu) != 0 ||
-        (rd32(record + m_layout.field.Flags) & m_layout.field.TurnsRound) != 0 ||
-        (MappedActions(rd32(m_layout.padRecords + PadHeld)) & ActDash) != 0)
-    {
-        return 0;
-    }
-    float dx = F32(m_layout.target) - F32(m_layout.eye), dz = F32(m_layout.target + 8) - F32(m_layout.eye + 8);
-    if (!Sane(dx) || !Sane(dz) || (dx == 0 && dz == 0))
-    {
-        return 0;
-    }
-    // The game's sum: the camera's yaw and the stick's angle in its steps of 16, less her heading
-    int32_t yaw = static_cast<int32_t>(std::atan2(dx, dz) * (32768.0f / Pi));
-    uint32_t dir = rd16(stick + 2);
-    int32_t diff = static_cast<int16_t>(((static_cast<uint32_t>(yaw) & 0xFFF0u) + (dir & 0xFFF0u) -
-                                         rd16(record + m_layout.field.Heading)) & 0xFFFFu);
-    if (diff >= -TurnTo && diff <= TurnTo)
-    {
-        return 0;
-    }
-    // Further round: the stick's angle turned toward her heading to just inside the limit on the stick's side (the side
-    // already turned to, near straight behind)
-    if (side == 0 || (diff > -KeepSide && diff < KeepSide))
-    {
-        side = diff > 0 ? 1 : -1;
-    }
-    int32_t want = side * TurnTo;
-    uint32_t turned = ((dir & 0xFFF0u) - static_cast<uint32_t>(diff - want) + 8u) & 0xFFF0u;
-    wr16(stick + 2, static_cast<uint16_t>(turned | (dir & 0xFu)));
-    return side;
+    return hits;
 }
 }

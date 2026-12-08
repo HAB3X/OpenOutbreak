@@ -10,93 +10,44 @@ code patch of a mod is a native override of the game function it patched (`confi
 game's own function as recompiled and does what the patch did while its switch is on. Data writes are made to the game's
 memory at the addresses of the Japanese discs.
 
-## The Modern camera (File 1)
+## The Modern camera (both games)
 
-`src/modern_camera.cpp` (the driver), `modern_camera_config.cpp` (the Camera tab), `modern_camera_game.cpp` (the game's
-memory), `modern_camera_rig.cpp` (the rig, the follow heading, the walls; tested by `tests/modern_camera_rig_test.cpp`).
-Adapted from RaccoonRecomp's REO-ModernCam 2.1.1 (its driver.c, game.c, rig.c, collision.c, config.c), itself a recreation
-of Snippy's Outbreak ModernCam. ModernCam was written for this very disc; REO-ModernCam moved its addresses to the US disc and
-noted Snippy's Japanese ones beside them. Snippy's own address maps (ro_addresses.py for File 1, ro_addresses_f2.py for
-File 2) are in his ModernCam 1.2.0 release: read from it without running it.
+`src/modern_camera.cpp` (the driver), `modern_camera_config.cpp` (the Camera tab), `modern_camera_game.cpp` (the game's memory),
+`modern_camera_rig.cpp` (the geometry; tested by `tests/modern_camera_rig_test.cpp`). Written from the decomp's camera code:
+`docs/research/camera-decomp.md` has each address and what it was checked against.
 
-**Switched** in the PC menus' Camera tab: View, Classic (the game's fixed cameras) or Modern. The tab has the framing
-(distance, shoulder, height, field of view, the aim's distance and field of view), following, the look (mouse and stick
-sensitivity, invert), aiming (Modern aim, free gun elevation, lock on enemy, aim sensitivity, the crosshair's style, size and
-colour) and the room (collision, matching the room's cameras, hidden objects, the character light). The values it doesn't
-offer keep ModernCam's File 1 defaults (`modern_camera_config.h`).
+**Switched** in the PC menus' Camera tab: View, Original (the game's fixed cameras), Modern or First person. The tab has the
+framing (distance, shoulder, height, field of view, the aim's distance and field of view, keeping behind her, turning her to the
+camera, the look-angle boom, crisp stops), the look (mouse and stick sensitivity, invert), aiming (Modern aim, free gun elevation,
+lock on enemy, aim sensitivity, the crosshair), the Alt view and the room (collision, wall probes, matching the room's cameras,
+hidden objects, the character light). Network play always keeps the game's own camera; F7 in play switches the chosen view off and
+on again.
 
-**Controls.** The game's own in play: the right mouse button (R1) aims, the left fires, WASD walk her relative to the camera
-(the game's stick walking is relative to the camera block, which is this camera). The mouse turns the camera while it drives
-(the runtime's `PS2_MOUSE_LOOK`: the pointer captured, its motion the camera's); with a gamepad the right stick does, and the
-game then sees the right stick centred (it's the appeals' stick: turning would say lines). Swap shoulder is R3: the middle
-mouse button or X (`camera_shoulder` in Controls), taken from the game's pad while the camera drives.
+**Controls.** The game's own in play: the right mouse button (R1) aims, the left fires, WASD walk her relative to the camera. The
+mouse turns the camera while it drives (the runtime's `PS2_MOUSE_LOOK`); with a gamepad the right stick does. The camera takes the
+controller's right stick and L3 and R3 from her controls after the game's button mapper: the game sees the stick centred and the
+buttons not pressed. R3 (middle mouse button, X) swaps the shoulder, L3 (C) swings the camera behind her, both at once (V) switch
+the Alt view; the wheel zooms.
 
-**How it holds the game's camera** (each override runs the game's function unless the camera drives):
+**How it holds the game's camera.** The game keeps its camera in one block (eye, target, field of view, near and far planes), writes
+it once a frame from the room's fixed cameras (`RoomCam_SetFixed`, `_SetRail`, `_SetPath`, called by `RoomCam_Choose`) and from the
+follow task of a door or an item's use, and reads it for the angle its stick walking is measured against and to draw. Each of those
+four functions is overridden: the game's own runs (so the room's camera choice, lights and parts go on as the game has them) and the
+Modern camera's view is written over the block after it. At the frame's end the view's state moves on (input, aim, walls). Cutscenes
+and scripted cameras are the game's own: the view drives only in play. The walking step (`Player_SetStickButtons`) is run with the
+cut-changed flag read as 0 and her walk hold cleared (this camera does not cut) and, first, her heading is turned toward where the stick
+points from the view (the game's own turn is slow); while she aims her heading follows the view and the stick walks her slowly in its
+frame. The gun's elevation function is replaced for her with the view's pitch when free aim is on.
 
-| Override | Function (File 1) | What it does while the camera drives | ModernCam's patch it stands for |
-|---|---|---|---|
-| `mods_frame_end` | exe 0x19ECB0, the frame's end (the vblank wait and flip, called by 0x1B9140 before it stores the frame count 0x3065C4) | the game's, then the camera's frame: computed and written to the camera block | REO's frame mark (US 0x19F6C0) |
-| `mods_pad_map` | exe 0x1AFC60, the button mapper (a0 a character's record) | for her record: the mapped record's sticks centred as needed, R3 taken, her walk hold let go and the stick turned where the game would step her back; then the game's | the VBTN hook at 0x1AFD38 (`lw t4,0(a2)`): nothing before it in the mapper changes the record |
-| `game_camera_fixed_cut` | GAME.BIN 0x58EC70, the cut dispatcher's handler 1 (called only from 0x58EAEC) | skipped | the call NOP'd at 0x58EAEC |
-| `game_camera_rail_cut`, `_spline_cut` | 0x58ED80 (handler 3, from 0x58EB0C) and 0x58F230 (handler 2, from 0x58EAFC) | run, the camera block 0x306320-0x30638F put back after (the camera init 0x345480 they call writes that block; the dispatcher's camera apply rebuilds the projection from it after them) | REO's narrowed freeze (the init call and the block's stores); ModernCam NOPs the calls |
-| `game_camera_follow` | 0x5A9080, the follow handler (doors; reached by a callback pointer) | skipped | `jr ra` at its entry |
-| `game_gun_elevation` | 0x556800 (a0 a record), whose player branch sets the gun's elevation +0xBC8 by the servo 0x346BB0 and four stores | with free aim, for her record: +0xBC8 put back as the camera set it | the servo calls (0x556968, 0x556980, 0x556998) and stores (0x5569CC, 0x5569D8, 0x5569E4, 0x5569E8) NOP'd |
+**Walls.** The boom is cast with the game's own segment test against the room's collision (`ps2_call` of the decomp's
+`shorten_segment_endpoint_across_grid_lists_and_global_list_copy_contact_type_candidate`: 0x5494C0 in File 1, 0x549660 in File 2) along
+the centre and four lines moved a hand's width round it (wall probes); the eye stops a margin short of the first hit, at once for a nearer
+wall and after a short hold, easing out, for a farther one.
 
-The dispatcher (0x58E7B0) calls the camera apply 0x345740 every frame after its handlers: the projection from the field of
-view 0x306380 and the view from the eye and target, so the camera written at the frame's end shows in the next frame's
-picture. The words at the patch sites are Snippy's (ro_code_orig.json, ro_code_orig_f1_freeaim.json) and were checked on the
-disc.
-
-**Where it hands back.** It drives only in play: the game's loop task (0x341B80) without the cutscene task (0x341AF0) and the
-game overlay not in its opening credits (0x48BF60 = 14) (the PC controls' layout, `BiohazardControls::File1`). In a cutscene
-the game's camera is untouched (seen: the bar's zombie entrance plays with its own letterboxed camera; play resumes behind
-her). The status screen over play keeps the view.
-
-**Addresses** (File 1, `modern_camera_game.cpp`), Snippy's unless said, each checked:
-
-| What | Address | Checked |
-|---|---|---|
-| eye, target, near value, far plane, field of view | 0x306338, 0x306344, 0x306374, 0x306378, 0x306380 | the fixed handler's stores (0x58EC94..0x58ED60); in play: eye (8505, 197, 12764), field of view 40 |
-| aspect (4/3) | 0x239D48 | 1.3333 in memory |
-| camera block written by the init | 0x306320-0x30638F | the init 0x345480's stores |
-| the character light | 0x306298, mode 0x3062BC | Snippy's |
-| frame count | 0x3065C4 | 0x1B9184 stores it; counts vblanks in play |
-| control type, button map | 0x3065BC, 0x2168C0 | the mapper's loads (0x1AFD34, 0x1AFD08); type A's row is square 0x100, cross 0x10, circle 0x20 |
-| pad records | 0x306410 (+8 held) | the mapper's 0x306418 + 48 × index; R3 held sets 0x2000 there |
-| raw pad frames | 0x258698 → 0x292B80 | Snippy's RAW_PAD 0x292B9C is its +0x1C |
-| characters | 0x476DD0, 0x10E0 each | the partners' AI's; the local player's id 0x48BF7D (the mapper's compare at 0x1AFC8C), record 0 offline |
-| aim target (+0x24) | | the aim stance's entry 0x61CEBC stores the target finder 0x62D6A0's result there and sets the stance 2 |
-| enemies | 0x3FFCA0, 0xD90 each | the partners' AI's |
-| cuts | 0x3AEF50 | 10 cuts in the bar, the current 3 |
-| objects: count, flags, matrices | 0x470902, 0x470930, 0x470BB0 | the room's draw data 0x470090 (US 0x49EEF0 - 0x2EE60): 96 objects in the bar |
-| walls | 0x3938C4 → 0x925730 in the bar | Snippy's WALL_PTRS file1 |
-| near-camera hide radii | 0x6D6CF0 | 20, 80, 180, 300 in memory |
-
-**Three optional camera rows** (written for this port after reading a description of how RE4 frames its camera; none of its
-code was used):
-
-- **Wall probes** (Room group; on by default). The wall test casts the boom's line three times: the centre and two lines moved
-  sideways by half the near plane's width (`NearHalfWidth`: the near value 50 at the field of view and the game's aspect
-  0x239D48), and keeps the nearest, so the near plane doesn't poke through a wall's corner or thin edge
-  (`ClampEyeToWallsProbed`). A side line whose start is itself behind a wall (she stands against it) is left out, as pulling in
-  can't help it and it would crush the boom to its minimum. Seen in J's Bar, turning on the spot by the bar's corner: with it
-  off the boom swung out to full length through the corner three steps earlier (eye (8481, 13061) to (8627, 12975) in one
-  step); with it on it stayed in until the corner cleared. No flash was visible in the off pictures, so the artefact itself is
-  unconfirmed; the row changes only when the boom lengthens past a corner.
-- **Look-angle boom** (Framing group; off by default, Light / Normal / Strong). Looking down raises the camera up to 60 units and
-  pulls it back 45 at a 50 degree pitch, looking up lowers it 12 at -30, each smoothstepped from level (`LookAngleBoom`), scaled by
-  the row and faded out while she aims. Seen in the bar: looking down she takes less of the picture and more floor shows; the
-  lowering looking up was first 25 units and put the eye on the floor behind her (worse than without), so it is 12. In tight
-  rooms the walls hold the boom short, so only the height shows there.
-- **Crisp stops** (Framing group; off by default, Light / Normal / Heavy). The camera's pivot lags her sideways only, in the
-  camera's own frame (`LateralLag`, eye and look point together); toward, away and up and down follow at once. Faded out while
-  she aims. Note the camera has no positional smoothing otherwise (only its turning), so this adds a soft sideways follow
-  rather than replacing one. In the bar's walk-stop-turn capture the difference at Normal is a few units for a few frames
-  (look point 8458 against 8452 mid-turn): too small to see in a still. Whether it reads better needs a play session.
-
-**Not ported** (the reasons): the camera's own Aim, Shoot, Reload, Sprint and Special buttons (the game's controls here already
-aim with R1, fire, reload with L1 and run); its reload call (the game's L1 reloads); the reveal camera and Watch next
-player (the last needs online play); the swap of shoulder written back into the settings (it lasts the session).
+**The room's parts.** The game shows the parts of the room in the chosen fixed camera's mask (`RoomCam_Choose` sets them when the
+choice changes). While the Modern camera drives, the parts of the nearest cuts' masks (by lens or point looked at) are shown
+together, the cut nearest the eye is chosen as the game's own (lights), and in File 1 J's Bar's restroom mirrors are drawn
+(`src/restroom_mirrors.h`). Handing back sets the game's choice again at its next frame.
 
 **J's Bar's restroom mirrors** (Modern and First person, File 1; `src/restroom_mirrors.cpp`, adapted from both mods' `mirror_*`
 and `glow_*` code). The mirrors are grimy glass (object 46) in front of a mirrored copy of the room (objects 14 and 15) built

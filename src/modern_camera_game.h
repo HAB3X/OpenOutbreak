@@ -1,19 +1,18 @@
 // What the Modern camera reads and writes in the game's memory: the camera block, the characters, the room's fixed cameras
-// (cuts) and the objects they draw, the walls, the pad records the button mapper reads. Data only: the game's own camera code
-// is held by native overrides of its functions (src/modern_camera.cpp), never by changing its code in memory.
-//
-// Adapted from REO-ModernCam by RaccoonRecomp (MIT), a recreation of Outbreak ModernCam by Snippy (MIT): its game.c, with
-// Snippy's own addresses for the Japanese discs (his ro_addresses.py and ro_addresses_f2.py) where the US port moved them.
+// (cuts) and the objects they draw, the pad records the button mapper reads, and the game's own wall test. Data only: the game's
+// own camera code is held by native overrides of its functions (src/modern_camera.cpp), never by changing its code in memory.
+// docs/research/camera-decomp.md says where each address and field is checked in the decomp.
 #pragma once
 
 #include "modern_camera_rig.h"
 
+#include "ps2/recomp.h"
+
 #include <cstdint>
-#include <vector>
 
 namespace ModernCamera
 {
-// A character record's fields (where they are in each game: File 1's are ModernCam's offsets, checked in the code)
+// A character record's fields (the decomp's DrawObjFull: File 2 keeps the fields from 0xB1C on higher, see object.h's header)
 struct Fields
 {
     uint32_t Id; // u8: the character's id, compared with Layout::localPlayerId
@@ -94,13 +93,13 @@ constexpr Fields File2Fields = {
     .TurnsRound = 0x20
 };
 
-// Where one game keeps it (docs/mods.md has the evidence for each address)
+// Where one game keeps it (docs/research/camera-decomp.md has the evidence for each address)
 struct Layout
 {
     const char* name;
-    // The camera block (the executable's bss): the eye then the point looked at (6 f32), the fixed-cut handler's look distance
-    // ModernCam calls its near value, the far plane, the vertical field of view in degrees; the whole block the camera's init
-    // writes (snapshot while the rail handlers run); the frame's view matrix (rows; x right, y up, looking along -z)
+    // The camera block (the decomp's `Camera`, the executable's bss): the eye then the point looked at (3 f32 each), the near plane (+0x5C;
+    // the look distance at +0x54 only places a fixed camera's target before the room's own overwrites it), the far plane, the vertical
+    // field of view in degrees; the whole block `block` for blockSize bytes
     uint32_t eye, target, nearValue, farPlane, fovDeg;
     uint32_t block, blockSize;
     uint32_t aspect;          // f32 4/3: the projection's aspect ("horizontal scale")
@@ -124,7 +123,7 @@ struct Layout
     uint32_t objectCount;     // u16: the room's objects
     uint32_t objectFlags;     // u8 each: bit 0 drawn, bit 7 hidden by an event
     uint32_t objectMatrices;  // f32 4x4 each (rows, the origin at +0x30)
-    uint32_t wallPointer;     // the word pointing at the room's wall records (0x38 bytes each)
+    uint32_t castFunction;    // the game overlay's segment test against the room's collision (the decomp's shorten_segment_endpoint_...)
     uint32_t nearHide;        // 4 f32: the radii within which models near the camera are not drawn ([1] the characters')
     uint32_t systemPadPressed; // u32: the system pad's buttons newly pressed this frame (the ad-lib reads R3 there)
     uint32_t roomNow;         // u32: the room she's in (changes during a door's loading screen)
@@ -168,8 +167,6 @@ public:
     bool PlayerBusy() const;       // in a scripted action
     // The game's aim lock: in the aim stance with a target it picked that it can still target. Its position
     bool AimTarget(Vec3* position) const;
-    // She moved in her own frame (File 1 roots her as she aims): +right her right, +forward her facing
-    void AimMoveStep(float right, float forward, float dt, float speed) const;
 
     void WriteCamera(const Vec3& eye, const Vec3& look) const;
     Vec3 CameraEye() const;
@@ -193,9 +190,13 @@ public:
     void RestoreCutCamera() const;
 
     void ShowAllObjects() const;
-    // The walls and pictures a fixed camera leaves out kept drawn while the camera drives (every cut's mask also holds what
-    // the cuts that look at an object draw), and in File 1 J's Bar's restroom mirrors shown (src/restroom_mirrors.h); restored
-    // puts the game's masks back (not a new room's: those are the game's)
+    // What the room draws while a free camera looks at it. The game shows only the parts of the room in the mask of the fixed camera
+    // it has chosen (RoomCam_Choose sets each part's shown bit from that camera's 128-bit mask, only when the choice changes), and a
+    // fixed camera leaves out what stands between its lens and the room. While the view drives, the parts of the nearest cuts'
+    // masks (those whose lens or point looked at is nearest the eye) are shown together, and in File 1 J's Bar's restroom mirrors
+    // are drawn (src/restroom_mirrors.h); `match` off shows the parts of every cut, `hidden` also those an event hid.
+    // Restoring has the game choose its camera again at the next frame, which sets the parts as the game has them
+    void ArtworkOptions(bool match, uint32_t nearest, bool hidden) { m_artMatch = match; m_artNearest = nearest; m_artHidden = hidden; }
     void KeepArtwork();
     void RestoreArtwork();
     void SetNearHideScale(float scale); // the near-camera hide radii scaled from the game's, never above them
@@ -203,30 +204,11 @@ public:
     void SetEntityLight(uint32_t rgb);
     void RestoreEntityLight();
 
-    // The room's walls, read again when the room's wall pointer changes or after a second
-    const std::vector<Wall>& Walls(float dt);
-    // The room's floors and ceilings, gathered with the walls (valid after Walls)
-    const std::vector<Slab>& Slabs() const { return m_slabs; }
-    void ForgetWalls() { m_wallsBase = 0; m_haveWalls = false; }
-
-    // At the button mapper, for her record: the mapped record's sticks centred (the game doesn't see them), and R3 taken from
-    // it (the camera's swap shoulder: the mapper makes it the action 0x2000, seen in her action block while it's held)
-    void PadMapApply(bool centreLeft, bool centreRight, bool hideR3) const;
-    // Her walk hold let go: the left stick walks her relative to this camera again
-    void ReleaseWalkHold() const;
-    // With the left stick further round from her heading than the game's walking turns her: the stick's angle turned toward her
-    // to just inside that, so she turns round toward it instead of stepping back. side: the last frame's (+1 her left, -1 her
-    // right, 0 none); this frame's returned
-    int WalkTurn(int side) const;
+    // The game's own test of a segment against the room's collision (the kinds and flags in `mask`): true with the first
+    // point it hits. `c` is the CPU of the override this runs in
+    bool Cast(Ps2Cpu* c, const Vec3& from, const Vec3& to, uint32_t mask, Vec3* hit) const;
 
 private:
-    uint32_t MappedActions(uint32_t held) const;
-    void ArtKeep();
-    bool ArtOurs() const;
-    void ArtCurrent(bool ours) const;
-    void ArtWrite() const;
-    uint32_t ArtMask(uint32_t cut, uint32_t word) const;
-
     const Layout& m_layout;
     bool m_haveAspect = false;
     float m_aspect = 0;
@@ -234,25 +216,10 @@ private:
     float m_nearHide[4] = {};
     bool m_haveLight = false;
     uint32_t m_light = 0;
-    // The walls
-    bool m_haveWalls = false;
-    uint32_t m_wallsBase = 0;
-    float m_wallsAge = 0;
-    std::vector<Wall> m_walls;
-    std::vector<Slab> m_slabs;
-    // The artwork kept: each cut's own mask, what every cut also draws, the cuts' cameras
+    // The artwork kept
     static constexpr uint32_t MaxCuts = 64, MaskWords = 4;
-    struct CutCamera
-    {
-        bool ok = false;
-        Vec3 eye, forward, right, up;
-        float tanX = 0, tanY = 0;
-    };
     bool m_artOn = false;
-    uint32_t m_artCuts = 0, m_artWords = 0;
-    uint32_t m_artAdd[MaskWords] = {};
-    uint32_t m_artDrop[MaskWords] = {};  // what no cut draws while it drives
-    uint32_t m_artOriginal[MaxCuts][MaskWords] = {};
-    CutCamera m_artCamera[MaxCuts];
+    bool m_artMatch = true, m_artHidden = false;
+    uint32_t m_artNearest = 6;
 };
 }

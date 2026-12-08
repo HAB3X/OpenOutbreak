@@ -121,9 +121,9 @@ static void SixtyFrameEnd(Ps2Cpu* c) { SixtyFps::FrameEnd(c, f_0019ecb0); }
 extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::FrameEnd(c, SixtyFrameEnd); }
 MOD_OVERRIDE(mods_pad_map, ModernCamera::PadMap, f_001afc60)
 MOD_OVERRIDE(game_walk_step, ModernCamera::WalkStep, game_006307e0)
-MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_0058ec70)
-MOD_OVERRIDE(game_camera_rail_cut, ModernCamera::RailCut, game_0058ed80)
-MOD_OVERRIDE(game_camera_spline_cut, ModernCamera::RailCut, game_0058f230)
+MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::CutHandler, game_0058ec70)
+MOD_OVERRIDE(game_camera_rail_cut, ModernCamera::CutHandler, game_0058ed80)
+MOD_OVERRIDE(game_camera_spline_cut, ModernCamera::CutHandler, game_0058f230)
 MOD_OVERRIDE(game_camera_follow, ModernCamera::Follow, game_005a9080)
 // (the gun's elevation: ModernCamera's free aim over RE4's boxes' over the game's)
 extern "C" void game_00556800(Ps2Cpu* c);
