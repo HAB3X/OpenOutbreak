@@ -5,10 +5,10 @@ launcher window) with both games beside it:
 
 | Download | System | Made by |
 |---|---|---|
-| `Biohazard-Outbreak-VERSION-macOS.zip` | macOS 26 or later, Apple silicon and Intel (one universal app) | `tools/make_app.py qt-launcher --release` |
-| `Biohazard-Outbreak-VERSION-Windows-x64.zip` | Windows 10 and 11, x64 | `tools/make_windows.py launcher` |
-| `Biohazard-Outbreak-VERSION-Linux-x86_64.tar.gz` | Linux, x86_64 | `tools/make_linux.py --arch x86_64` |
-| `Biohazard-Outbreak-VERSION-Linux-arm64.tar.gz` | Linux, 64-bit ARM | `tools/make_linux.py --arch arm64` |
+| `OpenOutbreak-VERSION-macOS.zip` | macOS 26 or later, Apple silicon and Intel (one universal app) | `tools/make_app.py qt-launcher --release` |
+| `OpenOutbreak-VERSION-Windows-x64.zip` | Windows 10 and 11, x64 | `tools/make_windows.py launcher` |
+| `OpenOutbreak-VERSION-Linux-x86_64.tar.gz` | Linux, x86_64 | `tools/make_linux.py --arch x86_64` |
+| `OpenOutbreak-VERSION-Linux-arm64.tar.gz` | Linux, 64-bit ARM | `tools/make_linux.py --arch arm64` |
 
 None of them holds any of the discs' data. Each builds the English patch from the player's own disc on the player's
 computer, with a Python it carries (Mac, Windows) or the system's (Linux). Why: [adr/0001](adr/0001-english-patch-in-the-app.md).

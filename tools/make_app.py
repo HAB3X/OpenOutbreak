@@ -8,7 +8,7 @@ ad hoc, as Apple silicon needs.
     python3 tools/make_app.py launcher [--release] [--out DIR] [--arch ...]
     python3 tools/make_app.py qt-launcher [--release] [--out DIR] [--arch ...] [--launcher-build DIR]
 
-qt-launcher: one app, "Biohazard Outbreak Launcher", whose executable is the Qt launcher (launcher-qt/, docs/launcher.md)
+qt-launcher: one app, "OpenOutbreak", whose executable is the Qt launcher (launcher-qt/, docs/launcher.md)
 with both games, Qt, the Python and the English patch builder inside it; its install wizard takes the player's disc.
 
 For this Mac (the default, on the Desktop): the app starts the game with the disc image from local.json (or --disc) and the
@@ -471,8 +471,8 @@ def make_launcher(out, games, release, arch):
 
 # --- the Qt launcher (launcher-qt/, docs/launcher.md) ---------------------------------------------------------------------
 
-QT_APP = {"name": "Biohazard Outbreak Launcher", "id": "org.biohazardoutbreak.launcher", "exe": "biohazard-launcher",
-          "zip": f"Biohazard-Outbreak-{VERSION}-macOS.zip"}
+QT_APP = {"name": "OpenOutbreak", "id": "org.openoutbreak.launcher", "exe": "biohazard-launcher",
+          "zip": f"OpenOutbreak-{VERSION}-macOS.zip"}
 # The Qt plug-ins the launcher needs on macOS: the platform's, and the Mac look
 QT_MAC_PLUGINS = ["platforms/libqcocoa.dylib", "styles/libqmacstyle.dylib"]
 # Qt's licences (LGPL 3 and the GPL 3 it builds on): the LICENSES folder of Qt's source, the same for every platform's Qt
@@ -491,7 +491,7 @@ The launcher loads Qt dynamically from Contents/Frameworks (QtCore.framework, Qt
 plug-ins from Contents/PlugIns. To use a Qt of your own, a compatible Qt 6 build for the same processors:
 
   1. replace those frameworks and plug-ins with yours;
-  2. sign the app again, as macOS requires after any change: codesign --force --deep --sign - "Biohazard Outbreak Launcher.app"
+  2. sign the app again, as macOS requires after any change: codesign --force --deep --sign - "OpenOutbreak.app"
 
 The launcher's own source is in the game's repository, launcher-qt/ (MIT licence), so you may also build it yourself against
 any Qt 6.5 or later.
@@ -565,7 +565,7 @@ def make_qt_launcher(out, release, arch, launcher_build, disc, wheels=None):
         "CFBundleIconFile": "AppIcon",
         "CFBundleIdentifier": QT_APP["id"],
         "CFBundleInfoDictionaryVersion": "6.0",
-        "CFBundleName": "Biohazard Outbreak",
+        "CFBundleName": "OpenOutbreak",
         "CFBundleDisplayName": QT_APP["name"],
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": VERSION,

@@ -63,14 +63,14 @@ The launcher finds what it drives relative to its own program:
 
 | | macOS app | Windows folder | Linux folder |
 |---|---|---|---|
-| the launcher | `Contents/MacOS/biohazard-launcher` | `Biohazard Outbreak.exe` | `biohazard-launcher` |
+| the launcher | `Contents/MacOS/biohazard-launcher` | `OpenOutbreak.exe` | `biohazard-launcher` |
 | the games | beside it in `Contents/MacOS` | beside it | beside it |
 | the patch builder | `Contents/Resources/english-patch` | `english-patch\` | `english-patch/` |
 | Python (Pillow, NumPy) | `Contents/Resources/python` | `python\` (embeddable) | `python/` if there, else the system's `python3` |
 | Qt | `Contents/Frameworks`, `Contents/PlugIns` | `Qt6*.dll`, `platforms\`, `styles\` | the system's Qt 6 (see Linux) |
 
 The launcher's own settings (`launcher.ini`: the games set up, their disc, language and settings folder, the last game,
-the DNS server) are in `Biohazard Outbreak Launcher/` beside the games' settings folders: `~/Library/Application Support`
+the DNS server) are in `Biohazard Outbreak Launcher/` (the folder keeps its old name so nobody's saves or settings move) beside the games' settings folders: `~/Library/Application Support`
 on macOS, `%APPDATA%` on Windows, `~/.local/share` on Linux. The games keep their settings where they always have.
 
 Options, for a development build or a test (`biohazard-launcher --help` isn't one: an unknown option prints this):
@@ -111,11 +111,11 @@ brew install qt
 cmake -S launcher-qt -B build-launcher -G Ninja -DCMAKE_PREFIX_PATH=$(brew --prefix qt)
 cmake --build build-launcher
 ./build-launcher/biohazard-launcher --games build --builder . --python python3
-python3 tools/make_app.py qt-launcher [--release]   # Biohazard Outbreak Launcher.app, both games inside
+python3 tools/make_app.py qt-launcher [--release]   # OpenOutbreak.app, both games inside
 ```
 
-The app is called "Biohazard Outbreak Launcher", the SwiftUI launcher's name too (`make_app.py launcher`): make them into
-different folders. `make_app.py qt-launcher` puts the launcher, both games (each one built), SDL3, Qt (with `macdeployqt`), the Python and the
+The Qt launcher's app is called "OpenOutbreak"; the older SwiftUI launcher (`make_app.py launcher`) is still called "Biohazard Outbreak
+Launcher". `make_app.py qt-launcher` puts the launcher, both games (each one built), SDL3, Qt (with `macdeployqt`), the Python and the
 builder into one app, signs it ad hoc and checks that nothing in it loads from outside the system or the app. `--release`
 also checks that the app's Python makes the same English patch as the repository's, byte for byte, and zips it as
 `Biohazard-Outbreak-VERSION-macOS.zip`. The app carries the Qt the launcher was built with (the launcher build's `Qt6_DIR`).
@@ -174,7 +174,7 @@ cmake --build build-launcher-windows
 python3 tools/make_windows.py launcher --build build-windows --launcher-build build-launcher-windows --python DIR
 ```
 
-`make_windows.py launcher` makes one folder, `Biohazard-Outbreak-Windows`, with `Biohazard Outbreak.exe` (what the player
+`make_windows.py launcher` makes one folder, `OpenOutbreak-Windows`, with `OpenOutbreak.exe` (what the player
 opens), both games, SDL3.dll, Qt's DLLs and plug-ins, MinGW's C++ runtime DLLs, the builder, the Python and the licences,
 and checks that every DLL each program loads is either Windows's own or in the folder.
 

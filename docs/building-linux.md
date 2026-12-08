@@ -80,7 +80,7 @@ PS2_RUNTIME_DIR=$PWD/ps2-native-runtime python3 tools/make_linux.py --arch x86_6
 ```
 
 ```
-Biohazard-Outbreak-Linux-x86_64/         packed as Biohazard-Outbreak-VERSION-Linux-x86_64.tar.gz
+OpenOutbreak-Linux-x86_64/                packed as OpenOutbreak-VERSION-Linux-x86_64.tar.gz
   biohazard-launcher     what the player opens: the install wizard and launcher, on the system's Qt 6
   biohazard-file1, -2    the games, debug information stripped, finding SDL in lib/ (RUNPATH $ORIGIN/lib)
   lib/libSDL3.so.0       SDL 3 (it loads X11, Wayland, PipeWire, PulseAudio and ALSA itself when they are there)

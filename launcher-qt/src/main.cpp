@@ -1,4 +1,4 @@
-// The Biohazard Outbreak launcher: the install wizard at the first start (or while no game is set up), then the launcher
+// The OpenOutbreak launcher: the install wizard at the first start (or while no game is set up), then the launcher
 #include "launcherwindow.h"
 #include "layout.h"
 #include "programs.h"
@@ -14,7 +14,7 @@
 int main(int argc, char** argv)
 {
     QApplication application(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("Biohazard Outbreak Launcher"));
+    QApplication::setApplicationName(QStringLiteral("OpenOutbreak"));
     Layout layout;
     QString error;
     if (!LayoutFromArguments(QApplication::arguments(), layout, error))

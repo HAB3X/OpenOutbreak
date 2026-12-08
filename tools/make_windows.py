@@ -5,7 +5,7 @@ File 2 (file2). Run it on the build machine, a Mac with MinGW-w64; nothing in it
     python3 tools/make_windows.py file1|file2|both [--build DIR] [--out DIR] [--python DIR]
     python3 tools/make_windows.py launcher [--build DIR] [--launcher-build DIR] [--out DIR] [--python DIR]
 
-launcher: one folder, Biohazard-Outbreak-Windows, whose "Biohazard Outbreak.exe" (the Qt launcher, launcher-qt/,
+launcher: one folder, OpenOutbreak-Windows, whose "OpenOutbreak.exe" (the Qt launcher, launcher-qt/,
 docs/launcher.md) is what the player opens in place of Play.cmd: both games, Qt's and MinGW-w64's C++ runtime DLLs, the
 builder and the Python, every DLL checked to be Windows's own or in the folder.
 
@@ -184,7 +184,7 @@ def make(game, build, out, python_source):
 
 # --- the launcher's folder (launcher-qt/, docs/launcher.md) -------------------------------------------------------------
 
-LAUNCHER_FOLDER = "Biohazard-Outbreak-Windows"
+LAUNCHER_FOLDER = "OpenOutbreak-Windows"
 # Qt built for Windows with this MinGW-w64 (docs/launcher.md) and MinGW-w64's own C++ runtime, which Qt's DLLs load
 QT_WINDOWS = Path(os.environ.get("QT_WINDOWS", Path.home() / "Developer/qt6-mingw64/6.12.1"))
 MINGW_RUNTIME = [Path("/opt/homebrew/opt/mingw-w64/toolchain-x86_64/x86_64-w64-mingw32/lib"),
@@ -230,9 +230,9 @@ def launcher_readme(bundled_python):
     python = ("" if bundled_python else
               "This folder has no Python of its own: the launcher uses yours (python.exe on the PATH), which needs\r\n"
               "Pillow and NumPy.\r\n\r\n")
-    return (f"Biohazard Outbreak File 1 and File 2 for Windows {make_app.VERSION}\r\n\r\n"
+    return (f"OpenOutbreak {make_app.VERSION} for Windows: Biohazard Outbreak File 1 and File 2\r\n\r\n"
             "You need your own disc image of the Japanese release (an .iso, or a .cue/.bin).\r\n\r\n"
-            "Open \"Biohazard Outbreak.exe\". The first time, its install wizard asks for your disc image and the\r\n"
+            "Open \"OpenOutbreak.exe\". The first time, its install wizard asks for your disc image and the\r\n"
             "language; in English the English patch is made from your disc (about a minute). Then the launcher opens:\r\n"
             "choose File 1 or File 2, change the settings, and press Play. Your settings, keys and saves are kept in\r\n"
             "the games' settings folders (%APPDATA%), not in this one.\r\n\r\n" + python +
@@ -259,8 +259,8 @@ def make_launcher_folder(build, launcher_build, out, python_source):
         check_imports(program)
         programs.append(folder / program.name)
         shutil.copy2(program, programs[-1])
-    shutil.copy2(launcher, folder / "Biohazard Outbreak.exe")
-    programs.append(folder / "Biohazard Outbreak.exe")
+    shutil.copy2(launcher, folder / "OpenOutbreak.exe")
+    programs.append(folder / "OpenOutbreak.exe")
     for program in programs:
         subprocess.run([STRIP, "--strip-debug", str(program)], check=True)
     shutil.copy2(build / "SDL3.dll", folder / "SDL3.dll")
@@ -269,7 +269,7 @@ def make_launcher_folder(build, launcher_build, out, python_source):
         (folder / plugin).parent.mkdir(exist_ok=True)
         shutil.copy2(QT_WINDOWS / "plugins" / plugin, folder / plugin)
         plugins.append(folder / plugin)
-    deploy_dlls(folder, [folder / "Biohazard Outbreak.exe", *plugins])
+    deploy_dlls(folder, [folder / "OpenOutbreak.exe", *plugins])
     check_folder_dlls(folder)
     files = {}
     for game in games:
@@ -287,7 +287,7 @@ def make_launcher_folder(build, launcher_build, out, python_source):
                      "              platforms\\ and styles\\: replace them with your own compatible Qt 6 build for MinGW-w64 x64\r\n"
                      "              to use it instead. The launcher's source is launcher-qt/ in the game's repository (MIT).\r\n")
     (folder / "README.txt").write_bytes(launcher_readme(python_source is not None).encode())
-    archive = out / f"Biohazard-Outbreak-{make_app.VERSION}-Windows-x64.zip"
+    archive = out / f"OpenOutbreak-{make_app.VERSION}-Windows-x64.zip"
     archive.unlink(missing_ok=True)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for path in sorted(folder.rglob("*")):

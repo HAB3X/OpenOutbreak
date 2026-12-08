@@ -17,7 +17,7 @@ Other versions (USA, Europe) aren't supported. obsrv.org only accepts the Japane
 
 1. Download the file for your computer from the [latest release](https://github.com/HAB3X/Biohazard-Outbreak-PC/releases/latest)
    and unpack it anywhere.
-2. Open the launcher: "Biohazard Outbreak Launcher" on a Mac, "Biohazard Outbreak.exe" on Windows, `biohazard-launcher`
+2. Open the launcher: "OpenOutbreak" on a Mac, "OpenOutbreak.exe" on Windows (release 0.2.0: "Biohazard Outbreak Launcher" and "Biohazard Outbreak.exe"), `biohazard-launcher`
    on Linux. The first time, macOS blocks it (System Settings › Privacy & Security › Open Anyway), and Windows may show
    "Windows protected your PC" (More info › Run anyway).
 3. The install wizard asks for your disc image and the language. In English it makes the English patch from your disc

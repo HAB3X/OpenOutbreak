@@ -1,7 +1,7 @@
-# Biohazard Outbreak PC
+# OpenOutbreak
 
-Biohazard Outbreak File 1 and File 2 for PC: the Japanese PS2 releases of Resident Evil Outbreak, recompiled to native
-code for macOS, Windows and Linux. Not emulated. Both games are in English and play online on [obsrv.org](https://obsrv.org).
+OpenOutbreak plays Biohazard Outbreak File 1 and File 2 (the Japanese PS2 releases of Resident Evil Outbreak) as native
+programs on macOS, Windows and Linux. Not emulated. Both games are in English and play online on [obsrv.org](https://obsrv.org).
 
 Not affiliated with Capcom or Sony. You need your own discs; no game data is included.
 
@@ -18,8 +18,8 @@ From the [latest release](https://github.com/HAB3X/Biohazard-Outbreak-PC/release
 
 You also need a disc image of the Japanese File 1 (SLPM-65428) and/or File 2 (SLPM-65692 v1.03).
 
-1. Unpack the download and open the launcher ("Biohazard Outbreak Launcher" on a Mac, "Biohazard Outbreak.exe" on
-   Windows, `biohazard-launcher` on Linux). The first time, macOS asks you to allow it in System Settings › Privacy &
+1. Unpack the download and open the launcher ("OpenOutbreak" on a Mac, "OpenOutbreak.exe" on Windows,
+   `biohazard-launcher` on Linux; release 0.2.0 calls them "Biohazard Outbreak Launcher" and "Biohazard Outbreak.exe"). The first time, macOS asks you to allow it in System Settings › Privacy &
    Security › Open Anyway; Windows may say "Windows protected your PC" (More info › Run anyway).
 2. The install wizard asks for your disc image and makes the English patch from it (about a minute).
 3. Press Play.

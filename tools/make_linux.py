@@ -5,8 +5,8 @@ machine that built them (it reads ELF files with readelf and rewrites their libr
     PS2_RUNTIME_DIR=$PWD/ps2-native-runtime python3 tools/make_linux.py --arch x86_64|arm64 --build DIR \
         --launcher-build DIR --sdl DIR [--out DIR]
 
-The folder, Biohazard-Outbreak-Linux-<arch> in --out (default BUILD/dist), packed beside it as
-Biohazard-Outbreak-<version>-Linux-<arch>.tar.gz:
+The folder, OpenOutbreak-Linux-<arch> in --out (default BUILD/dist), packed beside it as
+OpenOutbreak-<version>-Linux-<arch>.tar.gz:
 
     biohazard-launcher    what the player opens: the install wizard and launcher (launcher-qt/), on the system's Qt 6
     biohazard-file1, -2   the games, debug information stripped, finding SDL in lib/ ($ORIGIN/lib)
@@ -94,7 +94,7 @@ def licences(folder, sdl_prefix):
 
 
 def readme(arch, glibc):
-    return (f"Biohazard Outbreak File 1 and File 2 for Linux ({arch}) {make_app.VERSION}\n\n"
+    return (f"OpenOutbreak {make_app.VERSION} for Linux ({arch}): Biohazard Outbreak File 1 and File 2\n\n"
             "You need your own disc image of the Japanese release (an .iso, or a .cue/.bin).\n\n"
             f"The programs need glibc {glibc} or later (Ubuntu 26.04 has it). The launcher and the English patch need\n"
             "these from your distribution (Debian and Ubuntu package names):\n\n"
@@ -117,7 +117,7 @@ def make(arch, build, launcher_build, sdl_prefix, out):
             sys.exit(f"{path}: not built (docs/building-linux.md)")
     if not games:
         sys.exit(f"{build}: neither game is built")
-    folder = out / f"Biohazard-Outbreak-Linux-{arch}"
+    folder = out / f"OpenOutbreak-Linux-{arch}"
     if folder.exists():
         shutil.rmtree(folder)
     (folder / "lib").mkdir(parents=True)
@@ -138,7 +138,7 @@ def make(arch, build, launcher_build, sdl_prefix, out):
     licences(folder / "licenses", sdl_prefix)
     glibc = glibc_needed([folder / g for g in games] + [folder / LAUNCHER, folder / "lib" / SDL])
     (folder / "README.txt").write_text(readme(arch, glibc))
-    archive = out / f"Biohazard-Outbreak-{make_app.VERSION}-Linux-{arch}.tar.gz"
+    archive = out / f"OpenOutbreak-{make_app.VERSION}-Linux-{arch}.tar.gz"
     archive.unlink(missing_ok=True)
     with tarfile.open(archive, "w:gz", compresslevel=9) as tar:
         tar.add(folder, arcname=folder.name, filter=_owned_by_nobody)
