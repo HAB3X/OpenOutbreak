@@ -1,6 +1,7 @@
 // Biohazard Outbreak File 2 for Mac: the recompiled executable and its overlays on the PS2 runtime
 #include "cheats.h"
 #include "controls.h"
+#include "costumes.h"
 #include "guest_weapons.h"
 #include "intro.h"
 #include "menus.h"
@@ -127,6 +128,11 @@ MOD_OVERRIDE(native_title_options_tick, NativeSettings::TitleTick, demo_0055c7d0
 MOD_OVERRIDE(native_title_options_draw, NativeSettings::TitleDraw, demo_0055cb80)
 MOD_OVERRIDE(native_options_tick, NativeSettings::Tick, game_006c9870)
 MOD_OVERRIDE(native_options_draw, NativeSettings::Draw, game_006c8510)
+// The character select's tick (0x553C30: a0 the title work, a1 the select work), then the costume picker drawn over its costume label
+// (src/costumes.h). The select's work: its step byte, costume flags and counts; the title work's highlighted character and chosen
+// costume; the title's sound function
+MOD_OVERRIDE(select_step, Costumes::Step, demo_00553c30)
+static const Costumes::Layout g_costumes = {.step = 0, .costumes = 0, .costumeCount = 0, .character = 0xC, .choice = 0xD, .sound = 0x1b8000};
 
 // The cameras and the cheats at File 2's functions matching File 1's (src/file1.cpp, docs/mods.md). The collection's and the
 // scenario select's cheats aren't offered here (File 2's save data is laid out otherwise: src/cheats.cpp)
@@ -236,6 +242,8 @@ int main(int argc, char** argv)
     SixtyFps::Use(g_sixtyFps);
     NativeSettings::Use(g_nativeSettings);
     NativeSettings::UseTitle(g_nativeTitle);
+    Costumes::Use(g_costumes);
+    Costumes::AddSettings();
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
     GuestWeapons::Use(GuestWeapons::File2);
     Tsnd::Register();

@@ -8,6 +8,7 @@
 // the arrows one picture, the cards and portraits theirs. The selects move by their left and right (each with its own
 // animation, so the pointer presses them rather than writing the selection), and choose by the confirm.
 #include "menus.h"
+#include "costumes.h"
 #include "guest_memory.h"
 #include "text_map.h"
 
@@ -158,6 +159,10 @@ bool Select(Pointer::Screen& screen)
         portraits = Read(state + range->first + RecordBytes * n, highlight) && IsPortrait(highlight) && highlight.v == 128;
     }
     int hints = 0;
+    if (which == CharacterSelect)
+    {
+        Costumes::Targets(screen); // (the costume picker's box is over the portraits' area: its rows are topmost)
+    }
     for (int n = 0; n < count; n++)
     {
         const Record& r = records[n];

@@ -1,6 +1,7 @@
 // Biohazard Outbreak for Mac: the recompiled executable and its overlays on the PS2 runtime
 #include "cheats.h"
 #include "controls.h"
+#include "costumes.h"
 #include "guest_weapons.h"
 #include "intro.h"
 #include "menus.h"
@@ -175,7 +176,14 @@ MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)
 MOD_OVERRIDE(cheat_available, Cheats::Available, demo_00554ec0)
 MOD_OVERRIDE(cheat_scenario_select_a, Cheats::ScenarioSelect, demo_00542640)
 // Leon on the character select, through the special characters' list (src/leon.h)
-MOD_OVERRIDE(leon_select_step, Leon::SelectStep, demo_00545ab0)
+// (the select's tick, 0x545AB0: Leon's, then the costume picker drawn over its costume label)
+extern "C" void demo_00545ab0(Ps2Cpu* c);
+static void LeonSelectStep(Ps2Cpu* c) { Leon::SelectStep(c, demo_00545ab0); }
+extern "C" void select_step(Ps2Cpu* c) { Costumes::Step(c, LeonSelectStep); }
+// The select's work: the select's step byte (5), its costume flags (0x787C) and counts (0x78DC); the title work's highlighted character
+// (0xC) and chosen costume (0xD); the title's sound function (0x1B6EF0)
+static const Costumes::Layout g_costumes = {.step = 0x5, .costumes = 0x787C, .costumeCount = 0x78DC, .character = 0xC, .choice = 0xD,
+                                            .sound = 0x1B6EF0};
 MOD_OVERRIDE(leon_npc_name, Leon::NpcName, f_001c0180)
 MOD_OVERRIDE(leon_textures_load, Leon::TexturesLoad, f_001d5500)
 MOD_OVERRIDE(leon_voice_start, Leon::VoiceStart, f_001331d0)
@@ -293,6 +301,8 @@ int main(int argc, char** argv)
     SixtyFps::Use(g_sixtyFps);
     NativeSettings::Use(g_nativeSettings);
     NativeSettings::UseTitle(g_nativeTitle);
+    Costumes::Use(g_costumes);
+    Costumes::AddSettings();
     Mods::Install(game, ModernCamera::File1, BiohazardControls::File1, Cheats::File1);
     GuestWeapons::Use(GuestWeapons::File1);
     Re4Objects::Use(Re4Objects::File1);
