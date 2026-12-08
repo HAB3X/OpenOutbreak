@@ -652,7 +652,7 @@ Row AntiAliasingRow()
 {
     Row row = Choice(
         "Anti-aliasing",
-        "Smoother edges: FXAA or SMAA on the picture (SMAA is cleaner, a little slower), or supersampling (the resolution higher still; slower)",
+        "Smoother edges. SMAA is cleaner than FXAA; supersampling is slower",
         [] { return DisplayAntiAliasingChoice(DisplayGet(DisplaySetting::AntiAliasing)); },
         [](int v) { DisplaySet(DisplaySetting::AntiAliasing, DisplayAntiAliasingValue(v)); },
         {"Off", "FXAA", "SMAA", "Supersampling " + Times(2), "Supersampling " + Times(4)});
@@ -874,7 +874,7 @@ Page OutbreakDisplay()
     aspect.shown = [] { return DisplayGet(DisplaySetting::WidescreenOffered) != 0; };
     display.rows.push_back(aspect);
     display.rows.push_back(DisplayChoice("V-sync",
-                                         "The picture shown in step with the screen (no tearing). Adaptive: in step unless a picture comes late, then at once",
+                                         "On: no tearing. Adaptive: no tearing unless a picture comes late",
                                          DisplaySetting::VSync, {"Off", "On", "Adaptive"}));
     AddGameRows(display, "Display", "Display", false); // the frame rate
     auto onGpu = [] { return DisplayGet(DisplaySetting::OnGpu) != 0; };
@@ -901,10 +901,10 @@ Page OutbreakDisplay()
                                          "How the picture fills the window: smooth, sharp (crisp pixels, soft edges) or pixelated",
                                          DisplaySetting::Scaling, {"Smooth", "Sharp", "Pixelated"}));
     display.rows.push_back(DisplayChoice("Picture fit",
-                                         "When the picture's shape and the window's differ: fit shows all of it, fill crops its edges, stretch changes its shape",
+                                         "Fit: all of it. Fill: edges cropped. Stretch: shape changed",
                                          DisplaySetting::Fit, {"Fit", "Fill", "Stretch"}));
     display.rows.push_back(DisplayChoice("In-between frames",
-                                         "On a display much faster than the game's pictures (120 or 144 Hz), frames made between them. The picture comes one picture's time later",
+                                         "Extra frames on a 120 or 144 Hz display; adds one picture of delay",
                                          DisplaySetting::InBetween, {"Off", "On"}));
     display.rows.push_back(DisplayChoice("CRT filter", "Scanlines, as a television showed the picture", DisplaySetting::Crt,
                                          {"Off", "On"}));
@@ -991,16 +991,16 @@ void BuildOptions()
     display.rows.push_back(DisplayChoice("CRT filter", "Scanlines, as a television showed the picture", DisplaySetting::Crt,
                                          {"Off", "On"}));
     display.rows.push_back(DisplayChoice("V-sync",
-                                         "The picture shown in step with the screen (no tearing). Adaptive: in step unless a picture comes late, then at once",
+                                         "On: no tearing. Adaptive: no tearing unless a picture comes late",
                                          DisplaySetting::VSync, {"Off", "On", "Adaptive"}));
     display.rows.push_back(DisplayChoice("Picture scaling",
                                          "How the picture fills the window: smooth, sharp (crisp pixels, soft edges) or pixelated",
                                          DisplaySetting::Scaling, {"Smooth", "Sharp", "Pixelated"}));
     display.rows.push_back(DisplayChoice("Picture fit",
-                                         "When the picture's shape and the window's differ: fit shows all of it, fill crops its edges, stretch changes its shape",
+                                         "Fit: all of it. Fill: edges cropped. Stretch: shape changed",
                                          DisplaySetting::Fit, {"Fit", "Fill", "Stretch"}));
     display.rows.push_back(DisplayChoice("In-between frames",
-                                         "On a display much faster than the game's pictures (120 or 144 Hz), frames made between them. The picture comes one picture's time later",
+                                         "Extra frames on a 120 or 144 Hz display; adds one picture of delay",
                                          DisplaySetting::InBetween, {"Off", "On"}));
     // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
 #if defined(__APPLE__) && defined(__aarch64__)
