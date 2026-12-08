@@ -81,6 +81,31 @@ LauncherWindow::LauncherWindow(const Layout& layout, Store& store, const GamePro
     auto* central = new QWidget(this);
     auto* layoutBox = new QVBoxLayout(central);
 
+    // A newer release, when CheckForUpdates finds one: hidden until then
+    m_updateBanner = new QFrame(central);
+    m_updateBanner->setObjectName(QStringLiteral("updateBanner"));
+    m_updateBanner->setFrameShape(QFrame::StyledPanel);
+    auto* bannerBox = new QHBoxLayout(m_updateBanner);
+    m_updateText = new QLabel(m_updateBanner);
+    m_updateText->setObjectName(QStringLiteral("updateText"));
+    m_updateText->setWordWrap(true);
+    m_updateText->setTextFormat(Qt::RichText);
+    bannerBox->addWidget(m_updateText, 1);
+    auto* download = new QPushButton(QStringLiteral("Open the download page"), m_updateBanner);
+    auto* later = new QPushButton(QStringLiteral("Not now"), m_updateBanner);
+    auto* skip = new QPushButton(QStringLiteral("Skip this version"), m_updateBanner);
+    bannerBox->addWidget(download);
+    bannerBox->addWidget(later);
+    bannerBox->addWidget(skip);
+    connect(download, &QPushButton::clicked, this, [this] { QDesktopServices::openUrl(QUrl(m_update.url)); });
+    connect(later, &QPushButton::clicked, m_updateBanner, &QWidget::hide);
+    connect(skip, &QPushButton::clicked, this, [this] {
+        m_store.SetSkippedVersion(m_update.version);
+        m_updateBanner->hide();
+    });
+    m_updateBanner->hide();
+    layoutBox->addWidget(m_updateBanner);
+
     // The pages as icons across the top, as OpenMW's launcher has them
     m_pageList = new QListWidget(central);
     m_pageList->setObjectName(QStringLiteral("pages"));
@@ -347,6 +372,36 @@ QWidget* LauncherWindow::MakeOnlinePage()
     return page;
 }
 
+void LauncherWindow::CheckForUpdates()
+{
+    if (m_checker || !m_store.CheckForUpdates())
+    {
+        return;
+    }
+    m_checker = new UpdateChecker(QStringLiteral("HAB3X/Biohazard-Outbreak-PC"), QStringLiteral(BH_LAUNCHER_VERSION),
+                                  m_store.UpdateTestBuilds(), this);
+    connect(m_checker, &UpdateChecker::Found, this, [this](const ReleaseInfo& release) {
+        if (release.version != m_store.SkippedVersion())
+        {
+            ShowUpdate(release);
+        }
+    });
+    m_checker->Start();
+}
+
+void LauncherWindow::ShowUpdate(const ReleaseInfo& release)
+{
+    m_update = release;
+    // The notes as the project wrote them, the first lines only, as plain text
+    QString notes = release.notes.left(600).toHtmlEscaped();
+    notes.replace(QLatin1Char('\n'), QStringLiteral("<br>"));
+    const QString what = release.name.isEmpty() ? release.version : release.name;
+    m_updateText->setText(QStringLiteral("<b>%1 is out</b> (you have %2).%3")
+                              .arg(what.toHtmlEscaped(), QStringLiteral(BH_LAUNCHER_VERSION),
+                                   notes.isEmpty() ? QString() : QStringLiteral("<br>") + notes));
+    m_updateBanner->show();
+}
+
 QWidget* LauncherWindow::MakeAdvancedPage()
 {
     auto* page = new QWidget;
@@ -374,6 +429,22 @@ QWidget* LauncherWindow::MakeAdvancedPage()
     more->addWidget(card);
     more->addStretch(1);
     layout->addLayout(more);
+    auto* updates = new QCheckBox(QStringLiteral("Look for a newer version when the launcher opens"), page);
+    updates->setObjectName(QStringLiteral("checkUpdates"));
+    updates->setToolTip(QStringLiteral("Asks GitHub's release list (nothing about you is sent). It never installs anything: it "
+                                       "shows what's new and a button to the download page."));
+    updates->setChecked(m_store.CheckForUpdates());
+    auto* testBuilds = new QCheckBox(QStringLiteral("Include test builds"), page);
+    testBuilds->setObjectName(QStringLiteral("updateTestBuilds"));
+    testBuilds->setChecked(m_store.UpdateTestBuilds());
+    testBuilds->setEnabled(updates->isChecked());
+    layout->addWidget(updates);
+    layout->addWidget(testBuilds);
+    connect(updates, &QCheckBox::toggled, this, [this, testBuilds](bool on) {
+        m_store.SetCheckForUpdates(on);
+        testBuilds->setEnabled(on);
+    });
+    connect(testBuilds, &QCheckBox::toggled, this, [this](bool on) { m_store.SetUpdateTestBuilds(on); });
     layout->addStretch(1);
 
     connect(settings, &QPushButton::clicked, this, [this] {

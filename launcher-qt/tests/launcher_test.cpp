@@ -14,12 +14,16 @@
 #include "layout.h"
 #include "programs.h"
 #include "store.h"
+#include "update.h"
 #include "wizard.h"
 
 #include <QAbstractButton>
 #include <QApplication>
 #include <QCheckBox>
 #include <QDir>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -74,6 +78,46 @@ private:
     }
 
 private slots:
+    // Versions compare as numbers (0.10 is newer than 0.9), a test build is older than its release, and only a newer,
+    // published release is offered: drafts never, test builds only when asked for
+    void UpdateVersions()
+    {
+        QVERIFY(CompareVersions(QStringLiteral("0.10.0"), QStringLiteral("0.9.9")) > 0);
+        QVERIFY(CompareVersions(QStringLiteral("v0.2.0"), QStringLiteral("0.2")) == 0);
+        QVERIFY(CompareVersions(QStringLiteral("0.3.0-rc1"), QStringLiteral("0.3.0")) < 0);
+        QVERIFY(CompareVersions(QStringLiteral("0.3.0-rc1"), QStringLiteral("0.2.9")) > 0);
+        QVERIFY(CompareVersions(QStringLiteral("0.3.0-rc2"), QStringLiteral("0.3.0-rc10")) > 0 ||
+                CompareVersions(QStringLiteral("0.3.0-rc2"), QStringLiteral("0.3.0-rc10")) < 0);
+
+        const auto release = [](const QString& tag, const QString& name, bool draft, bool pre, const QString& notes) {
+            QJsonObject object;
+            object.insert(QStringLiteral("tag_name"), tag);
+            object.insert(QStringLiteral("name"), name);
+            object.insert(QStringLiteral("draft"), draft);
+            object.insert(QStringLiteral("prerelease"), pre);
+            object.insert(QStringLiteral("html_url"), QStringLiteral("https://example.test/") + tag);
+            object.insert(QStringLiteral("body"), notes);
+            return object;
+        };
+        QJsonArray array;
+        array.append(release(QStringLiteral("v0.4.0"), QStringLiteral("Draft"), true, false, QString()));
+        array.append(release(QStringLiteral("v0.3.0-rc1"), QStringLiteral("Test build"), false, true, QStringLiteral("x")));
+        array.append(release(QStringLiteral("v0.2.5"), QStringLiteral("Fixes"), false, false, QStringLiteral("Fixed\nthings")));
+        array.append(release(QStringLiteral("v0.2.0"), QStringLiteral("First"), false, false, QString()));
+        const QByteArray list = QJsonDocument(array).toJson();
+        const auto stable = NewerRelease(list, QStringLiteral("0.2.0"), false);
+        QVERIFY(stable.has_value());
+        QCOMPARE(stable->version, QStringLiteral("0.2.5"));
+        QCOMPARE(stable->url, QStringLiteral("https://example.test/v0.2.5"));
+        QVERIFY(stable->notes.contains(QStringLiteral("things")));
+        const auto test = NewerRelease(list, QStringLiteral("0.2.0"), true);
+        QVERIFY(test.has_value());
+        QCOMPARE(test->version, QStringLiteral("0.3.0-rc1"));
+        QVERIFY(!NewerRelease(list, QStringLiteral("0.2.5"), false).has_value());
+        QVERIFY(!NewerRelease(QByteArray("{\"message\":\"rate limited\"}"), QStringLiteral("0.2.0"), true).has_value());
+        QVERIFY(!NewerRelease(QByteArray("not json"), QStringLiteral("0.2.0"), true).has_value());
+    }
+
     // Portable mode: a portable.txt beside the launcher (beside the .app on a Mac) makes the launcher's and the games'
     // settings live in that folder's data folder; without the file nothing changes
     void PortableFolders()

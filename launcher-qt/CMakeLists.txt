@@ -23,9 +23,12 @@ add_library(launcher_core STATIC
     src/programs.cpp
     src/starter.cpp
     src/store.cpp
+    src/update.cpp
     src/wizard.cpp)
 target_include_directories(launcher_core PUBLIC src)
 target_link_libraries(launcher_core PUBLIC Qt6::Widgets)
+# The version the update check compares releases with
+target_compile_definitions(launcher_core PUBLIC BH_LAUNCHER_VERSION="${PROJECT_VERSION}")
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(launcher_core PRIVATE -Wall -Wextra)
 endif()

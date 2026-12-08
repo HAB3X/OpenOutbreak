@@ -69,4 +69,28 @@ void Store::SetDns(const QString& dns)
     m_settings->sync();
 }
 
+bool Store::CheckForUpdates() const { return m_settings->value(QStringLiteral("updates/check"), true).toBool(); }
+
+void Store::SetCheckForUpdates(bool on)
+{
+    m_settings->setValue(QStringLiteral("updates/check"), on);
+    m_settings->sync();
+}
+
+bool Store::UpdateTestBuilds() const { return m_settings->value(QStringLiteral("updates/testBuilds"), false).toBool(); }
+
+void Store::SetUpdateTestBuilds(bool on)
+{
+    m_settings->setValue(QStringLiteral("updates/testBuilds"), on);
+    m_settings->sync();
+}
+
+QString Store::SkippedVersion() const { return m_settings->value(QStringLiteral("updates/skipped")).toString(); }
+
+void Store::SetSkippedVersion(const QString& version)
+{
+    m_settings->setValue(QStringLiteral("updates/skipped"), version);
+    m_settings->sync();
+}
+
 QString Store::FilePath() const { return m_settings->fileName(); }

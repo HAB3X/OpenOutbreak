@@ -42,5 +42,6 @@ int main(int argc, char** argv)
     }
     LauncherWindow window(layout, store, programs);
     window.show();
+    window.CheckForUpdates();
     return QApplication::exec();
 }

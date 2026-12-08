@@ -42,6 +42,15 @@ public:
     QString Dns() const;
     void SetDns(const QString& dns);
 
+    // Whether the launcher looks for a newer release when it opens (on unless the player turned it off), whether that includes
+    // test builds (off), and the one version the player chose to skip
+    bool CheckForUpdates() const;
+    void SetCheckForUpdates(bool on);
+    bool UpdateTestBuilds() const;
+    void SetUpdateTestBuilds(bool on);
+    QString SkippedVersion() const;
+    void SetSkippedVersion(const QString& version);
+
     QString FilePath() const;
 
 private:

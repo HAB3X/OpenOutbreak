@@ -8,6 +8,7 @@
 #include "programs.h"
 #include "starter.h"
 #include "store.h"
+#include "update.h"
 
 #include <QMainWindow>
 
@@ -18,6 +19,7 @@ class MenuView;
 class QButtonGroup;
 class QCheckBox;
 class QComboBox;
+class QFrame;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -38,6 +40,8 @@ public:
     bool RunWizard(std::optional<Game> wanted);
     void ShowPage(const QString& name);
     GameStarter& Starter() { return *m_starter; }
+    // Looks for a newer release (unless the player turned that off) and shows a notice at the top when there is one
+    void CheckForUpdates();
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -55,6 +59,7 @@ private:
     QWidget* MakeOnlinePage();
     QWidget* MakeAdvancedPage();
     void ImportMemoryCard();
+    void ShowUpdate(const ReleaseInfo& release);
     MenuView* AddMenuView(const QStringList& pages, const QSet<QString>& hidden = {});
     void AddPage(const QString& name, const QIcon& icon, QWidget* page);
 
@@ -87,4 +92,8 @@ private:
     QLabel* m_advanced = nullptr;
     QLabel* m_status = nullptr;
     QPushButton* m_play = nullptr;
+    QFrame* m_updateBanner = nullptr;
+    QLabel* m_updateText = nullptr;
+    ReleaseInfo m_update;
+    UpdateChecker* m_checker = nullptr;
 };
