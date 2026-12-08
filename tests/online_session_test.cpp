@@ -177,8 +177,10 @@ int main()
     }
 
     // Joining, the host's rules arriving, chat, start
+    SetUsername("Mark", problem);   // (the server keeps two players of one name out of a room)
     joiner.Join(local, Game::File2, lists[1].rooms[0].id, "");
     CHECK(WaitFor(joiner, Event::Joined, event, joinSeen));
+    SetUsername("Kevin", problem);
     CHECK(event.room.players == 2 && event.room.rules.virus == 4);
     CHECK(WaitFor(host, Event::Updated, event, hostSeen) && event.room.players == 2);
     HostRules changed;
@@ -192,7 +194,7 @@ int main()
     }
     CHECK(event.room.rules == changed && event.room.ruleSet == "Gentle");
     joiner.Say("ready");
-    CHECK(WaitFor(host, Event::Chat, event, hostSeen) && event.text == "ready");
+    CHECK(WaitFor(host, Event::Chat, event, hostSeen) && event.text == "ready" && event.from == "Mark");
     host.Start();
     CHECK(WaitFor(joiner, Event::Started, event, joinSeen));
     CHECK(event.rules == changed && !event.original && event.room.scenario == 1);
