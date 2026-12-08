@@ -27,13 +27,13 @@ SETTLE = 8          # seconds of play before the picture
 class Game(S.Run):
     """S.Run on a folder of its own, muted, with no patch (the Japanese game: only the model matters)"""
 
-    def __init__(self, game, folder):
+    def __init__(self, game, folder, extra=()):
         self.game, self.folder = game, folder
         self.fifo, self.log = folder / "c", folder / "game.log"
         self.fifo.unlink(missing_ok=True)
         disc = os.environ.get(f"{game.upper()}_DISC") or json.loads((ROOT / "local.json").read_text())[game]
         cmd = [str(ROOT / "build" / f"biohazard-{game}"), "--disc", disc, "--headless", "--mute", "--run-seconds", "6000", "--control", str(self.fifo),
-               "--snapshots", str(folder / "shots"), "--memcards", str(folder / "card"), "--settings", str(folder / "card")]
+               "--snapshots", str(folder / "shots"), "--memcards", str(folder / "card"), "--settings", str(folder / "card"), *extra]
         self.process = subprocess.Popen(cmd, stdout=open(self.log, "w"), stderr=subprocess.STDOUT, start_new_session=True)
         for _ in range(600):
             if self.fifo.exists():

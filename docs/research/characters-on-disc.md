@@ -403,3 +403,25 @@ Plays as is the first stat byte (0 Kevin, 1 Mark, 2 Jim, 3 George, 4 David, 5 Al
 | 90 | N116 | 0075 |  | title code | Alyssa | 0 0 6 4 | 1.35 |
 | 91 | N117 | 0076 |  | title code | Yoko | 6 1 0 2 | 1.0 |
 | 92 | N118 | 0077 |  | title code | Cindy | 6 0 0 4 | 0.75 |
+
+## Parked: where I stopped and what is left (hidden characters and NPCs on the select)
+
+Parked by the owner's decision on 2026-12-08; pick up from here.
+
+Done and seen working:
+- File 1's offline character select already has a ninth wheel slot for NPCs: it lists every set bit of the save's 128-bit mask (words at
+  `0x301D6C`) and shows the first as "MAC, NPC" after Cindy (picture taken with the row below on). Up and down step through the extras.
+- `src/extra_characters.cpp`: a Gameplay row "Extra characters" (File 1 only, Original or All 90) that sets the mask's 90 bits in single play. The unlock stays in the save.
+  It is built; the select shows the slot. Not yet seen: confirming an NPC and playing as it (a test run was in flight when this was parked: `exp4`-style, Right
+  eight times to the NPC slot, E three times, then wait for play), so whether each model plays without a crash is open.
+
+Not done:
+- File 2's offline select tick (`0x553C30`, decomp `func_00553C30`) never reads the mask (no reference to `D_00301D60` in it); only the online list
+  (`build_character_choices`) does. So the row is not offered in File 2. Needs the ninth slot added to File 2's select, or the NPC list put
+  into the existing eight with a hook; setting the mask itself works (checked: words at `0x301D70` read all ones with the row on).
+- The setup block's character type (the table's first byte) and model (file number + 1) are what the confirm step writes; test each of the 25
+  hidden and 40 collection NPCs for a crash in play.
+- Online rooms: the online list reads the same mask plus a per-room gate (`func_005522B0`); a room with a PS2 player keeps the original eight.
+- The cheat "Character model" row only changes the field the game reads when it loads the body: setting it at the start of play changes nothing until a
+  reload (see "In-game runs").
+- The collection's item data on the disc (which file ids its entries carry) was not read, so "no original unlock sets a hidden bit" is not proven.
