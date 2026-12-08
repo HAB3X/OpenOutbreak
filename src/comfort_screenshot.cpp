@@ -64,14 +64,14 @@ void Draw(Ps2Cpu* c)
 void ScreenshotAddSettings()
 {
     g_row = ModSettings::Add({"Comfort", "Controls", "Screenshot key",
-                              "F12 saves a picture to Pictures",
-                              Choices, 0});
+                              "P saves a picture to Pictures",
+                              Choices, 0, nullptr, nullptr, AdvancedShown});
     Hud::Add(Draw);
 }
 
 void ScreenshotControls(std::vector<Ps2GameControl>& controls, int playMode)
 {
-    controls.push_back({ControlName, "Screenshot (Comfort)", "port", "F12", playMode});
+    controls.push_back({ControlName, "Screenshot (Comfort)", "port", "P", playMode});
 }
 
 void ScreenshotFrame()

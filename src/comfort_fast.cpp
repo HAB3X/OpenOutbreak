@@ -20,12 +20,12 @@ bool g_fast = false;
 void FastAddSettings()
 {
     g_row = ModSettings::Add({"Comfort", "Controls", "Fast-forward key",
-                              "Hold F9 to speed the game up", Choices, 0});
+                              "Hold G to speed the game up", Choices, 0, nullptr, nullptr, AdvancedShown});
 }
 
 void FastControls(std::vector<Ps2GameControl>& controls, int playMode)
 {
-    controls.push_back({ControlName, "Fast-forward, hold (Comfort)", "port", "F9", playMode});
+    controls.push_back({ControlName, "Fast-forward, hold (Comfort)", "port", "G", playMode});
 }
 
 void FastFrame()
