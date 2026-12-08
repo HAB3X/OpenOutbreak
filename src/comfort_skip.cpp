@@ -61,7 +61,7 @@ void SkipAddSettings()
     Hud::Add(Draw);
 }
 
-void SkipFrame()
+void SkipTick()
 {
     const bool on = g_row >= 0 && ModSettings::Choice(g_row) != 0;
     const bool scene = on && BiohazardControls::InCutscene();

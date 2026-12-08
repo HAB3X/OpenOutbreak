@@ -61,6 +61,8 @@ void PartnerThink(Ps2Cpu* c, Ps2Function original);
 void SubtitleDraw(Ps2Cpu* c, Ps2Function original);
 // The keys the options add to the game's controls (the Controls tab), for the controls' mode named Play
 void AddControls(std::vector<Ps2GameControl>& controls, int playMode);
+// Each vertical blank, on the game's side (src/controls.cpp's): what must go on while a movie plays
+void Vblank();
 // Once a game frame, at its end (src/mods.cpp)
 void Frame();
 

@@ -101,9 +101,10 @@ void AddControls(std::vector<Ps2GameControl>& controls, int playMode)
 
 void SettingsFolder(const char* folder) { RememberFolder(folder != nullptr ? folder : ""); }
 
+void Vblank() { SkipTick(); }
+
 void Frame()
 {
-    SkipFrame();
     RememberFrame();
     UnlockFrame();
     QuickTurnFrame();

@@ -1,4 +1,5 @@
 #include "controls.h"
+#include "comfort.h"
 #include "native_settings.h"
 
 #include "guest_memory.h"
@@ -204,6 +205,7 @@ void ControllerSettings()
 // Game side, each vertical blank: the menus' tap spacing, the options' controller screen, and the pointer
 void Vblank()
 {
+    Comfort::Vblank();
     // Each change of mode logged with what decided it (the task list), to find screens taken for the wrong mode
     static int lastMode = -1;
     int mode = CurrentMode();
