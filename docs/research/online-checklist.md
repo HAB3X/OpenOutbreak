@@ -1,5 +1,14 @@
 # Online: the plan and the checklist (2026-12-08, branch `online`)
 
+## Direction (latest instruction wins)
+
+The owner wants the game's OWN lobby screens (Area Select, the area page, Room List, Rule, the waiting room, chat, member data) to be what players see, for PS2 servers and for
+OpenOutbreak rooms, with OUR additions drawn on and inside them. So the screens built so far (browser, Host, Room, Help, Lobby pages, entries) are a prototype that stays only
+as add-on pages for what has no original screen (front door, join by address or room code, server browser with history, rankings, Daily Challenge). The architecture and order are in
+the lead's message of this session: (A) a lobby server in C++ speaking the game's own lobby protocol (not started), (B) the side channel = the directory protocol (built),
+(C) hooks into the NET overlay's screens (not started; waits on A). A look-alike restyle of the prototype (black bars, boxes, orange cursor, measured from the five reference pictures) was
+started and set aside unfinished: `~/Documents/OpenOutbreak-review/online-menu/lobby-look-restyle-unfinished.patch`.
+
 ## The plan, in order (the owner's decisions, the lead's briefs and every later instruction merged)
 
 | # | Step | State now |
