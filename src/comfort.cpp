@@ -19,6 +19,9 @@ const Layout File1 = {.gameState = 0x48bf60,
                       .selectCurrent = 0x260,
                       .titleCharacter = 0xc,
                       .save = 0x301d60,
+                      .cameraEye = 0x306338,
+                      .cameraTarget = 0x306344,
+                      .cameraFov = 0x306380,
                       .subtitles = 0x7209b0,
                       .playMode = 0x3065c2,
                       .characters = &Cheats::File1};
@@ -36,6 +39,9 @@ const Layout File2 = {.gameState = 0x4912a0,
                       .selectCurrent = 0x264,
                       .titleCharacter = 0xc,
                       .save = 0, // (File 2's save block is at 0x311D30 by the shared symbols; its fields are laid out otherwise, not yet checked)
+                      .cameraEye = 0x313548,
+                      .cameraTarget = 0x313554,
+                      .cameraFov = 0x313590,
                       .subtitles = 0x767020,
                       .playMode = 0x3137d2,
                       .characters = &Cheats::File2};
@@ -55,6 +61,7 @@ bool SinglePlay() { return g_layout != nullptr && rd8(g_layout->playMode) == 0; 
 void AddSettings()
 {
     ReadoutAddSettings();
+    EnemiesAddSettings();
     SubtitleAddSettings();
     BindingsAddSettings();
     RecordingAddSettings();

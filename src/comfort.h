@@ -29,6 +29,8 @@ struct Layout
     uint32_t selectStep, selectFiles, selectFile, selectCurrent, titleCharacter;
     // The system save block (D_00301D60): the unlocked scenarios, the costumes and the collection are in it (0: not found here)
     uint32_t save;
+    // The game's camera (its eye, its target, its field of view: three floats, three floats, one float)
+    uint32_t cameraEye, cameraTarget, cameraFov;
     // The subtitles' window (D_007209B0)
     uint32_t subtitles;
     // Single play or network play: the byte (0 single play)

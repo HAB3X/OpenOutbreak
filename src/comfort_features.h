@@ -45,4 +45,6 @@ void RecordingFrame();
 void FastAddSettings();
 void FastControls(std::vector<Ps2GameControl>& controls, int playMode);
 void FastFrame();
+// 45: health bars over the enemies and the damage as numbers (comfort_enemies.cpp)
+void EnemiesAddSettings();
 }
