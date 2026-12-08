@@ -207,6 +207,11 @@ int main()
     peer.Say("hello joiner");
     CHECK(WaitFor("hello joiner"));
     CHECK(!Has("Continue to the game's lobby"));
+    // The waiting room: the marks and the vote are there, and the host's ready mark shows beside his name
+    CHECK(Has("Vote for the scenario") && Has("Ready") && !Has("Address to share"));   // (the address is the host's to share)
+    peer.Ready(true);
+    CHECK(WaitFor("(ready)"));
+    Picture("p06b-waiting-room");
     peer.Start();
     CHECK(WaitFor("Continue to the game's lobby"));
     CHECK(Rules::RoomRulesSet());

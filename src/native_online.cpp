@@ -1824,7 +1824,7 @@ std::vector<Row> RoomRows()
 void RoomStep(Ps2Cpu* c, const Input& in)
 {
     const std::vector<Row> rows = RoomRows();
-    const Chosen chosen = RunList(c, g.roomList, rows, in);
+    const Chosen chosen = RunList(c, g.roomList, rows, in, 5);
     if (in.back)
     {
         LeaveRoom();
@@ -1979,18 +1979,18 @@ void PaintRoom(Ps2Cpu* c, const std::vector<Row>& rows)
         }
     }
     // The rows, then the chat
-    const int top = 206;
-    PaintList(c, g.roomList, rows, top, 3);
-    Outline(c, RowsLeft - 6, 286, RowsRight, 392, IdleEdge, Rgb(6, 8, 28));
-    const int shown = 5;
+    const int top = 216;
+    PaintList(c, g.roomList, rows, top, 5);
+    Outline(c, RowsLeft - 6, 342, RowsRight, 392, IdleEdge, Rgb(6, 8, 28));
+    const int shown = 2;
     const int first = std::max(0, static_cast<int>(g.chat.size()) - shown);
     for (int i = 0; first + i < static_cast<int>(g.chat.size()); i++)
     {
-        Hud::Text(c, RowsLeft + 4, 292 + i * 20, White, Fit(g.chat[static_cast<size_t>(first + i)], 56), 0x12);
+        Hud::Text(c, RowsLeft + 4, 348 + i * 20, White, Fit(g.chat[static_cast<size_t>(first + i)], 56), 0x12);
     }
     if (g.chat.empty())
     {
-        Hud::Text(c, RowsLeft + 4, 292, Dim, "Nobody has said anything yet.", 0x12);
+        Hud::Text(c, RowsLeft + 4, 348, Dim, "Nobody has said anything yet.", 0x12);
     }
     PaintHint(c, "Circle: choose   Cross: leave the room");
 }
