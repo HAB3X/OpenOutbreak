@@ -53,6 +53,8 @@ Pictures taken from the games running. The settings screens are the games' own s
 | The main menu's Options (File 2) | The pause settings (File 1) |
 | ![Game settings, File 2](docs/images/game/options-game-settings-file2.png) | ![Saves, File 2](docs/images/game/options-saves-file2.png) |
 | Game settings: partner AI, cheats menu, the run timer | Saves: profile, backups, put back, bring in a PCSX2 card |
+| ![Help, File 2](docs/images/game/options-help-file2.png) | |
+| Help: what's new, statistics, hints, problem report | |
 | ![Picture fit](docs/images/game/picture-fit-wide.png) | ![In-between frames](docs/images/game/in-between-frames.png) |
 | Picture fit in a wide window: Fit, Fill, Stretch | The 60 frames a second mode's in-between frames |
 

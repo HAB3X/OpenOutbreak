@@ -572,6 +572,11 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
         Row row = Choice(
             setting.name, setting.description != nullptr ? setting.description : "", [i] { return GameChoice(i); },
             [i](int v) { SetGameChoice(i, v); }, texts);
+        // (the choices' texts are read as they are drawn: a game's own text that changes, such as a result line, shows at once)
+        row.valueText = [i](int v) {
+            const Ps2GameSetting& now = g_game->settings[i];
+            return v >= 0 && v < ChoiceCount(now) && now.choices[v] != nullptr ? std::string(now.choices[v]) : std::string();
+        };
         row.initial = setting.initial;
         page.rows.push_back(row);
     }
