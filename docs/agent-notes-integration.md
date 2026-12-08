@@ -116,3 +116,14 @@ gallery (parked costume picker, character gallery), costumes and hidden (no comm
 - camera b5addbd (the F7 view switch is gone): the launcher's short labels in controls.cpp kept, the "Switch camera view" F7 row removed.
 - rules: native_settings.h: AddFooterButton is gone in the rules agent's newer version; PlaySound (online) stays.
 - comfort: its own copy of the "settings rows can be hidden" commit (da59330) is the older form of partner-ai's (no second tab); partner-ai's AddFold/Row.alsoTab kept.
+
+### 16. Fourth pass (launcher 0cefd17 and the newest agent tips) and the test results
+- launcher (8 newer commits): MODS_SOURCES union. sound2: tools/sound_check.py of sound2 follows into tools/jukebox_check.py. comfort: its newer tip dropped the
+  comfort_pause_workers override (renamed to comfort_pause_script and comfort_pause_things): a union of the overrides lists had kept the old one, which no longer links; removed.
+  A union of two `overrides` lists keeps what a branch deleted: after every merge that touches config/*.toml, rebuild.
+- online2 (rankings): no conflict.
+- Tests: ctest 20/20 (the online tests' stand-ins for ModSettings needed Initial and ChoiceCount, and the rules a stand-in for Rules::NewScenario).
+- Both games, headless and muted, through the game slot: title menu, scenario, 150 s of play, no errors. File 1 reached the title at 20 s and play at 60 s; File 2 at 21 s and 76 s.
+- Mod settings rows: File 1 184 of 256, File 2 159 of 256 (the Add() capacity; the lead's note said 192).
+- Settings round trip: options.txt and graphics.txt, see ~/Documents/OpenOutbreak-review/integration/note.md.
+- The settings dump (BH_DUMP_SETTINGS) now also prints the mod row count and capacity (ModSettings::Count and Capacity).
