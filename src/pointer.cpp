@@ -262,6 +262,8 @@ void LogText()
 }
 
 Screen g_screen;
+// Whether a finder found its menu up at the last vertical blank
+bool g_found = false;
 // Presses a click still owes (a carousel's steps): one each time the last has been taken and spaced
 struct Owed
 {
@@ -308,6 +310,34 @@ void Point(const Target& t)
 }
 }
 
+bool Focus(Rect& place, const char*& menu)
+{
+    if (!g_found)
+    {
+        return false;
+    }
+    for (int n = 0; n < g_screen.count; n++)
+    {
+        const Target& t = g_screen.targets[n];
+        if (t.cursor == 0 || Read(t.cursor, t.size) != t.value)
+        {
+            continue;
+        }
+        bool there = true;
+        for (int k = 0; k < t.alsoCount && there; k++)
+        {
+            there = Read(t.also[k].at, t.also[k].size) == t.also[k].value;
+        }
+        if (there)
+        {
+            place = t.rect;
+            menu = g_screen.name;
+            return true;
+        }
+    }
+    return false;
+}
+
 void Frame(Ps2Cpu* c)
 {
     if (g_owed.function == 0)
@@ -351,6 +381,7 @@ bool Vblank(const Finder* finders, int count)
         g_screen.Reset();
         found = finders[n](g_screen);
     }
+    g_found = found;
     const char* name = found ? g_screen.name : nullptr;
     if (name != last)
     {

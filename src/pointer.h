@@ -126,6 +126,10 @@ using Finder = bool (*)(Screen&);
 // Whether one was up
 bool Vblank(const Finder* finders, int count);
 
+// The item the menu up now has its own cursor on (the first target whose cursor is where it says): its place and the menu's name.
+// False with no menu up or none of its targets under a cursor (as of the last vertical blank)
+bool Focus(Rect& place, const char*& menu);
+
 // Each of the game's frames, after its main loop's work (the game side, between functions): the sound a cursor moved by the
 // pointer owes the menu is played, as the menu would have
 void Frame(Ps2Cpu* c);

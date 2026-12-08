@@ -5,6 +5,7 @@
 #include "pointer.h"
 #include "rules.h"
 #include "text_map.h"
+#include "narrator.h"
 
 #include "ps2/runtime.h"
 
@@ -1001,10 +1002,32 @@ void RawButtons(uint32_t& buttons, bool& confirm)
     g.heldBefore = held;
 }
 
+// What the cursor is on, said when it changes (the Audio tab's "Read menus aloud"): the tab's name, or the row's label and value
+void Narrate()
+{
+    static std::string last;
+    std::string line;
+    if (g.onTabs)
+    {
+        line = ps2_settings_page_title(g.page);
+    }
+    else
+    {
+        const Ps2SettingsRow info = RowOf(g.page, g.row[static_cast<size_t>(g.page)]);
+        line = std::string(info.label) + (info.value[0] != 0 ? ", " : "") + info.value;
+    }
+    if (line != last)
+    {
+        last = line;
+        Narrator::Say(line.c_str());
+    }
+}
+
 void Step(Ps2Cpu* c)
 {
     g.frames++;
     const bool wasCapturing = g.capturing;
+    Narrate();
     if (Input(c))
     {
         return;

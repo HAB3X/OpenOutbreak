@@ -1,4 +1,5 @@
 #include "controls.h"
+#include "narrator.h"
 #include "native_settings.h"
 
 #include "guest_memory.h"
@@ -148,6 +149,12 @@ int CurrentMode()
 }
 
 int MenuUp() { return CurrentMode() != Play; }
+}
+
+bool InPlay() { return CurrentMode() == Play; }
+
+namespace
+{
 
 // While the weapon is readied in play (R1, the mouse's right button) the mouse aims, as in the PC releases of Resident Evil 4
 // and 5: across it turns toward the targets, up and down it aims high and low (the left stick's, as the game aims)
@@ -225,6 +232,7 @@ void Vblank()
     const Pointer::Finder* finders = Menus::Finders(count);
     // The native settings screen takes the mouse itself: the pointer's finders leave its clicks alone
     g_pointerMenu = NativeSettings::Open() || Pointer::Vblank(finders, count);
+    Narrator::Update();
 }
 }
 
