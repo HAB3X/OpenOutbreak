@@ -40,6 +40,19 @@ std::vector<ServerEntry> Servers();                           // the PS2 server,
 bool AddServer(const std::string& text, ServerEntry& added, std::string& problem);
 void RemoveServer(const ServerEntry& server);
 
+// Named rule sets, the player's own (kept in the same file): the host picks one for a room, and the room's card shows its name
+struct RuleSet
+{
+    std::string name;
+    HostRules rules;
+};
+// A name a rule set can have: 1 to 16 printable characters without | or = ; empty text when it is fine
+std::string CheckRuleSetName(const std::string& name);
+std::vector<RuleSet> RuleSets();
+// Saves the rules under a name (replacing one of the same name); false with `problem` when the name is no good
+bool SaveRuleSet(const std::string& name, const HostRules& rules, std::string& problem);
+void DeleteRuleSet(const std::string& name);
+
 // --- the browser's room lists ---
 enum class Load { Waiting, Loaded, Failed };
 struct ServerRooms

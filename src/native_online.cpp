@@ -48,7 +48,7 @@ constexpr int X0 = 16, Y0 = 56, X1 = 624, Y1 = 424;
 constexpr int RowsLeft = 32, RowsRight = 608, RowTop = 92, RowHeight = 24, ValueColumn = 330;
 
 enum class Page { Browser, Host, Room, Help };
-enum class Purpose { None, Username, RoomName, Password, Address, JoinPassword, Say };
+enum class Purpose { None, Username, RoomName, Password, Address, JoinPassword, Say, RuleSetName };
 enum class Next { None, Host, Join, Address };   // what the name entry goes on to once a name is set
 
 // What a row does when it is chosen
@@ -72,6 +72,9 @@ enum Action
     AHostPlayers,
     AHostPassword,
     AHostRule,     // arg: 0 virus, 1 bite, 2 damage, 3 time
+    AHostSet,
+    AHostSaveSet,
+    AHostDeleteSet,
     AHostOpen,
     AHostGoLobby,  // a PS2 server: the game's own lobby makes the room
     ARoomStart,
@@ -138,6 +141,7 @@ struct HostForm
     int players = 4;
     std::string password;
     HostRules rules;
+    std::string ruleSet;       // the saved rule set the rules are, "" for custom numbers
 };
 
 struct State
@@ -681,6 +685,18 @@ void Accept(Ps2Cpu* c)
             g.session->Say(e.text);
         }
         break;
+    case Purpose::RuleSetName:
+    {
+        std::string problem;
+        if (!Online::SaveRuleSet(e.text, g.host.rules, problem))
+        {
+            e.problem = problem;
+            return;
+        }
+        g.host.ruleSet = e.text;
+        e.open = false;
+        break;
+    }
     case Purpose::None:
         e.open = false;
         break;
@@ -1160,6 +1176,7 @@ void StartHosting()
     room.scenario = g.host.scenario;
     room.maxPlayers = g.host.players;
     room.rules = g.host.rules;
+    room.ruleSet = g.host.ruleSet;
     g.session = std::make_unique<Online::RoomSession>();
     g.roomServer = server;
     g.room = Room{};
@@ -1192,6 +1209,8 @@ std::vector<Row> HostRows()
     rows.push_back(ActionRow(AHostPlayers, "Players in the room", std::to_string(g.host.players), "How many players the room holds, 2 to 4."));
     rows.push_back(ActionRow(AHostPassword, "Room password", password, "Only players who know it can join. Leave it empty for an open room."));
     rows.push_back(Heading("RULES FOR EVERYONE IN THE ROOM"));
+    rows.push_back(ActionRow(AHostSet, "Rule set", g.host.ruleSet.empty() ? "Custom numbers" : Fit(g.host.ruleSet, 20),
+                             "Left and right pick one of your saved sets, or custom numbers. A set's name shows on the room's card."));
     const char* const names[4] = {"Virus rate", "Bite infection", "Damage you take", "Time pressure"};
     const char* const notes[4] = {"How fast the virus gauge rises with time.", "How much a bite adds to the virus gauge.",
                                   "The hit points a player loses to each hit.", "How fast the scenario's timers run."};
@@ -1204,6 +1223,8 @@ std::vector<Row> HostRows()
         row.arg = i;
         rows.push_back(row);
     }
+    rows.push_back(ActionRow(AHostSaveSet, "Save these rules as a set", "", "Keeps the four numbers above under a name, for any room you make later."));
+    rows.push_back(ActionRow(AHostDeleteSet, "Delete this rule set", "", "Forgets the saved set shown above. The numbers stay as they are.", !g.host.ruleSet.empty()));
     rows.push_back(ActionRow(AHostOpen, "Open the room", "", "Make the room on " + server.name + " and wait for players."));
     return rows;
 }
@@ -1251,11 +1272,53 @@ void HostStep(Ps2Cpu* c, const Input& in)
             OpenEntry(Purpose::Password, "Room password (empty for none)", g.host.password, 12);
         }
         break;
+    case AHostSet:
+    {
+        // Custom numbers, then the saved sets in turn; a set puts its numbers in the four rows
+        const std::vector<Online::RuleSet> sets = Online::RuleSets();
+        int at = -1;
+        for (size_t i = 0; i < sets.size(); i++)
+        {
+            at = sets[i].name == g.host.ruleSet ? static_cast<int>(i) : at;
+        }
+        const int next = Cycle(at + 1, by, static_cast<int>(sets.size()) + 1) - 1;
+        if (next < 0)
+        {
+            g.host.ruleSet.clear();
+        }
+        else
+        {
+            g.host.ruleSet = sets[static_cast<size_t>(next)].name;
+            g.host.rules = sets[static_cast<size_t>(next)].rules;
+        }
+        break;
+    }
+    case AHostSaveSet:
+        if (chosen.row >= 0)
+        {
+            OpenEntry(Purpose::RuleSetName, "Name for this rule set", g.host.ruleSet, 16);
+        }
+        break;
+    case AHostDeleteSet:
+        if (chosen.row >= 0)
+        {
+            Online::DeleteRuleSet(g.host.ruleSet);
+            g.host.ruleSet.clear();
+        }
+        break;
     case AHostRule:
     {
         int* value[4] = {&g.host.rules.virus, &g.host.rules.bite, &g.host.rules.damage, &g.host.rules.time};
         const int counts[4] = {6, 6, 6, 5};
         *value[row.arg] = Cycle(*value[row.arg], by, counts[row.arg]);
+        // Changed by hand: no longer the saved set
+        for (const Online::RuleSet& set : Online::RuleSets())
+        {
+            if (set.name == g.host.ruleSet && !(set.rules == g.host.rules))
+            {
+                g.host.ruleSet.clear();
+            }
+        }
         break;
     }
     case AHostOpen:

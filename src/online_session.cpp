@@ -14,6 +14,7 @@ namespace
 std::string g_folder;
 std::string g_username;
 std::vector<ServerEntry> g_saved;
+std::vector<RuleSet> g_ruleSets;
 std::mutex g_settings;
 
 std::string File() { return g_folder + "/online.txt"; }
@@ -26,6 +27,10 @@ void Save()
     for (const ServerEntry& server : g_saved)
     {
         out << "server=" << server.name << "|" << server.address << "|" << server.port << "\n";
+    }
+    for (const RuleSet& set : g_ruleSets)
+    {
+        out << "ruleset=" << set.name << "|" << EncodeRules(set.rules) << "\n";
     }
 }
 
@@ -62,6 +67,7 @@ void UseFolder(const std::string& folder)
     g_folder = folder;
     g_username.clear();
     g_saved.clear();
+    g_ruleSets.clear();
     std::ifstream in(File());
     std::string line;
     while (std::getline(in, line))
@@ -75,6 +81,16 @@ void UseFolder(const std::string& folder)
         if (key == "username" && CheckName(value).empty())
         {
             g_username = value;
+        }
+        else if (key == "ruleset")
+        {
+            const size_t bar = value.rfind('|');
+            RuleSet set;
+            if (bar != std::string::npos && CheckRuleSetName(value.substr(0, bar)).empty() && ParseRules(value.substr(bar + 1), set.rules))
+            {
+                set.name = value.substr(0, bar);
+                g_ruleSets.push_back(set);
+            }
         }
         else if (key == "server")
         {
@@ -97,6 +113,61 @@ void UseFolder(const std::string& folder)
 }
 
 const std::string& Username() { return g_username; }
+
+std::string CheckRuleSetName(const std::string& name)
+{
+    if (name.empty())
+    {
+        return "A rule set needs a name";
+    }
+    if (name.size() > 16)
+    {
+        return "At most 16 letters";
+    }
+    for (const char ch : name)
+    {
+        if (ch < 0x20 || ch > 0x7E || ch == '|' || ch == '=')
+        {
+            return "Letters, digits and ordinary signs only";
+        }
+    }
+    return name.front() == ' ' || name.back() == ' ' ? "No space at either end" : "";
+}
+
+std::vector<RuleSet> RuleSets()
+{
+    std::lock_guard<std::mutex> lock(g_settings);
+    return g_ruleSets;
+}
+
+bool SaveRuleSet(const std::string& name, const HostRules& rules, std::string& problem)
+{
+    problem = CheckRuleSetName(name);
+    if (!problem.empty())
+    {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(g_settings);
+    for (RuleSet& set : g_ruleSets)
+    {
+        if (set.name == name)
+        {
+            set.rules = rules;
+            Save();
+            return true;
+        }
+    }
+    g_ruleSets.push_back({name, rules});
+    Save();
+    return true;
+}
+
+void DeleteRuleSet(const std::string& name)
+{
+    std::lock_guard<std::mutex> lock(g_settings);
+    g_ruleSets.erase(std::remove_if(g_ruleSets.begin(), g_ruleSets.end(), [&](const RuleSet& set) { return set.name == name; }), g_ruleSets.end());
+    Save();
+}
 
 bool SetUsername(const std::string& name, std::string& problem)
 {

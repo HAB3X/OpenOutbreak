@@ -161,6 +161,13 @@ def peer_joins(ctx):
     assert any(l.startswith("OK") for l in reply), reply
 
 
+def peer_sees_rule_set(ctx):
+    lines = ctx["peer"].ask("LIST", game=ctx["game"])
+    room = next((l for l in lines if l.startswith("ROOM")), "")
+    assert "ruleset=Rough" in room and f"rules={urllib.parse.quote(ROOM_RULES, safe='-_.:')}" in room, room
+    print("peer saw", room)
+
+
 def peer_chats(ctx):
     ctx["peer"].ask("CHAT", text="ready when you are")
 
@@ -182,7 +189,7 @@ def peer_expects_start(ctx):
 
 
 # which scenarios want the mock's demo rooms, and which start with no name set
-DEMO = {"tour": True, "mouse": True, "join": False, "host": False, "ps2card": True}
+DEMO = {"tour": True, "mouse": True, "join": False, "host": False, "ps2": True, "original": True}
 NO_NAME = {"tour"}
 
 
@@ -207,13 +214,19 @@ def scenarios(game):
                  ("wait", 3), ("snap", "j03-rules-changed"), ("do", peer_starts), ("wait", 3), ("snap", "j04-started"),
                  ("expect", "online: the room's rules arrived: v1,b1,d1,t1"), ("key", "E"), ("wait", 5), ("snap", "j05-handover-caution"),
                  ("expect", "online: on to the game's network setup with Mock server")],
+        # the PS2 servers' way: choose the PS2 server and the game's own network setup carries on (its caution screen), as it always did
+        "ps2": [("wait", 3), ("snap", "p01-browser")] + down(row(game, "ps2")) + [("wait", 1), ("snap", "p02-ps2-server"), ("key", "E"), ("wait", 8),
+                ("snap", "p03-games-own-caution"), ("expect", "online: on to the game's network setup with obsrv.org")],
+        # the same without our screens (BH_ONLINE_SCREENS_OFF): the game's own caution screen straight from the title, for comparing the two
+        "original": [("wait", 8), ("snap", "o01-games-own-caution"), ("noexpect", "online: on to the game's network setup")],
         # we make the room, with rules; a peer joins and chats; we start; the peer must get the rules before anything loads
-        "host": [("key", "Down"), ("key", "E"), ("wait", 1), ("snap", "h01-host-page")] + down(5) + [
-                 ("key", "Right"), ("key", "Right"), ("key", "Down"), ("key", "Left"), ("key", "Left"), ("key", "Down"), ("key", "Right"),
-                 ("key", "Right"), ("key", "Right"), ("key", "Down"), ("key", "Right"), ("key", "Right"), ("wait", 1), ("snap", "h02-host-rules-set"),
-                 ("key", "Down"), ("key", "E"), ("wait", 3), ("snap", "h03-room-open"), ("do", peer_joins), ("wait", 2), ("do", peer_chats),
-                 ("do", peer_ps2_joins), ("wait", 3), ("snap", "h04-peer-joined"), ("key", "E"), ("wait", 3), ("snap", "h05-started"),
-                 ("do", peer_expects_start)],
+        "host": [("key", "Down"), ("key", "E"), ("wait", 1), ("snap", "h01-host-page")] + down(6) + [
+                ("key", "Right"), ("key", "Right"), ("key", "Down"), ("key", "Left"), ("key", "Left"), ("key", "Down"), ("key", "Right"),
+                ("key", "Right"), ("key", "Right"), ("key", "Down"), ("key", "Right"), ("key", "Right"), ("wait", 1), ("snap", "h02-host-rules-set"),
+                ("key", "Down"), ("key", "E"), ("wait", 1), ("snap", "h03-rule-set-name")] + type_name("Rough")[0] + to_ok(type_name("Rough")[1]) + [
+                ("wait", 1), ("snap", "h04-rule-set-saved"), ("key", "Down"), ("key", "Down"), ("key", "E"), ("wait", 3), ("snap", "h05-room-open"),
+                ("do", peer_joins), ("do", peer_sees_rule_set), ("wait", 2), ("do", peer_chats), ("do", peer_ps2_joins), ("wait", 3),
+                ("snap", "h06-peer-joined"), ("key", "E"), ("wait", 3), ("snap", "h07-started"), ("do", peer_expects_start)],
     }
 
 
@@ -231,7 +244,7 @@ def mock_server(demo, ps2):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game", choices=["file1", "file2"])
-    ap.add_argument("scenario", choices=["tour", "mouse", "join", "host"])
+    ap.add_argument("scenario", choices=["tour", "mouse", "join", "host", "ps2", "original"])
     ap.add_argument("--out", default=None)
     ap.add_argument("--name", default="Kevin")
     ap.add_argument("--ps2-in-room", action="store_true")
@@ -243,7 +256,8 @@ def main():
     lines = [] if a.scenario in NO_NAME else [f"username={a.name}"]
     lines.append(f"server=Mock server|127.0.0.1|{port}")
     (out / "card" / "online.txt").write_text("\n".join(lines) + "\n")
-    run = ai_scenario.Run(a.game, out, {}, ["--mute", "--scale", "4"])
+    env = {"BH_ONLINE_SCREENS_OFF": "1"} if a.scenario == "original" else {}
+    run = ai_scenario.Run(a.game, out, env, ["--mute", "--scale", "4"])
     ctx = {"port": port, "game": a.game, "ps2": a.ps2_in_room, "run": run}
     failed = []
     try:

@@ -87,6 +87,30 @@ int main()
     RemoveServer(Servers()[1]);
     CHECK(Servers().size() == 1);
 
+    // Rule sets: saved by name, replaced, kept across a restart, bad names refused, deleted
+    HostRules gentle;
+    gentle.virus = 1;
+    gentle.damage = 0;
+    CHECK(RuleSets().empty());
+    CHECK(SaveRuleSet("Gentle", gentle, problem));
+    HostRules hard;
+    hard.virus = 4;
+    hard.time = 4;
+    CHECK(SaveRuleSet("Hard night", hard, problem));
+    gentle.bite = 0;
+    CHECK(SaveRuleSet("Gentle", gentle, problem) && RuleSets().size() == 2);
+    CHECK(!SaveRuleSet("", gentle, problem) && !problem.empty());
+    CHECK(!SaveRuleSet("a|b", gentle, problem));
+    CHECK(!SaveRuleSet("a=b", gentle, problem));
+    CHECK(!SaveRuleSet("seventeen letters!", gentle, problem));
+    UseFolder(folder);
+    CHECK(RuleSets().size() == 2 && RuleSets()[0].name == "Gentle" && RuleSets()[0].rules == gentle && RuleSets()[1].rules == hard);
+    CHECK(Username() == "Kevin" && Servers().size() == 1);   // (the rule sets share the file with the name and servers)
+    DeleteRuleSet("Gentle");
+    CHECK(RuleSets().size() == 1 && RuleSets()[0].name == "Hard night");
+    DeleteRuleSet("Hard night");
+    CHECK(RuleSets().empty());
+
     Server server;
     ServerOptions options;
     options.name = "Test server";
