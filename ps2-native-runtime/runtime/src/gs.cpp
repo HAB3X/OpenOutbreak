@@ -514,7 +514,7 @@ void PresenterRun()
         bool overlay = Ui::MenusVisible();
         {
             std::unique_lock<std::mutex> lock(g_pictureLock);
-            g_pictureCv.wait_for(lock, std::chrono::milliseconds(overlay ? 4 : 20),
+            g_pictureCv.wait_for(lock, std::chrono::milliseconds(overlay ? 4 : DisplayInBetweenWanted() ? 2 : 20),
                                  [&] { return g_stop || g_pictureSerial != shown; });
             if (g_stop)
             {
@@ -668,10 +668,12 @@ void PresenterRun()
                 lastImage = image;
             }
             overlay = Ui::MenusVisible();
-            if (fresh || overlay)
+            // (in-between frames: one is shown at each of the display's refreshes, the picture in use drawn again)
+            const bool between = DisplayInBetweenDue();
+            if (fresh || overlay || between)
             {
                 SDL_FRect rect = {};
-                DisplayPresent(fresh && image.width != 0 ? &image : nullptr, overlay, &rect);
+                DisplayPresent(fresh && image.width != 0 ? &image : nullptr, overlay || between, &rect);
                 if (rect.w > 0)
                 {
                     InputPicture(rect.x, rect.y, rect.w, rect.h);

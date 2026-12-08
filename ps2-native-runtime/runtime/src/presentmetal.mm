@@ -6,6 +6,8 @@
 // layer's drawables). With Reduce Flashing the picture is drawn into one of two textures of its place's size first, each
 // frame's limited by the last one's, and that copied into the window.
 #include "presenter.h"
+#include "interpolate_shaders.h"
+#include "smaa_shaders.h"
 
 #include "ui/menus.h"
 #include "ui/overlaymetal.h"
@@ -209,6 +211,11 @@ public:
     bool OpenRenderer() override { return true; }
     void RenderThreadStart() override {}
     void SetVsync(bool on) override;
+    void SetInBetween(bool on) override
+    {
+        inBetween_ = on;
+        prevValid_ = false;
+    }
     void UseShown(NativeGraphics::ShownTexture& shown) override;
     void UsePixels(const Gs::DisplayImage& image) override;
     void PictureSize(u32* width, u32* height) const override
@@ -235,11 +242,38 @@ private:
                      id<MTLTexture> history);
     // Reduce Flashing's two textures made the place's size (false: they couldn't be); a new size starts them unlimited
     bool PrepareHistory(u32 width, u32 height);
+    // SMAA's three passes on this picture encoded; the picture to draw instead (nil: it couldn't be made)
+    id<MTLTexture> EncodeSmaa(id<MTLCommandBuffer> commands, id<MTLTexture> picture);
+    // The in-between frame at the frame's phase between the picture before and the one in use encoded; the picture to draw instead
+    // (nil: none now)
+    id<MTLTexture> EncodeInBetween(id<MTLCommandBuffer> commands, const WindowFrame& frame);
+    // The picture in use copied when it is first shown (in this frame's commands, while its slot is the render thread's to leave
+    // alone), to be the picture before the next
+    void KeepForInBetween(id<MTLCommandBuffer> commands, bool picture);
 
     NativeGraphics::MetalGpu& gpu_;
     SDL_MetalView view_ = nullptr;
     CAMetalLayer* layer_ = nil;
     id<MTLRenderPipelineState> pipelines_[3] = {};
+    // SMAA's pipelines (edges, weights, blend), its textures of the picture's size (edges, weights, the blended picture)
+    id<MTLRenderPipelineState> smaaPipelines_[3] = {};
+    id<MTLTexture> smaaTextures_[3] = {};
+    // In-between frames: wanted, the pipelines (luma, vectors, frame), and what they keep: the picture before and its luma, the luma
+    // of the picture in use, the vectors and the frame made. prevValid_: the picture before holds a picture of the size in use;
+    // analysed_: the vectors are made for this pair
+    bool inBetween_ = false;
+    bool fromSlot_ = false;
+    bool prevValid_ = false;
+    bool analysed_ = false;
+    id<MTLRenderPipelineState> interpolatePipelines_[3] = {};
+    id<MTLTexture> before_ = nil;
+    // A copy of the picture in use made when it was first shown, and which picture that was
+    id<MTLTexture> latest_ = nil;
+    id<MTLTexture> latestFor_ = nil;
+    id<MTLTexture> lumaBefore_ = nil;
+    id<MTLTexture> lumaNow_ = nil;
+    id<MTLTexture> vectors_ = nil;
+    id<MTLTexture> betweenFrame_ = nil;
     id<MTLSamplerState> sampler_ = nil;
     id<MTLSamplerState> nearest_ = nil;
     // Reduce Flashing's frames: the one drawn last, and whether it holds a frame yet
@@ -307,6 +341,49 @@ bool MetalPresenter::Open(SDL_Window* window, bool vsync)
         }
     }
 
+    // SMAA (smaa_shaders.h): without it the window draws the picture plain for that choice
+    id<MTLLibrary> smaaLibrary = [device newLibraryWithSource:[NSString stringWithUTF8String:SmaaMetal] options:nil error:&error];
+    if (smaaLibrary == nil)
+    {
+        Log("graphics: SMAA's Metal shaders: %s", [[error localizedDescription] UTF8String]);
+    }
+    const char* smaaFragments[3] = {"SmaaEdges", "SmaaWeights", "SmaaBlend"};
+    for (u32 i = 0; smaaLibrary != nil && i < 3; i++)
+    {
+        MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
+        descriptor.vertexFunction = [smaaLibrary newFunctionWithName:@"SmaaVertex"];
+        descriptor.fragmentFunction = [smaaLibrary newFunctionWithName:[NSString stringWithUTF8String:smaaFragments[i]]];
+        descriptor.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+        smaaPipelines_[i] = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
+        if (smaaPipelines_[i] == nil)
+        {
+            Log("graphics: SMAA's Metal pipeline %s: %s", smaaFragments[i], [[error localizedDescription] UTF8String]);
+            break;
+        }
+    }
+
+    // In-between frames (interpolate_shaders.h): the three passes' pipelines, in a library of their own
+    id<MTLLibrary> interpolateLibrary = [device newLibraryWithSource:[NSString stringWithUTF8String:InterpolateMetal] options:nil error:&error];
+    if (interpolateLibrary == nil)
+    {
+        Log("graphics: the in-between frames' Metal shaders: %s", [[error localizedDescription] UTF8String]);
+    }
+    const char* interpolateFragments[3] = {"InterpolateLuma", "InterpolateVectors", "InterpolateFrame"};
+    const MTLPixelFormat interpolateFormats[3] = {MTLPixelFormatR8Unorm, MTLPixelFormatRG16Float, MTLPixelFormatRGBA8Unorm};
+    for (u32 i = 0; interpolateLibrary != nil && i < 3; i++)
+    {
+        MTLRenderPipelineDescriptor* descriptor = [MTLRenderPipelineDescriptor new];
+        descriptor.vertexFunction = [interpolateLibrary newFunctionWithName:@"InterpolateVertex"];
+        descriptor.fragmentFunction = [interpolateLibrary newFunctionWithName:[NSString stringWithUTF8String:interpolateFragments[i]]];
+        descriptor.colorAttachments[0].pixelFormat = interpolateFormats[i];
+        interpolatePipelines_[i] = [device newRenderPipelineStateWithDescriptor:descriptor error:&error];
+        if (interpolatePipelines_[i] == nil)
+        {
+            Log("graphics: the in-between frames' Metal pipeline %s: %s", interpolateFragments[i], [[error localizedDescription] UTF8String]);
+            break;
+        }
+    }
+
     MTLSamplerDescriptor* sampler = [MTLSamplerDescriptor new];
     sampler.minFilter = MTLSamplerMinMagFilterLinear;
     sampler.magFilter = MTLSamplerMinMagFilterLinear;
@@ -371,7 +448,22 @@ void MetalPresenter::Commit(id<MTLCommandBuffer> commands)
 
 void MetalPresenter::UseShown(NativeGraphics::ShownTexture& shown)
 {
-    texture_ = (__bridge id<MTLTexture>)shown.metal;
+    id<MTLTexture> incoming = (__bridge id<MTLTexture>)shown.metal;
+    // In-between frames: the picture that was in use is the picture before this one, if it was copied when it was shown (the render
+    // thread may copy into its slot from now on)
+    if (inBetween_ && fromSlot_ && texture_ != nil && incoming != texture_ && latestFor_ == texture_ && latest_ != nil)
+    {
+        std::swap(before_, latest_);
+        latestFor_ = nil;
+        prevValid_ = true;
+        analysed_ = false;
+    }
+    else if (incoming != texture_)
+    {
+        prevValid_ = false;
+    }
+    fromSlot_ = true;
+    texture_ = incoming;
     width_ = shown.width;
     height_ = shown.height;
 }
@@ -395,12 +487,171 @@ void MetalPresenter::UsePixels(const Gs::DisplayImage& image)
     [texture replaceRegion:MTLRegionMake2D(0, 0, image.width, image.height) mipmapLevel:0 withBytes:image.pixels.data()
                bytesPerRow:static_cast<NSUInteger>(image.width) * 4];
     texture_ = texture;
+    fromSlot_ = false;
+    prevValid_ = false;
     width_ = image.width;
     height_ = image.height;
 }
 
+id<MTLTexture> MetalPresenter::EncodeSmaa(id<MTLCommandBuffer> commands, id<MTLTexture> picture)
+{
+    if (smaaPipelines_[0] == nil || smaaPipelines_[1] == nil || smaaPipelines_[2] == nil || width_ == 0 || height_ == 0)
+    {
+        return nil;
+    }
+    if (smaaTextures_[0] == nil || smaaTextures_[0].width != width_ || smaaTextures_[0].height != height_)
+    {
+        MTLTextureDescriptor* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                                              width:width_
+                                                                                             height:height_
+                                                                                          mipmapped:NO];
+        descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+        descriptor.storageMode = MTLStorageModePrivate;
+        for (__strong id<MTLTexture>& texture : smaaTextures_)
+        {
+            texture = [gpu_.device newTextureWithDescriptor:descriptor];
+            if (texture == nil)
+            {
+                Log("graphics: no texture for SMAA (%ux%u): the picture isn't smoothed", width_, height_);
+                smaaTextures_[0] = nil;
+                return nil;
+            }
+        }
+    }
+    // Edges of the picture, the weights of the edges, the picture blended by them
+    id<MTLTexture> inputs[3] = {picture, smaaTextures_[0], picture};
+    for (u32 pass = 0; pass < 3; pass++)
+    {
+        MTLRenderPassDescriptor* descriptor = [MTLRenderPassDescriptor renderPassDescriptor];
+        descriptor.colorAttachments[0].texture = smaaTextures_[pass];
+        descriptor.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        descriptor.colorAttachments[0].storeAction = MTLStoreActionStore;
+        id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:descriptor];
+        [encoder setRenderPipelineState:smaaPipelines_[pass]];
+        [encoder setFragmentTexture:inputs[pass] atIndex:0];
+        if (pass == 2)
+        {
+            [encoder setFragmentTexture:smaaTextures_[1] atIndex:1];
+        }
+        [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+        [encoder endEncoding];
+    }
+    return smaaTextures_[2];
+}
+
+void MetalPresenter::KeepForInBetween(id<MTLCommandBuffer> commands, bool picture)
+{
+    if (!inBetween_ || !picture || !fromSlot_ || texture_ == nil || latestFor_ == texture_)
+    {
+        return;
+    }
+    if (latest_ == nil || latest_.width != texture_.width || latest_.height != texture_.height || latest_.pixelFormat != texture_.pixelFormat)
+    {
+        MTLTextureDescriptor* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:texture_.pixelFormat
+                                                                                              width:texture_.width
+                                                                                             height:texture_.height
+                                                                                          mipmapped:NO];
+        descriptor.usage = MTLTextureUsageShaderRead;
+        descriptor.storageMode = MTLStorageModePrivate;
+        latest_ = [gpu_.device newTextureWithDescriptor:descriptor];
+        if (before_ == nil || before_.width != texture_.width || before_.height != texture_.height || before_.pixelFormat != texture_.pixelFormat)
+        {
+            before_ = [gpu_.device newTextureWithDescriptor:descriptor];
+            prevValid_ = false;
+        }
+        if (latest_ == nil || before_ == nil)
+        {
+            Log("graphics: no textures for the in-between frames: none");
+            latest_ = nil;
+            before_ = nil;
+            return;
+        }
+    }
+    id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
+    [blit copyFromTexture:texture_ toTexture:latest_];
+    [blit endEncoding];
+    latestFor_ = texture_;
+}
+
+id<MTLTexture> MetalPresenter::EncodeInBetween(id<MTLCommandBuffer> commands, const WindowFrame& frame)
+{
+    if (!inBetween_ || !fromSlot_ || !prevValid_ || before_ == nil || before_.width != texture_.width || before_.height != texture_.height ||
+        interpolatePipelines_[0] == nil || interpolatePipelines_[1] == nil || interpolatePipelines_[2] == nil)
+    {
+        return nil;
+    }
+    const NSUInteger lumaWidth = std::max<NSUInteger>(1, static_cast<NSUInteger>(frame.pictureLines[0] + 0.5f));
+    const NSUInteger lumaHeight = std::max<NSUInteger>(1, static_cast<NSUInteger>(frame.pictureLines[1] + 0.5f));
+    const NSUInteger blocksWide = (lumaWidth + 7) / 8, blocksHigh = (lumaHeight + 7) / 8;
+    auto make = [&](MTLPixelFormat format, NSUInteger width, NSUInteger height) {
+        MTLTextureDescriptor* descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format width:width height:height mipmapped:NO];
+        descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+        descriptor.storageMode = MTLStorageModePrivate;
+        return [gpu_.device newTextureWithDescriptor:descriptor];
+    };
+    if (lumaNow_ == nil || lumaNow_.width != lumaWidth || lumaNow_.height != lumaHeight || betweenFrame_ == nil ||
+        betweenFrame_.width != texture_.width || betweenFrame_.height != texture_.height)
+    {
+        lumaBefore_ = make(MTLPixelFormatR8Unorm, lumaWidth, lumaHeight);
+        lumaNow_ = make(MTLPixelFormatR8Unorm, lumaWidth, lumaHeight);
+        vectors_ = make(MTLPixelFormatRG16Float, blocksWide, blocksHigh);
+        betweenFrame_ = make(MTLPixelFormatRGBA8Unorm, texture_.width, texture_.height);
+        if (lumaBefore_ == nil || lumaNow_ == nil || vectors_ == nil || betweenFrame_ == nil)
+        {
+            Log("graphics: no textures for the in-between frames (%lux%lu): none", static_cast<unsigned long>(texture_.width),
+                static_cast<unsigned long>(texture_.height));
+            lumaNow_ = nil;
+            prevValid_ = false;
+            return nil;
+        }
+        analysed_ = false;
+    }
+    struct
+    {
+        float scale, phase;
+    } uniforms = {static_cast<float>(texture_.width) / static_cast<float>(lumaWidth), std::clamp(frame.phase, 0.0f, 1.0f)};
+    auto pass = [&](u32 which, id<MTLTexture> into, id<MTLTexture> t0, id<MTLTexture> t1, id<MTLTexture> t2) {
+        MTLRenderPassDescriptor* descriptor = [MTLRenderPassDescriptor renderPassDescriptor];
+        descriptor.colorAttachments[0].texture = into;
+        descriptor.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        descriptor.colorAttachments[0].storeAction = MTLStoreActionStore;
+        id<MTLRenderCommandEncoder> encoder = [commands renderCommandEncoderWithDescriptor:descriptor];
+        [encoder setRenderPipelineState:interpolatePipelines_[which]];
+        [encoder setFragmentTexture:t0 atIndex:0];
+        [encoder setFragmentTexture:t1 atIndex:1];
+        [encoder setFragmentTexture:t2 atIndex:2];
+        [encoder setFragmentSamplerState:sampler_ atIndex:0];
+        [encoder setFragmentBytes:&uniforms length:sizeof(uniforms) atIndex:0];
+        [encoder drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+        [encoder endEncoding];
+    };
+    if (!analysed_)
+    {
+        pass(0, lumaBefore_, before_, nil, nil);
+        pass(0, lumaNow_, texture_, nil, nil);
+        pass(1, vectors_, lumaBefore_, lumaNow_, nil);
+        analysed_ = true;
+    }
+    pass(2, betweenFrame_, before_, texture_, vectors_);
+    return betweenFrame_;
+}
+
 void MetalPresenter::Encode(id<MTLCommandBuffer> commands, id<MTLTexture> target, const WindowFrame& frame, bool picture)
 {
+    // In-between frames, then SMAA: the picture drawn is the frame between two pictures, or the blended one, plain
+    id<MTLTexture> source = texture_;
+    PictureFilter filter = frame.filter;
+    if (picture && texture_ != nil && frame.phase >= 0.0f)
+    {
+        id<MTLTexture> between = EncodeInBetween(commands, frame);
+        source = between != nil ? between : source;
+    }
+    if (filter == PictureFilter::Smaa)
+    {
+        filter = PictureFilter::Plain;
+        id<MTLTexture> smaa = picture && texture_ != nil ? EncodeSmaa(commands, source) : nil;
+        source = smaa != nil ? smaa : source;
+    }
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
     pass.colorAttachments[0].texture = target;
     pass.colorAttachments[0].loadAction = MTLLoadActionClear;
@@ -421,8 +672,8 @@ void MetalPresenter::Encode(id<MTLCommandBuffer> commands, id<MTLTexture> target
         id<MTLRenderCommandEncoder> limit = [commands renderCommandEncoderWithDescriptor:into];
         PictureLook look = frame.look;
         look.flashStep = historyHeld_ ? look.flashStep : 1.0f;
-        DrawPicture(limit, texture_, width_, height_, MTLViewport{0, 0, static_cast<double>(placeWidth), static_cast<double>(placeHeight), 0, 1},
-                    frame.filter, frame.scaling, look, frame, history_[historyLast_]);
+        DrawPicture(limit, source, width_, height_, MTLViewport{0, 0, static_cast<double>(placeWidth), static_cast<double>(placeHeight), 0, 1},
+                    filter, frame.scaling, look, frame, history_[historyLast_]);
         [limit endEncoding];
         historyLast_ = next;
         historyHeld_ = true;
@@ -441,7 +692,7 @@ void MetalPresenter::Encode(id<MTLCommandBuffer> commands, id<MTLTexture> target
     }
     else if (drawn)
     {
-        DrawPicture(encoder, texture_, width_, height_, place, frame.filter, frame.scaling, frame.look, frame, texture_);
+        DrawPicture(encoder, source, width_, height_, place, filter, frame.scaling, frame.look, frame, source);
     }
 
     if (overlay_ != nullptr)
@@ -525,6 +776,7 @@ void* MetalPresenter::Present(const WindowFrame& frame, bool picture)
 
         id<MTLCommandBuffer> commands = [gpu_.queue commandBuffer];
         Encode(commands, drawable.texture, frame, picture);
+        KeepForInBetween(commands, picture);
         [commands presentDrawable:drawable];
         Commit(commands);
     }
@@ -545,6 +797,7 @@ bool MetalPresenter::Capture(const WindowFrame& frame, bool picture, std::vector
         id<MTLBuffer> out = [gpu_.device newBufferWithLength:width * height * 4 options:MTLResourceStorageModeShared];
         id<MTLCommandBuffer> commands = [gpu_.queue commandBuffer];
         Encode(commands, target, frame, picture);
+        KeepForInBetween(commands, picture);
         id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
         [blit copyFromTexture:target sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0) sourceSize:MTLSizeMake(width, height, 1)
                      toBuffer:out destinationOffset:0 destinationBytesPerRow:width * 4 destinationBytesPerImage:width * height * 4];

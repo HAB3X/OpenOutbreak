@@ -26,6 +26,8 @@ enum class PictureFilter
     Plain,
     Fxaa,
     Crt,
+    // SMAA: three passes over the picture first (smaa_shaders.h), then drawn plain; a presenter that has no SMAA draws it plain
+    Smaa,
 };
 
 // The picture's scaling into its place: smooth (bilinear), sharp (whole pixels, bilinear only at their edges), pixelated
@@ -61,6 +63,8 @@ struct WindowFrame
     PictureScaling scaling;
     PictureLook look;
     float pictureLines[2];
+    // In-between frames: the phase between the picture before and this one, 0 (the picture before) to 1 (this one); below 0: none
+    float phase = -1.0f;
 };
 
 class Presenter
@@ -79,6 +83,11 @@ public:
     virtual bool OpenRenderer() = 0;
     virtual void RenderThreadStart() = 0;
     virtual void SetVsync(bool on) = 0;
+    // In-between frames wanted (interpolate_shaders.h): the presenter keeps the picture before, so WindowFrame::phase works
+    virtual void SetInBetween(bool on) { (void)on; }
+    // Adaptive v-sync of the interface's own (OpenGL's swap interval -1: in step with the screen, a late frame shown at once): true
+    // when it is set; false: this interface has none (v-sync stays as it was set)
+    virtual bool SetNativeAdaptiveVsync() { return false; }
 
     // The picture drawn from now on: the render thread's copy in a slot (its fence waited for and let go of), or the software
     // GS's pixels

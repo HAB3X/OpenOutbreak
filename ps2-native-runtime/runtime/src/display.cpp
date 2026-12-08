@@ -15,6 +15,7 @@
 // the window says which it was drawn for, so a picture is shown at the shape it was drawn at whenever the setting changes.
 #include "runtime.h"
 
+#include "adaptive_vsync.h"
 #include "presenter.h"
 #include "ps2/runtime.h"
 
@@ -33,6 +34,7 @@
 #include <fstream>
 #include <chrono>
 #include <map>
+#include <vector>
 #include <mutex>
 
 namespace NativeGraphics
@@ -64,14 +66,14 @@ enum class InUse
 InUse g_inUse = InUse::None;
 
 // The display settings (graphics.txt): the window's size in points, fullscreen, the textures' filtering (0 the game's, 1
-// bilinear, 2 trilinear), anti-aliasing (0 off, 1 FXAA, 2 and 3 supersampling 2x and 4x, then the others: AntiAliasing in
-// runtime.h), the CRT filter, v-sync
+// bilinear, 2 trilinear), anti-aliasing (0 off, 1 FXAA, 2 and 3 supersampling 2x and 4x, 4 SMAA), the CRT filter, v-sync (0 off, 1 on,
+// 2 adaptive: in step with the screen, a late picture shown at once)
 int g_windowWidth = 0, g_windowHeight = 0;
 bool g_fullscreen = false;
 int g_filtering = 0;
 int g_antiAliasing = 0;
+constexpr int AntiAliasingSmaa = 4;
 bool g_crt = false;
-bool g_vsync = true;
 // The picture's shape, for a game that has widescreen: 0 the TV's 4:3, 1 16:9, 2 21:9, 3 32:9, 4 the window's own shape; and
 // the picture's width over 4:3's (the factor, 1 for 4:3), both read from the game's side (ps2_widescreen, ps2_widescreen_factor)
 std::atomic<int> g_aspect{0};
@@ -80,11 +82,33 @@ std::atomic<float> g_factor{1.0f};
 std::atomic<int> g_hudPlacement{0};
 // Internal resolution matched to the picture's size in the window (Auto), else the multiple of the PS2's chosen
 bool g_autoScale = false;
+// (set from the game's side by its own screens, read here; the mode the presenter has been given is g_vsyncGiven)
+std::atomic<int> g_vsync{1};
+int g_vsyncGiven = 1;
+// Adaptive v-sync made by the presenter (OpenGL's swap interval -1), else by this file from the pictures' times
+bool g_nativeAdaptive = false;
+AdaptiveVsync g_adaptive;
+bool g_shownInStep = true;
+// In-between frames (interpolate_shaders.h): wanted; when the picture in use came (seconds, the steady clock's) and the time a picture
+// takes (smoothed); when the window last showed a frame; the display's refresh rate (read again every half second), and whether
+// the presenter has been told they are on
+std::atomic<bool> g_inBetween{false};
+double g_pictureTime = 0.0;
+double g_pictureGap = 1.0 / 30.0;
+double g_lastPresent = 0.0;
+double g_forcedPhase = -1.0;
+std::atomic<int64_t> g_testWindowSize{0};
+double g_refreshRate = 60.0;
+double g_refreshRead = -1.0;
+bool g_inBetweenOn = false;
+double Now() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 // Fullscreen exclusive (the display's mode set for the window) rather than borderless; the picture's scaling (presenter.h's
 // PictureScaling) and look: brightness and gamma as the menus' choices (0-10: 50-150%, 0.6-1.6), the colour filter, Reduce
 // Flashing
 bool g_exclusive = false;
 int g_scaling = 0;
+// How the picture fills the window: 0 fit, 1 fill, 2 stretch (runtime.h's DisplaySetting::Fit)
+std::atomic<int> g_fit{0};
 int g_brightness = 5;
 int g_gamma = 4;
 int g_colourFilter = 0;
@@ -164,12 +188,12 @@ void WriteGraphicsSettings()
            "texture_upscale = " << g_fileUpscale << "\n"
            "# The textures' filtering: 0 the game's own, 1 bilinear, 2 trilinear (and anisotropic)\n"
            "filtering = " << g_filtering << "\n"
-           "# Anti-aliasing: 0 off, 1 FXAA, 2 or 3 supersampling (the GPU's resolution 2 or 4 times higher, up to 8x)\n"
+           "# Anti-aliasing: 0 off, 1 FXAA, 2 or 3 supersampling (the GPU's resolution 2 or 4 times higher, up to 8x), 4 SMAA\n"
            "anti_aliasing = " << g_antiAliasing << "\n"
            "# The CRT filter (scanlines): 0 off, 1 on\n"
            "crt = " << (g_crt ? 1 : 0) << "\n"
-           "# V-sync: 0 off, 1 on\n"
-           "vsync = " << (g_vsync ? 1 : 0) << "\n";
+           "# V-sync: 0 off, 1 on, 2 adaptive (in step with the screen; a picture that comes late is shown at once)\n"
+           "vsync = " << g_vsync.load() << "\n";
     if (WidescreenOffered())
     {
         out << "# The picture's shape: 0 the TV's 4:3, 1 16:9, 2 21:9, 3 32:9, 4 the window's own (the view wider, the menus and text\n"
@@ -180,6 +204,11 @@ void WriteGraphicsSettings()
     }
     out << "# The picture's scaling into the window: 0 smooth, 1 sharp (whole pixels, their edges smoothed), 2 pixelated\n"
            "scaling = " << g_scaling << "\n"
+           "# The picture's fit when its shape and the window's differ: 0 fit (all of it, bars at the sides), 1 fill (the window\n"
+           "# full, the edges cropped), 2 stretch (the window full, the shape changed)\n"
+           "fit = " << g_fit.load() << "\n"
+           "# In-between frames: 0 off, 1 on (a display much faster than the game's pictures shows frames between them: 120 or 144 Hz)\n"
+           "in_between = " << (g_inBetween.load() ? 1 : 0) << "\n"
            "# Brightness in percent (50-150) and gamma (0.6-1.6, 1 the game's own)\n"
            "brightness = " << 50 + g_brightness * 10 << "\n"
            "gamma = " << (6 + g_gamma) / 10 << "." << (6 + g_gamma) % 10 << "\n"
@@ -260,11 +289,17 @@ std::string Setting(const char* name, const std::map<std::string, std::string>& 
 // The GPU's resolution with supersampling's
 int EffectiveScale() { return std::min(8, g_options.gsScale * (g_antiAliasing == 2 ? 2 : g_antiAliasing == 3 ? 4 : 1)); }
 
-// The picture's place in a window of these pixels: its shape (4:3, or the factor times 4:3's width) letterboxed into it
+// The picture's place in a window of these pixels: its shape (4:3, or the factor times 4:3's width), by the fit: letterboxed (all of
+// it, bars where the shapes differ), filling the window (the picture's edges beyond it, cropped) or stretched to the window's shape
 SDL_FRect PictureRect(int width, int height, float factor)
 {
     const float shapeWidth = 640.0f * factor;
-    const float scale = std::min(width / shapeWidth, height / 480.0f);
+    if (g_fit == 2)
+    {
+        return {0, 0, static_cast<float>(width), static_cast<float>(height)};
+    }
+    const float across = width / shapeWidth, down = height / 480.0f;
+    float scale = g_fit == 1 ? std::max(across, down) : std::min(across, down);
     return {(width - shapeWidth * scale) / 2, (height - 480 * scale) / 2, shapeWidth * scale, 480 * scale};
 }
 
@@ -281,6 +316,56 @@ int AutoScale()
     return std::clamp(static_cast<int>(std::ceil(place.h / 448.0f)), 1, 8);
 }
 
+// A new picture came: the time it takes between pictures, smoothed
+void NotePictureCame()
+{
+    const double now = Now();
+    const double gap = now - g_pictureTime;
+    if (gap > 0.004 && gap < 0.25)
+    {
+        g_pictureGap = g_pictureGap * 0.7 + gap * 0.3;
+    }
+    g_pictureTime = now;
+}
+
+// The display's refresh rate (Hz), read again every half second
+double RefreshRate()
+{
+    const double now = Now();
+    if (g_window != nullptr && (g_refreshRead < 0.0 || now - g_refreshRead > 0.5))
+    {
+        const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_window));
+        g_refreshRate = mode != nullptr && mode->refresh_rate > 1.0f ? mode->refresh_rate : 60.0;
+        g_refreshRead = now;
+    }
+    return g_refreshRate;
+}
+
+// In-between frames shown: switched on, the GPU's pictures in a window, and a display that shows at least 1.8 frames of each picture
+bool InBetweenActive()
+{
+    if (g_inBetween && g_forcedPhase >= 0.0 && g_window != nullptr && g_options.gs != 0)
+    {
+        return true;
+    }
+    if (!g_inBetween || g_window == nullptr || g_options.headless || g_options.gs == 0)
+    {
+        return false;
+    }
+    return RefreshRate() * g_pictureGap >= 1.8;
+}
+
+// The presenter told when in-between frames start and stop being shown
+void ApplyInBetween()
+{
+    const bool active = InBetweenActive();
+    if (active != g_inBetweenOn && g_presenter != nullptr)
+    {
+        g_inBetweenOn = active;
+        g_presenter->SetInBetween(active);
+    }
+}
+
 // The picture to draw made the presenter's: the newest copy (it becomes the shown one), else the shown one again when asked to
 // redraw, else the pixels given, else the pixels drawn last when asked to redraw. False when there's nothing (new) to draw; the
 // slot drawn (-1: none)
@@ -294,6 +379,7 @@ bool TakePicture(const Gs::DisplayImage* image, bool redraw, int* slot)
             g_shown = g_ready;
             g_ready = -1;
             *slot = g_shown;
+            NotePictureCame();
         }
         else if (redraw && g_shown >= 0 && (image == nullptr || image->width == 0))
         {
@@ -330,7 +416,10 @@ WindowFrame FrameOf(int width, int height, float pixelScale)
     frame.height = height;
     frame.pixelScale = pixelScale;
     frame.place = PictureRect(width, height, g_inUseFactor);
-    frame.filter = g_crt ? PictureFilter::Crt : g_antiAliasing == 1 ? PictureFilter::Fxaa : PictureFilter::Plain;
+    frame.filter = g_crt                              ? PictureFilter::Crt
+                   : g_antiAliasing == 1               ? PictureFilter::Fxaa
+                   : g_antiAliasing == AntiAliasingSmaa ? PictureFilter::Smaa
+                                                       : PictureFilter::Plain;
     frame.scaling = static_cast<PictureScaling>(g_scaling);
     frame.look.brightness = 0.5f + 0.1f * static_cast<float>(g_brightness);
     frame.look.power = 1.0f / (0.6f + 0.1f * static_cast<float>(g_gamma));
@@ -342,6 +431,9 @@ WindowFrame FrameOf(int width, int height, float pixelScale)
     float scale = g_inUse == InUse::Pixels ? 1.0f : static_cast<float>(NativeGraphics::HardwareScale());
     frame.pictureLines[0] = static_cast<float>(pictureWidth) / scale;
     frame.pictureLines[1] = static_cast<float>(pictureHeight) / scale;
+    // In-between frames: how far along between the picture before and this one (a picture is shown a picture's time late)
+    frame.phase = g_inBetweenOn ? static_cast<float>(g_forcedPhase >= 0.0 ? g_forcedPhase : std::clamp((Now() - g_pictureTime) / g_pictureGap, 0.0, 1.0))
+                                : -1.0f;
     return frame;
 }
 
@@ -357,7 +449,6 @@ struct Shape
 };
 
 constexpr int AspectCount = 5;
-constexpr int AntiAliasingCount = 5;
 constexpr int AspectWindow = 4;
 
 Shape ShapeOf(int aspect)
@@ -413,6 +504,46 @@ void FollowWindow()
     {
         g_options.gsScale = AutoScale();
         ApplyRenderer();
+    }
+}
+
+// V-sync's mode given to the presenter. Adaptive is the presenter's own where it has one, else it starts in step with the screen
+// and AdaptivePicture turns it off for a picture that comes late
+void ApplyVsync()
+{
+    g_vsyncGiven = g_vsync;
+    g_adaptive.Reset();
+    g_nativeAdaptive = false;
+    g_shownInStep = true;
+    if (g_presenter == nullptr)
+    {
+        return;
+    }
+    if (g_vsync == 2)
+    {
+        g_nativeAdaptive = g_presenter->SetNativeAdaptiveVsync();
+    }
+    if (!g_nativeAdaptive)
+    {
+        g_presenter->SetVsync(g_vsync != 0);
+    }
+}
+
+// Adaptive v-sync made here: this picture shown at once when it came late, else in step with the screen
+void AdaptivePicture()
+{
+    if (g_vsyncGiven != 2 || g_nativeAdaptive || g_window == nullptr)
+    {
+        return;
+    }
+    const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_window));
+    const double refresh = mode != nullptr && mode->refresh_rate > 1.0f ? 1.0 / mode->refresh_rate : 1.0 / 60.0;
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    const bool inStep = !g_adaptive.Late(now, refresh);
+    if (inStep != g_shownInStep)
+    {
+        g_presenter->SetVsync(inStep);
+        g_shownInStep = inStep;
     }
 }
 
@@ -506,7 +637,7 @@ bool OpenWindow(bool hiddenWindow)
 {
     if (g_options.headless && !hiddenWindow)
     {
-        return g_presenter->Open(nullptr, g_vsync);
+        return g_presenter->Open(nullptr, g_vsync != 0);
     }
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | g_presenter->PrepareWindow() | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     if (hiddenWindow)
@@ -534,7 +665,7 @@ bool OpenWindow(bool hiddenWindow)
     {
         ApplyFullscreenMode();
     }
-    return g_window != nullptr && g_presenter->Open(g_window, g_vsync);
+    return g_window != nullptr && g_presenter->Open(g_window, g_vsync != 0);
 }
 }
 
@@ -573,14 +704,16 @@ void DisplayReadSettings()
     g_fileScale = fileScale == 0 ? DefaultScale() : std::clamp(fileScale, 1, 8);
     g_fileUpscale = atoi(Setting("", file, "texture_upscale", "0").c_str());
     g_filtering = std::clamp(atoi(Setting("", file, "filtering", "0").c_str()), 0, 2);
-    g_antiAliasing = std::clamp(atoi(Setting("", file, "anti_aliasing", "0").c_str()), 0, AntiAliasingCount - 1);
+    g_antiAliasing = std::clamp(atoi(Setting("", file, "anti_aliasing", "0").c_str()), 0, AntiAliasingSmaa);
     g_crt = atoi(Setting("", file, "crt", "0").c_str()) != 0;
-    g_vsync = atoi(Setting("", file, "vsync", "1").c_str()) != 0;
+    g_vsync = std::clamp(atoi(Setting("", file, "vsync", "1").c_str()), 0, 2);
     g_aspect = WidescreenOffered() ? std::clamp(atoi(Setting("", file, "widescreen", DefaultWidescreen() ? "1" : "0").c_str()), 0, AspectCount - 1) : 0;
     g_hudPlacement = std::clamp(atoi(Setting("", file, "hud_placement", "0").c_str()), 0, 1);
     g_fullscreen = atoi(Setting("", file, "fullscreen", "0").c_str()) != 0;
     g_exclusive = atoi(Setting("", file, "exclusive_fullscreen", "0").c_str()) != 0;
     g_scaling = std::clamp(atoi(Setting("", file, "scaling", "0").c_str()), 0, 2);
+    g_fit = std::clamp(atoi(Setting("", file, "fit", "0").c_str()), 0, 2);
+    g_inBetween = atoi(Setting("", file, "in_between", "0").c_str()) != 0;
     g_brightness = std::clamp((atoi(Setting("", file, "brightness", "100").c_str()) - 50 + 5) / 10, 0, 10);
     g_gamma = std::clamp(static_cast<int>(std::lround(atof(Setting("", file, "gamma", "1.0").c_str()) * 10)) - 6, 0, 10);
     g_colourFilter = std::clamp(atoi(Setting("", file, "colour_filter", "0").c_str()), 0, 3);
@@ -658,6 +791,8 @@ SDL_Window* DisplayOpen()
     {
         g_options.gs = 0;
     }
+    // (adaptive v-sync, if that is the saved choice, set now the presenter is open)
+    ApplyVsync();
     return g_window;
 }
 
@@ -761,12 +896,18 @@ void DisplayPresent(const Gs::DisplayImage* image, bool redraw, SDL_FRect* pictu
         }
         return;
     }
+    if (g_vsyncGiven != g_vsync)
+    {
+        ApplyVsync();
+    }
+    ApplyInBetween();
     int slot = -1;
     bool picture = TakePicture(image, redraw, &slot);
     if (!picture && !redraw)
     {
         return;
     }
+    AdaptivePicture();
     // The TV's 4:3 in the window, letterboxed; the picture scaled smoothly (the TV's picture has no pixels of its own)
     int width = 0, height = 0, points = 0, pointsHigh = 0;
     SDL_GetWindowSizeInPixels(g_window, &width, &height);
@@ -774,6 +915,7 @@ void DisplayPresent(const Gs::DisplayImage* image, bool redraw, SDL_FRect* pictu
     float density = points > 0 ? static_cast<float>(width) / static_cast<float>(points) : 1.0f;
     FollowWindow();
     void* drawn = g_presenter->Present(FrameOf(width, height, density), picture);
+    g_lastPresent = Now();
     if (slot >= 0 && drawn != nullptr)
     {
         void* old = nullptr;
@@ -803,6 +945,11 @@ bool DisplayShot(const std::string& path, const Gs::DisplayImage* image)
     {
         return false;
     }
+    const int64_t testSize = g_testWindowSize.exchange(0);
+    if (testSize != 0)
+    {
+        SDL_SetWindowSize(g_window, static_cast<int>(testSize >> 32), static_cast<int>(testSize & 0xFFFFFFFF));
+    }
     // The window's own size (headless, its hidden one's points: a 1280 x 960 window as on a screen of one pixel a point)
     int width = 0, height = 0;
     if (g_options.headless)
@@ -816,6 +963,7 @@ bool DisplayShot(const std::string& path, const Gs::DisplayImage* image)
     int points = 0, pointsHigh = 0;
     SDL_GetWindowSize(g_window, &points, &pointsHigh);
     float density = points > 0 && !g_options.headless ? static_cast<float>(width) / static_cast<float>(points) : 1.0f;
+    ApplyInBetween();
     int slot = -1;
     bool picture = TakePicture(image, true, &slot);
     std::vector<u32> pixels;
@@ -860,7 +1008,7 @@ int DisplayGet(DisplaySetting setting)
     case DisplaySetting::Filtering: return g_filtering;
     case DisplaySetting::AntiAliasing: return g_antiAliasing;
     case DisplaySetting::Crt: return g_crt ? 1 : 0;
-    case DisplaySetting::VSync: return g_vsync ? 1 : 0;
+    case DisplaySetting::VSync: return g_vsync;
     case DisplaySetting::Widescreen: return g_aspect;
     case DisplaySetting::HudPlacement: return g_hudPlacement;
     case DisplaySetting::AutoScale: return g_autoScale ? 1 : 0;
@@ -868,6 +1016,8 @@ int DisplayGet(DisplaySetting setting)
     case DisplaySetting::WidescreenOffered: return WidescreenOffered() ? 1 : 0;
     case DisplaySetting::ExclusiveFullscreen: return g_exclusive ? 1 : 0;
     case DisplaySetting::Scaling: return g_scaling;
+    case DisplaySetting::Fit: return g_fit;
+    case DisplaySetting::InBetween: return g_inBetween ? 1 : 0;
     case DisplaySetting::Brightness: return g_brightness;
     case DisplaySetting::Gamma: return g_gamma;
     case DisplaySetting::ColourFilter: return g_colourFilter;
@@ -890,6 +1040,8 @@ int DisplayDefault(DisplaySetting setting)
     case DisplaySetting::Gamma: return DefaultGamma;
     case DisplaySetting::ExclusiveFullscreen:
     case DisplaySetting::Scaling:
+    case DisplaySetting::Fit:
+    case DisplaySetting::InBetween:
     case DisplaySetting::ColourFilter:
     case DisplaySetting::ReduceFlashing:
     case DisplaySetting::Renderer:
@@ -937,16 +1089,12 @@ void DisplaySet(DisplaySetting setting, int value)
         ApplyRenderer();
         break;
     case DisplaySetting::AntiAliasing:
-        g_antiAliasing = std::clamp(value, 0, 3);
+        g_antiAliasing = std::clamp(value, 0, AntiAliasingSmaa);
         ApplyRenderer();
         break;
     case DisplaySetting::Crt: g_crt = value != 0; break;
     case DisplaySetting::VSync:
-        g_vsync = value != 0;
-        if (g_presenter != nullptr)
-        {
-            g_presenter->SetVsync(g_vsync);
-        }
+        g_vsync = std::clamp(value, 0, 2);
         break;
     case DisplaySetting::Widescreen:
         if (!WidescreenOffered() || g_aspect == std::clamp(value, 0, AspectCount - 1))
@@ -977,6 +1125,8 @@ void DisplaySet(DisplaySetting setting, int value)
         ApplyWindow();
         break;
     case DisplaySetting::Scaling: g_scaling = std::clamp(value, 0, 2); break;
+    case DisplaySetting::Fit: g_fit = std::clamp(value, 0, 2); break;
+    case DisplaySetting::InBetween: g_inBetween = value != 0; break;
     case DisplaySetting::Brightness: g_brightness = std::clamp(value, 0, 10); break;
     case DisplaySetting::Gamma: g_gamma = std::clamp(value, 0, 10); break;
     case DisplaySetting::ColourFilter: g_colourFilter = std::clamp(value, 0, 3); break;
@@ -1017,6 +1167,30 @@ void DisplaySetWindowPoints(int width, int height)
     ApplyWindow();
     WriteGraphicsSettings();
 }
+
+int DisplayAntiAliasingChoice(int value)
+{
+    static constexpr int ChoiceOfValue[5] = {0, 1, 3, 4, 2};
+    return ChoiceOfValue[std::clamp(value, 0, 4)];
+}
+
+int DisplayAntiAliasingValue(int choice)
+{
+    static constexpr int ValueOfChoice[5] = {0, 1, 4, 2, 3};
+    return ValueOfChoice[std::clamp(choice, 0, 4)];
+}
+
+bool DisplayInBetweenWanted() { return InBetweenActive(); }
+
+void DisplayForcePhase(double phase) { g_forcedPhase = phase; }
+
+void DisplayTestWindowSize(int width, int height)
+{
+    // (made by the window's thread at its next picture of the window: SDL's windows are that thread's)
+    g_testWindowSize = (static_cast<int64_t>(width) << 32) | static_cast<uint32_t>(height);
+}
+
+bool DisplayInBetweenDue() { return InBetweenActive() && Now() - g_lastPresent >= 0.8 / RefreshRate(); }
 
 void DisplayClose()
 {

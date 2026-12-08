@@ -9,7 +9,12 @@
 //   snap NAME                a picture, NAME.<n>.png in the --snapshots folder, at the next vblank
 //   window NAME              a picture of the window with what's drawn over the game's (the PC menus, a crosshair),
 //                            NAME.png in the --snapshots folder (headless: needs the hidden window, which --ui makes)
-//   display NAME VALUE       a Display tab row set (aspect, hud, autoscale, scale, aa: the numbers display.cpp keeps), as its menu would
+//   size W H                 the window (points) made this size by the next window picture, for tests of the hidden window
+//   display NAME VALUE       a Display setting made as the menus make it: aspect (0 4:3, 1 16:9, 2 21:9, 3 32:9, 4 window), hud (0 centred,
+//                            1 edges), autoscale (0 or 1), scale (1-8), aa (the anti-aliasing row's own number), vsync, fit, inbetween, or
+//                            antialiasing (the menu's choice: 0 off, 1 FXAA, 2 SMAA, 3 and 4 supersampling)
+//   phase P                  window pictures show the in-between frame at phase P (0 to 1) between the last two pictures they took
+//                            (graphics.txt's in_between = 1 first; a negative P: as the display shows); for checking the frames
 //   peek ADDR [WORDS]        guest words (hex address) to the log
 //   poke ADDR VALUE [BYTES]  a guest store of 1, 2 or 4 BYTES (4) of VALUE (hex) into main memory: to set the state a test
 //                            needs (a save's unlock flags) the way the game's own store would
@@ -137,24 +142,49 @@ void Handle(const std::string& line)
         in >> name;
         Ui::MenusShotWindow(name.empty() ? "window" : name);
     }
+    else if (command == "size")
+    {
+        int width = 0, height = 0;
+        in >> width >> height;
+        DisplayTestWindowSize(width, height);
+    }
     else if (command == "display")
     {
-        // As the Display tab's rows set them (aspect: 0 4:3, 1 16:9, 2 21:9, 3 32:9, 4 window; hud: 0 centred, 1 edges; autoscale: 0 or 1;
-        // scale: 1-8; aa: the anti-aliasing row's number)
-        std::string what;
+        // The Display tab's setting as the game's own screens set it (ps2_display_set: the window makes it at its next turn)
+        std::string name;
         int value = 0;
-        in >> what >> value;
-        for (const auto& [name, setting] : {std::pair<const char*, DisplaySetting>{"aspect", DisplaySetting::Widescreen},
-                                            {"hud", DisplaySetting::HudPlacement},
-                                            {"autoscale", DisplaySetting::AutoScale},
-                                            {"scale", DisplaySetting::Scale},
-                                            {"aa", DisplaySetting::AntiAliasing}})
+        in >> name >> value;
+        bool known = false;
+        for (const auto& [rowName, setting] : {std::pair<const char*, DisplaySetting>{"aspect", DisplaySetting::Widescreen},
+                                               {"hud", DisplaySetting::HudPlacement},
+                                               {"autoscale", DisplaySetting::AutoScale},
+                                               {"scale", DisplaySetting::Scale},
+                                               {"aa", DisplaySetting::AntiAliasing},
+                                               {"vsync", DisplaySetting::VSync},
+                                               {"fit", DisplaySetting::Fit},
+                                               {"inbetween", DisplaySetting::InBetween}})
         {
-            if (what == name)
+            if (name == rowName)
             {
                 DisplaySet(setting, value);
+                known = true;
             }
         }
+        if (name == "antialiasing")
+        {
+            DisplaySet(DisplaySetting::AntiAliasing, DisplayAntiAliasingValue(value));
+            known = true;
+        }
+        if (!known)
+        {
+            Log("control: display %s: aspect, hud, autoscale, scale, aa, vsync, fit, inbetween or antialiasing", name.c_str());
+        }
+    }
+    else if (command == "phase")
+    {
+        double phase = -1.0;
+        in >> phase;
+        DisplayForcePhase(phase);
     }
     else if (command == "peek")
     {
