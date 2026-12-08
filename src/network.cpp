@@ -350,7 +350,7 @@ void DnasStep(Ps2Cpu* c, void (*original)(Ps2Cpu*))
     if (!said)
     {
         said = true;
-        std::fprintf(stderr, "[network] DNAS answered as passed (BH_LOBBY is set)\n");
+        std::fprintf(stderr, "[network] DNAS answered as passed (our lobby is the target)\n");
     }
     c->r[2].sd[0] = 1;
 }

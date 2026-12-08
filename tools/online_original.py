@@ -101,8 +101,9 @@ def main():
         ai_scenario.to_title_menu(run)
         steps = scenario(a.game, a.extras) if a.scenario == "handover" else TITLE_NETWORK + [("wait", 3)] + [("key", "Down")] * PS2_ROW + [
             ("wait", 1), ("snap", "p01-ps2-server-chosen"), ("key", "E"), ("until", "online: on to the game's network setup with obsrv.org", 60), ("wait", 10),
-            ("snap", "p02-games-own-caution"), ("key", "E"), ("wait", 6), ("snap", "p03-nothing-answered-for-the-player"),
-            ("noexpect", "the portal's pages answered"), ("noexpect", "answered as a login that succeeded")]
+            ("snap", "p02-games-own-caution"), ("key", "E"), ("wait", 30), ("snap", "p03-connection-type"), ("key", "E"), ("wait", 8), ("snap", "p04-manners"),
+            # (the run stops here: the manners' Next is where the game connects to the PS2 servers, and nothing is sent off this machine)
+            ("noexpect", "the portal's pages answered"), ("noexpect", "answered as a login that succeeded"), ("noexpect", "AVE-TCP: connecting to")]
         for verb, *args in steps:
             if verb == "key":
                 run.key(args[0], 0.3)
