@@ -49,7 +49,7 @@ Cindy's herbs) carry it out:
   and near the player through the game's own route code inside its plan 2, so it goes round the furniture; running straight
   off (the pad) is only the fallback when the route code refuses. Running straight off was tried first: the unarmed partner
   got cornered and was downed more often than with the game's own AI.
-- The Difficulty tab's **Partner AI** row chooses **Original** (the default: the game's own, untouched, the overrides run the
+- The Gameplay tab's **Partner AI** row (also listed on the Difficulty screen's custom page) chooses **Original** (the default: the game's own, untouched, the overrides run the
   game's functions and add nothing) or **Improved** (this director). It was the PC menus' Gameplay setting "New" (the default)
   or "Original" until 2026-12-08, when the owner moved it to the Difficulty screen and made the game's own the default.
 
@@ -96,22 +96,24 @@ the telemetry logs every pick-up the chooser makes, allowed or refused).
 
 ## Abilities as switches (2026-12-08)
 
-The owner wants each ability of the Improved AI to be a choice, in the Difficulty tab's "Partner AI" group
-(src/partner_ai_options.cpp; the defaults are what the director did before they were choices, and they matter only when the AI is
-Improved). `Policy` (src/partner_ai_brain.h) holds them and the brain reads it:
+The owner wants each ability of the Improved AI to be a choice, in the Gameplay tab's "Partner AI" group, also listed on the
+Difficulty screen's custom page (src/partner_ai_options.cpp; the defaults are what the director did before they were choices, and
+they matter only when the AI is Improved). They apply on every difficulty, not only Custom. Aggression, follow range and key items
+show when the AI is Improved; the other five abilities sit under an "Advanced partners" Show/Hide row (src/mod_settings.h's
+`visible` hook and AddFold). `Policy` (src/partner_ai_brain.h) holds them and the brain reads it:
 
-- **Key items**: left to the player (the owner's rule above, the default), kept by the partner (the game's own partners'
+- **Partner key items**: left to the player (the owner's rule above, the default), kept by the partner (the game's own partners'
   behaviour), or picked up and handed to the player when beside them. The give is the game's own taking of an item (SINGLE.BIN's
   execute_single_inventory_admission_result_candidate, File 1 0x8340C0, File 2 0x7E4BB0) called for the player, so the item leaves
   the partner's slots for the player's as if the player had taken it.
-- **Use healing**: a hurt partner (under half its hit points, not the game's own lower mark per character) uses a recovery item it
+- **Partner self-healing**: a hurt partner (under half its hit points, not the game's own lower mark per character) uses a recovery item it
   carries through the game's own item effect (the call its healing makes) and its item check combines and cures.
-- **Share items**: a partner within 400 of the player gives a recovery item to a hurt player (under half), and ammunition the
+- **Partner gives items**: a partner within 400 of the player gives a recovery item to a hurt player (under half), and ammunition the
   game's combining says loads the gun in the player's hand when that is at a third or less and the player carries none; one
   item at a time, six seconds apart, only if the player has room.
-- **Open doors**: the director brings a partner after the player into another room (through the game's route code, doors that are not
+- **Partner uses doors**: the director brings a partner after the player into another room (through the game's route code, doors that are not
   locked); off, a partner in another room is left to the game's AI. The partners never open locked doors or operate devices.
-- **Use weapons**: taking out the loaded gun carried, the game's reload and swap checks, and the partner's own shots at what is on
+- **Partner uses guns**: taking out the loaded gun carried, the game's reload and swap checks, and the partner's own shots at what is on
   the player.
-- **Aggression** (Defensive, Balanced, Aggressive) and **Follow distance** (Close, Normal, Far) scale the director's numbers (`TunablesFor`).
-- **Obey commands**: the appeals' orders (Go!, This way!, Help me!, called by name) are taken; off, only the game's own answers run.
+- **Partner aggression** (Defensive, Balanced, Aggressive) and **Partner follow range** (Close, Normal, Far) scale the director's numbers (`TunablesFor`).
+- **Partner obeys calls**: the appeals' orders (Go!, This way!, Help me!, called by name) are taken; off, only the game's own answers run.
