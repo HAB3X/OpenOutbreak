@@ -233,6 +233,23 @@ def keys(g, log, a):
     print("events:", *[l for l in seen if "give" in l or "hand over" in l or "pick up" in l], sep="\n  ")
 
 
+def player_position(g):
+    import struct
+    x, y, z = struct.unpack("<3f", b"".join(w.to_bytes(4, "little") for w in g.run.peek(g.record(0) + g.L["pos"], 3)))
+    return x, z
+
+
+def run_off(g, seconds):
+    """The player runs in the first direction (W, S, A, D) that takes them 600 or more from where they were; returns the key"""
+    x0, z0 = player_position(g)
+    for key in ("W", "S", "A", "D"):
+        g.run.key(f"Left_Shift+{key}", seconds)
+        x, z = player_position(g)
+        if ((x - x0) ** 2 + (z - z0) ** 2) ** 0.5 >= 600:
+            return key
+    return None
+
+
 def distances(log, start, end):
     """Each partner's distance from the player in the AI log's samples between two game times: {partner: [distances]}"""
     out = {}
@@ -254,7 +271,7 @@ def follow(g, log, a):
     """The player runs away for a few seconds and stands: how far the partners stay (Partner follow range)."""
     S.wait_game(log, 5)
     run = g.run
-    run.key("Left_Shift+W", 4.0)
+    print("the player ran off with", run_off(g, 2.0))
     ran = S.log_time(log)
     S.wait_game(log, a.seconds)
     for who, values in sorted(distances(log, ran + a.seconds - 10, ran + a.seconds).items()):
@@ -265,9 +282,7 @@ def commands(g, log, a):
     """The player runs away, then calls "This way!": the time each partner takes to come within 300 (Partner obeys calls)."""
     S.wait_game(log, 5)
     run = g.run
-    run.key("Left_Shift+W", 5.0)
-    S.wait_game(log, 6)  # (the partners come anyway once the player is out of their leash: the call comes after they have)
-    run.key("Left_Shift+W", 3.0)
+    print("the player ran off with", run_off(g, 2.5))
     called = S.log_time(log)
     run.key("2")  # "This way!"
     S.wait_game(log, a.seconds)
