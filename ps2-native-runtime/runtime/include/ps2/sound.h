@@ -18,7 +18,7 @@ namespace Ps2
 {
 std::unique_lock<std::recursive_mutex> SoundLock();
 
-// The player's mix: what a game plays is sent to one of four buses, each with a volume of the player's (0 to 1; 1 leaves the
+// The player's mix: what a game plays is sent to one of eight buses, each with a volume of the player's (0 to 1; 1 leaves the
 // game's own mix as it was, bit for bit). A synthesizer port's voices (Hsyn::SetPortBus) and an ADX stream's channels
 // (SoundSetStreamBus, by the stream's number in the order the game made them) are the sources. Any thread, live
 enum class SoundBus : u8
@@ -27,6 +27,10 @@ enum class SoundBus : u8
     Effects,
     Voice,
     Ui,
+    Movies,
+    Weapons,
+    Enemies,
+    Ambience,
     Count,
 };
 void SoundSetBusGain(SoundBus bus, float gain);

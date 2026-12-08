@@ -40,8 +40,13 @@ float Gain(int level)
     return f * f;
 }
 
-void WriteVoice(int v) { Ps2::SoundSetBusGain(Ps2::SoundBus::Voice, Gain(v)); }
-void WriteInterface(int v) { Ps2::SoundSetBusGain(Ps2::SoundBus::Ui, Gain(v)); }
+void Write(Ps2::SoundBus bus, int level) { Ps2::SoundSetBusGain(bus, Gain(level)); }
+void WriteVoice(int v) { Write(Ps2::SoundBus::Voice, v); }
+void WriteInterface(int v) { Write(Ps2::SoundBus::Ui, v); }
+void WriteMovies(int v) { Write(Ps2::SoundBus::Movies, v); }
+void WriteWeapons(int v) { Write(Ps2::SoundBus::Weapons, v); }
+void WriteEnemies(int v) { Write(Ps2::SoundBus::Enemies, v); }
+void WriteAmbience(int v) { Write(Ps2::SoundBus::Ambience, v); }
 }
 
 void Use()
@@ -51,5 +56,13 @@ void Use()
                       levels.choices.data(), Steps, nullptr, WriteVoice});
     ModSettings::Add({"Sound", nullptr, "Menu sounds", "The menus' clicks and chimes, 0 to 10 (10 is the game's own mix)",
                       levels.choices.data(), Steps, nullptr, WriteInterface});
+    ModSettings::Add({"Sound", nullptr, "Movie volume", "The sound of the movies, 0 to 10 (10 is the game's own mix)",
+                      levels.choices.data(), Steps, nullptr, WriteMovies});
+    ModSettings::Add({"Sound", nullptr, "Weapon volume", "Gunfire, melee and reloading, 0 to 10 (10 is the game's own mix)",
+                      levels.choices.data(), Steps, nullptr, WriteWeapons});
+    ModSettings::Add({"Sound", nullptr, "Enemy volume", "The enemies' sounds, 0 to 10 (10 is the game's own mix)",
+                      levels.choices.data(), Steps, nullptr, WriteEnemies});
+    ModSettings::Add({"Sound", nullptr, "Ambience volume", "The rooms' own sounds (machines, doors, wind), 0 to 10 (10 is the game's own mix)",
+                      levels.choices.data(), Steps, nullptr, WriteAmbience});
 }
 }

@@ -90,15 +90,28 @@ struct Autoload
 constexpr std::array<Autoload, 1> Autoloads = {{{0, 0, 0, 0}}};
 
 // The player's bus (ps2/sound.h) a bank slot's voices play on, by what the game loads into each slot (sebank.c, scenario.c): 0 the
-// menus' sounds, 1 to 3 the common, scenario and room banks, 4 to 7 the players' voices, 8 to 11 their weapons, 12 the voices of
-// the NPCs and enemies, 13 the enemies' sounds
+// menus' sounds (Ui); 1 the common bank (Effects); 2 and 3 the scenario's and the room's banks, the world's own sounds (Ambience);
+// 4 to 7 the four players' voices and 12 the NPCs' and enemies' voices (Voice); 8 to 11 the players' weapons (Weapons); 13 the
+// enemies' sounds (Enemies)
 SoundBus PortBus(int port)
 {
     if (port == 0)
     {
         return SoundBus::Ui;
     }
-    return (port >= 4 && port <= 7) || port == 12 ? SoundBus::Voice : SoundBus::Effects;
+    if (port == 2 || port == 3)
+    {
+        return SoundBus::Ambience;
+    }
+    if ((port >= 4 && port <= 7) || port == 12)
+    {
+        return SoundBus::Voice;
+    }
+    if (port >= 8 && port <= 11)
+    {
+        return SoundBus::Weapons;
+    }
+    return port == 13 ? SoundBus::Enemies : SoundBus::Effects;
 }
 
 // PortInfo (0x6420, 24 bytes each, one a synthesizer port)
@@ -1353,9 +1366,9 @@ void Start(const std::vector<std::string>&)
             Hsyn::SetVolume(port, 0x100);
             Hsyn::SetPortBus(port, PortBus(port));
         }
-        // The game's three ADX streams (made in this order, options.c): the music, the ambience and the spoken lines
+        // The game's three ADX streams (made in this order, options.c): the music, the ambience (scene sounds on stream 1) and the spoken lines
         SoundSetStreamBus(0, SoundBus::Music);
-        SoundSetStreamBus(1, SoundBus::Effects);
+        SoundSetStreamBus(1, SoundBus::Ambience);
         SoundSetStreamBus(2, SoundBus::Voice);
         // TsndInitDma (0xA40): 64 bytes of silence at 0x5080, its first block looping on itself (flags 7)
         u8 silence[0x40] = {};

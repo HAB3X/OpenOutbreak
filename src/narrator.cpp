@@ -19,10 +19,10 @@ namespace
 {
 int g_menusRow = -1, g_linesRow = -1, g_speedRow = -1;
 const char* const OffOn[] = {"Off", "On", nullptr};
-const char* const Speeds[] = {"Slow", "Normal", "Fast", "Faster", nullptr};
-constexpr float SpeedRates[] = {0.75f, 1.0f, 1.3f, 1.7f};
+const char* const Speeds[] = {"50%", "75%", "100%", "125%", "150%", "200%", nullptr};
+constexpr float SpeedRates[] = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
 
-void WriteSpeed(int v) { Ps2::SpeechSetRate(SpeedRates[std::clamp(v, 0, 3)]); }
+void WriteSpeed(int v) { Ps2::SpeechSetRate(SpeedRates[std::clamp(v, 0, 5)]); }
 
 bool Menus() { return g_menusRow >= 0 && ModSettings::Choice(g_menusRow) != 0; }
 bool Lines() { return g_linesRow >= 0 && ModSettings::Choice(g_linesRow) != 0; }
@@ -61,9 +61,16 @@ std::string Within(const Pointer::Rect& place)
 }
 
 std::string g_lastFocus;
-// The lines (outside the menu's items) drawn at the last blank, and the ones said lately, so a line that stays up is said once
-std::array<std::string, 64> g_previous;
-int g_previousCount = 0;
+// The lines (outside the menu's items) drawn lately and for how many blanks each has stood unchanged: a message the game types out
+// letter by letter changes every blank, so it's said once it has stopped growing (StableBlanks), not piece by piece
+constexpr int StableBlanks = 20;
+struct Standing
+{
+    std::string line;
+    int blanks = 0;
+};
+std::array<Standing, 64> g_standing;
+int g_standingCount = 0;
 std::array<std::string, 16> g_said;
 int g_saidNext = 0;
 
@@ -82,7 +89,7 @@ void Use()
                                    OffOn, 0});
     g_linesRow = ModSettings::Add({"Sound", nullptr, "Read text aloud", "The computer's voice says the messages, notes and lines the game draws as they appear",
                                    OffOn, 0});
-    g_speedRow = ModSettings::Add({"Sound", nullptr, "Speech speed", "How fast the voice speaks", Speeds, 1, nullptr, WriteSpeed});
+    g_speedRow = ModSettings::Add({"Sound", nullptr, "Speech speed", "How fast the voice speaks, as a share of its normal pace", Speeds, 2, nullptr, WriteSpeed});
 }
 
 void Say(const char* utf8)
@@ -98,7 +105,7 @@ void Update()
     if (!Menus() && !Lines())
     {
         g_lastFocus.clear();
-        g_previousCount = 0;
+        g_standingCount = 0;
         return;
     }
     Pointer::Rect focus = {};
@@ -117,7 +124,7 @@ void Update()
     {
         const TextMap::Drawn* drawn;
         const int count = TextMap::Last(drawn);
-        std::array<std::string, 64> now;
+        std::array<Standing, 64> now;
         int nowCount = 0;
         for (int n = 0; n < count && nowCount < static_cast<int>(now.size()); n++)
         {
@@ -126,21 +133,34 @@ void Update()
             {
                 continue;
             }
-            now[nowCount++] = drawn[n].bytes;
-        }
-        for (int n = 0; n < nowCount; n++)
-        {
-            const std::string& line = now[n];
-            const bool wasUp = std::find(g_previous.begin(), g_previous.begin() + g_previousCount, line) != g_previous.begin() + g_previousCount;
-            if (!wasUp && !Said(line))
+            Standing& s = now[static_cast<size_t>(nowCount++)];
+            s.line = drawn[n].bytes;
+            // As many blanks as it has stood unchanged (one more than at the last blank when it was drawn then)
+            for (int k = 0; k < g_standingCount; k++)
             {
-                Ps2::SpeakGameText(line.c_str(), false);
-                g_said[static_cast<size_t>(g_saidNext)] = line;
+                if (g_standing[static_cast<size_t>(k)].line == s.line)
+                {
+                    s.blanks = g_standing[static_cast<size_t>(k)].blanks + 1;
+                    break;
+                }
+            }
+            if (s.blanks == StableBlanks && !Said(s.line))
+            {
+                Ps2::SpeakGameText(s.line.c_str(), false);
+                g_said[static_cast<size_t>(g_saidNext)] = s.line;
                 g_saidNext = (g_saidNext + 1) % static_cast<int>(g_said.size());
             }
         }
-        g_previous = now;
-        g_previousCount = nowCount;
+        // A line that has left the screen can be said again when it comes back
+        for (std::string& said : g_said)
+        {
+            if (!said.empty() && std::none_of(now.begin(), now.begin() + nowCount, [&](const Standing& s) { return s.line == said; }))
+            {
+                said.clear();
+            }
+        }
+        g_standing = now;
+        g_standingCount = nowCount;
     }
 }
 }

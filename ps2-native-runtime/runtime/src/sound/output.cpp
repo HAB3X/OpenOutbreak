@@ -41,7 +41,18 @@ std::atomic<bool> g_paused = false;
 std::atomic<float> g_gain = 1.0f;
 
 // The buses' gains (Bus::Unity is 1) and meters
-std::atomic<s32> g_busGain[Bus::Count] = {Bus::Unity, Bus::Unity, Bus::Unity, Bus::Unity};
+struct BusGains
+{
+    std::atomic<s32> gain[Bus::Count];
+    BusGains()
+    {
+        for (auto& g : gain)
+        {
+            g.store(Bus::Unity);
+        }
+    }
+};
+BusGains g_busGains;
 std::atomic<bool> g_meterOn = false;
 struct BusMeter
 {
@@ -148,7 +159,7 @@ void Make(s16* out, u32 frames)
         if (g_levelFrames >= SampleRate)
         {
             g_levelFrames = 0;
-            static const char* const Names[] = {"music", "effects", "voice", "menu"};
+            static const char* const Names[] = {"music", "effects", "voice", "menu", "movies", "weapons", "enemies", "ambience"};
             for (u32 b = 0; b < Bus::Count; b++)
             {
                 BusMeter& m = g_meters[b];
@@ -217,7 +228,7 @@ void Thread()
 
 namespace Bus
 {
-s32 Gain(SoundBus bus) { return g_busGain[static_cast<u32>(bus)].load(std::memory_order_relaxed); }
+s32 Gain(SoundBus bus) { return g_busGains.gain[static_cast<u32>(bus)].load(std::memory_order_relaxed); }
 bool MeterOn() { return g_meterOn.load(std::memory_order_relaxed); }
 void Meter(SoundBus bus, s32 left, s32 right)
 {
@@ -230,7 +241,7 @@ void Meter(SoundBus bus, s32 left, s32 right)
 
 void SoundSetBusGain(SoundBus bus, float gain)
 {
-    g_busGain[static_cast<u32>(bus)] = static_cast<s32>(std::clamp(gain, 0.0f, 1.0f) * static_cast<float>(Bus::Unity) + 0.5f);
+    g_busGains.gain[static_cast<u32>(bus)] = static_cast<s32>(std::clamp(gain, 0.0f, 1.0f) * static_cast<float>(Bus::Unity) + 0.5f);
 }
 
 float SoundBusGain(SoundBus bus)

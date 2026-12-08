@@ -229,6 +229,7 @@ void RnaCreate(Words& w)
         PsmSetBus(o.psm, g_streamBus[i]);
         o.used = true;
         w[0] = Handle(RnaTable, 0x20, i);
+        Log("audio: stream %zu (handle %08x) made on bus %d", i, w[0], static_cast<int>(g_streamBus[i]));
         PS2_LOG(LogIop, "CRI ADX: stream %zu made: %d channels", i, channels);
         return;
     }
