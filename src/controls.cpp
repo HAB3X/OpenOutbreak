@@ -151,8 +151,9 @@ int MenuUp() { return CurrentMode() != Play; }
 
 bool SceneNow()
 {
-    return HasTask(g_layout.gameTask) &&
-           (HasTask(g_layout.cutsceneTask) || (g_layout.playState != 0 && *Ps2::EeMemory(g_layout.playState) == g_layout.openingState));
+    // (a cutscene takes the game's own task's place in the list; File 1's opening credits are the game's state 14 with its task up)
+    return HasTask(g_layout.cutsceneTask) ||
+           (HasTask(g_layout.gameTask) && g_layout.playState != 0 && *Ps2::EeMemory(g_layout.playState) == g_layout.openingState);
 }
 
 // While the weapon is readied in play (R1, the mouse's right button) the mouse aims, as in the PC releases of Resident Evil 4

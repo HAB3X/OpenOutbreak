@@ -1,7 +1,8 @@
 // The status screen and the map stop the game (item 34). Offline, the original lets the scenario run behind them: the enemies move and
-// the clock counts. The game's own frame of play (the decompilation's service_scenario_gameplay_workers..., called by GameState_Playing
-// each frame) and its play-time count are left out while the status screen or the map is up, so nothing moves, no time passes and
+// the clock counts. The characters' update (Players_Update), the enemies' update, the room's script (Script_Update) and the play-time count, which
+// GameState_Playing's frame of play calls, are left out while the status screen or the map is up, so nothing moves, no time passes and
 // the screen's own task, which runs separately, goes on as usual. The SELECT pause is the game's own and already stops play.
+// (The whole frame of play cannot be left out: the status screen is closed by code in it.)
 #include "comfort.h"
 #include "comfort_features.h"
 

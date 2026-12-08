@@ -142,7 +142,9 @@ MOD_OVERRIDE(mods_pad_map, ModernCamera::PadMap, f_001b08b0)
 MOD_OVERRIDE(game_walk_step, ModernCamera::WalkStep, game_00636040)
 // The doors' motion played faster and the subtitles' box (src/comfort_door.cpp, comfort_subtitle.cpp)
 MOD_OVERRIDE(comfort_door, Comfort::DoorStep, game_006434f0)
-MOD_OVERRIDE(comfort_pause_workers, Comfort::PauseWorkers, game_005cf190)
+// (the status screen's pause: the room's script and the enemies' update left out while it is up, src/comfort_pause.cpp)
+MOD_OVERRIDE(comfort_pause_script, Comfort::PauseWorkers, game_0066bd40)
+MOD_OVERRIDE(comfort_pause_things, Comfort::PauseWorkers, game_006621d0)
 MOD_OVERRIDE(comfort_pause_time, Comfort::PauseTime, game_005cf310)
 MOD_OVERRIDE(comfort_subtitle, Comfort::SubtitleDraw, game_006bb7e0)
 MOD_OVERRIDE(game_camera_fixed_cut, ModernCamera::FixedCut, game_00595410)
@@ -189,7 +191,10 @@ extern "C" void f_001bc2a0(Ps2Cpu* c);
 // characters' update and control step, the reload's pack slot, a weapon fired, the shots' frames, an item used, an attack's
 // sweep, the item messages and icons, a model file's textures, and a hit's damage and critical roll (an RE4 weapon keeps the
 // number of the Outbreak weapon it's made like: its own damage laid for its hits)
-MOD_OVERRIDE(guest_characters_update, GuestWeapons::CharactersUpdate, game_0063eaf0)
+extern "C" void game_0063eaf0(Ps2Cpu* c);
+static void GuestPlayersUpdate(Ps2Cpu* c) { GuestWeapons::CharactersUpdate(c, game_0063eaf0); }
+// (and then, as the characters' update, left out while the status screen is up and the game is set to stop)
+extern "C" void guest_characters_update(Ps2Cpu* c) { Comfort::PauseWorkers(c, GuestPlayersUpdate); }
 MOD_OVERRIDE(guest_control_step, GuestWeapons::ControlStep, game_0063d780)
 MOD_OVERRIDE(guest_reload_slot, GuestWeapons::ReloadSlot, game_00556ee0)
 MOD_OVERRIDE(guest_fire, GuestWeapons::Fire, game_00551b60)

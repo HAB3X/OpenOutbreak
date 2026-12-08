@@ -127,7 +127,9 @@ extern "C" void game_gun_elevation(Ps2Cpu* c) { ModernCamera::GunElevation(c, Bo
 MOD_OVERRIDE(room_group_draw, RestroomMirrors::RoomGroup, game_00680ab0)
 // The doors' motion played faster (src/comfort_door.cpp): Char_StepDoor
 MOD_OVERRIDE(comfort_door, Comfort::DoorStep, game_0063cad0)
-MOD_OVERRIDE(comfort_pause_workers, Comfort::PauseWorkers, game_005cde40)
+// (the status screen's pause: the room's script and the enemies' update left out while it is up, src/comfort_pause.cpp)
+MOD_OVERRIDE(comfort_pause_script, Comfort::PauseWorkers, game_0065a9e0)
+MOD_OVERRIDE(comfort_pause_things, Comfort::PauseWorkers, game_00651340)
 MOD_OVERRIDE(comfort_pause_time, Comfort::PauseTime, game_005cdfc0)
 MOD_OVERRIDE(comfort_subtitle, Comfort::SubtitleDraw, game_006ac010)
 // The cheats (src/cheats.cpp): the functions whose code the cheats' codes patched, as recompiled
@@ -149,7 +151,10 @@ MOD_OVERRIDE(cheat_timers, Cheats::Timers, game_0065a8c0)
 MOD_OVERRIDE(cheat_collision, Cheats::Collision, game_00631ca0)
 // Resident Evil 4's weapons' own rules (src/guest_weapons.cpp): the characters' update, a character's control step (after
 // RE4's room objects have held the player still while he uses one, src/re4_objects.cpp), the rounds loaded
-MOD_OVERRIDE(guest_characters_update, GuestWeapons::CharactersUpdate, game_006383e0)
+extern "C" void game_006383e0(Ps2Cpu* c);
+static void GuestPlayersUpdate(Ps2Cpu* c) { GuestWeapons::CharactersUpdate(c, game_006383e0); }
+// (and then, as the characters' update, left out while the status screen is up and the game is set to stop)
+extern "C" void guest_characters_update(Ps2Cpu* c) { Comfort::PauseWorkers(c, GuestPlayersUpdate); }
 extern "C" void game_00637c60(Ps2Cpu* c);
 static void WeaponsControlStep(Ps2Cpu* c) { GuestWeapons::ControlStep(c, game_00637c60); }
 static void ObjectsControlStep(Ps2Cpu* c) { Re4Objects::ControlStep(c, WeaponsControlStep); }
