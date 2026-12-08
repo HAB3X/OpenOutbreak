@@ -2316,9 +2316,23 @@ void InfoStep(Ps2Cpu* c, const Input& in)
 
 // --- the screen ----------------------------------------------------------------------------------------------------------------
 
+// What the player pressed before the screen came up is not for it: the keys, typed letters, clicks and mouse events the title left unread (the Escape of
+// START on the way to the menu stays in the queue, and would read as a Back on the screen's first frame and leave it)
+void DropEarlierInput()
+{
+    int key, kind;
+    char typed[64];
+    float x, y;
+    while (ps2_take_key(&key)) {}
+    while (ps2_take_typed(typed, static_cast<int>(sizeof(typed))) > 0) {}
+    while (ps2_take_click(&x, &y)) {}
+    while (ps2_take_mouse_event(&kind, &x, &y)) {}
+}
+
 void Begin()
 {
     g = State();
+    DropEarlierInput();
     Rules::ClearRoomRules();
     const Rules::RoomChoices own = Rules::LocalChoices();
     g.host.rules.virus = own.virus;
