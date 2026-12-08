@@ -402,6 +402,73 @@ void Server::Handle(Client& client, const Message& m)
             Reply(client, Ok());
         }
     }
+    else if (m.verb == "RESULT" || m.verb == "TOP" || m.verb == "DAILY")
+    {
+        if (!m_options.rankings)
+        {
+            Reply(client, Error("norankings"));
+            return;
+        }
+        if (m.verb == "RESULT")
+        {
+            // The player is the one logged in here, whatever the message says; the replay comes with it and must be the one the hash names
+            Message named = m;
+            for (auto& field : named.fields)
+            {
+                if (field.first == "player")
+                {
+                    field.second = client.name;
+                }
+            }
+            RunResult result;
+            if (named.Find("player") == nullptr)
+            {
+                named.fields.emplace_back("player", client.name);
+            }
+            if (!ParseResult(named, result))
+            {
+                Reply(client, Error("result"));
+                return;
+            }
+            const Outcome outcome = m_options.rankings->Submit(result, m.Get("replaydata"));
+            Message reply = outcome.verdict == Verdict::Rejected ? Error("rejected") : Ok();
+            reply.fields.emplace_back("verdict", outcome.verdict == Verdict::Verified ? "verified" : outcome.verdict == Verdict::Pending ? "pending" : "rejected");
+            reply.fields.emplace_back("why", outcome.reason);
+            reply.fields.emplace_back("rank", std::to_string(outcome.rank));
+            Reply(client, reply);
+            return;
+        }
+        Game game;
+        if (!ParseGame(m.Get("game"), game))
+        {
+            Reply(client, Error("game"));
+            return;
+        }
+        auto list = [](const std::vector<Entry>& entries) {
+            std::string text;
+            for (const Entry& e : entries)
+            {
+                text += (text.empty() ? "" : ",") + EscapeText(e.player) + "=" + std::to_string(e.frames);
+            }
+            return text;
+        };
+        Message reply = Ok();
+        if (m.verb == "TOP")
+        {
+            reply.fields.emplace_back("top", list(m_options.rankings->Top(game, m.GetInt("scenario", 0), m.GetInt("diff", 1))));
+        }
+        else
+        {
+            const Daily daily = DailyFor(m_options.today ? m_options.today() : TodayNumber(), game);
+            reply.fields.emplace_back("day", std::to_string(daily.day));
+            reply.fields.emplace_back("scenario", std::to_string(daily.scenario));
+            reply.fields.emplace_back("diff", std::to_string(daily.difficulty));
+            reply.fields.emplace_back("rules", EncodeRules(daily.rules));
+            reply.fields.emplace_back("seed", std::to_string(daily.seed));
+            reply.fields.emplace_back("top", list(m_options.rankings->DailyTop(daily.day, game)));
+        }
+        Reply(client, reply);
+    }
     else if (m.verb == "LEAVE")
     {
         Leave(client);

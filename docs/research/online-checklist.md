@@ -140,3 +140,37 @@ Keys tested through `ps2_take_key`: Escape (back), Page Down, End, Home (lists),
 | Seed, Daily Challenge day on a room; a run's RESULT with its replay's hash (never `verified` from a message) | formats only | `online_protocol_test` | formats WORK; rankings, replay check and ghost races NOT BUILT |
 | Custom difficulty online: host row, room card, greyed with a PS2 player | host page and Room page rows built (Custom skipped in the cycle while a PS2 player is in); room rules applied on every machine through `Rules::SetRoomRules` | `native_online_test`, `rules_room_test` | ONLY AGAINST THE MOCK |
 | The original screens showing our rooms | NOT DONE: waits on the real game logging into the lobby server | - | NOT TESTED |
+
+### Two games on this machine, file2, join by code (2026-12-08 22:01)
+
+Pictures: /private/tmp/claude-501/online/two-file2-code/a/shots and /private/tmp/claude-501/online/two-file2-code/b/shots.
+
+- FAIL: A hosts a room with the Custom difficulty and non-default numbers: no 'room made' line in A's log
+- FAIL: B joins by code (3Z000-03MW9-F): no 'room entered' line in B's log
+- FAIL: A sees B in the room: A never logged a room with both players
+- FAIL: B sees A in the room: B never logged a room with both players
+- FAIL: B sees the host's rules (multipliers logged): no line with the host's rules in B's log
+- FAIL: chat from A reaches B: not in B's log
+- FAIL: chat from B reaches A: not in A's log
+- FAIL: the ready mark shows on A: no 'ready [Mark]' line in A's log
+- FAIL: A locks the map and B is told: no 'map locked' line in B's log
+- FAIL: B's vote reaches A: no vote line in A's log
+- FAIL: A starts; both receive the same scenario, rules and seed: A: None None / B: None None
+
+### Two games on this machine, file2, join by address (2026-12-08 22:15)
+
+Pictures: /private/tmp/claude-501/online/two-file2-address/a/shots and /private/tmp/claude-501/online/two-file2-address/b/shots.
+
+- FAIL: A hosts a room with the Custom difficulty and non-default numbers: no 'room made' line in A's log
+- FAIL: B joins by address (127.0.0.1:54578): no 'room entered' line in B's log
+- FAIL: A sees B in the room: A never logged a room with both players
+- FAIL: B sees A in the room: B never logged a room with both players
+- FAIL: B sees the host's rules (multipliers logged): no line with the host's rules in B's log
+- FAIL: chat from A reaches B: not in B's log
+- FAIL: chat from B reaches A: not in A's log
+- FAIL: the ready mark shows on A: no 'ready [Mark]' line in A's log
+- FAIL: A locks the map and B is told: no 'map locked' line in B's log
+- FAIL: B's vote reaches A: no vote line in A's log
+- FAIL: A starts; both receive the same scenario, rules and seed: A: None None / B: None None
+
+The run above failed every step for one reason found in its pictures: the driver's first keys landed on the browser's "Show" button instead of "Playing as" (the cursor does not start where the driver assumed), so the typing moved on to the server row and chose it, and the game went on to its own NET file question. Nothing was wrong with the room code. The driver now sets the names in the settings file and moves the cursor to a button from a known corner (Up and Left first); the next runs use it.
