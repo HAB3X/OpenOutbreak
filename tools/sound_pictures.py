@@ -14,6 +14,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_scenario as S  # noqa: E402
 
 
+def snap(run, name):
+    """A picture NAME.png in the run's shots folder, waited for"""
+    target = run.folder / "shots" / f"{name}.png"
+    target.unlink(missing_ok=True)
+    run.send(f"snap {name}")
+    for _ in range(300):
+        if target.exists():
+            time.sleep(0.3)
+            return
+        time.sleep(0.2)
+    raise RuntimeError(f"no picture {name}")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("game", choices=["file1", "file2"])
@@ -21,29 +34,27 @@ def main():
     p.add_argument("--downs", type=int, default=4)
     p.add_argument("--tabs", type=int, default=0)
     p.add_argument("--rows", type=int, default=0, help="presses of Down inside the tab")
+    p.add_argument("--steps", default="", help="keys pressed after OPTIONS opens, comma separated, a picture after each")
     p.add_argument("--settings", default="", help="lines for options.txt")
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "card").mkdir(exist_ok=True)
     (a.out / "card" / "options.txt").write_text(a.settings.replace("|", "\n") + "\n")
+    (a.out / "shots").mkdir(exist_ok=True)  # the runtime does not make the folder: without it `snap` writes nothing
     run = S.Run(a.game, a.out, {}, ["--mute", "--scale", "4"])
     try:
         S.to_title_menu(run)
         for _ in range(a.downs):
             run.key("Down", wait=0.5)
-        run.key("E", wait=2)
+        run.key("E", wait=4)       # the game's OPTIONS list
+        run.key("E", wait=5)       # its first row, CONTROLLER SETTINGS: with the keyboard in use it opens the native settings screen
         for tab in range(a.tabs + 1):
             if tab:
-                run.key("Right", wait=0.8)
-            time.sleep(0.5)
-            run.send(f"snap {a.game}-tab{tab}")
-            time.sleep(6)
+                run.key("Right", wait=1.0)
+            snap(run, f"{a.game}-tab{tab}")
         for row in range(a.rows):
-            run.key("Down", wait=0.5)
-            time.sleep(0.4)
-            run.send(f"snap {a.game}-row{row + 1}")
-            time.sleep(6)
-        time.sleep(8)
+            run.key("Down", wait=0.6)
+            snap(run, f"{a.game}-row{row + 1}")
     finally:
         run.quit()
     print("pictures in", a.out / "shots")
