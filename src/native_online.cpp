@@ -89,6 +89,11 @@ enum Action
     AHostSaveSet,
     AHostDeleteSet,
     AHostAdvanced,
+    AHostDifficulty,
+    AHostInfinity,
+    AHostNightmare,
+    AHostTone,
+    AHostMode,
     AHostOpen,
     AHostGoLobby,  // a PS2 server: the game's own lobby makes the room
     ARoomStart,
@@ -165,6 +170,11 @@ struct HostForm
     std::string name = "My room";
     int scenario = 0;
     int players = 4;
+    int difficulty = 1;        // the game's own: Easy, Normal, Hard, Very Hard, or Custom (the four numbers)
+    bool infinity = false;
+    bool nightmare = false;
+    int tone = 0;
+    int mode = 0;              // File 1: scenario mode or free mode
     std::string password;
     HostRules rules;
     std::string ruleSet;       // the saved rule set the rules are, "" for custom numbers
@@ -345,6 +355,9 @@ std::vector<std::string> RoomCard(const Room& room)
     std::vector<std::string> card;
     card.push_back(room.name + ": " + Online::ScenarioName(room.game, room.scenario) + ", host " + room.host + ", " + std::to_string(room.players) +
                    " of " + std::to_string(room.maxPlayers) + " players" + (room.locked ? ", password" : ""));
+    std::string kind = std::string(Online::DifficultyName(room.difficulty)) + (room.infinity ? ", Infinity" : "") + (room.nightmare ? ", Nightmare" : "") +
+                       (room.mode == 1 ? ", Free mode" : "") + (room.tone > 0 ? std::string(", ") + Online::ToneName(room.tone) : "");
+    card.push_back(kind);
     if (room.ps2Players > 0)
     {
         card.push_back("A PS2 player is in this room: the original rules apply");
@@ -1434,8 +1447,14 @@ void StartHosting()
     room.name = g.host.name;
     room.scenario = g.host.scenario;
     room.maxPlayers = g.host.players;
-    room.rules = g.host.rules;
-    room.ruleSet = g.host.ruleSet;
+    room.difficulty = g.host.difficulty;
+    room.infinity = g.host.infinity;
+    room.nightmare = g.host.nightmare && g_layout->game == Game::File2;
+    room.tone = g_layout->game == Game::File2 ? g.host.tone : 0;
+    room.mode = g_layout->game == Game::File1 ? g.host.mode : 0;
+    // The four numbers are the room's only when the difficulty is Custom; otherwise every row is at the game's own
+    room.rules = g.host.difficulty == 4 ? g.host.rules : Online::OriginalRules();
+    room.ruleSet = g.host.difficulty == 4 ? g.host.ruleSet : "";
     g.session = std::make_unique<Online::RoomSession>();
     g.roomServer = server;
     g.room = Room{};
@@ -1465,21 +1484,40 @@ std::vector<Row> HostRows()
     const std::string password = g.host.password.empty() ? "None" : std::string(g.host.password.size(), '*');
     rows.push_back(ActionRow(AHostName, "Room name", Fit(g.host.name, 20), "What the room is called in the lists."));
     rows.push_back(ActionRow(AHostScenario, "Scenario", Fit(Online::ScenarioName(g_layout->game, g.host.scenario), 22), "The scenario the room plays."));
-    rows.push_back(ActionRow(AHostPlayers, "Players in the room", std::to_string(g.host.players), "How many players the room holds, 2 to 4."));
-    rows.push_back(Heading("RULES FOR EVERYONE IN THE ROOM"));
-    rows.push_back(ActionRow(AHostSet, "Rule set", g.host.ruleSet.empty() ? "Custom numbers" : Fit(g.host.ruleSet, 20),
-                             "Left and right pick one of your saved sets, or custom numbers. A set's name shows on the room's card."));
-    const char* const names[4] = {"Virus gauge rise over time", "Virus gauge added per bite", "Damage taken per hit", "Scenario timer speed"};
-    const char* const notes[4] = {"How fast the virus gauge rises with time.", "How much a bite adds to the virus gauge.",
-                                  "The hit points a player loses to each hit.", "How fast the scenario's timers (the escape countdown) run."};
-    const char* const* choices[4] = {Rules::VirusChoices(), Rules::VirusChoices(), Rules::DamageChoices(), Rules::TimeChoices()};
-    const int values[4] = {g.host.rules.virus, g.host.rules.bite, g.host.rules.damage, g.host.rules.time};
-    for (int i = 0; i < 4; i++)
+    static const char* const DifficultyNotes[] = {"The game's Easy: the gentlest enemies.", "The game's Normal.", "The game's Hard.", "The game's Very Hard.",
+                                                  "Your own numbers for the virus gauge, damage and timers (they show below)."};
+    rows.push_back(ActionRow(AHostDifficulty, "Difficulty", Online::DifficultyName(g.host.difficulty), DifficultyNotes[g.host.difficulty]));
+    if (g_layout->game == Game::File1)
     {
-        Row row = ActionRow(AHostRule, names[i], choices[i][values[i]],
-                            std::string(notes[i]) + " Every OpenOutbreak player gets these before the scenario loads. A PS2 player in the room keeps the original rules for all.");
-        row.arg = i;
-        rows.push_back(row);
+        rows.push_back(ActionRow(AHostMode, "Game mode", g.host.mode == 0 ? "Scenario mode" : "Free mode",
+                                 g.host.mode == 0 ? "Play the scenario as written; its clear times are ranked." : "Free mode: its own clear times (File 1's second server kind)."));
+    }
+    rows.push_back(ActionRow(AHostPlayers, "Players in the room", std::to_string(g.host.players), "How many players the room holds, 2 to 4."));
+    if (g.host.difficulty == 4)
+    {
+        // The extra rows appear only while their own switch is on
+        rows.push_back(Heading("CUSTOM NUMBERS"));
+        rows.push_back(ActionRow(AHostSet, "Rule set", g.host.ruleSet.empty() ? "Custom numbers" : Fit(g.host.ruleSet, 20),
+                                 "Left and right pick one of your saved sets, or your own numbers. A set's name shows on the room's card."));
+        const char* const names[4] = {"Virus gauge rise over time", "Virus gauge added per bite", "Damage taken per hit", "Scenario timer speed"};
+        const char* const notes[4] = {"How fast the virus gauge rises with time.", "How much a bite adds to the virus gauge.",
+                                      "The hit points a player loses to each hit.", "How fast the scenario's timers (the escape countdown) run."};
+        const char* const* choices[4] = {Rules::VirusChoices(), Rules::VirusChoices(), Rules::DamageChoices(), Rules::TimeChoices()};
+        const int values[4] = {g.host.rules.virus, g.host.rules.bite, g.host.rules.damage, g.host.rules.time};
+        for (int i = 0; i < 4; i++)
+        {
+            Row row = ActionRow(AHostRule, names[i], choices[i][values[i]],
+                                std::string(notes[i]) + " Every OpenOutbreak player gets these before the scenario loads. A PS2 player in the room keeps the original rules for all.");
+            row.arg = i;
+            rows.push_back(row);
+        }
+    }
+    rows.push_back(Heading("ROOM OPTIONS"));
+    rows.push_back(ActionRow(AHostInfinity, "Infinite ammo (Infinity)", g.host.infinity ? "On" : "Off", "The game's Infinity option for the room. Shown on the room's card."));
+    if (g_layout->game == Game::File2)
+    {
+        rows.push_back(ActionRow(AHostNightmare, "Nightmare", g.host.nightmare ? "On" : "Off", "The game's Nightmare option for the room. Shown on the room's card."));
+        rows.push_back(ActionRow(AHostTone, "Room tone", Online::ToneName(g.host.tone), "A line for the room's card, as the game's own lobby has (anyone welcome, fastest clear, beginners wanted...)."));
     }
     rows.push_back(ActionRow(AHostOpen, "Open the room", "", "Make the room on " + server.name + " and wait for players."));
     // Rarely used: folded until asked for
@@ -1535,6 +1573,21 @@ void HostStep(Ps2Cpu* c, const Input& in)
         {
             OpenEntry(Purpose::Password, "Room password (empty for none)", g.host.password, 12);
         }
+        break;
+    case AHostDifficulty:
+        g.host.difficulty = Cycle(g.host.difficulty, by, 5);
+        break;
+    case AHostInfinity:
+        g.host.infinity = !g.host.infinity;
+        break;
+    case AHostNightmare:
+        g.host.nightmare = !g.host.nightmare;
+        break;
+    case AHostTone:
+        g.host.tone = Cycle(g.host.tone, by, Online::ToneCount());
+        break;
+    case AHostMode:
+        g.host.mode = 1 - g.host.mode;
         break;
     case AHostAdvanced:
         if (chosen.row >= 0)
@@ -1754,6 +1807,7 @@ void PaintRoom(Ps2Cpu* c, const std::vector<Row>& rows)
         Hud::Text(c, RowsLeft, y, Good, Fit(who, 56), 0x12);
         y += 20;
         const HostRules shown = g.started ? g.startRules : Online::EffectiveRules(room);
+        (void)shown;
         const bool original = g.started ? g.startOriginal : room.ps2Players > 0;
         Hud::Text(c, RowsLeft, y, White, Fit(RulesText(shown), 56), 0x12);
         y += 18;
@@ -1768,6 +1822,12 @@ void PaintRoom(Ps2Cpu* c, const std::vector<Row>& rows)
         else
         {
             Hud::Text(c, RowsLeft, y, Dim, g.started ? "These rules were sent to every OpenOutbreak player." : "The host's rules, sent before the scenario loads.", 0x12);
+        }
+        y += 18;
+        const std::vector<std::string> card = RoomCard(room);
+        if (card.size() > 1)
+        {
+            Hud::Text(c, RowsLeft, y, Good, Fit(card[1], 56), 0x12);
         }
     }
     // The rows, then the chat

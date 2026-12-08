@@ -248,11 +248,19 @@ int main()
     Tap(Down);
     Tap(Circle);   // Host a game (the buttons' row, the first button)
     Frames(2);
-    CHECK(Has("Host a game") && Has("127.0.0.1") && Has("Room name") && Has("Scenario") && Has("Virus gauge rise over time"));
+    CHECK(Has("Host a game") && Has("127.0.0.1") && Has("Room name") && Has("Scenario") && Has("Difficulty"));
     Picture("p08-host-page");
     CheckFits();
-    // To the virus row: Server, Room name, Scenario, Players, (the heading), Rule set, Virus rate
-    for (int i = 0; i < 5; i++) Tap(Down);
+    // The custom numbers show only when the difficulty is Custom: Server, Room name, Scenario, Difficulty
+    CHECK(!Has("Virus gauge rise over time"));
+    for (int i = 0; i < 3; i++) Tap(Down);
+    Tap(Right);
+    Tap(Right);
+    Tap(Right);          // Normal -> Hard -> Very Hard -> Custom
+    CHECK(Has("Custom"));
+    // To the virus row: Players, (the heading), Rule set, Virus gauge
+    for (int i = 0; i < 3; i++) Tap(Down);
+    CHECK(Has("Virus gauge rise over time"));
     Tap(Right);
     Tap(Right);          // virus x2 -> x3 -> x3's next
     Tap(Down);
@@ -265,8 +273,8 @@ int main()
     Frames(2);
     CHECK(Has("x2 (faster)") || Has("x1.5"));
     // Save the numbers as a rule set; a bad name is refused
-    Tap(Down);           // Open the room
-    Tap(Down);           // Advanced: the folded rows (a password, saving and deleting rule sets) are shown
+    for (int i = 0; i < 5; i++) Tap(Down);   // Infinity, Nightmare, Room tone, Open the room, Advanced
+    // Advanced: the folded rows (a password, saving and deleting rule sets) are shown
     CHECK(!Has("Save these rules as a set"));
     Tap(Circle);
     Frames(2);

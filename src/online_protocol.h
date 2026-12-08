@@ -55,8 +55,19 @@ struct Room
     int ps2Players = 0;        // players on the PS2 game's own rules: while there is one, the original rules apply
     std::string ruleSet;       // the host's named rule set, shown on the card ("" for none)
     std::vector<std::string> members;  // the OpenOutbreak players' names, the host first (PS2 players have no names here)
+    // What the game's own lobby lets a room set (seen in the discs' data: docs/research/online-modes.md): carried and shown on the card; not acted on here
+    int difficulty = 1;        // the game's own: 0 Easy, 1 Normal, 2 Hard, 3 Very Hard, 4 Custom (the four numbers above are the Custom ones)
+    bool infinity = false;     // infinite ammo (the game's Infinity)
+    bool nightmare = false;    // File 2's Nightmare
+    int tone = 0;              // File 2's room-title presets, 0 none
+    int mode = 0;              // File 1: 0 scenario mode, 1 free mode
     HostRules rules;
 };
+// The names of the choices above
+const char* DifficultyName(int difficulty);
+int ToneCount();
+const char* ToneName(int tone);
+
 // The rules the room plays by: the host's, or the original's while a PS2 player is in it
 HostRules EffectiveRules(const Room& room);
 

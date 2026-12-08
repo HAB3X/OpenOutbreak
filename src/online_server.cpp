@@ -268,6 +268,13 @@ void Server::Handle(Client& client, const Message& m)
             {
                 field.second = m.Get("rules", EncodeRules(OriginalRules()));
             }
+            for (const char* key : {"diff", "inf", "night", "tone", "mode"})
+            {
+                if (field.first == key && m.Find(key) != nullptr)
+                {
+                    field.second = m.Get(key);
+                }
+            }
         }
         if (room.name.empty() || !ParseGame(m.Get("game"), game) || !ParseRoom(probe, room))
         {

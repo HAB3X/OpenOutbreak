@@ -105,6 +105,35 @@ int main()
     room.ps2Players = 4;         // more PS2 players than players
     CHECK(!ParseRoom(RoomMessage(room), parsed));
 
+    // What the game's lobby lets a room set: carried through, and checked against the game
+    Room options;
+    options.id = "r9";
+    options.name = "Options";
+    options.host = "Kevin";
+    options.game = Game::File2;
+    options.difficulty = 3;
+    options.infinity = true;
+    options.nightmare = true;
+    options.tone = 6;
+    CHECK(ParseRoom(RoomMessage(options), parsed));
+    CHECK(parsed.difficulty == 3 && parsed.infinity && parsed.nightmare && parsed.tone == 6 && parsed.mode == 0);
+    CHECK(std::string(DifficultyName(4)) == "Custom" && std::string(ToneName(6)) == "Looking for SP");
+    Room bad2 = options;
+    bad2.difficulty = 5;
+    CHECK(!ParseRoom(RoomMessage(bad2), parsed));
+    bad2 = options;
+    bad2.tone = ToneCount();
+    CHECK(!ParseRoom(RoomMessage(bad2), parsed));
+    bad2 = options;
+    bad2.game = Game::File1;          // File 1 has no Nightmare and no room tones
+    CHECK(!ParseRoom(RoomMessage(bad2), parsed));
+    bad2.nightmare = false;
+    bad2.tone = 0;
+    bad2.mode = 1;                    // File 1's free mode is File 1's own
+    CHECK(ParseRoom(RoomMessage(bad2), parsed) && parsed.mode == 1);
+    bad2.game = Game::File2;          // ... and File 2 has none
+    CHECK(!ParseRoom(RoomMessage(bad2), parsed));
+
     // A PS2 player in the room: the original rules
     room.ps2Players = 1;
     room.rules.virus = 4;

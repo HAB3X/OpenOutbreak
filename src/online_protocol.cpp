@@ -111,6 +111,17 @@ const char* ScenarioName(Game game, int index)
 
 HostRules OriginalRules() { return HostRules{}; }
 
+const char* DifficultyName(int difficulty)
+{
+    static const char* const names[] = {"Easy", "Normal", "Hard", "Very Hard", "Custom"};
+    return difficulty >= 0 && difficulty < 5 ? names[difficulty] : "?";
+}
+
+// File 2's room-title presets (its network overlay, the strings at 0xAE498 on: EASY NORMAL HARD V.H. and the greetings)
+const char* const Tones[] = {"None", "Anyone welcome", "Fastest clear", "Beginners wanted", "Intermediate wanted", "Advanced wanted", "Looking for SP", "Relaxed play", "First play"};
+int ToneCount() { return static_cast<int>(sizeof(Tones) / sizeof(Tones[0])); }
+const char* ToneName(int tone) { return tone >= 0 && tone < ToneCount() ? Tones[tone] : "?"; }
+
 std::string EncodeRules(const HostRules& rules)
 {
     std::string out = "v" + std::to_string(rules.virus) + ",b" + std::to_string(rules.bite) + ",d" + std::to_string(rules.damage) + ",t" +
@@ -278,7 +289,12 @@ Message RoomMessage(const Room& room)
                 {"locked", room.locked ? "1" : "0"},
                 {"ps2", std::to_string(room.ps2Players)},
                 {"ruleset", room.ruleSet},
-                {"rules", EncodeRules(room.rules)}};
+                {"rules", EncodeRules(room.rules)},
+                {"diff", std::to_string(room.difficulty)},
+                {"inf", room.infinity ? "1" : "0"},
+                {"night", room.nightmare ? "1" : "0"},
+                {"tone", std::to_string(room.tone)},
+                {"mode", std::to_string(room.mode)}};
     std::string members;
     for (const std::string& name : room.members)
     {
@@ -306,6 +322,11 @@ bool ParseRoom(const Message& message, Room& room)
     out.maxPlayers = message.GetInt("max", -1);
     out.ps2Players = message.GetInt("ps2", -1);
     out.locked = message.GetInt("locked", 0) != 0;
+    out.difficulty = message.GetInt("diff", 1);
+    out.infinity = message.GetInt("inf", 0) != 0;
+    out.nightmare = message.GetInt("night", 0) != 0;
+    out.tone = message.GetInt("tone", 0);
+    out.mode = message.GetInt("mode", 0);
     out.ruleSet = message.Get("ruleset");
     // The names, each escaped (a comma in a name is %2C), the host first
     std::string names = message.Get("members");
@@ -326,7 +347,8 @@ bool ParseRoom(const Message& message, Room& room)
         from = comma + 1;
     }
     if (out.scenario < 0 || out.scenario >= ScenarioCount(game) || out.players < 0 || out.maxPlayers < 2 || out.maxPlayers > 4 ||
-        out.players > out.maxPlayers || out.ps2Players < 0 || out.ps2Players > out.players)
+        out.players > out.maxPlayers || out.ps2Players < 0 || out.ps2Players > out.players || out.difficulty < 0 || out.difficulty > 4 || out.tone < 0 ||
+        out.tone >= ToneCount() || out.mode < 0 || out.mode > 1 || (game == Game::File1 && (out.nightmare || out.tone != 0)) || (game == Game::File2 && out.mode != 0))
     {
         return false;
     }

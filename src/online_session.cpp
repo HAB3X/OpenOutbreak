@@ -387,7 +387,12 @@ void RoomSession::Host(const ServerEntry& server, Game game, const Room& room, c
                    {"max", std::to_string(room.maxPlayers)},
                    {"password", password},
                    {"ruleset", room.ruleSet},
-                   {"rules", EncodeRules(room.rules)}};
+                   {"rules", EncodeRules(room.rules)},
+                   {"diff", std::to_string(room.difficulty)},
+                   {"inf", room.infinity ? "1" : "0"},
+                   {"night", room.nightmare ? "1" : "0"},
+                   {"tone", std::to_string(room.tone)},
+                   {"mode", std::to_string(room.mode)}};
     m_active = true;
     m_thread = std::thread([this, server, game, host] { Run(server, game, host); });
 }
