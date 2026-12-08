@@ -24,6 +24,7 @@
 #include "ps2/runtime.h"
 #include "tsnd.h"
 #include "native_online.h"
+#include "online_room.h"
 #include "typing.h"
 #include "widescreen.h"
 
@@ -315,6 +316,7 @@ int main(int argc, char** argv)
     AudioCues::Use();
     NativeSettings::UseTitle(g_nativeTitle);
     NativeOnline::Use(g_nativeOnline);
+    OnlineRoom::Use();
     static const Hud::Layout hud = {0x24aca0};
     Hud::Use(hud);
     static const Jukebox::Layout jukebox = {"file2", 0x3137a0, 0x1b9800, 0x24AD3C, 0x2AA890, 0x344CB0, 0x344C10, 0x6C8FA0};

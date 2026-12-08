@@ -16,6 +16,8 @@ SocketHandle Listen(int& port, bool loopbackOnly);
 SocketHandle Accept(SocketHandle listener, int milliseconds);
 // A connection to a host (a dotted address or a name), NoSocket with `error` set when it fails or takes longer than `milliseconds`
 SocketHandle Connect(const std::string& host, int port, int milliseconds, std::string& error);
+// The dotted IPv4 address of a host name or address ("" with `error` when it cannot be found)
+std::string ResolveAddress(const std::string& host, std::string& error);
 void Close(SocketHandle socket);
 // Bytes sent; false when the peer is gone
 bool SendAll(SocketHandle socket, const std::string& data);

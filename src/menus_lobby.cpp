@@ -409,6 +409,24 @@ void LobbyCursor(Ps2Cpu* c, LobbyEngine engine, void (*original)(Ps2Cpu*))
     original(c);
 }
 
+bool WaitingRoomUp(int& members)
+{
+    if (!Drawing() || L().roomScreen == 0)
+    {
+        return false;
+    }
+    for (int n = 0; n < Parts; n++)
+    {
+        const uint32_t part = Part(n);
+        if (Byte(part) != 0 && Word(part + Step) == L().roomScreen)
+        {
+            members = Byte(L().members);
+            return true;
+        }
+    }
+    return false;
+}
+
 const Pointer::Finder LobbyFinders[] = {Lobby};
 const int LobbyFinderCount = sizeof(LobbyFinders) / sizeof(LobbyFinders[0]);
 }

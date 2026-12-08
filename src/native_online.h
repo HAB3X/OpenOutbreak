@@ -27,6 +27,9 @@ void NetworkRow(Ps2Cpu* c, Ps2Function original);
 // How wide the game's font draws a line at a size (0x12, 0x14, 0x18 or 0x20), each letter counted at its full width: what the one-line tests measure with
 int TextWidth(const std::string& text, int size = 0x14);
 
+// A box of the lobby's rows (a light blue edge round a dark blue fill), for what other modules draw on the game's own lobby screens
+void DrawRowBox(Ps2Cpu* c, int x0, int y0, int x1, int y1);
+
 // Whether the screen is up (the game's own pointer help stands aside while it is)
 bool Open();
 

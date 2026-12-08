@@ -61,8 +61,12 @@ void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*));
 // (for example 127.0.0.1:18200) points the game's connections to the lobby's port 8200 (and the game server's 8590) at it. While it is set the DNAS step
 // is answered as passed, since nothing of ours stands behind Sony's DNAS. Unset, the game's own path is untouched
 bool LobbyRedirected();
+// The address of the lobby the game is pointed at as "HOST:PORT" for a friend to join ("" when the game is on the original network)
+std::string LobbyAddressText();
 // The same, chosen while the game runs (an OpenOutbreak server picked in our browser): "HOST:LOBBY_PORT[:GAME_PORT]" as BH_LOBBY has it; false when the text is not that
 bool UseLobby(const std::string& text);
+// The game's own network path again (a PS2 server was chosen): no lobby of ours, every name asked of the DNS, the KDDI portal and DNAS as the game has them
+void ClearLobby();
 // A connection about to be opened (the address as the guest holds it, the port in network order): redirected when it is the lobby's or the game server's
 void RedirectLobby(u32& address, u16& port);
 // netwk's DNAS state machine (File 2's 0x591670, File 1's 0x593740): 1 is "authenticated", 0 "still going", -1 "failed"

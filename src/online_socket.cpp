@@ -89,6 +89,24 @@ SocketHandle Accept(SocketHandle listener, int milliseconds)
     return static_cast<intptr_t>(s) < 0 ? NoSocket : static_cast<SocketHandle>(s);
 }
 
+std::string ResolveAddress(const std::string& host, std::string& error)
+{
+    Startup();
+    addrinfo hints = {};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    addrinfo* found = nullptr;
+    if (getaddrinfo(host.c_str(), nullptr, &hints, &found) != 0 || found == nullptr)
+    {
+        error = "The address " + host + " cannot be found";
+        return "";
+    }
+    char text[INET_ADDRSTRLEN] = {};
+    inet_ntop(AF_INET, &reinterpret_cast<sockaddr_in*>(found->ai_addr)->sin_addr, text, sizeof(text));
+    freeaddrinfo(found);
+    return text;
+}
+
 SocketHandle Connect(const std::string& host, int port, int milliseconds, std::string& error)
 {
     Startup();

@@ -1,0 +1,81 @@
+// The additions drawn on the game's own waiting room (src/online_room.h): a box in the room's big window in the lobby's own look, with the rules our lobby
+// server added to the Rule screen, how many players are in, and the address a friend needs to join, which stays hidden until the pad's Select (the keyboard's O,
+// rebindable in the Controls) asks for it and hides again by itself.
+#include "online_room.h"
+
+#include "hud.h"
+#include "lobbytrace.h"
+#include "menus.h"
+#include "native_online.h"
+#include "network.h"
+
+#include "ps2/runtime.h"
+
+#include <chrono>
+
+namespace OnlineRoom
+{
+namespace
+{
+// The panel's place on the waiting room (the game's 640 x 448 picture): in the big window's lower right, above the hint the game writes at its lower left and
+// below the chat's first lines
+constexpr int PanelLeft = 262, PanelTop = 230, PanelRight = 480, PanelBottom = 318, TextLeft = 270, ValueLeft = 372, LineHeight = 16;
+constexpr int FontSize = 0x12;
+constexpr uint32_t White = Hud::Rgb(255, 255, 255), Label = Hud::Rgb(200, 208, 255), Value = Hud::Rgb(60, 240, 60), Hint = Hud::Rgb(255, 240, 80);
+// The address shows for this long after it was asked for, then hides again
+constexpr std::chrono::seconds RevealTime(8);
+std::chrono::steady_clock::time_point g_revealedAt;
+bool g_revealed = false;
+uint32_t g_padBefore = 0;
+
+// Whether the pad's Select was pressed since the last frame
+bool SelectPressed()
+{
+    const uint32_t held = static_cast<uint32_t>(ps2_read_pad());
+    const bool pressed = (held & ~g_padBefore & 1u) != 0;
+    g_padBefore = held;
+    return pressed;
+}
+
+void Draw(Ps2Cpu* c)
+{
+    int members = 0;
+    if (!Menus::WaitingRoomUp(members))
+    {
+        g_revealed = false;
+        return;
+    }
+    const Lines lines = Describe();
+    if (lines.ruleSet.empty())
+    {
+        return;
+    }
+    if (SelectPressed())
+    {
+        g_revealed = !g_revealed;
+        g_revealedAt = std::chrono::steady_clock::now();
+    }
+    if (g_revealed && std::chrono::steady_clock::now() - g_revealedAt > RevealTime)
+    {
+        g_revealed = false;
+    }
+    NativeOnline::DrawRowBox(c, PanelLeft, PanelTop, PanelRight, PanelBottom);
+    int y = PanelTop + 6;
+    for (const std::string* line : {&lines.ruleSet, &lines.partners, &lines.difficulty, &lines.players})
+    {
+        const size_t split = line->find('|');
+        Hud::Text(c, TextLeft, y, Label, line->substr(0, split), FontSize);
+        Hud::Text(c, ValueLeft, y, Value, line->substr(split + 1), FontSize);
+        y += LineHeight;
+    }
+    Hud::Text(c, TextLeft, y, Label, "Address", FontSize);
+    Hud::Text(c, ValueLeft, y, g_revealed ? White : Hint, g_revealed ? Network::LobbyAddressText() : "Select: show", FontSize);
+}
+}
+
+void Use()
+{
+    LobbyTrace::SetListener(Feed);
+    Hud::Add(Draw);
+}
+}

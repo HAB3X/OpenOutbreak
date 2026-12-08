@@ -22,14 +22,15 @@ std::mutex g_settings;
 
 std::string File() { return g_folder + "/online.txt"; }
 
-// username=NAME, server=NAME|ADDRESS|PORT
+// username=NAME, server=NAME|ADDRESS|PORT|FAVOURITE|LAST_SEEN|LOBBY_PORT|GAME_PORT (the last four optional)
 void Save()
 {
     std::ofstream out(File());
     out << "username=" << g_username << "\n";
     for (const ServerEntry& server : g_saved)
     {
-        out << "server=" << server.name << "|" << server.address << "|" << server.port << "|" << (server.favourite ? 1 : 0) << "|" << server.lastSeen << "\n";
+        out << "server=" << server.name << "|" << server.address << "|" << server.port << "|" << (server.favourite ? 1 : 0) << "|" << server.lastSeen << "|" << server.lobbyPort << "|"
+            << server.gamePort << "\n";
     }
     for (const RuleSet& set : g_ruleSets)
     {
@@ -107,11 +108,14 @@ void UseFolder(const std::string& folder)
             server.address = value.substr(a + 1, b - a - 1);
             server.port = std::atoi(value.c_str() + b + 1);
             const size_t c = value.find('|', b + 1), d = c == std::string::npos ? c : value.find('|', c + 1);
+            const size_t e = d == std::string::npos ? d : value.find('|', d + 1), f = e == std::string::npos ? e : value.find('|', e + 1);
             if (c != std::string::npos)
             {
                 server.favourite = std::atoi(value.c_str() + c + 1) != 0;
                 server.lastSeen = d == std::string::npos ? 0 : std::atoll(value.c_str() + d + 1);
             }
+            server.lobbyPort = e == std::string::npos ? 0 : std::atoi(value.c_str() + e + 1);
+            server.gamePort = f == std::string::npos ? 0 : std::atoi(value.c_str() + f + 1);
             server.saved = true;
             if (PlainAddress(server.address) && server.port > 0 && server.port < 65536 && !server.name.empty())
             {

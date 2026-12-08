@@ -36,6 +36,9 @@ enum class LobbyEngine
 };
 void LobbyCursor(Ps2Cpu* c, LobbyEngine engine, void (*original)(Ps2Cpu*));
 
+// The game's own waiting room (a room's screen after its host made it or a player joined) is up, and how many members it shows (menus_lobby.cpp)
+bool WaitingRoomUp(int& members);
+
 // Every menu's finder, the topmost (a dialog over a list) first
 const Pointer::Finder* Finders(int& count);
 

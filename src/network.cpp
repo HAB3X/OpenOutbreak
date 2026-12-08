@@ -212,6 +212,27 @@ constexpr u16 GamePortOnTheWire = 0x8E21, Game1PortOnTheWire = 0xF221;
 
 bool LobbyRedirected() { return Target().set; }
 
+std::string LobbyAddressText()
+{
+    const LobbyTarget& t = Target();
+    if (!t.set)
+    {
+        return "";
+    }
+    u8 bytes[4];
+    std::memcpy(bytes, &t.address, 4);
+    const unsigned port = static_cast<unsigned>(((t.lobbyPort & 0xFF) << 8) | (t.lobbyPort >> 8));
+    char text[40];
+    std::snprintf(text, sizeof text, "%u.%u.%u.%u:%u", bytes[0], bytes[1], bytes[2], bytes[3], port);
+    return text;
+}
+
+void ClearLobby()
+{
+    Target() = LobbyTarget{};
+    ps2_network_set_name_answer("");
+}
+
 bool UseLobby(const std::string& text)
 {
     LobbyTarget t;

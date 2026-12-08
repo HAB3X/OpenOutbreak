@@ -5,6 +5,7 @@
 #include "native_settings.h"
 #include "online_preview.h"
 #include "network.h"
+#include "online_socket.h"
 #include "online_code.h"
 #include "online_session.h"
 #include "online_upnp.h"
@@ -1351,11 +1352,22 @@ void ChooseServer(const ServerEntry& server)
         }
         return;
     }
-    if (server.directory && !Network::LobbyRedirected())
+    if (server.directory)
     {
-        // An OpenOutbreak server has no lobby of the game's own yet: only a PS2 server is handed over to the game's own network setup
-        g.notice = {"OpenOutbreak servers have no game lobby yet.", "Host a game or join a room on this server."};
-        return;
+        // An OpenOutbreak server has a lobby of the game's own (src/lobby_server.h): the game's network setup is pointed at it, its screens are what the player sees
+        std::string problem;
+        const std::string address = Online::ResolveAddress(server.address, problem);
+        const bool file1 = g_layout->game == Game::File1;
+        const int lobbyPort = server.lobbyPort != 0 ? server.lobbyPort : file1 ? 8300 : 8200, gamePort = server.gamePort != 0 ? server.gamePort : file1 ? 8690 : 8590;
+        if (address.empty() || !Network::UseLobby(address + ":" + std::to_string(lobbyPort) + ":" + std::to_string(gamePort)))
+        {
+            g.notice = {"Cannot reach " + Fit(server.name, 40) + ".", Fit(problem.empty() ? "Check the address." : problem, 50)};
+            return;
+        }
+    }
+    else
+    {
+        Network::ClearLobby();
     }
     if (!g.started)
     {
@@ -2573,6 +2585,8 @@ void Frame(Ps2Cpu* c)
 }
 
 void Use(const Layout& layout) { g_layout = &layout; }
+
+void DrawRowBox(Ps2Cpu* c, int x0, int y0, int x1, int y1) { RowBoxDraw(c, x0, y0, x1, y1); }
 
 bool Open() { return g.open; }
 

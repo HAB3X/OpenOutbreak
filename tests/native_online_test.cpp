@@ -220,23 +220,20 @@ int main()
     CHECK(Rules::RoomRulesSet());
     CHECK(g_originalCalls == 0);
     Picture("p07-room-started");
-    Tap(Circle);   // an OpenOutbreak server has no game lobby of its own yet: a notice, and no hand-over to the game's network setup
+    Tap(Circle);   // an OpenOutbreak server has a lobby of the game's own: its network setup is pointed at it (the disc's own ports on the server's address)
     Frames(2);
-    CHECK(g_originalCalls == 0 && Has("have no game lobby yet") && g_padCaptured);
-    Tap(Circle);   // (the notice)
-    Frames(2);
+    CHECK(g_originalCalls > 0 && Network::g_lobbyText == "127.0.0.1:8200:8590" && g_dns == "127.0.0.1");
     peer.Leave();
     std::this_thread::sleep_for(std::chrono::milliseconds(1200));   // (a new visit to the row comes later than the title's own steps)
 
-    // --- Leaving the room: the browser again; the PS2 servers' way hands over with their DNS, and the room rules of the last room are put aside
-    Tap(Cross);
+    // --- Back at the browser: the PS2 servers' way hands over with their DNS and no lobby of ours, and the room rules of the last room are put aside
     Frames(3);
     CHECK(WaitFor("Playing as"));
     for (int i = 0; i < 14; i++) Tap(Up);   // (the cursor is where the room was)
     for (int i = 0; i < DownsToPs2; i++) Tap(Down);
     Tap(Circle);
     Frames(2);
-    CHECK(g_dns == "208.72.237.31");
+    CHECK(g_dns == "208.72.237.31" && Network::g_lobbyText.empty());
     CHECK(!Rules::RoomRulesSet());
     std::this_thread::sleep_for(std::chrono::milliseconds(1200));
 
