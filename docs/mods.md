@@ -64,16 +64,13 @@ materials 0x4BEEF0, the frame's size 0x23BAA0 / 0x23BA9C; the panes are projecte
 doors, the arch and their notices reflected from several angles, the glass's grime over them; Classic
 unchanged (the same pictures as before, no mirror drawn). Characters aren't reflected (the game's own mirror never did).
 
-**Added since:** Recenter (L3, C: the camera swings behind her over 0.3 s, the port's `recenterTimer`) and the Alt view (L3
-and R3 at once, V: the Alt rig's distance, height and field of view, each the main one's unless set, in the main rig's place
-until pressed again), as REO-ModernCam has them. (Its camera window, the Camera tab over the running game on F8, was taken out 2026-12-08: the
-port has no key-opened menus; the Camera tab is in the PC settings.)
-
-**Checked** (File 1, headless, Metal 4x, J's Bar): the view behind Kevin; the mouse turning it; W walking her away from the
-camera and S toward it (she turns to the way she walks); the right mouse aiming (stance 2, the gun's elevation following the
-mouse's pitch), the crosshair drawn while she aims (the window's picture); swap shoulder (X); the status screen over the view;
-the zombies' entrance cutscene with the game's own camera and the camera back behind her after it; the walls pulling the
-camera in as it turns; 30 frames a second throughout (60 s with the zombies in).
+**Checked** (headless, 4x, J's Bar in File 1 and the zoo's street in File 2, both with the game's own settings): the view behind the
+character over her right shoulder; the mouse turning it all the way round her; looking down and up (the eye kept above her feet); the
+walls of the zoo's street holding the boom as it swung round; W and S walking relative to it; swap shoulder (X), recenter (C), the Alt view
+(V) and the wheel's zoom; the right mouse button aiming with the gun's elevation set from the view (File 1 and File 2: -16.5 degrees for
+16.5 degrees looked down); the zombies' entrance cutscene in File 1 playing with the game's own camera and the camera back behind her
+after it; first person through the same hooks (both games). Not checked: network play (it keeps the game's camera by its mode byte),
+doors and item use (the follow task's hook), the stairs, the Studio mailbox.
 
 ## First person (File 1)
 

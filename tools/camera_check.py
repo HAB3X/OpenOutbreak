@@ -40,6 +40,8 @@ def main():
     ap.add_argument("steps", help="the steps, or @FILE to read them from a file (one step a line, # for comments)")
     ap.add_argument("--option", action="append", default=[])
     ap.add_argument("--keep", action="store_true", help="leave the run's folder when done")
+    ap.add_argument("--arg", action="append", default=[], help="an argument for the game (--arg=--ui --arg=\"20:settings,shot\")")
+    ap.add_argument("--title", action="store_true", help="stop at the title menu instead of going into play")
     args = ap.parse_args()
 
     out = Path(args.out).resolve()
@@ -48,9 +50,12 @@ def main():
     (out / "shots").mkdir()
     options = ["pause_in_background = 0", f"Camera: View = {args.view}", *args.option]
     (out / "card" / "options.txt").write_text("\n".join(options) + "\n")
-    run = sc.Run(args.game, out, {}, ["--mute", "--scale", "4"])
+    run = sc.Run(args.game, out, {}, ["--mute", "--scale", "4", *args.arg])
     try:
-        (sc.to_bar if args.game == "file1" else sc.to_zoo)(run)
+        if args.title:
+            sc.to_title_menu(run)
+        else:
+            (sc.to_bar if args.game == "file1" else sc.to_zoo)(run)
         time.sleep(2)
         text = Path(args.steps[1:]).read_text() if args.steps.startswith("@") else args.steps
         text = ";".join(l.split("#")[0] for l in text.splitlines()) if args.steps.startswith("@") else text

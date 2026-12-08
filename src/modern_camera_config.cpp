@@ -107,8 +107,7 @@ void AddSettings()
 {
     const Config d;
     g_rows.view = Add(GroupView, "View",
-                      "Original: the game's fixed cameras. Modern: over her shoulder. First person: in her eyes. F7 in play switches "
-                      "Modern or First person off and on again; network play always keeps the original camera",
+                      "Original, Modern (over the shoulder) or First person. F7 in play switches it off and on",
                       ViewLabels, 0);
     g_rows.distance = Add(GroupFraming, "Distance", "How far behind her the camera sits", DistanceLabels,
                           IndexOf(DistanceValues, d.hip.distance));
