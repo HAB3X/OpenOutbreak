@@ -52,6 +52,8 @@ typedef struct Ps2GameControl
     int hold;           // optional: nonzero for a control held down for as long as it lasts (run, aim): the PC menus' Hold to
                         // toggle then latches it on at one press and off at the next. Its buttons must be no other control's
                         // in its mode (the latch is the buttons')
+    const char* retired; // optional: the keys it had by default before (as `keys`): a bindings.txt written then, whose keys for it
+                        // are still exactly those, takes the current default
 } Ps2GameControl;
 
 typedef struct Ps2GameInfo

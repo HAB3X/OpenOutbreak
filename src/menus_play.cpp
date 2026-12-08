@@ -218,11 +218,9 @@ bool StatusScreen(Pointer::Screen& screen)
             screen.wheelUp = Pointer::Up;
             screen.wheelDown = Pointer::Down;
             // Choosing what an action applies to (an item to combine with, a partner to give to) has no rows of its own here:
-            // a click confirms the choice the keys' cursor is on, as the right button does
-            if (screen.count == 0)
-            {
-                screen.clickElsewhere = Pointer::Circle;
-            }
+            // a click confirms the choice the keys' cursor is on. With the actions' rows up, a click on an empty place leaves
+            // them (cross), as the key does; the right button does nothing
+            screen.clickElsewhere = screen.count == 0 ? Pointer::Circle : Pointer::Cross;
             return true;
         }
         uint8_t step = Byte(L().state + ItemStep);
@@ -233,8 +231,7 @@ bool StatusScreen(Pointer::Screen& screen)
         else
         {
             // Any other step of the ITEM tab is the game asking where an item goes (a pick-up's place in the pack, what to
-            // swap it with when the pack is full): nothing here to point at, so a click is the confirm, as the right button
-            // is. (Left click did nothing there: only the right button took the item.)
+            // swap it with when the pack is full): nothing here to point at, so a click is the confirm
             screen.clickElsewhere = Pointer::Circle;
         }
     }
@@ -340,7 +337,7 @@ bool Map(Pointer::Screen& screen)
 }
 
 // Any other state of the status task (the game asking where a picked-up item goes, whether to take it): nothing in it is
-// pointed at, so a click is the confirm, as the right button is (the left button did nothing there)
+// pointed at, so a click is the confirm
 bool StatusTaskElse(Pointer::Screen& screen)
 {
     if (!StatusTaskUp())

@@ -39,7 +39,7 @@ seen (no gun there).
 | Key | Does |
 |---|---|
 | W A S D, arrows | move the cursor |
-| E, Return, right mouse | confirm (○) |
+| E, Return | confirm (○) |
 | Escape, Left Shift, Backspace | back, close (✕) |
 | Space | △ (information windows) |
 | F | □ |
@@ -48,7 +48,7 @@ seen (no gun there).
 | M | closes the map (△) |
 | O | SELECT (the options' default settings) |
 | Tab | close the status screen (START) |
-| Mouse | the pointer over an item moves the game's cursor there, a click chooses it, arrows and key hints press their keys, the wheel moves through lists and values: [The mouse in the menus](#the-mouse-in-the-menus) |
+| Mouse | the pointer over an item moves the game's cursor there, a click chooses it, arrows and key hints press their keys, the wheel moves through lists and values: [The mouse in the menus](#the-mouse-in-the-menus). The right button does nothing in menus unless bound (menu_back, menu_confirm in the Controls tab); a click on an empty place leaves an item's actions |
 
 ## The mouse in the menus
 

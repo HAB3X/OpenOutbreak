@@ -92,6 +92,7 @@ struct Action
     const char* label;
     Ui::PadControl pad;
     int mode = -1;
+    const char* retired = nullptr; // the keys it had by default before (Ps2GameControl::retired)
 };
 
 int KeyFromName(std::string name);
@@ -173,7 +174,7 @@ Ui::PadControl PadFor(u32 buttons)
 Action GameAction(const Ps2GameControl& control)
 {
     using P = Ui::PadControl;
-    Action a{control.name, 0, -1, 0, 0, {}, {}, control.label, P::None, control.mode};
+    Action a{control.name, 0, -1, 0, 0, {}, {}, control.label, P::None, control.mode, control.retired};
     const struct
     {
         const char* name;
@@ -435,6 +436,19 @@ bool LoadPadBinding(const std::string& name, std::string value)
     return true;
 }
 
+// Whether keys are exactly the ones a list of names (bindings.txt's) says
+bool KeysAre(const std::vector<int>& keys, const char* list)
+{
+    std::vector<int> listed;
+    std::stringstream names(list);
+    std::string name;
+    while (std::getline(names, name, ','))
+    {
+        listed.push_back(KeyFromName(name));
+    }
+    return keys == listed;
+}
+
 void LoadBindings()
 {
     for (Action& a : g_actions)
@@ -488,6 +502,15 @@ void LoadBindings()
                     Log("bindings.txt: no key \"%s\" (%s)", key.c_str(), a.name);
                 }
             }
+        }
+    }
+    // A bindings.txt written before a default changed still holds the old one: an action still on exactly its old default moves
+    // to the new one (a binding the player changed is left alone)
+    for (Action& a : g_actions)
+    {
+        if (a.retired != nullptr && KeysAre(a.keys, a.retired))
+        {
+            a.keys = a.defaults;
         }
     }
 }
