@@ -91,3 +91,46 @@ What is not seen yet: doors between File 1 rooms (queued), File 1's enemies and 
 - **File 2's room in File 1's engine (symmetry check).** `bh_cross_room.py file2 0400300 file1 0010100`: File 2's zoo gate laid in the slot of File 1's bar,
   File 1's program, File 1's scenario 1 (Outbreak), headless: `start: room_word=0x1 x=11912.0 z=11109.0`, walked to `x=11871 z=10800`. Picture:
   `spike3_f2_zoo_gate_in_f1_engine.jpg`. So rooms go both ways; what differs between the games is code, not room data.
+
+## 6. What blocks combining, layer by layer
+
+### 6.1 The executables (a)
+- One program that runs both games is not realistic. Both generated code sets use the same names for different addresses (`game_005cfc50` is in both), the
+  overlays sit at different addresses (File 1's `single` overlay at 0x820000, File 2's at 0x7D2000), the globals pointer differs (File 1 0x241C70, File 2 0x2510F0)
+  and records differ in size (enemy record 0xD90 bytes in File 1, 0xDB0 in File 2: `docs/research/rdt-format.md`).
+- So File 3 is one of the two programs extended, with the other game's content converted into its formats and the other game's behaviour added where the
+  content needs it. File 2 is the better base (measured): the 8 File 1-only enemy kinds are the only AI File 2 lacks for File 1's scenarios (File 1 as a base would lack
+  25 File 2 kinds), its rooms, models and tables load File 1's data without conversion (spike 1, 2), and it is the later engine (more ops, more rooms: 271 against 166).
+- The cost of File 2 as the base: the File 1-only parts of the port (19 files, 7 730 lines: the RE4 glue, Leon, the transplant) would have to be ported to File 2's
+  layout later. None of it is needed for the slice.
+
+### 6.2 The data (b)
+| layer | state | evidence |
+|---|---|---|
+| rooms: `.rdt`, collision, light, fog, model, pictures | works as it is (ground height rule converted) | spike 1 and 2, both directions |
+| scenario pack names, list file, archive | works (renamed; `bh_cross_scenario.py`) | spike 2 |
+| characters (PL00 to PL07) and their costumes | the same files in both games (16 of 19 shared names byte-identical) | section 3 |
+| enemy and NPC models | same names, different bytes; File 1's models load in File 2 in the runs so far (pack members) | spike 2 loads them; not seen on screen |
+| scenario event file `.evb` (script) | **breaks**: File 1's, run by File 2's handlers, crashes (op 0x62 and others differ) | spike 2, t2 against t4 |
+| script ops in rooms | 92 percent of File 1's room-script records use ops whose handler is the same code in File 2; 25 ops (722 records) differ | section 3 |
+| `.sto` (character start values) | format version 2 against 3: File 2 refuses File 1's file | loader check; t3 shows it is not the first blocker |
+| `.npc`, `.rtp`, `.epp`, `dm*.bin` | headers and sizes differ; not tried one by one | section 3 |
+| map, documents, item and door text (`map`, `file`, `itmsg`, `door`, `dlmsg`) | **File 2's program never reads these files**; it has its own `pit_s%03d.dat` | strings of both game overlays (needs-functions.md D) |
+| enemy tables | File 1 keeps 4 copies (one per difficulty), File 2 one copy with a mode mask | `rdt-format.md`; not converted yet |
+| sound: music, voice, ambience | File 1 has per-scenario ambience (`s01env.afs` and four more, 87 MB) and its own `bgm`/`voice` tables; File 2 has none of those; track numbers mean different tracks | NETBIO01 listing of both discs; jukebox log lines |
+| movies | File 1's are in `NETBIO02.DAT` (1.9 GB); File 2 has no such file | disc listing |
+
+### 6.3 The game flow (c)
+Not tested. The scenario, character and partner selects and the difficulty screen live in File 2's demo overlay (`BIN/1.DAT`) and read a scenario list I
+did not find by data search; they need the decompiled select functions to extend (needs-functions.md). The port already draws its own rules screens on both games
+(`src/rules.cpp`, `src/native_settings.cpp`), so a rules menu is not a new kind of work.
+
+### 6.4 Saves and online (d)
+- Saves are the game's own memory card image (`port0.ps2`). File 2's save has room for File 2's scenarios and flags only, so File 3 needs its own save layout
+  (a decision, below). A File 3 save cannot be a PS2 save.
+- Online: the revived servers accept only the Japanese discs and the original rules (`docs/online.md`), so File 3 sessions must use OpenOutbreak's own servers (they exist);
+  cross-play with PS2 players is for the unmodified games only.
+
+### 6.5 The port's hooks (e)
+76 percent of the port's code (80 of File 1's 99 source files) already builds into both games, driven by per-game `Layout` tables. File 3 on File 2's engine needs those
+tables for File 2 only, which exist. Features that exist only for File 1 (RE4 enemies, Leon, weapons) are an extra port job after the slice.
