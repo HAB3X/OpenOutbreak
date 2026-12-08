@@ -2,6 +2,8 @@
 #include <vector>
 #include <cstring>
 #include <cstdio>
+#include <array>
+#include <deque>
 #include <atomic>
 #include <cstdlib>
 #include "runtime.h"
@@ -102,6 +104,9 @@ const Ps2OverlayFunction* FindOverlayFunction(u32 address)
 using namespace Ps2;
 
 extern "C" thread_local int ps2_verify_running;
+extern "C" thread_local unsigned long long ps2_verify_polls;
+extern "C" thread_local unsigned ps2_verify_address;
+extern "C" thread_local unsigned long long ps2_verify_polls_start;
 
 // Set before the game runs: how the functions a game's own ported source stands in for run (recomp.h)
 extern "C" int ps2_ported_mode = [] {
@@ -144,17 +149,21 @@ struct PortedCount
     u64 calls = 0;
     u64 checked = 0;
     u64 differed = 0;
+    u64 pollsDiffered = 0;   // checks where the ported source polled a different number of times than the recompiled body
+    u64 f0Only = 0;      // compared as different in f0 alone: meaningful only for a function that returns a float
 };
 std::mutex g_portedLock;
 std::map<u32, PortedCount> g_portedCounts;
 
-void CountPorted(u32 address, bool checked, bool differed)
+void CountPorted(u32 address, bool checked, bool differed, bool f0Only = false, bool pollsDiffer = false)
 {
     std::lock_guard<std::mutex> guard(g_portedLock);
     PortedCount& n = g_portedCounts[address];
     n.calls++;
     n.checked += checked ? 1 : 0;
     n.differed += differed ? 1 : 0;
+    n.f0Only += f0Only ? 1 : 0;
+    n.pollsDiffered += pollsDiffer ? 1 : 0;
 }
 }
 
@@ -165,11 +174,12 @@ void PortedReport(const char* path)
     std::lock_guard<std::mutex> guard(g_portedLock);
     if (FILE* f = std::fopen(path, "w"))
     {
-        std::fprintf(f, "# address calls checked differed\n");
+        std::fprintf(f, "# address calls checked differed f0only pollsdiffer\n");
         for (const auto& [address, n] : g_portedCounts)
         {
-            std::fprintf(f, "%08x %llu %llu %llu\n", address, static_cast<unsigned long long>(n.calls),
-                         static_cast<unsigned long long>(n.checked), static_cast<unsigned long long>(n.differed));
+            std::fprintf(f, "%08x %llu %llu %llu %llu %llu\n", address, static_cast<unsigned long long>(n.calls),
+                         static_cast<unsigned long long>(n.checked), static_cast<unsigned long long>(n.differed),
+                         static_cast<unsigned long long>(n.f0Only), static_cast<unsigned long long>(n.pollsDiffered));
         }
         std::fclose(f);
     }
@@ -222,8 +232,9 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
     static const std::vector<u32> only = AddressList("PS2_VERIFY_FUNCTIONS");
     if (!only.empty() && std::find(only.begin(), only.end(), address) == only.end())
     {
+        // not one to check: the recompiled body, as the game runs (a ported function not yet checked may not be sound)
         CountPorted(address, false, false);
-        ported(c);
+        recompiled(c);
         return;
     }
     // PS2_VERIFY_LIMIT=N: each function is compared for its first N calls only, the recompiled body alone after that (a function the
@@ -236,15 +247,26 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
     {
         static std::mutex limitLock;
         static std::map<u32, unsigned> seen;
-        std::lock_guard<std::mutex> guard(limitLock);
-        if (++seen[address] > limit)
+        bool over;
+        {
+            std::lock_guard<std::mutex> guard(limitLock);    // not held while the function runs: it can call another checked one
+            over = ++seen[address] > limit;
+        }
+        if (over)
         {
             CountPorted(address, false, false);
             recompiled(c);
             return;
         }
     }
-    static thread_local Snapshot before, rec, again;
+    // A checked function can call another checked one: each depth of nesting has its own snapshots
+    static thread_local std::deque<std::array<Snapshot, 3>> snapshots;   // a deque: an outer level's snapshots stay where they are
+    const size_t depth = static_cast<size_t>(ps2_verify_running);
+    if (snapshots.size() <= depth)
+        snapshots.resize(depth + 1);
+    Snapshot& before = snapshots[depth][0];
+    Snapshot& rec = snapshots[depth][1];
+    Snapshot& again = snapshots[depth][2];
     struct NoService
     {
         NoService() { ps2_verify_running++; }
@@ -252,7 +274,11 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
     } noService;
     static std::atomic<unsigned> calls{0}, mismatches{0};
     Take(before, c);
+    const unsigned long long polls0 = ps2_verify_polls;
+    ps2_verify_address = address;
+    ps2_verify_polls_start = polls0;
     recompiled(c);
+    const unsigned long long pollsRecompiled = ps2_verify_polls - polls0;
     Take(rec, c);
     // The recompiled one again, from the same state: what differs between its two runs (the other threads' and the hardware's
     // writes) is not the ported source's to match
@@ -260,7 +286,9 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
     recompiled(c);
     Take(again, c);
     Put(before, c);
+    const unsigned long long polls1 = ps2_verify_polls;
     ported(c);
+    const unsigned long long pollsPorted = ps2_verify_polls - polls1;
     // The registers the game's callers rely on after a call: the results, the saved registers, the stack and global pointers
     bool differs = false;
     const int regs[] = {2, 16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30};
@@ -273,11 +301,9 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
             differs = true;
         }
     }
-    if (c->f[0].u != rec.cpu.f[0].u && std::memcmp(&c->f[0], &rec.cpu.f[0], 4) != 0)
-    {
-        std::fprintf(stderr, "[verify] %08x: f0 ported %08x recompiled %08x\n", address, c->f[0].u, rec.cpu.f[0].u);
-        differs = true;
-    }
+    // f0 is the result of a function that returns a float, and the last float it left for any other: told apart by the return type
+    // (the converted source's), so a difference in f0 alone is counted apart
+    const bool f0Differs = c->f[0].u != rec.cpu.f[0].u && std::memcmp(&c->f[0], &rec.cpu.f[0], 4) != 0;
     // Memory below the stack pointer the call began with is the callee's dead scratch: left out
     const u32 stackTop = before.cpu.r[29].uw[0] & 0x1FFFFFF;
     const u32 stackLow = stackTop > 0x10000 ? stackTop - 0x10000 : 0;
@@ -312,7 +338,7 @@ extern "C" void ps2_ported_other_mode(Ps2Cpu* c, Ps2Function recompiled, Ps2Func
         if (k == 1 || k == 10 || k == 100 || k == 1000)
             std::fprintf(stderr, "[verify] %08x: %u calls checked\n", address, k);
     }
-    CountPorted(address, true, differs);
+    CountPorted(address, true, differs, f0Differs && !differs, pollsPorted != pollsRecompiled);
     if (differs)
         ++mismatches;
     if (n % 500 == 0)
