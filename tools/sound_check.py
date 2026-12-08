@@ -44,10 +44,17 @@ def main(argv):
     shutil.rmtree(out, ignore_errors=True)
     (out / "card").mkdir(parents=True)
     if choice != "Original":
-        (out / "card" / "options.txt").write_text(f"Sound: Music in every room = {choice}\n")
+        (out / "card" / "jukebox.txt").write_text(f"0 0 {choice}\n")  # the every-room choice: a track's name in bgm.afs
     run = scenario.Run(game, out, {}, ["--audio-dump", str(out / "audio.wav"), "--mute"])
     try:
-        (scenario.to_bar if game == "file1" else scenario.to_zoo)(run)
+        # ai_scenario's to_bar and to_zoo give up on a loaded machine (the scenario's load took over five minutes with a dozen games
+        # running): the same keys, then a patient wait
+        keys = ([("E", 3), ("E", 4), ("E", 3), ("E", 3), ("E", 3), ("E", 10)] if game == "file1" else
+                [("E", 4), ("E", 6), ("Right", 3), ("E", 4), ("E", 4), ("E", 4), ("E", 3), ("Up", 1), ("E", 10)])
+        scenario.to_title_menu(run, timeout=900)
+        for key, wait in keys:
+            run.key(key, wait=wait)
+        scenario.wait_for_play(run, timeout=1500)
         time.sleep(seconds)
     finally:
         run.quit()

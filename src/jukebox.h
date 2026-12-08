@@ -16,6 +16,9 @@ struct Layout
     const char* game;          // "file1" or "file2": the folder the room choices are kept under
     uint32_t optionsRecord;    // the game's options record (+0x1A the scenario, +0x1C the room, +0x3B nonzero while a game runs)
     uint32_t requestStream;    // request_stream_or_prior_transition(stream, track, partition)
+    // The task list (a count, then the tasks' addresses) and the tasks that say what the game is doing: the game's own play, a
+    // cutscene or movie, and the status screen. A track chosen in the settings is started only while the game is in plain play
+    uint32_t taskCount, taskList, playTask, cutsceneTask, statusTask;
 };
 void Use(const Layout& layout);
 

@@ -244,7 +244,7 @@ int main(int argc, char** argv)
     NativeSettings::UseTitle(g_nativeTitle);
     static const Hud::Layout hud = {0x24aca0};
     Hud::Use(hud);
-    static const Jukebox::Layout jukebox = {"file2", 0x3137a0, 0x1b9800};
+    static const Jukebox::Layout jukebox = {"file2", 0x3137a0, 0x1b9800, 0x24AD3C, 0x2AA890, 0x344CB0, 0x344C10, 0x6C8FA0};
     Jukebox::Use(jukebox);
     static const NativeSettings::SelectLayout select = {"BIN/1.DAT", 0x24b080, 8, 0x24b070, 0xe};
     NativeSettings::UseSelect(select);
