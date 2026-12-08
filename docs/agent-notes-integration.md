@@ -65,3 +65,42 @@ the files, how it was resolved and any behaviour change. Nothing is merged back 
 - mods.cpp: Comfort::SettingsFolder after Jukebox::Prepare, Comfort::AddSettings after Jukebox::AddSettings, Comfort::AddControls after the look rows.
 - file1.cpp/file2.cpp: Comfort's four MOD_OVERRIDEs (door, pause workers, pause time, subtitle) added next to the rules' overrides / camera's cut handlers.
 - Camera/comfort check needed: comfort's overrides at game_0063cad0 etc. must not be the same function as any other agent's override (checked by the build, a duplicate would not link).
+
+### 9. online2 (329aa9d, then 4658872), which holds online (102ac99)
+- online2 had merged the launcher again (launcher 34b54f8 with hints.cpp and a clipboard call); that state is now in integration too.
+- Git's merge of online2 gave false conflicts (rules.cpp, rules.h, controls.cpp, menus.cpp...) and silently dropped one online change (src/file1.cpp and file2.cpp: with BH_LOBBY the DNS is the loopback) because the two sides' merge bases cross.
+  Redone file by file as a 3-way merge with the explicit base 045d281 (the launcher state online2 contains); files compared with that result.
+- MODS_SOURCES union (native_online.cpp, online_preview.cpp, hints.cpp ...). controls.cpp: `NativeOnline::Open()` joins the pointer line next to the launcher's `Narrator::Update()`.
+  mods.cpp: Online::UseFolder, Online::AddPreviewSetting added beside the other agents' calls.
+- **src/rules.cpp, the real clash:** online's host rules for a room are four numbers (virus, bite, damage, time) that act in network play (Rules::SetRoomRules, LocalChoices,
+  RoomChoices). The rules agent rebuilt rules.cpp: the "time" row became "Escape time" (the labels run the other way: 200% lasts twice as long) and the
+  presets are gone. Kept both: the room's four numbers still act in network play (VirusRate, BiteInfection, DamageTaken, TimePressure read the room first), with
+  online's own time labels (x0.5 slower .. x2 faster); LocalChoices() turns the Escape time row into the host's time number (4 - the row's choice). The rules agent's
+  new rows (enemy health, count, speed, sight, item amounts, healing, randomiser, ammo, seed) do not travel in a room yet: the lead's design (rules.h) is Rules::Snapshot and
+  Rules::Restore, which online does not call yet. LEFT TO DO (online or rules agent).
+
+### 10. partner-ai (b9811de)
+- partner-ai carries its own copy (35b9407) of the launcher's preview commit. Merged file by file against base b2985df (the launcher state with that commit), so the copy
+  is not a conflict.
+- file1.cpp and file2.cpp: the Settings array (`game.settings = PartnerAi::Settings`) is gone in partner-ai (its rows are ModSettings rows on the Gameplay tab); kept online's
+  BH_LOBBY DNS line and dropped the two settings lines.
+- ui/menus.cpp and native_settings.cpp: the tab "Game settings" is now "Gameplay" (partner-ai's rename); tab order is Controls, Camera, Gameplay, Comfort, Difficulty,
+  Cheats, Saves, Help, Display, Audio, Language, Default (12 tabs; see the tab-count note in note.md). The Comfort blurb stays.
+- mod_settings.cpp: partner-ai's AddFold/Shown (a fold row) and the rules agent's Initial/ChoiceCount both kept. mods.cpp includes: both.
+- config/*.toml: overrides lists merged by address (inventory_size overrides added; no address clashes).
+
+### 11. mouse (0fef117)
+- src/controls.cpp: the launcher's short labels kept; Mouse Right removed from menu_confirm, menu_back, pause_confirm and pause_back defaults (mouse's change; the old default
+  is kept in the row's `retired` field so an old bindings.txt moves over). Behaviour change wanted by the owner: the right button does nothing in the menus.
+
+### 12. decomp2 (82a3e67), which holds decomp
+- docs/research/mouse-audit.md: add/add between the mouse agent's and the decomp agent's (two documents under one name). The mouse agent's keeps the name; the decomp agent's is
+  docs/research/mouse-click-order-decomp2.md (docs/agent-notes-mouse.md's link follows).
+- ps2-native-runtime/runtime/src/sound/output.cpp: decomp2's lockstep guard in SoundInit goes after the sound agent's stream-open return (git put it in the wrong function).
+
+### 13. Newer tips merged in a second pass
+- sound 92f1013, camera b95a7f2, comfort b631d44: clean. rules ab89365 and 570773d (rule sets): MODS_SOURCES union; mods.cpp `RuleSets::Load(settingsDir)` beside Jukebox::Prepare and
+  Comfort::SettingsFolder; native_settings.h: online's PlaySound declaration and the rules agent's AddFooterButton/AskText/Typing both kept.
+
+## Not merged
+gallery (parked costume picker, character gallery), costumes and hidden (no commits), re4-*, ai, ui, and the other old branches: not in the list.
