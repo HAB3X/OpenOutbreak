@@ -19,7 +19,7 @@ bool g_fast = false;
 
 void FastAddSettings()
 {
-    g_row = ModSettings::Add({"Comfort", "Saving time", "Fast-forward key",
+    g_row = ModSettings::Add({"Comfort", "Controls", "Fast-forward key",
                               "Hold F9 to speed the game up", Choices, 0});
 }
 

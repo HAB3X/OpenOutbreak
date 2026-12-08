@@ -63,7 +63,7 @@ void Draw(Ps2Cpu* c)
 
 void ScreenshotAddSettings()
 {
-    g_row = ModSettings::Add({"Comfort", "Saving time", "Screenshot key",
+    g_row = ModSettings::Add({"Comfort", "Controls", "Screenshot key",
                               "F12 saves a picture to Pictures",
                               Choices, 0});
     Hud::Add(Draw);

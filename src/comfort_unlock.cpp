@@ -38,7 +38,7 @@ void UnlockAddSettings()
     {
         return; // this game's save block is not mapped yet
     }
-    g_row = ModSettings::Add({"Comfort", "Unlocks", "Unlock everything",
+    g_row = ModSettings::Add({"Comfort", "Saving time", "Unlock everything",
                               "Opens every scenario, costume, item", OffOn, 0});
 }
 

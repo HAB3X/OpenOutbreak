@@ -17,7 +17,7 @@ constexpr const char* ControlName = "recording_mode";
 
 void RecordingAddSettings()
 {
-    g_row = ModSettings::Add({"Comfort", "Seeing things", "Recording key hides extras",
+    g_row = ModSettings::Add({"Comfort", "Controls", "Recording key hides extras",
                               "F10 hides or shows these extras",
                               OffOn, 0});
 }

@@ -57,19 +57,22 @@ const Layout& Game() { return *g_layout; }
 
 bool SinglePlay() { return g_layout != nullptr && rd8(g_layout->playMode) == 0; }
 
-// The rows in the Comfort tab's order: the groups Seeing things, Controls, Saving time and Unlocks
+// The rows in the Comfort tab's order: the groups Seeing things, Controls and Saving time
 void AddSettings()
 {
+    // Seeing things
     ReadoutAddSettings();
     EnemiesAddSettings();
     SubtitleAddSettings();
+    // Controls (each a key as well, in the Controls tab)
+    QuickTurnAddSettings();
     BindingsAddSettings();
     RecordingAddSettings();
-    QuickTurnAddSettings();
-    PauseAddSettings();
-    DoorAddSettings();
     ScreenshotAddSettings();
     FastAddSettings();
+    // Saving time
+    PauseAddSettings();
+    DoorAddSettings();
     SkipAddSettings();
     RememberAddSettings();
     UnlockAddSettings();
