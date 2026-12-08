@@ -29,7 +29,8 @@ struct Row
 };
 
 // The "Show"/"Hide" fold row: put it above the rows it folds and give those rows `visible` = its `Shown`. Returns its index
-int AddFold(const char* tab, const char* group, const char* name, const char* description, bool (*visible)() = nullptr);
+int AddFold(const char* tab, const char* group, const char* name, const char* description, bool (*visible)() = nullptr,
+            const char* alsoTab = nullptr);
 // Whether a fold row (by its index) is on Show
 bool Shown(int fold);
 

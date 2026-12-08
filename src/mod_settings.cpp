@@ -82,9 +82,9 @@ namespace
 const char* const HideShow[] = {"Hide", "Show", nullptr};
 }
 
-int AddFold(const char* tab, const char* group, const char* name, const char* description, bool (*visible)())
+int AddFold(const char* tab, const char* group, const char* name, const char* description, bool (*visible)(), const char* alsoTab)
 {
-    return Add({tab, group, name, description, HideShow, 0, nullptr, nullptr, visible});
+    return Add({tab, group, name, description, HideShow, 0, nullptr, nullptr, visible, alsoTab});
 }
 
 bool Shown(int fold) { return g_choices[static_cast<size_t>(fold)].load() != 0; }

@@ -158,14 +158,13 @@ unsigned PlayerBit(uint32_t player) { return player < static_cast<uint32_t>(Play
 void AddSettings()
 {
     static const char* const Names[Players] = {"Your inventory slots", "Partner 1 inventory slots", "Partner 2 inventory slots", "Partner 3 inventory slots"};
-    static const char* const Descriptions[Players] = {
-        "The items you can carry: 2 to 8 (the game's own is 4). More are the extra cells on the status screen. Single play only",
-        "The items your first partner can carry: 2 to 8 (the game's own is 4). Cindy keeps her herb case",
-        "The items your second partner can carry: 2 to 8 (the game's own is 4). Cindy keeps her herb case",
-        "The items your third partner can carry: 2 to 8 (the game's own is 4). Cindy keeps her herb case"};
+    static const char* const Descriptions[Players] = {"The items you carry, 2 to 8 (the game's own is 4)", "The items your first partner carries, 2 to 8",
+                                                      "The items your second partner carries, 2 to 8", "The items your third partner carries, 2 to 8"};
     for (int n = 0; n < Players; n++)
     {
-        g_rows[n] = ModSettings::Add({"Difficulty", n == 0 ? "Inventory" : nullptr, Names[n], Descriptions[n], SizeLabels, 0});
+        ModSettings::Row row{"Gameplay", n == 0 ? "Inventory" : nullptr, Names[n], Descriptions[n], SizeLabels, 0};
+        row.alsoTab = "Difficulty"; // (listed on the Difficulty screen's custom page too)
+        g_rows[n] = ModSettings::Add(row);
     }
 }
 
