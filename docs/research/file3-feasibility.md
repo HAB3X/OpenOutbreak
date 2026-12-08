@@ -110,7 +110,7 @@ What is not seen yet: doors between File 1 rooms (queued), File 1's enemies and 
 | rooms: `.rdt`, collision, light, fog, model, pictures | works as it is (ground height rule converted) | spike 1 and 2, both directions |
 | scenario pack names, list file, archive | works (renamed; `bh_cross_scenario.py`) | spike 2 |
 | characters (PL00 to PL07) and their costumes | the same files in both games (16 of 19 shared names byte-identical) | section 3 |
-| enemy and NPC models | same names, different bytes; File 1's models load in File 2 in the runs so far (pack members) | spike 2 loads them; not seen on screen |
+| enemy and NPC models | same names, different bytes; the packs that hold them load without a crash | no File 1 enemy has been on screen in File 2's engine yet (see 5.2) |
 | scenario event file `.evb` (script) | **breaks**: File 1's, run by File 2's handlers, crashes (op 0x62 and others differ) | spike 2, t2 against t4 |
 | script ops in rooms | 92 percent of File 1's room-script records use ops whose handler is the same code in File 2; 25 ops (722 records) differ | section 3 |
 | `.sto` (character start values) | format version 2 against 3: File 2 refuses File 1's file | loader check; t3 shows it is not the first blocker |
@@ -134,3 +134,10 @@ did not find by data search; they need the decompiled select functions to extend
 ### 6.5 The port's hooks (e)
 76 percent of the port's code (80 of File 1's 99 source files) already builds into both games, driven by per-game `Layout` tables. File 3 on File 2's engine needs those
 tables for File 2 only, which exist. Features that exist only for File 1 (RE4 enemies, Leon, weapons) are an extra port job after the slice.
+
+### 5.2 Enemies: not yet working (seen not working)
+Config t4 (File 1's scenario 1, File 2's `.sto` and `.evb`), room 3 (File 1's toilets, which has one enemy of kind 59 at (9940, 50, 13212) in each of its four
+difficulty copies, `bh_enemies.py`). After 15 seconds in the room, File 2's enemy table (0x403DB0, 0xDB0 bytes a record) was all zeros for slots 0 to 4:
+`peek 403db8: 00000000 00000000`, `peek 403de8: 00000000 00000000 00000000` (and the same for the other four slots). No enemy was created. Cause not found; the likely ones are
+File 1's four-copy enemy file read where File 2 expects one copy with a mode mask (`rdt-format.md`) and the creation being started by File 1's event script, which
+File 2's own `.evb` does not hold. This is why the first slice step needs the enemy-file converter and the script ops (section 7).
