@@ -226,9 +226,12 @@ uint16_t LookBits(const Policy& policy)
                                  (policy.useWeapons ? LookBetterWeapon | LookReload : 0));
 }
 
-// The item check worth asking for now: the gun carried when enemies are about and none is in hand; a recovery item when hurt
-// (urgent: a fight may be cut short for it); while guarding, a look now and then (the game looks on arriving somewhere,
-// which a guarding partner doesn't)
+// The recovery item used, at most this often
+constexpr uint64_t HealGapFrames = 30 * 3;
+
+// The item check worth asking for now: the gun carried when enemies are about and none is in hand; while guarding, a look now
+// and then (the game looks on arriving somewhere, which a guarding partner doesn't). A hurt partner with a recovery item uses
+// it at once (the game's own check waits for fewer hit points)
 void AskForItems(Decision& d, const Character& me, const Abilities& abilities, bool enemiesAbout, Memory& memory, uint64_t frame,
                  const Tunables& tunables, const Policy& policy)
 {
@@ -237,11 +240,6 @@ void AskForItems(Decision& d, const Character& me, const Abilities& abilities, b
     {
         d.items = ItemCheck::TakeOutGun;
     }
-    else if (policy.useHealing && abilities.recovery && me.hp < me.hpMax * tunables.hurt && due)
-    {
-        d.items = ItemCheck::Look;
-        d.urgent = true;
-    }
     else if (d.intent == Intent::Guard && due)
     {
         d.items = ItemCheck::Look;
@@ -249,6 +247,11 @@ void AskForItems(Decision& d, const Character& me, const Abilities& abilities, b
     if (d.items == ItemCheck::Look)
     {
         d.lookBits = LookBits(policy);
+    }
+    if (policy.useHealing && abilities.recovery && me.hp < me.hpMax * tunables.hurt && frame >= memory.lastHeal + HealGapFrames)
+    {
+        d.heal = abilities.recoveryItem;
+        memory.lastHeal = frame;
     }
     if (d.items != ItemCheck::None)
     {
@@ -446,10 +449,16 @@ Abilities AbilitiesOf(const Character& character)
     Abilities a;
     a.gun = character.hand.loadedGun();
     a.melee = character.hand.weapon && !character.hand.fires;
-    for (const Item& item : character.pack)
+    constexpr int OwnItem = CarrySlots; // the character's own item (a herb case): what is in it is carried, it is not
+    for (int slot = 0; slot < PackSize; slot++)
     {
+        const Item& item = character.pack[static_cast<size_t>(slot)];
         a.spareGun = a.spareGun || (item.loadedGun() && item.id != character.hand.id);
-        a.recovery = a.recovery || item.heals;
+        if (item.heals && slot != OwnItem && a.recoveryItem == 0)
+        {
+            a.recovery = true;
+            a.recoveryItem = item.id;
+        }
     }
     return a;
 }

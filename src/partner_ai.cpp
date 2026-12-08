@@ -63,7 +63,10 @@ const Layout File1 = {.name = "file1",
                       .planLock = 0x1070,
                       .admitItem = 0x8340C0,
                       .combineKind = 0x583880,
-                      .fullCount = 0x584910};
+                      .fullCount = 0x584910,
+                      .useEffect = 0x581B30,
+                      .removeItem = 0x5C1430,
+                      .tidyItems = 0x5C15E0};
 
 // File 2 (SLPM-65692): the same code with the fields moved: the update 0x63EAF0 (records at 0x47BD30, 0x1100 bytes; the
 // think, SINGLE's 0x7E99D0, for the CPU flag at +0xBB4; play mode 0x3137D2), enemies at 0x403DB0, 0xDB0 bytes (SINGLE's
@@ -110,7 +113,10 @@ const Layout File2 = {.name = "file2",
                       .planLock = 0x108C,
                       .admitItem = 0x7E4BB0,
                       .combineKind = 0x588720,
-                      .fullCount = 0x589750};
+                      .fullCount = 0x589750,
+                      .useEffect = 0x5867A0,
+                      .removeItem = 0x5C5D70,
+                      .tidyItems = 0x5C5F40};
 
 namespace
 {
@@ -241,6 +247,12 @@ bool AmmunitionLoads(Ps2Cpu* c, const Layout& layout, uint8_t gun, uint8_t ammun
 {
     constexpr int32_t LoadsFromBox = 1, LoadsFromCase = 0x16;
     const int32_t kind = static_cast<int16_t>(CallResult(c, layout.combineKind, gun, ammunition));
+    if (Measuring() && g_frame % 300 == 0)
+    {
+        char what[64];
+        std::snprintf(what, sizeof(what), "ammunition item=%d for gun=%d: combine kind %d", ammunition, gun, kind);
+        NoteEvent(0, what, g_frame);
+    }
     return kind == LoadsFromBox || kind == LoadsFromCase;
 }
 
@@ -298,14 +310,40 @@ void Give(Ps2Cpu* c, const Layout& layout, uint32_t record, const Share& share)
     }
 }
 
+// A recovery item used on the partner itself the game's way (as its own healing does: the item's effect, and the item let go
+// of when it is used up), at the share of hit points the policy chooses rather than the game's own lower mark
+void UseRecovery(Ps2Cpu* c, const Layout& layout, uint32_t record, uint8_t item)
+{
+    if (item == 0)
+    {
+        return;
+    }
+    constexpr int32_t UsedUp = 2;
+    const int hpBefore = static_cast<int16_t>(rd16(record + layout.hp));
+    const int32_t result = static_cast<int8_t>(CallResult(c, layout.useEffect, item, record));
+    if (result == UsedUp)
+    {
+        CallGame(c, layout.removeItem, record, item);
+        c->r[4].sd[0] = static_cast<int32_t>(record);
+        ps2_call(c, layout.tidyItems);
+    }
+    if (Measuring())
+    {
+        char what[64];
+        std::snprintf(what, sizeof(what), "use recovery item=%d result=%d hp %d to %d", item, result, hpBefore,
+                      static_cast<int16_t>(rd16(record + layout.hp)));
+        NoteEvent(PartnerIndex(layout, record), what, g_frame);
+    }
+}
+
 // A decision put into the game's AI: the wants that pick its next plan, the enemy to fight, and the plan cut short when it
 // isn't the one wanted (as the game cuts its own: the move stopped, then the plan started)
 void Apply(Ps2Cpu* c, const Layout& layout, uint32_t record, const Decision& decision, PartnerState& state)
 {
     const uint16_t plan = rd16(record + layout.aiState);
     const bool mayCut = Interruptible(plan) && g_frame - state.lastReplan >= ReplanFrames;
-    // An item check runs between plans, or cuts a fight short when urgent (hurt, with a recovery item)
-    const bool betweenPlans = plan != PlanFight || decision.urgent;
+    // An item check runs between plans
+    const bool betweenPlans = plan != PlanFight;
     if (decision.items != ItemCheck::None && mayCut && betweenPlans)
     {
         const bool gun = decision.items == ItemCheck::TakeOutGun;
@@ -461,6 +499,7 @@ void Perceive(Ps2Cpu* c, const Layout& layout, Ps2Function original)
     const Abilities abilities = AbilitiesOf(world.characters[static_cast<size_t>(partner)]);
     const Decision decision = Decide(world, partner, abilities, state.memory, g_frame, TunablesFor(policy), policy);
     Apply(c, layout, record, decision, state);
+    UseRecovery(c, layout, record, decision.heal);
     Give(c, layout, record, decision.share);
     state.pad = decision.pad;
     state.pressed = decision.pressed;

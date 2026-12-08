@@ -136,7 +136,68 @@ def dump(g, log, a):
             print(f"item {i}: number {number} owner {owner} class {cls} flags {flags:#x} rounds {w[9] & 0xFFFF}")
 
 
-CHECKS = {"dump": dump}
+def watch(g, log, seconds, wanted, every=1.0):
+    """Waits up to `seconds` of game time for an event line containing `wanted`; returns the lines seen from now."""
+    start = S.log_time(log)
+    while S.log_time(log) < start + seconds:
+        lines = events(log, start)
+        if any(wanted in line for line in lines):
+            break
+        time.sleep(every)
+    return events(log, start)
+
+
+def hp_set(g, n, share):
+    now, most = g.hp(n)
+    g.poke(g.record(n) + g.L["hp"], int(most * share), 2)
+
+
+def share(g, log, a):
+    """The player at 25% hit points with a partner carrying a recovery item beside them."""
+    S.wait_game(log, 5)
+    before = [g.describe(n) for n in range(3)]
+    hp_set(g, 0, 0.25)
+    seen = watch(g, log, a.seconds, "give recovery item")
+    after = [g.describe(n) for n in range(3)]
+    print("before:", *before, sep="\n  ")
+    print("after:", *after, sep="\n  ")
+    print("events:", *[l for l in seen if "give" in l or "heal" in l], sep="\n  ")
+
+
+def ammo(g, log, a):
+    """The player's gun in hand emptied, a partner carrying ammunition for it."""
+    S.wait_game(log, 5)
+    gun = next((i for i in g.pack(0) if i and g.item_class_flags(i) & 0xE000), 0)
+    print("player's gun", gun, "partners:", [g.describe(n) for n in (1, 2)])
+    g.poke(g.record(0) + g.L["hand"], gun, 1)
+    g.poke(g.L["items"] + 0x3C * gun + 0x24, 0, 2)
+    seen = watch(g, log, a.seconds, "give ammunition")
+    print("after:", *[g.describe(n) for n in range(3)], sep="\n  ")
+    print("gun rounds", g.rounds(gun))
+    print("events:", *[l for l in seen if "give" in l], sep="\n  ")
+
+
+def heal(g, log, a):
+    """A partner at 35% hit points that carries a recovery item."""
+    S.wait_game(log, 5)
+    who = next(n for n in (1, 2) if any(g.item_class_flags(i) & 4 and not g.item_class_flags(i) & 1 for i in g.pack(n) if i))
+    print("before:", g.describe(who))
+    hp_set(g, who, 0.35)
+    seen = watch(g, log, a.seconds, f"c={who} heal")
+    print("after:", g.describe(who))
+    print("events:", *[l for l in seen if "heal" in l or "item plan" in l], sep="\n  ")
+
+
+def keys(g, log, a):
+    """The key items partners carry or find: handed over (Key items = Hand to you), kept, or left."""
+    S.wait_game(log, 5)
+    print("before:", *[g.describe(n) for n in range(3)], sep="\n  ")
+    seen = watch(g, log, a.seconds, "hand over key item")
+    print("after:", *[g.describe(n) for n in range(3)], sep="\n  ")
+    print("events:", *[l for l in seen if "give" in l or "hand over" in l or "pick up" in l], sep="\n  ")
+
+
+CHECKS = {"dump": dump, "share": share, "ammo": ammo, "heal": heal, "keys": keys}
 
 if __name__ == "__main__":
     main()

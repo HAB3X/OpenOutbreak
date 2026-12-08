@@ -2,6 +2,7 @@
 #include "mods.h"
 
 #include "language.h"
+#include "inventory_size.h"
 #include "packs.h"
 #include "partner_ai_options.h"
 
@@ -54,6 +55,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Packs::AddSettings();
     Language::AddSettings();
     PartnerAi::AddSettings(); // (after the scenario rules' own rows on the Difficulty tab)
+    Inventory::AddSettings();
     game.extraPatch = SettingsReady;
 
     static std::vector<Ps2GameSetting> settings;

@@ -58,6 +58,9 @@ struct Layout
     uint32_t admitItem;       // SINGLE's item taking (a0 the record, a1 the item, a2 0, a3 1: from its owner), tidying both
     uint32_t combineKind;     // the executable's item combining (a0 and a1 the items): 1 or 0x16, a1 loads a0
     uint32_t fullCount;       // the executable's rounds a gun holds when full (a0 the gun's item)
+    uint32_t useEffect;       // the item's effect on a character (a0 the item, a1 the record; 2: used up): what the AI's own healing calls
+    uint32_t removeItem;      // a character lets go of an item (a0 the record, a1 the item)
+    uint32_t tidyItems;       // the characters' slots tidied (a0 the record)
 };
 
 extern const Layout File1;

@@ -224,14 +224,14 @@ void LooksForARecoveryItemWhenHurt()
     Character& me = w.characters[Partner];
     me.pack[0] = Item{.id = 85, .heals = true};
     Memory m;
-    CHECK(Decide(w, Partner, AbilitiesOf(me), m, 1000, Defaults).items == ItemCheck::None); // well
+    CHECK(Decide(w, Partner, AbilitiesOf(me), m, 1000, Defaults).heal == 0); // well
     me.hp = 900;                                                                            // under half
     Decision d = Decide(w, Partner, AbilitiesOf(me), m, 1001, Defaults);
-    CHECK(d.items == ItemCheck::Look);
-    CHECK(d.urgent);
-    CHECK(Decide(w, Partner, AbilitiesOf(me), m, 1002, Defaults).items == ItemCheck::None); // not again at once
+    CHECK(d.heal == 85);
+    CHECK(Decide(w, Partner, AbilitiesOf(me), m, 1002, Defaults).heal == 0); // not again at once
+    CHECK(Decide(w, Partner, AbilitiesOf(me), m, 1001 + 30 * 4, Defaults).heal == 85);
     me.pack[0] = Item{};
-    CHECK(Decide(w, Partner, AbilitiesOf(me), m, 2000, Defaults).items == ItemCheck::None); // nothing to use
+    CHECK(Decide(w, Partner, AbilitiesOf(me), m, 2000, Defaults).heal == 0); // nothing to use
 }
 
 void GuardingLooksAtItemsNowAndThen()
@@ -245,7 +245,6 @@ void GuardingLooksAtItemsNowAndThen()
         Decision d = DecideOnce(w, true, m, frame);
         CHECK(d.intent == Intent::Guard);
         looks += d.items == ItemCheck::Look;
-        CHECK(!d.urgent);
     }
     CHECK(looks == 3);
 }
@@ -605,11 +604,18 @@ void UseHealingOffDoesNotStopToHeal()
     Policy off;
     off.useHealing = false;
     Memory m;
-    CHECK(DecideWith(w, true, m, off, 1001).items == ItemCheck::None);
+    CHECK(DecideWith(w, true, m, off, 1001).heal == 0);
     Memory on;
-    const Decision d = DecideWith(w, true, on, Policy{}, 1001);
-    CHECK(d.items == ItemCheck::Look && d.urgent);
-    CHECK((d.lookBits & 2) != 0);
+    CHECK(DecideWith(w, true, on, Policy{}, 1001).heal == 85);
+    // a recovery item in the case a partner carries counts, the case itself (the character's own item) does not
+    Character& cindy = w.characters[Partner];
+    cindy.pack[0] = Item{};
+    cindy.pack[4] = Item{.id = 83, .heals = true};
+    Memory own;
+    CHECK(DecideWith(w, true, own, Policy{}, 1001).heal == 0);
+    cindy.pack[6] = Item{.id = 86, .heals = true};
+    Memory pouch;
+    CHECK(DecideWith(w, true, pouch, Policy{}, 1001).heal == 86);
 }
 
 void SharesARecoveryItemWithAHurtPlayer()

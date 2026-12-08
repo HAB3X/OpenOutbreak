@@ -5,6 +5,7 @@
 #include "intro.h"
 #include "menus.h"
 #include "modern_camera.h"
+#include "inventory_size.h"
 #include "mods.h"
 #include "network.h"
 #include "partner_ai.h"
@@ -170,6 +171,15 @@ MOD_OVERRIDE(guest_sweep, GuestWeapons::Sweep, game_005aa9b0)
 MOD_OVERRIDE(guest_message_pickup, GuestWeapons::MessageByKind, game_006acbc0)
 MOD_OVERRIDE(guest_message_kind, GuestWeapons::MessageByKind, game_006ace70)
 MOD_OVERRIDE(guest_message_status, GuestWeapons::MessageByItem, game_006ade30)
+// The inventory size (src/inventory_size.h): the item room and adding, the extra slots, and the status screen's cells
+INVENTORY_OVERRIDE(inventory_room, Room, Inventory::File1, game_005c1c50)
+INVENTORY_OVERRIDE(inventory_add_item, AddItem, Inventory::File1, game_005c1a60)
+INVENTORY_OVERRIDE(inventory_add_extra, AddExtraItem, Inventory::File1, game_005c1ac0)
+INVENTORY_OVERRIDE(inventory_extra_room, ExtraRoom, Inventory::File1, game_005c1cd0)
+INVENTORY_OVERRIDE(inventory_status_build, StatusBuild, Inventory::File1, game_006ad960)
+INVENTORY_OVERRIDE(inventory_status_refresh, StatusRefresh, Inventory::File1, game_006ae0f0)
+INVENTORY_OVERRIDE(inventory_status_input, StatusInput, Inventory::File1, game_006afbe0)
+INVENTORY_OVERRIDE(inventory_status_action, StatusInput, Inventory::File1, game_006b0a40)
 // File 2's enemies (src/transplant.cpp): the enemies' stand-in routine, as recompiled
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)
 MOD_OVERRIDE(cheat_available, Cheats::Available, demo_00554ec0)

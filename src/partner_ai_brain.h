@@ -24,7 +24,7 @@ struct Tunables
     float comeNear = 150;
     float goThreat = 2000;       // while told "Go!": an enemy this close to the partner is fair game
     uint32_t orderFrames = 30 * 25; // how long a command holds
-    float hurt = 0.5f;           // below this share of its hit points, a partner carrying a recovery item stops to use it
+    float hurt = 0.5f;           // below this share of its hit points, a partner carrying a recovery item uses it
     float personalSpace = 280;   // an enemy this close to a partner that can't fight it (no loaded gun, or badly hurt) is
     float badlyHurt = 0.3f;      // stepped away from, unless it's on the player
     float evadeSlack = 1.6f;     // and on until it's this many times as far
@@ -76,7 +76,7 @@ enum class KeyItems : uint8_t
 
 struct Policy
 {
-    bool useHealing = true;    // a hurt partner uses a recovery item it carries, and lets the game's item use run (combining, status cures)
+    bool useHealing = true;    // a hurt partner uses a recovery item it carries (at half its hit points, not the game's own lower mark), and the game's item check combines and cures
     bool shareItems = true;    // gives the player a recovery item when they are hurt, and ammunition for their gun when it is nearly empty
     bool openDoors = true;     // follows the player through the doors into another room
     bool useWeapons = true;    // takes out the loaded gun it carries, reloads, and shoots at once when an enemy is on the player
@@ -121,7 +121,7 @@ enum class ItemCheck : uint8_t
 {
     None,
     TakeOutGun, // a better weapon to hold: the loaded gun carried (enemies about, none in hand)
-    Look,       // everything: use a recovery item when hurt enough, pick up, swap, reload
+    Look,       // everything the policy allows: pick up, combine and cure, swap, reload
 };
 
 // An item a partner gives the player: what it is for, and the item (its index in the game's items)
@@ -146,7 +146,7 @@ struct Decision
     const char* why = "";
     ItemCheck items = ItemCheck::None;
     uint16_t lookBits = 0;    // for Look: what the game's item check asks about (partner_ai.cpp's LookFor...)
-    bool urgent = false;      // the item check may cut a fight short (hurt, with a recovery item)
+    uint8_t heal = 0;         // a recovery item (its index in the game's items) to use on itself now
     uint32_t pad = 0;         // buttons held this frame instead of the game AI's (src/partner_ai_pad.h; 0: the game's)
     uint32_t pressed = 0;     // and pressed this frame (an attack)
     bool retreat = false;     // go to retreatTo by the game's route code (a partner without a gun, an enemy coming)
@@ -190,6 +190,7 @@ struct Memory
     bool retreating = false;  // going to a safer node, which, since when
     Vec retreatTo{};
     uint64_t retreatChosen = 0;
+    uint64_t lastHeal = 0;    // when a recovery item was last used
     uint64_t lastShare = 0;   // when an item was last given to the player (one at a time, a few seconds apart)
 };
 
@@ -201,6 +202,7 @@ struct Abilities
     bool spareGun = false;
     bool melee = false;
     bool recovery = false;    // a recovery item carried
+    uint8_t recoveryItem = 0; // the first of them (its index in the game's items)
 };
 Abilities AbilitiesOf(const Character& character);
 
