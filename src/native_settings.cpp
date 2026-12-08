@@ -1978,10 +1978,12 @@ void SelectFrame(Ps2Cpu* c)
     // the game gets what it should have had (a circle, a cross) one press later, and Up moves its cursor for it
     const uint8_t step = rd8(state + g_select->screen + 1);
     const bool onLast = step == WaitingStep && rd8(title + TitleCursor) == 3;
-    if (std::getenv("BH_NATIVE_DIFF_LOG") != nullptr && ++g.frames % 20 == 0)
+    const uint16_t navNow = rd16(state + g_select->screen + 8), pressedNow = rd16(state + g_select->screen + 6);
+    if (std::getenv("BH_NATIVE_DIFF_LOG") != nullptr && (++g.frames % 20 == 0 || navNow != 0 || pressedNow != 0 || (ps2_read_pad() & 0xF0F0) != 0))
     {
-        std::fprintf(stderr, "[native] difficulty: step %u cursor %u count %u captured %d custom %d pad %04x\n", step, rd8(title + TitleCursor),
-                     rd8(title + TitleCount), g_captured ? 1 : 0, g_customCursor ? 1 : 0, static_cast<unsigned>(ps2_read_pad()) & 0xFFFFu);
+        std::fprintf(stderr, "[native] difficulty: step %u cursor %u count %u captured %d custom %d pad %04x nav %04x pressed %04x\n", step,
+                     rd8(title + TitleCursor), rd8(title + TitleCount), g_captured ? 1 : 0, g_customCursor ? 1 : 0,
+                     static_cast<unsigned>(ps2_read_pad()) & 0xFFFFu, navNow, pressedNow);
     }
     if (g_firing > 0)
     {
