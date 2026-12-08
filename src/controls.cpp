@@ -56,7 +56,6 @@ const Ps2GameControl Controls[] = {
     {"appeal_help", "Appeal: Help me!", "right_left", "3", Play},
     {"appeal_thanks", "Appeal: Thanks, sorry", "right_right", "4", Play},
     {"pause", "Pause menu", "select", "Escape", Play},
-    {"switch_view", "Switch camera view", "port", "F7", Play},
     {"inventory", "Status screen", "start", "Tab", Play},
     {"dpad_up", "D-pad up", "up", "Up", Play},
     {"dpad_down", "D-pad down", "down", "Down", Play},

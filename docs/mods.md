@@ -20,8 +20,7 @@ memory at the addresses of the Japanese discs.
 framing (distance, shoulder, height, field of view, the aim's distance and field of view, keeping behind her, turning her to the
 camera, the look-angle boom, crisp stops), the look (mouse and stick sensitivity, invert), aiming (Modern aim, free gun elevation,
 lock on enemy, aim sensitivity, the crosshair), the Alt view and the room (collision, wall probes, matching the room's cameras,
-hidden objects, the character light). Network play always keeps the game's own camera; F7 in play switches the chosen view off and
-on again.
+hidden objects, the character light). Network play always keeps the game's own camera.
 
 **Controls.** The game's own in play: the right mouse button (R1) aims, the left fires, WASD walk her relative to the camera. The
 mouse turns the camera while it drives (the runtime's `PS2_MOUSE_LOOK`); with a gamepad the right stick does. The camera takes the
@@ -75,9 +74,7 @@ doors and item use (the follow task's hook), the stairs, the Studio mailbox.
 ## First person (File 1)
 
 `src/first_person.cpp`, adapted from REO-FirstPerson 2.6.8 by RaccoonRecomp (MIT): View: First person. The same overrides hold
-the game's camera; the mouse (or a gamepad's right stick) turns the view. F7 in play switches it (or Modern) off and on
-again, as its On / Off key did (a "port" control: the runtime's ps2_take_control_presses); network play always keeps the
-game's own camera. J's Bar's restroom mirrors reflect the room (above, under the Modern camera).
+the game's camera; the mouse (or a gamepad's right stick) turns the view; network play always keeps the game's own camera. J's Bar's restroom mirrors reflect the room (above, under the Modern camera).
 Checked: the bar from Kevin's eyes, the mouse turning the view, walking, aiming along the 45 Auto's sights.
 
 ## The cheats (File 1)
