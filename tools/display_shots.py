@@ -35,27 +35,13 @@ def graphics(aspect, hud, window, scale, renderer="metal"):
     return (f"renderer = {renderer}\nscale = {scale}\nwidescreen = {aspect}\nhud_placement = {hud}\nwindow = {window}\nversion = 2\n")
 
 
-# (the Difficulty screen comes up after the character select: START, Tab, plays with its settings)
-KEYS = {"file1": [("E", 3), ("E", 4), ("E", 3), ("E", 5), ("Tab", 10)],
-        "file2": [("E", 4), ("E", 6), ("Right", 3), ("E", 4), ("E", 4), ("E", 4), ("E", 5), ("Tab", 10)]}
-
-
 def to_play(run, steps=None):
-    """The title menu, the menus' keys (once: a loaded machine takes minutes to load a scenario), then until play has begun;
-    steps: a folder for a picture of the window after each key"""
-    scenario.to_title_menu(run)
-    for number, (key, wait) in enumerate(KEYS[run.game]):
-        run.key(key, wait=wait)
-        if steps is not None:
-            run.send(f"window step{number}")
-            time.sleep(2)
-            shutil.copy(run.folder / "shots" / f"step{number}.png", Path(steps) / f"{run.game}-step{number}-{key}.png")
-    t = scenario.TASKS[run.game]
-    for _ in range(300):
-        if t["game"] in scenario.tasks(run):
-            break
-        time.sleep(2)
-    scenario.wait_for_play(run, timeout=420)
+    """The scenario's menus as ai_scenario.py has them (the title, single play, the scenario, the character, the difficulty's own box),
+    then until play has begun"""
+    if run.game == "file1":
+        scenario.to_bar(run)
+    else:
+        scenario.to_zoo(run)
 
 
 def take(game, out, aspect=1, hud=0, window="1280x720", scale=4, scene="bar", wait=8.0, name=None, steps=None, options="",
