@@ -104,3 +104,15 @@ the files, how it was resolved and any behaviour change. Nothing is merged back 
 
 ## Not merged
 gallery (parked costume picker, character gallery), costumes and hidden (no commits), re4-*, ai, ui, and the other old branches: not in the list.
+
+### 14. First build and the fixes the combination needed
+- ps2-native-runtime/runtime/src/input.cpp and include/ps2/runtime.h: camera2 and comfort both added `ps2_control_held` (identical): one kept.
+- src/pointer.cpp: the mouse agent's click hook (a native screen takes a click first) and decomp2's "one click at a time" loop both rewrote the click loop; the `continue` of
+  the first no longer had a loop. The hook is now part of the loop's condition: a click the hook takes is not pointed.
+- tools/sound_check.py and the notes: see 4.
+
+### 15. Third pass (newer tips: sound, sound2, camera, rules, comfort, online2, decomp2)
+- sound2: mods.cpp FrameEnd: Jukebox::Frame(c) beside the launcher's Controller::Frame and Stats::Frame.
+- camera b5addbd (the F7 view switch is gone): the launcher's short labels in controls.cpp kept, the "Switch camera view" F7 row removed.
+- rules: native_settings.h: AddFooterButton is gone in the rules agent's newer version; PlaySound (online) stays.
+- comfort: its own copy of the "settings rows can be hidden" commit (da59330) is the older form of partner-ai's (no second tab); partner-ai's AddFold/Row.alsoTab kept.
