@@ -1,5 +1,6 @@
 // The lobby server (src/lobby_server.h), driven the way a game's own network code drives it: two scripted clients on the loopback log in, choose an
 // area and a room, one makes a game with rules and a password, the other joins it, they chat, and the host starts it. No disc needed.
+#include "game_relay.h"
 #include "lobby_server.h"
 #include "online_socket.h"
 

@@ -47,6 +47,10 @@ struct SlotView
     bool customActive() const { return custom && !legacyPlayer; }
 };
 
+// The session text of a login's ten digits (two groups of five, each the session's four digits plus the frame's id): "%04d%04d" of the two values
+// less the id. The lobby and the game server send the same session, each in a frame of its own id
+std::string DecodeSession(const uint8_t* digits, unsigned id);
+
 // The hello our own game sends right after logging in (an unknown query to the original servers, which the games never send): the player is one of ours
 constexpr uint16_t HelloCommand = 0x6FF0;
 
@@ -62,6 +66,9 @@ public:
     bool Start(int port, bool loopbackOnly, const Settings& settings);
     void Stop();
     int Port() const;
+
+    // The game a logged-in player's session is in (0: none yet); the game server's relay (src/game_relay.h) asks this of a player who logs into it
+    int GameForSession(const std::string& session);
 
     // The slots that are not free, and how many clients are logged in
     std::vector<SlotView> Slots();

@@ -54,6 +54,7 @@ struct Server::State
         int player = 0;         // the player number in the slot, from 1
         int game = 0;
         bool alive = true;
+        std::string session;    // from its login, as DecodeSession
         bool ours = false;      // said hello: an OpenOutbreak game, not a PS2 one
     };
     struct Rule
@@ -650,6 +651,10 @@ struct Server::State
             {
             case Cmd::Login:
                 c.loggedIn = true;
+                if (f.payload.size() >= 12)
+                {
+                    c.session = DecodeSession(f.payload.data() + 2, f.id);
+                }
                 {
                     Frame q;
                     q.who = FromServer;
@@ -1195,6 +1200,35 @@ struct Server::State
         }
     }
 };
+
+std::string DecodeSession(const uint8_t* digits, unsigned id)
+{
+    auto group = [&](int at) {
+        int value = 0;
+        for (int n = 0; n < 5; n++)
+        {
+            value = value * 10 + (digits[at + n] - 0x30);
+        }
+        return value - static_cast<int>(id);
+    };
+    char text[32];
+    std::snprintf(text, sizeof text, "%04d%04d", group(0), group(5));
+    return text;
+}
+
+int Server::GameForSession(const std::string& session)
+{
+    State& s = *m_state;
+    std::lock_guard<std::mutex> guard(s.lock);
+    for (const auto& c : s.clients)
+    {
+        if (c->loggedIn && c->session == session)
+        {
+            return c->game;
+        }
+    }
+    return 0;
+}
 
 Server::Server() : m_state(std::make_unique<State>()) {}
 Server::~Server() { Stop(); }
