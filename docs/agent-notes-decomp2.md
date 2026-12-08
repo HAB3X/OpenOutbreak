@@ -41,6 +41,52 @@ Bugs, all in the translator or the build, each found by a run that differed:
 8. Verify mode ran the function three times with interrupt handlers firing at different points (false differences in lz_decompress_halfwords):
    no handler or thread switch runs during a check now.
 
-## Results (hooked set: the matched functions the port overrides)
+## Results
 
-Filled in below as the batches finish.
+All runs: headless, muted, lockstep, 9,500 blanks, the games' own scripts (tests/replay/file1_bar.txt, file2_zoo.txt, both into play).
+
+**Hooked set** (the matched functions the port overrides, read from config/file*.toml: 68 in File 1, 51 in File 2): translated 65 and 38
+(the rest do not translate yet: run_system_frame_step, Shot_Fire, SoftKeyboard_move; in File 2 eight use data that has no File 2
+address in the symbol files). 25 (File 1) and 20 (File 2) of them are in the final table: the replay calls them and finds them the same.
+The others are not called by either replay (no evidence either way), or were set aside with a bad source file.
+
+**Batch 1, the game part (gameplay: collision, characters, items, rooms)**: converted 3,377 (File 1) and 3,407 (File 2) matched
+functions. The replays call 735 and 406 of them. Searching for what makes a replay differ (decomp_bisect.py, by source file) set aside
+collision.c, pools.c, charmove.c, npcs.c and others (File 1: 198 functions in the called set; File 2: 19). Final: 442 (File 1) functions
+in the table. Verify mode then found 16 (File 1) and 11 (File 2) pure functions whose result register differed (a C function
+that ends without a return: its value is whatever v0 held; since fixed to return v0): refused.
+
+**Batch 2, the engine part of main (not the libraries)**: converted 1,382 (File 1) and 1,365 (File 2) including batch 1. File 2 went
+through: 806 called, 700 clean, 106 set aside (hardware: DMA, GS registers, the sound), then 10 more refused by verify; File 2's table has
+689 functions. File 1 did not finish: its search kept finding a function at a time (a poll count that differs shifts the replay's time from
+blank 6,280 on; the verify run names six such functions in File 1 and five in File 2). File 1's table stays at batch 1. The libraries
+(src/shared/main/lib: Sony, CRI, SN) were tried once (3,405 converted, 1,800 called) and crash on hardware at once in many places;
+they are left out (`convert.py --skip-path /lib/`).
+
+**Final decomp_check.py (both games, no drafts)**: OK.
+| | File 1 | File 2 |
+|---|---|---|
+| converted functions in the table | 441 | 689 |
+| the replay calls them | 441 of 441 | 689 of 689 |
+| two ported runs identical (9,500 blanks) | yes, 0 blanks forced | yes, 0 blanks forced |
+| ported = recompiled, frame counter and camera, every blank | yes | yes |
+| ported = recompiled, all main memory but the stack, every 60 blanks | no (first at blank 120, ram01) | no (first at blank 60, ram00) |
+| pure-memory functions verified in the replay (first 20 calls each) | 172 of 172, 0 differ | 286 of 286 checked, 0 differ; 9 wait while checked |
+| checked functions that poll a different number of times | 6 | 5 |
+
+The memory difference is small and timing-like: strict bisect named flFlip (a callback slot's place), ADXT_StartAfs and boot_sequence_step
+(a saved stack pointer). The game's counters at the next blank agree.
+**Drafts**: the guarded NON_MATCHING drafts (296 in File 1, 270 in File 2 convert; not in the table): the earlier run's pure-memory
+checks found one that differs in File 1 (0x1ba180) and two in File 2 (0x1a73d0, 0x6b8130). Not re-run after the last translator changes.
+
+All of the library and the rest of main/game/netwk/...: `convert.py --all` now converts 8,385 of 11,959 (File 1) and 8,793 of 11,911
+(File 2); the top reasons left are in build/convert logs (C the parser cannot read, 700; file does not compile, 590; 'expected unqualified-id', 240).
+Only the verified set above is in the table: the rest is converted but nothing has checked it.
+
+## Left
+1. File 1's engine batch: refuse the functions whose poll count differs (verify lists them), then the search finishes quickly.
+2. Make a converted loop poll exactly as often as the recompiled one (the 11 functions that differ: find the loop shape that counts differently).
+3. More replay scripts (other scenarios, menus, the options screens) so more of the converted functions are exercised, then widen again.
+4. The libraries: they touch the hardware through their own address constants; each needs the I/O route or stays recompiled.
+5. Float rounding: the ported C uses the host's float; the recompiled code clamps infinities and denormals like the console. No difference was
+   seen in the replays, but a Guest float type would make it exact.

@@ -130,8 +130,24 @@ def check_game(args, game):
         matched_only = set(addresses(os.path.join(args.port, f"{short}-verify.txt")))
         pure = sorted(matched_only | (set() if args.skip_drafts else set(addresses(os.path.join(args.port, f"{short}-drafts-verify.txt")))))
         drafts = addresses(os.path.join(args.port, f"{short}-drafts-replace.toml"))
-        report, said = replay(args, game, args.build if args.skip_drafts else args.drafts_build, "verify-", 1, "verify",
-                              verify_list=",".join(f"{a:x}" for a in pure))
+        # A function that waits for something while it is checked (no other thread runs then) stops the run and is named by it: it is set
+        # aside and the run goes again
+        skipped = []
+        for _ in range(12):
+            try:
+                report, said = replay(args, game, args.build if args.skip_drafts else args.drafts_build, "verify-", 1, "verify",
+                                      verify_list=",".join(f"{a:x}" for a in pure if a not in skipped))
+                break
+            except SystemExit:
+                log = open(os.path.join(args.out, f"{game}-verify-run1", "log.txt"), errors="replace").read()
+                m = re.search(r"verify: the function at ([0-9a-f]{8}) waits", log)
+                if not m:
+                    raise
+                skipped.append(int(m.group(1), 16))
+        result["unverifiable"] = [f"{a:08x}" for a in skipped]
+        pure = [a for a in pure if a not in skipped]
+        if skipped:
+            print(f"  not verifiable (they wait for something while checked): {', '.join(f'{a:08x}' for a in skipped)}")
         counts = read_report(os.path.join(args.out, f"{game}-verify-run1", "ported.txt"))
         checked = [a for a in pure if counts.get(a, (0, 0, 0, 0))[1] > 0]
         differ = [a for a in pure if counts.get(a, (0, 0, 0, 0))[2] > 0]

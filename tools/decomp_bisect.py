@@ -81,6 +81,13 @@ def crash_culprit(args, tag, wrappers):
     for m in re.finditer(r"\b(decomp_f[12]_\w+?)(?: \+ \d+|\s|$)", text):
         if m.group(1) in wrappers:
             return wrappers[m.group(1)]
+    # a fatal error of the runtime names the guest's functions that were running, the innermost first
+    stack = re.search(r"guest stack:(.*)", text)
+    if stack:
+        mine = set(wrappers.values())
+        for m in re.finditer(r"\b\w+?_([0-9a-f]{8})\b", stack.group(1)):
+            if int(m.group(1), 16) in mine:
+                return int(m.group(1), 16)
     return None
 
 
