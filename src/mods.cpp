@@ -86,6 +86,7 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
 {
     NativeSettings::SelectFrame(c); // (drawn before the frame is closed)
     Hud::Frame(c);
+    Jukebox::Frame(c);
     original(c);
     ModernCamera::Frame();
     Cheats::Frame();

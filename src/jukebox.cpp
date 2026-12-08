@@ -1,7 +1,6 @@
 // The jukebox (jukebox.h)
 #include "jukebox.h"
 
-#include "hud.h"
 #include "mod_settings.h"
 
 #include "ps2/runtime.h"
@@ -347,7 +346,7 @@ bool InPlay()
 }
 
 // Starts the music the room should have now (after the settings close): the track chosen, or the one the room's script asked for
-void Apply(Ps2Cpu* c)
+void ApplyChoice(Ps2Cpu* c)
 {
     Load();
     if (g_layout == nullptr || !g_apply)
@@ -409,8 +408,9 @@ void AddSettings()
     static const char* const Forget[] = {"Keep", "Forget all", nullptr};
     g_forgetRow = ModSettings::Add({"Sound", nullptr, "Room music choices",
                                     "Forget the music chosen for each room", Forget, 0, ReadForget, WriteForget});
-    Hud::Add(Apply);
 }
+
+void Frame(Ps2Cpu* c) { ApplyChoice(c); }
 
 void Prepare(const char* settingsDir) { g_file = std::string(settingsDir) + "/jukebox.txt"; }
 
