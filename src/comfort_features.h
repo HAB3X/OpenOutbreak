@@ -49,4 +49,10 @@ void FastFrame();
 void EnemiesAddSettings();
 // The Advanced fold of the Controls group: whether its rows are shown now
 bool AdvancedShown();
+// 44: a dot on the enemy being aimed at (comfort_aim.cpp)
+void AimAddSettings();
+// 36: keys that tell each partner to Follow, Stay or Hold (comfort_partners.cpp)
+void PartnersAddSettings();
+void PartnersControls(std::vector<Ps2GameControl>& controls, int playMode);
+void PartnersFrame();
 }

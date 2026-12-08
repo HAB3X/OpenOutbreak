@@ -45,6 +45,10 @@ void Draw(Ps2Cpu* c)
     {
         char key[48] = "";
         ps2_control_name(Entries[i].press, style, key, sizeof(key));
+        if (style == 0 && std::strcmp(Entries[i].press, "right") == 0)
+        {
+            std::strcpy(key, "1 to 4"); // the right stick's four ways are the appeals on the keys 1 to 4
+        }
         const int y = Top + Pad + (i + 1) * RowHeight;
         Hud::Text(c, Left + Pad, y, Hud::Rgb(235, 235, 235), Entries[i].label);
         Hud::Text(c, Left + Pad + LabelWidth, y, Hud::Rgb(110, 235, 130), key[0] != 0 ? key : "-");
