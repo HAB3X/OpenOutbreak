@@ -122,11 +122,11 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     controls.push_back({"camera_shoulder", "Swap shoulder", "r3", "Mouse Middle, X", ModeNamed(game, "Play")});
     controls.push_back({"camera_recenter", "Recenter camera", "l3", "C", ModeNamed(game, "Play")});
     controls.push_back({"camera_alt_view", "Alt camera view", "l3+r3", "V", ModeNamed(game, "Play")});
-    // First person's look from the keyboard (src/first_person_aim.h): held, it turns the view and the aim at the stick's speed
-    controls.push_back({"look_left", "First person: look left", "port", "J", ModeNamed(game, "Play")});
-    controls.push_back({"look_right", "First person: look right", "port", "L", ModeNamed(game, "Play")});
-    controls.push_back({"look_up", "First person: look up", "port", "I", ModeNamed(game, "Play")});
-    controls.push_back({"look_down", "First person: look down", "port", "K", ModeNamed(game, "Play")});
+    // First person's look from the keyboard (short names: the Controls tab cuts a label at about 14 letters) (src/first_person_aim.h): held, it turns the view and the aim at the stick's speed
+    controls.push_back({"look_left", "Look left", "port", "J", ModeNamed(game, "Play")});
+    controls.push_back({"look_right", "Look right", "port", "L", ModeNamed(game, "Play")});
+    controls.push_back({"look_up", "Look up", "port", "I", ModeNamed(game, "Play")});
+    controls.push_back({"look_down", "Look down", "port", "K", ModeNamed(game, "Play")});
     Comfort::AddControls(controls, ModeNamed(game, "Play"));
     game.controls = controls.data();
     game.controlCount = static_cast<int>(controls.size());

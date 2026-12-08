@@ -18,8 +18,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import ai_scenario as ai  # noqa: E402
 
 LAYOUT = {
-    "file1": dict(player=0x476DD0, enemies=0x3FFCA0, size=0xD90, count=140, eye=0x306338, elevation=0xBC8, weapon=0xC7C, items=0x3967D0),
-    "file2": dict(player=0x47BD30, enemies=0x403DB0, size=0xDB0, count=140, eye=0x313548, elevation=0xBE0, weapon=0xC8C, items=0x397B40),
+    "file1": dict(player=0x476DD0, enemies=0x3FFCA0, size=0xD90, count=140, eye=0x306338, elevation=0xBC8, hp=0x544, weapon=0xC7C, items=0x3967D0),
+    "file2": dict(player=0x47BD30, enemies=0x403DB0, size=0xDB0, count=140, eye=0x313548, elevation=0xBE0, hp=0x540, weapon=0xC8C, items=0x397B40),
 }
 HEADING, ELEVATION, STANCE, WEAPON = 0x92, 0xBC8, 0x08, None
 
@@ -34,12 +34,7 @@ def start(game, folder, options):
 
 
 def to_play(run):
-    if run.game == "file1":
-        # the title, single play, scenario (Outbreak), Kevin, then the Difficulty screen's START (the S key)
-        ai.through_menus(run, [("E", 3), ("E", 4), ("E", 3), ("E", 3), ("S", 10)])
-    else:
-        # the title, single play, new game, Wild Things, the character and both partners, then the Difficulty screen's START
-        ai.through_menus(run, [("E", 4), ("E", 6), ("Right", 3), ("E", 4), ("E", 4), ("E", 4), ("E", 3), ("S", 10)])
+    (ai.to_bar if run.game == "file1" else ai.to_zoo)(run)
 
 
 def snap(run, name, wait=0.5):
@@ -146,19 +141,25 @@ def main():
         p = Probe(run)
         L = LAYOUT[game]
         snap(run, "00-start")
-        # Nothing is in her hands at the start: equip the first item of the status screen (START, then circle twice)
+        say(f"in hand at the start: {p.rounds()} (item, rounds); words round it: "
+            f"{[hex(w) for w in p.words(L['player'] + L['weapon'] - 4, 8)]}")
+        # The pistol sits in the status screen's weapon slot but is not in her hand: START opens the screen, the cursor goes down to
+        # the weapon slot and circle takes it (pictures of every step for the review)
         run.send("key Tab 0.3")
         time.sleep(2.0)
         snap(run, "00-status-0", wait=0.2)
-        for step in range(1, 4):
+        for step, keys in enumerate(["Down", "Down", "Down", "E", "E"], start=1):
             if p.rounds()[0]:
                 break
-            run.send("key E 0.3")
-            time.sleep(1.2)
-            snap(run, f"00-status-{step}", wait=0.2)
-        run.send("key Tab 0.3")
-        time.sleep(1.5)
-        say(f"in hand now: {p.rounds()} (item, rounds)")
+            run.send(f"key {keys} 0.25")
+            time.sleep(1.0)
+            snap(run, f"00-status-{step}-{keys}", wait=0.2)
+        for _ in range(6):
+            if ai.in_play(run):
+                break
+            run.send("key Tab 0.3")
+            time.sleep(2.0)
+        say(f"in hand after the status screen: {p.rounds()} (item, rounds)")
         player = p.player()
         enemies = p.enemies()
         say(f"player {player}; enemies live: {[(i, [round(v) for v in pos]) for i, _, pos in enemies]}")
@@ -168,7 +169,7 @@ def main():
             enemies = p.enemies()
             say(f"enemies live: {[(i, [round(v) for v in pos]) for i, _, pos in enemies]}")
         enemies.sort(key=lambda e: (e[2][0] - player[0]) ** 2 + (e[2][2] - player[2]) ** 2)
-        run.send("key Q 150")  # the weapon readied forward (R2): held for the whole check
+        run.send("key Q 150")  # the weapon readied forward (R2), held for the whole check
         time.sleep(2.0)
         snap(run, "01-raised")
         # calibrate the mouse: counts a degree of pitch
@@ -195,8 +196,16 @@ def main():
         time.sleep(1.2)
         say(f"keyboard look: elevation {before:.1f} -> I held {up:.1f} -> K held {p.elevation_degrees():.1f}")
         shot = 4
-        for index, record, pos in enemies[:2]:
+        for index, record, pos in enemies[:1]:
             for sphere_name, pick in (("body", None), ("highest", max), ("lowest", min)):
+                # the enemy is put 700 units in front of her (its record's place, and the place before), then its spheres follow
+                heading = (p.words(L["player"] + HEADING - 2, 1)[0] >> 16) & 0xFFFF
+                here = p.player()
+                ex = here[0] + math.sin(heading * 2 * math.pi / 65536) * 700
+                ez = here[2] + math.cos(heading * 2 * math.pi / 65536) * 700
+                for offset, value in ((0x38, ex), (0x40, ez), (0x44, ex), (0x4C, ez), (0x80, ex), (0x88, ez)):
+                    run.send(f"pokef {record + offset:x} {value}")
+                time.sleep(0.9)
                 spheres = p.spheres(record)
                 if not spheres:
                     say(f"enemy {index}: no hit spheres")
@@ -219,11 +228,14 @@ def main():
                 line0 = run.log.read_text(errors="replace").count("\n")
                 snap(run, f"{shot:02d}-enemy{index}-{sphere_name}-aimed")
                 ammo_before = p.rounds()
+                hp_before = s16(p.words(record + L["hp"], 1)[0])
                 run.send("key E 0.25")
                 time.sleep(0.6)
-                say(f"   weapon and rounds {ammo_before} -> {p.rounds()}")
+                say(f"   weapon and rounds {ammo_before} -> {p.rounds()}; enemy hit points {hp_before} -> "
+                    f"{s16(p.words(record + L['hp'], 1)[0])} (shot a moment later)")
                 snap(run, f"{shot:02d}-enemy{index}-{sphere_name}-shot", wait=0.1)
                 time.sleep(1.2)
+                say(f"   enemy hit points a moment later {s16(p.words(record + L['hp'], 1)[0])}")
                 after_rec = p.record_words(record)
                 changed = [(k * 4, before_rec[k], after_rec[k]) for k in range(len(before_rec)) if before_rec[k] != after_rec[k]]
                 lines, _ = log_lines(run, line0)
@@ -248,13 +260,20 @@ def main():
             time.sleep(1.2)
             shot += 1
         snap(run, "99-end")
-        # the pause's settings screen, tab by tab (the Camera tab's picture is one of these)
+        # the pause's settings screen on the Camera tab, scrolled to the First person: aiming rows (30 rows below View)
         run.send("key Escape 0.3")
         time.sleep(2.5)
-        for page in range(9):
-            snap(run, f"pause-{page}", wait=0.4)
-            run.send("key Right 0.2")
-            time.sleep(0.7)
+        snap(run, "pause-0", wait=0.4)
+        run.send("key Right 0.2")
+        time.sleep(0.6)
+        for _ in range(30):
+            run.send("key Down 0.1")
+            time.sleep(0.25)
+        snap(run, "pause-aim-rows", wait=0.5)
+        for _ in range(4):
+            run.send("key Down 0.1")
+            time.sleep(0.25)
+        snap(run, "pause-aim-rows-end", wait=0.5)
     finally:
         run.quit()
         report.close()
