@@ -19,6 +19,7 @@ typedef struct Ps2GameSetting
     const char* description;      // optional: the line the menus show for it while it's chosen (NULL: none)
     int initial;                  // the choice it starts with: what a tab's reset puts back (0 when not given)
     int unsaved;                  // nonzero: the game keeps the value itself (its own save), so the runtime does not save it in options.txt
+    int (*visible)(void);         // optional: nonzero while the setting is on its page (NULL: always); a hidden one is skipped by every settings screen
 } Ps2GameSetting;
 
 // A game's own action in the PC menus (a button: e.g. a level of the level select). Its tab as a setting's; "Pause" makes it an

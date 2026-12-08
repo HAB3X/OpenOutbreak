@@ -25,6 +25,7 @@ struct Item
     bool heals = false;  // a recovery item (a herb, a spray)
     int rounds = 0;      // a gun's loaded rounds
     uint32_t classFlags = 0;
+    bool loadsPlayerGun = false; // ammunition the game says loads the gun the player holds (set by partner_ai.cpp when asked)
     bool loadedGun() const { return id != 0 && fires && rounds > 0; }
 };
 
@@ -37,7 +38,12 @@ constexpr uint32_t ClassAmmunition = 0x2 | 0x400 | 0x800;
 constexpr uint32_t ClassRecovery = 0x4;
 constexpr bool Consumable(uint32_t classFlags) { return (classFlags & (ClassWeapon | ClassAmmunition | ClassRecovery)) != 0; }
 
-constexpr int PackSize = 9; // four slots, the character's own item, then four in it (Cindy's herb case, a bag)
+// The slots a character carries items in (the pack's first four; then its own item and four in it: Cindy's herb case, a bag)
+constexpr int CarrySlots = 4;
+constexpr int PackSize = 9;
+// An item whose class has this flag takes two of the carrying slots (the game's Char_GetItemRoom, File 1 0x5C1C50)
+constexpr uint32_t ClassFillsTwoSlots = 0x20000;
+constexpr bool FillsTwoSlots(uint32_t classFlags) { return (classFlags & ClassFillsTwoSlots) != 0; }
 
 struct Character
 {
@@ -57,6 +63,7 @@ struct Character
     uint8_t speech;   // the code of the line being said (0 none)
     Item hand;
     std::array<Item, PackSize> pack;
+    int roomLeft = 0; // the carrying slots free (an item that fills two, class flag 0x20000, counts two)
 };
 
 struct Enemy
@@ -85,6 +92,10 @@ struct World
     int nodeCount = 0;
     std::array<Character, CharacterCount> characters;
     std::array<Enemy, EnemyCount> enemies;
+    // What partner_ai.cpp asks the game when a partner might give the player ammunition (false otherwise): the player's gun is
+    // nearly empty, and the player carries no ammunition for it
+    bool playerGunLow = false;
+    bool playerHasAmmo = false;
     const Character& player() const { return characters[0]; }
 };
 

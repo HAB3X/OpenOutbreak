@@ -2,7 +2,7 @@
 """Runs a partner AI scenario headless, several times and side by side, with the game's own AI or this port's, and sums up
 what the partners did (tools/ai_report.py on each run's BH_AI_LOG).
 
-    ai_scenario.py SCENARIO MODE [--seeds N] [--parallel N] [--seconds S] [--out DIR]
+    ai_scenario.py SCENARIO MODE [--seeds N] [--parallel N] [--seconds S] [--out DIR] [--set "Gameplay: Partner aggression = Defensive"]...
 
 SCENARIO  bar-idle      File 1, Outbreak (J's Bar), Kevin, normal: the player stands still from the start of play while
                         the zombies come in; the partners alone stand between them and the player
@@ -10,7 +10,7 @@ SCENARIO  bar-idle      File 1, Outbreak (J's Bar), Kevin, normal: the player st
                         Cindy by name, Go!, Help me!), 12 s apart, then standing still
           zoo-idle      File 2, Wild Things (the zoo), the first character and partners, easy: the player standing still
           zoo-commands  the same with bar-commands' commands
-MODE      New or Original (the PC menus' Gameplay: Partner AI)
+MODE      Improved or Original (the Gameplay tab's Partner AI row)
 --seconds the game time measured from the start of play (240); a run ends early when the partners stop thinking (the
           player's game over): its survived_seconds says when
 --seeds   runs with seeds 0..N-1: the game runs the same for the same input, so a seed (the player's few steps first) is
@@ -243,12 +243,13 @@ SCENARIOS = {"bar-idle": ("file1", to_bar, idle), "bar-commands": ("file1", to_b
              "zoo-idle": ("file2", to_zoo, idle), "zoo-commands": ("file2", to_zoo, commands)}
 
 
-def one_run(scenario, mode, seed, folder, seconds):
+def one_run(scenario, mode, seed, folder, seconds, settings=()):
     game, navigate, play = SCENARIOS[scenario]
     shutil.rmtree(folder, ignore_errors=True)
     (folder / "card").mkdir(parents=True)
     (folder / "shots").mkdir()
-    (folder / "card" / "options.txt").write_text(f"pause_in_background = 0\nGameplay: Partner AI = {mode}\n")
+    (folder / "card" / "options.txt").write_text(
+        f"pause_in_background = 0\nGameplay: Partner AI = {mode}\n" + "".join(f"{line}\n" for line in settings))
     log = folder / "ai.log"
     run = Run(game, folder, {"BH_AI_LOG": str(log)})
     try:
@@ -264,14 +265,15 @@ def one_run(scenario, mode, seed, folder, seconds):
 
 def main():
     args = sys.argv[1:]
-    if len(args) < 2 or args[0] not in SCENARIOS or args[1] not in ("New", "Original"):
+    if len(args) < 2 or args[0] not in SCENARIOS or args[1] not in ("Improved", "Original"):
         sys.exit(__doc__)
+    settings = [args[i + 1] for i in range(2, len(args) - 1, 2) if args[i] == "--set"]
     opt = {args[i]: args[i + 1] for i in range(2, len(args) - 1, 2)}
     seeds, parallel = int(opt.get("--seeds", 1)), int(opt.get("--parallel", 2))
     seconds = float(opt.get("--seconds", 240))
     out = Path(opt.get("--out", "/tmp/biohazard-ai")) / f"{args[0]}-{args[1]}"
     with ThreadPoolExecutor(parallel) as pool:
-        results = list(pool.map(lambda n: one_run(args[0], args[1], n, out / f"seed{n}", seconds), range(seeds)))
+        results = list(pool.map(lambda n: one_run(args[0], args[1], n, out / f"seed{n}", seconds, settings), range(seeds)))
     (out / "summary.json").write_text(json.dumps(results, indent=1))
     for n, r in enumerate(results):
         print(f"seed {n}: {ai_report.one_line(r)}")

@@ -569,7 +569,13 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
         }
         if (headings && setting.group != nullptr && (settingGroup == nullptr || std::string(settingGroup) != setting.group))
         {
-            page.rows.push_back(Heading(setting.group));
+            // (a heading is on the page while the first setting under it is)
+            Row heading = Heading(setting.group);
+            if (setting.visible != nullptr)
+            {
+                heading.shown = [i] { return g_game->settings[i].visible() != 0; };
+            }
+            page.rows.push_back(heading);
         }
         settingGroup = setting.group;
         std::vector<std::string> texts;
@@ -581,6 +587,10 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
             setting.name, setting.description != nullptr ? setting.description : "", [i] { return GameChoice(i); },
             [i](int v) { SetGameChoice(i, v); }, texts);
         row.initial = setting.initial;
+        if (setting.visible != nullptr)
+        {
+            row.shown = [i] { return g_game->settings[i].visible() != 0; };
+        }
         page.rows.push_back(row);
     }
     const char* group = nullptr;
@@ -668,7 +678,7 @@ Row AntiAliasingRow()
     return row;
 }
 
-// A game with the "outbreak" menu theme has its Options as one set of tabs: Controls, Camera, Game settings (the game's own and its
+// A game with the "outbreak" menu theme has its Options as one set of tabs: Controls, Camera, Gameplay (the game's own and its
 // cheats), Display, Audio, Language, and Default (a button per tab to put it back as it was at first, and one for everything)
 bool OutbreakLayout() { return g_game != nullptr && g_game->menuTheme != nullptr && std::string(g_game->menuTheme) == "outbreak"; }
 
@@ -681,9 +691,9 @@ void ResetTab(const std::string& page)
     }
     else
     {
-        ResetPage(page == "Game settings" ? "Gameplay" : page == "Audio" ? "Sound" : page);
+        ResetPage(page == "Audio" ? "Sound" : page);
     }
-    ResetGameSettings(page == "Game settings" ? "Gameplay" : page == "Audio" ? "Sound" : page.c_str());
+    ResetGameSettings(page == "Audio" ? "Sound" : page.c_str());
 }
 
 void ArrangeOutbreakTabs()
@@ -803,9 +813,9 @@ void ArrangeOutbreakTabs()
     }
     for (Page& page : g_pages)
     {
-        page.title = page.title == "Gameplay" ? "Game settings" : page.title == "Sound" ? "Audio" : page.title;
+        page.title = page.title == "Sound" ? "Audio" : page.title;
     }
-    static const char* const Order[] = {"Controls", "Camera", "Game settings", "Comfort", "Difficulty", "Cheats", "Saves", "Help", "Display", "Audio", "Language", "Default"};
+    static const char* const Order[] = {"Controls", "Camera", "Gameplay", "Comfort", "Difficulty", "Cheats", "Saves", "Help", "Display", "Audio", "Language", "Default"};
     // Any other tab of the game's comes after Language and before Default
     auto rank = [](const std::string& title) {
         for (size_t i = 0; i < std::size(Order); i++)

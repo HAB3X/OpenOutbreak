@@ -1,5 +1,7 @@
 #include "partner_ai_world.h"
 
+#include "inventory_size.h"
+
 #include <cstring>
 
 namespace PartnerAi
@@ -116,6 +118,7 @@ World ReadWorld(const Layout& layout)
         {
             c.pack[slot] = ReadItem(layout, rd8(at + layout.pack + static_cast<uint32_t>(slot)));
         }
+        c.roomLeft = Inventory::RoomOf(layout, at);
     }
     for (int n = 0; n < EnemyCount; n++)
     {

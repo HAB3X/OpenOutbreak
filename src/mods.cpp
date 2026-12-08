@@ -4,9 +4,11 @@
 
 #include "comfort.h"
 #include "language.h"
+#include "inventory_size.h"
 #include "packs.h"
 #include "controller.h"
 #include "hints.h"
+#include "partner_ai_options.h"
 #include "hud.h"
 #include "jukebox.h"
 #include "online_preview.h"
@@ -85,6 +87,8 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Jukebox::AddSettings();
     Comfort::AddSettings();
     Language::AddSettings();
+    PartnerAi::AddSettings(); // (after the scenario rules' own rows on the Difficulty tab)
+    Inventory::AddSettings();
     game.extraPatch = SettingsReady;
 
     static std::vector<Ps2GameAction> actions;

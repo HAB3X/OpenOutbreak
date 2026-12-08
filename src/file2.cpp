@@ -9,6 +9,7 @@
 #include "intro.h"
 #include "menus.h"
 #include "modern_camera.h"
+#include "inventory_size.h"
 #include "mods.h"
 #include "hud.h"
 #include "jukebox.h"
@@ -237,6 +238,18 @@ MOD_OVERRIDE(guest_texture_unpack, GuestWeapons::TextureUnpack, f_001aee20)
 MOD_OVERRIDE(guest_texture_take, GuestWeapons::TextureTake, f_001d3a30)
 MOD_OVERRIDE(guest_damage_calc, GuestWeapons::DamageCalc, game_0057ce40)
 MOD_OVERRIDE(guest_critical_roll, GuestWeapons::CriticalRoll, game_0063c390)
+// The inventory size (src/inventory_size.h): the item room and adding, the extra slots, and the status screen's cells
+INVENTORY_OVERRIDE(inventory_room, Room, Inventory::File2, game_005c65b0)
+INVENTORY_OVERRIDE(inventory_add_item, AddItem, Inventory::File2, game_005c63c0)
+INVENTORY_OVERRIDE(inventory_add_extra, AddExtraItem, Inventory::File2, game_005c6420)
+INVENTORY_OVERRIDE(inventory_extra_room, ExtraRoom, Inventory::File2, game_005c6630)
+INVENTORY_OVERRIDE(inventory_status_build, StatusBuild, Inventory::File2, game_006bd3c0)
+INVENTORY_OVERRIDE(inventory_status_refresh, StatusPlayerArgument, Inventory::File2, game_006bdb50)
+INVENTORY_OVERRIDE(inventory_status_input, StatusShownPlayer, Inventory::File2, game_006bf640)
+INVENTORY_OVERRIDE(inventory_status_action, StatusShownPlayer, Inventory::File2, game_006c0520)
+INVENTORY_OVERRIDE(inventory_status_layout, StatusAllPlayers, Inventory::File2, game_006b9b10)
+INVENTORY_OVERRIDE(inventory_status_list, StatusShownPlayer, Inventory::File2, game_006c17d0)
+INVENTORY_OVERRIDE(inventory_status_draw, StatusPlayerArgument, Inventory::File2, game_006c3ff0)
 
 extern "C" void boot_sequence_step(Ps2Cpu* c) { Intro::SkipNotice(c, f_001bc2a0, Intro::StartUpFile2); }
 extern "C" void intro_start_pressed(Ps2Cpu* c) { Intro::StartPressed(c, demo_0054f250, Intro::File2); }
@@ -270,8 +283,6 @@ int main(int argc, char** argv)
     game.widescreen = PS2_WIDESCREEN_ON;
     BiohazardControls::Apply(game, BiohazardControls::File2);
     game.networkDns = Network::LobbyRedirected() ? "127.0.0.1" : Network::ObsrvDns;   // (with BH_LOBBY no name is looked up outside this machine)
-    game.settings = PartnerAi::Settings;
-    game.settingCount = PartnerAi::SettingCount;
     game.typing = Typing::Typing;
     Intro::AddSettings();
     SixtyFps::Use(g_sixtyFps);
