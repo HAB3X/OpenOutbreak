@@ -490,12 +490,9 @@ bool Vblank(const Finder* finders, int count)
     }
     // One click at a time, each with the cursor on what was under the pointer when it was made (the click's own place decides);
     // the rest wait in the queue until this one's press has been taken
-    if (!pressing && ps2_take_click(&fx, &fy))
+    // (a click the hook takes, a native screen's, is taken from the queue and not pointed)
+    if (!pressing && ps2_take_click(&fx, &fy) && !(g_clickHook != nullptr && g_clickHook(fx * Width, fy * Height)))
     {
-        if (g_clickHook != nullptr && g_clickHook(fx * Width, fy * Height))
-        {
-            continue;
-        }
         Follow(fx, fy);
         hoverWaits = false;
         const Target* t = Under(g_screen, fx * Width, fy * Height);
