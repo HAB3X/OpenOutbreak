@@ -37,7 +37,7 @@ def run(args, name, env_extra, blanks=None):
                "--hash-file", hashes, "--run-vblanks", str(blanks or args.blanks)]
     log = os.path.join(out, "log.txt")
     with open(log, "w") as f:
-        result = subprocess.run(command, stdout=f, stderr=subprocess.STDOUT, env=dict(os.environ, **env_extra))
+        result = subprocess.run(command, stdout=f, stderr=subprocess.STDOUT, env=dict(os.environ, **replay_run.script_env(args.script), **env_extra))
     ok = result.returncode == 0 and os.path.exists(hashes)
     if not ok:
         text = open(log, errors="replace").read()

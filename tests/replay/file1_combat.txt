@@ -1,0 +1,87 @@
+# File 1, J's Bar (Kevin): pick the handgun up, equip it from the status screen, fire it, reload it, then (after the scenario's
+# long opening scene) fight on with the pause menu and the status screen in between.
+# env: BH_NATIVE_SETTINGS_OFF=1  (the pause menu is the game's own options screen, not the port's list)
+# blanks: 36000
+1500 press start 18
+1800 press circle 18
+2280 press circle 18
+2760 press circle 18
+3240 press circle 18
+3720 press circle 18
+4080 press start 18
+4320 press start 18
+4560 press start 18
+4800 press start 18
+5700 press start 18
+6200 stick 0 0 -0.5 0.8 110
+6400 press circle 18
+6500 press circle 18
+6650 press circle 18
+6750 press start 18
+6900 press circle 18
+7050 press circle 18
+7200 press cross 18
+7320 press start 18
+7500 press r1 300
+7600 press r1+circle 18
+7700 press r1+circle 18
+7800 press r1+circle 18
+8000 press start 18
+8150 press circle 18
+8280 press down 18
+8400 press circle 18
+8550 press cross 18
+8650 press start 18
+26200 press r1 2600
+26300 press circle 12
+26400 press circle 12
+26500 press circle 12
+26600 press circle 12
+26700 press circle 12
+26800 press circle 12
+26900 press circle 12
+27000 press circle 12
+27100 press circle 12
+27200 press circle 12
+27300 press circle 12
+27400 press circle 12
+27500 press circle 12
+27600 press circle 12
+27700 press circle 12
+27800 press circle 12
+27900 press circle 12
+28000 press circle 12
+28100 press circle 12
+28200 press circle 12
+28300 press circle 12
+28400 press circle 12
+28500 press circle 12
+28600 press circle 12
+28700 press circle 12
+28800 press circle 12
+26350 stick 0 0 -1 0 40
+26950 stick 0 0 1 0 40
+27550 stick 0 0 -1 0 40
+28150 stick 0 0 1 0 40
+28750 stick 0 0 -1 0 40
+29000 press l1 18
+29300 press select 12
+29700 press down 12
+29900 press right 12
+30100 press left 12
+30300 press down 12
+30500 press down 12
+30800 press select 12
+31000 press start 18
+31200 press circle 18
+31330 press down 18
+31460 press circle 18
+31600 press cross 18
+31800 press start 18
+32000 stick 0 0 0 -1 200
+32400 stick 0 0 1 0 150
+32700 press r1 400
+32800 press r1+circle 12
+33000 press r1+circle 12
+33200 press r1+circle 12
+33600 stick 0 0 -1 0 200
