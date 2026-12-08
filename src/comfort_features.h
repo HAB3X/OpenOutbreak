@@ -1,0 +1,30 @@
+// What each comfort option's file gives comfort.cpp: its rows, and what it does each game frame. Internal to src/comfort*.cpp.
+#pragma once
+
+#include "ps2/runtime.h"
+
+#include <string>
+#include <vector>
+
+namespace Comfort
+{
+// 33: the scenario's time and the virus gauge as a percentage drawn in play (comfort_readout.cpp)
+void ReadoutAddSettings();
+// 34: the status screen and the map stop the game (comfort_pause.cpp)
+void PauseAddSettings();
+void PauseFrame();
+// 39: hold any button to skip a cutscene (comfort_skip.cpp)
+void SkipAddSettings();
+void SkipFrame();
+// 40: the scenario and the character chosen last are the ones the selects start on (comfort_remember.cpp)
+void RememberAddSettings();
+void RememberFrame();
+void RememberFolder(const std::string& folder);
+// 41: every scenario, costume and collection item unlocked (comfort_unlock.cpp)
+void UnlockAddSettings();
+void UnlockFrame();
+// 43: a key that turns her about (comfort_quickturn.cpp)
+void QuickTurnAddSettings();
+void QuickTurnControls(std::vector<Ps2GameControl>& controls, int playMode);
+void QuickTurnFrame();
+}

@@ -1,0 +1,58 @@
+// The comfort options: small things that make either game nicer to play on a PC, each a row in the game's own settings screens and
+// off (the original game's behaviour) until the player turns it on. Each lives in its own file (comfort_*.cpp); this header is the
+// part they share: where each game keeps what they read, and how they are installed.
+#pragma once
+
+#include "cheats.h"
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "ps2/runtime.h"
+
+namespace Comfort
+{
+// Where one game keeps what the comfort options read or change (the decompilation's names in brackets; File 2's addresses are
+// from the decompilation's shared symbol list)
+struct Layout
+{
+    // The scenario's state (D_0048BF60): the play time is the bytes at +0x30 (hours, minutes, seconds) and +0x33 (frames of 60)
+    uint32_t gameState;
+    // The word the game's task list reads to pause its tasks (D_0023BBAC, 16 bits): not zero, the tasks that make play do not run
+    uint32_t paused;
+    // The select screens: the word holding the select's work's address, the work's byte for which select is up, its sprite
+    // records' offset, and the word holding the title's work's address (src/native_settings.h's SelectLayout, the same values)
+    uint32_t selectPointer, selectScreen, titleState;
+    // Inside the select's work (the word at selectPointer): its step byte (the select's own, within a screen), how many scenarios are listed, the
+    // list of them (32-bit scenario numbers), the one the wheel is on; and in the title's work the character the wheel is on. 0 for
+    // a field not found in this game
+    const char* selectOverlay;
+    uint32_t selectStep, selectFiles, selectFile, selectCurrent, titleCharacter;
+    // The system save block (D_00301D60): the unlocked scenarios, the costumes and the collection are in it (0: not found here)
+    uint32_t save;
+    // Single play or network play: the byte (0 single play)
+    uint32_t playMode;
+    // The Cheats layout of the game: the characters' records, their virus gauge and its maxima
+    const Cheats::Layout* characters;
+};
+
+extern const Layout File1;
+extern const Layout File2;
+
+// The game's layout, before anything else here is used
+void Use(const Layout& layout);
+// The rows of the settings screens; once, before the game starts
+void AddSettings();
+// The folder the game keeps its settings in: what the options remember is kept in it
+void SettingsFolder(const char* folder);
+// The keys the options add to the game's controls (the Controls tab), for the controls' mode named Play
+void AddControls(std::vector<Ps2GameControl>& controls, int playMode);
+// Once a game frame, at its end (src/mods.cpp)
+void Frame();
+
+// What the options read in common
+const Layout& Game();
+// Whether this is single play (the options that change the game's rules act there only)
+bool SinglePlay();
+}

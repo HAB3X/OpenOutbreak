@@ -1,5 +1,6 @@
 // Biohazard Outbreak File 2 for Mac: the recompiled executable and its overlays on the PS2 runtime
 #include "cheats.h"
+#include "comfort.h"
 #include "controls.h"
 #include "guest_weapons.h"
 #include "intro.h"
@@ -241,6 +242,7 @@ int main(int argc, char** argv)
     Hud::Use(hud);
     static const NativeSettings::SelectLayout select = {"BIN/1.DAT", 0x24b080, 8, 0x24b070, 0xe};
     NativeSettings::UseSelect(select);
+    Comfort::Use(Comfort::File2);
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
     GuestWeapons::Use(GuestWeapons::File2);
     Tsnd::Register();

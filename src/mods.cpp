@@ -1,6 +1,7 @@
 // The community mods' installation (mods.h)
 #include "mods.h"
 
+#include "comfort.h"
 #include "language.h"
 #include "packs.h"
 #include "hud.h"
@@ -44,6 +45,7 @@ int ModeNamed(const Ps2GameInfo& game, const char* name)
 static const char* SettingsReady(const char* settingsDir)
 {
     Packs::Prepare(settingsDir);
+    Comfort::SettingsFolder(settingsDir);
     return Language::Patch(settingsDir);
 }
 
@@ -57,6 +59,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Packs::AddSettings();
     Rules::AddSettings();
     PerfCounter::AddSettings();
+    Comfort::AddSettings();
     Language::AddSettings();
     game.extraPatch = SettingsReady;
 
@@ -75,6 +78,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     controls.push_back({"camera_shoulder", "Modern camera: swap shoulder", "r3", "Mouse Middle, X", ModeNamed(game, "Play")});
     controls.push_back({"camera_recenter", "Modern camera: recenter behind her", "l3", "C", ModeNamed(game, "Play")});
     controls.push_back({"camera_alt_view", "Modern camera: Alt view", "l3+r3", "V", ModeNamed(game, "Play")});
+    Comfort::AddControls(controls, ModeNamed(game, "Play"));
     game.controls = controls.data();
     game.controlCount = static_cast<int>(controls.size());
 }
@@ -86,5 +90,6 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     original(c);
     ModernCamera::Frame();
     Cheats::Frame();
+    Comfort::Frame();
 }
 }
