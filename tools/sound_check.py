@@ -29,6 +29,7 @@ def main():
     p.add_argument("--seconds", type=float, default=40)
     p.add_argument("--out", type=Path)
     p.add_argument("--say", action="store_true")
+    p.add_argument("--cues", action="store_true", help="turn on the door and pickup cues (far range) and list what they played")
     a = p.parse_args()
     out = a.out or Path(f"/private/tmp/claude-501/sound/{a.game}-{int(time.time())}")
     out.mkdir(parents=True, exist_ok=True)
@@ -39,6 +40,8 @@ def main():
             settings.append(f"Sound: {name} = {value}")
     if a.say:
         settings += ["Sound: Read menus aloud = On", "Sound: Read text aloud = On"]
+    if a.cues:
+        settings += ["Sound: Door cues = On", "Sound: Pickup cues = On", "Sound: Cue range = Far"]
     (out / "card").mkdir(exist_ok=True)
     (out / "card" / "options.txt").write_text("\n".join(settings) + "\n")
     args = ["--mute"]
@@ -57,6 +60,9 @@ def main():
         loud = [lv for _, lv in rows if lv > 0]
         print(f"{bus:8} seconds {len(rows):3}  sounding {len(loud):3}  loudest peak {max((pk for pk, _ in rows), default=0):6}  "
               f"mean level {statistics.mean(loud) if loud else 0:8.1f}")
+    if a.cues:
+        for line in re.findall(r"cues: (.*)", log):
+            print("cue:", line)
     if a.say:
         for line in re.findall(r"speech: (.*)", log):
             print("said:", line)

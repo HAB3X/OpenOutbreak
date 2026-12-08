@@ -5,6 +5,7 @@
 #include "guest_memory.h"
 #include "mod_settings.h"
 #include "pointer.h"
+#include "ps2/iop.h"
 #include "ps2/sound.h"
 
 #include <algorithm>
@@ -214,6 +215,7 @@ void Frame(Ps2Cpu* c, const PartnerAi::Layout& game)
         }
         const float closeness = 1.0f - n.distance / range;
         const float gain = volume * volume * (0.25f + 0.75f * closeness);
+        Ps2::Log("cues: %s %.0f units away, pan %.2f, gain %.2f", kind == Door ? "door" : "pickup", n.distance, n.pan, gain);
         if (kind == Door)
         {
             Play(330.0f, 160.0f, 0.0f, gain, n.pan);
