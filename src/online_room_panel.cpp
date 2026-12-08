@@ -1,12 +1,12 @@
 // The additions drawn on the game's own waiting room (src/online_room.h): a box in the room's big window in the lobby's own look, with the rules our lobby
 // server added to the Rule screen, how many players are in, and the address a friend needs to join, which stays hidden until the pad's Select (the keyboard's O,
-// rebindable in the Controls) asks for it and hides again by itself.
+// rebindable in the Controls) asks for it and hides again by itself. Its lines are text on the room's big window: the game's solid boxes (src/hud.h) draw nothing
+// on the lobby's screens, so the panel has none of its own.
 #include "online_room.h"
 
 #include "hud.h"
 #include "lobbytrace.h"
 #include "menus.h"
-#include "native_online.h"
 #include "network.h"
 
 #include "ps2/runtime.h"
@@ -19,7 +19,7 @@ namespace
 {
 // The panel's place on the waiting room (the game's 640 x 448 picture): in the big window's lower right, above the hint the game writes at its lower left and
 // below the chat's first lines
-constexpr int PanelLeft = 262, PanelTop = 230, PanelRight = 480, PanelBottom = 318, TextLeft = 270, ValueLeft = 372, LineHeight = 16;
+constexpr int PanelTop = 230, PanelRight = 482, TextLeft = 258, ValueLeft = 372, LineHeight = 16;
 constexpr int FontSize = 0x12;
 constexpr uint32_t White = Hud::Rgb(255, 255, 255), Label = Hud::Rgb(200, 208, 255), Value = Hud::Rgb(60, 240, 60), Hint = Hud::Rgb(255, 240, 80);
 // The address shows for this long after it was asked for, then hides again
@@ -39,8 +39,7 @@ bool SelectPressed()
 
 void Draw(Ps2Cpu* c)
 {
-    int members = 0;
-    if (!Menus::WaitingRoomUp(members))
+    if (!Menus::WaitingRoomUp())
     {
         g_revealed = false;
         return;
@@ -59,7 +58,6 @@ void Draw(Ps2Cpu* c)
     {
         g_revealed = false;
     }
-    NativeOnline::DrawRowBox(c, PanelLeft, PanelTop, PanelRight, PanelBottom);
     int y = PanelTop + 6;
     for (const std::string* line : {&lines.ruleSet, &lines.partners, &lines.difficulty, &lines.players})
     {
@@ -71,6 +69,20 @@ void Draw(Ps2Cpu* c)
     Hud::Text(c, TextLeft, y, Label, "Address", FontSize);
     Hud::Text(c, ValueLeft, y, g_revealed ? White : Hint, g_revealed ? Network::LobbyAddressText() : "Select: show", FontSize);
 }
+
+}
+
+bool AddressRow(int& x0, int& y0, int& x1, int& y1)
+{
+    if (!Menus::WaitingRoomUp() || Describe().ruleSet.empty())
+    {
+        return false;
+    }
+    x0 = TextLeft;
+    y0 = PanelTop + 6 + 4 * LineHeight;
+    x1 = PanelRight - 6;
+    y1 = y0 + LineHeight;
+    return true;
 }
 
 void Use()

@@ -21,6 +21,7 @@
 #include "menus.h"
 
 #include "guest_memory.h"
+#include "online_room.h"
 
 #include <algorithm>
 
@@ -45,16 +46,17 @@ struct Layout
     uint16_t arrows[4];            // the graphics of the up, down, left and right arrows the menus' kinds use
     uint32_t roomRows, rowCursor;  // the room list's rows' step and its row byte (0: not found)
     uint32_t roomScreen, roomCursor, members;  // a room's screen's parts' step, its cursor, its member count (0: not found)
+    uint32_t waitingRoom;                      // the step of the waiting room's member slots as it is for a room's host (seen in a run; 0: not found)
     uint32_t frameCount;
     Pointer::Sound move;
 };
 
 const Layout File2 = {"BIN/3.DAT", 0x24ad3c, 0x2aa890, 0x549370, 0x6358a0, 0x54, 0x5d8f00,
                       {0x54f620, 0x54fb40, 0x54fd00, 0x54fe90, 0x54ffe0}, {0xd7, 0xd8, 0xd9, 0xda},
-                      0x5a9df0, 0x62e239, 0x5a6810, 0x62e6ef, 0x62d87e, 0x24adb4, {0x1b8010, 0}};
+                      0x5a9df0, 0x62e239, 0x5a6810, 0x62e6ef, 0x62d87e, 0x5af8f0, 0x24adb4, {0x1b8010, 0}};
 const Layout File1 = {"PROG/NETWK.BIN", 0x23bb30, 0x29b0d0, 0x548140, 0x639af0, 0x4c, 0x5d9fc0,
                       {0x5503e0, 0x550880, 0x550a40, 0x550bd0, 0x550d20}, {0xc2, 0xc3, 0xc4, 0xc5},
-                      0x5af010, 0x62e675, 0, 0, 0, 0x23bba4, {0x1b6f00, 0}};
+                      0x5af010, 0x62e675, 0, 0, 0, 0, 0x23bba4, {0x1b6f00, 0}};
 
 const Layout& L() { return Current() == Disc::File2 ? File2 : File1; }
 
@@ -353,6 +355,12 @@ bool Lobby(Pointer::Screen& screen)
     }
     screen.name = "Network Play's lobby";
     screen.moveSound = L().move;
+    // The waiting room's panel (src/online_room_panel.cpp): a click on its address row is the pad's Select, which shows the address
+    int ax0, ay0, ax1, ay1;
+    if (OnlineRoom::AddressRow(ax0, ay0, ax1, ay1))
+    {
+        screen.Press(Pointer::Box(static_cast<float>(ax0), static_cast<float>(ay0), static_cast<float>(ax1 - ax0), static_cast<float>(ay1 - ay0)), Pointer::Select);
+    }
     // Arrows and key hints first (an arrow is over its row), the dialog's alone while one is up
     for (int n = 0; n < Parts; n++)
     {
@@ -409,18 +417,17 @@ void LobbyCursor(Ps2Cpu* c, LobbyEngine engine, void (*original)(Ps2Cpu*))
     original(c);
 }
 
-bool WaitingRoomUp(int& members)
+bool WaitingRoomUp()
 {
-    if (!Drawing() || L().roomScreen == 0)
+    if (!Drawing() || L().waitingRoom == 0)
     {
         return false;
     }
     for (int n = 0; n < Parts; n++)
     {
         const uint32_t part = Part(n);
-        if (Byte(part) != 0 && Word(part + Step) == L().roomScreen)
+        if (Byte(part) != 0 && Word(part + Step) == L().waitingRoom)
         {
-            members = Byte(L().members);
             return true;
         }
     }

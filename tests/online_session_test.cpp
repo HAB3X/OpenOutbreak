@@ -87,6 +87,20 @@ int main()
     RemoveServer(Servers()[1]);
     CHECK(Servers().size() == 1);
 
+    // A server of our own with its own lobby and game ports (the game's own screens log into them): read from the file, kept when the file is saved again,
+    // and a line from before the ports existed has the disc's own (0)
+    {
+        std::ofstream(std::string(folder) + "/online.txt") << "username=Kevin\nserver=Mine|play.example.com|8700|0|0|18200|18590\nserver=Old|old.example.com|8700|0|0\n";
+        UseFolder(folder);
+        CHECK(Servers().size() == 3 && Servers()[1].lobbyPort == 18200 && Servers()[1].gamePort == 18590 && Servers()[2].lobbyPort == 0 && Servers()[2].gamePort == 0);
+        SetFavourite(Servers()[1], true);
+        UseFolder(folder);
+        CHECK(Servers()[1].lobbyPort == 18200 && Servers()[1].gamePort == 18590);
+        RemoveServer(Servers()[2]);
+        RemoveServer(Servers()[1]);
+        CHECK(Servers().size() == 1);
+    }
+
     // Rule sets: saved by name, replaced, kept across a restart, bad names refused, deleted
     HostRules gentle;
     gentle.virus = 1;

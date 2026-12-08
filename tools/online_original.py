@@ -60,14 +60,20 @@ def file2_screens(extras):
     steps += [("key", "Down")] * (7 + (2 if extras else 0))
     steps += [("wait", 2), ("snap", "10-rule-done"), ("key", "E"), ("wait", 12), ("snap", "11-waiting-room"), ("peer", "Mark"), ("wait", 10),
               ("snap", "12-waiting-room-with-a-second-player"), ("expect", "lobby (port"), ("expect", "got  6503"),
+              ("key", "O"), ("wait", 2), ("snap", "12b-waiting-room-address-shown"),
               ("key", "Right"), ("key", "Right"), ("wait", 1), ("snap", "13-member-data-button"), ("key", "E"), ("wait", 8), ("snap", "14-member-list")]
     return steps
 
 
+# File 1: the same first three screens, then its menu (NEW GAME, LOAD GAME, PERSONAL RANK, DATABASE). Its server list needs a character with main data, which a card with
+# no cleared scenario does not have (NEW GAME starts a scenario; LOAD GAME does nothing), so the run stops there
+def file1_screens():
+    return [("until", LOBBY_UP, 400), ("wait", 4), ("snap", "02-select-capcom-id"), ("key", "E"), ("wait", 8), ("snap", "03-this-id"), ("key", "E"), ("wait", 8),
+            ("snap", "04-message-of-the-day"), ("key", "E"), ("wait", 10), ("snap", "05-main-data-menu"), ("expect", "lobby (port"), ("expect", "got  6131")]
+
+
 def scenario(game, extras):
-    if game == "file2":
-        return TITLE_NETWORK + [("wait", 3)] + to_server(game) + file2_screens(extras)
-    raise SystemExit(f"{game}'s screens are not scripted yet")
+    return TITLE_NETWORK + [("wait", 3)] + to_server(game) + (file2_screens(extras) if game == "file2" else file1_screens())
 
 
 def main():

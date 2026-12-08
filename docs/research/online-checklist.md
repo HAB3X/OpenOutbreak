@@ -186,3 +186,20 @@ Pictures: /private/tmp/claude-501/online/two-file2-address/a/shots and /private/
 - FAIL: A starts; both receive the same scenario, rules and seed: A: None None / B: None None
 
 The run above failed every step for one reason found in its pictures: the driver's first keys landed on the browser's "Show" button instead of "Playing as" (the cursor does not start where the driver assumed), so the typing moved on to the server row and chose it, and the game went on to its own NET file question. Nothing was wrong with the room code. The driver now sets the names in the settings file and moves the cursor to a button from a known corner (Up and Left first); the next runs use it.
+
+
+## 2026-12-09 (branch `online4`): the game's OWN screens against our lobby, seen in real runs
+
+How: `docs/research/online-original.md`. Driver: `tools/online_original.py` (a scripted run per game, a picture of each screen, expectations on the log); the second player
+is `build/lobby_peer`. Pictures: `~/Documents/OpenOutbreak-review/online-original/`.
+
+| Item | Game | State | How tested | Result |
+|---|---|---|---|---|
+| The console's questions (NET file, card format, saved-by-itself) answered | both | built (`Network::FlowStep`) | real run: the game goes on to the connection screens with nothing asked | WORKS, both games |
+| Past the KDDI portal to our lobby (the game's own page parser filled, DNAS answered, names answered by the runtime) | both | built | real run against `lobby_server_main`: login, Capcom ID, message of the day | WORKS, both games |
+| SELECT CAPCOM ID, message of the day | both | the game's own | real run, pictures | WORKS |
+| Select AREA, the area's page, ROOM LIST, RULE (with our two added rows), the waiting room, the member list | File 2 | the game's own, driven by our lobby | real run, pictures, `lobby_peer` joining the host's room | WORKS |
+| The same in File 1 | File 1 | reached up to NEW GAME / LOAD GAME / PERSONAL RANK / DATABASE | real run | NOT REACHED beyond: it needs a character with main data, which a fresh card lacks |
+| Our browser hands over to these screens (an OpenOutbreak server) and the PS2 server's way still goes to the game's own login | both | built | real run (`handover`, `ps2`), `native_online_test` | WORKS (File 2 handover seen to the waiting room; the PS2 way seen up to the caution and the first screens after it) |
+| The waiting room's panel: rule set, AI partners, difficulty, players, hidden address | File 2 | built (`src/online_room*.cpp`) | `online_room_test` (against the lobby server's real answers), real run, pictures | WORKS; the reveal with Select not seen in a run (see the note) |
+| Ready marks, map vote, mute and kick, our own chat | both | NOT BUILT | - | NOT DONE |

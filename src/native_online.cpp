@@ -2586,8 +2586,6 @@ void Frame(Ps2Cpu* c)
 
 void Use(const Layout& layout) { g_layout = &layout; }
 
-void DrawRowBox(Ps2Cpu* c, int x0, int y0, int x1, int y1) { RowBoxDraw(c, x0, y0, x1, y1); }
-
 bool Open() { return g.open; }
 
 TestState Look()

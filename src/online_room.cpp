@@ -97,6 +97,13 @@ void Feed(bool sent, const Lobby::Frame& frame)
             RuleAt(p[0])->value = p[1];
         }
         break;
+    case Lobby::Cmd::SetRule:
+        // The game chose a value in the Rule screen (the lobby's answer says nothing but that it took it)
+        if (sent && p.size() >= 2 && RuleAt(p[0]) != nullptr)
+        {
+            RuleAt(p[0])->value = p[1];
+        }
+        break;
     case Lobby::Cmd::ChoiceName:
         if (told && p.size() >= 2 && RuleAt(p[0]) != nullptr)
         {

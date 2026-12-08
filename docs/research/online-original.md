@@ -1,0 +1,57 @@
+# The game's own online screens driven by our lobby server (2026-12-09, branch `online4`)
+
+What it takes for the games' own Network Play screens (SELECT CAPCOM ID, the message of the day, Select AREA, the area's page, ROOM LIST, RULE, the waiting
+room, the member list) to show our rooms. Everything here was seen in a real headless run (`tools/online_original.py`, `tools/lobby_probe.py`); the addresses
+come from the recompiled code (`build/generated/*_code`), the runs' memory and the run counts of a build with `-DPS2_TRACE_ENTER`. Nothing of the decompilation is
+copied: the names are ours.
+
+## The path, step by step (File 2's addresses; File 1's are in the table below)
+
+1. **Our browser** (`src/native_online.cpp`) lists the PS2 server and our servers. Choosing an OpenOutbreak server calls `Network::UseLobby("ADDRESS:LOBBY_PORT:GAME_PORT")`
+   (the disc's own ports on the server's address unless the server's `online.txt` line names others), then the title's own Network Play row runs. Choosing the PS2 server
+   calls `Network::ClearLobby()`: the game's own path, untouched.
+2. **The flow function** (netwk 0x5C99F0) runs the screens one after another; its state block (the word at gp-0x5C0C holds its address; File 1 keeps it at 0x68C5F0) has the
+   screen in byte 0 (1 caution, 2 NET file, 4 connection type, 5 manners, 7 connection, 8 and 31 DNAS, 33 and 35 the KDDI portal, 37 and 40 the lobby) and its step in byte 1.
+   `Network::FlowStep` runs before it each frame:
+   - the NET file screen's questions are answered for the player (create the file? format the card? "saved by itself" notice): the cursor on Yes, then a press of the
+     circle (`ps2_press_buttons`). File 2 keeps the NET file code's step at +353 (20 asks, 91 notes) and its message at +364 (5 create, 106 format, 7 the notice); File 1's
+     screen is a flat state machine on byte 1 (21 asks to create, 23 to format). These are answered for both kinds of server: they are the console's housekeeping.
+   - with our lobby as the target the caution (step 2 in File 2, 1 in File 1), the connection type and the manners (step 2) are answered too (first row, circle).
+3. **DNAS** (0x591670) is answered as passed (`netwk_dnas_step`, already there), and every name the game looks up is answered with the server's address by the runtime
+   (`ps2_network_set_name_answer`, `avetcp_dns.cpp`): the game looks up Sony's DNAS host before it reaches the DNAS step, and nothing may be asked of a server outside ours.
+4. **The portal.** The KDDI portal is HTTPS (SSLv3) and cannot be served. Two flow screens talk to it: 33 (netwk 0x58BA80) and 35 (0x5CA6C0, the page browser). Both end at
+   once as a login that succeeded. Before the second ends, `Network::PortalStep` leaves in the game's page tables what the pages would have, **by calling the game's own
+   cell-storing function** (0x5719F0: a kind, a row and a text) the way its page parser calls it, so no address of the tables is written to by us:
+
+   | kind | what the parser stores there | what we put |
+   |---|---|---|
+   | 2 | the session key (10 characters, base+17) the lobby's login sends | `1234567890` (our lobby accepts any) |
+   | 6 | the page's status (base+542) | `OK` |
+   | 7 | a server's `HOST:PORT` (base+559+98 a row) | `www01.kddi-mmbb.jp:8200` (File 1 `:8300`): the lobby dials its port, which the runtime sends to our lobby |
+   | 8 | a server's `ID,NAME` cell, taken apart by the game's own function 0x57E2F0 | `0ad601082008,OpenOutbreak` |
+   | 9, 10, 12, 13 | the server's notice, a spare, its players, its limit | `<BODY>OpenOutbreak lobby<END>`, two spaces, `0`, `999` |
+
+   and the number of servers (a byte at gp-0x5BA4 in File 2, gp-0x5BB0 in File 1) is 1. The table's base is the word at gp-23948 (0x867E30 in File 2).
+5. **The lobby** (0x549B90's states) then runs the game's own login against `src/lobby_server.cpp`: SELECT CAPCOM ID, the message of the day, Select AREA, the area page, the
+   ROOM LIST, a room's RULE screen, the waiting room.
+
+## What differs in File 1
+
+File 1's flow function is the table-driven 0x596D90 (a table at 0x5E6AC0, screen number x 4; the screens are the same numbers), the NET file code is inlined in the screen
+function 0x597740, the portal steps are 0x58B3D0 and 0x5985B0, the page functions 0x570950 (store) and 0x57CE00 (split). After the message of the day File 1 shows NEW GAME /
+LOAD GAME / PERSONAL RANK / DATABASE: the server list needs a character with main data, which a card with no cleared scenario does not have (NEW GAME starts the bar scenario
+instead; LOAD GAME does nothing without data). So File 1's SELECT SERVER and what follows were not reached.
+
+## What the waiting room's panel reads (`src/online_room.cpp`, `src/online_room_panel.cpp`)
+
+`LobbyTrace` now hands every whole lobby message to a listener. `OnlineRoom` keeps the rule list (0x6603 count, 0x6604 names, 0x6608 choice names, 0x6606 values, what the game itself
+sets with 0x660B) and the player count (0x6403). A room whose rule list has our `rule set` row (our lobby server's addition) gets a panel in the lobby's own box look in the waiting room's big
+window: rule set, AI partners, difficulty, players, and the address, hidden until the pad's Select (the keyboard's O, rebindable) shows it for eight seconds.
+The Rule screen has room for two more rows than the game's own list, so the four Difficulty numbers come as one named rule set (`original`, `gentle`, `rough`, `brutal`:
+`RuleSets` in `lobby_server.cpp`) and the AI partners as a switch.
+
+## Seen working, not seen
+
+See `~/Documents/OpenOutbreak-review/online-original/note.md` for the pictures. Not done: ready marks, the map vote, mute and kick, chat on our side (the game's own chat works),
+File 1 beyond the main-data menu, a second REAL game joining (a fresh card has only one character, so the second player is `build/lobby_peer`), the host's rule set reaching
+the other players' play (only the lobby carries it so far), anything with a real PS2 server (nothing was sent off this Mac).

@@ -11,16 +11,18 @@
 
 namespace OnlineRoom
 {
-// Starts listening to the lobby's messages (src/lobbytrace.h) and registers the drawing (src/hud.h; src/online_room_panel.cpp); once, when the game is made
+// Starts listening to the lobby's messages (src/lobbytrace.h; src/online_room_panel.cpp); once, when the game is made
 void Use();
+// Where the panel's address row is (the game's 640 x 448 picture) while the panel is up: a click there is the pad's Select (the menus' pointer, src/menus_lobby.cpp)
+bool AddressRow(int& x0, int& y0, int& x1, int& y1);
 
 // What the panel says, one line each (the tests measure them against the box): empty while the room has none of our rows
 struct Lines
 {
     std::string ruleSet, partners, difficulty, players;   // each "LABEL|VALUE"
 };
-// What the panel's columns hold at the game's font size 0x12 (9 pixels a letter): a label is at most 11 letters, a value 11
-constexpr int MostLabelLetters = 11, MostValueLetters = 11;
+// What the panel's columns hold at the game's font size 0x12 (9 pixels a letter): a label is at most 11 letters, a value 10
+constexpr int MostLabelLetters = 11, MostValueLetters = 10;
 Lines Describe();
 
 // Takes one message of the lobby (the listener's; the tests call it with made-up ones)

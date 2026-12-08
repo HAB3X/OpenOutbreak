@@ -97,6 +97,12 @@ int main()
     OnlineRoom::Feed(true, query);
     CHECK(OnlineRoom::Describe().ruleSet == "Rule set|original");
 
+    // A value the game itself chooses in the Rule screen (its SetRule) shows at once: the lobby answers that with nothing but a yes
+    query.cmd = Cmd::SetRule;
+    query.payload = {3, 2};
+    OnlineRoom::Feed(true, query);
+    CHECK(OnlineRoom::Describe().ruleSet == "Rule set|rough");
+
     // Every label and value fits its column at the font's size, for every choice the lobby server offers
     for (const std::string& line : {lines.ruleSet, lines.partners, lines.difficulty, lines.players})
     {
