@@ -90,7 +90,7 @@ What is not seen yet: doors between File 1 rooms (queued), File 1's enemies and 
 | File 1 scenario | start room | result (headless, File 2's program) |
 |---|---|---|
 | 28 | 2 | in play: a hospital reception (`start: room_word=0x2 x=5652 z=2935`), the player moves a little (blocked by furniture or a prompt: not checked) |
-| 35 | 1 | in play: a railway tunnel with Kevin and two more characters standing on the tracks, walks 340 units |
+| 35 | 1 | in play: a railway tunnel with three characters standing on the tracks, walks 340 units |
 | 41 | 1 | in play: a barred sewer passage, walks |
 | 2 | 27 | **stays on the "NOW LOADING" screen** for the whole run (three pictures 30 seconds apart are the same); no crash, cause not found |
 
@@ -196,3 +196,38 @@ not a promise.
 3. Behaviour that lives in File 1's game overlay outside scripts and enemy AI (scenario-specific rules in scenarios 2, 28, 35, 41): nothing is known; only scenario 1 was looked at.
 4. Translation: the English patches are laid on each game's own archive; combining must apply File 1's patch before the data is moved, or File 1's maps stay Japanese.
 5. Decompilation timing: if the decomp's matched functions for File 1's script ops and AI arrive first, carrying machine code is replaced by clean ported code; if not, the machine-code carry is the working route.
+
+## 8. Decisions the owner must make
+
+1. **Base: File 2's program extended** (recommended) or File 1's. File 2 needs the 8 File 1 enemy kinds carried; File 1 would need 25 of File 2's.
+2. **Faithful or uniform File 1 scripts.** Faithful (recommended): File 1's scenarios run on File 1's op handlers, so they play as they did. Uniform: convert them to File 2's
+   handlers; simpler to maintain, but File 1 puzzles may change.
+3. **Both discs needed to play File 3.** The File 3 data is built on the player's machine from both Japanese discs, like the English patch. Confirm that is acceptable (it is the only
+   way that keeps disc data out of the repository).
+4. **Where the carried code comes from now.** Machine-code carry (`bh_transplant.py`, works today) for the slice, replaced by ported decompiled functions later, or wait for the
+   decompiled functions first (needs-functions.md lists them). Recommended: carry now.
+5. **Save layout.** A new File 3 save (not readable by a PS2) or keep each game's own cards and run File 3 progress as a separate file.
+6. **Online scope for File 3.** OpenOutbreak's own servers only, no PS2 cross-play (the PS2 servers accept the unmodified games only).
+7. **Classic modes inside File 3.** The previous decision (a "Classic (PS2)" preset) applies to File 3 as to the others; confirm it holds when the scenarios come from different games.
+8. **Slice choice.** Which File 1 map and which File 2 map first. This session's runs make File 1's scenario 1 (the bar) the best known; File 2's Wild Things is the base.
+
+## 9. What was not checked
+
+- Whether any File 1 enemy, item pickup, cutscene, puzzle or event works in File 2's engine (no enemy was created in the one room checked; no item was picked up; no demo was played).
+- Which of the ops 0x62, 0xea or 0x155 turns File 1's event file into the crash (the file as a whole is the cause; the op is not pinned).
+- Why File 1's scenario 2 hangs on the loading screen.
+- The scenario list in File 2's menu (where it lives; whether a File 1 scenario can be added without code), the character, partner and difficulty screens.
+- Sound with a real ear (all runs were muted); the music numbers for File 1's rooms mean other tracks in File 2.
+- Memory use, frame rate with the larger packs, and the 30 fps budget; one run's frame lines were normal (30 frames a second) but under load from other jobs.
+- The English patch on File 1's text in File 2's engine.
+- Whether `r0NN.npc`, `.rtp`, `.epp` and the demo (`dm`) files of File 1 work unchanged; they were loaded with the scenario and nothing crashed, but nothing used them visibly.
+- The Windows and Linux builds; every run was on this Mac.
+- Wall-clock note: the machine clock on this Mac showed about 35 minutes between the first build and the last run, although the jobs queued for game slots (other agents held them); times in this report are run counts, not hours.
+
+## 10. Files made
+
+- `tools/bh_cross_room.py` (a room of one game into another game's room slot), `tools/bh_cross_scenario.py` (a whole scenario, with `--keep` and `--start-room`),
+  `tools/file3_probe.py` (the headless driver: menus, door hops, memory peeks, watch addresses), the small change to `compose()` in `tools/bh_studio_build.py` (`archives`),
+  `tests/test_cross_room.py` (9 tests; the ground test was seen failing with the conversion removed).
+- Pictures and the list of functions for the decompilation side: `~/Documents/OpenOutbreak-review/file3-feasibility/` (note.md, needs-functions.md, 13 pictures).
+- No disc data is in the repository (`tools/release_check.py`: nothing of the private decompilation found). The patches the runs used (a few hundred MB, they hold disc bytes) were deleted.
