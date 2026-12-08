@@ -54,6 +54,10 @@ extern "C" void netwk_usb_key(Ps2Cpu* c) { Typing::UsbKey(c, g_softKeyboard, net
 extern "C" void netwk_005c88c0(Ps2Cpu* c);
 extern "C" void netwk_setup_step(Ps2Cpu* c) { Network::SetupStep(c, Network::File1Setup, netwk_005c88c0); }
 
+// netwk's DNAS state machine: answered as passed while BH_LOBBY points the game at our own lobby (src/network.cpp)
+extern "C" void netwk_00593740(Ps2Cpu* c);
+extern "C" void netwk_dnas_step(Ps2Cpu* c) { Network::DnasStep(c, netwk_00593740); }
+
 // The lobby's cursor engines: the cursors the game moves each frame kept for the pointer (src/menus_lobby.cpp)
 extern "C" void netwk_005432f0(Ps2Cpu* c);
 extern "C" void netwk_menu_cursor(Ps2Cpu* c) { Menus::LobbyCursor(c, Menus::LobbyEngine::Byte, netwk_005432f0); }

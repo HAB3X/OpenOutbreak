@@ -6,6 +6,10 @@
 
 #include "ps2/recomp.h"
 
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
 // netwk's check of the chosen card for the BWNETCNF directory (File 2's 0x5C84F0, called in state 4 of the Network Play
 // setup's step, 0x5C0410; File 1's 0x5D0C00, the same code): -2 while libmc2 is asked, -1 when the directory is there (the
 // setup goes on to read the configurations), any other value an error of the card's
@@ -75,5 +79,85 @@ void SetupStep(Ps2Cpu* c, const SetupScreen& screen, void (*step)(Ps2Cpu*))
     wr8(work + Message, QuitMessage);
     wr8(work + ListCursor, 0);
     wr8(work + DialogChoice, 0);
+}
+
+namespace
+{
+struct LobbyTarget
+{
+    bool set = false;
+    u32 address = 0;
+    u16 lobbyPort = 0, gamePort = 0; // in network order
+};
+
+LobbyTarget ReadLobbyTarget()
+{
+    LobbyTarget t;
+    const char* text = std::getenv("BH_LOBBY");
+    if (text == nullptr || *text == 0)
+    {
+        return t;
+    }
+    unsigned a = 0, b = 0, c = 0, d = 0, lobby = 0, game = 8590;
+    if (std::sscanf(text, "%u.%u.%u.%u:%u:%u", &a, &b, &c, &d, &lobby, &game) < 5 || a > 255 || b > 255 || c > 255 || d > 255 || lobby == 0 || lobby > 65535 ||
+        game > 65535)
+    {
+        std::fprintf(stderr, "[network] BH_LOBBY=%s is not HOST:LOBBY_PORT[:GAME_PORT] (a dotted address): ignored\n", text);
+        return t;
+    }
+    // The guest holds an address with its first number in the first byte, and a port with its high byte first
+    const u8 bytes[4] = {static_cast<u8>(a), static_cast<u8>(b), static_cast<u8>(c), static_cast<u8>(d)};
+    std::memcpy(&t.address, bytes, 4);
+    auto network = [](unsigned port) { return static_cast<u16>(((port & 0xFF) << 8) | (port >> 8)); };
+    t.lobbyPort = network(lobby);
+    t.gamePort = network(game);
+    t.set = true;
+    return t;
+}
+
+const LobbyTarget& Target()
+{
+    static const LobbyTarget target = ReadLobbyTarget();
+    return target;
+}
+constexpr u16 LobbyPortOnTheWire = 0x0820;  // 8200 (0x2008) in network order
+constexpr u16 GamePortOnTheWire = 0x8E21;   // 8590 (0x218E) in network order
+}
+
+bool LobbyRedirected() { return Target().set; }
+
+void RedirectLobby(u32& address, u16& port)
+{
+    const LobbyTarget& t = Target();
+    if (!t.set)
+    {
+        return;
+    }
+    if (port == LobbyPortOnTheWire)
+    {
+        address = t.address;
+        port = t.lobbyPort;
+    }
+    else if (port == GamePortOnTheWire)
+    {
+        address = t.address;
+        port = t.gamePort;
+    }
+}
+
+void DnasStep(Ps2Cpu* c, void (*original)(Ps2Cpu*))
+{
+    if (!Target().set)
+    {
+        original(c);
+        return;
+    }
+    static bool said = false;
+    if (!said)
+    {
+        said = true;
+        std::fprintf(stderr, "[network] DNAS answered as passed (BH_LOBBY is set)\n");
+    }
+    c->r[2].sd[0] = 1;
 }
 }

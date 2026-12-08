@@ -8,6 +8,7 @@
 // The directory speaks lines of text over TCP: a verb, then key=value pairs separated by spaces, values percent-escaped.
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -62,7 +63,29 @@ struct Room
     int tone = 0;              // File 2's room-title presets, 0 none
     int mode = 0;              // File 1: 0 scenario mode, 1 free mode
     HostRules rules;
+    // For rankings and the Daily Challenge (checked by replay, tools/replay_run.py): the seed everyone's run starts from (0: none, the game's own
+    // random start), and the day of a Daily Challenge room (days since 1970-01-01; 0: not one)
+    uint32_t seed = 0;
+    uint32_t dailyDay = 0;
 };
+
+// A finished run offered for the rankings. It counts only when its replay (the recorded inputs, ps2-native-runtime/runtime/src/replay.cpp) plays back
+// to the same result: the replay's file is named by its SHA-256 and sent with the result (not built yet); the server marks `verified` after replaying it
+struct RunResult
+{
+    std::string player;
+    Game game = Game::File2;
+    int scenario = 0;
+    int difficulty = 1;
+    HostRules rules;
+    uint32_t seed = 0;
+    uint32_t dailyDay = 0;      // the Daily Challenge it was run for, 0 for a plain ranking
+    uint32_t frames = 0;        // the clear time in frames (60 a second)
+    std::string replayHash;     // 64 hex digits, "" while there is no replay
+    uint32_t replayBytes = 0;
+    bool verified = false;      // set by the server alone: never read from a player's message
+};
+
 // The names of the choices above
 const char* DifficultyName(int difficulty);
 int ToneCount();
@@ -91,4 +114,6 @@ bool Decode(const std::string& line, Message& message);          // false for an
 
 Message RoomMessage(const Room& room);                           // verb "ROOM"
 bool ParseRoom(const Message& message, Room& room);
+Message ResultMessage(const RunResult& result);                    // verb "RESULT"
+bool ParseResult(const Message& message, RunResult& result);       // `verified` is always false on a parsed message
 }

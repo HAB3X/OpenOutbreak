@@ -19,6 +19,31 @@ static int g_failures = 0;
 
 int main()
 {
+    // A room carries a seed and a Daily Challenge day; a run's result carries its replay's hash; "verified" is never taken from a message
+    {
+        Room room;
+        room.id = "r1";
+        room.seed = 123456789u;
+        room.dailyDay = 20700;
+        Room back;
+        CHECK(ParseRoom(RoomMessage(room), back) && back.seed == 123456789u && back.dailyDay == 20700);
+        RunResult run;
+        run.player = "Kevin";
+        run.scenario = 2;
+        run.frames = 54000;
+        run.seed = 7;
+        run.replayHash = std::string(64, 'a');
+        run.replayBytes = 4096;
+        run.verified = true;
+        RunResult got;
+        CHECK(ParseResult(ResultMessage(run), got) && got.frames == 54000 && got.replayHash == run.replayHash && got.replayBytes == 4096 && !got.verified);
+        run.replayHash = "zz";
+        CHECK(!ParseResult(ResultMessage(run), got));
+        run.replayHash.clear();
+        run.frames = 0;
+        CHECK(!ParseResult(ResultMessage(run), got));
+    }
+
     // Names: the lobbies take 1 to 8 printable characters
     CHECK(CheckName("Kevin").empty());
     CHECK(CheckName("12345678").empty());

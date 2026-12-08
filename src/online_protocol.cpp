@@ -1,6 +1,9 @@
 // The OpenOutbreak room directory's messages (online_protocol.h)
 #include "online_protocol.h"
 
+#include <cctype>
+#include <cstdlib>
+
 #include <cstdlib>
 
 namespace Online
@@ -294,7 +297,9 @@ Message RoomMessage(const Room& room)
                 {"inf", room.infinity ? "1" : "0"},
                 {"night", room.nightmare ? "1" : "0"},
                 {"tone", std::to_string(room.tone)},
-                {"mode", std::to_string(room.mode)}};
+                {"mode", std::to_string(room.mode)},
+                {"seed", std::to_string(room.seed)},
+                {"day", std::to_string(room.dailyDay)}};
     std::string members;
     for (const std::string& name : room.members)
     {
@@ -328,6 +333,8 @@ bool ParseRoom(const Message& message, Room& room)
     out.tone = message.GetInt("tone", 0);
     out.mode = message.GetInt("mode", 0);
     out.ruleSet = message.Get("ruleset");
+    out.seed = static_cast<uint32_t>(std::strtoul(message.Get("seed", "0").c_str(), nullptr, 10));
+    out.dailyDay = static_cast<uint32_t>(std::strtoul(message.Get("day", "0").c_str(), nullptr, 10));
     // The names, each escaped (a comma in a name is %2C), the host first
     std::string names = message.Get("members");
     size_t from = 0;
@@ -353,6 +360,58 @@ bool ParseRoom(const Message& message, Room& room)
         return false;
     }
     room = out;
+    return true;
+}
+
+Message ResultMessage(const RunResult& r)
+{
+    Message m;
+    m.verb = "RESULT";
+    m.fields = {{"player", r.player},
+                {"game", GameName(r.game)},
+                {"scenario", std::to_string(r.scenario)},
+                {"diff", std::to_string(r.difficulty)},
+                {"rules", EncodeRules(r.rules)},
+                {"seed", std::to_string(r.seed)},
+                {"day", std::to_string(r.dailyDay)},
+                {"frames", std::to_string(r.frames)},
+                {"replay", r.replayHash},
+                {"replaybytes", std::to_string(r.replayBytes)}};
+    return m;
+}
+
+bool ParseResult(const Message& message, RunResult& result)
+{
+    RunResult out;
+    Game game;
+    const std::string hash = message.Get("replay");
+    if (message.verb != "RESULT" || !ParseGame(message.Get("game"), game) || !ParseRules(message.Get("rules"), out.rules) || !CheckName(message.Get("player")).empty())
+    {
+        return false;
+    }
+    for (char ch : hash)
+    {
+        if (!std::isxdigit(static_cast<unsigned char>(ch)))
+        {
+            return false;
+        }
+    }
+    out.game = game;
+    out.player = message.Get("player");
+    out.scenario = message.GetInt("scenario", -1);
+    out.difficulty = message.GetInt("diff", -1);
+    out.seed = static_cast<uint32_t>(std::strtoul(message.Get("seed", "0").c_str(), nullptr, 10));
+    out.dailyDay = static_cast<uint32_t>(std::strtoul(message.Get("day", "0").c_str(), nullptr, 10));
+    out.frames = static_cast<uint32_t>(std::strtoul(message.Get("frames", "0").c_str(), nullptr, 10));
+    out.replayBytes = static_cast<uint32_t>(std::strtoul(message.Get("replaybytes", "0").c_str(), nullptr, 10));
+    out.replayHash = hash;
+    if (out.scenario < 0 || out.scenario >= ScenarioCount(game) || out.difficulty < 0 || out.difficulty > 4 || out.frames == 0 ||
+        (!hash.empty() && hash.size() != 64))
+    {
+        return false;
+    }
+    out.verified = false;
+    result = out;
     return true;
 }
 }
