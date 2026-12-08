@@ -190,13 +190,30 @@ def peer_expects_start(ctx):
 
 
 # which scenarios want the mock's demo rooms, and which start with no name set
-DEMO = {"tour": True, "mouse": True, "join": False, "host": False, "ps2": True, "original": True}
+DEMO = {"preview": False, "tour": True, "mouse": True, "join": False, "host": False, "ps2": True, "original": True}
 NO_NAME = {"tour"}
+
+
+PAGES = {"file1": ["areas", "motd", "chat", "members", "partners", "messages", "info", "records", "rankings", "aftergame", "actionlog", "notices", "kinds"],
+         "file2": ["areas", "motd", "chat", "members", "partners", "messages", "friends", "search", "quick", "info", "records", "rankings", "aftergame", "kinds"]}
+
+
+def preview_tour(game):
+    """With --online-preview: the browser, a room, the host page, help, then each of the lobby's pages (Down to it, E, a picture, Tab back)"""
+    lobby_button = 4 if game == "file2" else 3      # (Host, Join, Refresh, [Quick join], Lobby, Help)
+    steps = [("wait", 3), ("snap", "01-browser"), ("key", "Down"), ("key", "Right"), ("key", "E"), ("wait", 1), ("snap", "02-address-entry"), ("key", "Tab"), ("wait", 1),
+             ("key", "Right"), ("key", "E"), ("wait", 2), ("snap", "03-after-refresh")]
+    steps += [("key", "Right")] * (lobby_button - 2) + [("key", "E"), ("wait", 1), ("snap", "04-lobby-list")]
+    for i, name in enumerate(PAGES[game]):
+        steps += [("key", "E"), ("wait", 1), ("snap", f"10-{i:02d}-{name}"), ("key", "Tab"), ("wait", 1), ("key", "Down")]
+    steps += [("key", "Tab"), ("wait", 1), ("key", "Right"), ("key", "E"), ("wait", 1), ("snap", "05-help")]
+    return steps
 
 
 def scenarios(game):
     name_keys, cursor = type_name("Kevin")
     return {
+        "preview": preview_tour(game),
         # every screen once, with a name set from the keyboard
         "tour": [("wait", 2), ("snap", "01-browser-no-name"), ("key", "E"), ("wait", 1), ("snap", "02-name-entry")] + name_keys + [
                  ("snap", "03-name-typed")] + to_ok(cursor) + [("wait", 1), ("snap", "04-browser-named")] + down(row(game, "ps2")) + [
@@ -216,7 +233,7 @@ def scenarios(game):
                  ("expect", "online: the room's rules arrived: v1,b1,d1,t1"), ("key", "E"), ("wait", 5), ("snap", "j05-handover-caution"),
                  ("expect", "online: on to the game's network setup with Mock server")],
         # the PS2 servers' way: choose the PS2 server and the game's own network setup carries on (its caution screen), as it always did
-        "ps2": [("wait", 3), ("snap", "p01-browser")] + down(row(game, "ps2")) + [("wait", 1), ("snap", "p02-ps2-server"), ("key", "E"), ("wait", 8),
+        "ps2": [("wait", 3), ("snap", "p01-browser")] + down(2) + [("wait", 1), ("snap", "p02-ps2-server"), ("key", "E"), ("wait", 8),
                 ("snap", "p03-games-own-caution"), ("expect", "online: on to the game's network setup with obsrv.org")],
         # the same without our screens (BH_ONLINE_SCREENS_OFF): the game's own caution screen straight from the title, for comparing the two
         "original": [("wait", 8), ("snap", "o01-games-own-caution"), ("noexpect", "online: on to the game's network setup")],
@@ -277,7 +294,8 @@ def main():
     (out / "card" / "online.txt").write_text("\n".join(lines) + "\n")
     env = {"BH_ONLINE_SCREENS_OFF": "1"} if names == ["original"] else {}
     server = mock_server(DEMO[names[0]], a.ps2_in_room, port)
-    run = ai_scenario.Run(a.game, out, env, ["--mute", "--scale", "4"])
+    (out / "shots").mkdir(exist_ok=True)   # (the runtime writes the pictures into it)
+    run = ai_scenario.Run(a.game, out, env, ["--mute", "--scale", "4"] + (["--online-preview"] if "preview" in names else []))
     ctx = {"port": port, "game": a.game, "ps2": a.ps2_in_room, "run": run}
     failed = []
     try:
