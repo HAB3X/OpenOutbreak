@@ -41,4 +41,8 @@ void ScreenshotFrame();
 void RecordingAddSettings();
 void RecordingControls(std::vector<Ps2GameControl>& controls, int playMode);
 void RecordingFrame();
+// 53: a key held to run the game faster (comfort_fast.cpp)
+void FastAddSettings();
+void FastControls(std::vector<Ps2GameControl>& controls, int playMode);
+void FastFrame();
 }

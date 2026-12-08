@@ -580,7 +580,7 @@ void TimerThread()
     auto next = clock::now();
     for (;;)
     {
-        next += std::chrono::nanoseconds(static_cast<long long>(1e9 / g_vblankRate));
+        next += std::chrono::nanoseconds(static_cast<long long>(1e9 / (g_vblankRate * GameSpeed())));
         // Sleep until the vblank, waking for the timers' events on the way (alarms are seen at the vblank)
         for (;;)
         {
@@ -1094,9 +1094,38 @@ const char* SyscallName(int n)
 }
 
 // ----------------------------------------------------------------------------------------------------------------------------
-static long long ElapsedNs()
+// The game's clock runs at the speed the game asked for (ps2_set_speed): the wall clock's time since the last change of speed,
+// times the speed, added to what the game's clock read then
+static std::mutex g_speedLock;
+static double g_speed = 1.0;
+static long long g_speedWallNs = 0, g_speedGameNs = 0;
+
+static long long WallNs()
 {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - g_start).count();
+}
+
+static long long ElapsedNs()
+{
+    std::lock_guard<std::mutex> lock(g_speedLock);
+    const long long wall = WallNs();
+    return g_speedGameNs + static_cast<long long>(static_cast<double>(wall - g_speedWallNs) * g_speed);
+}
+
+static double GameSpeed()
+{
+    std::lock_guard<std::mutex> lock(g_speedLock);
+    return g_speed;
+}
+
+extern "C" void ps2_set_speed(double speed)
+{
+    speed = std::clamp(speed, 0.25, 8.0);
+    std::lock_guard<std::mutex> lock(g_speedLock);
+    const long long wall = WallNs();
+    g_speedGameNs += static_cast<long long>(static_cast<double>(wall - g_speedWallNs) * g_speed);
+    g_speedWallNs = wall;
+    g_speed = speed;
 }
 
 u64 BusCycles()

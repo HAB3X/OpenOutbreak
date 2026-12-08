@@ -62,6 +62,7 @@ void AddSettings()
     PauseAddSettings();
     DoorAddSettings();
     ScreenshotAddSettings();
+    FastAddSettings();
     SkipAddSettings();
     RememberAddSettings();
     UnlockAddSettings();
@@ -73,6 +74,7 @@ void AddControls(std::vector<Ps2GameControl>& controls, int playMode)
     BindingsControls(controls, playMode);
     ScreenshotControls(controls, playMode);
     RecordingControls(controls, playMode);
+    FastControls(controls, playMode);
 }
 
 void SettingsFolder(const char* folder) { RememberFolder(folder != nullptr ? folder : ""); }
@@ -85,5 +87,6 @@ void Frame()
     QuickTurnFrame();
     ScreenshotFrame();
     RecordingFrame();
+    FastFrame();
 }
 }

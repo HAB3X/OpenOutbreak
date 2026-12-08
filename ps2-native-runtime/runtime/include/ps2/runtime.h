@@ -390,6 +390,14 @@ extern "C"
     int
     ps2_take_mouse_wheel(float* lines);
 
+// The speed the game runs at, 1 as the TV's (0.25 to 8): its vertical blanks and its clock go that much faster (fast-forward). Sound
+// does not follow. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_speed(double speed);
+
 // The game's picture saved as a PNG: `path` is the whole path without the ".png" (its folder must exist); taken at the next picture,
 // without what the PC menus draw over it. Any thread
 #ifdef __cplusplus
