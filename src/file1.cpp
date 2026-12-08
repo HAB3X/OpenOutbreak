@@ -68,7 +68,9 @@ extern "C" void netwk_list_cursor(Ps2Cpu* c) { Menus::LobbyCursor(c, Menus::Lobb
 
 // The partners' think and its perception, SINGLE.BIN's (src/partner_ai.cpp)
 extern "C" void single_00822440(Ps2Cpu* c);
-extern "C" void single_partner_think(Ps2Cpu* c) { PartnerAi::Think(c, PartnerAi::File1, single_00822440); }
+static void PartnerAiThink(Ps2Cpu* c) { PartnerAi::Think(c, PartnerAi::File1, single_00822440); }
+// (then a partner told to Stay or Hold by its key: src/comfort_partners.cpp)
+extern "C" void single_partner_think(Ps2Cpu* c) { Comfort::PartnerThink(c, PartnerAiThink); }
 extern "C" void single_00822520(Ps2Cpu* c);
 extern "C" void single_partner_perceive(Ps2Cpu* c) { PartnerAi::Perceive(c, PartnerAi::File1, single_00822520); }
 extern "C" void single_00833250(Ps2Cpu* c);

@@ -75,6 +75,7 @@ void AddSettings()
     SubtitleAddSettings();
     // Controls (each a key as well, in the Controls tab)
     QuickTurnAddSettings();
+    PartnersAddSettings();
     BindingsAddSettings();
     g_advanced = ModSettings::AddFold("Comfort", "Controls", "Advanced controls", "Recording, screenshot, fast-forward");
     RecordingAddSettings();
@@ -91,6 +92,7 @@ void AddSettings()
 void AddControls(std::vector<Ps2GameControl>& controls, int playMode)
 {
     QuickTurnControls(controls, playMode);
+    PartnersControls(controls, playMode);
     BindingsControls(controls, playMode);
     ScreenshotControls(controls, playMode);
     RecordingControls(controls, playMode);
@@ -105,6 +107,7 @@ void Frame()
     RememberFrame();
     UnlockFrame();
     QuickTurnFrame();
+    PartnersFrame();
     ScreenshotFrame();
     RecordingFrame();
     FastFrame();

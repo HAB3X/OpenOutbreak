@@ -54,6 +54,9 @@ void DoorStep(Ps2Cpu* c, Ps2Function original);
 // PlayTime_Count): left out while the status screen or the map is up and the game is set to stop
 void PauseWorkers(Ps2Cpu* c, Ps2Function original);
 void PauseTime(Ps2Cpu* c, Ps2Function original);
+// A partner's think, as the partners' AI leaves it (the override of the game's, chained after src/partner_ai.h's Think): a partner told
+// to Stay or Hold has its virtual pad cleared of what moves it
+void PartnerThink(Ps2Cpu* c, Ps2Function original);
 // The subtitles drawn, as recompiled (the override of the game's draw_message_subtitle)
 void SubtitleDraw(Ps2Cpu* c, Ps2Function original);
 // The keys the options add to the game's controls (the Controls tab), for the controls' mode named Play
