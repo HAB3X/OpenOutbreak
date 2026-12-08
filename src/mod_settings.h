@@ -20,7 +20,18 @@ struct Row
     // A row whose value the game keeps itself (in its own memory and save): read and written here, and not saved with the others
     int (*read)() = nullptr;
     void (*write)(int) = nullptr;
+    // Whether the row is on its page now (null: always). A hidden row is skipped by the settings screens, the cursor included, and its
+    // heading goes with it when it is the first under the heading. For rows of a feature that has its own switch, and for a fold:
+    // an "Advanced ...: Show/Hide" row whose value is the `visible` of the rows it folds (see AddFold)
+    bool (*visible)() = nullptr;
+    // A second tab the row is listed on too, sharing the one value (that listing is not saved of its own: the first is)
+    const char* alsoTab = nullptr;
 };
+
+// The "Show"/"Hide" fold row: put it above the rows it folds and give those rows `visible` = its `Shown`. Returns its index
+int AddFold(const char* tab, const char* group, const char* name, const char* description, bool (*visible)() = nullptr);
+// Whether a fold row (by its index) is on Show
+bool Shown(int fold);
 
 // A row added: its index for Choice (fails loudly past the capacity)
 int Add(const Row& row);

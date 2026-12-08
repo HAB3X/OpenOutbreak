@@ -34,6 +34,18 @@ void Set(int choice)
     g_choices[I].store(choice);
 }
 
+template <int I>
+int Visible()
+{
+    return g_rows[I].visible == nullptr || g_rows[I].visible() ? 1 : 0;
+}
+
+template <int... I>
+constexpr std::array<int (*)(void), Capacity> Visibles(std::integer_sequence<int, I...>)
+{
+    return {&Visible<I>...};
+}
+
 template <int... I>
 constexpr std::array<int (*)(void), Capacity> Getters(std::integer_sequence<int, I...>)
 {
@@ -47,6 +59,7 @@ constexpr std::array<void (*)(int), Capacity> Setters(std::integer_sequence<int,
 }
 
 const std::array<int (*)(void), Capacity> g_getters = Getters(std::make_integer_sequence<int, Capacity>{});
+const std::array<int (*)(void), Capacity> g_visibles = Visibles(std::make_integer_sequence<int, Capacity>{});
 const std::array<void (*)(int), Capacity> g_setters = Setters(std::make_integer_sequence<int, Capacity>{});
 }
 
@@ -64,6 +77,18 @@ int Add(const Row& row)
 
 int Choice(int index) { return g_choices[index].load(); }
 
+namespace
+{
+const char* const HideShow[] = {"Hide", "Show", nullptr};
+}
+
+int AddFold(const char* tab, const char* group, const char* name, const char* description, bool (*visible)())
+{
+    return Add({tab, group, name, description, HideShow, 0, nullptr, nullptr, visible});
+}
+
+bool Shown(int fold) { return g_choices[static_cast<size_t>(fold)].load() != 0; }
+
 void Put(int index, int choice) { g_setters[static_cast<size_t>(index)](choice); }
 
 std::vector<Ps2GameSetting> Settings(const Ps2GameSetting* others, int otherCount)
@@ -72,7 +97,13 @@ std::vector<Ps2GameSetting> Settings(const Ps2GameSetting* others, int otherCoun
     for (int i = 0; i < g_count; i++)
     {
         const Row& r = g_rows[i];
-        settings.push_back({r.tab, r.name, r.choices, g_getters[i], g_setters[i], r.group, r.description, r.initial, r.read != nullptr});
+        const int unsaved = r.read != nullptr;
+        const auto visible = r.visible != nullptr ? g_visibles[i] : nullptr;
+        settings.push_back({r.tab, r.name, r.choices, g_getters[i], g_setters[i], r.group, r.description, r.initial, unsaved, visible});
+        if (r.alsoTab != nullptr)
+        {
+            settings.push_back({r.alsoTab, r.name, r.choices, g_getters[i], g_setters[i], r.group, r.description, r.initial, 1, visible});
+        }
     }
     return settings;
 }
