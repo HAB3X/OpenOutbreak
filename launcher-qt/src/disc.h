@@ -7,6 +7,7 @@
 #include "games.h"
 
 #include <QString>
+#include <QStringList>
 
 struct DiscVerdict
 {
@@ -21,3 +22,10 @@ struct DiscVerdict
 };
 
 DiscVerdict IdentifyDisc(const QString& path);
+
+// Disc images lying about: the .iso, .img and .cue files (and .bin files with no .cue beside them) under `folders`, down to
+// `depth` folders deep, whose size (a .cue's .bin) is at least `minBytes`. A PS2 disc image is hundreds of megabytes; the
+// wizard looks in the places people keep downloads and games and offers what it finds
+QStringList FindDiscImages(const QStringList& folders, int depth, qint64 minBytes);
+// The places the wizard looks (Downloads, Documents, Desktop, Movies, ~/Games, ~/ISOs)
+QStringList UsualDiscFolders();

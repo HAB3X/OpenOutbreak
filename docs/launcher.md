@@ -17,14 +17,20 @@ app and folder; the old commands still make the old ones.
 "Run the install wizard"):
 
 1. Welcome: what the launcher plays and what the player needs.
-2. The disc image: an .iso, or a .cue with its .bin. The wizard reads the disc itself and says which game it is. It accepts
-   only the supported Japanese discs: File 1 (SLPM-65428) and File 2 (SLPM-65692, version 1.03). It names and refuses
-   anything else plainly: another game, an American or European disc, another version, or a fan translation (the File 2
-   image on the development Mac is an English fan translation of version 1.03, and is refused as one).
+2. Installation method (as OpenMW's wizard asks): look for my disc images, choose a disc image, or I don't have one.
+   - Look: the wizard searches Downloads, Documents, Desktop, Movies, `~/Games` and `~/ISOs` (three folders deep, files over
+     400 MB) in the background and lists the images of the two games, each named as the game it is. A supported one is chosen
+     from the list; one it found but can't use is greyed with the reason. "Choose another file" adds one by hand.
+   - Choose: the disc image page: an .iso, or a .cue with its .bin. The wizard reads the disc itself and says which game it
+     is. It accepts only the supported Japanese discs: File 1 (SLPM-65428) and File 2 (SLPM-65692, version 1.03). It names and
+     refuses anything else plainly: another game, an American or European disc, another version, or a fan translation (the
+     File 2 image on the development Mac is an English fan translation of version 1.03, and is refused as one).
+   - None: a page that says what is needed and that OpenOutbreak can't supply it; Finish ends the wizard.
 3. The language: English (a patch made from the disc) or Japanese (the disc as it is, no patch).
-4. Installing: the English patch is made with a progress bar and a log (about 20 seconds on an M4). Japanese has nothing to
+4. Import saves (as OpenMW's import page): optionally a PCSX2 memory card, copied in as the game's card once it is installed.
+5. Installing: the English patch is made with a progress bar and a log (about 20 seconds on an M4). Japanese has nothing to
    make.
-5. Ready: Finish opens the launcher.
+6. Ready: says what was set up and what was brought in; Finish opens the launcher.
 
 **The launcher** has its pages as icons across the top and a Play button at the bottom right:
 

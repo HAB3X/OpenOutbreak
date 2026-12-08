@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QTextStream>
 
 #include <optional>
@@ -230,4 +231,81 @@ DiscVerdict IdentifyDisc(const QString& path)
                                .arg(QLatin1String(info->title), executable, QLatin1String(info->code),
                                     QLatin1String(info->discVersion)));
     return verdict;
+}
+
+namespace
+{
+void Collect(const QDir& folder, int depth, qint64 minBytes, QStringList& found)
+{
+    const QFileInfoList files = folder.entryInfoList(QDir::Files | QDir::Readable, QDir::Name);
+    for (const QFileInfo& file : files)
+    {
+        const QString suffix = file.suffix().toLower();
+        if (suffix == QLatin1String("iso") || suffix == QLatin1String("img"))
+        {
+            if (file.size() >= minBytes)
+            {
+                found << file.absoluteFilePath();
+            }
+        }
+        else if (suffix == QLatin1String("cue"))
+        {
+            // The .cue stands for its .bin (the one named like it, which is the usual case)
+            const QFileInfo bin(file.absolutePath() + QLatin1Char('/') + file.completeBaseName() + QStringLiteral(".bin"));
+            if (bin.isFile() && bin.size() >= minBytes)
+            {
+                found << file.absoluteFilePath();
+            }
+        }
+        else if (suffix == QLatin1String("bin") && file.size() >= minBytes)
+        {
+            const QFileInfo cue(file.absolutePath() + QLatin1Char('/') + file.completeBaseName() + QStringLiteral(".cue"));
+            if (!cue.isFile())
+            {
+                found << file.absoluteFilePath();
+            }
+        }
+    }
+    if (depth <= 0)
+    {
+        return;
+    }
+    for (const QFileInfo& sub : folder.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Readable, QDir::Name))
+    {
+        // Not into an app or a bundle: the game's own folders hold no disc image the player made
+        if (sub.isSymLink() || sub.suffix().toLower() == QLatin1String("app"))
+        {
+            continue;
+        }
+        Collect(QDir(sub.absoluteFilePath()), depth - 1, minBytes, found);
+    }
+}
+}
+
+QStringList FindDiscImages(const QStringList& folders, int depth, qint64 minBytes)
+{
+    QStringList found;
+    for (const QString& folder : folders)
+    {
+        if (QFileInfo(folder).isDir())
+        {
+            Collect(QDir(folder), depth, minBytes, found);
+        }
+    }
+    found.removeDuplicates();
+    return found;
+}
+
+QStringList UsualDiscFolders()
+{
+    QStringList folders;
+    for (const QStandardPaths::StandardLocation place :
+         {QStandardPaths::DownloadLocation, QStandardPaths::DocumentsLocation, QStandardPaths::DesktopLocation,
+          QStandardPaths::MoviesLocation})
+    {
+        folders << QStandardPaths::writableLocation(place);
+    }
+    folders << QDir::homePath() + QStringLiteral("/Games") << QDir::homePath() + QStringLiteral("/ISOs");
+    folders.removeDuplicates();
+    return folders;
 }

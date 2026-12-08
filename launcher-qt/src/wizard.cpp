@@ -1,17 +1,22 @@
 #include "wizard.h"
 
+#include "cardimport.h"
 #include "disc.h"
 
+#include <QCheckBox>
 #include <QDir>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QStandardPaths>
+#include <QThread>
 #include <QVBoxLayout>
 
 namespace
@@ -37,13 +42,26 @@ QString GamesInLauncher(const Layout& layout)
     return names.join(QStringLiteral(" and "));
 }
 
+// The strip across the top of each page: a light wash with a red edge, drawn here (the wizard carries no picture of the game)
+QPixmap Banner()
+{
+    QPixmap banner(800, 78);
+    QPainter painter(&banner);
+    QLinearGradient wash(0, 0, banner.width(), 0);
+    wash.setColorAt(0, QColor(0xf3, 0xe4, 0xe1));
+    wash.setColorAt(1, QColor(0xfb, 0xf8, 0xf7));
+    painter.fillRect(banner.rect(), wash);
+    painter.fillRect(0, banner.height() - 4, banner.width(), 4, QColor(0x9c, 0x1c, 0x1c));
+    return banner;
+}
+
 class IntroPage : public QWizardPage
 {
 public:
     explicit IntroPage(const Layout& layout)
     {
         setTitle(QStringLiteral("Welcome to OpenOutbreak"));
-        setSubTitle(QStringLiteral("This wizard sets up a game from your own disc image, in English or in Japanese."));
+        setSubTitle(QStringLiteral("This wizard finds your disc image and sets the game up in English or in Japanese."));
         auto* layoutBox = new QVBoxLayout(this);
         layoutBox->addWidget(Paragraph(
             QStringLiteral("This launcher plays %1: the Japanese PlayStation 2 releases, recompiled to run natively on "
@@ -68,7 +86,7 @@ class FinishPage : public QWizardPage
 public:
     explicit FinishPage(InstallWizard* wizard) : m_wizard(wizard)
     {
-        setTitle(QStringLiteral("Ready to play"));
+        setTitle(QStringLiteral("OpenOutbreak is ready"));
         auto* layout = new QVBoxLayout(this);
         m_text = Paragraph(QString(), this);
         layout->addWidget(m_text);
@@ -79,10 +97,11 @@ public:
     {
         const GameInfo& info = Info(m_wizard->ChosenGame());
         const bool english = m_wizard->Chosen().language == Language::English;
-        m_text->setText(QStringLiteral("%1 is set up in %2.\n\nPress Finish to open the launcher: choose the game on its "
+        const QString saves = m_wizard->ImportResult().isEmpty() ? QString() : m_wizard->ImportResult() + QStringLiteral("\n\n");
+        m_text->setText(QStringLiteral("%1 is set up in %2.\n\n%3Press Finish to open the launcher: choose the game on its "
                                        "Play page, change its settings on the other pages, and press Play.")
-                            .arg(QLatin1String(info.title),
-                                 english ? QStringLiteral("English") : QStringLiteral("Japanese")));
+                            .arg(QLatin1String(info.title), english ? QStringLiteral("English") : QStringLiteral("Japanese"),
+                                 saves));
     }
 
 private:
@@ -179,22 +198,303 @@ bool DiscPage::isComplete() const { return m_usable; }
 
 bool DiscPage::validatePage()
 {
-    // The game checks the disc itself too, and remembers it (its disc_image.txt) and writes its keys' defaults: the English
-    // patch's key caps are drawn from them
-    const Game game = m_wizard->ChosenGame();
-    const QString disc = QDir::fromNativeSeparators(m_path->text().trimmed());
-    QString settingsFolder;
     QString error;
-    if (!m_wizard->Programs().CheckDisc(game, disc, settingsFolder, error))
+    if (!m_wizard->UseDisc(QDir::fromNativeSeparators(m_path->text().trimmed()), error))
     {
         m_verdict->setText(QStringLiteral("The game refused this disc image: %1").arg(error));
         return false;
     }
-    Installation& chosen = m_wizard->Chosen();
-    const std::optional<Installation> before = m_wizard->StoreUsed().Installed(game);
-    chosen.disc = disc;
-    chosen.settingsFolder = settingsFolder;
-    chosen.language = before ? before->language : Language::English;
+    return true;
+}
+
+int DiscPage::nextId() const { return InstallWizard::LanguagePageId; }
+
+// --- how to find the game ---------------------------------------------------------------------------------------------
+
+MethodPage::MethodPage(InstallWizard* wizard)
+{
+    setTitle(QStringLiteral("Select installation method"));
+    setSubTitle(QStringLiteral("How should the wizard find your game?"));
+    auto* layout = new QVBoxLayout(this);
+    const auto add = [&](const QString& name, const char* id, const QString& text) {
+        auto* radio = new QRadioButton(name, this);
+        radio->setObjectName(QLatin1String(id));
+        layout->addWidget(radio);
+        auto* label = Paragraph(text, this);
+        label->setContentsMargins(24, 0, 0, 12);
+        layout->addWidget(label);
+        return radio;
+    };
+    m_find = add(QStringLiteral("Look for my disc images"), "methodFind",
+                 QStringLiteral("Looks in your Downloads, Documents, Desktop and Movies folders for disc images of the "
+                                "Japanese Biohazard Outbreak and File 2, and lets you pick one."));
+    m_choose = add(QStringLiteral("Choose a disc image"), "methodChoose",
+                   QStringLiteral("Pick the file yourself: an .iso, or a .cue with its .bin."));
+    m_none = add(QStringLiteral("I don't have a disc image"), "methodNone",
+                 QStringLiteral("Says what you need, and why OpenOutbreak can't supply it."));
+    m_find->setChecked(true);
+    layout->addStretch(1);
+    (void)wizard;
+}
+
+int MethodPage::nextId() const
+{
+    return m_none->isChecked() ? InstallWizard::NoDiscPageId
+           : m_choose->isChecked() ? InstallWizard::DiscPageId
+                                   : InstallWizard::FoundPageId;
+}
+
+// --- the disc images found --------------------------------------------------------------------------------------------
+
+FoundPage::FoundPage(InstallWizard* wizard) : m_wizard(wizard)
+{
+    setTitle(QStringLiteral("Select a disc image"));
+    setSubTitle(QStringLiteral("Disc images of the supported Japanese releases found on this computer."));
+    auto* layout = new QVBoxLayout(this);
+    m_status = Paragraph(QString(), this);
+    m_status->setObjectName(QStringLiteral("foundStatus"));
+    layout->addWidget(m_status);
+    m_list = new QListWidget(this);
+    m_list->setObjectName(QStringLiteral("foundDiscs"));
+    layout->addWidget(m_list, 1);
+    auto* row = new QHBoxLayout;
+    auto* browse = new QPushButton(QStringLiteral("Choose another file…"), this);
+    row->addWidget(browse);
+    row->addStretch(1);
+    layout->addLayout(row);
+
+    connect(m_list, &QListWidget::currentRowChanged, this, [this] { emit completeChanged(); });
+    connect(browse, &QPushButton::clicked, this, [this] {
+        const QString chosen = QFileDialog::getOpenFileName(this, QStringLiteral("Your disc image"),
+                                                            QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
+                                                            QStringLiteral("PS2 disc images (*.iso *.cue *.bin *.img);;Any file (*)"));
+        if (chosen.isEmpty())
+        {
+            return;
+        }
+        const DiscVerdict verdict = IdentifyDisc(chosen);
+        if (!verdict.supported)
+        {
+            m_status->setText(verdict.text);
+            return;
+        }
+        Add(chosen, !m_wizard->LayoutUsed().HasProgram(verdict.game) ? false : true, int(verdict.game), verdict.text);
+        m_list->setCurrentRow(m_list->count() - 1);
+    });
+}
+
+FoundPage::~FoundPage()
+{
+    if (m_thread)
+    {
+        m_thread->requestInterruption();
+        m_thread->wait(10000);
+    }
+}
+
+void FoundPage::Add(const QString& path, bool supported, int game, const QString& text)
+{
+    // A file already in the list (found twice, or chosen by hand after it was found) is selected, not added again
+    for (int i = 0; i < m_list->count(); i++)
+    {
+        if (m_list->item(i)->data(Qt::UserRole).toString() == path)
+        {
+            m_list->setCurrentRow(i);
+            return;
+        }
+    }
+    auto* item = new QListWidgetItem(QStringLiteral("%1\n%2").arg(QDir::toNativeSeparators(path), text), m_list);
+    item->setData(Qt::UserRole, path);
+    item->setData(Qt::UserRole + 1, supported);
+    item->setData(Qt::UserRole + 2, game);
+    if (!supported)
+    {
+        item->setFlags(item->flags() & ~(Qt::ItemIsSelectable | Qt::ItemIsEnabled));
+    }
+    else if (m_list->currentRow() < 0)
+    {
+        m_list->setCurrentRow(m_list->count() - 1);
+    }
+}
+
+void FoundPage::initializePage()
+{
+    m_list->clear();
+    m_status->setText(QStringLiteral("Looking in your Downloads, Documents, Desktop and Movies folders…"));
+    const int search = ++m_search;
+    bool have[2] = {m_wizard->LayoutUsed().HasProgram(Game::File1), m_wizard->LayoutUsed().HasProgram(Game::File2)};
+    if (m_thread)
+    {
+        m_thread->requestInterruption();
+        m_thread->wait(10000);
+        delete m_thread;
+        m_thread = nullptr;
+    }
+    m_thread = QThread::create([this, search, have] {
+        // (only what is a game of this launcher's: another kind of disc image is left out of the list)
+        const QStringList files = FindDiscImages(UsualDiscFolders(), 3, 400LL * 1024 * 1024);
+        for (const QString& path : files)
+        {
+            if (QThread::currentThread()->isInterruptionRequested())
+            {
+                return;
+            }
+            const DiscVerdict verdict = IdentifyDisc(path);
+            if (!verdict.recognised)
+            {
+                continue;
+            }
+            const bool usable = verdict.supported && have[int(verdict.game)];
+            QMetaObject::invokeMethod(this, [this, search, path, usable, verdict] {
+                if (search == m_search)
+                {
+                    Add(path, usable, int(verdict.game),
+                        usable ? QStringLiteral("✓ ") + verdict.text
+                        : verdict.supported ? QStringLiteral("%1: this launcher doesn't have that game's program.").arg(verdict.text)
+                                            : verdict.text);
+                }
+            }, Qt::QueuedConnection);
+        }
+        QMetaObject::invokeMethod(this, [this, search] {
+            if (search == m_search)
+            {
+                m_status->setText(m_list->count() == 0 ? QStringLiteral("No disc image of the Japanese Biohazard Outbreak or "
+                                                                         "File 2 was found. Go Back to choose a file, or use "
+                                                                         "\"Choose another file\".")
+                                                       : QStringLiteral("Choose the disc image to set up."));
+            }
+        }, Qt::QueuedConnection);
+    });
+    m_thread->start();
+}
+
+void FoundPage::cleanupPage()
+{
+    ++m_search;
+    if (m_thread)
+    {
+        m_thread->requestInterruption();
+    }
+}
+
+bool FoundPage::isComplete() const
+{
+    const QListWidgetItem* item = m_list->currentItem();
+    return item && item->data(Qt::UserRole + 1).toBool();
+}
+
+bool FoundPage::validatePage()
+{
+    const QListWidgetItem* item = m_list->currentItem();
+    if (!item)
+    {
+        return false;
+    }
+    m_wizard->Choose(Game(item->data(Qt::UserRole + 2).toInt()));
+    QString error;
+    if (!m_wizard->UseDisc(item->data(Qt::UserRole).toString(), error))
+    {
+        m_status->setText(QStringLiteral("The game refused this disc image: %1").arg(error));
+        return false;
+    }
+    return true;
+}
+
+int FoundPage::nextId() const { return InstallWizard::LanguagePageId; }
+
+// --- no disc image ----------------------------------------------------------------------------------------------------
+
+NoDiscPage::NoDiscPage(InstallWizard*)
+{
+    setTitle(QStringLiteral("You need a disc image"));
+    setSubTitle(QStringLiteral("OpenOutbreak plays your own copy of the game."));
+    setFinalPage(true);
+    auto* layout = new QVBoxLayout(this);
+    layout->addWidget(Paragraph(
+        QStringLiteral("The games aren't included, and neither is anything made from them. You need a disc image of the "
+                       "Japanese Biohazard Outbreak (SLPM-65428) or File 2 (SLPM-65692, version 1.03), made from a disc "
+                       "you own: an .iso file, or a .cue with its .bin."),
+        this));
+    layout->addWidget(Paragraph(
+        QStringLiteral("A disc image is made by copying the disc with a drive and a program that reads PlayStation 2 discs. "
+                       "OpenOutbreak can't make one or tell you where to download one."),
+        this));
+    layout->addWidget(Paragraph(QStringLiteral("When you have one, open OpenOutbreak again: this wizard starts again."), this));
+    layout->addStretch(1);
+}
+
+// --- what to bring in -------------------------------------------------------------------------------------------------
+
+ImportPage::ImportPage(InstallWizard* wizard) : m_wizard(wizard)
+{
+    setTitle(QStringLiteral("Import saves"));
+    setSubTitle(QStringLiteral("Bring in the saves you already have, if you have any."));
+    auto* layout = new QVBoxLayout(this);
+    m_import = new QCheckBox(QStringLiteral("Bring in my saves from a PCSX2 memory card"), this);
+    m_import->setObjectName(QStringLiteral("importCard"));
+    layout->addWidget(m_import);
+    auto* text = Paragraph(QStringLiteral("Choose the card's file: a PCSX2 memory card image (a .ps2 file of 8 MB). It is "
+                                          "copied in as the game's card; a card the game already has is kept in its backups "
+                                          "folder."),
+                           this);
+    text->setContentsMargins(24, 0, 0, 6);
+    layout->addWidget(text);
+    auto* row = new QHBoxLayout;
+    m_path = new QLineEdit(this);
+    m_path->setObjectName(QStringLiteral("cardPath"));
+    m_path->setPlaceholderText(QStringLiteral("The memory card image (.ps2)"));
+    m_path->setEnabled(false);
+    auto* browse = new QPushButton(QStringLiteral("Browse…"), this);
+    browse->setEnabled(false);
+    row->addSpacing(24);
+    row->addWidget(m_path, 1);
+    row->addWidget(browse);
+    layout->addLayout(row);
+    m_problem = Paragraph(QString(), this);
+    m_problem->setContentsMargins(24, 6, 0, 0);
+    layout->addWidget(m_problem);
+    layout->addStretch(1);
+
+    connect(m_import, &QCheckBox::toggled, this, [this, browse](bool on) {
+        m_path->setEnabled(on);
+        browse->setEnabled(on);
+        Check();
+    });
+    connect(m_path, &QLineEdit::textChanged, this, &ImportPage::Check);
+    connect(browse, &QPushButton::clicked, this, [this] {
+        const QString chosen = QFileDialog::getOpenFileName(this, QStringLiteral("A PCSX2 memory card"),
+                                                            QStandardPaths::writableLocation(QStandardPaths::HomeLocation),
+                                                            QStringLiteral("PCSX2 memory cards (*.ps2);;Any file (*)"));
+        if (!chosen.isEmpty())
+        {
+            m_path->setText(QDir::toNativeSeparators(chosen));
+        }
+    });
+}
+
+void ImportPage::Check()
+{
+    m_problem->clear();
+    if (m_import->isChecked() && !m_path->text().trimmed().isEmpty())
+    {
+        m_problem->setText(CardImageProblem(QDir::fromNativeSeparators(m_path->text().trimmed())));
+    }
+    emit completeChanged();
+}
+
+bool ImportPage::isComplete() const
+{
+    if (!m_import->isChecked())
+    {
+        return true;
+    }
+    const QString path = QDir::fromNativeSeparators(m_path->text().trimmed());
+    return !path.isEmpty() && CardImageProblem(path).isEmpty();
+}
+
+bool ImportPage::validatePage()
+{
+    m_wizard->CardToImport() = m_import->isChecked() ? QDir::fromNativeSeparators(m_path->text().trimmed()) : QString();
     return true;
 }
 
@@ -297,6 +597,22 @@ void InstallPage::Done()
 {
     m_wizard->StoreUsed().SetInstalled(m_wizard->ChosenGame(), m_wizard->Chosen());
     m_wizard->StoreUsed().SetLastGame(m_wizard->ChosenGame());
+    if (!m_wizard->CardToImport().isEmpty())
+    {
+        QString problem;
+        if (ImportCard(m_wizard->CardToImport(), m_wizard->Chosen().settingsFolder, problem))
+        {
+            m_wizard->ImportResult() = QStringLiteral("Your saves were brought in from %1.")
+                                           .arg(QDir::toNativeSeparators(m_wizard->CardToImport()));
+        }
+        else
+        {
+            m_wizard->ImportResult() = QStringLiteral("Your saves could not be brought in: %1 You can try again from the "
+                                                      "launcher's Advanced page.")
+                                           .arg(problem);
+        }
+        Log(m_wizard->ImportResult());
+    }
     m_step->setText(QStringLiteral("Done."));
     Log(QStringLiteral("%1 is set up.").arg(QLatin1String(Info(m_wizard->ChosenGame()).title)));
     m_done = true;
@@ -315,10 +631,31 @@ InstallWizard::InstallWizard(const Layout& layout, Store& store, const GameProgr
     setWizardStyle(QWizard::ModernStyle);
     setOption(QWizard::NoBackButtonOnLastPage);
     setOption(QWizard::NoCancelButtonOnLastPage);
+    setPixmap(QWizard::BannerPixmap, Banner());
     setPage(IntroPageId, new IntroPage(layout));
+    setPage(MethodPageId, new MethodPage(this));
+    setPage(FoundPageId, new FoundPage(this));
     setPage(DiscPageId, new DiscPage(this));
+    setPage(NoDiscPageId, new NoDiscPage(this));
     setPage(LanguagePageId, new LanguagePage(this));
+    setPage(ImportPageId, new ImportPage(this));
     setPage(InstallPageId, new InstallPage(this));
     setPage(FinishPageId, new FinishPage(this));
-    resize(640, 480);
+    resize(680, 500);
+}
+
+bool InstallWizard::UseDisc(const QString& path, QString& error)
+{
+    // The game checks the disc itself too, and remembers it (its disc_image.txt) and writes its keys' defaults: the English
+    // patch's key caps are drawn from them
+    QString settingsFolder;
+    if (!m_programs.CheckDisc(m_game, path, settingsFolder, error))
+    {
+        return false;
+    }
+    const std::optional<Installation> before = m_store.Installed(m_game);
+    m_installation.disc = path;
+    m_installation.settingsFolder = settingsFolder;
+    m_installation.language = before ? before->language : Language::English;
+    return true;
 }

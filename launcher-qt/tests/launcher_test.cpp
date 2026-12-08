@@ -78,6 +78,89 @@ private:
     }
 
 private slots:
+    // Disc images lying about are found by their kind and size: an .iso or .img over the size, a .cue whose .bin is, a .bin
+    // with no .cue; smaller files and other kinds are left out, and so are folders deeper than asked
+    void FindingDiscImages()
+    {
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto make = [&](const QString& relative, qint64 size) {
+            const QString path = QDir(work.path()).filePath(relative);
+            QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            QVERIFY(file.resize(size));
+        };
+        make(QStringLiteral("a.iso"), 5000);
+        make(QStringLiteral("small.iso"), 10);
+        make(QStringLiteral("b.cue"), 40);
+        make(QStringLiteral("b.bin"), 6000);
+        make(QStringLiteral("c.bin"), 7000);
+        make(QStringLiteral("notes.txt"), 9000);
+        make(QStringLiteral("one/two/d.img"), 8000);
+        make(QStringLiteral("one/two/three/four/e.iso"), 8000);
+        QStringList found = FindDiscImages({work.path()}, 2, 1000);
+        for (QString& f : found)
+        {
+            f = QDir(work.path()).relativeFilePath(f);
+        }
+        found.sort();
+        QCOMPARE(found, (QStringList{QStringLiteral("a.iso"), QStringLiteral("b.cue"), QStringLiteral("c.bin"),
+                                     QStringLiteral("one/two/d.img")}));
+    }
+
+    // The wizard's choices lead to the right pages: a welcome, then how to find the game, then the disc page (a file chosen),
+    // the found list (images looked for) or the page for a player with no disc image, which ends the wizard
+    void WizardRoutes()
+    {
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        Layout layout;
+        QString error;
+        QVERIFY2(LayoutFromArguments({QStringLiteral("launcher"), QStringLiteral("--games"), work.path(),
+                                      QStringLiteral("--config"), work.path() + QStringLiteral("/launcher")},
+                                     layout, error),
+                 qPrintable(error));
+        Store store(layout.launcherFolder);
+        const GamePrograms programs(layout);
+        const auto pickMethod = [](InstallWizard& wizard, const char* name) {
+            auto* radio = wizard.currentPage()->findChild<QRadioButton*>(QLatin1String(name));
+            QVERIFY(radio);
+            QTest::mouseClick(radio, Qt::LeftButton, {}, QPoint(8, radio->height() / 2));
+        };
+        const char* const methods[] = {"methodChoose", "methodNone", "methodFind"};
+        const int pages[] = {int(InstallWizard::DiscPageId), int(InstallWizard::NoDiscPageId), int(InstallWizard::FoundPageId)};
+        for (int i = 0; i < 3; i++)
+        {
+            InstallWizard wizard(layout, store, programs, std::nullopt);
+            wizard.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&wizard));
+            QCOMPARE(wizard.currentId(), int(InstallWizard::IntroPageId));
+            QTest::mouseClick(wizard.button(QWizard::NextButton), Qt::LeftButton);
+            QCOMPARE(wizard.currentId(), int(InstallWizard::MethodPageId));
+            Picture(&wizard, QStringLiteral("wizard-method"));
+            pickMethod(wizard, methods[i]);
+            QTest::mouseClick(wizard.button(QWizard::NextButton), Qt::LeftButton);
+            QCOMPARE(wizard.currentId(), pages[i]);
+            if (pages[i] == int(InstallWizard::NoDiscPageId))
+            {
+                // Nothing to go on to: Finish ends the wizard without setting anything up
+                QVERIFY(wizard.button(QWizard::FinishButton)->isVisible());
+                QVERIFY(!wizard.button(QWizard::NextButton)->isVisible());
+                Picture(&wizard, QStringLiteral("wizard-no-disc"));
+            }
+            else if (pages[i] == int(InstallWizard::FoundPageId))
+            {
+                // The search of this computer's usual folders ends, whatever it finds
+                auto* status = wizard.currentPage()->findChild<QLabel*>(QStringLiteral("foundStatus"));
+                QVERIFY(status);
+                QTRY_VERIFY_WITH_TIMEOUT(!status->text().startsWith(QLatin1String("Looking")), 120000);
+                Picture(&wizard, QStringLiteral("wizard-found"));
+            }
+        }
+        QVERIFY(!store.AnyInstalled());
+    }
+
     // Versions compare as numbers (0.10 is newer than 0.9), a test build is older than its release, and only a newer,
     // published release is offered: drafts never, test builds only when asked for
     void UpdateVersions()
@@ -277,6 +360,12 @@ private slots:
         Picture(&wizard, QStringLiteral("1-wizard-welcome"));
         QAbstractButton* next = wizard.button(QWizard::NextButton);
         QTest::mouseClick(next, Qt::LeftButton);
+        QCOMPARE(wizard.currentId(), int(InstallWizard::MethodPageId));
+        auto* choose = wizard.currentPage()->findChild<QRadioButton*>(QStringLiteral("methodChoose"));
+        QVERIFY(choose);
+        QTest::mouseClick(choose, Qt::LeftButton, {}, QPoint(8, choose->height() / 2));
+        QVERIFY(choose->isChecked());
+        QTest::mouseClick(next, Qt::LeftButton);
         QCOMPARE(wizard.currentId(), int(InstallWizard::DiscPageId));
         auto* path = wizard.currentPage()->findChild<QLineEdit*>(QStringLiteral("discPath"));
         auto* verdict = wizard.currentPage()->findChild<QLabel*>(QStringLiteral("discVerdict"));
@@ -300,6 +389,10 @@ private slots:
         QTest::mouseClick(language, Qt::LeftButton, {}, QPoint(8, language->height() / 2));
         QVERIFY(language->isChecked());
         Picture(&wizard, QStringLiteral("4-wizard-language"));
+        QTest::mouseClick(next, Qt::LeftButton);
+        QCOMPARE(wizard.currentId(), int(InstallWizard::ImportPageId));
+        QVERIFY(next->isEnabled());
+        Picture(&wizard, QStringLiteral("4b-wizard-import"));
         QTest::mouseClick(next, Qt::LeftButton);
         QCOMPARE(wizard.currentId(), int(InstallWizard::InstallPageId));
         auto* bar = wizard.currentPage()->findChild<QProgressBar*>(QStringLiteral("installProgress"));
