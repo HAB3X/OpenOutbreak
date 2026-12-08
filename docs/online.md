@@ -38,3 +38,30 @@ not exist on this branch.
 ## What has been checked, and against what
 
 See `docs/research/online-checklist.md`. Nothing here has been run against obsrv.org or any real server, nor with a second real player.
+
+
+## The lobby server of our own (2026-12-08, second online agent)
+
+The games' own screens (Area Select, the area page, Room List, Rule, the waiting room, chat, member data) are what a player sees, for the PS2 servers and for ours.
+For ours, `src/lobby_server.*` is a lobby server written from the command list (`src/lobby_wire.h`): the game's network code logs into it as into any
+server of the original network. It keeps seven areas (Free Area, Nightmare, Survival, Panic, Infinity, Elimination, Showdown), six rooms to an area and
+twenty slots to a room; a slot's rules are sent as the game's own rule list (number of players, wait limit, difficulty level, and the area's nightmare,
+friendly fire or infinity), so the Rule screen shows and sets them with the game's own drawing. More rules (map, mode, Custom numbers, partner AI,
+inventory size, seed) are more entries of the same list: that is how our additions get onto the game's own Rule screen.
+
+- `build/lobby_server_main [PORT] [--any-address]` runs it (8200 by default, the port the discs dial; loopback only unless told).
+- `tests/lobby_server_test.cpp` is a scripted game client: two logins, area, room, a game with rules, title, scenario and password, a join with a wrong
+  and a right password, chat, start, the details the game asks for after "get ready", the host leaving.
+- `BH_LOBBY=127.0.0.1:LOBBY_PORT[:GAME_PORT]` points the game's connections to ports 8200 and 8590 at it (`Network::RedirectLobby`, in the AVE wrapper's
+  Open) and answers the DNAS step as passed (`Network::DnasStep`, File 2 0x591670, File 1 0x593740). Unset, the game's own path is untouched.
+  `tools/lobby_probe.py` boots a game against the server and prints what the log shows.
+
+What only a real server (or a real game's run) can prove: the server answers what the commands list says the screens ask. Nothing proves yet that each
+screen draws what it is sent; that needs the game to get past the KDDI browser step (below).
+
+## Rankings and the Daily Challenge (carried, not built)
+
+`Room` carries `seed` and `dailyDay`; `RunResult` (message RESULT) carries a run's player, game, scenario, difficulty, rules, seed, day, clear time in frames,
+the replay file's hash and size. A result counts only when its replay (tools/replay_run.py, runtime/src/replay.cpp) plays back to the same time:
+`verified` is set by the server alone and never read from a message. Ghost races (racing another run's replay) use the same file. Nothing of the ranking
+itself is built.
