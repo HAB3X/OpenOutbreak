@@ -25,7 +25,7 @@ hidden objects, the character light). Network play always keeps the game's own c
 **Controls.** The game's own in play: the right mouse button (R1) aims, the left fires, WASD walk her relative to the camera. The
 mouse turns the camera while it drives (the runtime's `PS2_MOUSE_LOOK`); with a gamepad the right stick does. The camera takes the
 controller's right stick and L3 and R3 from her controls after the game's button mapper: the game sees the stick centred and the
-buttons not pressed. R3 (middle mouse button, X) swaps the shoulder, L3 (C) swings the camera behind her, both at once (V) switch
+buttons not pressed. R3 (middle mouse button, B) swaps the shoulder, L3 (C) swings the camera behind her, both at once (V) switch
 the Alt view; the wheel zooms.
 
 **How it holds the game's camera.** The game keeps its camera in one block (eye, target, field of view, near and far planes), writes

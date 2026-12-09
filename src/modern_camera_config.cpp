@@ -109,9 +109,9 @@ void AddSettings()
     g_rows.view = Add(GroupView, "View",
                       "Original, Modern (over the shoulder) or First person",
                       ViewLabels, 0);
-    g_rows.distance = Add(GroupFraming, "Distance", "How far behind her the camera sits", DistanceLabels,
+    g_rows.distance = Add(GroupFraming, "Distance", "How far behind her the camera sits (in play the mouse wheel zooms it)", DistanceLabels,
                           IndexOf(DistanceValues, d.hip.distance));
-    g_rows.side = Add(GroupFraming, "Shoulder", "The shoulder it looks over (in play the middle mouse button, X or R3 swaps it)",
+    g_rows.side = Add(GroupFraming, "Shoulder", "The shoulder it looks over (in play the middle mouse button, B or R3 swaps it)",
                       SideLabels, 0);
     g_rows.offset = Add(GroupFraming, "Shoulder offset", "How far to her side the camera sits", OffsetLabels,
                         IndexOf(OffsetValues, d.hip.shoulder));

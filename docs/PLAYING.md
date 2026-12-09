@@ -38,7 +38,7 @@ If macOS asks whether the app may access a folder, click Allow: that's where you
 | Key | In play | In menus |
 |---|---|---|
 | W A S D | move | move |
-| Right mouse (hold) | ready weapon, aim | confirm |
+| Right mouse (hold) | ready weapon, aim | nothing |
 | Left mouse | attack, fire | click |
 | E, Return | action, pick up | confirm |
 | Left Shift (hold) | run | back |
@@ -48,7 +48,7 @@ If macOS asks whether the app may access a folder, click Allow: that's where you
 | 1–4 (F to call a partner) | appeals | |
 | Tab | status screen | |
 | Escape | pause menu | back |
-| C / V / middle mouse | recenter / alt view / swap shoulder (Modern camera) | |
+| C / V / middle mouse or B | recenter / alt view / swap shoulder (Modern camera) | |
 
 Everything can be rebound in the settings' Controls page (OPTIONS › Controller in the game, or the launcher). Controllers work as a PS2 pad.
 

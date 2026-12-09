@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks the default keys and mouse buttons of both games' Controls tab for the owner's rules (docs/input-checklist.md):
-no key or button does two things in one mode, and every control is a visible, rebindable row in the Controls tab.
+no key or button does two things in one mode, every control is a visible, rebindable row in the Controls tab, and the mouse wheel
+(no button, so no row) is named on the Camera tab.
 
     controls_check.py [--build DIR] [--keep]
 
@@ -57,6 +58,22 @@ def control_rows(path):
     return rows
 
 
+def page_mentions(path, page, word):
+    """Whether any row of the first context's PAGE (its label, value or description) says WORD"""
+    seen, in_page = 0, False
+    for line in path.read_text().splitlines():
+        fields = line.split("\t")
+        if fields[0] == "CONTEXT":
+            seen += 1
+            if seen > 1:
+                return False
+        elif fields[0] == "PAGE":
+            in_page = fields[1] == page
+        elif fields[0] == "ROW" and in_page and word in " ".join(fields[2:5]).lower():
+            return True
+    return False
+
+
 def conflicts(rows):
     """Keys that are two controls in one mode: (mode, key, [labels])"""
     owners = defaultdict(list)
@@ -89,6 +106,10 @@ def main():
             if not bad:
                 print(f"{game}: ok, {len(rows)} controls, no key does two things in one mode")
             failed += len(bad)
+            # the mouse wheel zooms the Modern camera in play: it is no button to rebind, so the Camera tab says so
+            if not page_mentions(path, "Camera", "wheel"):
+                print(f"{game}: FAIL the Camera tab does not say that the mouse wheel zooms the camera")
+                failed += 1
     if failed:
         return 1
     return 77 if skipped == 2 else 0
