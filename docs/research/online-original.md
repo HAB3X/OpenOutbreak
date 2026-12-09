@@ -7,9 +7,13 @@ copied: the names are ours.
 
 ## The path, step by step (File 2's addresses; File 1's are in the table below)
 
-1. **Our browser** (`src/native_online.cpp`) lists the PS2 server and our servers. Choosing an OpenOutbreak server calls `Network::UseLobby("ADDRESS:LOBBY_PORT:GAME_PORT")`
-   (the disc's own ports on the server's address unless the server's `online.txt` line names others), then the title's own Network Play row runs. Choosing the PS2 server
-   calls `Network::ClearLobby()`: the game's own path, untouched.
+1. **Our pages** (`src/native_online.cpp`): NETWORK PLAY on the title opens a small window with two rows, HOST and JOIN, drawn like the game's difficulty box. JOIN is a list in the
+   Rule screen's style: Join by address, Refresh, Help, Playing as, Show, then a header and the servers (the PS2 server, the player's own list, those found on the local network).
+   HOST has Host on (this computer, or a server of the list), Playing as, the address a friend joins by (hidden until chosen, Copy), Custom settings (a fold of the host's rule rows:
+   `Rules::CustomRowAt`) and Host. Choosing an OpenOutbreak server (JOIN) or Host calls `Network::UseLobby("ADDRESS:LOBBY_PORT:GAME_PORT")` (the disc's own ports on the server's address
+   unless the server's `online.txt` line names others), opens the game's control connection (below), and the title's own Network Play row runs. Host on "This computer" first starts
+   a lobby and game server inside the game (`src/lobby_host.h`, ports 8200 and 8590, File 1 8300 and 8690, on every address). Choosing the PS2 server calls `Network::ClearLobby()` and
+   closes any control connection: the game's own path, untouched.
 2. **The flow function** (netwk 0x5C99F0) runs the screens one after another; its state block (the word at gp-0x5C0C holds its address; File 1 keeps it at 0x68C5F0) has the
    screen in byte 0 (1 caution, 2 NET file, 4 connection type, 5 manners, 7 connection, 8 and 31 DNAS, 33 and 35 the KDDI portal, 37 and 40 the lobby) and its step in byte 1.
    `Network::FlowStep` runs before it each frame:
@@ -80,9 +84,31 @@ game server: the match needs two real games.
 
 ## What a joiner needs (File 2)
 
-The game decides on the joiner's side which character the joiner plays: "No character can be picked, so can't enter" comes up when the characters the joiner has are all taken in the
-room. A fresh card has one (Kevin; the Rule screen's Character and Scenario rows are not selectable), so two games on fresh cards cannot be in one room. For test runs
-`lobby_server_main --distinct-characters` tells each player a different character byte (the record's byte 0xCE) of the others: a test switch, never on for players.
+The joiner picks his character himself on the member list page that comes after the room list ("Character", with arrows, then "Enter"). On a fresh card he is offered all eight (not
+only the ones the host does not use); before the start-up data was fixed (below) every area allowed no character, and he saw "No character can be picked, so can't enter". Seen in a run
+(two real games, `tools/online_two_original.py file2`): the joiner's page shows the host (Player, KEVIN), the scenario (Wild Things) and a Character row on MARK.
+
+## The control connection and what rides on it (`src/online_control.h`, `src/lobby_server.cpp`)
+
+The original protocol has no word for OpenOutbreak's additions, and the game's own connection to the lobby is not ours to write into. So a game of ours opens a second TCP connection to
+the lobby (to `Network::UseLobby`'s address and lobby port) whose first frame is `Cmd::Hello` (0x6FF0) with the game's eight-digit session (`Network::SessionText`: the portal answer
+gives every game a key of its own). The lobby then knows every connection of that session is an OpenOutbreak game (`Client::ours`; a game with a PS2 player in its room plays the original
+rules), and the control connection is no player (it never logs in). On it: `Cmd::PublishRules` (0x6FF1, game to lobby: the host's custom settings, one byte a row of `Rules::Snapshot`,
+the seed fixed) and `Cmd::PlayRules` (0x6FF3, lobby to game, when the host starts: mode original, the Rule screen's "rule set" row's four numbers, or the host's custom settings, and the
+AI partners flag). The Rule screen's rule set row has a fifth choice, `custom`, for the host's own settings. The game applies what it is told (`Rules::SetRoomRules` for a rule set,
+`Rules::SetRoomSnapshot` for the custom settings; `src/online_room_panel.cpp`) and logs `[online] this game plays by ...`. NOT done: AI partners acting, and anything in play was not
+seen with these rules (the numbers are checked in `rules_room_test` and the lobby in `lobby_server_test` and `online_control_test`).
+
+## The lobby's start-up data (queries 0x6881 and 0x6882, File 2)
+
+The game downloads three small files from the lobby after login: 0x6881 answers how many and how long, 0x6882 hands out a part of one as `u8 file, u32 offset, u32 length`, then **a blob
+(a 16-bit length and the bytes)**. `online4` left the 16-bit length out, so the game read the first two bytes of the table as an empty blob and kept none of it: every area's character
+mask was 0, which is why a joiner saw "No character can be picked, so can't enter" (the host was not affected: he is given Kevin without a choice). Files 0 and 2 are ten records of 0x3C bytes
+(a record for each area, the game's "class", from 1) and five bytes; the game's own list code reads byte 3 of a record as the characters the area allows, the word at 0x14 as the
+scenarios (eleven, bit n is scenario n + 1) a player may take if his records say so and the word at 0x18 as those every player may take. Our lobby builds them from its areas
+(`AreaRecords`: every character; Elimination 6 to 8 and Showdown 9 to 11 for everybody, the rest by the player's records). The other bytes of a record (bytes 4 to 0x13 all ones, the rest
+zero) and the five bytes after the ten are what the original server's table holds and nothing traced reads them: unverified. File 1 gets one file of 0x125D bytes whose contents are
+NOT known (filled with ones, a record of three zeros every 0x40, the same five bytes): unverified, to be read off the game when File 1's Rooms and Scenario screens are driven.
 
 ## Running a server for these screens
 

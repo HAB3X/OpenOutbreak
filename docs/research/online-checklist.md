@@ -1,5 +1,25 @@
 # Online: the plan and the checklist (2026-12-08, branch `online`)
 
+## 2026-12-09 (branch `online5`): what is built now, and what was seen
+
+The owner's design (2026-12-09): NETWORK PLAY on the title opens a small window with HOST and JOIN (drawn like the difficulty box); the JOIN and HOST pages are lists in the
+Rule screen's style; after them the game's OWN online screens run as before (Select Capcom ID, the message of the day, Select Area, the area page, ROOM LIST, Rule,
+character, waiting room), so a host and a joiner can both open rooms and pick characters. The pages of the old room directory (our own Host page and Room page, Quick join,
+the rooms in the browser) are gone; the directory servers still list servers (their address, name, message of the day). Tests: `native_online_test`,
+`native_online_audit_test`, `native_online_returning_test`, `lobby_host_test`, `online_control_test`, `lobby_server_test`, `rules_room_test`.
+
+| Item | State |
+|---|---|
+| HOST / JOIN popup, JOIN page, HOST page (this computer's own lobby, or a server), Custom settings fold | built, tests pass, real pictures in `~/Documents/OpenOutbreak-review/online-fixed/host-and-join/` |
+| File 2: the host's Start with a second real game | see `~/Documents/OpenOutbreak-review/online-fixed/note.md` |
+| The joiner's "No character can be picked" | cause found and fixed: the start-up data was sent without its 16-bit length (online-original.md) |
+| "(null)" on the Rule screen | gone (the C library's "(null)" text prints as nothing while our lobby is the target; seen) |
+| The host's rule set and custom settings acting in play | the lobby tells every game of ours (control connection); applied through `Rules::SetRoomRules` / `SetRoomSnapshot`; NOT seen acting in a real match |
+| Ready marks | built (Controls tab row, the lobby's marks, the waiting room's panel); see the note |
+| Map vote, mute, kick | NOT built |
+| File 1 chat crash | cause NOT found; contained (the line is dropped when the ring's index is not a line number) |
+
+
 ## Direction (latest instruction wins)
 
 The owner wants the game's OWN lobby screens (Area Select, the area page, Room List, Rule, the waiting room, chat, member data) to be what players see, for PS2 servers and for

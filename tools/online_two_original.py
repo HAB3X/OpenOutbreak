@@ -38,7 +38,9 @@ def through_screens(prefix):
 # NETWORK PLAY on the title is the row after the first (Down, then E); with a name set the popup comes up at once: HOST (E) shows the HOST page, whose rows are Host on,
 # Playing as, Address and Host, so Down three times and E; the game's own screens go on from there
 UI_HOST = [("wait", 2), ("snap", "host-u01-popup"), ("key", "E"), ("wait", 2), ("snap", "host-u02-host-page"), ("key", "Down"), ("key", "Down"), ("key", "Down"), ("wait", 1),
-           ("snap", "host-u03-host-chosen"), ("key", "E"), ("until", "online: on to the game's network setup with This computer", 60), ("sync", "lobby-up")]
+           ("snap", "host-u03-custom-settings-chosen"), ("key", "E"), ("wait", 1), ("key", "Down"), ("key", "Right"), ("key", "Right"), ("key", "Down"), ("key", "Right"), ("wait", 1),
+           ("snap", "host-u04-custom-settings-open"), ("key", "Up"), ("key", "Up"), ("key", "E"), ("wait", 1), ("snap", "host-u05-custom-settings-folded"),
+           ("key", "Down"), ("wait", 1), ("snap", "host-u06-host-chosen"), ("key", "E"), ("until", "online: on to the game's network setup with This computer", 60), ("sync", "lobby-up")]
 # JOIN is the popup's second row; on the JOIN page the PS2 server is the sixth row down and the saved server (the host's address) the one after it
 UI_JOIN = [("waitsync", "lobby-up", 600), ("wait", 2), ("snap", "join-u01-popup"), ("key", "Down"), ("wait", 1), ("snap", "join-u02-join-chosen"), ("key", "E"), ("wait", 3),
            ("snap", "join-u03-join-page")] + [("key", "Down")] * 6 + [("wait", 1), ("snap", "join-u04-server-chosen"), ("key", "E"),
@@ -71,8 +73,9 @@ def file1_joiner_steps(ui):
 def host_steps(extras, ui):
     steps = (UI_HOST if ui else []) + through_screens("host") + [("key", "E"), ("wait", 8), ("snap", "host-08-rule"), ("key", "E"), ("wait", 5), ("type", "xRoom1"), ("wait", 1), ("tap", "Return"), ("wait", 2),
                                        ("tap", "Return"), ("wait", 4)]
-    steps += [("key", "Down")] * (7 + (2 if extras else 0))
-    steps += [("wait", 2), ("snap", "host-10-rule-done"), ("key", "E"), ("wait", 12), ("snap", "host-11-waiting-room"), ("sync", "room-made"), ("waitsync", "joined", 400), ("wait", 10),
+    # With our additions the Rule screen has the rule set row (the sixth): Right four times is "custom", the host's own settings (the HOST page's Custom settings)
+    steps += [("key", "Down")] * 5 + [("key", "Right")] * 4 + [("wait", 1), ("snap", "host-09-rule-set-custom")] + [("key", "Down")] * 3 if extras else [("key", "Down")] * 7
+    steps += [("wait", 2), ("snap", "host-10-rule-done"), ("key", "E"), ("wait", 12), ("snap", "host-11-waiting-room"), ("sync", "room-made"), ("waitsync", "joined", 400), ("wait", 40),
               ("snap", "host-12-waiting-room-with-the-joiner"), ("key", "Left"), ("wait", 1), ("snap", "host-20-start-chosen"), ("key", "E"), ("sync", "started")]
     for n in range(1, 9):
         steps += [("wait", 15), ("snap", f"host-3{n}-after-start")]
@@ -80,8 +83,10 @@ def host_steps(extras, ui):
 
 
 def joiner_steps(ui):
-    steps = (UI_JOIN if ui else []) + through_screens("join") + [("waitsync", "room-made", 600), ("wait", 6), ("snap", "join-07b-room-list-with-the-room"), ("key", "E"), ("wait", 8), ("snap", "join-08-after-choosing"),
-                                       ("key", "E"), ("wait", 8), ("snap", "join-09-next"), ("key", "E"), ("wait", 10), ("snap", "join-10-next"), ("sync", "joined"), ("waitsync", "started", 400)]
+    steps = (UI_JOIN if ui else []) + through_screens("join") + [("waitsync", "room-made", 600), ("wait", 6), ("snap", "join-07b-room-list-with-the-room"), ("key", "E"), ("wait", 8), ("snap", "join-08-the-room-members-and-the-character"),
+                                       ("key", "E"), ("wait", 3), ("snap", "join-09-character-chosen"), ("key", "Down"), ("wait", 2), ("snap", "join-10-enter-chosen"), ("key", "E"),
+                                       ("wait", 6), ("snap", "join-11a-after-enter"), ("key", "E"), ("wait", 6), ("snap", "join-11b-enter-again"), ("key", "Down"), ("wait", 2), ("key", "E"),
+                                       ("wait", 6), ("snap", "join-11c"), ("sync", "joined"), ("waitsync", "started", 400)]
     for n in range(1, 9):
         steps += [("wait", 15), ("snap", f"join-3{n}-after-start")]
     return steps
@@ -97,7 +102,6 @@ def main():
     ap.add_argument("--host-options", default="", help="lines for the host's options.txt (settings the game reads), separated by |")
     ap.add_argument("--join-options", default="", help="the same for the joiner")
     ap.add_argument("--wait-seconds", default="0", help="the lobby starts a File 1 game this many seconds after it is made (0: the room's own wait limit)")
-    ap.add_argument("--distinct-characters", action="store_true", help="the lobby tells each player a different character for the others (two games on fresh cards both have Kevin only)")
     ap.add_argument("--verbose", action="store_true", help="the lobby says what it learns (the players' character records)")
     a = ap.parse_args()
     out = Path(a.out or f"/private/tmp/claude-501/online-two/{a.game}")
@@ -112,7 +116,7 @@ def main():
     lobby = None
     env = {}
     if not a.ui:
-        lobby = subprocess.Popen([str(BUILD / "lobby_server_main"), str(lobby_port), "--game-port", str(game_port)] + (["--file1"] if a.game == "file1" else []) + (["--extras"] if a.extras else []) + (["--verbose"] if a.verbose else []) + (["--distinct-characters"] if a.distinct_characters else []) + ["--wait-seconds", a.wait_seconds],
+        lobby = subprocess.Popen([str(BUILD / "lobby_server_main"), str(lobby_port), "--game-port", str(game_port)] + (["--file1"] if a.game == "file1" else []) + (["--extras"] if a.extras else []) + (["--verbose"] if a.verbose else []) + ["--wait-seconds", a.wait_seconds],
                                  stdout=open(out / "lobby.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
         env = {"BH_ONLINE_SCREENS_OFF": "1", "BH_LOBBY": f"127.0.0.1:{lobby_port}:{game_port}"}
     else:

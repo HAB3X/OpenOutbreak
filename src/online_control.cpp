@@ -27,6 +27,8 @@ std::mutex g_lock;
 std::unique_ptr<Link> g_link;
 std::vector<int> g_publish;      // what is to be sent (empty: nothing)
 int g_publishVersion = 0;        // counted up by each Publish, so each connection sends what it has not yet sent
+int g_readyVersion = 0, g_ready = 0;   // the same for the ready mark (-1: never said)
+std::vector<Mark> g_marks;
 bool g_havePlay = false;
 PlayRules g_play;
 
@@ -47,6 +49,29 @@ void Say(Online::SocketHandle socket, uint16_t cmd, const Lobby::Bytes& payload,
 // What the lobby told: the rules (the payload as lobby_server.h says)
 void Told(const Lobby::Frame& f)
 {
+    if (f.cmd == Lobby::Cmd::RoomMarks && !f.payload.empty())
+    {
+        std::vector<Mark> marks;
+        size_t at = 1;
+        for (unsigned n = 0; n < f.payload[0] && at + 3 <= f.payload.size(); n++)
+        {
+            Mark mark;
+            mark.player = f.payload[at];
+            mark.ready = f.payload[at + 1] != 0;
+            const size_t length = f.payload[at + 2];
+            at += 3;
+            if (at + length > f.payload.size())
+            {
+                break;
+            }
+            mark.name.assign(f.payload.begin() + static_cast<long>(at), f.payload.begin() + static_cast<long>(at + length));
+            at += length;
+            marks.push_back(mark);
+        }
+        std::lock_guard<std::mutex> guard(g_lock);
+        g_marks = marks;
+        return;
+    }
     if (f.cmd != Lobby::Cmd::PlayRules || f.payload.size() < 7)
     {
         return;
@@ -88,7 +113,7 @@ void Run(Link* link)
         }
         Say(socket, Lobby::Cmd::Hello, Lobby::Bytes(link->session.begin(), link->session.end()), id);
         Lobby::Bytes pending;
-        int sentVersion = 0;
+        int sentVersion = 0, sentReady = 0;
         while (!link->stop)
         {
             std::string chunk;
@@ -127,6 +152,19 @@ void Run(Link* link)
             if (!publish.empty())
             {
                 Say(socket, Lobby::Cmd::PublishRules, Lobby::Bytes(publish.begin(), publish.end()), id);
+            }
+            int ready = -1;
+            {
+                std::lock_guard<std::mutex> guard(g_lock);
+                if (link->connected && g_readyVersion != sentReady)
+                {
+                    ready = g_ready;
+                    sentReady = g_readyVersion;
+                }
+            }
+            if (ready >= 0)
+            {
+                Say(socket, Lobby::Cmd::ReadyMark, Lobby::Bytes{static_cast<uint8_t>(ready)}, id);
             }
         }
         link->connected = false;
@@ -169,6 +207,7 @@ void Open(const std::string& host, int port, const std::string& session)
     {
         std::lock_guard<std::mutex> guard(g_lock);
         g_havePlay = false;
+        g_marks.clear();
         g_link = std::move(link);
     }
     raw->worker = std::thread(Run, raw);
@@ -180,6 +219,9 @@ void Close()
     std::lock_guard<std::mutex> guard(g_lock);
     g_publish.clear();
     g_havePlay = false;
+    g_marks.clear();
+    g_ready = 0;
+    g_readyVersion = 0;
 }
 
 bool Connected()
@@ -193,6 +235,19 @@ void Publish(const std::vector<int>& custom)
     std::lock_guard<std::mutex> guard(g_lock);
     g_publish = custom;
     g_publishVersion++;
+}
+
+void SetReady(bool ready)
+{
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_ready = ready ? 1 : 0;
+    g_readyVersion++;
+}
+
+std::vector<Mark> Marks()
+{
+    std::lock_guard<std::mutex> guard(g_lock);
+    return g_marks;
 }
 
 bool Take(PlayRules& rules)

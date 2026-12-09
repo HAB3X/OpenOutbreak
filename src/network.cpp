@@ -369,9 +369,13 @@ void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*))
     c->r[2].sd[0] = 1;
 }
 
-void ChatLineStep(Ps2Cpu* c, u32 tableWord, void (*original)(Ps2Cpu*))
+void ChatLineStep(Ps2Cpu* c, u32 blockWord, void (*original)(Ps2Cpu*))
 {
-    if (rd32(tableWord) != 0)
+    constexpr u32 RingAt = 0xD7640, IndexAt = 3700;
+    constexpr u32 Lines = 50;
+    const u32 block = rd32(blockWord);
+    const u32 index = block != 0 ? rd32(block + RingAt + IndexAt) : ~0u;
+    if (index < Lines)
     {
         original(c);
         return;
@@ -380,7 +384,8 @@ void ChatLineStep(Ps2Cpu* c, u32 tableWord, void (*original)(Ps2Cpu*))
     if (!said)
     {
         said = true;
-        std::fprintf(stderr, "[network] a chat line dropped: the game has no chat log in this scene (containment, see docs/research/online-original.md)\n");
+        std::fprintf(stderr, "[network] a chat line dropped: the chat ring's index at %08x is %08x, not a line number (containment, see docs/research/online-original.md)\n",
+                     block + RingAt + IndexAt, index);
     }
 }
 

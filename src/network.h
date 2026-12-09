@@ -59,10 +59,12 @@ struct Portal
 void BrowserStep(Ps2Cpu* c, void (*original)(Ps2Cpu*));
 void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*));
 
-// File 1's chat log (netwk's 0x5A81D0 appends a line to it; its table's address is the word at 0x3064F4). While a File 1 player waits in the scenario's first scene the table
-// does not exist and the line would be written through a null pointer (the game ends with a bus error). CONTAINMENT, not the cure: the line is dropped and said so in the log, once.
-// What the original servers send a waiting player instead of chat is not known (docs/research/online-original.md)
-void ChatLineStep(Ps2Cpu* c, u32 tableWord, void (*original)(Ps2Cpu*));
+// File 1's chat log (netwk's 0x5A81D0 appends a line to a ring of fifty: its place is the network work area's address, a word at 0x3065F4 (`blockWord`), plus 0xD7640, and the
+// ring's index is a word 3700 bytes in). While File 1 waits in the scenario's first scene (the J's Bar a NEW GAME makes) that index is not a number from 0 to 49: the
+// address holds other data (seen in a run: compressed data in the lobby's menus, the same in the bar), and the line would be written through whatever it says (a bus error). CONTAINMENT,
+// not the cure: such a line is dropped and said so in the log, once. Why the game's own path has a ring there, and what real servers send a File 1 player who waits in the scene,
+// are not known (docs/research/online-original.md)
+void ChatLineStep(Ps2Cpu* c, u32 blockWord, void (*original)(Ps2Cpu*));
 
 // Our own lobby (src/lobby_server.h) in place of the original network: chosen when an OpenOutbreak server is chosen in our browser (UseLobby), or for testing on this machine
 // by the environment's BH_LOBBY=HOST:LOBBY_PORT[:GAME_PORT] (for example 127.0.0.1:18200). It points the game's connections to the lobby's port 8200 (and the game server's

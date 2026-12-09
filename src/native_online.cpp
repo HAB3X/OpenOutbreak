@@ -60,17 +60,16 @@ constexpr int KeyEscape = 41;   // the one key these screens read besides typing
 // The look of the game's own lobby screens (~/Documents/OpenOutbreak-review/online-menu/reference): black bars with the title in white and purple, rows as
 // dark blue boxes with a light blue edge, the chosen row orange-brown with a white edge
 const uint32_t White = Rgb(255, 255, 255), Dim = Rgb(160, 168, 220), HeadingColour = Rgb(190, 200, 255),
-               Warn = Rgb(255, 120, 90), Good = Rgb(110, 235, 130), Line = Rgb(60, 80, 190);
+               Warn = Rgb(255, 120, 90), Good = Rgb(110, 235, 130);
 // (the game's blending darkens what is drawn, so the values here are brighter than the colours seen on the picture)
 const uint32_t Ground = Rgb(2, 4, 44), RowFill = Rgb(0, 16, 40), RowEdge = Rgb(78, 108, 230), ChosenFill = Rgb(100, 52, 8), ChosenCap = Rgb(160, 84, 14),
                BarBlack = Rgb(0, 0, 0), TitleEdge = Rgb(140, 90, 255), FrameBlue = RowEdge, WindowFill = Rgb(0, 10, 34), ChosenText = Rgb(60, 240, 60),
-               HeaderText = Rgb(150, 170, 255), ScanLine = Rgb(4, 8, 54), IdleEdge = RowEdge, IdleFill = RowFill, PlateFill = Rgb(10, 10, 48), ChosenLine = Rgb(30, 30, 255);
+               HeaderText = Rgb(150, 170, 255), ScanLine = Rgb(4, 8, 54), ChosenLine = Rgb(30, 30, 255);
 
 // The grid of the game's own lobby screens (measured from ~/Documents/OpenOutbreak-review/online-menu/reference, in the picture's 640 x 448): black bars at the
 // top (to 48) and bottom (from 408), the rows 34 to 598 across, 23 high and 26 apart, the labels 27 in from the row's edge, the values at 301
 constexpr int BarTop = 48, BarBottom = 408;
 constexpr int RowsLeft = 34, RowsRight = 598, RowTop = 56, RowHeight = 26, RowBox = 23, ValueColumn = 301;
-constexpr int X0 = 20, Y0 = 66, X1 = 620, Y1 = 424;
 
 enum class Page { Menu, Browser, Host, Help, Lobby, Info };   // the popup (HOST or JOIN), the JOIN page, the HOST page, the help, and the preview's pages
 enum class Purpose { None, Username, Address, Say };
@@ -203,9 +202,6 @@ struct State
     ServerEntry chosen;
 };
 State g;
-
-// The notice window's lines hold this many letters (at size 0x12)
-constexpr int NoticeChars = 52;
 
 // A line in the game's log
 void Log(const std::string& text)
@@ -427,7 +423,6 @@ struct Chosen
 };
 
 constexpr int Visible = 11;
-constexpr int RoomListTop = 234, RoomListRows = 4;   // (the waiting room's buttons: under its window, four at a time)
 // A region's tag: the row and the button in it
 constexpr int TagSteps = 16;
 

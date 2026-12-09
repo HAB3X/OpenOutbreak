@@ -84,6 +84,8 @@ extern "C" void netwk_portal_step(Ps2Cpu* c)
 
 // netwk's chat log's line writer: dropped while the game has no chat log (src/network.cpp)
 extern "C" void netwk_005a81d0(Ps2Cpu* c);
+// The last piece the game's lobby draws its screens with (src/hud.h): what OpenOutbreak draws on those screens is drawn after it, inside the lobby's 2D pass
+MOD_OVERRIDE(netwk_lobby_last, Hud::LobbyDraw, netwk_00554e60)
 extern "C" void netwk_chat_line(Ps2Cpu* c) { Network::ChatLineStep(c, 0x3065F4, netwk_005a81d0); }
 
 // netwk's DNAS state machine: answered as passed while BH_LOBBY points the game at our own lobby (src/network.cpp)

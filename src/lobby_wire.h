@@ -42,6 +42,8 @@ constexpr uint16_t GetInformation = 0x6801, Unknown6881 = 0x6881, Unknown6882 = 
 constexpr uint16_t Hello = 0x6FF0;          // a query: the session text; answered with 1
 constexpr uint16_t PublishRules = 0x6FF1;   // a query from a host's control connection: his custom settings (one byte a row); answered with 1
 constexpr uint16_t PlayRules = 0x6FF3;      // sent to a control connection when its game starts: the rules the game plays by
+constexpr uint16_t ReadyMark = 0x6FF4;      // a query from a control connection: its player is ready (1) or no longer (0); answered with 1
+constexpr uint16_t RoomMarks = 0x6FF5;      // sent to the control connections of a slot when its players or their ready marks change: a count, then for each player his number, his mark and his name
 constexpr uint16_t GetReady = 0x6910, PlayerCount = 0x6911, PlayerNumber = 0x6912, PlayerStat = 0x6913, GameDifficulty = 0x6914, GameSession = 0x6915,
                    GameServerInfo = 0x6916, PlayerScore = 0x6917;
 }

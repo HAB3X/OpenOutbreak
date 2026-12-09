@@ -27,6 +27,13 @@ void Use(const Layout& layout);
 using Draw = void (*)(Ps2Cpu* c);
 void Add(Draw draw);
 
+// A function drawn on the game's own lobby screens (at most 8), inside the lobby's own 2D pass, after its last piece: the game's solid boxes drawn at any other time of its
+// frame are lost on these screens (the lobby draws its pieces in a pass of its own and flushes it when the pass ends: a box asked for later is never drawn; the font's text is
+// queued and unaffected, so the older panels, which are text only, still show)
+void AddLobby(Draw draw);
+// The lobby's last piece (the game's own function, which `original` is) run in its place, the lobby's draws after it
+void LobbyDraw(Ps2Cpu* c, Ps2Function original);
+
 // Everything drawn here left out while hidden (a screenshot without the extras, a recording)
 void SetHidden(bool hidden);
 bool Hidden();

@@ -27,9 +27,6 @@ struct Settings
     // OpenOutbreak's additions to the game's own Rule screen: two more entries in the slot's rule list (a named rule set that stands for the four Difficulty numbers, partner AI): the Rule screen has room for no more.
     // A game with a player who did not say he is ours (a PS2 player: he sends no hello) keeps the original rules and shows these as fixed
     bool extras = false;
-    // For runs with two games on one memory card (the test card has one character, which the room's first player takes): every player is told another's character
-    // record with a character of the other's own, so that the second game can take a place. Never for players
-    bool distinctCharacters = false;
     // A shorter wait than the rule's (seconds; 0: the rule's own), for a run that cannot wait minutes
     int waitSeconds = 0;
     // Told what the server is doing, one line at a time, for a run that wants to see (null: nothing is said)

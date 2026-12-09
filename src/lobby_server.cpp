@@ -11,6 +11,7 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <set>
 #include <thread>
 
 namespace Lobby
@@ -113,6 +114,8 @@ struct Server::State
     std::map<std::string, int> gameOfSession;
     // The custom settings each host's game published (his session's), one byte a row
     std::map<std::string, Bytes> customRulesOf;
+    // The sessions whose player has marked himself ready in his slot (cleared when he leaves it or the game starts)
+    std::set<std::string> readySessions;
     int roomsPerArea = 6;
 
     State() { ConfigureAreas(false); }
@@ -401,6 +404,7 @@ struct Server::State
         ToSlotAndRoom(area, room, slot, Cmd::SlotPlayers, SlotPlayersPayload(area, room, slot));
         ToSlotAndRoom(area, room, slot, Cmd::SlotStatus, SlotStatusPayload(area, room, slot));
         ToSlotAndRoom(area, room, slot, Cmd::SlotAttributes, SlotAttributesPayload(area, room, slot));
+        PushMarks(area, room, slot);
     }
 
     Bytes RoomPlayersPayload(int area, int room)
@@ -477,6 +481,7 @@ struct Server::State
             ToSlot(area, room, slot, Cmd::SlotLeave, p);
         }
         const bool wasHost = c.host;
+        readySessions.erase(c.session);
         c.slot = 0;
         c.host = false;
         c.player = 0;
@@ -499,6 +504,7 @@ struct Server::State
     void DetachFromSlot(Client& c)
     {
         const int area = c.area, room = c.room, slot = c.slot;
+        readySessions.erase(c.session);
         c.area = c.room = c.slot = 0;
         c.host = false;
         c.player = 0;
@@ -584,9 +590,11 @@ struct Server::State
         return table;
     }
 
-    // The start-up pieces: File 2's three, or File 1's one. File 1's table is 0x125D bytes of something the original server's source does not describe (it holds the
-    // scenarios' names in Shift-JIS among much else): what is sent is filled with ones, a record of three zero bytes every 0x40, and the five bytes AreaRecords ends with.
-    // NOTHING of it is verified: what the game reads of it, and so what the Rooms and Scenario screens of File 1 want, is not known
+    // The start-up pieces: File 2's three, or File 1's one. File 1's is 0x125D bytes of the scenarios' table: from the shape of the original server's table (read, not
+    // copied), five records of 0x48 bytes (a number, two flags, the scenario's name in 0x20 bytes of Shift-JIS and ASCII, small numbers), then the disc product codes the
+    // lobby accepts ("SLPM-65428"...), the disc titles, and the scenarios' descriptions as the games' markup. What is sent here is NOT that: it is filled with ones, a record of
+    // three zeros every 0x40, and the five bytes AreaRecords ends with. NOTHING of it has been seen read by the game: which of the table's fields File 1's Scenario and
+    // Rooms screens use, and so what these ones do to them, is not known (to be read off File 1's screens, which need a character with main data to reach)
     std::vector<Bytes> StartUpPieces() const
     {
         if (!settings.file1)
@@ -639,20 +647,7 @@ struct Server::State
         return out;
     }
 
-    // The character record of a member as another player sees it. With the test switch Settings::distinctCharacters, two games on one memory card (both
-    // with the only character a fresh card has) are told apart by the player's number, so that the second can take a place in the room
-    Bytes StatsSeenBy(const Client& member, const Client* asker) const
-    {
-        Bytes stats = member.stats;
-        constexpr size_t CharacterByte = 0xCE;
-        if (settings.distinctCharacters && asker != &member && stats.size() > CharacterByte)
-        {
-            stats[CharacterByte] = static_cast<uint8_t>(1 + member.player);
-        }
-        return stats;
-    }
-
-    Bytes MemberStats(int area, int room, int slot, const Client* asker)
+    Bytes MemberStats(int area, int room, int slot)
     {
         Bytes p;
         Put16(p, static_cast<unsigned>(slot));
@@ -662,10 +657,9 @@ struct Server::State
         {
             if (c->loggedIn && c->area == area && c->room == room && c->slot == slot)
             {
-                const Bytes stats = StatsSeenBy(*c, asker);
                 PutBytes(p, HandlePair(*c));
-                Put16(p, static_cast<unsigned>(stats.size()));
-                PutBytes(p, stats);
+                Put16(p, static_cast<unsigned>(c->stats.size()));
+                PutBytes(p, c->stats);
             }
         }
         return p;
@@ -703,6 +697,7 @@ struct Server::State
                 {
                     other->game = s.game;
                     gameOfSession[other->session] = s.game;
+                    readySessions.erase(other->session);
                 }
             }
         }
@@ -710,6 +705,7 @@ struct Server::State
         ToSlotAndRoom(c.area, c.room, c.slot, Cmd::SlotStatus, SlotStatusPayload(c.area, c.room, c.slot));
         ToSlot(c.area, c.room, c.slot, Cmd::GetReady, {});
         PushPlayRules(c.area, c.room, c.slot);
+        PushMarks(c.area, c.room, c.slot);
     }
 
     void Chat(Client& c, const Frame& f)
@@ -749,11 +745,65 @@ struct Server::State
                 }
             }
         }
-        else
+        else if (f.cmd == Cmd::PublishRules)
         {
             customRulesOf[c.session] = f.payload;
         }
+        else
+        {
+            if (!f.payload.empty() && f.payload[0] != 0)
+            {
+                readySessions.insert(c.session);
+            }
+            else
+            {
+                readySessions.erase(c.session);
+            }
+            for (const auto& member : clients)
+            {
+                if (member->loggedIn && member->session == c.session && member->slot != 0)
+                {
+                    PushMarks(member->area, member->room, member->slot);
+                }
+            }
+        }
         Reply(c, f, {1});
+    }
+
+    // Who is in a slot and who has marked himself ready, told to the control connection of each of them
+    void PushMarks(int area, int room, int slot)
+    {
+        if (slot == 0)
+        {
+            return;
+        }
+        Bytes p;
+        Put8(p, static_cast<unsigned>(CountInSlot(area, room, slot)));
+        for (const auto& member : clients)
+        {
+            if (member->loggedIn && member->area == area && member->room == room && member->slot == slot)
+            {
+                const std::string name(member->nickname.begin(), member->nickname.begin() + static_cast<long>(std::min<size_t>(member->nickname.size(), 12)));
+                Put8(p, static_cast<unsigned>(member->player));
+                Put8(p, readySessions.count(member->session) != 0 ? 1 : 0);
+                Put8(p, static_cast<unsigned>(name.size()));
+                p.insert(p.end(), name.begin(), name.end());
+            }
+        }
+        for (const auto& member : clients)
+        {
+            if (!member->loggedIn || member->area != area || member->room != room || member->slot != slot)
+            {
+                continue;
+            }
+            for (const auto& control : clients)
+            {
+                if (control->control && control->session == member->session)
+                {
+                    Push(*control, Cmd::RoomMarks, p);
+                }
+            }
+        }
     }
 
     bool HasControl(const std::string& session) const
@@ -822,7 +872,7 @@ struct Server::State
         {
             return;
         }
-        if (f.kind == Query && !c.loggedIn && (f.cmd == Cmd::Hello || (c.control && f.cmd == Cmd::PublishRules)))
+        if (f.kind == Query && !c.loggedIn && (f.cmd == Cmd::Hello || (c.control && (f.cmd == Cmd::PublishRules || f.cmd == Cmd::ReadyMark))))
         {
             ControlFrame(c, f);
             return;
@@ -1093,7 +1143,7 @@ struct Server::State
             break;
         }
         case Cmd::ChoiceAttributes: Reply(c, f, {static_cast<uint8_t>(byteAt(2)), static_cast<uint8_t>(byteAt(3)), 0}); break;
-        case Cmd::PlayerStats: Reply(c, f, MemberStats(area, room, number(), &c)); break;
+        case Cmd::PlayerStats: Reply(c, f, MemberStats(area, room, number())); break;
         case Cmd::SlotCreate:
         {
             const int n = number();
@@ -1255,9 +1305,8 @@ struct Server::State
             }
             TellSlot(area, room, n);
             Bytes who = HandlePair(c);
-            const Bytes stats = StatsSeenBy(c, nullptr);
-            Put16(who, static_cast<unsigned>(stats.size()));
-            PutBytes(who, stats);
+            Put16(who, static_cast<unsigned>(c.stats.size()));
+            PutBytes(who, c.stats);
             ToSlot(area, room, n, Cmd::PlayerJoined, who);
             break;
         }
@@ -1283,10 +1332,9 @@ struct Server::State
             {
                 Put8(p, static_cast<unsigned>(wanted));
                 Put8(p, 1);
-                const Bytes stats = StatsSeenBy(*who, &c);
                 PutBytes(p, HandlePair(*who));
-                Put16(p, static_cast<unsigned>(stats.size()));
-                PutBytes(p, stats);
+                Put16(p, static_cast<unsigned>(who->stats.size()));
+                PutBytes(p, who->stats);
                 Put8(p, 0);
                 Put8(p, 0);
                 Put8(p, 6);

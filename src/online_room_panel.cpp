@@ -15,6 +15,8 @@
 
 #include <chrono>
 #include <cstdio>
+#include <cstring>
+#include <vector>
 
 namespace OnlineRoom
 {
@@ -22,7 +24,7 @@ namespace
 {
 // The panel's place on the waiting room (the game's 640 x 448 picture): in the big window's lower right, above the hint the game writes at its lower left and
 // below the chat's first lines
-constexpr int PanelTop = 230, PanelRight = 482, TextLeft = 258, ValueLeft = 372, LineHeight = 16;
+constexpr int PanelTop = 214, PanelRight = 482, TextLeft = 258, ValueLeft = 372, LineHeight = 16;
 constexpr int FontSize = 0x12;
 constexpr uint32_t White = Hud::Rgb(255, 255, 255), Label = Hud::Rgb(200, 208, 255), Value = Hud::Rgb(60, 240, 60), Hint = Hud::Rgb(255, 240, 80);
 // The address shows for this long after it was asked for, then hides again
@@ -69,9 +71,30 @@ void ApplyPlayRules()
     std::fprintf(stderr, "[online] this game plays by %s\n", what);
 }
 
+// The ready mark: the rebindable key of the Controls tab (online_ready) puts it on and takes it off, while the waiting room is up; the lobby tells everyone in the room
+bool g_ready = false;
+void PollReady()
+{
+    const int presses = ps2_take_control_presses("online_ready");
+    if (!Menus::WaitingRoomUp())
+    {
+        if (g_ready)
+        {
+            g_ready = false;
+            OnlineControl::SetReady(false);
+        }
+        return;
+    }
+    if (presses > 0)
+    {
+        g_ready = presses % 2 == 1 ? !g_ready : g_ready;
+        OnlineControl::SetReady(g_ready);
+    }
+}
+
+// The panel, drawn inside the lobby's 2D pass (a box asked for outside it is lost: src/hud.h)
 void Draw(Ps2Cpu* c)
 {
-    ApplyPlayRules();
     if (!Menus::WaitingRoomUp())
     {
         g_revealed = false;
@@ -92,12 +115,33 @@ void Draw(Ps2Cpu* c)
     {
         g_revealed = false;
     }
+    // The room's look: a dark box in a light blue edge, in the big window's lower right
+    constexpr uint32_t Fill = Hud::Rgb(0, 10, 36), Edge = Hud::Rgb(78, 108, 230);
+    const int bottom = PanelTop + 6 + 6 * LineHeight + 4;
+    Hud::Box(c, TextLeft - 6, PanelTop, PanelRight, bottom, Edge);
+    Hud::Box(c, TextLeft - 4, PanelTop + 2, PanelRight - 2, bottom - 2, Fill);
     int y = PanelTop + 6;
     for (const std::string* line : {&lines.ruleSet, &lines.partners, &lines.difficulty, &lines.players})
     {
         const size_t split = line->find('|');
         Hud::Text(c, TextLeft, y, Label, line->substr(0, split), FontSize);
         Hud::Text(c, ValueLeft, y, Value, line->substr(split + 1), FontSize);
+        y += LineHeight;
+    }
+    // The ready marks, when the lobby told of them: how many of the room are ready, and the key that marks this player
+    const std::vector<OnlineControl::Mark> marks = OnlineControl::Marks();
+    if (!marks.empty())
+    {
+        int ready = 0;
+        for (const OnlineControl::Mark& mark : marks)
+        {
+            ready += mark.ready;
+        }
+        char key[24] = "";
+        ps2_control_name("online_ready", ps2_prompt_style(), key, sizeof key);
+        const std::string label = std::strlen(key) > 0 && std::strlen(key) <= 3 ? std::string("Ready (") + key + ")" : "Ready";
+        Hud::Text(c, TextLeft, y, Label, label, FontSize);
+        Hud::Text(c, ValueLeft, y, g_ready ? Value : White, std::to_string(ready) + " of " + std::to_string(marks.size()), FontSize);
         y += LineHeight;
     }
     Hud::Text(c, TextLeft, y, Label, "Address", FontSize);
@@ -113,7 +157,7 @@ bool AddressRow(int& x0, int& y0, int& x1, int& y1)
         return false;
     }
     x0 = TextLeft;
-    y0 = PanelTop + 6 + 4 * LineHeight;
+    y0 = PanelTop + 6 + (OnlineControl::Marks().empty() ? 4 : 5) * LineHeight;
     x1 = PanelRight - 6;
     y1 = y0 + LineHeight;
     return true;
@@ -124,6 +168,10 @@ void ToggleAddress() { g_asked = true; }
 void Use()
 {
     LobbyTrace::SetListener(Feed);
-    Hud::Add(Draw);
+    Hud::Add([](Ps2Cpu*) {
+        ApplyPlayRules();
+        PollReady();
+    });
+    Hud::AddLobby(Draw);
 }
 }

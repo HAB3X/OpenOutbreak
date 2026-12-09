@@ -73,12 +73,38 @@ int main()
         guest.Send(Query, Cmd::SlotJoin, join, id);
         CHECK(guest.Expect(Cmd::SlotJoin, g) && !g.error);
     }
+    // The ready marks: the host's mark and who is in the slot reach his control connection
+    for (int i = 0; i < 100 && OnlineControl::Marks().size() < 2; i++)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    {
+        std::vector<OnlineControl::Mark> marks = OnlineControl::Marks();
+        CHECK(marks.size() == 2 && !marks[0].ready && !marks[1].ready && marks[0].name == "Kevin" && marks[1].name == "Mark");
+        OnlineControl::SetReady(true);
+        for (int i = 0; i < 100 && !(OnlineControl::Marks().size() == 2 && OnlineControl::Marks()[0].ready); i++)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        marks = OnlineControl::Marks();
+        CHECK(marks.size() == 2 && marks[0].ready && !marks[1].ready && marks[0].player == 1 && marks[1].player == 2);
+        OnlineControl::SetReady(false);
+        for (int i = 0; i < 100 && OnlineControl::Marks().size() == 2 && OnlineControl::Marks()[0].ready; i++)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        CHECK(!OnlineControl::Marks()[0].ready);
+        OnlineControl::SetReady(true);   // (a mark is not kept once the game starts)
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    }
     // The guest says hello on a logged-in connection (one of ours, but with no control connection of its own here): the host's game is the one told
     CHECK(guest.Ask(HelloCommand, {}, g));
     host.Send(Broadcast, Cmd::StartGame, {});
     OnlineControl::PlayRules rules;
     CHECK(TakeRules(rules));
     CHECK(rules.mode == PlayCustom && rules.custom == custom && !rules.aiPartners);
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    CHECK(OnlineControl::Marks().size() == 2 && !OnlineControl::Marks()[0].ready);   // (starting the game clears the marks, and the list is told again)
 
     // Nothing is told twice, and a closed connection says nothing
     CHECK(!OnlineControl::Take(rules));

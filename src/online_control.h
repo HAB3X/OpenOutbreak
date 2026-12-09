@@ -29,4 +29,15 @@ void Publish(const std::vector<int>& custom);
 
 // The rules told to the game since the last call (false: none)
 bool Take(PlayRules& rules);
+
+// The ready marks: this player's own (sent as soon as the connection is up, and again if it is made anew), and the lobby's list of who is in the game's slot and who has marked
+// himself ready (empty while the game is in no slot)
+struct Mark
+{
+    int player = 0;
+    bool ready = false;
+    std::string name;
+};
+void SetReady(bool ready);
+std::vector<Mark> Marks();
 }
