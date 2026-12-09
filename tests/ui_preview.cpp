@@ -9,6 +9,7 @@
 #include "native_settings.h"
 #include "pointer.h"
 #include "rules.h"
+#include "text_map.h"
 
 #include "ps2/recomp.h"
 #include "ps2/runtime.h"
@@ -43,6 +44,15 @@ bool OverlayLoaded(const char*) { return false; }
 namespace Ps2
 {
 void Log(const char*, ...) {}
+}
+// The strings the game drew: none, without a game
+namespace TextMap
+{
+int Last(const Drawn*& drawn)
+{
+    drawn = nullptr;
+    return 0;
+}
 }
 // The spoken menus: nothing is said in a picture
 namespace Narrator

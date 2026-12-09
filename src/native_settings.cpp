@@ -308,6 +308,10 @@ int Find(int page, int from, int by)
 // The main menu's frame: the title has no window pieces loaded, so boxes make the border and the dim panel, and the heading is text
 void TitleWindow(Ps2Cpu* c, int x0, int y0, int x1, int y1)
 {
+    // Over the character select the window reaches up over the game's own CHARACTER SELECT banner (which File 2 draws behind the page),
+    // its heading in a title bar above the first row's place
+    constexpr int OverlayTop = 22, TitleBar = 56;
+    const int bannerTop = g.overlay ? OverlayTop : y0;
     // Over a screen of the game's (the difficulty select) the panel is solid, so nothing of that screen shows through it; over the main
     // menu's picture it is a dim glass
     if (g.overlay)
@@ -315,18 +319,22 @@ void TitleWindow(Ps2Cpu* c, int x0, int y0, int x1, int y1)
         // (one box over the character select shows it through: stacked, they hide what is behind, the game's own difficulty frames included)
         for (int i = 0; i < 8; i++)
         {
-            Box(c, x0, y0, x1, y1, 0x80402010u);
+            Box(c, x0, bannerTop, x1, y1, 0x80402010u);
         }
     }
     else
     {
         Box(c, x0, y0, x1, y1, 0x50301008u);
     }
-    Box(c, x0, y0, x1, y0 + 3, 0x80C09060u);
+    Box(c, x0, bannerTop, x1, bannerTop + 3, 0x80C09060u);
     Box(c, x0, y1 - 3, x1, y1, 0x80C09060u);
-    Box(c, x0, y0, x0 + 3, y1, 0x80C09060u);
-    Box(c, x1 - 3, y0, x1, y1, 0x80C09060u);
-    Text(c, 320 - static_cast<int>(g.heading.size()) * 6, 62, 0x80808080u, g.heading, 0x18);
+    Box(c, x0, bannerTop, x0 + 3, y1, 0x80C09060u);
+    Box(c, x1 - 3, bannerTop, x1, y1, 0x80C09060u);
+    if (g.overlay)
+    {
+        Box(c, x0 + 3, TitleBar, x1 - 3, TitleBar + 1, 0x80C09060u);
+    }
+    Text(c, 320 - static_cast<int>(g.heading.size()) * 6, g.overlay ? 31 : 62, 0x80808080u, g.heading, 0x18);
 }
 
 // What was pressed, clicked or turned before the screen came up is not for it: in play the keys are the game's own, and a Tab that closed the
@@ -361,7 +369,7 @@ void Begin(bool title, bool rules = false)
     g.heldFrames = 0;
     g.pages = rules ? ps2_settings_open_rules() : title ? ps2_settings_open_title() : ps2_settings_open();
     g.page = 0;
-    g.onTabs = true;
+    g.onTabs = !rules; // (the one page of the Custom screen has no tab list: its first row has the cursor)
     g.row.assign(static_cast<size_t>(g.pages), 0);
     g.scroll.assign(static_cast<size_t>(g.pages), 0);
     for (int p = 0; p < g.pages; p++)
@@ -2130,6 +2138,7 @@ bool g_captured = false;   // the pad is ours while the difficulty select is up
 bool g_handled = false;    // this visit to the select has been given the Difficulty screen (and answered)
 bool g_startNow = false;   // the screen was left with START: the game gets the level's difficulty and a circle
 bool g_backNow = false;    // the screen was left with Back: the game gets a cross
+bool g_upNow = false;      // Up from the game's last row: its cursor moves up once the key is let go (see SelectFrame)
 int g_wait = 0;              // frames spent waiting for the choosing key to be let go
 
 // Whether the difficulty select is up (its screen byte is 11), and the title state's address
@@ -2162,25 +2171,121 @@ namespace
 constexpr int CustomLeft = 62, CustomRight = 307, CustomTop = 178 + 4 * 48, CustomBottom = CustomTop + 28;
 // (the select's step byte is the one after its screen byte, wherever the game keeps that: File 2's block starts four bytes later)
 constexpr int TitleCursor = 0x0E, TitleCount = 0x0F;
-constexpr uint8_t ParkedStep = 0x7F, WaitingStep = 5;
+constexpr uint8_t WaitingStep = 5;
+// The game's step while the cursor is on Custom (and while its page is up): one no step has, so the game marks none of its boxes and takes no
+// input of its own. It draws none of its words then either, so the four are kept from the last frame it drew them and drawn here
+constexpr uint8_t ParkedStep = 0x7F;
+constexpr uint8_t LastRow = 3;
 bool g_customCursor = false;  // the cursor is on the Custom box
 bool g_openCustom = false;    // a click asked for the Custom settings
 int g_firing = 0;             // frames the game is left alone after a press was handed to it
 
-bool CustomClick(float x, float y)
+// The cursor on Custom: the game's own cursor kept on its last row, its step parked
+void ParkOnCustom(uint32_t title, uint32_t state)
+{
+    g_customCursor = true;
+    wr8(title + TitleCursor, LastRow);
+    wr8(state + g_select->screen + 1, ParkedStep);
+}
+
+// The cursor off Custom, back on the game's last row, which takes input again
+void LeaveCustom(uint32_t title, uint32_t state)
+{
+    g_customCursor = false;
+    wr8(title + TitleCursor, LastRow);
+    wr8(state + g_select->screen + 1, WaitingStep);
+}
+
+// The words of the game's four boxes (its strings drawn inside them, from the last frame it drew them: the language's own), and where
+struct KeptWord
+{
+    std::string text;
+    int x, y;
+};
+std::vector<KeptWord> g_words;
+
+void KeepWords()
+{
+    const TextMap::Drawn* drawn;
+    const int count = TextMap::Last(drawn);
+    std::vector<KeptWord> found;
+    for (int n = 0; n < count; n++)
+    {
+        const Pointer::Rect& at = drawn[n].place;
+        if (at.x0 < CustomLeft || at.x0 > CustomRight || at.y0 < CustomTop - 4 * 48 - 12 || at.y0 > CustomTop - 12)
+        {
+            continue;
+        }
+        // (each word is drawn twice, a shadow two pixels right and down first: the one nearer the corner is the word)
+        auto same = std::find_if(found.begin(), found.end(), [&](const KeptWord& w) { return w.text == drawn[n].bytes; });
+        if (same == found.end())
+        {
+            found.push_back({drawn[n].bytes, static_cast<int>(at.x0), static_cast<int>(at.y0)});
+        }
+        else if (at.y0 < same->y)
+        {
+            *same = {drawn[n].bytes, static_cast<int>(at.x0), static_cast<int>(at.y0)};
+        }
+    }
+    if (!found.empty())
+    {
+        g_words = found;
+    }
+}
+
+bool OverCustom(float x, float y) { return x >= CustomLeft && x < CustomRight && y >= CustomTop && y < CustomBottom; }
+
+// The pointer over the difficulty select (x, y in the picture): over the Custom box the cursor goes to it, as Down from the game's last row
+// puts it (that row's, the pad ours, the game's step parked); anywhere else a cursor that was on Custom goes back to the game's last
+// row first, so the game's own cursor and confirm work again for the target under the pointer
+bool CustomHover(float x, float y)
 {
     uint32_t title = 0;
     if (!DifficultyActive(title) || g.open)
     {
         return false;
     }
-    const int px = static_cast<int>(x), py = static_cast<int>(y);
-    if (px >= CustomLeft && px < CustomRight && py >= CustomTop && py < CustomBottom)
+    const bool over = OverCustom(x, y);
+    const uint32_t state = rd32(g_select->stateWord) & 0x1FFFFFFFu;
+    if (over && !g_customCursor)
     {
-        g_openCustom = true;
-        return true;
+        ParkOnCustom(title, state);
+        if (!g_captured)
+        {
+            ps2_capture_pad(1);
+            g_captured = true;
+            g.heldBefore = static_cast<uint32_t>(ps2_read_pad());
+            g.heldFrames = 0;
+        }
     }
-    return false;
+    else if (!over && g_customCursor)
+    {
+        LeaveCustom(title, state);
+    }
+    return over;
+}
+
+bool CustomClick(float x, float y)
+{
+    if (!CustomHover(x, y))
+    {
+        return false;
+    }
+    g_openCustom = true;
+    return true;
+}
+
+// $BH_POINTER_LOG, for tools/input_audit.py: the Custom box's place, and whether the cursor is on it, at each change
+void LogCustomBox()
+{
+    static const bool on = std::getenv("BH_POINTER_LOG") != nullptr;
+    static int last = -1;
+    const int now = g_customCursor ? 1 : 0;
+    if (on && now != last)
+    {
+        Ps2::Log("native: difficulty custom %d box %d,%d-%d,%d", now, CustomLeft, CustomTop, CustomRight, CustomBottom);
+    }
+    last = now;
 }
 
 void DrawCustomBox(Ps2Cpu* c)
@@ -2191,11 +2296,16 @@ void DrawCustomBox(Ps2Cpu* c)
         Box(c, CustomLeft + 1, CustomTop + 1, CustomRight - 1, CustomBottom - 1, Rgb(20, 14, 10));
         Box(c, CustomLeft + 2, CustomTop + 2, CustomRight - 2, CustomTop + 14, Rgb(132, 86, 40));
         Box(c, CustomLeft + 2, CustomTop + 14, CustomRight - 2, CustomBottom - 2, Rgb(92, 58, 26));
+        for (const KeptWord& word : g_words)
+        {
+            Text(c, word.x, word.y, White, word.text, 0x18);
+        }
     }
     else
     {
         Box(c, CustomLeft, CustomTop, CustomRight, CustomBottom, Rgb(86, 104, 205));
         Box(c, CustomLeft + 1, CustomTop + 1, CustomRight - 1, CustomBottom - 1, Rgb(14, 22, 70));
+        KeepWords();
     }
     Text(c, (CustomLeft + CustomRight) / 2 - 30, CustomTop + 6, White, "CUSTOM", 0x14);
 }
@@ -2215,6 +2325,7 @@ void UseSelect(const SelectLayout& layout)
 {
     g_select = &layout;
     Pointer::SetClickHook(CustomClick);
+    Pointer::SetHoverHook(CustomHover);
 }
 
 // The settings model written as text for tools/ui_preview (BH_DUMP_SETTINGS=FILE: written at the first frame, then the game ends): each context
@@ -2317,7 +2428,7 @@ void SelectFrame(Ps2Cpu* c)
         }
         ReleasePad();
         g_handled = false;
-        g_startNow = g_backNow = g_customCursor = g_openCustom = false;
+        g_startNow = g_backNow = g_upNow = g_customCursor = g_openCustom = false;
         return;
     }
     const uint32_t state = rd32(g_select->stateWord) & 0x1FFFFFFFu;
@@ -2342,17 +2453,26 @@ void SelectFrame(Ps2Cpu* c)
         }
         else
         {
-            g.heldBefore = static_cast<uint32_t>(ps2_read_pad()); // Back: the box again, the pad still ours
+            g.heldBefore = static_cast<uint32_t>(ps2_read_pad());
             g.heldFrames = 0;
         }
     }
-    if ((g_startNow || g_backNow) && g_wait < 90 && (static_cast<uint32_t>(ps2_read_pad()) & 0xF008u) != 0)
+    if ((g_startNow || g_backNow || g_upNow) && g_wait < 90 && (static_cast<uint32_t>(ps2_read_pad()) & (g_upNow ? 0xF0u : 0xF008u)) != 0)
     {
         // The key or button that chose is still down: the game's pad stays ours until it is let go, or its press would not be a new one
+        // (and, for Up, would move the game's own cursor a second row)
         g_wait++;
         return;
     }
     g_wait = 0;
+    if (g_upNow)
+    {
+        g_upNow = false;
+        wr8(title + TitleCursor, 2);
+        ReleasePad();
+        g_firing = 6;
+        return;
+    }
     if (g_startNow)
     {
         // The game confirms its own cursor row (Normal), as its own row would
@@ -2417,15 +2537,12 @@ void SelectFrame(Ps2Cpu* c)
         {
             if (buttons & Down)
             {
-                g_customCursor = true;
-                wr8(state + g_select->screen + 1, ParkedStep);
+                ParkOnCustom(title, state);
                 Play(c, g_layout->soundMove);
             }
             else if (buttons & Up)
             {
-                wr8(title + TitleCursor, 2);
-                ReleasePad();
-                g_firing = 6;
+                g_upNow = true;
                 Play(c, g_layout->soundMove);
             }
             else if (confirm)
@@ -2439,8 +2556,7 @@ void SelectFrame(Ps2Cpu* c)
         }
         else if (buttons & Up)
         {
-            g_customCursor = false;
-            wr8(state + g_select->screen + 1, WaitingStep);
+            LeaveCustom(title, state);
             Play(c, g_layout->soundMove);
         }
         else if (confirm)
@@ -2449,20 +2565,19 @@ void SelectFrame(Ps2Cpu* c)
         }
         else if (buttons & Back)
         {
-            g_customCursor = false;
-            wr8(state + g_select->screen + 1, WaitingStep);
+            LeaveCustom(title, state);
             g_backNow = true;
         }
     }
     if (g_openCustom)
     {
         g_openCustom = false;
-        g_customCursor = true;
-        wr8(state + g_select->screen + 1, ParkedStep);
+        ParkOnCustom(title, state);
         OpenCustom(c);
         return;
     }
     DrawCustomBox(c);
+    LogCustomBox();
 }
 
 void RecordDrawing(std::vector<DrawOp>* out) { g_record = out; }
