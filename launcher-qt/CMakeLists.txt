@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.21)
 project(biohazard_launcher VERSION 0.3.0 LANGUAGES CXX)
 # A "-test1" after the numbers marks a test build (src/update.cpp); a CMake version cannot carry it
-set(BH_VERSION_SUFFIX "-test1")
+set(BH_VERSION_SUFFIX "-test2")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
