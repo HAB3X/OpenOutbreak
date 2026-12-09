@@ -66,7 +66,7 @@ def main():
     ap.add_argument("--patch", action="append", default=[])
     ap.add_argument("--scale", type=int, default=2)
     ap.add_argument("--arg", action="append", default=[], help="another option for the game, e.g. --arg=--watch --arg=4912a0:1 (repeat)")
-    ap.add_argument("--hop", action="append", default=[], help="X,Z: stand the player there (a door's centre), wait, report the room; repeat for a chain of doors")
+    ap.add_argument("--hop", action="append", default=[], help="X,Z[,Y]: stand the player there (a door's centre; Y the height the door's area starts at), wait, report the room; repeat for a chain of doors")
     ap.add_argument("--peek", action="append", default=[], help="ADDR:WORDS: print that memory after the room has settled (hex address)")
     ap.add_argument("--peek-end", action="append", default=[], help="ADDR:WORDS: print that memory at the end (after the hops and the walk)")
     ap.add_argument("--as-scenario", type=int, help="File 2 only: the scenario chosen in the select is replaced by this number (the byte the select writes it to, poked once chosen)")
@@ -107,9 +107,11 @@ def main():
         run.send("snap 01_start")
         time.sleep(2)
         for n, hop in enumerate(a.hop, 1):
-            x, z = (float(v) for v in hop.split(","))
+            x, z, *y = (float(v) for v in hop.split(","))
             run.send(f"poke {info['player'] + 0x38:x} {A.float_hex(x)}")
             run.send(f"poke {info['player'] + 0x40:x} {A.float_hex(z)}")
+            if y:
+                run.send(f"poke {info['player'] + 0x3C:x} {A.float_hex(y[0])}")
             time.sleep(a.hop_wait if a.hop_wait is not None else a.wait)
             print(f"hop {n} ({x}, {z}):", where(run, info), flush=True)
             run.send(f"snap 1{n}_hop")

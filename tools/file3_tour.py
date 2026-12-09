@@ -23,7 +23,7 @@ import bh_studio  # noqa: E402
 
 
 def door_graph(source, number):
-    """{room: [(room it leads to, (x, z) of the area's centre)]} of a scenario's rooms (variant 0): the doors (tag 0) and the exits that name their arrival (tag 1)"""
+    """{room: [(room it leads to, (x, z, y) of the area's centre and low edge)]} of a scenario's rooms (variant 0): the doors (tag 0) and the exits that name their arrival (tag 1)"""
     pack = archive.Archive(source).open(f"/NETBIO00.DAT/r{number:03d}.afs")
     graph = {}
     for name, node in pack.members():
@@ -35,7 +35,7 @@ def door_graph(source, number):
         for a in room.areas:
             if a.tag in (0, 1) and a.leads_to is not None:
                 xs, zs = [p[0] for p in a.quad], [p[1] for p in a.quad]
-                doors.append((a.leads_to, (sum(xs) / 4, sum(zs) / 4)))
+                doors.append((a.leads_to, (sum(xs) / 4, sum(zs) / 4, a.height[0] + 10)))
         graph[int(m.group(1))] = doors
     return graph
 
@@ -85,13 +85,14 @@ def main(argv):
         if only and number not in only:
             continue
         start, hops = plan(s["source"], number, rooms)
+        plan_rooms = {start} | {h[0] for h in hops}
         folder = out / f"{number:03d}"
         command = [sys.executable, str(HERE / "file3_probe.py"), "file3", "--out", str(folder), "--scenario", str(number), "--scale", scale, "--wait", "9",
                    "--walk", "1", "--hop-wait", "5"]
         if patch:
             command += ["--patch", patch]
-        for _, (x, z), _ in hops:
-            command += ["--hop", f"{x:.0f},{z:.0f}"]
+        for _, (x, z, y), _ in hops:
+            command += ["--hop", f"{x:.0f},{z:.0f},{y:.0f}"]
         print(f"{s['name']}: start room {start}, {len(hops)} doors", flush=True)
         done = subprocess.run(command, capture_output=True, text=True)
         text = done.stdout
@@ -101,10 +102,12 @@ def main(argv):
             rooms_seen[0] = int(first.group(1), 16) & 0xFF
         shots = folder / "shots"
         pictures = [shots / "01_start.png"] + [shots / f"1{k}_hop.png" for k in range(1, len(hops) + 1)]
-        new = [True] + [h[2] for h in hops]
-        for room, picture, first_time in zip(rooms_seen, pictures, new):
-            if first_time:
-                lines.append(f"{picture}\t{s['name']}\troom {room}   ({'File 1' if s['source'] == 'file1' else 'File 2'}, scenario {number})")
+        seen = set()
+        for room, picture in zip(rooms_seen, pictures):
+            if room in seen or not picture.exists():          # (a picture of each room once, as the game says the room was)
+                continue
+            seen.add(room)
+            lines.append(f"{picture}\t{s['name']}\troom {room}   ({'File 1' if s['source'] == 'file1' else 'File 2'}, scenario {number}, {len(seen)} of {len(plan_rooms)} rooms tried)")
         if done.returncode != 0:
             print(f"  stopped: {text.strip().splitlines()[-1] if text.strip() else done.stderr[-200:]}", flush=True)
     (out / "list.tsv").write_text("\n".join(lines) + "\n")
