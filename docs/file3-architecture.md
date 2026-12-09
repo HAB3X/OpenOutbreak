@@ -67,6 +67,13 @@ Each is data keyed by the scenario's source, never an `if (scenario == N)`:
 The same eight characters (PL00 to PL07) exist in both games; their costume models are mostly byte for byte the same. The registry lists each character with
 its costumes per game and its partners; the select screens read the registry.
 
+## The select: the game's own, with every mission (the plan since the owner's correction of 2026-12-09)
+
+The owner wants the game's own single play level select (its cards, frame, fonts, arrows and the way it scrolls) listing every mission of both games, not File 3 panels of our own. So the select is the **game's screen
+extended**: its list of missions (the state's list of scenario numbers and its card count) is longer, each added mission has its card picture and description, and the character, partner and difficulty screens after it are
+the game's own, unchanged. File 3's own panels (`src/file3_select.cpp`, `src/ui_kit.*`) are set aside: the room browser stays as an extra, opened from a row, never the way in. "Modern UI" applies only where the game has no screen.
+What extending needs (found by experiment, see the build note): the list and count words of the select's state, the card picture each mission shows, and its description.
+
 ## UI
 
 File 3's own screens (scenario select, character select, room browser, title, game rules) are drawn with one set of elements in `src/ui_kit.*`
