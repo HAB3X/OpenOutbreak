@@ -27,8 +27,8 @@ static void PutTime()
     }
     timeval now;
     gettimeofday(&now, nullptr);
-    tm local;
-    localtime_r(&now.tv_sec, &local);
+    const time_t seconds = now.tv_sec;   // (MinGW has no localtime_r, and its tv_sec is a long: the portable call, under the log lock)
+    const tm local = *localtime(&seconds);
     fprintf(stderr, "%02d:%02d:%02d.%03d ", local.tm_hour, local.tm_min, local.tm_sec, static_cast<int>(now.tv_usec / 1000));
 }
 
