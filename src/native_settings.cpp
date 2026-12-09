@@ -615,7 +615,7 @@ const Region* At(int x, int y)
 int Columns() { return std::max(1, ps2_settings_binding_columns()); }
 
 // SDL's scancodes for the keys the screen reads
-constexpr int KeyS = 22, KeyEscape = 41, KeyTab = 43, KeyDelete = 76, KeyHome = 74, KeyPageUp = 75, KeyEnd = 77, KeyPageDown = 78;
+constexpr int KeyEscape = 41, KeyTab = 43, KeyDelete = 76, KeyHome = 74, KeyPageUp = 75, KeyEnd = 77, KeyPageDown = 78;
 
 void SelectRow(int r)
 {
@@ -791,6 +791,36 @@ bool Click(Ps2Cpu* c, int x, int y)
     return false;
 }
 
+// Delete, or the pad's Square: a key row's cell cleared, or a changed setting put back to how it started
+void ClearOrReset(Ps2Cpu* c)
+{
+    const int row = g.row[static_cast<size_t>(g.page)];
+    if (g.onTabs)
+    {
+        return;
+    }
+    if (RowOf(g.page, row).kind == 3)
+    {
+        ps2_settings_clear_key(g.page, row, g.column);
+        Play(c, g_layout->soundBack);
+    }
+    else if (RowOf(g.page, row).changed != 0)
+    {
+        ps2_settings_reset_row(g.page, row);
+        Play(c, g_layout->soundBack);
+    }
+}
+
+// The pad's Square (the keyboard's F in the menus) is Delete's job, so a controller can clear a cell or reset a setting too
+bool PadSquarePressed()
+{
+    static bool before = false;
+    const bool now = ((static_cast<uint32_t>(ps2_read_pad()) >> 15) & 1) != 0;
+    const bool pressed = now && !before;
+    before = now;
+    return pressed;
+}
+
 // The mouse and the keys the pad doesn't carry; true when the screen was left
 bool Input(Ps2Cpu* c)
 {
@@ -818,30 +848,10 @@ bool Input(Ps2Cpu* c)
         const int row = g.row[static_cast<size_t>(g.page)];
         switch (key)
         {
-        case KeyDelete:
-            if (!g.onTabs && RowOf(g.page, row).kind == 3)
-            {
-                ps2_settings_clear_key(g.page, row, g.column);
-                Play(c, g_layout->soundBack);
-            }
-            else if (!g.onTabs && RowOf(g.page, row).changed != 0)
-            {
-                // A changed setting put back to how it started
-                ps2_settings_reset_row(g.page, row);
-                Play(c, g_layout->soundBack);
-            }
-            break;
+        case KeyDelete: ClearOrReset(c); break;
         case KeyTab:
             g.page = (g.page + 1) % g.pages;
             Play(c, g_layout->soundMove);
-            break;
-        case KeyS:
-            if (g.overlay)
-            {
-                g.start = true;
-                Leave(c);
-                return true;
-            }
             break;
         case KeyPageUp: Scroll(-(Lay::shown - 1)); break;
         case KeyPageDown: Scroll(Lay::shown - 1); break;
@@ -853,6 +863,10 @@ bool Input(Ps2Cpu* c)
             break;
         default: break;
         }
+    }
+    if (PadSquarePressed() && !g.capturing)
+    {
+        ClearOrReset(c);
     }
     if (g.capWait > 0)
     {
@@ -1943,11 +1957,18 @@ void PaintFrame(Ps2Cpu* c)
         }
     }
     Box(c, rowsL, 394, rowsR, 395, Rgb(80, 100, 150));
+    // The key (or, with a controller's prompts, the button) that clears a cell or resets a setting
+    char clearKey[32] = "Del";
+    if (ps2_prompt_style() != 0)
+    {
+        ps2_control_name("square", ps2_prompt_style(), clearKey, sizeof(clearKey));
+    }
+    const std::string clear = clearKey;
     std::string hint = g.overlay ? (g.capturing ? "Press a key   Esc: cancel" : "Left/Right: change  Back: return")
                        : g.onTabs ? "Up/Down: tab  Right: open"
                        : g.capturing ? "Press a key   Esc: cancel"
-                       : chosenInfo.kind == 3 ? "Left/Right: cell  Enter  Del"
-                       : g.overlay ? "Left/Right: change  START: play" : chosenInfo.changed != 0 ? "Left/Right: change  Del: reset"
+                       : chosenInfo.kind == 3 ? "Left/Right: cell  Enter  " + clear
+                       : g.overlay ? "Left/Right: change  START: play" : chosenInfo.changed != 0 ? "Left/Right: change  " + clear + ": reset"
                                               : "Left/Right: change  Back: tabs";
     Text(c, rowsL, 399, Dim, Fit(hint, (rowsR - rowsL - (g.overlay ? 210 : 70)) / charWidth));
     g_regions.push_back({rowsR - 62, 397, rowsR, 417, Part::Back, 0, 0});
@@ -1958,7 +1979,13 @@ void PaintFrame(Ps2Cpu* c)
         // The Custom screen can start the scenario with its settings
         g_regions.push_back({rowsR - 62 - 126, 397, rowsR - 68, 417, Part::Start, 0, 0});
         Outline(c, rowsR - 62 - 126, 397, rowsR - 68, 417, Rgb(255, 255, 255), Rgb(150, 90, 30));
-        Text(c, rowsR - 62 - 120, 399, White, "START [S]");
+        // (the key bound to START: S is the menus' Down, so it cannot also start the scenario)
+        char key[32] = "";
+        if (ps2_prompt_style() == 0)
+        {
+            ps2_control_name("start", 0, key, sizeof(key));
+        }
+        Text(c, rowsR - 62 - 120, 399, White, key[0] != 0 ? Fit(std::string("START [") + key + "]", 11) : "START");
     }
     if (std::getenv("BH_NATIVE_GLYPHS") != nullptr && g.frames % 120 == 0)
     {
