@@ -19,6 +19,7 @@ import bh_room_patch as roompatch
 import bh_vdisc as vdisc
 
 CONTAINERS = ("/NETBIO00.DAT", "/NETBIO01.DAT", "/NETBIO02.DAT")
+NEW_ARCHIVE_HOLDER = "/NETBIO00.DAT"       # (where a scenario archive of another game is added)
 
 
 def container_of_pack(arc, pack):
@@ -32,22 +33,26 @@ def container_of_pack(arc, pack):
     raise FileNotFoundError(pack)
 
 
-def compose(game, edits, out_path, base_patches=(), members=None, pictures=None, archives=None):
+def compose(game, edits, out_path, base_patches=(), members=None, pictures=None, archives=None, new_archives=None):
     """Builds OUT_PATH; returns the report lines. `members` {(pack, name): bytes} are laid as they are besides the edits (a member of any size;
     {variant: bytes}, all one size, for a member with a version for each kind of pad: the first is laid, the rest over it at its new place);
     `pictures` {pack: [.sld bytes]} are new pictures for a scenario's pack, laid after its own (the pack's first members are its pictures, numbered in
     order, and its _h.bin's first word counts them; the rest are found by their names, listed in the _h.bin after the counts, so they can move on);
-    `archives` {name: bytes} take the place of whole members of the NETBIO containers (a scenario's r<NNN>.afs and its _h.bin), after the patches are laid"""
+    `archives` {name: bytes} take the place of whole members of the NETBIO containers (a scenario's r<NNN>.afs and its _h.bin), after the patches are laid;
+    `new_archives` {name: bytes} are members the container doesn't have yet (another game's scenarios), added to NETBIO00.DAT after those"""
     replacements = dict(members or {})
     pictures = {pack: list(new) for pack, new in (pictures or {}).items() if new}
     patches, report = roompatch.build(game, edits, replacements)
     disc = vdisc.VDisc(game)
     ropes = {}
     archives = dict(archives or {})
+    new_archives = dict(new_archives or {})
     for pack in [p for p, _ in replacements] + list(pictures) + list(archives):
         path = container_of_pack(disc.arc, pack)
         if path not in ropes:
             ropes[path] = disc.open(path)
+    if new_archives and NEW_ARCHIVE_HOLDER not in ropes:
+        ropes[NEW_ARCHIVE_HOLDER] = disc.open(NEW_ARCHIVE_HOLDER)
     ranges = {path: (disc.arc.open(path).offset, disc.arc.open(path).size) for path in ropes}
     # every patch laid so far: the base patches first, then the edits'
     stream = []
@@ -78,6 +83,9 @@ def compose(game, edits, out_path, base_patches=(), members=None, pictures=None,
         rope = ropes[container_of_pack(disc.arc, name)]
         rope.set_member(name, data)
         report.append(f"{name}: replaced ({len(data) // 1024} KB)")
+    for name, data in new_archives.items():
+        ropes[NEW_ARCHIVE_HOLDER].add_member(name, data)
+        report.append(f"{name}: added ({len(data) // 1024} KB)")
     by_pack, by_variant = {}, {}
     for (pack, member), data in replacements.items():
         if isinstance(data, dict):

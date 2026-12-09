@@ -28,6 +28,7 @@ FILE2_RIGHT = {20: 0, 40: 1, 26: 3, 15: 4}
 for _scenario in (20, 26, 15):
     KNOWN[("file2", _scenario)] = {**KNOWN[("file2", 40)], "menus": f"file2:{FILE2_RIGHT[_scenario]}", "start_room": {20: 1, 26: 2, 15: 1}[_scenario]}
 KNOWN[("file2", 40)]["menus"] = "file2:1"
+KNOWN[("file3", 40)] = KNOWN[("file2", 40)]       # File 3 is File 2's program: the same menus until its own select
 
 
 def supported(game, scenario):

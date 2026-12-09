@@ -33,6 +33,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 import ai_report  # noqa: E402
 
 
+# File 3 is File 2's program on File 2's disc (its scenario data comes in a patch)
+DISC_OF = {"file3": "file2"}
+
+
 class Run:
     """One game, headless, driven through the runtime's --control FIFO."""
 
@@ -40,8 +44,9 @@ class Run:
         self.game, self.folder = game, folder
         self.fifo, self.log = folder / "c", folder / "game.log"
         self.fifo.unlink(missing_ok=True)  # a FIFO left by an earlier run would be taken for this game's
-        disc = os.environ.get(f"{game.upper()}_DISC") or json.loads((ROOT / "local.json").read_text())[game]
-        cmd = [str(ROOT / os.environ.get("BH_BUILD", "build") / f"biohazard-{game}"), "--disc", disc, "--patch", str(ROOT / os.environ.get("BH_BUILD", "build") / f"english-{game}.patch"),
+        disc_game = DISC_OF.get(game, game)
+        disc = os.environ.get(f"{disc_game.upper()}_DISC") or json.loads((ROOT / "local.json").read_text())[disc_game]
+        cmd = [str(ROOT / os.environ.get("BH_BUILD", "build") / f"biohazard-{game}"), "--disc", disc, "--patch", str(ROOT / os.environ.get("BH_BUILD", "build") / f"english-{disc_game}.patch"),
                "--headless", "--run-seconds", "6000", "--fps", "--control", str(self.fifo), "--snapshots", str(folder / "shots"),
                "--memcards", str(folder / "card"), "--settings", str(folder / "card"), *args]
         self.process = subprocess.Popen(cmd, stdout=open(self.log, "w"), stderr=subprocess.STDOUT, env={**os.environ, **env},
@@ -95,6 +100,9 @@ TASKS = {"file1": dict(count=0x23BB30, list=0x29B0D0, game=0x341B80, cutscene=0x
                        title=0x200D5C, title_menus=1, cursor=0x90D1CC, play_state=0x48BF60, playing=2),
          "file2": dict(count=0x24AD3C, list=0x2AA890, game=0x344CB0, cutscene=0x344C10, status=0x6C8FA0, base=0x1B3FA0,
                        title=0x24AC70, title_menus=3, cursor=0x8BFE4C, play_state=0, playing=0)}
+
+
+TASKS["file3"] = TASKS["file2"]
 
 
 def byte(run, address):
@@ -154,13 +162,16 @@ def wait_for_play(run, timeout=240):
 
 
 def through_menus(run, keys, tries=3):
-    """From the title menu, the keys (name, wait after) into a scenario; the menus ignore a press made during their own
+    """From the title menu, the keys (name, wait after) into a scenario (a step may also be a function taking the run: a poke between presses); the menus ignore a press made during their own
     transitions (on a loaded machine the first can be lost), so the whole sequence is tried again from the title menu while
     the game hasn't started"""
     for _ in range(tries):
         to_title_menu(run)
-        for key, wait in keys:
-            run.key(key, wait=wait)
+        for step in keys:
+            if callable(step):
+                step(run)
+            else:
+                run.key(step[0], wait=step[1])
         for _ in range(30):
             active = tasks(run)
             if TASKS[run.game]["game"] in active or TASKS[run.game]["cutscene"] in active:

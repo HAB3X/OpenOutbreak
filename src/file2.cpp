@@ -3,6 +3,7 @@
 #include "cheats.h"
 #include "rules.h"
 #include "comfort.h"
+#include "file3.h"
 #include "controls.h"
 #include "first_person_aim.h"
 #include "guest_weapons.h"
@@ -28,6 +29,10 @@
 #include "widescreen.h"
 
 #include "ps2/recomp.h"
+
+#ifdef FILE3
+#include "file3_registry.h"
+#endif
 
 // The scene's first-hit segment query (src/first_person_aim.cpp), as recompiled
 extern "C" void game_0054bab0(Ps2Cpu* c);
@@ -263,7 +268,13 @@ extern "C" void intro_start_pressed(Ps2Cpu* c) { Intro::StartPressed(c, demo_005
 
 int main(int argc, char** argv)
 {
+#ifdef FILE3
+    // File 3: File 2's program (the engine) with File 1's scenarios in its disc's NETBIO00.DAT (src/file3.h)
+    File3::Use({File3::kScenarios, std::size(File3::kScenarios)});
+    static Ps2GameInfo game = {"OpenOutbreak File 3", "SLPM_656.92", 1356096};
+#else
     static Ps2GameInfo game = {"Biohazard Outbreak File 2", "SLPM_656.92", 1356096};
+#endif
     // Its 3D masks red's lowest bit (FBMSK 1), which nothing reads back or shows: replays of File 1's bar, File 2's Training
     // Ground and its zoo drew every picture the same without it, 3 to 35 times faster (runtime.h's gsLooseFrameMasks)
     game.gsLooseFrameMasks = 1;

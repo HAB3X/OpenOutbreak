@@ -1,0 +1,82 @@
+# File 3: the engine and game layer
+
+File 3 is one program that holds every scenario and character of Resident Evil Outbreak File 1 and File 2, and behaves like the original game unless
+the player changes something. This page says how it is built so that anything new (a scenario of either game, a restored cut one, a character,
+a rule) is a line of data and a small loader, not a special case in the engine. Status of each piece is marked **done**, **partly** or **planned**;
+the build note (`~/Documents/OpenOutbreak-review/file3-build/note.md`) carries the current state.
+
+## The shape
+
+```
+  config/file3.toml            the registry: sources, scenarios (later: characters, costumes, per-difference choices)
+        |
+        +--> tools/bh_file3_registry.py   reads it; writes build/file3_registry.h (C++ tables) for the engine
+        +--> tools/bh_file3_data.py       reads it; builds the runtime patch (disc bytes) from the player's two discs
+                                          (never shipped, built on the player's computer)
+  src/file3.h, src/file3.cpp   the engine layer: Registry, lookups, and the hooks into File 2's program
+  src/file2.cpp                File 2's program; compiled a second time with FILE3=1 it is biohazard-file3
+```
+
+**Base engine.** File 2's program (the later game: more ops, more rooms, the same engine family). Measured in `docs/research/file3-feasibility.md`:
+rooms, collision, cameras, models and pictures of File 1 run in it unchanged; the differences are scripts, enemies, text and menus.
+
+**Sources.** Each scenario has a source game (`file1` or `file2`). The source decides which files, which script handlers and which enemy kinds it uses.
+File 2 is the engine, so a File 2 scenario is the game as it was; a File 1 scenario runs on File 1's own behaviour where that differs.
+
+## The registry (config/file3.toml)  — done for scenarios
+
+One list, read by both the data builder and the engine, so the order of File 1's scenario archives in File 2's NETBIO00.DAT (which becomes the
+archives' ids in the engine) is written down once. A scenario row: its number (no two scenarios of the two games share one), its source, its English
+title. File 1's scenario archives are added after File 2's 27 members, two each (`r<NNN>.afs`, `r<NNN>_h.bin`), in registry order.
+
+The game finds a container member by a table of 27 names inside File 2's executable (position = id). `file3_archive_lookup` (an override of
+the lookup, `config/file2.toml` `0x1a91f0`) asks the game first and the registry second, so File 1's archives are found with no change to the game's table.
+In File 2's own program the registry is empty and the hook hands straight on: File 2 is unchanged.
+
+## Data loaders (tools/bh_file3_data.py)  — partly
+
+One converter per file kind, each `source game bytes -> File 2 bytes`, applied while a scenario's archive is built:
+
+| file | what differs | state |
+|---|---|---|
+| rooms, collision, light, fog, models, pictures | nothing (the ground height rule was converted for `bh_cross_room`) | works as is |
+| `pit_s<NNN>.dat` | File 2 reads a scenario's item, document, door, map and load texts from one pack of five (`MOMO`); File 1 has them as five files | **done** (`pit_pack`) |
+| `r<NNN>.sto` (object placements) | version 2, 16 byte records, the type in a second file `obj<NNN>.dat`; File 2: version 3, 20 byte records with the type folded in | planned |
+| enemy files `e<NNN>…bin` | File 1 keeps four copies of a room's enemies (one per difficulty); File 2 one with a mask | planned |
+| `r<NNN>.evb`, `.npc`, `.rtp`, `.epp`, `dm*.bin` | same shape; op handlers and kind numbers differ (see below) | checked one by one |
+
+Adding a new kind of file is one function in the converter table; the builder never special-cases a scenario.
+
+## Behaviour that differs: the per-source tables  — planned
+
+Each is data keyed by the scenario's source, never an `if (scenario == N)`:
+
+1. **Script op handlers.** The interpreter reads a handler table (File 2: 0x74CCE0, 8 bytes per op). File 1 differs in 7 handlers that really changed
+   (0x62, 0x135, 0x131, 0x156, 0x49, 0x158, 0x16) and in the actor status-bit numbering (0x80 to 0x30, 0x120 to 0x140). A source has an op table; entering a
+   scenario installs its entries into the game's table. File 1's handlers come from the port's converted functions where they exist, otherwise from
+   `tools/bh_transplant.py` (File 1's machine code carried into File 2's memory); both sit behind the same entry, so a ported one replaces a carried one.
+2. **Enemy kinds.** A kind's routine is looked up by kind (never by index: the indices differ between the games). A source has a kind table; the 8 File 1 only
+   kinds are carried the same way.
+3. **Text.** The pit loader hook (`load_scene_text_packs`) takes a scenario's texts from its pack: the pack for a File 1 scenario is built at data time.
+4. **Per-difference choices** (controls, AI, damage, cameras, doors, difficulty tables, saving rules): one settings tab, one row per difference, value
+   `Per scenario | File 1 | File 2`; each row selects which source's table the engine consults. Default `Per scenario` = original behaviour.
+
+## Characters and costumes — planned
+
+The same eight characters (PL00 to PL07) exist in both games; their costume models are mostly byte for byte the same. The registry lists each character with
+its costumes per game and its partners; the select screens read the registry.
+
+## UI
+
+File 3's own screens (scenario select, character select, room browser, title, game rules) are drawn with one set of elements in `src/ui_kit.*`
+(planned), in a modern look, keyboard, mouse and controller, one line of text, no wrapping, right click does nothing.
+
+## Adding a scenario later
+
+1. A row in `config/file3.toml` (number, source, name).
+2. Its archive is built by `tools/bh_file3_data.py` from the source disc (nothing else to write when its file kinds already have converters).
+3. If it needs a behaviour that no table has yet, add the entry to the source's op or kind table (data), and the converter for any new file kind.
+
+## What is complete engine and what is carried code  — see the build note
+
+The note lists, for each piece above, whether it is File 3's own code (`src/file3*.cpp`, the tools), the port's ported functions, or carried machine code.

@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ai_scenario as S  # noqa: E402
 import bh_autoplay as A  # noqa: E402
 
-SCENARIO = {"file1": 1, "file2": 40}
+SCENARIO = {"file1": 1, "file2": 40, "file3": 40}
 
 
 def floats(run, address, count):
@@ -34,15 +34,25 @@ def where(run, info):
     return f"room_word={room:#x} x={x} z={z} hp={hp}"
 
 
+CHOSEN_SCENARIO = 0x308073     # File 2's byte the scenario select writes the chosen scenario's number to (game_005bee20 copies it to the stage at 0x3137BA when play starts)
+
+
+def choose_scenario(run, number):
+    """The scenario select has been answered (File 2): the number it chose is replaced, as File 3's own select does"""
+    run.send(f"poke {CHOSEN_SCENARIO:x} {number:x} 1")
+    time.sleep(0.5)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("game", choices=["file1", "file2"])
+    ap.add_argument("game", choices=["file1", "file2", "file3"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--patch", action="append", default=[])
     ap.add_argument("--scale", type=int, default=2)
     ap.add_argument("--arg", action="append", default=[], help="another option for the game, e.g. --arg=--watch --arg=4912a0:1 (repeat)")
     ap.add_argument("--hop", action="append", default=[], help="X,Z: stand the player there (a door's centre), wait, report the room; repeat for a chain of doors")
     ap.add_argument("--peek", action="append", default=[], help="ADDR:WORDS: print that memory after the room has settled (hex address)")
+    ap.add_argument("--as-scenario", type=int, help="File 2 only: the scenario chosen in the select is replaced by this number (the byte the select writes it to, poked once chosen)")
     ap.add_argument("--walk", type=float, default=8)
     ap.add_argument("--wait", type=float, default=12)
     a = ap.parse_args()
@@ -58,7 +68,10 @@ def main():
     run = S.Run(a.game, folder, {}, args=tuple(extra))
     info = A.KNOWN[(a.game, SCENARIO[a.game])]
     try:
-        S.through_menus(run, A.keys_for(info["menus"]))
+        keys = A.keys_for(info["menus"])
+        if a.as_scenario is not None:
+            keys = keys[:4] + [lambda r: choose_scenario(r, a.as_scenario)] + keys[4:]       # (after title, new game, Right, the scenario select's confirm)
+        S.through_menus(run, keys)
         print("in play", flush=True)
         time.sleep(a.wait)
         print("start:", where(run, info), flush=True)

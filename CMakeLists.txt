@@ -214,10 +214,29 @@ endif()
 if(FILE2_DISC)
     ps2_recompile(file2_code CONFIG ${CMAKE_CURRENT_SOURCE_DIR}/config/file2.toml DISC ${FILE2_DISC} EXECUTABLE SLPM_656.92
                   FILES 64 REPLACE ${DECOMP_FILE2_REPLACE})
-    add_executable(biohazard-file2 src/file2.cpp ${CONTROL_SOURCES} src/tsnd.cpp src/network.cpp src/loadhigh.cpp src/usbsrch.cpp src/avewrap.cpp src/lobbytrace.cpp src/typing.cpp
-                   ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp src/guest_weapons.cpp
-                   src/guest_weapons_file2.cpp src/re4_file2_absent.cpp src/sixty_fps.cpp src/sixty_fps_blend.cpp)
+    set(FILE2_SOURCES ${CONTROL_SOURCES} src/tsnd.cpp src/network.cpp src/loadhigh.cpp src/usbsrch.cpp src/avewrap.cpp src/lobbytrace.cpp src/typing.cpp
+                      ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp src/guest_weapons.cpp
+                      src/guest_weapons_file2.cpp src/re4_file2_absent.cpp src/sixty_fps.cpp src/sixty_fps_blend.cpp src/file3.cpp src/file3_hooks.cpp)
+    add_executable(biohazard-file2 src/file2.cpp ${FILE2_SOURCES})
     target_link_libraries(biohazard-file2 PRIVATE ${FILE2_CODE} online_core)
+    # File 3 (docs/file3-architecture.md): File 2's program with File 1's scenarios laid into File 2's disc; it needs both discs
+    if(FILE1_DISC)
+        set(file3_registry ${CMAKE_CURRENT_BINARY_DIR}/file3_registry.h)
+        add_custom_command(
+            OUTPUT ${file3_registry}
+            COMMAND ${PS2_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/tools/bh_file3_registry.py header ${file3_registry}
+            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/bh_file3_registry.py ${CMAKE_CURRENT_SOURCE_DIR}/config/file3.toml
+            COMMENT "Writing File 3's registry"
+            VERBATIM)
+        add_executable(biohazard-file3 src/file2.cpp ${FILE2_SOURCES} ${file3_registry})
+        target_compile_definitions(biohazard-file3 PRIVATE FILE3=1)
+        target_include_directories(biohazard-file3 PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+        target_link_libraries(biohazard-file3 PRIVATE ${FILE2_CODE} online_core)
+        # The registry's lookups (no disc needed to run it)
+        add_executable(file3_registry_test tests/file3_registry_test.cpp src/file3.cpp ${file3_registry})
+        target_include_directories(file3_registry_test PRIVATE src ${CMAKE_CURRENT_BINARY_DIR} ${PS2_RUNTIME_DIR}/runtime/include)
+        add_test(NAME file3_registry COMMAND file3_registry_test)
+    endif()
     if(DECOMP_FILE2_SOURCES)
         target_sources(biohazard-file2 PRIVATE ${DECOMP_FILE2_SOURCES})
         target_include_directories(biohazard-file2 PRIVATE ${DECOMP_INCLUDES})
@@ -232,7 +251,7 @@ endif()
 if(WIN32)
     find_package(SDL3 REQUIRED CONFIG)
 endif()
-foreach(game biohazard-file1 biohazard-file2)
+foreach(game biohazard-file1 biohazard-file2 biohazard-file3)
     if(TARGET ${game})
         ps2_windows_program(${game})
     endif()

@@ -54,6 +54,8 @@ not = []
 # A model file's read into the load buffer and its textures' unpacking and taking (File 1's 0x1a96e0, 0x1ae810, 0x1d0250,
 # matched by their code): a file longer than 0x180000 has its textures unpacked past its end (src/guest_weapons.h, FileRead)
 "0x1a9b30" = "guest_file_read"
+# The lookup of a member of NETBIO00.DAT by name: File 3 finds the archives of File 1's scenarios it adds (src/file3.cpp)
+"0x1a91f0" = "file3_archive_lookup"
 "0x1aee20" = "guest_texture_unpack"
 "0x1d3a30" = "guest_texture_take"
 

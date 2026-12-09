@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A whole scenario of one game laid in another game's scenario slot (File 3 feasibility, docs/research/file3-feasibility.md).
+r"""A whole scenario of one game laid in another game's scenario slot (File 3 feasibility, docs/research/file3-feasibility.md).
 
     bh_cross_scenario.py SRC_GAME SRC_SCENARIO DST_GAME DST_SCENARIO OUT.patch [--keep PATTERN]... [--start-room N] [BASE.patch ...]
 
@@ -61,12 +61,20 @@ def afs_bytes(members, records):
     return bytes(table + bytes(at - len(table))) + bytes(body) + block + bytes(-len(block) % SECTOR)
 
 
+def records_of(raw):
+    """[(name, bytes, 48 byte name record)] of the members of an archive's bytes"""
+    count = struct.unpack_from("<I", raw, 4)[0]
+    names_at = struct.unpack_from("<I", raw, 8 + 8 * count)[0]
+    out = []
+    for i in range(count):
+        offset, size = struct.unpack_from("<II", raw, 8 + 8 * i)
+        record = raw[names_at + 48 * i:names_at + 48 * i + 48]
+        out.append((record[:32].split(b"\0")[0].decode("latin-1"), raw[offset:offset + size], record))
+    return out
+
+
 def _with_records(pack):
-    """[(name, bytes, 48 byte name record)] of an archive's members"""
-    members = pack.members()
-    raw = pack.read()
-    names_at = struct.unpack_from("<I", raw, 8 + 8 * len(members))[0]
-    return [(name, node.read(), raw[names_at + 48 * i:names_at + 48 * i + 48]) for i, (name, node) in enumerate(members)]
+    return records_of(pack.read())
 
 
 def scenario_files(source, number, target, slot, keep=(), start_room=None):
