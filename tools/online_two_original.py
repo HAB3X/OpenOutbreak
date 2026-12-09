@@ -86,7 +86,7 @@ def joiner_steps(ui, ready=False):
     steps = (UI_JOIN if ui else []) + through_screens("join") + [("waitsync", "room-made", 600), ("wait", 6), ("snap", "join-07b-room-list-with-the-room"), ("key", "E"), ("wait", 8), ("snap", "join-08-the-room-members-and-the-character"),
                                        ("key", "E"), ("wait", 3), ("snap", "join-09-character-chosen"), ("key", "Down"), ("wait", 2), ("snap", "join-10-enter-chosen"), ("key", "E"),
                                        ("wait", 6), ("snap", "join-11a-after-enter"), ("key", "E"), ("wait", 6), ("snap", "join-11b-enter-again"), ("key", "Down"), ("wait", 2), ("key", "E"),
-                                       ("wait", 6), ("snap", "join-11c"), ("sync", "joined")] + ([("wait", 5), ("key", "G"), ("wait", 3), ("snap", "join-12-ready-marked")] if ready else []) + [("waitsync", "started", 400)]
+                                       ("wait", 6), ("snap", "join-11c"), ("sync", "joined")] + ([("wait", 5), ("type", "g"), ("wait", 3), ("snap", "join-12-ready-marked")] if ready else []) + [("waitsync", "started", 400)]
     for n in range(1, 9):
         steps += [("wait", 15), ("snap", f"join-3{n}-after-start")]
     return steps

@@ -128,7 +128,7 @@ void Draw(Ps2Cpu* c)
         Hud::Text(c, ValueLeft, y, Value, line->substr(split + 1), FontSize);
         y += LineHeight;
     }
-    // The ready marks, when the lobby told of them: how many of the room are ready, and the key that marks this player
+    // The ready marks, when the lobby told of them: how many of the room are ready
     const std::vector<OnlineControl::Mark> marks = OnlineControl::Marks();
     if (!marks.empty())
     {
@@ -137,10 +137,8 @@ void Draw(Ps2Cpu* c)
         {
             ready += mark.ready;
         }
-        char key[24] = "";
-        ps2_control_name("online_ready", ps2_prompt_style(), key, sizeof key);
-        const std::string label = std::strlen(key) > 0 && std::strlen(key) <= 3 ? std::string("Ready (") + key + ")" : "Ready";
-        Hud::Text(c, TextLeft, y, Label, label, FontSize);
+        // (the key is the Controls tab's "Ready mark (online)" row: a port control has no PS2 button to look a name up by)
+        Hud::Text(c, TextLeft, y, Label, "Ready", FontSize);
         Hud::Text(c, ValueLeft, y, g_ready ? Value : White, std::to_string(ready) + " of " + std::to_string(marks.size()), FontSize);
         y += LineHeight;
     }

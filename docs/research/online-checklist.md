@@ -11,13 +11,15 @@ the rooms in the browser) are gone; the directory servers still list servers (th
 | Item | State |
 |---|---|
 | HOST / JOIN popup, JOIN page, HOST page (this computer's own lobby, or a server), Custom settings fold | built, tests pass, real pictures in `~/Documents/OpenOutbreak-review/online-fixed/host-and-join/` |
-| File 2: the host's Start with a second real game | see `~/Documents/OpenOutbreak-review/online-fixed/note.md` |
+| File 2: the host's Start with a second real game | seen: both games logged into the game server and were in the scenario together (the opening scenes of Wild Things on both screens, then the play controls), in 2 of 6 two-game runs that reached the start. In the other 4 one game showed "Communication error: the connection was unstable and has been cut" about a minute after the start (cause not proven, see online-original.md) |
+| The joiner's join | fixed: the lobby hands the host's answer (event data 0x670D to 0x670E) to the joiner; a player who logs into the game server late gets what the first one sent before; every player has an ID of his own |
 | The joiner's "No character can be picked" | cause found and fixed: the start-up data was sent without its 16-bit length (online-original.md) |
 | "(null)" on the Rule screen | gone (the C library's "(null)" text prints as nothing while our lobby is the target; seen) |
-| The host's rule set and custom settings acting in play | the lobby tells every game of ours (control connection); applied through `Rules::SetRoomRules` / `SetRoomSnapshot`; NOT seen acting in a real match |
-| Ready marks | built (Controls tab row, the lobby's marks, the waiting room's panel); see the note |
+| The host's rule set and custom settings reaching every game | seen: the lobby tells each game's control connection when the host starts and both games log "this game plays by the host's custom settings" (the control connection says hello with the session its own login makes: before that it never matched). NOT seen acting in play (enemy health, speed and the rest were not measured) |
+| Ready marks | built (Controls tab row `online_ready`, key G; the lobby's marks; the waiting room's panel), unit tests pass; see the note for whether a two-game run showed it |
 | Map vote, mute, kick | NOT built |
-| File 1 chat crash | cause NOT found; contained (the line is dropped when the ring's index is not a line number) |
+| File 1 chat crash | cause NOT found; contained and seen: the line is dropped when the ring's index is not a line number, with a log line, and the game goes on (`online_original.py file1 handover`) |
+| File 1 joining a host's room | NOT done: a second NEW GAME makes a room of its own (seen: two rooms, two bars); joining is LOAD GAME with main data, which needs a card with a cleared scenario (none made); File 1 has no ROOM LIST or Rule screen for the host (the game's flow: NEW GAME, character, the room is made) |
 
 
 ## Direction (latest instruction wins)
