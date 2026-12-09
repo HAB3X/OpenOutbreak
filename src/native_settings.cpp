@@ -7,6 +7,7 @@
 #include "text_map.h"
 #include "narrator.h"
 
+#include "ps2/iop.h"
 #include "ps2/runtime.h"
 
 #include <cstring>
@@ -1602,7 +1603,7 @@ void Preview(Ps2Cpu* c, int x0, int y0, int x1, int y1, const std::string& label
 }
 }
 
-void Paint(Ps2Cpu* c)
+void PaintFrame(Ps2Cpu* c)
 {
     using namespace Lay;
     const int style = StyleNow();
@@ -1929,6 +1930,75 @@ void Paint(Ps2Cpu* c)
         Text(c, 224, 232, White, "Quit");
         Text(c, 384, 232, White, "Stay");
     }
+}
+
+// $BH_POINTER_LOG, for tools/input_audit.py: the places the pointer can act on (each at a change of them), and where the cursor is
+// (at each change), as the pointer's finders log the game's own menus
+const char* PartName(Part part)
+{
+    static const char* const Names[] = {"tab", "row", "arrow", "value", "bar", "cell", "back", "track", "yes", "no", "start", "askkey"};
+    return Names[static_cast<int>(part)];
+}
+
+void LogScreen()
+{
+    static const bool on = std::getenv("BH_POINTER_LOG") != nullptr;
+    if (!on)
+    {
+        return;
+    }
+    uint32_t hash = 2166136261u;
+    auto mix = [&hash](uint32_t v) { hash = (hash ^ v) * 16777619u; };
+    mix(static_cast<uint32_t>(g.page));
+    mix(g.title ? 1u : 0u);
+    mix(g.overlay ? 1u : 0u);
+    for (const Region& r : g_regions)
+    {
+        for (int v : {r.x0, r.y0, r.x1, r.y1, static_cast<int>(r.part), r.index, r.column})
+        {
+            mix(static_cast<uint32_t>(v));
+        }
+    }
+    static uint32_t lastShape = 0;
+    if (hash != lastShape)
+    {
+        lastShape = hash;
+        Ps2::Log("pointer: native %s (%d regions)", AskOpen() ? "name entry" : g.overlay ? "custom settings" : g.title ? "title settings" : "settings",
+                 static_cast<int>(g_regions.size()));
+        for (const Region& r : g_regions)
+        {
+            // (the kind of the row a part belongs to, as ps2_settings_row says it: 1 a value, 2 an action, 3 a key binding)
+            const bool ofRow = r.part == Part::Row || r.part == Part::Arrow || r.part == Part::Value || r.part == Part::Bar || r.part == Part::Cell;
+            Ps2::Log("  region %d,%d-%d,%d %s %d %d kind %d", r.x0, r.y0, r.x1, r.y1, PartName(r.part), r.index, r.column,
+                     ofRow ? RowOf(g.page, r.index).kind : -1);
+        }
+    }
+    // Where the cursor is: the tab, or the row and its cell, what the row says, how far the list is scrolled
+    char line[256];
+    if (AskOpen())
+    {
+        std::snprintf(line, sizeof(line), "ask row %d col %d text '%s'", g_ask.row, g_ask.col, g_ask.text.c_str());
+    }
+    else
+    {
+        const int row = g.row[static_cast<size_t>(g.page)];
+        const Ps2SettingsRow info = RowOf(g.page, row);
+        std::snprintf(line, sizeof(line), "page %d %s %d col %d scroll %d capture %d quit %d '%s' = '%s'", g.page,
+                      g.onTabs ? "tab, row" : "row", row, g.column, g.scroll[static_cast<size_t>(g.page)], g.capturing ? 1 : 0, g_quitAsked ? 1 : 0,
+                      info.label != nullptr ? info.label : "", info.value != nullptr ? info.value : "");
+    }
+    static std::string lastLine;
+    if (lastLine != line)
+    {
+        lastLine = line;
+        Ps2::Log("native: %s", line);
+    }
+}
+
+void Paint(Ps2Cpu* c)
+{
+    PaintFrame(c);
+    LogScreen();
 }
 
 void Draw(Ps2Cpu* c, Ps2Function original)
