@@ -34,13 +34,15 @@ struct FlowScreen
     u32 fixedBlock;                  // the block's address when no word holds it
     u8 cautionStep;                  // the step the caution waits for the player at (the connection type and the manners wait at step 2 in both)
     bool (*consoleQuestion)(u32 block);   // the NET file screen is asking to create the file or format the card, or noting that the file saves itself: answered Yes
+    u32 nullText;                         // the C library's "(null)" (what a text of no address is printed as), in the executable's data
 };
 bool File2ConsoleQuestion(u32 block);
 bool File1ConsoleQuestion(u32 block);
-constexpr FlowScreen File2Flow{-0x5C0C, 0, 2, File2ConsoleQuestion};
-constexpr FlowScreen File1Flow{0, 0x68C5F0, 1, File1ConsoleQuestion};
+constexpr FlowScreen File2Flow{-0x5C0C, 0, 2, File2ConsoleQuestion, 0x2203E8};
+constexpr FlowScreen File1Flow{0, 0x68C5F0, 1, File1ConsoleQuestion, 0x2197E8};
 // The console's questions answered for the player (item 202): the NET file's "create it?", the memory card's "format it?" and the notice that the file is saved
-// by itself are always answered (Yes, then confirm). With our own lobby as the target the screens before the connection are answered too: the caution, the
+// by itself are always answered (Yes, then confirm). With our own lobby as the target a text of no address prints as nothing instead of "(null)" (the Rule screen's
+// "Scenario played" row and the room list put the scenario's name after a text the game has none of for a scenario the card has no data for). With our own lobby as the target the screens before the connection are answered too: the caution, the
 // connection type ("Network connection") and the manners ("Next"), as a player of an OpenOutbreak server needs none of them; the PS2 servers keep those screens
 void FlowStep(Ps2Cpu* c, const FlowScreen& flow, void (*step)(Ps2Cpu*));
 

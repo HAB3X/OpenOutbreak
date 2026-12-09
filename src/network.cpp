@@ -125,6 +125,10 @@ bool File1ConsoleQuestion(u32 block)
 void FlowStep(Ps2Cpu* c, const FlowScreen& flow, void (*step)(Ps2Cpu*))
 {
     static int wait = 0;
+    if (LobbyRedirected())
+    {
+        wr8(flow.nullText, 0);
+    }
     const u32 block = flow.blockWord != 0 ? rd32(c->r[28].uw[0] + static_cast<u32>(flow.blockWord)) : flow.fixedBlock;
     if (block != 0 && wait-- <= 0)
     {
