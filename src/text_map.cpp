@@ -45,10 +45,21 @@ void Copy(uint32_t text, char* out)
 const Layout File2 = {0x2ac540, 0x24adb4};
 const Layout File1 = {0x29cd80, 0x23bba4};
 
+namespace
+{
+bool g_hidden = false, g_ours = false;
+}
+void Hide(bool hide) { g_hidden = hide; }
+void Ours(bool drawing) { g_ours = drawing; }
+
 void Use(const Layout& layout) { g_layout = layout; }
 
 void Draw(Ps2Cpu* c, void (*draw)(Ps2Cpu*))
 {
+    if (g_hidden && !g_ours)
+    {
+        return;      // (a native screen of ours is over the game's menu)
+    }
     const uint32_t text = c->r[4].uw[0];
     const uint32_t font = g_layout.font;
     const float x0 = static_cast<float>(Signed(font + X)), y0 = static_cast<float>(Signed(font + Y));

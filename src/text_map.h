@@ -24,6 +24,11 @@ void Use(const Layout& layout);
 // A text function's override: the string drawn (the text function's own, `draw`, run) and its place kept
 void Draw(Ps2Cpu* c, void (*draw)(Ps2Cpu*));
 
+// While a native screen of ours covers a game menu (src/ui_kit.h) the game's own text is not drawn: `hide` on, the text functions do nothing unless
+// the string is ours (`ours` is on while our own code draws one)
+void Hide(bool hide);
+void Ours(bool drawing);
+
 // The place of a string drawn in the last finished frame, false when it wasn't drawn: the game's string at `text`, drawn from
 // there or from a copy of it (the menus that print their texts into a buffer first: the same bytes, up to the copy kept)
 bool Find(uint32_t text, Pointer::Rect& place);

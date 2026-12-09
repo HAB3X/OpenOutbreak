@@ -43,8 +43,8 @@ def select_keys(number):
     rows = reg.load()["scenario"]
     mine = next(s for s in rows if s["number"] == number)
     column = [s["number"] for s in rows if s["source"] == mine["source"]]
-    keys = [("Right", 0.6)] if mine["source"] == "file2" else []
-    return keys + [("Down", 0.4)] * column.index(number) + [("E", 5)]
+    keys = [lambda r: r.send("snap select_first")] + ([("Right", 0.6)] if mine["source"] == "file2" else [])
+    return keys + [("Down", 0.4)] * column.index(number) + [lambda r: r.send(f"snap select_{number}"), ("E", 5)]
 
 
 def choose_scenario(run, number):

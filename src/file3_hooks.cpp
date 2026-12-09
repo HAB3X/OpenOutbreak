@@ -55,3 +55,13 @@ extern "C" void file3_start_room(Ps2Cpu* c)
     }
     game_0066e800(c);
 }
+
+// The select screens' sprite drawing (the demo overlay's): left out while File 3's own scenario select covers the game's
+extern "C" void demo_00559a80(Ps2Cpu* c);
+extern "C" void file3_select_sprites(Ps2Cpu* c)
+{
+    if (!File3::SelectCovering())
+    {
+        demo_00559a80(c);
+    }
+}

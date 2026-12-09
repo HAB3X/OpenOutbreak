@@ -161,7 +161,9 @@ void Text(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& shown, int 
     Call(c, g_layout->fontSize, static_cast<uint32_t>(size));
     Call(c, g_layout->fontShadow, 1);
     Call(c, g_layout->fontCursor, static_cast<uint32_t>(x), static_cast<uint32_t>(y));
+    TextMap::Ours(true);
     Call(c, g_layout->drawString, sp + 0x100);
+    TextMap::Ours(false);
     *c = saved;
 }
 

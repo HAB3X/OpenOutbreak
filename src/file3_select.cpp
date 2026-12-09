@@ -6,6 +6,7 @@
 
 #include "native_settings.h"
 #include "pointer.h"
+#include "text_map.h"
 #include "ps2/runtime.h"
 #include "ui_kit.h"
 
@@ -119,8 +120,11 @@ void Choose(Ps2Cpu* c, const Scenario& s)
 }
 
 int Chosen() { return g.chosen; }
+bool SelectCovering() { return g.up || g.leaving > 0; }
 
-void SelectFrame(Ps2Cpu* c)
+namespace
+{
+void Frame(Ps2Cpu* c)
 {
     if (!Active())
     {
@@ -238,5 +242,12 @@ void SelectFrame(Ps2Cpu* c)
     }
 
     Draw(c, columns);
+}
+}
+
+void SelectFrame(Ps2Cpu* c)
+{
+    Frame(c);
+    TextMap::Hide(g.up);       // (the game's own text under our screen is not drawn)
 }
 }
