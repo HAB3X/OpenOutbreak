@@ -53,8 +53,8 @@ const Scenario* Find(uint16_t number);
 std::vector<RoomRef> RoomsOf(uint16_t scenario);
 const Registry& Current();
 
-// The room the characters start in, asked for by a screen of ours (the room browser): the scenario's own opening script says where they start
-// (its SetCharacterStart ops), and while a room is asked for each of those ops is given it instead. -1: the script's own
+// The room the characters start in, asked for by a screen of ours (the room browser): while the scenario loads, the game's set-up of each character (it copies
+// the scenario's room into the character's) is given this room in place of the one the scenario's opening script chose. -1: the script's own
 void RequestStartRoom(int room);
 int RequestedStartRoom();
 

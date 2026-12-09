@@ -44,18 +44,26 @@ extern "C" void file3_stage_start(Ps2Cpu* c)
     game_005bee20(c);
 }
 
-// The script op that places a character at the scenario's start (SetCharacterStart: slot, room, slot as bytes of its three words): a room asked for
-// by the room browser takes the place of the script's own (the codes 240 and 241 are "as the other's", not rooms)
-extern "C" void game_0066e800(Ps2Cpu* c);
-extern "C" void file3_start_room(Ps2Cpu* c)
+// The start of a character in a room (the game's set-up of a character copies the room the scenario is in, the word at 0x3137BC, into the character's own
+// room): while the scenario loads, a room asked for by the room browser takes the place of the one its opening script chose. Once the game is in play (the
+// mode byte 2) the request is spent, so the game's own room changes are left alone
+constexpr uint32_t StageRoomWord = 0x3137BC, ModeByte = 0x4912A0;
+constexpr uint8_t PlayMode = 2;
+extern "C" void game_0063fbf0(Ps2Cpu* c);
+extern "C" void file3_actor_room(Ps2Cpu* c)
 {
-    const int room = File3::Active() ? File3::RequestedStartRoom() : -1;
-    const uint32_t record = c->r[4].uw[0];
-    if (room >= 0 && rd8(record + 4) < 240)
+    if (File3::Active() && File3::RequestedStartRoom() >= 0)
     {
-        wr8(record + 4, static_cast<uint8_t>(room));
+        if (rd8(ModeByte) == PlayMode)
+        {
+            File3::RequestStartRoom(-1);
+        }
+        else
+        {
+            wr16(StageRoomWord, static_cast<uint16_t>(File3::RequestedStartRoom()));
+        }
     }
-    game_0066e800(c);
+    game_0063fbf0(c);
 }
 
 // The select screens' sprite drawing (the demo overlay's): left out while File 3's own scenario select covers the game's
