@@ -1,6 +1,7 @@
 // File 3's registry (config/file3.toml, written as a header by tools/bh_file3_registry.py): the lookups the engine's hooks make (no disc needed)
 #include "file3.h"
 #include "file3_registry.h"
+#include "file3_rooms.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -23,7 +24,7 @@ int main()
     CHECK(!File3::Active());
     CHECK(File3::ArchiveId("R001_AFS") == -1);
 
-    File3::Use({File3::kScenarios, std::size(File3::kScenarios)});
+    File3::Use({File3::kScenarios, std::size(File3::kScenarios), File3::kRooms, std::size(File3::kRooms)});
     CHECK(File3::Active());
     CHECK(std::size(File3::kScenarios) == 11);
 
@@ -51,6 +52,22 @@ int main()
     CHECK(File3::ArchiveId("R041_H_BIN") == 36);
     CHECK(File3::ArchiveId("R040_AFS") == -1);          // File 2's own: the game's table finds it
     CHECK(File3::ArchiveId("R999_AFS") == -1);
+
+    // the rooms: File 1's first scenario has its bar (room 1) and the toilets (3); every scenario has some, each room once
+    for (const File3::Scenario& s : File3::kScenarios)
+    {
+        const std::vector<File3::RoomRef> rooms = File3::RoomsOf(s.number);
+        CHECK(!rooms.empty());
+        std::set<int> seen;
+        for (const File3::RoomRef& r : rooms)
+        {
+            CHECK(r.scenario == s.number);
+            CHECK(seen.insert(r.room * 256 + r.variant).second);
+        }
+    }
+    const std::vector<File3::RoomRef> first = File3::RoomsOf(1);
+    CHECK(first.size() == 28 && first[0].room == 1 && first[0].variant == 0);
+    CHECK(File3::RoomsOf(99).empty());
 
     if (g_failed == 0)
     {

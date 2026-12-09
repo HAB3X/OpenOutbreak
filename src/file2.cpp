@@ -33,6 +33,7 @@
 
 #ifdef FILE3
 #include "file3_registry.h"
+#include "file3_rooms.h"
 #endif
 
 // The scene's first-hit segment query (src/first_person_aim.cpp), as recompiled
@@ -271,7 +272,7 @@ int main(int argc, char** argv)
 {
 #ifdef FILE3
     // File 3: File 2's program (the engine) with File 1's scenarios in its disc's NETBIO00.DAT (src/file3.h)
-    File3::Use({File3::kScenarios, std::size(File3::kScenarios)});
+    File3::Use({File3::kScenarios, std::size(File3::kScenarios), File3::kRooms, std::size(File3::kRooms)});
     Hud::Add(File3::SelectFrame);
     static Ps2GameInfo game = {"OpenOutbreak File 3", "SLPM_656.92", 1356096};
 #else

@@ -5,6 +5,8 @@
 
 #include "guest_memory.h"
 
+#include <cstring>
+
 // The game's lookup of a member of the NETBIO00 container by name (its own table of 27 names, the position in it the member's id): File 1's
 // scenario archives are added after those 27, which the table does not name, so they are found here when the game's own lookup finds nothing
 extern "C" void f_001a91f0(Ps2Cpu* c);
@@ -64,4 +66,52 @@ extern "C" void file3_select_sprites(Ps2Cpu* c)
     {
         demo_00559a80(c);
     }
+}
+
+// ---- File 1's enemy kinds that File 2 has no AI for
+// The enemy creation gives an enemy table[map[kind]] (the game overlay's u16 map at 0x719150, its routines at 0x719220), the routine its frames call
+// with the enemy in a0; a kind File 2 has no AI for maps to routine 0, the stand-in at 0x60FFA0. The carried kinds' code and the data it uses are one
+// block (tools/bh_transplant.py build file1 file2: [carried] in config/file3.toml) for memory at transplant_base, free in every File 2 dump taken: it is put there
+// the first time a carried enemy runs (and again should anything clear it), since its code reads its own data there and the runtime finds its
+// functions by their words in memory. A kind not carried gets the game's own stand-in.
+#if FILE3_CARRIED
+extern "C" const uint32_t transplant_base;
+extern "C" const uint32_t transplant_size;
+extern "C" const uint8_t transplant_blob[];
+extern "C" const uint32_t transplant_count;
+extern "C" const uint32_t transplant_routines[][2];     // {kind, its routine in the block}
+
+namespace
+{
+constexpr uint32_t EnemyKind = 3;        // the enemy's kind byte in its record (the same place in File 1's and File 2's)
+
+uint32_t CarriedRoutine(uint8_t kind)
+{
+    for (uint32_t i = 0; i < transplant_count; i++)
+    {
+        if (transplant_routines[i][0] == kind)
+        {
+            return transplant_routines[i][1];
+        }
+    }
+    return 0;
+}
+}
+#endif
+
+extern "C" void game_0060ffa0(Ps2Cpu* c);
+extern "C" void file3_enemy_stand_in(Ps2Cpu* c)
+{
+#if FILE3_CARRIED
+    if (const uint32_t routine = CarriedRoutine(rd8(c->r[4].uw[0] + EnemyKind)))
+    {
+        if (std::memcmp(ps2_mem + transplant_base, transplant_blob, 16) != 0)
+        {
+            std::memcpy(ps2_mem + transplant_base, transplant_blob, transplant_size);
+        }
+        ps2_call(c, routine);
+        return;
+    }
+#endif
+    game_0060ffa0(c);
 }

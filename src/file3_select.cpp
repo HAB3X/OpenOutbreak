@@ -33,6 +33,11 @@ struct State
     int mouseX = -1, mouseY = -1;
     int leaving = 0;            // frames of waiting for the pad to be let go after the choice
     int chosen = -1;            // the scenario chosen (stays until the game starts it)
+    bool rooms = false;         // the room browser is up (over the scenario list)
+    int roomScenario = -1;
+    std::vector<RoomRef> roomList;
+    int roomIndex = 0;
+    float tileX = 0, tileY = 0; // its highlight, gliding
 } g;
 
 bool SelectUp()
@@ -58,6 +63,9 @@ std::vector<const Scenario*> Column(Source source)
     }
     return out;
 }
+
+// the footer's Rooms hint (a click on it opens the room browser as its key does)
+Ui::Rect RoomsHint() { return {292, 420, 390, 440}; }
 
 constexpr Ui::Rect ColumnBox[2] = {{24, 60, 316, 356}, {324, 60, 616, 356}};
 constexpr int RowTop = 92, RowHeight = 36;
@@ -108,15 +116,151 @@ void Draw(Ps2Cpu* c, const std::vector<const Scenario*> columns[2])
     int x = 24;
     x = Ui::Hint(c, x, 420, "ENTER", "Choose");
     x = Ui::Hint(c, x, 420, "ARROWS", "Move");
+    x = Ui::Hint(c, x, 420, "Q", "Rooms");
     Ui::Hint(c, x, 420, "SHIFT", "Back");
 }
 
 void Choose(Ps2Cpu* c, const Scenario& s)
 {
+    RequestStartRoom(-1);
     g.chosen = s.number;
     g.leaving = 1;
     NativeSettings::PlaySound(c, NativeSettings::MenuSound::Choose);
 }
+
+// ---- the room browser: every room of the scenario in a grid; choosing one starts the scenario there
+constexpr int TileColumns = 5, TileRows = 6, TileW = 112, TileH = 40, TileGap = 8, GridX = 24 + (592 - (TileColumns * TileW + (TileColumns - 1) * TileGap)) / 2, GridY = 100;
+
+Ui::Rect TileBox(int index, int firstRow)
+{
+    const int col = index % TileColumns, row = index / TileColumns - firstRow;
+    const int x = GridX + col * (TileW + TileGap), y = GridY + row * (TileH + TileGap);
+    return {x, y, x + TileW, y + TileH};
+}
+
+int FirstRow() { return std::clamp(g.roomIndex / TileColumns - TileRows + 1, 0, std::max(0, (static_cast<int>(g.roomList.size()) - 1) / TileColumns - TileRows + 1)); }
+
+std::string RoomName(const RoomRef& r)
+{
+    char text[24];
+    if (r.variant == 0)
+    {
+        std::snprintf(text, sizeof(text), "Room %d", r.room);
+    }
+    else
+    {
+        std::snprintf(text, sizeof(text), "Room %d-%d", r.room, r.variant);
+    }
+    return text;
+}
+
+void OpenRooms(Ps2Cpu* c, const Scenario& s)
+{
+    g.rooms = true;
+    g.roomScenario = s.number;
+    g.roomList = RoomsOf(s.number);
+    g.roomIndex = 0;
+    g.tileX = static_cast<float>(TileBox(0, 0).x0);
+    g.tileY = static_cast<float>(TileBox(0, 0).y0);
+    NativeSettings::PlaySound(c, NativeSettings::MenuSound::Choose);
+}
+
+void DrawRooms(Ps2Cpu* c, const Scenario& s)
+{
+    Ui::Backdrop(c);
+    char title[64];
+    std::snprintf(title, sizeof(title), "ROOMS   %s", s.name);
+    char right[32];
+    std::snprintf(right, sizeof(right), "%zu rooms", g.roomList.size());
+    Ui::Header(c, Ui::Fit(title, 380, 0x18), right);
+    Ui::Panel(c, {24, 52, 616, 404});
+    const int first = FirstRow();
+    const Ui::Rect here = TileBox(g.roomIndex, first);
+    g.tileX = Ui::Glide(g.tileX, static_cast<float>(here.x0));
+    g.tileY = Ui::Glide(g.tileY, static_cast<float>(here.y0));
+    Ui::Highlight(c, {static_cast<int>(g.tileX), static_cast<int>(g.tileY), static_cast<int>(g.tileX) + TileW, static_cast<int>(g.tileY) + TileH});
+    for (int i = first * TileColumns; i < static_cast<int>(g.roomList.size()) && i < (first + TileRows) * TileColumns; i++)
+    {
+        const Ui::Rect r = TileBox(i, first);
+        const bool hover = r.Contains(g.mouseX, g.mouseY);
+        Ui::Row(c, r, i == g.roomIndex, hover, RoomName(g.roomList[static_cast<size_t>(i)]), "", Ui::Colour::Dim);
+    }
+    // a bar for where the grid is in the list
+    const int rows = (static_cast<int>(g.roomList.size()) + TileColumns - 1) / TileColumns;
+    if (rows > TileRows)
+    {
+        const int top = GridY, height = TileRows * (TileH + TileGap) - TileGap;
+        const int barH = std::max(16, height * TileRows / rows), barY = top + (height - barH) * first / std::max(1, rows - TileRows);
+        NativeSettings::DrawBox(c, 604, top, 608, top + height, Ui::Colour::PanelEdge);
+        NativeSettings::DrawBox(c, 604, barY, 608, barY + barH, Ui::Colour::Accent);
+    }
+    NativeSettings::DrawText(c, 36, 66, Ui::Colour::Dim, "Pick a room to start the scenario in it", 0x14);
+    Ui::Footer(c, "");
+    int x = 24;
+    x = Ui::Hint(c, x, 420, "ENTER", "Start here");
+    x = Ui::Hint(c, x, 420, "ARROWS", "Move");
+    Ui::Hint(c, x, 420, "SHIFT", "Back");
+}
+
+// One frame of the room browser; true when it handled the frame
+bool RoomsFrame(Ps2Cpu* c, const Ui::Input& in, const Scenario& s)
+{
+    const int count = static_cast<int>(g.roomList.size());
+    const int first = FirstRow();
+    if (in.moved)
+    {
+        for (int i = first * TileColumns; i < count && i < (first + TileRows) * TileColumns; i++)
+        {
+            if (TileBox(i, first).Contains(in.mouseX, in.mouseY))
+            {
+                g.roomIndex = i;
+            }
+        }
+    }
+    int step = 0;
+    if (in.left) step--;
+    if (in.right) step++;
+    if (in.up) step -= TileColumns;
+    if (in.down) step += TileColumns;
+    step += in.wheel * TileColumns;
+    if (in.pageUp) step -= TileColumns * TileRows;
+    if (in.pageDown) step += TileColumns * TileRows;
+    if (step != 0)
+    {
+        g.roomIndex = std::clamp(g.roomIndex + step, 0, count - 1);
+        NativeSettings::PlaySound(c, NativeSettings::MenuSound::Move);
+    }
+    bool start = in.confirm;
+    if (in.clicked)
+    {
+        const int now = FirstRow();
+        for (int i = now * TileColumns; i < count && i < (now + TileRows) * TileColumns; i++)
+        {
+            if (TileBox(i, now).Contains(in.clickX, in.clickY))
+            {
+                g.roomIndex = i;
+                start = true;
+            }
+        }
+    }
+    if (in.back)
+    {
+        g.rooms = false;
+        NativeSettings::PlaySound(c, NativeSettings::MenuSound::Back);
+        return true;
+    }
+    if (start && count > 0)
+    {
+        // the scenario starts with its characters in that room (File3::RequestStartRoom: the opening script's start records take it)
+        Choose(c, s);
+        RequestStartRoom(g.roomList[static_cast<size_t>(g.roomIndex)].room);
+        g.rooms = false;
+        return true;
+    }
+    DrawRooms(c, s);
+    return true;
+}
+
 }
 
 int Chosen() { return g.chosen; }
@@ -178,6 +322,15 @@ void Frame(Ps2Cpu* c)
         g.mouseX = in.mouseX;
         g.mouseY = in.mouseY;
     }
+    if (g.rooms)
+    {
+        if (const Scenario* s = Find(static_cast<uint16_t>(g.roomScenario)))
+        {
+            RoomsFrame(c, in, *s);
+            return;
+        }
+        g.rooms = false;
+    }
     // the pointer over a row sets the cursor
     if (in.moved)
     {
@@ -211,6 +364,11 @@ void Frame(Ps2Cpu* c)
         NativeSettings::PlaySound(c, NativeSettings::MenuSound::Move);
     }
     bool confirm = in.confirm;
+    if (const Scenario* s = At(columns, g.column, g.row); s != nullptr && (in.pageUp || in.pageDown || (in.clicked && RoomsHint().Contains(in.clickX, in.clickY))))
+    {
+        OpenRooms(c, *s);
+        return;
+    }
     if (in.clicked)
     {
         for (int col = 0; col < 2; col++)

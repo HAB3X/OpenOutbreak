@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace File3
 {
@@ -28,16 +29,28 @@ struct Scenario
     int list;
 };
 
+// A room of a scenario (its file r<NNN><room><variant>.rdt)
+struct RoomRef
+{
+    uint16_t scenario;
+    uint8_t room;
+    uint8_t variant;
+};
+
 struct Registry
 {
     const Scenario* scenarios;
     size_t count;
+    const RoomRef* rooms = nullptr;      // every scenario's rooms, scenario by scenario
+    size_t roomCount = 0;
 };
 
 // The registry this program has (File 2's has none)
 void Use(const Registry& registry);
 bool Active();
 const Scenario* Find(uint16_t number);
+// A scenario's rooms in order (room, then variant)
+std::vector<RoomRef> RoomsOf(uint16_t scenario);
 const Registry& Current();
 
 // The room the characters start in, asked for by a screen of ours (the room browser): the scenario's own opening script says where they start

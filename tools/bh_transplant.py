@@ -81,7 +81,7 @@ GP = {"file1": 0x241C70, "file2": 0x2510F0}                    # each executable
 KIND_ROUTINES = {"file1": (0x6D7040, 0x6D7110, 30), "file2": (0x719150, 0x719220, 47)}
 KINDS = 66
 # where each game's transplanted code goes: memory no game data ever holds (zero in every dump taken: File 1 0x1D7E150-0x1EB91DC)
-BASE = {"file1": 0x1D80000}
+BASE = {"file1": 0x1D80000, "file2": 0x1D80000}
 # memory below 0x8000, zero in every File 1 dump (the kernel's place on the console; the runtime keeps none of it), where one instruction based on $zero
 # reaches what the carried code reached from gp: the globals File 1 hasn't that it reaches so are put here (not the first 16 KB: a null pointer's fields)
 LOW = (0x4000, 0x8000)

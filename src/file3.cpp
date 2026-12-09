@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cstdio>
+#include <vector>
 
 namespace File3
 {
@@ -41,6 +42,19 @@ const Scenario* Find(uint16_t number)
         }
     }
     return nullptr;
+}
+
+std::vector<RoomRef> RoomsOf(uint16_t scenario)
+{
+    std::vector<RoomRef> out;
+    for (size_t i = 0; i < g_registry.roomCount; i++)
+    {
+        if (g_registry.rooms[i].scenario == scenario)
+        {
+            out.push_back(g_registry.rooms[i]);
+        }
+    }
+    return out;
 }
 
 int ArchiveId(const std::string& name)

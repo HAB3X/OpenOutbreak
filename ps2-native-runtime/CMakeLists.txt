@@ -218,12 +218,17 @@ function(ps2_recompile target)
         list(APPEND sources ${out}/code_${name}.c)
     endforeach()
     file(GLOB recomp_py ${PS2_RUNTIME_ROOT}/recomp/*.py)
-    add_custom_command(
-        OUTPUT ${elf}
-        COMMAND ${PS2_PYTHON} ${PS2_RUNTIME_ROOT}/tools/disc.py get ${ARG_DISC} ${ARG_EXECUTABLE} ${elf}
-        DEPENDS ${PS2_RUNTIME_ROOT}/tools/disc.py
-        COMMENT "Reading ${ARG_EXECUTABLE} from the disc"
-        VERBATIM)
+    # (two programs built from one executable, a game and a variant of it, share the one copy read from the disc)
+    get_property(elf_rule GLOBAL PROPERTY PS2_ELF_RULE_${ARG_EXECUTABLE} SET)
+    if(NOT elf_rule)
+        add_custom_command(
+            OUTPUT ${elf}
+            COMMAND ${PS2_PYTHON} ${PS2_RUNTIME_ROOT}/tools/disc.py get ${ARG_DISC} ${ARG_EXECUTABLE} ${elf}
+            DEPENDS ${PS2_RUNTIME_ROOT}/tools/disc.py
+            COMMENT "Reading ${ARG_EXECUTABLE} from the disc"
+            VERBATIM)
+        set_property(GLOBAL PROPERTY PS2_ELF_RULE_${ARG_EXECUTABLE} 1)
+    endif()
     set(generated)
     if(ARG_GENERATED)
         set(generated --generated ${ARG_GENERATED})

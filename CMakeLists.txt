@@ -228,12 +228,39 @@ if(FILE2_DISC)
             DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/bh_file3_registry.py ${CMAKE_CURRENT_SOURCE_DIR}/config/file3.toml
             COMMENT "Writing File 3's registry"
             VERBATIM)
-        add_executable(biohazard-file3 src/file2.cpp ${FILE2_SOURCES} ${file3_registry})
-        target_compile_definitions(biohazard-file3 PRIVATE FILE3=1)
+        # every scenario's rooms, read from the two discs
+        set(file3_rooms ${CMAKE_CURRENT_BINARY_DIR}/file3_rooms.h)
+        add_custom_command(
+            OUTPUT ${file3_rooms}
+            COMMAND ${CMAKE_COMMAND} -E env FILE1_DISC=${FILE1_DISC} FILE2_DISC=${FILE2_DISC}
+                    ${PS2_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/tools/bh_file3_registry.py rooms ${file3_rooms}
+            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/bh_file3_registry.py ${CMAKE_CURRENT_SOURCE_DIR}/tools/bh_archive.py ${CMAKE_CURRENT_SOURCE_DIR}/config/file3.toml
+            COMMENT "Listing File 3's rooms"
+            VERBATIM)
+        # File 1's AI for the enemy kinds File 2 has none of, carried into File 2's memory (tools/bh_transplant.py build file1 file2) and recompiled as
+        # the generated overlay "transplant" of a second copy of File 2's code, the one File 3 uses
+        execute_process(COMMAND ${PS2_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/tools/bh_file3_registry.py carried
+                        OUTPUT_VARIABLE FILE3_CARRIED_KINDS OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+        separate_arguments(FILE3_CARRIED_KINDS)
+        set(file1ai ${CMAKE_CURRENT_BINARY_DIR}/file1ai)
+        file(GLOB file3_transplant_tools ${CMAKE_CURRENT_SOURCE_DIR}/tools/*.py)
+        add_custom_command(
+            OUTPUT ${file1ai}/transplant.bin ${file1ai}/transplant.json ${file1ai}/transplant_blob.c
+            COMMAND ${CMAKE_COMMAND} -E env FILE1_DISC=${FILE1_DISC} FILE2_DISC=${FILE2_DISC} PS2_RUNTIME_DIR=${PS2_RUNTIME_DIR}
+                    ${PS2_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/tools/bh_transplant.py build file1 file2 ${file1ai} ${FILE3_CARRIED_KINDS}
+            DEPENDS ${file3_transplant_tools} ${CMAKE_CURRENT_SOURCE_DIR}/config/file1.toml ${CMAKE_CURRENT_SOURCE_DIR}/config/file2.toml ${CMAKE_CURRENT_SOURCE_DIR}/config/file3.toml
+            COMMENT "Carrying File 1's enemy AI into File 2"
+            VERBATIM)
+        ps2_recompile(file3_code CONFIG ${CMAKE_CURRENT_SOURCE_DIR}/config/file2.toml DISC ${FILE2_DISC} EXECUTABLE SLPM_656.92
+                      FILES 64 GENERATED ${file1ai} GENERATED_DEPENDS ${file1ai}/transplant.bin ${file1ai}/transplant.json REPLACE ${DECOMP_FILE2_REPLACE})
+        game_code_libraries(FILE3_CODE file3_code)
+        add_executable(biohazard-file3 src/file2.cpp ${FILE2_SOURCES} ${file3_registry} ${file3_rooms} ${file1ai}/transplant_blob.c)
+        set_source_files_properties(${file1ai}/transplant_blob.c PROPERTIES GENERATED TRUE)
+        target_compile_definitions(biohazard-file3 PRIVATE FILE3=1 FILE3_CARRIED=1)
         target_include_directories(biohazard-file3 PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
-        target_link_libraries(biohazard-file3 PRIVATE ${FILE2_CODE} online_core)
+        target_link_libraries(biohazard-file3 PRIVATE ${FILE3_CODE} online_core)
         # The registry's lookups (no disc needed to run it)
-        add_executable(file3_registry_test tests/file3_registry_test.cpp src/file3.cpp ${file3_registry})
+        add_executable(file3_registry_test tests/file3_registry_test.cpp src/file3.cpp ${file3_registry} ${file3_rooms})
         target_include_directories(file3_registry_test PRIVATE src ${CMAKE_CURRENT_BINARY_DIR} ${PS2_RUNTIME_DIR}/runtime/include)
         add_test(NAME file3_registry COMMAND file3_registry_test)
     endif()
