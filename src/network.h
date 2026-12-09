@@ -75,6 +75,8 @@ std::string LobbyAddressText();
 bool UseLobby(const std::string& text);
 // The game's own network path again (a PS2 server was chosen): no lobby of ours, every name asked of the DNS, the KDDI portal and DNAS as the game has them
 void ClearLobby();
+// The eight digits our lobby knows this game by (the session its portal answer gave it: see PortalStep): the game's control connection says them (src/online_control.h)
+std::string SessionText();
 // A connection about to be opened (the address as the guest holds it, the port in network order): redirected when it is the lobby's or the game server's
 void RedirectLobby(u32& address, u16& port);
 // netwk's DNAS state machine (File 2's 0x591670, File 1's 0x593740): 1 is "authenticated", 0 "still going", -1 "failed"

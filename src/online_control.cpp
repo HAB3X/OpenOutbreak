@@ -152,6 +152,12 @@ void Stop()
 }
 }
 
+// The connection is closed when the program ends (a thread still running at exit would end the program badly)
+struct CloseAtExit
+{
+    ~CloseAtExit() { Stop(); }
+} g_closeAtExit;
+
 void Open(const std::string& host, int port, const std::string& session)
 {
     Stop();

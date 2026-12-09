@@ -8,10 +8,13 @@
 #include "lobbytrace.h"
 #include "menus.h"
 #include "network.h"
+#include "online_control.h"
+#include "rules.h"
 
 #include "ps2/runtime.h"
 
 #include <chrono>
+#include <cstdio>
 
 namespace OnlineRoom
 {
@@ -38,8 +41,37 @@ bool SelectPressed()
     return pressed;
 }
 
+// The rules the lobby says this game plays by, when the host starts it: the original's, a rule set's four numbers, or the host's own custom settings
+void ApplyPlayRules()
+{
+    OnlineControl::PlayRules rules;
+    if (!OnlineControl::Take(rules))
+    {
+        return;
+    }
+    const char* what = "the original rules";
+    if (rules.mode == 1 && Rules::SetRoomRules({rules.numbers[0], rules.numbers[1], rules.numbers[2], rules.numbers[3]}))
+    {
+        what = "the room's rule set";
+    }
+    else if (rules.mode == 2 && Rules::SetRoomSnapshot(rules.custom))
+    {
+        what = "the host's custom settings";
+    }
+    else
+    {
+        if (rules.mode != 0)
+        {
+            std::fprintf(stderr, "[online] the rules the lobby sent (mode %d) do not fit this game's rows: the original rules are played\n", rules.mode);
+        }
+        Rules::ClearRoomRules();
+    }
+    std::fprintf(stderr, "[online] this game plays by %s\n", what);
+}
+
 void Draw(Ps2Cpu* c)
 {
+    ApplyPlayRules();
     if (!Menus::WaitingRoomUp())
     {
         g_revealed = false;

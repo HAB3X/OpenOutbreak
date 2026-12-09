@@ -137,6 +137,24 @@ int main()
         CHECK(host.Expect(Cmd::ChatOut, f));
     }
 
+    // The start-up data (File 2: the area records twice and a short empty piece): sizes first, then parts, each a blob with its own length in front
+    {
+        Frame g;
+        CHECK(host.Ask(Cmd::Unknown6881, {}, g) && g.payload == Bytes({3, 0, 0, 2, 0x5D, 0, 0, 0, 4, 0, 0, 2, 0x5D}));
+        CHECK(host.Ask(Cmd::Unknown6882, {0, 0, 0, 0, 0, 0, 0, 2, 0x5D}, g));
+        CHECK(g.payload.size() == 1 + 4 + 4 + 2 + 0x25D && g.payload[0] == 0 && Get16(g.payload, 9) == 0x25D);
+        const size_t table = 11;
+        // a record of 0x3C bytes a class (area number from 1): the characters allowed in byte 3, the scenarios by records at 0x14 and for everybody at 0x18
+        CHECK(g.payload[table + 3] == 0xFF);
+        CHECK(g.payload[table + 0x14] == 0xFF && g.payload[table + 0x15] == 0x07 && g.payload[table + 0x18] == 0 && g.payload[table + 0x19] == 0);   // Free Area: all eleven, by records
+        const size_t elimination = table + 5 * 0x3C, showdown = table + 6 * 0x3C;
+        CHECK(g.payload[elimination + 0x14] == 0xE0 && g.payload[elimination + 0x18] == 0xE0);                                                   // scenarios 6 to 8, for everybody
+        CHECK(g.payload[showdown + 0x14] == 0x00 && g.payload[showdown + 0x15] == 0x07 && g.payload[showdown + 0x19] == 0x07);                   // 9 to 11
+        // a part from the middle: the length is the part's
+        CHECK(host.Ask(Cmd::Unknown6882, {2, 0, 0, 0, 0x3C, 0, 0, 0, 0x10}, g) && g.payload.size() == 1 + 4 + 4 + 2 + 0x10 && g.payload[0] == 2 && Get16(g.payload, 9) == 0x10 &&
+              g.payload[11 + 3] == 0xFF);
+    }
+
     // The views a screen of ours may take
     {
         const std::vector<SlotView> views = server.Slots();

@@ -43,13 +43,15 @@ def free_port():
         return s.getsockname()[1]
 
 
-# Our browser's rows from the top, with a name set: 0 Playing as, 1 the buttons (Host, Join, Refresh, Show, Help), 2 the PS2 server, 3 the mock server, then its rooms
-PS2_ROW, MOCK_ROW = 2, 3
+# NETWORK PLAY opens a popup, HOST first; JOIN (Down, E) is the page of servers. Its rows from the top, with a name set: Join by address, Refresh, Help, Playing as, Show,
+# the header (no stop), the PS2 server, then the saved servers: the mock server is the first. So the PS2 server is five Downs from the top, the mock server six
+PS2_DOWNS, MOCK_DOWNS = 5, 6
+POPUP_JOIN = [("key", "Down"), ("wait", 1), ("key", "E"), ("wait", 3)]
 
 
 def to_server(game):
-    """From our browser's first page to the mock server's row, then E: the hand-over"""
-    return [("key", "Down")] * MOCK_ROW + [("wait", 1), ("snap", "01-browser-server-chosen"), ("key", "E"),
+    """From the popup to the mock server's row, then E: the hand-over"""
+    return POPUP_JOIN + [("key", "Down")] * MOCK_DOWNS + [("wait", 1), ("snap", "01-browser-server-chosen"), ("key", "E"),
                                                            ("until", "online: on to the game's network setup with Mock server", 60)]
 
 
@@ -162,7 +164,7 @@ def main():
     failed = []
     try:
         ai_scenario.to_title_menu(run)
-        steps = scenario(a.game, a.extras, a.scenario) if a.scenario != "ps2" else TITLE_NETWORK + [("wait", 3)] + [("key", "Down")] * PS2_ROW + [
+        steps = scenario(a.game, a.extras, a.scenario) if a.scenario != "ps2" else TITLE_NETWORK + [("wait", 3)] + POPUP_JOIN + [("key", "Down")] * PS2_DOWNS + [
             ("wait", 1), ("snap", "p01-ps2-server-chosen"), ("key", "E"), ("until", "online: on to the game's network setup with obsrv.org", 60), ("wait", 10),
             ("snap", "p02-games-own-caution"), ("key", "E"), ("wait", 30), ("snap", "p03-connection-type"), ("key", "E"), ("wait", 8), ("snap", "p04-manners"),
             # (the run stops here: the manners' Next is where the game connects to the PS2 servers, and nothing is sent off this machine)

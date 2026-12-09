@@ -11,8 +11,8 @@ using namespace Online;
 static int PopupRowY(int index) { return 150 + 32 + index * 26 + 10; }
 // JOIN's rows: 0 Join by address, 1 Refresh, 2 Help, 3 Playing as, 4 Show, 5 the header, 6 the PS2 server, 7 the test server
 constexpr int JoinAddress = 0, JoinRefresh = 1, JoinHelp = 2, JoinName = 3, JoinShow = 4, JoinPs2 = 6, JoinTest = 7;
-// HOST's rows: 0 the header, 1 Host on, 2 Playing as, 3 Address (this computer), 4 Host
-constexpr int HostPlace = 1, HostName = 2, HostAddress = 3, HostGo = 4;
+// HOST's rows: 0 the header, 1 Host on, 2 Playing as, 3 Address (this computer), 4 Custom settings (folded), 5 Host
+constexpr int HostPlace = 1, HostName = 2, HostAddress = 3, HostCustom = 4, HostGo = 5;
 constexpr int XRow = 300;
 
 // The cursor's page (the order of NativeOnline::TestState: Menu, Browser, Host, Help, Lobby, Info) and its row
@@ -90,6 +90,39 @@ int main()
     CHECK(Has("Address copied") && g_clipboard == OwnAddress());
     Tap(Circle);   // the notice goes
     Frames(2);
+    // The custom settings are folded; unfolded, they are the rules' rows, each changed with left and right (the room plays by them when its rule set is custom)
+    CHECK(Has("Custom settings") && !Has("Enemy health"));
+    Tap(Down);
+    Tap(Circle);
+    Frames(2);
+    CHECK(Has("Virus gauge rise over time") && Has("Enemy health"));   // (the rest are below: the list scrolls)
+    Tap(Down);
+    CHECK(Has("x1"));
+    Tap(Right);
+    Frames(2);
+    CHECK(Has("x1.5") && Rules::Snapshot()[0] == 3);
+    Tap(Circle);   // choosing moves it on as well
+    Frames(2);
+    CHECK(Rules::Snapshot()[0] == 4);
+    // Every row at every choice, on the one-line rule (each frame is measured as it is drawn)
+    for (int row = 0; row < Rules::CustomRowCount(); row++)
+    {
+        for (int step = 0; step < 8; step++)
+        {
+            Tap(Right);
+        }
+        Tap(Down);
+    }
+    for (int row = 0; row < Rules::CustomRowCount(); row++)
+    {
+        Tap(Up);
+    }
+    Rules::Reset();
+    Tap(Up);
+    Tap(Circle);   // folded again
+    Frames(2);
+    CHECK(!Has("Enemy health"));
+    Tap(Up);       // (back on the address row)
     // Left and right on "Host on" choose where: this computer, then the servers on the list
     Tap(Up);
     Tap(Up);

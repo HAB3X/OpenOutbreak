@@ -92,6 +92,10 @@ struct Server::State
         std::string name, description;
         bool active = true;
         int kind = 0; // 0 plain, 1 nightmare, 2 friendly fire, 3 both, 4 infinity
+        // The scenarios the area plays (bit n is scenario n + 1 of the games' list of eleven online ones). A player gets those his records say he has played to,
+        // or all of them when `open`: Elimination and Showdown are for everybody
+        uint32_t scenarios = 0x7FF;
+        bool open = false;
     };
 
     Settings settings;
@@ -126,8 +130,8 @@ struct Server::State
                  {"Survival", "<BODY><SIZE=3>Friendly fire is on<END>", true, 2},
                  {"Panic", "<BODY><SIZE=3>Nightmare mode and friendly fire<END>", true, 3},
                  {"Infinity", "<BODY><SIZE=3>Infinite ammunition<END>", true, 4},
-                 {"Elimination", "<BODY><SIZE=3>Elimination 1 to 3<END>", true, 0},
-                 {"Showdown", "<BODY><SIZE=3>Showdown 1 to 3<END>", true, 0}};
+                 {"Elimination", "<BODY><SIZE=3>Elimination 1 to 3<END>", true, 0, 0xE0, true},
+                 {"Showdown", "<BODY><SIZE=3>Showdown 1 to 3<END>", true, 0, 0x700, true}};
     }
 
     // ---- state helpers (the lock is held) ----
@@ -551,18 +555,71 @@ struct Server::State
         return p;
     }
 
-    // The two blobs the File 2 start-up asks for in pieces (their table has not been read: the games take it empty)
-    Bytes Blob(const Frame& f)
+    // The start-up data the games ask for in pieces (0x6881 says how many pieces and how long each is, 0x6882 hands out a part of one). File 2 gets three: the
+    // area records twice (the same, as the original server sent them) and a short empty one. File 1 gets one, whose contents are NOT known (see below).
+    //
+    // An area record is 0x3C bytes, ten of them and five bytes after them (the game reads the table a record to a class: its area number, from 1). What the game's own
+    // code was seen to read (netwk's list of characters, build_character_choices, and of scenarios, 0x5AC450): byte 3 is the mask of characters the area allows (every one),
+    // the word at 0x14 the scenarios the area allows a player whose records say he can play them, the word at 0x18 those it allows every player. The other bytes of a
+    // record (4 to 0x13 all ones, the rest zero) and the five at the end (00 06 1F 01 00) are what the original server's table has and nothing seen here reads them:
+    // UNVERIFIED, left as they were.
+    Bytes AreaRecords() const
     {
-        const size_t size = settings.file1 ? 0x125D : 0x25D;
-        Bytes blob(size, 0xFF);
-        for (size_t at = 0; at + 3 < size; at += 0x40)
+        constexpr size_t Records = 10, RecordBytes = 0x3C;
+        Bytes table(Records * RecordBytes, 0);
+        for (size_t i = 0; i < Records; i++)
         {
-            blob[at] = blob[at + 1] = blob[at + 2] = 0;
+            const size_t at = i * RecordBytes;
+            std::fill(table.begin() + static_cast<long>(at) + 3, table.begin() + static_cast<long>(at) + 0x14, 0xFF);
+            const uint32_t scenarios = i < areas.size() ? areas[i].scenarios : 0x7FF;
+            const uint32_t everybody = i < areas.size() && areas[i].open ? scenarios : 0;
+            for (int byte = 0; byte < 4; byte++)
+            {
+                table[at + 0x14 + static_cast<size_t>(byte)] = static_cast<uint8_t>(scenarios >> (8 * byte));
+                table[at + 0x18 + static_cast<size_t>(byte)] = static_cast<uint8_t>(everybody >> (8 * byte));
+            }
         }
         const Bytes tail = {0x00, 0x06, 0x1F, 0x01, 0x00};
-        std::copy(tail.begin(), tail.end(), blob.end() - 5);
-        const unsigned index = f.payload.empty() ? 0 : f.payload[0];
+        table.insert(table.end(), tail.begin(), tail.end());
+        return table;
+    }
+
+    // The start-up pieces: File 2's three, or File 1's one. File 1's table is 0x125D bytes of something the original server's source does not describe (it holds the
+    // scenarios' names in Shift-JIS among much else): what is sent is filled with ones, a record of three zero bytes every 0x40, and the five bytes AreaRecords ends with.
+    // NOTHING of it is verified: what the game reads of it, and so what the Rooms and Scenario screens of File 1 want, is not known
+    std::vector<Bytes> StartUpPieces() const
+    {
+        if (!settings.file1)
+        {
+            return {AreaRecords(), Bytes(4, 0), AreaRecords()};
+        }
+        Bytes piece(0x125D, 0xFF);
+        for (size_t at = 0; at + 3 < piece.size(); at += 0x40)
+        {
+            piece[at] = piece[at + 1] = piece[at + 2] = 0;
+        }
+        const Bytes tail = {0x00, 0x06, 0x1F, 0x01, 0x00};
+        std::copy(tail.begin(), tail.end(), piece.end() - 5);
+        return {piece};
+    }
+
+    Bytes StartUpSizes() const
+    {
+        const std::vector<Bytes> pieces = StartUpPieces();
+        Bytes p;
+        Put8(p, static_cast<unsigned>(pieces.size()));
+        for (const Bytes& piece : pieces)
+        {
+            Put32(p, static_cast<unsigned>(piece.size()));
+        }
+        return p;
+    }
+
+    Bytes StartUpPart(const Frame& f) const
+    {
+        const std::vector<Bytes> pieces = StartUpPieces();
+        const unsigned index = f.payload.empty() ? 0 : std::min<unsigned>(f.payload[0], static_cast<unsigned>(pieces.size()) - 1);
+        const Bytes& piece = pieces[index];
         unsigned offset = 0, want = 0;
         if (f.payload.size() >= 9)
         {
@@ -572,10 +629,13 @@ struct Server::State
         Bytes out;
         Put8(out, index);
         Put32(out, offset);
-        offset = std::min<unsigned>(offset, static_cast<unsigned>(size));
-        want = std::min<unsigned>(want, static_cast<unsigned>(size) - offset);
+        offset = std::min<unsigned>(offset, static_cast<unsigned>(piece.size()));
+        want = std::min<unsigned>(want, static_cast<unsigned>(piece.size()) - offset);
         Put32(out, want);
-        out.insert(out.end(), blob.begin() + offset, blob.begin() + offset + want);
+        // The bytes are a blob of the games' messages: a 16-bit length, then the bytes (the game copies what the length says; without it a game reads the first two
+        // bytes as an empty blob and keeps none of the table)
+        Put16(out, want);
+        out.insert(out.end(), piece.begin() + offset, piece.begin() + offset + want);
         return out;
     }
 
@@ -888,9 +948,9 @@ struct Server::State
             break;
         }
         case Cmd::Unknown6881:
-            Reply(c, f, settings.file1 ? Bytes{0x01, 0, 0, 0x12, 0x5D} : Bytes{0x03, 0, 0, 2, 0x5D, 0, 0, 0, 4, 0, 0, 2, 0x5D});
+            Reply(c, f, StartUpSizes());
             break;
-        case Cmd::Unknown6882: Reply(c, f, Blob(f)); break;
+        case Cmd::Unknown6882: Reply(c, f, StartUpPart(f)); break;
         case Cmd::Rankings: Reply(c, f, Rankings(f)); break;
         case Cmd::Unknown6181: Reply(c, f, {}); break;
         case Cmd::AreaCount: Reply(c, f, {0, static_cast<uint8_t>(areas.size())}); break;

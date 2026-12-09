@@ -233,7 +233,8 @@ int CustomRowCount() { return static_cast<int>(g_all.size()); }
 CustomRow CustomRowAt(int index)
 {
     const RowMeta& meta = g_meta[static_cast<size_t>(index)];
-    return {meta.group, meta.name, meta.description, meta.labels[ModSettings::Choice(g_all[static_cast<size_t>(index)])], ModSettings::ChoiceCount(g_all[static_cast<size_t>(index)])};
+    const int row = g_all[static_cast<size_t>(index)];
+    return {meta.group, meta.name, meta.description, meta.labels[ModSettings::Choice(row)], ModSettings::Choice(row), ModSettings::ChoiceCount(row)};
 }
 
 void ChangeCustomRow(int index, int by)

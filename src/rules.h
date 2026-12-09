@@ -81,13 +81,14 @@ bool Restore(const std::vector<int>& choices);
 bool SetRoomSnapshot(const std::vector<int>& choices);
 std::vector<int> SnapshotForRoom();
 
-// The rows as a page that lists them needs them: the heading each is under, its name, what it does, the label of its choice now, and how many choices it has
+// The rows as a page that lists them needs them: the heading each is under, its name, what it does, its choice now (and that choice's label), and how many choices it has
 struct CustomRow
 {
     const char* group;
     const char* name;
     const char* description;
     const char* label;
+    int choice;
     int choices;
 };
 int CustomRowCount();

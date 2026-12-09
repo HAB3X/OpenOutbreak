@@ -61,12 +61,28 @@ in a run). The row is a target of the menus' pointer (`Screen::Action`, a click 
 The Rule screen has room for two more rows than the game's own list, so the four Difficulty numbers come as one named rule set (`original`, `gentle`, `rough`, `brutal`:
 `RuleSets` in `lobby_server.cpp`) and the AI partners as a switch.
 
-## Start (File 2, seen in a run)
+## Start (File 2, seen in runs; branch `online5`)
 
-The host's Start, with a second player in, makes the game ask the lobby for the game's details (0x6913 to 0x6917: players, session, difficulty, the game server's address), leave the
-lobby (0x6002), and then fetch a web page over plain HTTP: it looks up the portal's host (the "start game" address, cell kind 4, which our portal answer leaves empty, so the first
-run showed a connection to 0.0.0.0:80; with a made-up address stored it showed 127.0.0.1:80, nothing listening) and shows "A network error occurred. Please connect again." So the match
-does not start: the page the game wants is not known, and the game server (`src/game_relay.h`, never started by `lobby_server_main`) was not reached either. Open.
+The host's Start with a second player in makes the game ask the lobby for the game's details (0x6913 to 0x6917: players, session, difficulty, the game server's address), let go of its
+slot (0x6002), and dial the game server (port 8590 for File 2, 8690 for File 1; our redirect sends it to the lobby's game port). `online4` saw "A network error occurred" because
+nothing listened there: the game tried the game server three times (connection refused), and only then fell back to its portal page (`0.0.0.0:80`, the "start game" address
+our portal answer leaves empty). **No web page is needed**: the HTTP fetch was the error path. What was wrong and is fixed:
+
+- `lobby_server_main` (and the HOST page's own lobby, `src/lobby_host.h`) now starts the game server (`src/game_relay.h`) with the lobby.
+- The game closes its lobby connection before it dials the game server, so the game server could not find the player's session among the logged-in players: the lobby now remembers each
+  session's game (`Server::GameForSession`) after the player has left.
+- 0x6002 was answered as a leave (the others were told the host cancelled the game). The original server only lets go of the slot quietly, and frees it when the last player has gone.
+- Every game that logs in had the same portal key (`1234567890`), so two games could not be told apart: the key is made once per game now (`Network::SessionText`).
+
+Seen in a real run (File 2, `tools/online_two_original.py file2`): the host's game logs into the game server (`lobby (port N): got 1031 / sent 1031`) and goes on into the scenario's
+loading screen. With only a scripted second player (not a game) the host then waits and ends with the same error after about 30 seconds, as the match's other player never logs into the
+game server: the match needs two real games.
+
+## What a joiner needs (File 2)
+
+The game decides on the joiner's side which character the joiner plays: "No character can be picked, so can't enter" comes up when the characters the joiner has are all taken in the
+room. A fresh card has one (Kevin; the Rule screen's Character and Scenario rows are not selectable), so two games on fresh cards cannot be in one room. For test runs
+`lobby_server_main --distinct-characters` tells each player a different character byte (the record's byte 0xCE) of the others: a test switch, never on for players.
 
 ## Running a server for these screens
 

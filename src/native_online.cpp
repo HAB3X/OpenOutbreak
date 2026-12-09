@@ -6,6 +6,7 @@
 #include "online_preview.h"
 #include "lobby_host.h"
 #include "network.h"
+#include "online_control.h"
 #include "online_socket.h"
 #include "online_code.h"
 #include "online_session.h"
@@ -99,6 +100,8 @@ enum Action
     AHostServer,   // the HOST page's rows
     AHostAddress,
     AHostCopy,
+    AHostCustom,   // the custom settings' fold
+    AHostRule,     // arg: the row of Rules' list
     AHostGo,
 };
 
@@ -194,6 +197,7 @@ struct State
     std::vector<Region> regions;
     int hostServer = 0;                // the HOST page's choice: 0 this computer, then the OpenOutbreak servers on the player's list
     int showAddressUntil = 0;          // the frame the shared address hides again (it starts hidden, so it stays off a stream)
+    bool customOpen = false;           // the HOST page's custom settings are unfolded
     // How the screen ended: still open, on to the game's network code (with this server), or back to the title's menu
     enum class End { Open, Proceed, Cancel } end = End::Open;
     ServerEntry chosen;
@@ -685,7 +689,7 @@ void PaintList(Ps2Cpu* c, const List& list, const std::vector<Row>& rows, int to
             Hud::Text(c, left + 27 + cell.x, y + 2, colour, cell.text);
         }
         // A choice's value has its triangles round it when the row has the cursor (left and right change it)
-        if (here && row.cells.size() > 1 && row.action == AHostServer)
+        if (here && row.cells.size() > 1 && (row.action == AHostServer || row.action == AHostRule))
         {
             const int vx = left + 27 + row.cells[1].x;
             const int vend = vx + static_cast<int>(row.cells[1].text.size()) * 10;
@@ -1279,10 +1283,15 @@ void ChooseServer(const ServerEntry& server)
             g.notice = {"Cannot reach " + Fit(server.name, 40) + ".", Fit(problem.empty() ? "Check the address." : problem, 50)};
             return;
         }
+        // The game's second connection to the lobby: it says this game is ours, gives the lobby the custom settings (they are the room's if this player makes it)
+        // and hears the rules the game is to play by
+        OnlineControl::Open(address, lobbyPort, Network::SessionText());
+        OnlineControl::Publish(Rules::SnapshotForRoom());
     }
     else
     {
         Network::ClearLobby();
+        OnlineControl::Close();
     }
     Rules::ClearRoomRules();   // no room of ours yet: the rules are the original's until the game's own Rule screen sets some
     g.chosen = server;
@@ -1435,6 +1444,18 @@ std::vector<Row> HostRows()
         address.cells.clear();
         rows.push_back(address);
     }
+    Row custom = ActionRow(AHostCustom, std::string(g.customOpen ? "- " : "+ ") + "Custom settings", "", Card("The rules a room plays by when its rule set is custom.", "Choose to fold or unfold them."));
+    rows.push_back(custom);
+    if (g.customOpen)
+    {
+        for (int i = 0; i < Rules::CustomRowCount(); i++)
+        {
+            const Rules::CustomRow row = Rules::CustomRowAt(i);
+            Row shown = ActionRow(AHostRule, Fit(row.name, 26), row.label, Card(Fit(row.description, 58), "Left and right change it."));
+            shown.arg = i;
+            rows.push_back(shown);
+        }
+    }
     rows.push_back(ActionRow(AHostGo, "Host", "", Card("Goes on into the game's own screens: your ID, the area,", "then Open on the room list makes the room and its rules.")));
     return rows;
 }
@@ -1457,6 +1478,12 @@ void HostStep(Ps2Cpu* c, const Input& in)
         Play(c, NativeSettings::MenuSound::Move);
         return;
     }
+    if (chosen.adjust != 0 && rows[static_cast<size_t>(g.hostList.cursor)].action == AHostRule)
+    {
+        Rules::ChangeCustomRow(rows[static_cast<size_t>(g.hostList.cursor)].arg, chosen.adjust);
+        Play(c, NativeSettings::MenuSound::Move);
+        return;
+    }
     if (chosen.row < 0)
     {
         return;
@@ -1475,6 +1502,16 @@ void HostStep(Ps2Cpu* c, const Input& in)
     case AHostAddress:
         g.showAddressUntil = g.frames < g.showAddressUntil ? 0 : g.frames + 6 * 60;
         break;
+    case AHostCustom:
+        g.customOpen = !g.customOpen;
+        break;
+    case AHostRule:
+    {
+        // Choosing a rule moves it on, and round to the first after the last
+        const Rules::CustomRow rule = Rules::CustomRowAt(row.arg);
+        Rules::ChangeCustomRow(row.arg, rule.choice + 1 < rule.choices ? 1 : -rule.choice);
+        break;
+    }
     case AHostCopy:
         ps2_set_clipboard(OwnAddressText().c_str());
         g.notice = {"Address copied."};
