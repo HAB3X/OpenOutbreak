@@ -50,11 +50,15 @@ slot (6407), names it (6609), sets the rules (660B, 660C), the scenario (6509) a
 the host waits (seen: picture 07; `lobby_server_main` lists the game: area 1 room 0 slot 1 status 3, and 2 of 4 players once `lobby_peer` joins). LOAD GAME needs main data from a
 cleared scenario, which a fresh card lacks (it does nothing), so a joining player's way (File 1's SELECT SERVER and its room list) was not reached.
 
-Found on the way: with the host in the bar, a chat line from the second player (0x6702 from our server) crashes the game (SIGBUS, an address derived from a pointer that is 0, in netwk
-0x5A81D0, the function that appends a line to the chat log; its table's pointer is a word at 0x3064F4). The room-joined message alone (0x6503) is taken without trouble. So in this
-state File 1 has no chat log to append to; what real servers send to a File 1 player who waits in the scene is not known here. `Network::ChatLineStep` (File 1's 0x5A81D0 is
-overridden) drops the line while that table does not exist and says so once in the log: CONTAINMENT, the cause stays open. With it the File 1 run (`tools/online_original.py`) sends the
-same chat line as File 2's and the game goes on (seen: the log line, two players in the lobby's list, no bus error).
+Found on the way: with the host in the bar, a chat line from the second player (0x6702 from our server) crashes the game (SIGBUS in netwk 0x5A81D0, the function that appends a line to the
+chat log). What is known (RAM dumps of a File 1 host, `f1-menu` on the room page and `f1-bar` in the bar): the callback table at 0x64B600 sends chat (entry 5) to netwk 0x54D9E0 in both states;
+0x5A81D0 writes into the log at (word at 0x3065F4) + 0xD7640, whose line counter is at +3700 (50 lines). That word is the game's general work memory (the title, the options and the
+network screens share it: the decompilation's `D_003065F4`); the page start-ups (0x5A7C80, called by the pages at 0x5AB490, 0x5AC0C0, 0x5B1820, 0x5B2890 and 0x5B2920) clear the log. In the bar
+(front-end state 0xD, the "plaza" 3D scene) nothing clears it and the counter holds other data (0xAC003D00, 0x6000D839 on the room page: not a count). So the line is appended to memory that is
+not a chat log. NOT known: how the original game avoids this when the lobby sends a chat line to a player in the bar (the original server does: a player in a slot gets the slot's chat). Whether
+the original's scene data sits elsewhere, or the bar has a chat log of its own that our runs never reach, was not found. `Network::ChatLineStep` (File 1's 0x5A81D0 is overridden) drops
+the line while the counter is not a line number and says so once in the log: CONTAINMENT, the cause stays open (a stale counter that happens to be below 50 would still be written to). The File 1
+run (`tools/online_original.py`) sends the same chat line as File 2's and the game goes on (seen: the log line, two players in the lobby's list, no bus error).
 
 ## What the waiting room's panel reads (`src/online_room.cpp`, `src/online_room_panel.cpp`)
 
@@ -78,9 +82,17 @@ our portal answer leaves empty). **No web page is needed**: the HTTP fetch was t
 - 0x6002 was answered as a leave (the others were told the host cancelled the game). The original server only lets go of the slot quietly, and frees it when the last player has gone.
 - Every game that logs in had the same portal key (`1234567890`), so two games could not be told apart: the key is made once per game now (`Network::SessionText`).
 
-Seen in a real run (File 2, `tools/online_two_original.py file2`): the host's game logs into the game server (`lobby (port N): got 1031 / sent 1031`) and goes on into the scenario's
-loading screen. With only a scripted second player (not a game) the host then waits and ends with the same error after about 30 seconds, as the match's other player never logs into the
-game server: the match needs two real games.
+Seen in real runs (File 2, `tools/online_two_original.py file2 --verbose`, two real games): both games log into the game server (`lobby (port N): got 1031 / sent 1031`), and the game
+server then carries the match's own traffic (below). In one run both players were in the scenario together: the opening cutscenes of Wild Things played on both screens and then the
+game's play controls came up on both, with both characters at the gate. In two other runs (the machine was loaded by other jobs) one game showed "Communication error: the connection was
+unstable and has been cut" at the start of play: the relay had only carried the heartbeats and the first handshake (382 bytes) and the two games never swapped their set-up frames.
+Cause not proven; the relay passed every byte it got (`lobby_server_main` counts them: bytes in = bytes passed on), so the likeliest reason is that one game was too slow to load
+before the other's wait ran out, which the original server's own timeout (`GameServerPacketHandler.connCheck`) would also cut.
+
+What the game server carries (File 2, seen with `lobby_server_main --verbose`, which logs the first bytes of every chunk): no lobby frames, the games' own messages, one length byte
+first. 03 90/91 xx: a handshake; 07 20/21 and 08 30/31: a clock exchange (each side's float, answered); 2C/18/90/44/30/1C: the set-up frames (character tables, the scenario's
+settings: 24 to 144 bytes), then 02 F0 / 02 F1 a second apiece (heartbeats), and from the start of play 29 70/71 24 ... (41 bytes, one from each game every few frames: a running
+count at byte 8; what it carries was not decoded). The relay does not read any of it.
 
 ## What a joiner needs (File 2)
 

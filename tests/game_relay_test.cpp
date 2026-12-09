@@ -106,7 +106,38 @@ int main()
         Online::Close(s);
     }
     relay.Stop();
-    CHECK(logged.size() == 2 && logged[0].find("sends 7 bytes: 68 65 6c 6c 6f 20 62") != std::string::npos);
+
+    // A player who logs in late gets what the first one sent before: the opening of the match (the games dial the game server at their own pace)
+    Relay late;
+    CHECK(late.Start(0, true, [&](const std::string& session) { return games.count(session) ? 1 : 0; }));
+    const Online::SocketHandle first = Join(late.Port(), Digits(1, 2, 1), true);
+    Online::SendAll(first, "opening");
+    Online::SendAll(first, " and more");
+    Read(first, 200);
+    const Online::SocketHandle second = Join(late.Port(), Digits(3, 4, 1), true);
+    std::string caught = Read(second, 400);
+    if (caught.find(" and more") == std::string::npos)
+    {
+        caught += Read(second, 400);
+    }
+    CHECK(caught == "opening and more");
+    const Online::SocketHandle third = Join(late.Port(), Digits(5, 6, 1), true);   // a game of another number: nothing is held for it
+    CHECK(Read(third, 150).empty());
+    for (const Online::SocketHandle s : {first, second, third})
+    {
+        Online::Close(s);
+    }
+    late.Stop();
+    std::vector<std::string> sent;
+    for (const std::string& line : logged)
+    {
+        if (line.find(" sends ") != std::string::npos)
+        {
+            sent.push_back(line);
+        }
+    }
+    CHECK(sent.size() == 2 && sent[0].find("sends 7 bytes: 68 65 6c 6c 6f 20 62") != std::string::npos);
+    CHECK(logged.size() == 5);   // three logins and the two messages (the stranger is refused before he is counted)
     std::printf(g_failures == 0 ? "game_relay_test: ok\n" : "game_relay_test: %d failures\n", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

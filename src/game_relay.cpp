@@ -5,6 +5,7 @@
 #include "online_socket.h"
 
 #include <atomic>
+#include <map>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -33,6 +34,11 @@ struct Relay::State
     std::vector<std::shared_ptr<Player>> players;
     int nextId = 0;
     Traffic traffic;
+    // What the first player of a game sent before anybody else had logged in, per game: it goes to the next player who logs in. A game dials the game server when its own
+    // machine gets to it, so the second player can be seconds behind the first and the first's opening messages would be lost to him (the original server drops them too; its players log in
+    // together). Only the first player's chunks are kept, and at most MaxHeld bytes of them (the opening is a few dozen bytes)
+    static constexpr size_t MaxHeld = 4096;
+    std::map<int, std::vector<std::string>> held;
 
     // The bytes a player sent, which are not a login, to the others of his game
     void Pass(Player& from, const std::string& data)
@@ -50,10 +56,12 @@ struct Relay::State
             }
             log("player " + std::to_string(from.number) + " of game " + std::to_string(from.game) + " sends " + std::to_string(data.size()) + " bytes: " + head);
         }
+        bool anybody = false;
         for (const auto& other : players)
         {
             if (other.get() != &from && other->loggedIn && other->alive && other->game == from.game)
             {
+                anybody = true;
                 if (!Online::SendAll(other->socket, data))
                 {
                     other->alive = false;
@@ -64,6 +72,42 @@ struct Relay::State
                 }
             }
         }
+        if (!anybody)
+        {
+            size_t total = data.size();
+            for (const std::string& chunk : held[from.game])
+            {
+                total += chunk.size();
+            }
+            if (total <= MaxHeld)
+            {
+                held[from.game].push_back(data);
+            }
+        }
+    }
+
+    // The opening a late player missed
+    void Catch(Player& late)
+    {
+        const auto found = held.find(late.game);
+        if (found == held.end())
+        {
+            return;
+        }
+        for (const std::string& chunk : found->second)
+        {
+            if (!Online::SendAll(late.socket, chunk))
+            {
+                late.alive = false;
+                break;
+            }
+            traffic.passed += chunk.size();
+            if (log)
+            {
+                log("player " + std::to_string(late.number) + " of game " + std::to_string(late.game) + " gets " + std::to_string(chunk.size()) + " bytes sent before he logged in");
+            }
+        }
+        held.erase(found);
     }
 
     // A chunk of what a player sent: a login frame (the first), or what is passed on
@@ -89,6 +133,11 @@ struct Relay::State
             }
             p.game = game;
             p.loggedIn = true;
+            if (log)
+            {
+                log("player " + std::to_string(p.number) + " logs in (game " + std::to_string(game) + ")");
+            }
+            Catch(p);
             chunk.assign(p.pending.begin(), p.pending.end()); // what came behind the login is the game's first message
             p.pending.clear();
             if (!chunk.empty())
