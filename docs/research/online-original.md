@@ -80,7 +80,7 @@ our portal answer leaves empty). **No web page is needed**: the HTTP fetch was t
 - The game closes its lobby connection before it dials the game server, so the game server could not find the player's session among the logged-in players: the lobby now remembers each
   session's game (`Server::GameForSession`) after the player has left.
 - 0x6002 was answered as a leave (the others were told the host cancelled the game). The original server only lets go of the slot quietly, and frees it when the last player has gone.
-- Every game that logs in had the same portal key (`1234567890`), so two games could not be told apart: the key is made once per game now (`Network::SessionText`).
+- Every game that logs in had the same portal key (`1234567890`), so two games could not be told apart: the key is made once per game now (`Network::PortalStep`; ten characters, of which the game's login uses the first eight as two four-digit numbers).
 
 Seen in real runs (File 2, `tools/online_two_original.py file2 --verbose`, two real games): both games log into the game server (`lobby (port N): got 1031 / sent 1031`), and the game
 server then carries the match's own traffic (below). In one run both players were in the scenario together: the opening cutscenes of Wild Things played on both screens and then the
@@ -103,8 +103,9 @@ only the ones the host does not use); before the start-up data was fixed (below)
 ## The control connection and what rides on it (`src/online_control.h`, `src/lobby_server.cpp`)
 
 The original protocol has no word for OpenOutbreak's additions, and the game's own connection to the lobby is not ours to write into. So a game of ours opens a second TCP connection to
-the lobby (to `Network::UseLobby`'s address and lobby port) whose first frame is `Cmd::Hello` (0x6FF0) with the game's eight-digit session (`Network::SessionText`: the portal answer
-gives every game a key of its own). The lobby then knows every connection of that session is an OpenOutbreak game (`Client::ours`; a game with a PS2 player in its room plays the original
+the lobby (to `Network::UseLobby`'s address and lobby port) whose first frame is `Cmd::Hello` (0x6FF0) with the game's session. The game cannot say its session from what it knows (the lobby decodes
+the ten digits of the game's login: `Lobby::DecodeSession`), so the control connection waits for the game's own login (`OnlineControl::Feed`, fed by `LobbyTrace`) and says what that login says; with the
+first version (the portal's key written as the hello) the lobby never matched the two and the game never heard the rules (seen in a run: "he has no control connection"). The lobby then knows every connection of that session is an OpenOutbreak game (`Client::ours`; a game with a PS2 player in its room plays the original
 rules), and the control connection is no player (it never logs in). On it: `Cmd::PublishRules` (0x6FF1, game to lobby: the host's custom settings, one byte a row of `Rules::Snapshot`,
 the seed fixed) and `Cmd::PlayRules` (0x6FF3, lobby to game, when the host starts: mode original, the Rule screen's "rule set" row's four numbers, or the host's custom settings, and the
 AI partners flag). The Rule screen's rule set row has a fifth choice, `custom`, for the host's own settings. The game applies what it is told (`Rules::SetRoomRules` for a rule set,

@@ -74,7 +74,7 @@ def host_steps(extras, ui):
     steps = (UI_HOST if ui else []) + through_screens("host") + [("key", "E"), ("wait", 8), ("snap", "host-08-rule"), ("key", "E"), ("wait", 5), ("type", "xRoom1"), ("wait", 1), ("tap", "Return"), ("wait", 2),
                                        ("tap", "Return"), ("wait", 4)]
     # With our additions the Rule screen has the rule set row (the sixth): Right four times is "custom", the host's own settings (the HOST page's Custom settings)
-    steps += [("key", "Down")] * 5 + [("key", "Right")] * 4 + [("wait", 1), ("snap", "host-09-rule-set-custom")] + [("key", "Down")] * 3 if extras else [("key", "Down")] * 7
+    steps += [("key", "Down")] * 5 + [("key", "Right")] * 4 + [("wait", 1), ("snap", "host-09-rule-set-custom")] + [("key", "Down"), ("wait", 1)] * (4 if ui else 3) if extras else [("key", "Down")] * 7
     steps += [("wait", 2), ("snap", "host-10-rule-done"), ("key", "E"), ("wait", 12), ("snap", "host-11-waiting-room"), ("sync", "room-made"), ("waitsync", "joined", 400), ("wait", 40),
               ("snap", "host-12-waiting-room-with-the-joiner"), ("key", "Left"), ("wait", 1), ("snap", "host-20-start-chosen"), ("key", "E"), ("sync", "started")]
     for n in range(1, 9):
@@ -82,11 +82,11 @@ def host_steps(extras, ui):
     return steps
 
 
-def joiner_steps(ui):
+def joiner_steps(ui, ready=False):
     steps = (UI_JOIN if ui else []) + through_screens("join") + [("waitsync", "room-made", 600), ("wait", 6), ("snap", "join-07b-room-list-with-the-room"), ("key", "E"), ("wait", 8), ("snap", "join-08-the-room-members-and-the-character"),
                                        ("key", "E"), ("wait", 3), ("snap", "join-09-character-chosen"), ("key", "Down"), ("wait", 2), ("snap", "join-10-enter-chosen"), ("key", "E"),
                                        ("wait", 6), ("snap", "join-11a-after-enter"), ("key", "E"), ("wait", 6), ("snap", "join-11b-enter-again"), ("key", "Down"), ("wait", 2), ("key", "E"),
-                                       ("wait", 6), ("snap", "join-11c"), ("sync", "joined"), ("waitsync", "started", 400)]
+                                       ("wait", 6), ("snap", "join-11c"), ("sync", "joined")] + ([("wait", 5), ("key", "G"), ("wait", 3), ("snap", "join-12-ready-marked")] if ready else []) + [("waitsync", "started", 400)]
     for n in range(1, 9):
         steps += [("wait", 15), ("snap", f"join-3{n}-after-start")]
     return steps
@@ -99,6 +99,7 @@ def main():
     ap.add_argument("--scale", default="2")
     ap.add_argument("--extras", action="store_true")
     ap.add_argument("--ui", action="store_true")
+    ap.add_argument("--ready", action="store_true", help="the joiner presses the ready mark's key (G) in the waiting room: the host's panel counts it")
     ap.add_argument("--host-options", default="", help="lines for the host's options.txt (settings the game reads), separated by |")
     ap.add_argument("--join-options", default="", help="the same for the joiner")
     ap.add_argument("--wait-seconds", default="0", help="the lobby starts a File 1 game this many seconds after it is made (0: the room's own wait limit)")
@@ -136,7 +137,7 @@ def main():
             for event in events.values():
                 event.set()
 
-    steps = (file1_host_steps(a.ui), file1_joiner_steps(a.ui)) if a.game == "file1" else (host_steps(a.extras, a.ui), joiner_steps(a.ui))
+    steps = (file1_host_steps(a.ui), file1_joiner_steps(a.ui)) if a.game == "file1" else (host_steps(a.extras, a.ui), joiner_steps(a.ui, a.ready))
     threads = [threading.Thread(target=player, args=("host", steps[0])), threading.Thread(target=player, args=("join", steps[1]))]
     try:
         for thread in threads:
