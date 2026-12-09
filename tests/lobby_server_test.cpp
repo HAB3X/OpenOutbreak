@@ -152,10 +152,21 @@ int main()
     CHECK(guest.Ask(Cmd::GameServerInfo, {}, f) && f.payload[2] == 127 && f.payload[9] == 0x8E);
     CHECK(guest.Ask(Cmd::GameSession, {}, f) && f.payload.size() == 19);
 
-    // The host leaving would cancel a game being made: a fresh slot, cancelled
+    // The games dial the game server after they let go of the lobby: the game of a session is known to the server whether the player is still in the lobby or not
+    CHECK(server.GameForSession(host.Session()) > 0 && server.GameForSession(host.Session()) == server.GameForSession(guest.Session()));
+    CHECK(server.GameForSession("12345678") == 0);
+
+    // A game that goes to the game server lets go of its slot with 0x6002: the others are told nothing, and the slot is freed when the last one has gone
     CHECK(host.Ask(Cmd::Unknown6002, {}, f));
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    CHECK(server.Slots().empty() || server.Slots()[0].members.size() <= 1);
+    CHECK(!guest.Expect(Cmd::SlotCancelled, f));   // (waits two seconds for a word that must not come)
+    CHECK(!server.Slots().empty() && server.Slots()[0].members.size() == 1);
+    CHECK(guest.Ask(Cmd::Unknown6002, {}, f));
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    CHECK(server.Slots().empty());
+    CHECK(host.Ask(Cmd::Logout, {}, f));   // (the games close the lobby connection before they dial the game server)
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    CHECK(server.Clients() == 1 && server.GameForSession(host.Session()) > 0);
 
     // ---- OpenOutbreak's additions to the Rule screen's list, and a PS2 player in the game ----
     {

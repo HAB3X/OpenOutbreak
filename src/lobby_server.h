@@ -67,7 +67,7 @@ public:
     void Stop();
     int Port() const;
 
-    // The game a logged-in player's session is in (0: none yet); the game server's relay (src/game_relay.h) asks this of a player who logs into it
+    // The game a player's session was started in (0: none yet), kept after he has left the lobby: the game server's relay (src/game_relay.h) asks this of a player who logs into it
     int GameForSession(const std::string& session);
 
     // The slots that are not free, and how many clients are logged in

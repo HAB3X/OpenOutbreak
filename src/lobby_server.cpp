@@ -102,6 +102,8 @@ struct Server::State
     std::vector<Area> areas;
     std::map<int, Slot> slots; // by (area * 100 + room) * 100 + slot
     int nextClient = 1, nextId = 0, nextGame = 1, nextHandle = 1;
+    // The game each player's session was started in: the game server (src/game_relay.h) is dialled after the lobby connection is closed, so it asks this
+    std::map<std::string, int> gameOfSession;
     int roomsPerArea = 6;
 
     State() { ConfigureAreas(false); }
@@ -480,6 +482,21 @@ struct Server::State
         TellSlot(area, room, slot);
     }
 
+    // The player's slot is let go of without a word to the others (the original server's 0x6002, which the games send as they go to the game server): the
+    // others stay in their game, and the slot is freed only when nobody is left in it
+    void DetachFromSlot(Client& c)
+    {
+        const int area = c.area, room = c.room, slot = c.slot;
+        c.area = c.room = c.slot = 0;
+        c.host = false;
+        c.player = 0;
+        if (slot != 0 && CountInSlot(area, room, slot) == 0)
+        {
+            Reset(area, room, slot);
+            TellSlotFree(area, room, slot);
+        }
+    }
+
     void Remove(Client& c)
     {
         if (!c.loggedIn)
@@ -603,6 +620,7 @@ struct Server::State
                 if (other->loggedIn && other->area == c.area && other->room == c.room && other->slot == c.slot)
                 {
                     other->game = s.game;
+                    gameOfSession[other->session] = s.game;
                 }
             }
         }
@@ -1136,8 +1154,7 @@ struct Server::State
         }
         case Cmd::Unknown6002:
         {
-            LeaveSlot(c);
-            c.area = c.room = 0;
+            DetachFromSlot(c);
             Reply(c, f, {});
             break;
         }
@@ -1215,14 +1232,8 @@ int Server::GameForSession(const std::string& session)
 {
     State& s = *m_state;
     std::lock_guard<std::mutex> guard(s.lock);
-    for (const auto& c : s.clients)
-    {
-        if (c->loggedIn && c->session == session)
-        {
-            return c->game;
-        }
-    }
-    return 0;
+    const auto found = s.gameOfSession.find(session);
+    return found == s.gameOfSession.end() ? 0 : found->second;
 }
 
 Server::Server() : m_state(std::make_unique<State>()) {}

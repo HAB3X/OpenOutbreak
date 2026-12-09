@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <random>
 #include <string>
 
 // netwk's check of the chosen card for the BWNETCNF directory (File 2's 0x5C84F0, called in state 4 of the Network Play
@@ -310,6 +311,19 @@ u32 Text(Ps2Cpu* c, const char* text)
 }
 }
 
+namespace
+{
+// The key the portal's login page would give this player (ten digits: two groups of five, each a four digit number the game adds its frame's id to). The lobby and
+// the game server know a player by it, so every game that logs in gets a key of its own; our lobby accepts any
+std::string NewSessionKey()
+{
+    std::random_device random;
+    char key[16];
+    std::snprintf(key, sizeof key, "%05u%05u", 1000 + random() % 8000, 1000 + random() % 8000);
+    return key;
+}
+}
+
 void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*))
 {
     if (!Target().set)
@@ -320,7 +334,7 @@ void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*))
     // The startsession page's key, and the server list the enterareas page gives: one server, ours (its id is a made-up address and port, as the list's own are)
     char host[64];
     std::snprintf(host, sizeof host, "www01.kddi-mmbb.jp:%u", portal.lobbyPort);
-    CallGuest(c, portal.store, SessionKey, 0, Text(c, "1234567890"));
+    CallGuest(c, portal.store, SessionKey, 0, Text(c, NewSessionKey().c_str()));
     CallGuest(c, portal.store, Status, 0, Text(c, "OK"));
     CallGuest(c, portal.store, ServerHost, 0, Text(c, host));
     CallGuest(c, portal.store, ServerPlayers, 0, Text(c, "0"));

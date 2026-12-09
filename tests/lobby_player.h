@@ -115,6 +115,7 @@ public:
             return false;
         }
         Send(Tell, Cmd::Login, Bytes(12, '0'), f.id);
+        m_loginId = f.id;
         if (!Expect(Cmd::CheckVersion, f))
         {
             return false;
@@ -153,6 +154,13 @@ public:
         return Expect(Cmd::EndOfLogin, f);
     }
 
+    // The session the lobby knows this player by (the login above sends ten zeros)
+    std::string Session() const
+    {
+        const Bytes zeros(10, '0');
+        return DecodeSession(zeros.data(), m_loginId);
+    }
+
     std::string m_handle;
     Bytes m_stream;
     std::vector<Frame> m_seen;
@@ -160,6 +168,7 @@ public:
 private:
     Online::SocketHandle m_socket = Online::NoSocket;
     int m_id = 100;
+    unsigned m_loginId = 0;
 };
 
 inline std::string Text(const Frame& f, size_t at)

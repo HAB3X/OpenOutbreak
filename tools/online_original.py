@@ -87,7 +87,7 @@ def scenario(game, extras, name):
     if name == "start":
         # the host presses Start (the first button, left of the cursor) with the second player in: what the game does then, every 10 seconds
         steps += [("key", "Left"), ("wait", 1), ("snap", "20-start-chosen"), ("key", "E"), ("wait", 10), ("snap", "21-start-1"), ("wait", 10), ("snap", "22-start-2"),
-                  ("wait", 20), ("snap", "23-start-3")]
+                  ("wait", 20), ("snap", "23-start-3"), ("wait", 30), ("snap", "24-start-4"), ("wait", 30), ("snap", "25-start-5")]
     return steps
 
 
@@ -107,7 +107,7 @@ def main():
     directory_port, lobby_port, game_port = free_port(), free_port(), free_port()
     (out / "card" / "online.txt").write_text(f"username=Kevin\nserver=Mock server|127.0.0.1|{directory_port}|0|0|{lobby_port}|{game_port}\n")
     server = screens.mock_server(False, False, directory_port)
-    lobby = subprocess.Popen([str(BUILD / "lobby_server_main"), str(lobby_port)] + (["--file1"] if a.game == "file1" else []) + (["--extras"] if a.extras else []),
+    lobby = subprocess.Popen([str(BUILD / "lobby_server_main"), str(lobby_port), "--game-port", str(game_port)] + (["--file1"] if a.game == "file1" else []) + (["--extras"] if a.extras else []),
                              stdout=open(out / "lobby.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
     peers = []
     run = ai_scenario.Run(a.game, out, {}, ["--mute", "--scale", a.scale])

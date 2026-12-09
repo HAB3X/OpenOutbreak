@@ -1,5 +1,8 @@
-// Runs the lobby server (src/lobby_server.h) on its own, for the games to log into: lobby_server_main [port] [--any-address] [--file1] [--extras]
-// The port is 8200 by default, the one File 2's network code dials (--file1: File 1's lobby, port 8300). It listens on the loopback unless told otherwise.
+// Runs the lobby server (src/lobby_server.h) and the game server behind it (src/game_relay.h) on their own, for the games to log into and play through:
+// lobby_server_main [port] [--any-address] [--file1] [--extras] [--game-port N]
+// The port is 8200 by default, the one File 2's network code dials (--file1: File 1's lobby, port 8300). The game server listens on --game-port (the edition's own,
+// 8590 or File 1's 8690, by default): the lobby tells a starting game to dial it. Both listen on the loopback unless told otherwise.
+#include "game_relay.h"
 #include "lobby_server.h"
 
 #include <chrono>
@@ -12,6 +15,7 @@ int main(int argc, char** argv)
 {
     int port = 0;
     bool loopbackOnly = true;
+    int gamePort = 0;
     bool file1 = false, extras = false;
     for (int i = 1; i < argc; i++)
     {
@@ -27,6 +31,10 @@ int main(int argc, char** argv)
         {
             file1 = true;
         }
+        else if (std::strcmp(argv[i], "--game-port") == 0 && i + 1 < argc)
+        {
+            gamePort = std::atoi(argv[++i]);
+        }
         else
         {
             port = std::atoi(argv[i]);
@@ -40,18 +48,26 @@ int main(int argc, char** argv)
     Lobby::Settings settings;
     settings.file1 = file1;
     settings.extras = extras;
+    settings.gamePort = gamePort;
     settings.motd = "<BODY><SIZE=3>OpenOutbreak lobby<END>";
     if (!server.Start(port, loopbackOnly, settings))
     {
         std::fprintf(stderr, "lobby: cannot listen on port %d\n", port);
         return 1;
     }
+    Lobby::Relay relay;
+    if (!relay.Start(gamePort != 0 ? gamePort : file1 ? 8690 : 8590, loopbackOnly, [&server](const std::string& session) { return server.GameForSession(session); }))
+    {
+        std::fprintf(stderr, "lobby: cannot listen for the game server on port %d\n", gamePort != 0 ? gamePort : file1 ? 8690 : 8590);
+        return 1;
+    }
+    std::printf("lobby: game server listening on port %d\n", relay.Port());
     std::printf("lobby: listening on port %d (%s)\n", server.Port(), loopbackOnly ? "loopback only" : "every address");
     std::fflush(stdout);
     for (;;)
     {
         std::this_thread::sleep_for(std::chrono::seconds(5));
-        std::printf("lobby: %d players, %zu games\n", server.Clients(), server.Slots().size());
+        std::printf("lobby: %d players, %zu games, %d on the game server\n", server.Clients(), server.Slots().size(), relay.Players());
         for (const Lobby::SlotView& slot : server.Slots())
         {
             std::printf("lobby:   area %d room %d slot %d status %d, %d of %d players, \"%s\"\n", slot.area, slot.room, slot.slot, slot.status, slot.players, slot.maxPlayers,
