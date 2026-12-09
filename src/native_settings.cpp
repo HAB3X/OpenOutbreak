@@ -47,6 +47,7 @@ struct State
     int settle = 0;               // frames after a binding the game's pad is let go for (the key just pressed is still down)
     int mx = -1, my = -1;         // the mouse over the picture (640 x 448), -1 before it has moved
     int drag = -1;                // the row whose bar the mouse is dragging
+    bool dragTrack = false;       // the mouse is dragging the scroll bar
     int frames = 0;
     bool title = false;           // up over the main menu's options list, not the pause
     bool overlay = false;         // up over the scenario select (the Rules page alone), with the pad kept from the game
@@ -669,6 +670,18 @@ void EndCapture()
     g.settle = 15;
 }
 
+// The list scrolled to where along the scroll bar's track the pointer is (a click on the track, or dragging along it)
+void ScrollToTrack(const Region& track, int y)
+{
+    const int count = ps2_settings_row_count(g.page);
+    if (count > Lay::shown)
+    {
+        const int span = track.y1 - track.y0;
+        g.scroll[static_cast<size_t>(g.page)] = 0;
+        Scroll(std::clamp((y - track.y0) * (count - Lay::shown) / std::max(1, span), 0, count - Lay::shown));
+    }
+}
+
 // A left click on the screen (x, y in the picture's pixels). The right button does nothing here, but binds a key's cell to it
 // while a key is waited for (Input)
 bool Click(Ps2Cpu* c, int x, int y)
@@ -716,16 +729,9 @@ bool Click(Ps2Cpu* c, int x, int y)
         Leave(c);
         return true;
     case Part::Track:
-    {
-        const int count = ps2_settings_row_count(g.page);
-        if (count > Lay::shown)
-        {
-            const int span = hit->y1 - hit->y0;
-            g.scroll[static_cast<size_t>(g.page)] = 0;
-            Scroll(std::clamp((y - hit->y0) * (count - Lay::shown) / std::max(1, span), 0, count - Lay::shown));
-        }
+        ScrollToTrack(*hit, y);
+        g.dragTrack = true;
         break;
-    }
     case Part::Row:
         SelectRow(hit->index);
         if (RowOf(g.page, hit->index).kind == 2)
@@ -846,6 +852,23 @@ bool Input(Ps2Cpu* c)
                     g.column = hit->column;
                 }
             }
+        }
+    }
+    if (g.dragTrack)
+    {
+        if (ps2_mouse_left_held())
+        {
+            for (const Region& r : g_regions)
+            {
+                if (r.part == Part::Track)
+                {
+                    ScrollToTrack(r, g.my);
+                }
+            }
+        }
+        else
+        {
+            g.dragTrack = false;
         }
     }
     if (g.drag >= 0)
