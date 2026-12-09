@@ -7,7 +7,8 @@ GAME      file1 | file2
 SCENARIO  handover   our Network Play browser, an OpenOutbreak server chosen from it, then the game's own screens one after another (a picture of each)
                      up to the waiting room, with a scripted second player (build/lobby_peer) joining the room we made
           start      as handover, then the host presses Start with the second player in (File 2): pictures every ten seconds
-          ps2        the PS2 server chosen from our browser: the game's own caution screen, and none of our stand-ins (no portal answered, no lobby of ours)
+          ps2        the PS2 server chosen from our browser: the game's own caution, connection type and manners screens, and none of our stand-ins (no portal answered, no lobby
+                     of ours); it stops before the manners' Next, where the game would connect to the real PS2 servers
 --out     where the pictures and the game's log go (default /private/tmp/claude-501/online-original/GAME-SCENARIO)
 --scale   the pictures' scale (4 for the review pictures, 2 for a quick look)
 --extras  the lobby server adds OpenOutbreak's rows to the Rule screen (a rule set, AI partners)
@@ -15,8 +16,8 @@ SCENARIO  handover   our Network Play browser, an OpenOutbreak server chosen fro
 Starts build/online_mock_server (the room directory our browser lists), build/lobby_server_main (the lobby the game's own screens log into) and the game muted and
 headless to its title menu (tools/ai_scenario.py), writes online.txt so the browser lists the mock server with its lobby port, then plays the scenario's steps.
 A step is (verb, arguments): key (the game's keys: E confirms, Tab and Space go back), wait, until (a line of the game's log, within seconds), snap (a picture),
-mouse (X Y over the picture, 0 to 1) and click, type (letters on the Mac's keyboard, for the soft keyboard), tap (a key event: Return), peer (starts the second player), expect and noexpect (a line the log
-must or must not have). Exits 1 when an expectation fails. Run through slot.py: python3 .../slot.py -k game -n 3 -- python3 tools/online_original.py file2 handover"""
+mouse (X Y over the picture, 0 to 1) and click, type (letters on the Mac's keyboard, for the soft keyboard: the first is lost while it switches to Latin), tap (a key
+event: Return, twice to leave the keyboard), peer (starts the second player), expect and noexpect (a line the log must or must not have). Exits 1 when an expectation fails. Run through slot.py: python3 .../slot.py -k game -n 3 -- python3 tools/online_original.py file2 handover"""
 import argparse
 import os
 import shutil
