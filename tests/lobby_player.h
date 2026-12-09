@@ -3,6 +3,7 @@
 #pragma once
 
 #include "lobby_server.h"
+#include <cstdio>
 #include "online_socket.h"
 
 namespace Lobby::Test
@@ -114,7 +115,12 @@ public:
         {
             return false;
         }
-        Send(Tell, Cmd::Login, Bytes(12, '0'), f.id);
+        // Two bytes and ten digits: the session's two numbers (four digits each, as the game's login makes them) plus the frame's id, which differs for every player here
+        m_loginPayload = Bytes{0, 0};
+        char digits[16];
+        std::snprintf(digits, sizeof digits, "%05u%05u", 100 + 7 * ++s_players + f.id, 200 + 11 * s_players + f.id);
+        m_loginPayload.insert(m_loginPayload.end(), digits, digits + 10);
+        Send(Tell, Cmd::Login, m_loginPayload, f.id);
         m_loginId = f.id;
         if (!Expect(Cmd::CheckVersion, f))
         {
@@ -154,11 +160,19 @@ public:
         return Expect(Cmd::EndOfLogin, f);
     }
 
-    // The session the lobby knows this player by (the login above sends ten zeros)
-    std::string Session() const
+    // The session the lobby knows this player by
+    std::string Session() const { return DecodeSession(m_loginPayload.data() + 2, m_loginId); }
+
+    // The login as the game sent it (what a game's control connection hears of through OnlineControl::Feed)
+    Frame SentLogin() const
     {
-        const Bytes zeros(10, '0');
-        return DecodeSession(zeros.data(), m_loginId);
+        Frame f;
+        f.who = FromClient;
+        f.kind = Tell;
+        f.cmd = Cmd::Login;
+        f.id = static_cast<uint16_t>(m_loginId);
+        f.payload = m_loginPayload;
+        return f;
     }
 
     std::string m_handle;
@@ -169,6 +183,8 @@ private:
     Online::SocketHandle m_socket = Online::NoSocket;
     int m_id = 100;
     unsigned m_loginId = 0;
+    Bytes m_loginPayload;
+    static inline unsigned s_players = 0;
 };
 
 inline std::string Text(const Frame& f, size_t at)

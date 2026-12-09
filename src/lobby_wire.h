@@ -70,6 +70,10 @@ void Scramble(uint8_t* data, size_t size, uint16_t id);
 // Text as the game sends it: a 16-bit length (which counts a 16-bit sum), the sum, then the scrambled bytes. `Unpack` returns the text and sets `used`
 // to the bytes taken (-1 if the payload is too short)
 std::string Unpack(const Bytes& payload, size_t offset, uint16_t id, int& used);
+
+// The session text of a login's ten digits (two groups of five, each the session's four digits plus the frame's id): "%04d%04d" of the two values
+// less the id. The lobby and the game server send the same session, each in a frame of its own id
+std::string DecodeSession(const uint8_t* digits, unsigned id);
 Bytes Pack(const std::string& text, uint16_t id);
 
 // Writers and readers for the payloads

@@ -317,28 +317,22 @@ u32 Text(Ps2Cpu* c, const char* text)
 
 namespace
 {
-// This game's session: the key the portal's login page would give it (ten digits: two groups of five, each a four digit number the game adds its frame's id to)
-// and the eight digits the lobby and the game server know it by. Every game that logs in has a key of its own, made once; our lobby accepts any
-struct Session
+// This game's session: the key the portal's login page would give it (ten characters, of which the game's login uses the first eight as two numbers of four digits, adding
+// its frame's id to each). Every game that logs in has a key of its own, made once; our lobby accepts any
+const std::string& ThisSessionKey()
 {
-    std::string key, text;
-};
-
-const Session& ThisSession()
-{
-    static const Session session = [] {
+    static const std::string session = [] {
         std::random_device random;
         const unsigned a = 1000 + random() % 8000, b = 1000 + random() % 8000;
-        char key[16], text[16];
-        std::snprintf(key, sizeof key, "%05u%05u", a, b);
-        std::snprintf(text, sizeof text, "%04u%04u", a, b);
-        return Session{key, text};
+        // Ten characters, as the portal's page gives them. The game's login makes the session from the first eight (two numbers of four digits: seen, a key of two groups
+        // of five made sessions that were the first eight characters, so two games could share one); what the last two are for is not known, "00" is a placeholder
+        char key[16];
+        std::snprintf(key, sizeof key, "%04u%04u00", a, b);
+        return std::string(key);
     }();
     return session;
 }
 }
-
-std::string SessionText() { return ThisSession().text; }
 
 void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*))
 {
@@ -350,7 +344,7 @@ void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*))
     // The startsession page's key, and the server list the enterareas page gives: one server, ours (its id is a made-up address and port, as the list's own are)
     char host[64];
     std::snprintf(host, sizeof host, "www01.kddi-mmbb.jp:%u", portal.lobbyPort);
-    CallGuest(c, portal.store, SessionKey, 0, Text(c, ThisSession().key.c_str()));
+    CallGuest(c, portal.store, SessionKey, 0, Text(c, ThisSessionKey().c_str()));
     CallGuest(c, portal.store, Status, 0, Text(c, "OK"));
     CallGuest(c, portal.store, ServerHost, 0, Text(c, host));
     CallGuest(c, portal.store, ServerPlayers, 0, Text(c, "0"));

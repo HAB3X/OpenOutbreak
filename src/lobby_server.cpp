@@ -747,6 +747,7 @@ struct Server::State
         {
             c.control = true;
             c.session.assign(f.payload.begin(), f.payload.end());
+            Say("a control connection says hello for session " + c.session);
             for (const auto& other : clients)
             {
                 if (other->loggedIn && other->session == c.session)
@@ -865,13 +866,16 @@ struct Server::State
             {
                 continue;
             }
+            bool told = false;
             for (const auto& control : clients)
             {
                 if (control->control && control->session == member->session)
                 {
                     Push(*control, Cmd::PlayRules, p);
+                    told = true;
                 }
             }
+            Say(std::string("rules for player ") + member->handle + ": mode " + std::to_string(mode) + (told ? ", told through his control connection" : ", he has no control connection (a PS2 game, or an old one)"));
         }
     }
 
@@ -1484,21 +1488,6 @@ struct Server::State
         }
     }
 };
-
-std::string DecodeSession(const uint8_t* digits, unsigned id)
-{
-    auto group = [&](int at) {
-        int value = 0;
-        for (int n = 0; n < 5; n++)
-        {
-            value = value * 10 + (digits[at + n] - 0x30);
-        }
-        return value - static_cast<int>(id);
-    };
-    char text[32];
-    std::snprintf(text, sizeof text, "%04d%04d", group(0), group(5));
-    return text;
-}
 
 int Server::GameForSession(const std::string& session)
 {

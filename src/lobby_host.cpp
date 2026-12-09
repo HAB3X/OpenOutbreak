@@ -4,6 +4,7 @@
 #include "game_relay.h"
 #include "lobby_server.h"
 
+#include <cstdio>
 #include <memory>
 
 namespace LobbyHost
@@ -31,6 +32,7 @@ bool Start(bool file1, std::string& problem, int lobbyPort, int gamePort)
     Lobby::Settings settings;
     settings.file1 = file1;
     settings.extras = true;
+    settings.log = [](const std::string& line) { std::fprintf(stderr, "[lobby] %s\n", line.c_str()); };   // joins, leaves and rules: a few lines a match
     settings.motd = "<BODY><SIZE=3>OpenOutbreak lobby<END>";
     lobbyPort = lobbyPort != 0 ? lobbyPort : file1 ? 8300 : 8200;
     gamePort = gamePort != 0 ? gamePort : file1 ? 8690 : 8590;

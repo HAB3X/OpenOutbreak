@@ -5,6 +5,7 @@
 #include "online_socket.h"
 
 #include <atomic>
+#include <cstdio>
 #include <chrono>
 #include <memory>
 #include <mutex>
@@ -16,7 +17,7 @@ namespace
 {
 struct Link
 {
-    std::string host, session;
+    std::string host;
     int port = 0;
     std::atomic<bool> stop{false};
     std::atomic<bool> connected{false};
@@ -31,6 +32,8 @@ int g_readyVersion = 0, g_ready = 0;   // the same for the ready mark (-1: never
 std::vector<Mark> g_marks;
 bool g_havePlay = false;
 PlayRules g_play;
+std::string g_session;           // this game's session as its login says it (empty before the game has logged in)
+int g_sessionVersion = 0;
 
 constexpr int TryForSeconds = 120;
 
@@ -106,16 +109,33 @@ void Run(Link* link)
         {
             if (std::chrono::steady_clock::now() - started > std::chrono::seconds(TryForSeconds))
             {
+                std::fprintf(stderr, "[online] the control connection to %s:%d was not made in %d seconds (%s): this game's extras are not shared\n", link->host.c_str(), link->port, TryForSeconds,
+                             error.c_str());
                 return;
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
             continue;
         }
-        Say(socket, Lobby::Cmd::Hello, Lobby::Bytes(link->session.begin(), link->session.end()), id);
         Lobby::Bytes pending;
-        int sentVersion = 0, sentReady = 0;
+        int sentVersion = 0, sentReady = 0, saidSession = 0;
         while (!link->stop)
         {
+            // Hello is said once the game's login has told the session, and again when a later login tells another (what was published is then sent anew)
+            std::string session;
+            {
+                std::lock_guard<std::mutex> guard(g_lock);
+                if (g_sessionVersion != saidSession)
+                {
+                    session = g_session;
+                    saidSession = g_sessionVersion;
+                    sentVersion = 0;
+                    sentReady = 0;
+                }
+            }
+            if (!session.empty())
+            {
+                Say(socket, Lobby::Cmd::Hello, Lobby::Bytes(session.begin(), session.end()), id);
+            }
             std::string chunk;
             const Online::Wait wait = Online::Receive(socket, chunk, 100);
             if (wait == Online::Wait::Closed)
@@ -130,6 +150,7 @@ void Run(Link* link)
                 if (f.cmd == Lobby::Cmd::Hello && f.kind == Lobby::Tell)
                 {
                     link->connected = true;
+                    std::fprintf(stderr, "[online] the control connection to %s:%d is up\n", link->host.c_str(), link->port);
                 }
                 else if (f.who == Lobby::FromServer)
                 {
@@ -196,13 +217,24 @@ struct CloseAtExit
     ~CloseAtExit() { Stop(); }
 } g_closeAtExit;
 
-void Open(const std::string& host, int port, const std::string& session)
+void Feed(bool sent, const Lobby::Frame& frame)
+{
+    if (!sent || frame.cmd != Lobby::Cmd::Login || frame.kind != Lobby::Tell || frame.payload.size() < 12)
+    {
+        return;
+    }
+    const std::string session = Lobby::DecodeSession(frame.payload.data() + 2, frame.id);
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_session = session;
+    g_sessionVersion++;
+}
+
+void Open(const std::string& host, int port)
 {
     Stop();
     auto link = std::make_unique<Link>();
     link->host = host;
     link->port = port;
-    link->session = session;
     Link* raw = link.get();
     {
         std::lock_guard<std::mutex> guard(g_lock);

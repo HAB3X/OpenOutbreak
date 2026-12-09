@@ -167,7 +167,10 @@ void ToggleAddress() { g_asked = true; }
 
 void Use()
 {
-    LobbyTrace::SetListener(Feed);
+    LobbyTrace::SetListener([](bool sent, const Lobby::Frame& frame) {
+        Feed(sent, frame);
+        OnlineControl::Feed(sent, frame);
+    });
     Hud::Add([](Ps2Cpu*) {
         ApplyPlayRules();
         PollReady();

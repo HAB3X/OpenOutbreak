@@ -1278,9 +1278,9 @@ void ChooseServer(const ServerEntry& server)
             g.notice = {"Cannot reach " + Fit(server.name, 40) + ".", Fit(problem.empty() ? "Check the address." : problem, 50)};
             return;
         }
-        // The game's second connection to the lobby: it says this game is ours, gives the lobby the custom settings (they are the room's if this player makes it)
+        // The game's second connection to the lobby: once the game has logged in it says this game is ours, gives the lobby the custom settings (they are the room's if this player makes it)
         // and hears the rules the game is to play by
-        OnlineControl::Open(address, lobbyPort, Network::SessionText());
+        OnlineControl::Open(address, lobbyPort);
         OnlineControl::Publish(Rules::SnapshotForRoom());
     }
     else

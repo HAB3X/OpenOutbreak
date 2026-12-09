@@ -1,6 +1,8 @@
 // The lobby protocol's wire format (lobby_wire.h)
 #include "lobby_wire.h"
 
+#include <cstdio>
+
 namespace Lobby
 {
 Bytes Encode(const Frame& frame)
@@ -118,4 +120,19 @@ void PutText16(Bytes& out, const std::string& text)
 void PutBytes(Bytes& out, const Bytes& data) { out.insert(out.end(), data.begin(), data.end()); }
 
 unsigned Get16(const Bytes& in, size_t at) { return (static_cast<unsigned>(in[at]) << 8) | in[at + 1]; }
+
+std::string DecodeSession(const uint8_t* digits, unsigned id)
+{
+    auto group = [&](int at) {
+        int value = 0;
+        for (int n = 0; n < 5; n++)
+        {
+            value = value * 10 + (digits[at + n] - 0x30);
+        }
+        return value - static_cast<int>(id);
+    };
+    char text[32];
+    std::snprintf(text, sizeof text, "%04d%04d", group(0), group(5));
+    return text;
+}
 }

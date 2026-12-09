@@ -53,8 +53,11 @@ int main()
     Player host, guest;
     CHECK(host.Login(server.Port(), "Kevin") && guest.Login(server.Port(), "Mark"));
 
-    // The control connection is opened before the lobby is dialled by the game in a real run; here the lobby is up already
-    OnlineControl::Open("127.0.0.1", server.Port(), host.Session());
+    // The control connection is opened before the lobby is dialled by the game in a real run; here the lobby is up already. It says hello once it has heard of the game's login
+    OnlineControl::Open("127.0.0.1", server.Port());
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    CHECK(!OnlineControl::Connected());   // (no login yet: no hello)
+    OnlineControl::Feed(true, host.SentLogin());
     CHECK(WaitFor([] { return OnlineControl::Connected(); }));
     const std::vector<int> custom = {4, 2, 2, 2, 6, 3, 2, 3, 5, 3, 2, 1, 7};
     OnlineControl::Publish(custom);

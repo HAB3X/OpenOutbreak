@@ -3,6 +3,8 @@
 // plays by when it starts. The original lobbies and the games' own network code never see it: with a PS2 server none is opened.
 #pragma once
 
+#include "lobby_wire.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -18,9 +20,13 @@ struct PlayRules
     std::vector<int> custom;             // for the host's custom settings: one choice a row of Rules::Snapshot's list
 };
 
-// Opens the connection to the lobby at `host`:`port` for the game whose session is `session` (its eight digits as the lobby knows them). It connects in the
-// background, trying again for two minutes if the lobby is not up yet, and says hello when it is; a connection already open is closed first
-void Open(const std::string& host, int port, const std::string& session);
+// Opens the connection to the lobby at `host`:`port`. It connects in the background, trying again for two minutes if the lobby is not up yet, and says hello with this game's
+// session once the game has logged in (see Feed); a connection already open is closed first
+void Open(const std::string& host, int port);
+
+// What the game sends to the lobby (LobbyTrace's listener hands each message): its login says which session this game is, as the lobby will decode it (a login's ten digits are
+// the portal's key as the game scrambles it, not a text the game could say on its own), so the hello waits for the first login and is said again after each new one
+void Feed(bool sent, const Lobby::Frame& frame);
 void Close();
 bool Connected();   // hello has been answered
 

@@ -52,10 +52,6 @@ struct SlotView
     bool customActive() const { return custom && !legacyPlayer; }
 };
 
-// The session text of a login's ten digits (two groups of five, each the session's four digits plus the frame's id): "%04d%04d" of the two values
-// less the id. The lobby and the game server send the same session, each in a frame of its own id
-std::string DecodeSession(const uint8_t* digits, unsigned id);
-
 // The hello of a game of ours (an unknown query to the original servers, which the games never send): the player is one of ours. A real game says it on its
 // control connection (lobby_wire.h's Cmd::Hello) with its session as the payload; a logged-in connection may say it for itself
 constexpr uint16_t HelloCommand = Cmd::Hello;

@@ -255,7 +255,7 @@ int main()
         Player host2, guest2, hostControl, guestControl;
         CHECK(host2.Login(ctl.Port(), "Kevin") && guest2.Login(ctl.Port(), "Mark"));
         auto say = [&](Player& control, Player& game) {
-            const std::string session = game.Session();
+            const std::string session = game.Session();   // (what the game's own login says it is: DecodeSession of its digits)
             Frame h;
             return control.Connect(ctl.Port()) && (control.Send(Query, Cmd::Hello, Bytes(session.begin(), session.end())), control.Expect(Cmd::Hello, h)) && h.payload == Bytes{1};
         };

@@ -310,5 +310,4 @@ bool UseLobby(const std::string& text)
     return true;
 }
 void ClearLobby() { g_lobbyText.clear(); }
-std::string SessionText() { return "12345678"; }
 }
