@@ -87,7 +87,9 @@ const Ps2GameControl Controls[] = {
     {"pause_close", "Close pause menu", "select", "Escape", Pause},
 };
 
-constexpr uint32_t Start = 1u << 3, R1 = 1u << 11, Cross = 1u << 14;
+constexpr uint32_t Start = 1u << 3, R1 = 1u << 11, Triangle = 1u << 12, Cross = 1u << 14;
+// The status task's screen (statusKind) that is the map
+constexpr uint32_t StatusKindMap = 2;
 
 Layout g_layout = {};
 
@@ -238,6 +240,14 @@ void Vblank()
     {
         ps2_press_buttons(Start, 0.05);
     }
+    // The map closes with CROSS ("Cancel"), and the triangle that opens it (M) closes it too, as the Controls row "Info window, close map" says
+    static bool triangleBefore = false;
+    const bool triangle = (static_cast<uint32_t>(ps2_read_pad()) & Triangle) != 0;
+    if (triangle && !triangleBefore && HasTask(g_layout.gameTask) && HasTask(g_layout.statusTask) && (Word(g_layout.statusKind) & 0xFF) == StatusKindMap)
+    {
+        ps2_press_buttons(Cross, 0.05);
+    }
+    triangleBefore = triangle;
     int count = 0;
     const Pointer::Finder* finders = Menus::Finders(count);
     // The native settings screen takes the mouse itself: the pointer's finders leave its clicks alone

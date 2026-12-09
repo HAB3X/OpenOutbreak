@@ -106,6 +106,19 @@ docs/network.md (the runtime's docs/network.md has the design).
   Cross in Game Menus check, a controller button for the PC settings, docs/CREDITS.md line). Already present: right mouse
   ready (R1), left mouse fire (circle) in play.
 
+## Keyboard and mouse audit, 2026-12-09 (branch `input-audit`)
+
+- Every screen of both games was driven headless (tools/input_audit.py: hover, corners, flick, wheel, drag, keys, Escape, right button),
+  the native settings screens included; method, tools and what to re-run after online5 and file3-build merge: docs/research/input-audit.md.
+  A by-hand list for a person: docs/input-checklist.md.
+- Fixed: Combine's second choice follows the pointer; the difficulty box's Custom lights under the pointer and the four boxes keep their words;
+  the Custom page opens with its first row marked and without the select's banner; S no longer starts a scenario from the Custom page; the
+  pause opens on its first tab; M closes the map; the settings' scroll bar drags; Square clears a key cell and resets a row (a controller has
+  no Del); the Camera tab names the wheel's zoom; swap shoulder moved off X (quick turn's key); HUD placement Edges now holds for every
+  readout; every label and description of the settings fits (tools/ui_text_check.py).
+- Not checked: the results screen (needs a finished scenario), File 1's software keyboard (the NET file flow sits behind a server), the
+  town's item shop and box (a live server), the character log's scroll-bar drag (no known place for its position), a real controller.
+
 ## Controls pass, 2026-10-20 (branch `polish`)
 
 - Escape in play is the game's own pause (SELECT's menu: game time stops; checked by a frame counter and in a window), Tab

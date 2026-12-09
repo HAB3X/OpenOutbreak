@@ -18,7 +18,7 @@ struct Entry
 };
 // The changes of this version, newest first (kept short: the Help tab is not a changelog; the release notes are)
 const Entry Entries[] = {
-    {"Difficulty box", "Hard and Very Hard from the start; Custom opens four numbers (virus, bites, damage, timers)"},
+    {"Difficulty box", "Hard and Very Hard open; Custom sets virus, bites, damage and timers"},
     {"Saves tab", "Save profiles, a backup now, put back the newest, bring in a PCSX2 card"},
     {"Help tab", "Statistics, a problem report, first-time hints and this list"},
     {"Run timer", "The scenario's own time in a corner (Game settings: Tools)"},

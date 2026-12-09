@@ -17,7 +17,7 @@ const char* const Choices[] = {"English", "Japanese", nullptr};
 void AddSettings()
 {
     ModSettings::Add({"Language", nullptr, "Language",
-                      "English needs the patch the launcher makes from your disc. Applies at the next start",
+                      "English needs the launcher's patch. Applies at the next start",
                       Choices, 0});
 }
 

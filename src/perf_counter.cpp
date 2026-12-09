@@ -50,7 +50,7 @@ void Draw(Ps2Cpu* c)
 void AddSettings()
 {
     g_row = ModSettings::Add({"Display", "Performance", "Performance counter",
-                              "Shows the pictures a second, the game's own updates a second (30 as it was) and the time a picture takes", OffOn, 0});
+                              "Pictures a second, game updates a second, and the time per picture", OffOn, 0});
     Hud::Add(Draw);
 }
 }

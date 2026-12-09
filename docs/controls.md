@@ -42,7 +42,7 @@ seen (no gun there).
 | E, Return | confirm (○) |
 | Escape, Left Shift, Backspace | back, close (✕) |
 | Space | △ (information windows) |
-| F | □ |
+| F | □ (in the settings: clears a key's cell or puts a changed row back, as Del does) |
 | Q, PageUp / R, PageDown | previous / next tab (L1 / R1) |
 | Z / C | L2 / R2 (the collection's pages) |
 | M | closes the map (△) |
@@ -106,6 +106,9 @@ Checked through `--control` in hidden-window runs (`mouse X Y`, `tap Mouse_Left`
 | Difficulty | ✓ hover moves the highlight (the choice is the title state's byte 0xE) | ✓ hover moves the highlight and a click starts (File 1 has two rows: Easy and Normal; its choice byte is also the title state's 0xE, not 0xD) |
 | Partner select | ✓ | not seen (File 1 started the scenario after the difficulty) |
 | Status screen: cells, weapon, actions, tabs, FILE | ✓ | ✓ cells, weapon |
+| Status screen: Combine's second choice (the grid's four cells and the weapon's panel: the cursor follows the pointer, a click acts on the cell under it); the partners' inventories (looked at, not chosen: a click opens nothing) | ✓ | ✓ |
+| Difficulty: the Custom box (the pointer or Down lights it, a click or Return opens its page, the four boxes keep their words) and the Custom page (rows, sliders, scroll bar by click, wheel and drag) | ✓ | ✓ |
+| Settings (the options and the pause): tabs, rows, arrows, values, sliders, scroll bar, key rebinding by click and by Return, Del and Square clear a cell, the quit question | ✓ | ✓ |
 | Pause menu: rows, settings' wheel, quit question | ✓ | ✓ |
 | Map: Cancel hint, Q and R floor tabs, wheel zoom, drag to scroll | ✓ wheel and drag checked (the Q/R tabs: a one-floor map, not seen to switch) | ✓ wheel and drag checked in J's Bar, a click on Cancel closes it (the Q/R tabs: a one-floor map, not seen to switch) |
 | Map, status screen, pause each opened and left 5 times by key and mouse | ✓ every time | ✓ (a map key lost once in the game's own event) |

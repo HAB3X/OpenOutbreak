@@ -43,6 +43,9 @@ struct Layout
     // The window: the game's own picture list for its pause screen (12 bytes each: the title plate's two pieces, then the frame's),
     // drawn by its list drawer (the list, how many, a colour of -1) and followed by the screen's edge bars
     uint32_t drawSprites, windowList, windowPieces, drawEdges;
+    // The game's active tasks (a count and a list of up to 8 function addresses) and the status task among them, which is the pause while it is up:
+    // SELECT ends it in the game's own code without clearing `menuState`, so the screen is over when the task is gone
+    uint32_t taskCount, taskList, statusTask;
 };
 
 // The main menu's options list (the title's own screen, taken over while it is choosing): where the title keeps its options state
@@ -111,6 +114,9 @@ struct DrawOp
     std::string text;
 };
 void RecordDrawing(std::vector<DrawOp>* out);
+// While a list is set, every text a screen cuts to fit its place (a label or value shortened with "..", a description with more lines than
+// the screen has) is added to it, whole: tests/ui_preview's check lists them
+void RecordCuts(std::vector<std::string>* out);
 // One screen drawn into the record: which is 0 the pause settings, 1 the main menu's options, 2 the Custom difficulty page; the tab, the
 // row (-1: the tab list has the cursor), the first row shown and the pointer's place (-1: none); the style is BH_NATIVE_STYLE, set before the first call
 void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mouseY);

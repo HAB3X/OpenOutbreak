@@ -124,8 +124,7 @@ const char* const Choices[] = {"Modern", "Classic (PS2)", nullptr};
 void AddSettings()
 {
     g_row = ModSettings::Add({"Controls", "Scheme", "Control scheme",
-                              "Classic (PS2): the game's own fixed cameras, its own three aiming angles, its own pad, the PlayStation button prompts and 30 frames a second, as on the PS2. "
-                              "Modern gives your own camera and aiming choices back. Changing any of those rows by hand makes this Modern",
+                              "Classic: the PS2's cameras, aiming, prompts and 30 fps. Modern: your own",
                               Choices, 0, Read, Write});
 }
 }

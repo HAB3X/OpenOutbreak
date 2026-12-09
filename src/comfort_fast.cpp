@@ -25,7 +25,7 @@ void FastAddSettings()
 
 void FastControls(std::vector<Ps2GameControl>& controls, int playMode)
 {
-    controls.push_back({ControlName, "Fast-forward, hold (Comfort)", "port", "G", playMode});
+    controls.push_back({ControlName, "Fast-forward (hold)", "port", "G", playMode});
 }
 
 void FastFrame()

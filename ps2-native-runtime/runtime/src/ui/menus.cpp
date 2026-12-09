@@ -871,7 +871,7 @@ Page OutbreakDisplay()
     display.rows.push_back(Heading("Window"));
     // One choice for the three ways a window can be: a window, a borderless window over the desktop, the display's own mode
     Row mode = Choice(
-        "Window mode", "Windowed, a borderless window over the desktop, or fullscreen with the display's own mode (Cmd+F or Alt+Enter switch)",
+        "Window mode", "Windowed, borderless, or fullscreen (Cmd+F or Alt+Enter switches)",
         [] {
             return DisplayGet(DisplaySetting::Fullscreen) == 0 ? 0 : DisplayGet(DisplaySetting::ExclusiveFullscreen) != 0 ? 2 : 1;
         },
@@ -898,12 +898,12 @@ Page OutbreakDisplay()
     size.asksToKeep = true;
     display.rows.push_back(size);
     Row aspect = DisplayChoice("Aspect ratio",
-                               "The picture's shape: 4:3, or wider with the view wider. Window follows the window's own shape",
+                               "4:3, or wider with a wider view. Window follows the window's shape",
                                DisplaySetting::Widescreen, {"4:3", "16:9", "21:9", "32:9", "Window"});
     aspect.shown = [] { return DisplayGet(DisplaySetting::WidescreenOffered) != 0; };
     display.rows.push_back(aspect);
     Row hud = DisplayChoice("HUD placement",
-                            "Where the game's own indicators stand in a wide picture: together in the middle, or out at the edges",
+                            "Where the game's indicators stand in a wide picture: middle or edges",
                             DisplaySetting::HudPlacement, {"Centred", "Edges"});
     hud.shown = [] { return DisplayGet(DisplaySetting::WidescreenOffered) != 0 && DisplayGet(DisplaySetting::Widescreen) != 0; };
     display.rows.push_back(hud);
@@ -915,7 +915,7 @@ Page OutbreakDisplay()
     display.rows.push_back(Heading("Quality"));
     Row scale = Choice(
         "Render resolution",
-        "The picture drawn at a multiple of the PS2's resolution: sharper, slower. Auto matches it to the window",
+        "A multiple of the PS2's resolution: sharper, slower. Auto fits the window",
         [] { return DisplayGet(DisplaySetting::AutoScale) != 0 ? 0 : DisplayGet(DisplaySetting::Scale); },
         [](int v) {
             if (v == 0)
@@ -949,7 +949,7 @@ Page OutbreakDisplay()
     upscale.shown = onGpu;
     display.rows.push_back(upscale);
     display.rows.push_back(DisplayChoice("Picture scaling",
-                                         "How the picture fills the window: smooth, sharp (crisp pixels, soft edges) or pixelated",
+                                         "Smooth, sharp (crisp pixels, soft edges) or pixelated",
                                          DisplaySetting::Scaling, {"Smooth", "Sharp", "Pixelated"}));
     display.rows.push_back(DisplayChoice("Picture fit",
                                          "Fit: all of it. Fill: edges cropped. Stretch: shape changed",
@@ -962,7 +962,7 @@ Page OutbreakDisplay()
     // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
 #if defined(__APPLE__) && defined(__aarch64__)
     display.rows.push_back(DisplayChoice("Renderer",
-                                         "How the graphics are drawn: OpenGL or Metal on the graphics card, or software (slow). Applies at the next start",
+                                         "OpenGL or Metal on the graphics card, or software (slow). Next start",
                                          DisplaySetting::Renderer, {"OpenGL", "Metal", "Software"}));
 #else
     display.rows.push_back(Choice(
@@ -1024,7 +1024,7 @@ void BuildOptions()
     display.rows.push_back(widescreen);
     auto onGpu = [] { return DisplayGet(DisplaySetting::OnGpu) != 0; };
     Row scale = Choice(
-        "Internal resolution", "The picture drawn at a multiple of the PS2's resolution: sharper, and slower, the higher it is",
+        "Internal resolution", "A multiple of the PS2's resolution: sharper, and slower, the higher",
         [] { return DisplayGet(DisplaySetting::Scale) - 1; }, [](int v) { DisplaySet(DisplaySetting::Scale, v + 1); }, {});
     scale.maximum = 7;
     scale.valueText = [](int v) { return Times(v + 1) + (v + 1 == DisplayDefault(DisplaySetting::Scale) ? "  ·  default" : ""); };
@@ -1045,7 +1045,7 @@ void BuildOptions()
                                          "On: no tearing. Adaptive: no tearing unless a picture comes late",
                                          DisplaySetting::VSync, {"Off", "On", "Adaptive"}));
     display.rows.push_back(DisplayChoice("Picture scaling",
-                                         "How the picture fills the window: smooth, sharp (crisp pixels, soft edges) or pixelated",
+                                         "Smooth, sharp (crisp pixels, soft edges) or pixelated",
                                          DisplaySetting::Scaling, {"Smooth", "Sharp", "Pixelated"}));
     display.rows.push_back(DisplayChoice("Picture fit",
                                          "Fit: all of it. Fill: edges cropped. Stretch: shape changed",
@@ -1056,7 +1056,7 @@ void BuildOptions()
     // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
 #if defined(__APPLE__) && defined(__aarch64__)
     display.rows.push_back(DisplayChoice("Renderer",
-                                         "How the graphics are drawn: OpenGL or Metal on the graphics card, or software (slow). Applies at the next start",
+                                         "OpenGL or Metal on the graphics card, or software (slow). Next start",
                                          DisplaySetting::Renderer, {"OpenGL", "Metal", "Software"}));
 #else
     {
@@ -1102,6 +1102,7 @@ void BuildOptions()
     };
     volume.minimum = 0;
     volume.maximum = 10;
+    volume.valueText = [](int v) { return std::to_string(v); }; // (as the other volume rows show their level)
     sound.rows.push_back(volume);
     // The devices present now (the page is built each time the settings open); a saved device that isn't there stays chosen, marked
     std::vector<std::string> devices = {"System default"};
@@ -1210,7 +1211,7 @@ void BuildOptions()
         Row row;
         row.kind = RowBinding;
         row.label = InputActionLabel(a);
-        row.description = "Choose a slot and press Enter, or click it, then press the key or mouse button. Delete clears it.";
+        row.description = "Enter or click a slot, then press a key or button. Delete clears it";
         row.action = a;
         controls.rows.push_back(row);
     }

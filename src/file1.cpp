@@ -256,7 +256,7 @@ static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x1959
                                                         .applyScreen = 0x1ae9d0, .releasePlayer = 0x637ed0, .playerRecords = 0x476dd0,
                                                         .playerNumber = 0x48bf7d, .quitFlagA = 0x48c007, .quitFlagB = 0x48c006,
                                                         .titleFlag = 0x306659, .sessionMode = 0x1af500, .drawSprites = 0x6b9650, .windowList = 0x6ff350,
-                                                        .windowPieces = 25, .drawEdges = 0x6b5a20};
+                                                        .windowPieces = 25, .drawEdges = 0x6b5a20, .taskCount = 0x23bb30, .taskList = 0x29b0d0, .statusTask = 0x6b9450};
 // The main menu's options list (the demo overlay's: its state word 0x23BE40, the step's counter at +0x154, the row count at +0x168,
 // the title's sound function 0x1B6EF0 and the one called as it leaves 0x1BA7A0)
 static const NativeSettings::TitleLayout g_nativeTitle = {.stateWord = 0x23be40, .counter = 0x154, .rowCount = 0x168,

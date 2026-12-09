@@ -102,6 +102,13 @@ void TabTargets(Pointer::Screen& screen, int tab)
     }
 }
 
+// The highlight the game draws for a grid cell whose item's place is (x, y): 6 right of and 10 above it (measured in a picture), 56 x 52 (an
+// item of two cells reaches a cell further right)
+Rect CellBox(float x, float y, bool wide = false) { return Box(x + 6, y - 10, wide ? 0x34 + 56 : 56, 52); }
+
+// The equipped weapon's panel: right of the grid's column, a row below the grid's last row (`count` items in it)
+Rect WeaponBox(float baseX, float baseY, int count) { return Box(baseX + 0x32 + 6, baseY + 0x34 * static_cast<float>(count >> 1) + 0x34 - 10, 56, 52); }
+
 // The ITEM tab's grid: the character's items where the game puts its cursor for each (0x6BE460: walking the items before it,
 // a cell 0x34 right, or down to the row's start after the second; an item of two cells, its byte's bit 0x80, a row down); the
 // highlight the game draws for a cell is 6 right of and 10 above that place (measured in a picture of the screen), 56 x 52
@@ -121,7 +128,7 @@ void ItemTargets(Pointer::Screen& screen, uint32_t work)
     for (int n = 0; n < count && n < 4; n++)
     {
         bool wide = (Byte(items + 0x98 * static_cast<uint32_t>(n)) & 0x80) != 0;
-        screen.Item(Box(x + 6, y - 10, wide ? 0x34 + 56 : 56, 52), L().itemCursor, 1, n)
+        screen.Item(CellBox(x, y, wide), L().itemCursor, 1, n)
             .With(L().state + ItemStep, 1, GridStep)
             .With(L().state + ItemLevel, 1, 0);
         if (wide)
@@ -146,9 +153,32 @@ void ItemTargets(Pointer::Screen& screen, uint32_t work)
     }
     // The equipped weapon's slot: ITEM's step 2, its own cursor 0 (as the grid's down from its last row goes there, and up
     // back), right of the grid's column a row below the grid
-    screen.Item(Box(baseX + 0x32 + 6, baseY + 0x34 * static_cast<float>(count >> 1) + 0x34 - 10, 56, 52), L().weaponCursor, 1, 0)
+    screen.Item(WeaponBox(baseX, baseY, count), L().weaponCursor, 1, 0)
         .With(L().state + ItemStep, 1, WeaponStep)
         .With(L().state + ItemLevel, 1, 0);
+}
+
+// The action state's step while an action asks for its target (byte 4; 1 is the list of actions), the action ids' bytes (from byte 8, one
+// for each row of the list) and Combine's id
+constexpr uint8_t ActionTargetStep = 2, CombineAction = 4;
+constexpr uint32_t ActionIds = 8;
+
+// The grid's cells, the number the game's cursor takes in a cell: 0 to 3, two to a row (the action state's byte 2 while Combine asks which
+// item to combine with: Right adds 1, Down 2; 4 is the weapon's panel), each cell where the grid draws it (ItemTargets). A click on a cell
+// puts the cursor there and confirms it
+void CombineTargets(Pointer::Screen& screen, uint32_t work)
+{
+    uint8_t character = Byte(work + 5);
+    if (character != Byte(L().player))
+    {
+        return;
+    }
+    const float baseX = Short(L().slotBase), baseY = Short(L().slotBase + 2);
+    for (int cell = 0; cell < 4; cell++)
+    {
+        screen.Item(CellBox(baseX - 2 + 0x34 * static_cast<float>(cell % 2), baseY + 0x30 + 0x34 * static_cast<float>(cell / 2)), L().actions + 2, 1, cell);
+    }
+    screen.Item(WeaponBox(baseX, baseY, Byte(work + 0x3109 + character)), L().actions + 2, 1, 4);
 }
 
 // An item's actions (Use, Equip, Combine, Give...): the rows of the list up (its bytes to 0xFF; 0x6C52C0 draws them), the
@@ -169,7 +199,12 @@ void ActionTargets(Pointer::Screen& screen, uint32_t work, bool weapon)
     }
     else if (!weapon && Byte(L().actions + 4) != 1)
     {
-        return; // choosing a target for the action (an item to combine with, a partner): not rows of this list
+        // Choosing what the action applies to: Combine asks for the cell to combine with (see CombineTargets); Give hands the item over by itself
+        if (Byte(L().actions + 4) == ActionTargetStep && Byte(L().actions + ActionIds + Byte(L().actions + 1)) == CombineAction)
+        {
+            CombineTargets(screen, work);
+        }
+        return;
     }
     for (int n = 0; n < 6 && Byte(list + static_cast<uint32_t>(n)) != 0xFF; n++)
     {

@@ -15,7 +15,7 @@ int g_light = -1;
 void AddSettings()
 {
     g_light = ModSettings::Add({"Controls", "Controller", "Light bar",
-                                "A DualSense's or DualShock 4's light shows your health: green, yellow, then red", LightLabels, 0});
+                                "The controller's light shows your health: green, yellow, red", LightLabels, 0});
 }
 
 void Frame()

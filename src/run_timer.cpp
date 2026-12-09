@@ -51,7 +51,7 @@ void Draw(Ps2Cpu* c)
 void AddSettings()
 {
     g_row = ModSettings::Add({"Gameplay", "Tools", "Run timer",
-                              "The scenario's own time in a corner (it stops while the game is paused). Off keeps the picture as it was", Places, 0});
+                              "The scenario's time in a corner; it stops while paused", Places, 0});
     Hud::Add(Draw);
 }
 }

@@ -109,9 +109,9 @@ void AddSettings()
     g_rows.view = Add(GroupView, "View",
                       "Original, Modern (over the shoulder) or First person",
                       ViewLabels, 0);
-    g_rows.distance = Add(GroupFraming, "Distance", "How far behind her the camera sits", DistanceLabels,
+    g_rows.distance = Add(GroupFraming, "Distance", "How far behind her the camera sits (in play the mouse wheel zooms it)", DistanceLabels,
                           IndexOf(DistanceValues, d.hip.distance));
-    g_rows.side = Add(GroupFraming, "Shoulder", "The shoulder it looks over (in play the middle mouse button, X or R3 swaps it)",
+    g_rows.side = Add(GroupFraming, "Shoulder", "The shoulder it looks over (play: middle mouse, B or R3 swaps)",
                       SideLabels, 0);
     g_rows.offset = Add(GroupFraming, "Shoulder offset", "How far to her side the camera sits", OffsetLabels,
                         IndexOf(OffsetValues, d.hip.shoulder));
@@ -126,13 +126,13 @@ void AddSettings()
                             "On: it swings back behind her as she moves. Off: it stays where you turn it",
                             OffOn, d.keepBehind ? 1 : 0);
     g_rows.turnToCamera = Add(GroupFraming, "Turn her to the camera",
-                              "Moving: she faces the way you push from the view. Always: where the camera looks",
+                              "Moving: she faces where you push. Always: where the camera looks",
                               TurnLabels, static_cast<int>(d.turnToCamera));
     g_rows.lookAngleBoom = Add(GroupFraming, "Look-angle boom",
-                               "Looking down raises the camera and pulls it back, looking up lowers it: how much",
+                               "Looking down raises the camera and pulls it back: how much",
                                BoomLabels, IndexOf(BoomValues, d.lookAngleBoom));
     g_rows.crispStops = Add(GroupFraming, "Crisp stops",
-                            "Only the camera's sideways follow is eased, so it stops and turns with her; the rest follows at once",
+                            "Only the sideways follow is eased, so it stops and turns with her",
                             LagLabels, IndexOf(LagValues, d.crispStops));
     g_rows.mouse = Add(GroupLook, "Mouse sensitivity", "How far the camera turns with the mouse's motion",
                        MouseLabels, IndexOf(MouseValues, d.mouseSensitivity));
@@ -161,7 +161,7 @@ void AddSettings()
     g_rows.collision = Add(GroupRoom, "Camera collision", "The camera stops in front of walls instead of going through them", OnOff,
                            d.camCollision ? 0 : 1);
     g_rows.wallProbes = Add(GroupRoom, "Wall probes",
-                            "The camera's near plane is kept clear of wall corners and thin edges, not only its centre line",
+                            "Keeps the camera clear of wall corners and thin edges",
                             OnOff, d.wallProbes ? 0 : 1);
     g_rows.cutMatch = Add(GroupRoom, "Match the room's cameras",
                           "The room is drawn for its fixed camera nearest the view", OnOff,

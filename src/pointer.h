@@ -139,6 +139,9 @@ void Frame(Ps2Cpu* c);
 bool OverlayLoaded(const char* file);
 // A function asked about each click before the pointer engine uses it (x, y in the picture's 640 x 448): true when it took the click
 void SetClickHook(bool (*hook)(float x, float y));
+// The same for the pointer's moves: a function asked at each move (x, y in the picture's 640 x 448) before the cursor goes to the target under
+// it: true when it took the move (the pointer is over something of its own), false to let the cursor follow as usual
+void SetHoverHook(bool (*hook)(float x, float y));
 
 // The guest's memory, as the finders read and the cursors are written
 uint8_t Byte(uint32_t address);

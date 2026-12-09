@@ -137,7 +137,7 @@ static const NativeSettings::Layout g_nativeSettings = {.setRenderState = 0x1960
                                                         .playerNumber = 0x4912bd, .quitFlagA = 0x491347, .quitFlagB = 0x491346,
                                                         .quitFlagC = 0x4912ca, .titleFlag = 0x313879, .sessionMode = 0x1afb40,
                                                         .drawSprites = 0x6c91a0, .windowList = 0x740160, .windowPieces = 25,
-                                                        .drawEdges = 0x6c55e0};
+                                                        .drawEdges = 0x6c55e0, .taskCount = 0x24ad3c, .taskList = 0x2aa890, .statusTask = 0x6c8fa0};
 // The main menu's options list (the demo overlay's: its state word 0x24B08C, the step's counter at +0x15C, the row count at +0x170,
 // the title's sound function 0x1B8000 and the one called as it leaves 0x1BB9E0); its draw callback is silenced while ours is up
 static const NativeSettings::TitleLayout g_nativeTitle = {.stateWord = 0x24b08c, .counter = 0x15c, .rowCount = 0x170,

@@ -25,7 +25,7 @@ hidden objects, the character light). Network play always keeps the game's own c
 **Controls.** The game's own in play: the right mouse button (R1) aims, the left fires, WASD walk her relative to the camera. The
 mouse turns the camera while it drives (the runtime's `PS2_MOUSE_LOOK`); with a gamepad the right stick does. The camera takes the
 controller's right stick and L3 and R3 from her controls after the game's button mapper: the game sees the stick centred and the
-buttons not pressed. R3 (middle mouse button, X) swaps the shoulder, L3 (C) swings the camera behind her, both at once (V) switch
+buttons not pressed. R3 (middle mouse button, B) swaps the shoulder, L3 (C) swings the camera behind her, both at once (V) switch
 the Alt view; the wheel zooms.
 
 **How it holds the game's camera.** The game keeps its camera in one block (eye, target, field of view, near and far planes), writes
@@ -65,7 +65,7 @@ unchanged (the same pictures as before, no mirror drawn). Characters aren't refl
 
 **Checked** (headless, 4x, J's Bar in File 1 and the zoo's street in File 2, both with the game's own settings): the view behind the
 character over her right shoulder; the mouse turning it all the way round her; looking down and up (the eye kept above her feet); the
-walls of the zoo's street holding the boom as it swung round; W and S walking relative to it; swap shoulder (X), recenter (C), the Alt view
+walls of the zoo's street holding the boom as it swung round; W and S walking relative to it; swap shoulder (B or the middle mouse button), recenter (C), the Alt view
 (V) and the wheel's zoom; the right mouse button aiming with the gun's elevation set from the view (File 1 and File 2: -16.5 degrees for
 16.5 degrees looked down); the zombies' entrance cutscene in File 1 playing with the game's own camera and the camera back behind her
 after it; first person through the same hooks (both games). Not checked: network play (it keeps the game's camera by its mode byte),

@@ -15,8 +15,10 @@ namespace Pointer
 namespace
 {
 bool (*g_clickHook)(float, float) = nullptr;
+bool (*g_hoverHook)(float, float) = nullptr;
 }
 void SetClickHook(bool (*hook)(float, float)) { g_clickHook = hook; }
+void SetHoverHook(bool (*hook)(float, float)) { g_hoverHook = hook; }
 
 uint8_t Byte(uint32_t address) { return *Ps2::EeMemory(address); }
 
@@ -378,6 +380,20 @@ void Frame(Ps2Cpu* c)
     std::memcpy(c->r, saved, sizeof(saved));
 }
 
+// The pointer at (x, y) (fractions of the picture): the hook that owns a place of its own (the difficulty select's Custom box) takes it, or
+// the cursor goes to the target under it
+static void Hover(float x, float y)
+{
+    if (g_hoverHook != nullptr && g_hoverHook(x * Width, y * Height))
+    {
+        return;
+    }
+    if (const Target* t = Under(g_screen, x * Width, y * Height))
+    {
+        Point(*t);
+    }
+}
+
 // The game's own pointer put where the mouse is (the browser's)
 void Follow(float x, float y)
 {
@@ -458,9 +474,9 @@ bool Vblank(const Finder* finders, int count)
             hoverX = fx;
             hoverY = fy;
         }
-        else if (const Target* t = Under(g_screen, fx * Width, fy * Height))
+        else
         {
-            Point(*t);
+            Hover(fx, fy);
         }
         if (g_screen.mapSticks && ps2_mouse_left_held())
         {
@@ -483,10 +499,7 @@ bool Vblank(const Finder* finders, int count)
     if (hoverWaits && !pressing)
     {
         hoverWaits = false;
-        if (const Target* t = Under(g_screen, hoverX * Width, hoverY * Height))
-        {
-            Point(*t);
-        }
+        Hover(hoverX, hoverY);
     }
     // One click at a time, each with the cursor on what was under the pointer when it was made (the click's own place decides);
     // the rest wait in the queue until this one's press has been taken

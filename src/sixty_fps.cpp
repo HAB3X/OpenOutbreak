@@ -182,8 +182,7 @@ void Use(const Layout& layout)
 {
     g_layout = &layout;
     g_row = ModSettings::Add({"Display", "Display", "Frame rate",
-                              "30 as the game runs, or 60: characters, enemies, objects and the camera move twice as often; the "
-                              "game keeps its own speed (experimental)",
+                              "60 moves characters, enemies and the camera twice as often (experimental)",
                               FrameRates, 0});
 }
 

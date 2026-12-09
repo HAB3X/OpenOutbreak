@@ -4,13 +4,17 @@
 //
 //   ui_preview ROWS.tsv SCREEN [--page N] [--row N] [--scroll N] [--mouse X Y] [--style N] > ops.txt
 //   SCREEN: pause (the pause settings), options (the main menu's), custom (the Custom difficulty page)
+//   ui_preview ROWS.tsv check [--style N]: every row of every page of the three screens chosen in turn; prints each text the screen cuts to fit
+//   ("CUT", where, the whole text) and ends with 1 when there was any (tools/ui_text_check.py runs it on both games' rows)
 #include "native_settings.h"
 #include "pointer.h"
 #include "rules.h"
+#include "text_map.h"
 
 #include "ps2/recomp.h"
 #include "ps2/runtime.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -34,7 +38,21 @@ void ps2_call(Ps2Cpu*, u32) {}
 namespace Pointer
 {
 void SetClickHook(bool (*)(float, float)) {}
+void SetHoverHook(bool (*)(float, float)) {}
 bool OverlayLoaded(const char*) { return false; }
+}
+namespace Ps2
+{
+void Log(const char*, ...) {}
+}
+// The strings the game drew: none, without a game
+namespace TextMap
+{
+int Last(const Drawn*& drawn)
+{
+    drawn = nullptr;
+    return 0;
+}
 }
 // The spoken menus: nothing is said in a picture
 namespace Narrator
@@ -57,6 +75,8 @@ int ps2_read_pad(void) { return 0; }
 int ps2_take_mouse_event(int*, float*, float*) { return 0; }
 int ps2_mouse_left_held(void) { return 0; }
 void ps2_press_buttons(uint32_t, double) {}
+int ps2_prompt_style(void) { return 0; }
+int ps2_control_name(const char*, int, char* out, int) { out[0] = 0; return 0; }
 }
 
 // --- the settings model, read from the file the game wrote ---------------------------------------------------------------------
@@ -190,6 +210,52 @@ void ps2_settings_clear_key(int, int, int) {}
 void ps2_settings_reset_row(int, int) {}
 }
 
+// Every row of every page of the three screens chosen in turn, the tab list and the rows drawn as the player sees them: the texts cut are listed
+static int Check()
+{
+    static const struct
+    {
+        const char* context;
+        int which;
+    } screens[] = {{"play", 0}, {"title", 1}, {"rules", 2}};
+    std::vector<std::string> cuts;
+    NativeSettings::RecordCuts(&cuts);
+    std::vector<NativeSettings::DrawOp> ops;
+    NativeSettings::RecordDrawing(&ops);
+    std::map<std::string, std::string> found; // each text once, with where it was first seen
+    for (const auto& screen : screens)
+    {
+        auto it = g_contexts.find(screen.context);
+        if (it == g_contexts.end())
+        {
+            continue;
+        }
+        for (size_t page = 0; page < it->second.size(); page++)
+        {
+            const std::vector<Row>& rows = it->second[page].rows;
+            for (int row = 0; row < static_cast<int>(rows.size()); row++)
+            {
+                if (rows[static_cast<size_t>(row)].kind == 0)
+                {
+                    continue;
+                }
+                cuts.clear();
+                ops.clear();
+                NativeSettings::PreviewScreen(screen.which, static_cast<int>(page), row, std::max(0, row - 4), -1, -1);
+                for (const std::string& text : cuts)
+                {
+                    found.emplace(text, std::string(screen.context) + " / " + it->second[page].title + " / " + rows[static_cast<size_t>(row)].label);
+                }
+            }
+        }
+    }
+    for (const auto& [text, where] : found)
+    {
+        std::printf("CUT\t%s\t%s\n", where.c_str(), text.c_str());
+    }
+    return found.empty() ? 0 : 1;
+}
+
 int main(int argc, char** argv)
 {
     if (argc < 3)
@@ -203,6 +269,19 @@ int main(int argc, char** argv)
         return 1;
     }
     const std::string screen = argv[2];
+    static const NativeSettings::Layout checkLayout{};
+    if (screen == "check")
+    {
+        for (int i = 3; i < argc; i++)
+        {
+            if (std::string(argv[i]) == "--style" && i + 1 < argc)
+            {
+                setenv("BH_NATIVE_STYLE", argv[++i], 1);
+            }
+        }
+        NativeSettings::Use(checkLayout);
+        return Check();
+    }
     int which = screen == "pause" ? 0 : screen == "options" ? 1 : screen == "custom" ? 2 : -1;
     if (which < 0)
     {

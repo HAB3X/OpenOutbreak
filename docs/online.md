@@ -68,7 +68,7 @@ itself is built.
 
 ## Switches for testing, and what the player uses (owner's rule: no hidden hotkeys, every feature a visible row)
 
-- Player: the Options row "Online: browse without connecting" (Game settings tab, group Online) opens the Online screens on made-up rooms; the screens are reached by
+- Player: the Options row "Online preview mode" (Game settings tab, group Online) opens the Online screens on made-up rooms; the screens are reached by
   NETWORK PLAY. Everything on the screens is a visible row or button: Host, Join, Refresh, Help and the server rows' Pin and Forget; in a room Ready, Vote, Lock,
   Difficulty, each player's Mute and Kick, the address and the room code (hidden until chosen) with their Copy buttons, Say something, Leave.
 - The screens read Escape (back, as everywhere), the pad, the mouse and typing into the on-screen keyboard. No other key does anything on them (the Delete, Page
