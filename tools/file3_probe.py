@@ -37,14 +37,20 @@ def where(run, info):
 CHOSEN_SCENARIO = 0x308073     # File 2's byte the scenario select writes the chosen scenario's number to (game_005bee20 copies it to the stage at 0x3137BA when play starts)
 
 
-def select_keys(number):
-    """The presses on File 3's scenario select to choose `number`: its columns are File 1's and File 2's scenarios in the registry's order, the cursor starts at the first"""
+def select_keys(number, room=None):
+    """The presses on File 3's scenario select to choose `number` (in `room`: through the room browser, whose grid is 5 wide): its columns are File 1's
+    and File 2's scenarios in the registry's order, the cursor starts at the first"""
     import bh_file3_registry as reg
-    rows = reg.load()["scenario"]
-    mine = next(s for s in rows if s["number"] == number)
-    column = [s["number"] for s in rows if s["source"] == mine["source"]]
-    keys = [lambda r: r.send("snap select_first")] + ([("Right", 0.6)] if mine["source"] == "file2" else [])
-    return keys + [("Down", 0.4)] * column.index(number) + [lambda r: r.send(f"snap select_{number}"), ("E", 5)]
+    registry = reg.load()
+    mine = next(s for s in registry["scenario"] if s["number"] == number)
+    column = [s["number"] for s in registry["scenario"] if s["source"] == mine["source"]]
+    keys = [lambda r: r.send("snap select_first")] + ([("Right", 0.6)] if mine["source"] == "file2" else []) + [("Down", 0.4)] * column.index(number)
+    if room is None:
+        return keys + [lambda r: r.send(f"snap select_{number}"), ("E", 5)]
+    found = reg.rooms(registry)[number]
+    index = [r for r, _ in found].index(room)
+    return keys + [("Q", 1.0), lambda r: r.send(f"snap rooms_{number}")] + [("Down", 0.4)] * (index // 5) + [("Right", 0.4)] * (index % 5) + \
+        [lambda r: r.send(f"snap rooms_{number}_room{room}"), ("E", 5)]
 
 
 def choose_scenario(run, number):
@@ -64,6 +70,7 @@ def main():
     ap.add_argument("--peek", action="append", default=[], help="ADDR:WORDS: print that memory after the room has settled (hex address)")
     ap.add_argument("--as-scenario", type=int, help="File 2 only: the scenario chosen in the select is replaced by this number (the byte the select writes it to, poked once chosen)")
     ap.add_argument("--scenario", type=int, help="File 3: the scenario to choose on its own scenario select (any of config/file3.toml's)")
+    ap.add_argument("--room", type=int, help="with --scenario: open the room browser (Q) and start in this room")
     ap.add_argument("--walk", type=float, default=8)
     ap.add_argument("--wait", type=float, default=12)
     a = ap.parse_args()
@@ -81,7 +88,7 @@ def main():
     try:
         keys = A.keys_for(info["menus"])
         if a.scenario is not None:
-            keys = keys[:2] + select_keys(a.scenario) + keys[4:]       # (title, new game; File 3's select; then the game's own character, partner and difficulty)
+            keys = keys[:2] + select_keys(a.scenario, a.room) + keys[4:]       # (title, new game; File 3's select; then the game's own character, partner and difficulty)
         elif a.as_scenario is not None:
             keys = keys[:4] + [lambda r: choose_scenario(r, a.as_scenario)] + keys[4:]       # (after title, new game, Right, the scenario select's confirm)
         S.through_menus(run, keys)
