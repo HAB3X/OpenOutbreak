@@ -30,7 +30,7 @@ int TextWidth(const std::string& text, int size = 0x14);
 // Whether the screen is up (the game's own pointer help stands aside while it is)
 bool Open();
 
-// For the tests: where the cursor is (the page's number in the order Browser, Host, Room, Help, Lobby, Info; the row, the button in it, the first row shown)
+// For the tests: where the cursor is (the page's number in the order Menu, Browser (JOIN), Host, Help, Lobby, Info; the row, the button in it, the first row shown)
 struct TestState
 {
     int page, cursor, sub, first;

@@ -254,6 +254,28 @@ bool SendUdp(const std::string& host, int port, const std::string& data, bool br
     return sent;
 }
 
+std::string OwnAddress()
+{
+    Startup();
+    const Native s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (static_cast<intptr_t>(s) < 0)
+    {
+        return "";
+    }
+    // A UDP socket "connected" to an address sends nothing; it only makes the system pick the interface that address is reached by
+    sockaddr_in far = {};
+    far.sin_family = AF_INET;
+    far.sin_port = htons(9);
+    inet_pton(AF_INET, "192.0.2.1", &far.sin_addr);
+    sockaddr_in me = {};
+    socklen_t size = sizeof(me);
+    char text[INET_ADDRSTRLEN] = {};
+    const bool ok = connect(s, reinterpret_cast<sockaddr*>(&far), sizeof(far)) == 0 && getsockname(s, reinterpret_cast<sockaddr*>(&me), &size) == 0 &&
+                    inet_ntop(AF_INET, &me.sin_addr, text, sizeof(text)) != nullptr;
+    CloseNative(s);
+    return ok ? text : "";
+}
+
 Wait ReceiveUdp(SocketHandle socket, std::string& out, std::string& from, int milliseconds, int* fromPort)
 {
     const int ready = PollOne(N(socket), POLLIN, milliseconds);

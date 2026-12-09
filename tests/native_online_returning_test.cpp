@@ -31,7 +31,7 @@ int main()
     Frames(3);
     CHECK(NativeOnline::Open());
     CHECK(g_cancelCalls == 0);
-    CHECK(Has("Playing as: Kevin"));
+    CHECK(Has("NETWORK PLAY") && Has("HOST") && Has("JOIN"));
     CHECK(!NativeOnline::Look().entryOpen);
 
     // Escape pressed on the screen itself is still Back: the title menu again
