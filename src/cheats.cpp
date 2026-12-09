@@ -640,31 +640,31 @@ void AddSettings()
                                  "Shows the Cheats tab. In network play only the host can use cheats",
                                  SwitchChoices, 0});
     Add(RowHealth, GroupHealth, "Infinite health",
-        "Your HP held: at your maximum, or 9999 with maximum 9999 (Codejunkies; MadCatz)", HealthLabels);
+        "Your HP held at the maximum, or 9999 with maximum 9999 (Codejunkies)", HealthLabels);
     Add(RowEveryoneHealth, GroupHealth, "Infinite health for everyone",
-        "Every character's HP set to 9999 at the death check (Code Master, Lajos Szalay, Jay007, VirusPunk...)", OffOn);
+        "Everyone's HP set to 9999 at the death check (Code Master and others)", OffOn);
     Add(RowNoEnemyDamage, GroupHealth, "Enemies don't damage you",
-        "Enemy attacks take no HP from you or the partners; bites still infect (Code Master et al.)", OffOn);
+        "No HP lost to attacks, yours or partners'; bites infect (Code Master)", OffOn);
     Add(RowUntouchable, GroupHealth, "Enemies can't touch you", "Enemies can't hit or grab you (bungholio)", OffOn,
         F().untouchable != 0);
     Add(RowUnnoticed, GroupHealth, "Enemies don't notice you",
-        "L2+Up on, L2+Down off; buggy, the author warns: no status screen or firing while on (bungholio)", OffOn,
+        "L2+Up on, L2+Down off. Buggy: no status screen or firing (bungholio)", OffOn,
         F().unnoticed != 0);
-    Add(RowNoZombieOverTime, GroupHealth, "Don't become a zombie over time",
+    Add(RowNoZombieOverTime, GroupHealth, "No zombie over time",
         "The virus gauge doesn't rise with time, for anyone (Code Master et al.)", OffOn);
-    Add(RowNoZombieBitten, GroupHealth, "Don't become a zombie when bitten",
+    Add(RowNoZombieBitten, GroupHealth, "No zombie when bitten",
         "Bites don't raise the virus gauge, for anyone (Code Master et al.)", OffOn);
     Add(RowVirusNeverUp, GroupHealth, "Virus level never goes up",
         "Every character's virus gauge stays at 0 (MadCatz)", OffOn);
     Add(RowGauge, GroupHealth, "Your virus gauge held at",
-        "Of your character's maximum; 100 % would kill (bungholio; Codejunkies' Zero Virus Gauge is 0 %)", GaugeLabels);
+        "Of your maximum; 100 % would kill (bungholio; Codejunkies: 0 %)", GaugeLabels);
     Add(RowGauge2, GroupHealth, "Your virus value #2", "The author's values (bungholio)", Gauge2Labels);
     Add(RowInfection100, GroupHealth, "L1+Select: infection 100 %",
-        "Holding L1+Select kills by infection: every gauge to 100 % (Code Master et al.)", OffOn);
+        "Holding L1+Select sets every gauge to 100 % and kills (Code Master)", OffOn);
     Add(RowZombieAfterDeath, GroupHealth, "Become a zombie after death",
         "Dying, you play on as a zombie instead of YOU DIED (Code Master et al.)", OffOn);
     Add(RowAmmo, GroupWeapons, "Ammo",
-        "Infinite: shots use no rounds (Code Master; Codejunkies; MadCatz). Extra and Max: Code Master et al.", AmmoLabels);
+        "Infinite: shots use no rounds (Code Master; Codejunkies; MadCatz)", AmmoLabels);
     Add(RowItems, GroupWeapons, "Infinite item usage", "Using an item doesn't use it up, for anyone (Code Master et al.)",
         OffOn);
     Add(RowOneHit, GroupWeapons, "One-hit kills", "Any hit kills an enemy (Code Master et al.)", OffOn);
@@ -676,9 +676,9 @@ void AddSettings()
     Add(RowSpeed2, GroupMoving, "Speed #2", "A speed multiplier (bungholio)", Speed2Labels);
     Add(RowGiant, GroupMoving, "Giant hero", "You're drawn 1.5 times as big (Codejunkies)", OffOn);
     Add(RowWalls, GroupMoving, "Walk through walls",
-        "On: always (bungholio). R2+Up on, R2+Down off, height kept: \"works most of the time\" (47iscool)", WallsLabels);
+        "On: always. Or R2+Up on, R2+Down off (bungholio; 47iscool)", WallsLabels);
     Add(RowZombiesStill, GroupMoving, "Zombies don't move",
-        "Enemies stay where they are (they still attack next to you) (Codejunkies)", OffOn);
+        "Enemies stay put, though they still attack next to you (Codejunkies)", OffOn);
     Add(RowTime, GroupMoving, "Escape time", "The event timers stop counting down (MadCatz; Codejunkies)", TimeLabels);
     Add(RowPartner2, GroupPartners, "First partner", "From the next scenario on (47iscool)", PartnerLabels);
     Add(RowPartner3, GroupPartners, "Second partner", "From the next scenario on (47iscool)", PartnerLabels);
@@ -725,7 +725,7 @@ void AddSettings()
     Add(RowFiles, GroupResults, "Have all files", "All 16 files of the scenario; they count as events (bungholio)", OffOn,
         g_layout->files != 0);
     Add(RowPoints, GroupSave, "Collection points",
-        "Code Master et al. (65,535 low, 99,999,999); MadCatz (99,999); Codejunkies (3,276,800)", PointLabels,
+        "Points held at a value (Code Master; MadCatz; Codejunkies)", PointLabels,
         g_layout->save != 0);
     Add(RowAvailable, GroupSave, "Whole collection for sale", "Every collection item can be bought (Code Master et al.)",
         OffOn,

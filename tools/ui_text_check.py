@@ -40,7 +40,8 @@ def main():
     failed = skipped = 0
     with tempfile.TemporaryDirectory() as folder:
         for game in ("file1", "file2"):
-            rows = dump(game, a.build, folder)
+            # (the Cheats tab is only there with its switch on)
+            rows = dump(game, a.build, folder, "Gameplay: Cheats menu = On\n")
             if rows is None or not preview.exists():
                 print(f"{game}: no program, disc or ui_preview: skipped")
                 skipped += 1

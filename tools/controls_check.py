@@ -25,12 +25,16 @@ MODE_OF_HEADING = {"Keys: play": "play", "Keys: camera": "play", "Keys: menus": 
                    "Keys: pause menu": "pause"}
 
 
-def dump(game, build, folder):
+def dump(game, build, folder, options=""):
+    """The settings model of GAME written as text (BH_DUMP_SETTINGS), on a fresh settings folder whose options.txt says OPTIONS; the dump's path"""
     disc = os.environ.get(f"{game.upper()}_DISC") or json.loads((ROOT / "local.json").read_text())[game]
     program = Path(build) / f"biohazard-{game}"
     if not program.exists() or not Path(disc).exists():
         return None
     out = Path(folder) / f"{game}.txt"
+    card = Path(folder) / f"{game}-card"
+    card.mkdir(parents=True, exist_ok=True)
+    (card / "options.txt").write_text(options)
     env = {**os.environ, "BH_DUMP_SETTINGS": str(out)}
     subprocess.run([str(program), "--disc", disc, "--headless", "--mute", "--settings", str(Path(folder) / f"{game}-card"),
                     "--memcards", str(Path(folder) / f"{game}-card")], env=env, capture_output=True, timeout=300, check=False)
