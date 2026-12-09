@@ -11,7 +11,7 @@ the rooms in the browser) are gone; the directory servers still list servers (th
 | Item | State |
 |---|---|
 | HOST / JOIN popup, JOIN page, HOST page (this computer's own lobby, or a server), Custom settings fold | built, tests pass, real pictures in `~/Documents/OpenOutbreak-review/online-fixed/host-and-join/` |
-| File 2: the host's Start with a second real game | seen: both games logged into the game server and were in the scenario together (the opening scenes of Wild Things on both screens, then the play controls), in 2 of 6 two-game runs that reached the start. In the other 4 one game showed "Communication error: the connection was unstable and has been cut" about a minute after the start (cause not proven, see online-original.md) |
+| File 2: the host's Start with a second real game | seen: both games logged into the game server and were in the scenario together (the opening scenes of Wild Things on both screens, then the play controls), in 2 of 6 two-game runs that reached the start. In the other 4 one game was cut off after the start. Cause found (online6, see online-original.md): a game that dialled the game server seconds after its peer; the lobby now answers the games' 0x6002 together (fixed, seen in runs) |
 | The joiner's join | fixed: the lobby hands the host's answer (event data 0x670D to 0x670E) to the joiner; a player who logs into the game server late gets what the first one sent before; every player has an ID of his own |
 | The joiner's "No character can be picked" | cause found and fixed: the start-up data was sent without its 16-bit length (online-original.md) |
 | "(null)" on the Rule screen | gone (the C library's "(null)" text prints as nothing while our lobby is the target; seen) |

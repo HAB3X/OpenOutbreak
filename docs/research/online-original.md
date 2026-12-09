@@ -83,11 +83,24 @@ our portal answer leaves empty). **No web page is needed**: the HTTP fetch was t
 - Every game that logs in had the same portal key (`1234567890`), so two games could not be told apart: the key is made once per game now (`Network::PortalStep`; ten characters, of which the game's login uses the first eight as two four-digit numbers).
 
 Seen in real runs (File 2, `tools/online_two_original.py file2 --verbose`, two real games): both games log into the game server (`lobby (port N): got 1031 / sent 1031`), and the game
-server then carries the match's own traffic (below). In one run both players were in the scenario together: the opening cutscenes of Wild Things played on both screens and then the
-game's play controls came up on both, with both characters at the gate. In two other runs (the machine was loaded by other jobs) one game showed "Communication error: the connection was
-unstable and has been cut" at the start of play: the relay had only carried the heartbeats and the first handshake (382 bytes) and the two games never swapped their set-up frames.
-Cause not proven; the relay passed every byte it got (`lobby_server_main` counts them: bytes in = bytes passed on), so the likeliest reason is that one game was too slow to load
-before the other's wait ran out, which the original server's own timeout (`GameServerPacketHandler.connCheck`) would also cut.
+server then carries the match's own traffic (below): the opening cutscenes of Wild Things on both screens (about 105 seconds), then the play controls on both, with both characters at the gate.
+
+### The connection cut ("A network error occurred", the game's error picture) and what was found (online6)
+
+The relay is not the cause: it passes every byte, as the original server did (`bioserver`'s `GameServerPacketHandler` is the same relay). What the games do at the start, from the
+timestamps of a good run (`lobby_server_main --verbose`, with `PS2_LOG_TIME=1` in the games): the games dial the game server within 20 ms of each other; handshake `03 90/91 xx`
+(0x90 is the host, 0x91 the joiner; the host sends its hello `03 90 00` once a second until it is answered); the clock exchange; then each game sends a 44-byte set-up frame at
+once, the host follows with a 24-byte frame every 1.07 seconds until answered, and heartbeats `02 F0/F1` go every second; the 105-second movie; then the set-up frames of 144, 92, 48
+and 28 bytes from both and 41-byte frames both ways every 1.5 seconds. What breaks it, found by stopping one game's process for a while (`--freeze` of the driver):
+- A game quiet after the clock exchange (its peer's set-up frame never comes): the other game gives up about 36 seconds later, closes its connection and shows the error (two runs, 36.7 s).
+- A game that dials the game server 3.7, 5.7 or 11.7 seconds after the other: the host's game, which has sent its hello to nobody, does not send the usual 44-byte frame but a larger one (0x50 type
+  of 124 to 200 bytes) and the joiner never sends its set-up; the two are cut at the end of the opening movie. 8 of 8 runs (replaying the first player's hellos to the late one, replaying one, or
+  dropping them all: no difference).
+- Fix: the lobby answers the games' 0x6002 (the game lets go of its slot and dials as soon as it is answered) together, when every game of the match still in its slot has asked, or after
+  `Settings::startHoldMs` (20 s). The games then dial within about 80 ms of each other whatever their countdowns did. The same stalls with the fix: 4 of 4 runs played on (one game 12 and 14 s late).
+  Holding the answer of 0x6916 (the game server's address) instead also worked (2 of 2) but leaves the dials seconds apart.
+Not reproduced: 20 natural two-game runs (three at once, with 14 busy loops, with one game at 30 % speed, through the HOST page's own lobby) never showed the cut, so what made one game late in the
+earlier 4 of 6 runs was not seen; a game late for any reason is covered now (up to the 20 seconds). A game stalled after it has dialled (a frozen process) is not: the other cuts it after 36 s.
 
 What the game server carries (File 2, seen with `lobby_server_main --verbose`, which logs the first bytes of every chunk): no lobby frames, the games' own messages, one length byte
 first. 03 90/91 xx: a handshake; 07 20/21 and 08 30/31: a clock exchange (each side's float, answered); 2C/18/90/44/30/1C: the set-up frames (character tables, the scenario's
