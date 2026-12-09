@@ -2,7 +2,9 @@
 
 #include "platform.h"
 
+#include <cstdio>
 #include <mutex>
+#include <string>
 #include <set>
 #include <unistd.h>
 
@@ -297,6 +299,48 @@ void ps2_trace_enter(uint32_t address)
             char* end;
             g_traceArgs[g_traceArgCount++] = static_cast<uint32_t>(strtoul(list, &end, 16));
             list = *end == ',' ? end + 1 : end;
+        }
+    }
+    // $PS2_TRACE_LOG=LOW-HIGH (hex): every entry of a function inside the range is logged with a0 and ra (a script handler's record pointer)
+    static uint32_t logLow = 1, logHigh = 0;
+    static int logInit = 0;
+    if (!logInit)
+    {
+        logInit = 1;
+        const char* r = getenv("PS2_TRACE_LOG");
+        if (r != nullptr)
+        {
+            char* end;
+            logLow = static_cast<uint32_t>(strtoul(r, &end, 16));
+            logHigh = *end == '-' ? static_cast<uint32_t>(strtoul(end + 1, nullptr, 16)) : 0;
+        }
+    }
+    if (logLow <= address && address < logHigh && Ps2::t_cpu != nullptr)
+    {
+        Ps2::Log("enter %08x a0=%08x ra=%08x", address, Ps2::t_cpu->r[4].uw[0], Ps2::t_cpu->r[31].uw[0]);
+    }
+    // $PS2_TRACE_DUMP=ADDR:PATH: main memory written to PATH the first time the function ADDR is entered
+    static uint32_t dumpAt = 0;
+    static std::string dumpPath;
+    static int dumpInit = 0;
+    if (!dumpInit)
+    {
+        dumpInit = 1;
+        if (const char* r = getenv("PS2_TRACE_DUMP"))
+        {
+            char* end;
+            dumpAt = static_cast<uint32_t>(strtoul(r, &end, 16));
+            dumpPath = *end == ':' ? end + 1 : "";
+        }
+    }
+    if (dumpAt != 0 && address == dumpAt)
+    {
+        dumpAt = 0;
+        if (FILE* f = fopen(dumpPath.c_str(), "wb"))
+        {
+            fwrite(Ps2::Ram(), 1, 32u << 20, f);
+            fclose(f);
+            Ps2::Log("memory written to %s on entering %08x", dumpPath.c_str(), address);
         }
     }
     // $PS2_TRACE_FIND=LOW-HIGH (hex): the first 80 entries with an argument register inside the range
