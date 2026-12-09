@@ -1291,6 +1291,20 @@ void Step(Ps2Cpu* c)
     FrameEnd(c);
 }
 
+// Whether the game's pause is up: the status task is among its active tasks
+bool PauseUp()
+{
+    const uint32_t count = std::min<uint32_t>(rd32(g_layout->taskCount), 8);
+    for (uint32_t n = 0; n < count; n++)
+    {
+        if (rd32(g_layout->taskList + 4 * n) == g_layout->statusTask)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 void Tick(Ps2Cpu* c, Ps2Function original)
 {
     g_cpu = c;
@@ -2406,6 +2420,12 @@ void DumpSettings(const char* path)
 void SelectFrame(Ps2Cpu* c)
 {
     g_cpu = c;
+    // SELECT, the pause's own key, ends the pause in the game's code (its task goes, its state byte stays set), and Tick no longer runs: the
+    // screen is over then, and the game's keys are play's again
+    if (g_layout != nullptr && g.open && !g.title && !g.overlay && !PauseUp())
+    {
+        g.open = false;
+    }
     LogClosed();
     if (g_layout != nullptr && std::getenv("BH_FONT_SHEET") != nullptr)
     {

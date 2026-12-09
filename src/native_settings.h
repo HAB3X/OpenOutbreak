@@ -43,6 +43,9 @@ struct Layout
     // The window: the game's own picture list for its pause screen (12 bytes each: the title plate's two pieces, then the frame's),
     // drawn by its list drawer (the list, how many, a colour of -1) and followed by the screen's edge bars
     uint32_t drawSprites, windowList, windowPieces, drawEdges;
+    // The game's active tasks (a count and a list of up to 8 function addresses) and the status task among them, which is the pause while it is up:
+    // SELECT ends it in the game's own code without clearing `menuState`, so the screen is over when the task is gone
+    uint32_t taskCount, taskList, statusTask;
 };
 
 // The main menu's options list (the title's own screen, taken over while it is choosing): where the title keeps its options state
