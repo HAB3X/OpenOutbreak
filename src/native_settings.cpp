@@ -2020,6 +2020,9 @@ const char* PartName(Part part)
     return Names[static_cast<int>(part)];
 }
 
+uint32_t g_lastShape = 0; // what LogScreen logged last (cleared when the screen closes, so that a screen opened again is logged again)
+std::string g_lastLine;
+
 void LogScreen()
 {
     static const bool on = std::getenv("BH_POINTER_LOG") != nullptr;
@@ -2039,10 +2042,9 @@ void LogScreen()
             mix(static_cast<uint32_t>(v));
         }
     }
-    static uint32_t lastShape = 0;
-    if (hash != lastShape)
+    if (hash != g_lastShape)
     {
-        lastShape = hash;
+        g_lastShape = hash;
         Ps2::Log("pointer: native %s (%d regions)", AskOpen() ? "name entry" : g.overlay ? "custom settings" : g.title ? "title settings" : "settings",
                  static_cast<int>(g_regions.size()));
         for (const Region& r : g_regions)
@@ -2067,12 +2069,25 @@ void LogScreen()
                       g.onTabs ? "tab, row" : "row", row, g.column, g.scroll[static_cast<size_t>(g.page)], g.capturing ? 1 : 0, g_quitAsked ? 1 : 0,
                       info.label != nullptr ? info.label : "", info.value != nullptr ? info.value : "");
     }
-    static std::string lastLine;
-    if (lastLine != line)
+    if (g_lastLine != line)
     {
-        lastLine = line;
+        g_lastLine = line;
         Ps2::Log("native: %s", line);
     }
+}
+
+// $BH_POINTER_LOG: the screen was closed (the audit tool reads the last of the places' and this line to know whether a native screen is up)
+void LogClosed()
+{
+    static const bool on = std::getenv("BH_POINTER_LOG") != nullptr;
+    static bool wasOpen = false;
+    if (on && wasOpen && !g.open)
+    {
+        Ps2::Log("native: closed");
+        g_lastShape = 0;
+        g_lastLine.clear();
+    }
+    wasOpen = g.open;
 }
 
 void Paint(Ps2Cpu* c)
@@ -2391,6 +2406,7 @@ void DumpSettings(const char* path)
 void SelectFrame(Ps2Cpu* c)
 {
     g_cpu = c;
+    LogClosed();
     if (g_layout != nullptr && std::getenv("BH_FONT_SHEET") != nullptr)
     {
         DrawFontSheet(c);

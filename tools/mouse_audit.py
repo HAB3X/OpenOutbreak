@@ -34,8 +34,11 @@ class Session(ai.Run):
 
     def screen(self):
         """The menu the pointer's finders named last ('no menu' when none)"""
-        found = re.findall(r"pointer: (.*?) \(\d+ (?:targets|regions)\)", self.log.read_text(errors="replace"))
-        return found[-1] if found else "no menu"
+        text = self.log.read_text(errors="replace")
+        found = list(re.finditer(r"pointer: (.*?) \(\d+ (?:targets|regions)\)|native: closed", text))
+        if not found or found[-1].group(0) == "native: closed":
+            return "no menu"  # (a native screen logs its closing: the finders log no change when none was up before it)
+        return found[-1].group(1)
 
     def regions(self):
         """The places of the native screen named last (src/native_settings.cpp logs them): (x0, y0, x1, y1, part, index, column,
