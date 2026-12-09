@@ -14,7 +14,9 @@ what was seen), and pictures in DIR/shots. Sections:
   title-settings     the OPTIONS screen from the title: every tab (hover, corners, flick, right button, wheel, scroll bar, drag, actions),
                      the keys, rebinding a key by click and by Return, Del and Square, BACK and Escape
   title-settings-short  the same for the Audio and Default tabs only, and the keys, rebinding and ways out
-  pause-settings     the pause settings in play (the Camera tab's page) and the quit question
+  pause-settings     the pause settings in play (the Camera tab's page) and the quit question (No, Escape)
+  map                the map: right button, wheel zoom and drag (pictures change), Cancel, Escape
+  pause-quit         the quit question answered Yes: the scenario is left
   pause              Escape in play opens the pause on its first tab
   status             the status screen: items, the partners' inventories, actions, Combine's second choice, tabs
   play               WASD, run, the map, Tab, Escape (pause); the mouse's buttons (pictures)
@@ -515,6 +517,21 @@ def custom_page(s, A):
            f"row {before['row']} -> {after['row']}, screen '{s.screen()}'")
     s.key("Escape", 0.2, wait=1.5)
     A.note(title, "Escape goes back to the difficulty box", s.screen() == "difficulty", s.screen())
+    box = s.custom_box()[1]
+    s.click(*centre(box))
+    time.sleep(2.0)
+    back = next((r for r in s.regions() if r[4] == "back"), None)
+    s.click(*centre(back))
+    time.sleep(2.0)
+    A.note(title, "click on BACK goes back to the difficulty box", s.screen() == "difficulty", s.screen())
+    s.click(*centre(box))
+    time.sleep(2.0)
+    start = next((r for r in s.regions() if r[4] == "start"), None)
+    A.note(title, "the page has a START place", start is not None, f"{start}")
+    if start is not None:
+        s.click(*centre(start))
+        time.sleep(12)
+        A.note(title, "click on START starts the scenario with the Custom numbers", s.screen() not in ("difficulty", "native custom settings"), s.screen())
 
 
 # The action state of the status screen's ITEM tab (src/menus_play.cpp's Layout::actions) and the status task's state bytes
@@ -724,7 +741,7 @@ def section_pictures(s, A):
     names = ["controls", "camera", "gameplay", "comfort", "saves", "help", "display", "audio", "language", "default"]
     s.click(*centre(tabs[0]))
     s.key("Return", 0.2, wait=0.8)
-    for n in range(4):
+    for n in range(7):
         s.key("PageDown", 0.2, wait=0.6)
         s.snap(f"options-controls-{n + 1}")
     for n, key in enumerate(("End", "PageUp")):  # (the last rows hold the long labels: Partner 1 follow/stay, Show controls (hold) ...)
@@ -764,39 +781,41 @@ def find_row(s, label):
     return None
 
 
+def quit_arrows(s):
+    """The Quit row's two arrows on the pause settings' Gameplay tab (the pause is opened first when it is closed); None when not found"""
+    if not on_native(s):
+        s.key("Escape", 0.3, wait=3.0)
+        time.sleep(1.5)
+    tabs = sorted(r for r in s.regions() if r[4] == "tab")
+    s.click(*centre(tabs[2]))
+    settle(s)
+    row = find_row(s, "Quit the scenario")
+    if row is None:
+        return None
+    return tuple(next(r for r in rows_of(s, part="arrow") if r[5] == row[5] and r[6] == side) for side in (-1, 1))
+
+
+def ask_quit(s, arrows):
+    """Sets the Quit row to Quit (Stay first: the question is asked when the value becomes Quit)"""
+    if settle(s)["value"] != "Stay":
+        s.click(*centre(arrows[0]))
+        time.sleep(0.6)
+    s.click(*centre(arrows[1]))
+    time.sleep(0.8)
+
+
 def section_pause_settings(s, A):
     """The pause settings in play (the Camera tab's page as a sample of the checks the title's screen gets in full), then the quit question
-    (Gameplay's 'Quit the scenario': set to Quit, which asks; answered with a click on No, with Escape, and with a click on Yes)"""
+    (Gameplay's 'Quit the scenario': set to Quit, which asks; answered with a click on No and with Escape)"""
     to_play(s)
     s.key("Escape", 0.3, wait=2.0)
     native_screen(s, A, "pause settings", only=(1,))
     title = "pause settings / quit question"
-
-    def quit_row():
-        """The Quit row's two arrows, with the Gameplay tab up (the pause is opened first when it is closed)"""
-        if not on_native(s):
-            s.key("Escape", 0.3, wait=3.0)
-            time.sleep(1.5)
-        tabs = sorted(r for r in s.regions() if r[4] == "tab")
-        s.click(*centre(tabs[2]))
-        settle(s)
-        row = find_row(s, "Quit the scenario")
-        if row is None:
-            return None
-        return tuple(next(r for r in rows_of(s, part="arrow") if r[5] == row[5] and r[6] == side) for side in (-1, 1))
-
-    def ask(arrows):  # (Stay first: the question is asked when the value becomes Quit)
-        if settle(s)["value"] != "Stay":
-            s.click(*centre(arrows[0]))
-            time.sleep(0.6)
-        s.click(*centre(arrows[1]))
-        time.sleep(0.8)
-
-    arrows = quit_row()
+    arrows = quit_arrows(s)
     if arrows is None:
         A.note(title, "found", "blocked", "no 'Quit the scenario' row on the Gameplay tab")
         return
-    ask(arrows)
+    ask_quit(s, arrows)
     A.note(title, "the right arrow sets Quit and asks the question", settle(s)["value"] == "Quit" and s.focus()["quit"], f"{s.focus()}")
     s.snap("quit_question")
     yes = next((r for r in s.regions() if r[4] == "yes"), None)
@@ -808,17 +827,28 @@ def section_pause_settings(s, A):
     s.click(*centre(no))
     time.sleep(0.8)
     A.note(title, "click on No stays in the scenario", not s.focus()["quit"] and on_native(s), f"{s.focus()}")
-    ask(arrows)
+    ask_quit(s, arrows)
     s.key("Escape", 0.3, wait=2.5)
     A.note(title, "Escape cancels the question (and closes the pause, as SELECT does)", not on_native(s) or not s.focus()["quit"], f"screen '{s.screen()}'")
-    arrows = quit_row()
+
+
+def section_pause_quit(s, A):
+    """Quit the scenario through the pause settings: set to Quit, click Yes: the scenario is left for the title"""
+    to_play(s)
+    s.key("Escape", 0.3, wait=2.5)
+    title = "pause settings / quit question"
+    arrows = quit_arrows(s)
     if arrows is None:
-        A.note(title, "the pause opened again with the Quit row", "blocked", f"screen '{s.screen()}'")
+        A.note(title, "found", "blocked", "no 'Quit the scenario' row on the Gameplay tab")
         return
-    ask(arrows)
+    ask_quit(s, arrows)
     s.click(*centre(next(r for r in s.regions() if r[4] == "yes")))
-    time.sleep(8)
-    A.note(title, "click on Yes leaves the scenario", not on_native(s), f"screen '{s.screen()}'")
+    import ai_scenario as ai
+    start = time.time()
+    game_task = ai.TASKS[s.game]["game"]
+    while time.time() - start < 120 and game_task in ai.tasks(s):
+        time.sleep(2.0)
+    A.note(title, "click on Yes leaves the scenario (the game's own task ends; the title loads)", game_task not in ai.tasks(s), f"tasks {[hex(t) for t in ai.tasks(s)]}")
 
 
 def section_title_settings_short(s, A):
@@ -919,7 +949,50 @@ def section_selects(s, A):
         screen_checks(s, A, "partner select", back_to="character select")
 
 
-SECTIONS = {"title-screens": section_title_screens, "selects": section_selects, "pause-settings": section_pause_settings, "title-settings-short": section_title_settings_short, "pictures": section_pictures, "play": section_play, "title-settings": section_title_settings, "difficulty": section_difficulty, "status": section_status, "pause": section_pause}
+def picture_change(s, name_a, name_b):
+    """How different two pictures are (mean difference of a pixel, 0 to 255)"""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(s.folder / "shots" / f"{name_a}.png").convert("L")).astype(int)
+    b = np.asarray(Image.open(s.folder / "shots" / f"{name_b}.png").convert("L")).astype(int)
+    return float(np.abs(a - b).mean())
+
+
+def section_map(s, A):
+    """The map over play: its Cancel hint, the wheel (zoom) and dragging (scroll) change the picture, the right button does nothing, Escape and
+    the hint close it"""
+    to_play(s)
+    title = "map"
+    s.key("M", 0.3, wait=2.5)
+    A.note(title, "M opens it", s.screen() == "map", s.screen())
+    s.snap("map_a")
+    s.right_click(300, 250)
+    time.sleep(1.0)
+    A.note(title, "right click does nothing", s.screen() == "map", s.screen())
+    s.at(300, 250)
+    for _ in range(3):
+        s.wheel(1)
+    time.sleep(2.0)
+    s.snap("map_b")
+    change = picture_change(s, "map_a", "map_b")
+    A.note(title, "the wheel zooms (the picture changes)", change > 1.0, f"mean difference {change:.2f}")
+    s.drag(300, 250, 200, 200)
+    time.sleep(1.5)
+    s.snap("map_c")
+    change = picture_change(s, "map_b", "map_c")
+    A.note(title, "dragging scrolls it (the picture changes)", change > 1.0, f"mean difference {change:.2f}")
+    cancel = [t for t in s.targets() if t[6] == 0x4000]
+    A.note(title, "the Cancel hint is a place", bool(cancel), f"{len(s.targets())} places")
+    if cancel:
+        s.click(*centre(cancel[0][:4]))
+        time.sleep(2.5)
+        A.note(title, "a click on Cancel closes it", s.screen() != "map", s.screen())
+    s.key("M", 0.3, wait=2.5)
+    s.key("Escape", 0.3, wait=2.5)
+    A.note(title, "Escape closes it", s.screen() != "map", s.screen())
+
+
+SECTIONS = {"map": section_map, "pause-quit": section_pause_quit, "title-screens": section_title_screens, "selects": section_selects, "pause-settings": section_pause_settings, "title-settings-short": section_title_settings_short, "pictures": section_pictures, "play": section_play, "title-settings": section_title_settings, "difficulty": section_difficulty, "status": section_status, "pause": section_pause}
 
 
 def main():
