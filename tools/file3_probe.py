@@ -48,7 +48,7 @@ def select_keys(number, room=None):
     if room is None:
         return keys + [lambda r: r.send(f"snap select_{number}"), ("E", 5)]
     found = reg.rooms(registry)[number]
-    index = [r for r, _ in found].index(room)
+    index = [r[0] for r in found].index(room)
     return keys + [("Q", 1.0), lambda r: r.send(f"snap rooms_{number}")] + [("Down", 0.4)] * (index // 5) + [("Right", 0.4)] * (index % 5) + \
         [lambda r: r.send(f"snap rooms_{number}_room{room}"), ("E", 5)]
 
