@@ -57,6 +57,11 @@ struct Portal
 void BrowserStep(Ps2Cpu* c, void (*original)(Ps2Cpu*));
 void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*));
 
+// File 1's chat log (netwk's 0x5A81D0 appends a line to it; its table's address is the word at 0x3064F4). While a File 1 player waits in the scenario's first scene the table
+// does not exist and the line would be written through a null pointer (the game ends with a bus error). CONTAINMENT, not the cure: the line is dropped and said so in the log, once.
+// What the original servers send a waiting player instead of chat is not known (docs/research/online-original.md)
+void ChatLineStep(Ps2Cpu* c, u32 tableWord, void (*original)(Ps2Cpu*));
+
 // Our own lobby (src/lobby_server.h) in place of the original network, for testing on this machine: the environment's BH_LOBBY=HOST:LOBBY_PORT[:GAME_PORT]
 // (for example 127.0.0.1:18200) points the game's connections to the lobby's port 8200 (and the game server's 8590) at it. While it is set the DNAS step
 // is answered as passed, since nothing of ours stands behind Sony's DNAS. Unset, the game's own path is untouched

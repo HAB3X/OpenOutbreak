@@ -48,8 +48,9 @@ cleared scenario, which a fresh card lacks (it does nothing), so a joining playe
 
 Found on the way: with the host in the bar, a chat line from the second player (0x6702 from our server) crashes the game (SIGBUS, an address derived from a pointer that is 0, in netwk
 0x5A81D0, the function that appends a line to the chat log; its table's pointer is a word at 0x3064F4). The room-joined message alone (0x6503) is taken without trouble. So in this
-state File 1 has no chat log to append to; what real servers send to a File 1 player who waits in the scene is not known here. The File 1 run of `tools/online_original.py` therefore
-sends no chat.
+state File 1 has no chat log to append to; what real servers send to a File 1 player who waits in the scene is not known here. `Network::ChatLineStep` (File 1's 0x5A81D0 is
+overridden) drops the line while that table does not exist and says so once in the log: CONTAINMENT, the cause stays open. With it the File 1 run (`tools/online_original.py`) sends the
+same chat line as File 2's and the game goes on (seen: the log line, two players in the lobby's list, no bus error).
 
 ## What the waiting room's panel reads (`src/online_room.cpp`, `src/online_room_panel.cpp`)
 

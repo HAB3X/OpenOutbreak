@@ -141,7 +141,7 @@ def main():
                     failed.append(f"never saw {args[0]!r}")
             elif verb == "peer":
                 peers.append(subprocess.Popen([str(BUILD / "lobby_peer"), str(lobby_port), args[0], "--room", "0" if a.game == "file1" else "1", "--seconds", "300"] +
-                                              ([] if a.game == "file1" else ["--chat", "Ready when you are"]), stdout=open(out / f"peer-{args[0]}.log", "w"), stderr=subprocess.STDOUT, start_new_session=True))
+                                              ["--chat", "Ready when you are"], stdout=open(out / f"peer-{args[0]}.log", "w"), stderr=subprocess.STDOUT, start_new_session=True))
             elif verb in ("expect", "noexpect"):
                 log = run.log.read_text(errors="replace")
                 if (args[0] in log) != (verb == "expect"):
