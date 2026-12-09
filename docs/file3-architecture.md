@@ -78,6 +78,19 @@ File 3's own screens (scenario select, character select, room browser, title, ga
 2. Its archive is built by `tools/bh_file3_data.py` from the source disc (nothing else to write when its file kinds already have converters).
 3. If it needs a behaviour that no table has yet, add the entry to the source's op or kind table (data), and the converter for any new file kind.
 
-## What is complete engine and what is carried code  — see the build note
+## What is File 3's own code, what is carried, what is missing (2026-12-09)
 
-The note lists, for each piece above, whether it is File 3's own code (`src/file3*.cpp`, the tools), the port's ported functions, or carried machine code.
+| piece | state |
+|---|---|
+| registry, archive lookup, stage choice, start room, rooms list, Game rules tab, title banner | File 3's own code (`src/file3*.cpp`, `config/file3.toml`, `tools/bh_file3_registry.py`) |
+| scenario select, room browser, UI elements | File 3's own code (`src/file3_select.cpp`, `src/ui_kit.*`); drawn with the game's solid box and font; keyboard, mouse, pad |
+| event file and enemy file conversion, pit text packs | File 3's own tools (`tools/bh_file3_convert.py`, `tools/bh_file3_data.py`), tested |
+| enemy AI of File 1 only kinds 10, 17, 26, 37, 38, 52 | **carried machine code** (`tools/bh_transplant.py build file1 file2`), behind the enemy stand-in hook so a ported function can replace it |
+| enemy kinds 9 and 27 | missing: the carry tool stops at a function it does not know; their enemies stand still |
+| script ops | File 2's handlers run File 1's scripts; the 7 handlers that really differ are File 2's, not File 1's (needs the decompilation's File 1 C: `needs-functions.md` F1) |
+| `.sto` room objects of File 1 scenarios | missing (File 2 refuses version 2; conversion needs the object type rows: F2) |
+| character, costume and partner selects | the game's own, as they are |
+| save layout | File 3 runs as its own program ("OpenOutbreak File 3"), so its memory card files are its own; File 1's and File 2's progress flags are not combined |
+| multiplayer | not done: the online flow is being built on its own branch (online5); File 3 is File 2's program, so that flow plugs in when it lands |
+
+Nothing of the private decompilation or its converted tree is in this repository (`tools/release_check.py`).
