@@ -1,6 +1,6 @@
 # File 2: Network Play as far as it goes without a network: the notice, the missing NET file (made, and the memory card formatted), the
-# broadband screens and the terms, up to the DNAS login, which waits.
-# blanks: 12000
+# broadband screens and the terms (it stops before the DNAS login: that wait is not the same from run to run).
+# blanks: 9000
 900 press start 18
 1500 press start 18
 2500 press down 10
