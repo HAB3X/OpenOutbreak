@@ -68,6 +68,14 @@ int main()
     const std::vector<File3::RoomRef> first = File3::RoomsOf(1);
     CHECK(first.size() == 28 && first[0].room == 1 && first[0].variant == 0);
     CHECK(File3::RoomsOf(99).empty());
+    // room 3 of the first scenario (the toilets) has a place to stand: in front of its door to the bar, which gives it facing east-west
+    for (const File3::RoomRef& r : first)
+    {
+        if (r.room == 3)
+        {
+            CHECK(r.x > 9300 && r.x < 9500 && r.z > 13100 && r.z < 13300);
+        }
+    }
 
     if (g_failed == 0)
     {

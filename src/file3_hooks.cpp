@@ -45,25 +45,59 @@ extern "C" void file3_stage_start(Ps2Cpu* c)
 }
 
 // The start of a character in a room (the game's set-up of a character copies the room the scenario is in, the word at 0x3137BC, into the character's own
-// room): while the scenario loads, a room asked for by the room browser takes the place of the one its opening script chose. Once the game is in play (the
-// mode byte 2) the request is spent, so the game's own room changes are left alone
-constexpr uint32_t StageRoomWord = 0x3137BC, ModeByte = 0x4912A0;
+// room): while the scenario loads, a room asked for by the room browser takes the place of the one its opening script chose. The characters then stand
+// where a character stands who comes into that room through a door (RoomFrame, once the game is in play); the request is spent there
+constexpr uint32_t StageRoomWord = 0x3137BC, StageWord = 0x3137BA, ModeByte = 0x4912A0, Players = 0x47BD30;
+constexpr uint32_t PlayerStride = 0x1100, PlayerX = 0x38, PlayerZ = 0x40, PlayerTurn = 0x90, PlayerRoom = 0x1E2;
 constexpr uint8_t PlayMode = 2;
 extern "C" void game_0063fbf0(Ps2Cpu* c);
 extern "C" void file3_actor_room(Ps2Cpu* c)
 {
-    if (File3::Active() && File3::RequestedStartRoom() >= 0)
+    if (File3::Active() && File3::RequestedStartRoom() >= 0 && rd8(ModeByte) != PlayMode)
     {
-        if (rd8(ModeByte) == PlayMode)
-        {
-            File3::RequestStartRoom(-1);
-        }
-        else
-        {
-            wr16(StageRoomWord, static_cast<uint16_t>(File3::RequestedStartRoom()));
-        }
+        wr16(StageRoomWord, static_cast<uint16_t>(File3::RequestedStartRoom()));
     }
     game_0063fbf0(c);
+}
+
+namespace File3
+{
+void RoomFrame(Ps2Cpu*)
+{
+    const int room = Active() ? RequestedStartRoom() : -1;
+    if (room < 0 || rd8(ModeByte) != PlayMode)
+    {
+        return;
+    }
+    RequestStartRoom(-1);
+    if (rd16(StageRoomWord) != room)
+    {
+        return;          // (the scenario did not start in it)
+    }
+    for (const RoomRef& r : RoomsOf(rd16(StageWord)))
+    {
+        if (r.room != room || r.variant != 0 || (r.x == 0 && r.z == 0))
+        {
+            continue;
+        }
+        for (uint32_t i = 0; i < 4; i++)
+        {
+            const uint32_t player = Players + i * PlayerStride;
+            if (rd16(player + PlayerRoom) != room)
+            {
+                continue;
+            }
+            const float x = static_cast<float>(r.x + 40 * static_cast<int>(i)), z = static_cast<float>(r.z);
+            uint32_t bits;
+            std::memcpy(&bits, &x, 4);
+            wr32(player + PlayerX, bits);
+            std::memcpy(&bits, &z, 4);
+            wr32(player + PlayerZ, bits);
+            wr32(player + PlayerTurn, static_cast<uint32_t>(r.turn) << 16);
+        }
+        return;
+    }
+}
 }
 
 // The select screens' sprite drawing (the demo overlay's): left out while File 3's own scenario select covers the game's

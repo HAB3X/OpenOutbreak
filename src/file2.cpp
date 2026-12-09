@@ -275,6 +275,7 @@ int main(int argc, char** argv)
     File3::Use({File3::kScenarios, std::size(File3::kScenarios), File3::kRooms, std::size(File3::kRooms)});
     Hud::Add(File3::SelectFrame);
     Hud::Add(File3::TitleFrame);
+    Hud::Add(File3::RoomFrame);
     static Ps2GameInfo game = {"OpenOutbreak File 3", "SLPM_656.92", 1356096};
 #else
     static Ps2GameInfo game = {"Biohazard Outbreak File 2", "SLPM_656.92", 1356096};

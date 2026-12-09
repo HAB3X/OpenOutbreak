@@ -35,6 +35,8 @@ struct RoomRef
     uint16_t scenario;
     uint8_t room;
     uint8_t variant;
+    int32_t x, z;        // a place to stand in it (where a character comes in through a door that leads to it; 0, 0: none known)
+    uint16_t turn;       // and the way he faces (65536 a full turn)
 };
 
 struct Registry

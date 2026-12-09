@@ -11,6 +11,9 @@ void SelectFrame(Ps2Cpu* c);
 void TitleFrame(Ps2Cpu* c);
 void AddTitleSettings();
 
+// Each frame: the characters put in the room the browser asked for, once the game is in play (src/file3_hooks.cpp)
+void RoomFrame(Ps2Cpu* c);
+
 // Whether it covers the game's select now (the game's own sprites and text are left out)
 bool SelectCovering();
 // The scenario chosen on it, -1 before one is
