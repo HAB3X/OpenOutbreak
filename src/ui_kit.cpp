@@ -24,6 +24,12 @@ void Box(Ps2Cpu* c, const Rect& r, uint32_t rgba) { NativeSettings::DrawBox(c, r
 void Text(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& text, int size = 0x14) { NativeSettings::DrawText(c, x, y, rgba, text, size); }
 }
 
+void Solid(Ps2Cpu* c, const Rect& r, uint32_t rgba)
+{
+    Box(c, r, rgba);
+    Box(c, r, rgba);
+}
+
 float Glide(float now, float target)
 {
     const float gap = target - now;
@@ -39,19 +45,19 @@ void Backdrop(Ps2Cpu* c)
         const int y0 = i * 448 / bands, y1 = (i + 1) * 448 / bands;
         const int t = i * 255 / (bands - 1);
         const auto mix = [&](int a, int b) { return a + (b - a) * t / 255; };
-        Box(c, {0, y0, 640, y1}, Rgb(mix(22, 6), mix(30, 8), mix(52, 14)));
+        Solid(c, {0, y0, 640, y1}, Rgb(mix(22, 6), mix(30, 8), mix(52, 14)));
     }
 }
 
 void Panel(Ps2Cpu* c, const Rect& r, uint32_t edge)
 {
     Box(c, r, edge);
-    Box(c, {r.x0 + 1, r.y0 + 1, r.x1 - 1, r.y1 - 1}, Colour::Panel);
+    Solid(c, {r.x0 + 1, r.y0 + 1, r.x1 - 1, r.y1 - 1}, Colour::Panel);
 }
 
 void Header(Ps2Cpu* c, const std::string& title, const std::string& right)
 {
-    Box(c, {0, 0, 640, 40}, Rgb(12, 16, 28));
+    Solid(c, {0, 0, 640, 40}, Rgb(12, 16, 28));
     Box(c, {0, 40, 640, 42}, Colour::Accent);
     Text(c, 24, 11, Colour::Text, title, 0x18);
     Text(c, 616 - TextWidth(right, 0x14), 12, Colour::Dim, right, 0x14);
@@ -89,7 +95,7 @@ int Hint(Ps2Cpu* c, int x, int y, const std::string& key, const std::string& wha
 
 void Footer(Ps2Cpu* c, const std::string& left)
 {
-    Box(c, {0, 414, 640, 448}, Rgb(10, 13, 22));
+    Solid(c, {0, 414, 640, 448}, Rgb(10, 13, 22));
     Box(c, {0, 413, 640, 414}, Colour::PanelEdge);
     Text(c, 24, 420, Colour::Dim, Fit(left, 592), 0x14);
 }

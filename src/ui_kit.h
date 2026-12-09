@@ -54,6 +54,8 @@ struct Pad
 };
 
 // The elements
+// A box that hides what is under it: the game's solid box at its full alpha lets a fifth of the picture through, so a panel is laid twice
+void Solid(Ps2Cpu* c, const Rect& r, uint32_t rgba);
 void Backdrop(Ps2Cpu* c);                                           // the whole picture
 void Panel(Ps2Cpu* c, const Rect& r, uint32_t edge = Colour::PanelEdge);
 void Header(Ps2Cpu* c, const std::string& title, const std::string& right);

@@ -52,7 +52,7 @@ void TitleFrame(Ps2Cpu* c)
     const uint32_t accent = theme == 0 ? Ui::Colour::File1 : Ui::Colour::File2;
     const uint32_t deep = theme == 0 ? Ui::Rgb(48, 10, 12) : Ui::Rgb(8, 18, 52);
     constexpr int x0 = 24, y0 = 70, x1 = 616, y1 = 262;
-    NativeSettings::DrawBox(c, x0, y0, x1, y1, deep);
+    Ui::Solid(c, {x0, y0, x1, y1}, deep);
     NativeSettings::DrawBox(c, x0, y0, x1, y0 + 3, accent);
     NativeSettings::DrawBox(c, x0, y1 - 3, x1, y1, accent);
     const std::string name = "OPENOUTBREAK";
