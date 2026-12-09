@@ -263,14 +263,14 @@ std::string OwnAddress()
         return "";
     }
     // A UDP socket "connected" to an address sends nothing; it only makes the system pick the interface that address is reached by
-    sockaddr_in far = {};
-    far.sin_family = AF_INET;
-    far.sin_port = htons(9);
-    inet_pton(AF_INET, "192.0.2.1", &far.sin_addr);
+    sockaddr_in remote = {};
+    remote.sin_family = AF_INET;
+    remote.sin_port = htons(9);
+    inet_pton(AF_INET, "192.0.2.1", &remote.sin_addr);
     sockaddr_in me = {};
     socklen_t size = sizeof(me);
     char text[INET_ADDRSTRLEN] = {};
-    const bool ok = connect(s, reinterpret_cast<sockaddr*>(&far), sizeof(far)) == 0 && getsockname(s, reinterpret_cast<sockaddr*>(&me), &size) == 0 &&
+    const bool ok = connect(s, reinterpret_cast<sockaddr*>(&remote), sizeof(remote)) == 0 && getsockname(s, reinterpret_cast<sockaddr*>(&me), &size) == 0 &&
                     inet_ntop(AF_INET, &me.sin_addr, text, sizeof(text)) != nullptr;
     CloseNative(s);
     return ok ? text : "";
