@@ -42,7 +42,7 @@ def main():
         sys.exit("--at or --every")
     last = args.blanks or max(blanks)
     out = os.path.join(args.out, f"{args.game}-{os.path.splitext(os.path.basename(args.script))[0]}")
-    os.makedirs(os.path.join(out, "settings"), exist_ok=True)
+    replay_run.fresh_run_folder(out)
     pics = os.path.join(out, "shots")
     os.makedirs(pics, exist_ok=True)
     for f in os.listdir(pics):

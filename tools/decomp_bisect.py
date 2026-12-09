@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def run(args, name, env_extra, blanks=None):
     out = os.path.join(args.out, f"{args.game}-{name}")
-    os.makedirs(os.path.join(out, "settings"), exist_ok=True)
+    replay_run.fresh_run_folder(out)
     hashes = os.path.join(out, "hashes.txt")
     if os.path.exists(hashes):
         os.remove(hashes)
@@ -194,7 +194,7 @@ def main():
             for a in siblings:
                 found[f"{a:08x}"] = f"set aside: same source file as {culprit:08x}"
         first = min([pending.index(a) for a in siblings] + [pending.index(culprit)])
-        good = min(good, first)
+        good = 0   # the next difference can be at another blank: what was good for the earlier window proves nothing
         pending = [a for a in pending if a != culprit and a not in siblings]
         step += 1
         last_tag = f"step{step}"
