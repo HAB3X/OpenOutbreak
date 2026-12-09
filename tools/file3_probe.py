@@ -71,6 +71,7 @@ def main():
     ap.add_argument("--as-scenario", type=int, help="File 2 only: the scenario chosen in the select is replaced by this number (the byte the select writes it to, poked once chosen)")
     ap.add_argument("--scenario", type=int, help="File 3: the scenario to choose on its own scenario select (any of config/file3.toml's)")
     ap.add_argument("--room", type=int, help="with --scenario: open the room browser (Q) and start in this room")
+    ap.add_argument("--character", type=int, default=0, help="presses of Right on the game's character select before choosing (0: the first character)")
     ap.add_argument("--walk", type=float, default=8)
     ap.add_argument("--wait", type=float, default=12)
     a = ap.parse_args()
@@ -91,6 +92,9 @@ def main():
             keys = keys[:2] + select_keys(a.scenario, a.room) + keys[4:]       # (title, new game; File 3's select; then the game's own character, partner and difficulty)
         elif a.as_scenario is not None:
             keys = keys[:4] + [lambda r: choose_scenario(r, a.as_scenario)] + keys[4:]       # (after title, new game, Right, the scenario select's confirm)
+        if a.character:
+            at = next(i for i, k in enumerate(keys) if not callable(k) and k == ("E", 4) and i >= 3)      # (the character select's confirm)
+            keys = keys[:at] + [lambda r: r.send("snap character_select")] + [("Right", 0.8)] * a.character + [lambda r: r.send("snap character_chosen")] + keys[at:]
         S.through_menus(run, keys)
         print("in play", flush=True)
         time.sleep(a.wait)
