@@ -168,7 +168,7 @@ void ImportAction()
 void AddSettings()
 {
     g_profile = ModSettings::Add({"Saves", "Profile", "Save profile",
-                                  "A separate set of memory cards for each profile. Takes effect the next time the game starts", ProfileLabels, 0, ProfileRead,
+                                  "Each profile has its own memory cards. Applies at the next start", ProfileLabels, 0, ProfileRead,
                                   ProfileWrite});
     ModSettings::Add({"Saves", "Backups", "Last result", "What the last backup, restore or import did", ReportLabels, 0, [] { return 0; },
                       [](int) {}});

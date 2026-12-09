@@ -25,7 +25,7 @@ void RecordingAddSettings()
 
 void RecordingControls(std::vector<Ps2GameControl>& controls, int playMode)
 {
-    controls.push_back({ControlName, "Hide the extras (Comfort)", "port", "O", playMode});
+    controls.push_back({ControlName, "Hide the extras", "port", "O", playMode});
 }
 
 void RecordingFrame()

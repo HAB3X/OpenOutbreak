@@ -65,6 +65,6 @@ void BindingsAddSettings()
 
 void BindingsControls(std::vector<Ps2GameControl>& controls, int playMode)
 {
-    controls.push_back({ControlName, "Show the controls (Comfort, hold)", "port", "H", playMode});
+    controls.push_back({ControlName, "Show controls (hold)", "port", "H", playMode});
 }
 }

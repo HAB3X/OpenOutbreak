@@ -93,7 +93,7 @@ void AddSettings()
 
     g_amounts = AddRow("Items", "Ammunition found", "How much ammunition each item you find holds (never more than a pack takes)", AmountLabels, 2);
     g_heal = AddRow(nullptr, "Healing strength", "The hit points a herb or a first aid item gives back", HealLabels, 3);
-    g_shuffle = AddRow(nullptr, "Item randomiser", "Items: the items of a room swapped among its spots. Items and guns: the guns swapped in as well. Key items stay where they are", ShuffleLabels, 0);
+    g_shuffle = AddRow(nullptr, "Item randomiser", "Items: a room's items swapped among its spots. Items and guns: the guns too. Key items stay", ShuffleLabels, 0);
     g_ammo = AddRow(nullptr, "Random ammunition amounts", "Each ammunition item holds a random amount from half to double what it holds, drawn from the seed", OffOn, 0);
     g_seed = AddRow(nullptr, "Randomiser seed", "The same seed gives the same items and amounts. New each game picks a seed when the scenario starts", g_seedLabels.data(), 0);
 }

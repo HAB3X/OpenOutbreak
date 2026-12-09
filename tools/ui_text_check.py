@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Fails when any label, value or description of the settings screens would be cut to fit (a label ending in "..", a description with more
+lines than its place has), for every tab of both games in the default look (Classic). The other two looks (Tactical, Dossier) have less room for
+labels: what they cut is listed as WARN and does not fail the check.
+
+    ui_text_check.py [--build DIR]
+
+Each game is started for a moment with BH_DUMP_SETTINGS (as tools/controls_check.py does), and build/ui_preview draws every row of every
+page of the pause settings, the main menu's options and the Custom page in turn (tests/ui_preview.cpp's `check`), listing what it cut.
+Exit 0 when nothing is cut, 1 otherwise, 77 when a program or disc is missing (ctest's skip)."""
+import argparse
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from controls_check import ROOT, dump  # noqa: E402
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--build", default=str(ROOT / "build"))
+    a = ap.parse_args()
+    preview = Path(a.build) / "ui_preview"
+    failed = skipped = 0
+    with tempfile.TemporaryDirectory() as folder:
+        for game in ("file1", "file2"):
+            rows = dump(game, a.build, folder)
+            if rows is None or not preview.exists():
+                print(f"{game}: no program, disc or ui_preview: skipped")
+                skipped += 1
+                continue
+            for style in (0, 1, 2):
+                out = subprocess.run([str(preview), str(rows), "check", "--style", str(style)], capture_output=True, text=True, check=False)
+                cuts = [line for line in out.stdout.splitlines() if line.startswith("CUT\t")]
+                for line in cuts:
+                    _, where, text = line.split("\t", 2)
+                    print(f"{game} style {style}: {'FAIL' if style == 0 else 'WARN'} cut ({where}): {text}")
+                failed += len(cuts) if style == 0 else 0
+                if not cuts and out.returncode == 0:
+                    print(f"{game} style {style}: ok, nothing is cut")
+                elif not cuts:
+                    print(f"{game} style {style}: FAIL ui_preview ended with {out.returncode}: {out.stderr.strip()[:200]}")
+                    failed += 1
+    if failed:
+        return 1
+    return 77 if skipped == 2 else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

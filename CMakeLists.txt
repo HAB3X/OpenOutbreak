@@ -232,6 +232,11 @@ if(FILE1_DISC OR FILE2_DISC)
     if(Python3_FOUND)
         add_test(NAME controls_check COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/controls_check.py --build ${CMAKE_BINARY_DIR})
         set_tests_properties(controls_check PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+        if(NOT WIN32)
+            # Every label and description of the settings screens, drawn by ui_preview on each game's rows, fits its place
+            add_test(NAME ui_text_check COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/ui_text_check.py --build ${CMAKE_BINARY_DIR})
+            set_tests_properties(ui_text_check PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
+        endif()
     endif()
 endif()
 

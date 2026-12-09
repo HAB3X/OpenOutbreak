@@ -528,7 +528,7 @@ void Use(const Layout& layout)
     ModSettings::Add({"Sound", "Volume", "Music volume", "The music's level, 0 to 7", level.choices.data(), 7, ReadMusic, WriteMusic});
     ModSettings::Add({"Sound", nullptr, "Effects volume", "The sound effects' level, 0 to 7", level.choices.data(), 7, ReadEffects,
                       WriteEffects});
-    g_styleRow = ModSettings::Add({"Display", "Menu", "Menu style", "How this screen looks: Classic, Tactical (numbered tabs, segmented bars) or Dossier (tabs across the top, an info panel)", StyleChoices, 0});
+    g_styleRow = ModSettings::Add({"Display", "Menu", "Menu style", "Classic, Tactical (numbered tabs) or Dossier (tabs on top, info panel)", StyleChoices, 0});
     ModSettings::Add({"Display", "Television", "Console brightness", "Brightness as the original game offered it", brightness.choices.data(),
                       BrightnessSteps, ReadBrightness, WriteBrightness});
     ModSettings::Add({"Display", nullptr, "Screen position across", "Moves the picture left or right on the television",
@@ -904,12 +904,18 @@ bool Input(Ps2Cpu* c)
     return false;
 }
 
+std::vector<std::string>* g_cuts = nullptr; // set: what the screens cut is written there (RecordCuts)
+
 // Text cut to the chars that fit, ending in two dots
 std::string Fit(const std::string& text, int chars)
 {
     if (static_cast<int>(text.size()) <= chars)
     {
         return text;
+    }
+    if (g_cuts != nullptr)
+    {
+        g_cuts->push_back(text);
     }
     return text.substr(0, static_cast<size_t>(std::max(0, chars - 2))) + "..";
 }
@@ -1868,6 +1874,10 @@ void Paint(Ps2Cpu* c)
         {
             Preview(c, px0 + 8, 150, px1 - 8, 186, chosenInfo.label, chosenInfo.place, chosenInfo.maximum);
             const std::vector<std::string> lines = Wrap(text, (panelW - 16) / charWidth);
+            if (lines.size() > 8 && g_cuts != nullptr)
+            {
+                g_cuts->push_back(text);
+            }
             for (size_t i = 0; i < lines.size() && i < 8; i++)
             {
                 Text(c, px0 + 8, 194 + static_cast<int>(i) * 17, Dim, lines[i]);
@@ -1877,6 +1887,10 @@ void Paint(Ps2Cpu* c)
     else if (!g.onTabs)
     {
         const std::vector<std::string> lines = Wrap(text, (rowsR - rowsL) / charWidth);
+        if (lines.size() > 2 && g_cuts != nullptr)
+        {
+            g_cuts->push_back(text);
+        }
         for (size_t i = 0; i < lines.size() && i < 2; i++)
         {
             Text(c, rowsL, 360 + static_cast<int>(i) * 17, Dim, lines[i]);
@@ -2310,6 +2324,7 @@ void SelectFrame(Ps2Cpu* c)
 }
 
 void RecordDrawing(std::vector<DrawOp>* out) { g_record = out; }
+void RecordCuts(std::vector<std::string>* out) { g_cuts = out; }
 
 void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mouseY)
 {

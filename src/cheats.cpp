@@ -637,8 +637,7 @@ void AddSettings()
 {
     static const char* const SwitchChoices[] = {"Off", "On", nullptr};
     g_switch = ModSettings::Add({"Gameplay", "Cheats menu", "Cheats menu",
-                                 "Shows the Cheats tab in the pause settings. Cheats work in single play, and in network play only "
-                                 "for the player who made the room",
+                                 "Shows the Cheats tab. In network play only the host can use cheats",
                                  SwitchChoices, 0});
     Add(RowHealth, GroupHealth, "Infinite health",
         "Your HP held: at your maximum, or 9999 with maximum 9999 (Codejunkies; MadCatz)", HealthLabels);

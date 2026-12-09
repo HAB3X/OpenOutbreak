@@ -77,8 +77,8 @@ void PartnersAddSettings()
 
 void PartnersControls(std::vector<Ps2GameControl>& controls, int playMode)
 {
-    controls.push_back({ControlNames[0], "Partner 1: Follow, Stay, Hold (Comfort)", "port", "T", playMode});
-    controls.push_back({ControlNames[1], "Partner 2: Follow, Stay, Hold (Comfort)", "port", "Y", playMode});
+    controls.push_back({ControlNames[0], "Partner 1 follow/stay", "port", "T", playMode});
+    controls.push_back({ControlNames[1], "Partner 2 follow/stay", "port", "Y", playMode});
 }
 
 void PartnersFrame()
