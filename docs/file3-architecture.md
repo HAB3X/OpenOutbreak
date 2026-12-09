@@ -41,8 +41,9 @@ One converter per file kind, each `source game bytes -> File 2 bytes`, applied w
 |---|---|---|
 | rooms, collision, light, fog, models, pictures | nothing (the ground height rule was converted for `bh_cross_room`) | works as is |
 | `pit_s<NNN>.dat` | File 2 reads a scenario's item, document, door, map and load texts from one pack of five (`MOMO`); File 1 has them as five files | **done** (`pit_pack`) |
+| `r<NNN>.evb` (event script) | the header's scene tables: File 2's loader (`game_0066b860`) reads slot 8 a list, slots 9 to 11 three groups (a pair, then a list), slot 12 a table of values, slots 13 to 15 three lists; File 1's file has the values in slot 13 and an empty list in 12, and slot 9 a plain list. Read as File 2's, File 1's slot 13 was copied on past its end (no 0xFFFF in it) over the game's memory, the mode byte among it, and the scenario ended at once (the feasibility run's "mode 7" fatal) | **done** (`event_file`, tests) |
+| `sgl_e<NNN>.emd`, `e<NNN>.emd` (enemy placements) | File 1: four copies of a room's enemies, the mode byte the copy's number; File 2: one copy, the byte a mask | **done** (`enemy_file`, tests) |
 | `r<NNN>.sto` (object placements) | version 2, 16 byte records, the type in a second file `obj<NNN>.dat`; File 2: version 3, 20 byte records with the type folded in | planned |
-| enemy files `e<NNN>…bin` | File 1 keeps four copies of a room's enemies (one per difficulty); File 2 one with a mask | planned |
 | `r<NNN>.evb`, `.npc`, `.rtp`, `.epp`, `dm*.bin` | same shape; op handlers and kind numbers differ (see below) | checked one by one |
 
 Adding a new kind of file is one function in the converter table; the builder never special-cases a scenario.

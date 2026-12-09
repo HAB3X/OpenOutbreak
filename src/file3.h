@@ -58,6 +58,11 @@ const Registry& Current();
 void RequestStartRoom(int room);
 int RequestedStartRoom();
 
+// The "Game rules" tab's rows (src/file3_rules.cpp), added once before the game starts; and what they say now
+void AddRules();
+// Whether File 1's enemy kinds that File 2 has no AI for run their carried AI (the row says File 1, or Per scenario in a scenario of File 1)
+bool CarriedEnemiesRun();
+
 // The id the game's archive lookup gives an added archive's name ("R001_AFS", "R001_H_BIN"), or -1
 int ArchiveId(const std::string& name);
 }

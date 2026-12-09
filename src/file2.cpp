@@ -323,6 +323,9 @@ int main(int argc, char** argv)
     static const NativeSettings::SelectLayout select = {"BIN/1.DAT", 0x24b080, 8, 0x24b070, 0xe};
     NativeSettings::UseSelect(select);
     Comfort::Use(Comfort::File2);
+#ifdef FILE3
+    File3::AddRules();
+#endif
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
     GuestWeapons::Use(GuestWeapons::File2);
     Tsnd::Register();

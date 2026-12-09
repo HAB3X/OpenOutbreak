@@ -103,7 +103,7 @@ extern "C" void game_0060ffa0(Ps2Cpu* c);
 extern "C" void file3_enemy_stand_in(Ps2Cpu* c)
 {
 #if FILE3_CARRIED
-    if (const uint32_t routine = CarriedRoutine(rd8(c->r[4].uw[0] + EnemyKind)))
+    if (const uint32_t routine = File3::CarriedEnemiesRun() ? CarriedRoutine(rd8(c->r[4].uw[0] + EnemyKind)) : 0)
     {
         if (std::memcmp(ps2_mem + transplant_base, transplant_blob, 16) != 0)
         {
