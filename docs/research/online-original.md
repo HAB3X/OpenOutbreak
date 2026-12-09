@@ -60,6 +60,13 @@ window: rule set, AI partners, difficulty, players, and the address, hidden unti
 The Rule screen has room for two more rows than the game's own list, so the four Difficulty numbers come as one named rule set (`original`, `gentle`, `rough`, `brutal`:
 `RuleSets` in `lobby_server.cpp`) and the AI partners as a switch.
 
+## Start (File 2, seen in a run)
+
+The host's Start, with a second player in, makes the game ask the lobby for the game's details (0x6913 to 0x6917: players, session, difficulty, the game server's address), leave the
+lobby (0x6002), and then fetch a web page over plain HTTP: it looks up the portal's host (the "start game" address, cell kind 4, which our portal answer leaves empty, so the first
+run showed a connection to 0.0.0.0:80; with a made-up address stored it showed 127.0.0.1:80, nothing listening) and shows "A network error occurred. Please connect again." So the match
+does not start: the page the game wants is not known, and the game server (`src/game_relay.h`, never started by `lobby_server_main`) was not reached either. Open.
+
 ## Running a server for these screens
 
 `build/lobby_server_main [PORT] [--file1] [--extras] [--any-address]` is the lobby (File 2's on 8200, File 1's on 8300 by default; `--extras` adds our two Rule rows;

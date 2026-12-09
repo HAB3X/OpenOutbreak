@@ -282,7 +282,7 @@ void BrowserStep(Ps2Cpu* c, void (*original)(Ps2Cpu*))
 namespace
 {
 // The kinds of cell the page parser stores (netwk's 0x5719F0; the CSV pages' handler 0x57E460 stores them in this order)
-enum Cell : u8 { SessionKey = 2, StartUrl = 4, ExitUrl = 5, Status = 6, ServerHost = 7, ServerId = 8, ServerNotice = 9, ServerSpare = 10, ServerPlayers = 12, ServerLimit = 13 };
+enum Cell : u8 { SessionKey = 2, Status = 6, ServerHost = 7, ServerId = 8, ServerNotice = 9, ServerSpare = 10, ServerPlayers = 12, ServerLimit = 13 };
 
 // One of the game's own functions called from a hook with up to three arguments: on a stack of its own below the caller's, the caller's registers kept
 void CallGuest(Ps2Cpu* c, void (*function)(Ps2Cpu*), u32 a0, u32 a1, u32 a2)
@@ -322,8 +322,6 @@ void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*))
     std::snprintf(host, sizeof host, "www01.kddi-mmbb.jp:%u", portal.lobbyPort);
     CallGuest(c, portal.store, SessionKey, 0, Text(c, "1234567890", 0));
     CallGuest(c, portal.store, Status, 0, Text(c, "OK", 0));
-    CallGuest(c, portal.store, StartUrl, 0, Text(c, "http://www01.kddi-mmbb.jp/00000010/enterareas.html", 0));
-    CallGuest(c, portal.store, ExitUrl, 0, Text(c, "http://www01.kddi-mmbb.jp/00000010/exit.html", 0));
     CallGuest(c, portal.store, ServerHost, 0, Text(c, host, 0));
     CallGuest(c, portal.store, ServerPlayers, 0, Text(c, "0", 0));
     CallGuest(c, portal.store, ServerLimit, 0, Text(c, "999", 0));
