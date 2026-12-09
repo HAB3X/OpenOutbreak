@@ -21,6 +21,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <mutex>
+#include <thread>
 
 Ps2Vu0Regs* ps2_vu0 = nullptr;
 u8* ps2_vu0_mem = nullptr;
@@ -75,6 +76,22 @@ std::vector<std::pair<std::string, Gs::DisplayImage>> g_snapshots;
 bool g_dumpBuffer = getenv("PS2_DUMP_BUFFER") != nullptr;
 u64 g_pictureSerial = 0;
 bool g_stop = false;
+// A closed window (or Quit in the menus) must end the process: the shutdown stops the sound and the other threads one by one, and one that
+// does not stop would leave a program running with no window (issue 1). The first time the player ends the run a timer is armed that
+// ends the process if the clean shutdown has not finished after a few seconds.
+void ArmShutdownWatchdog()
+{
+    static std::atomic<bool> armed{false};
+    if (armed.exchange(true))
+    {
+        return;
+    }
+    std::thread([] {
+        std::this_thread::sleep_for(std::chrono::seconds(8));
+        Log("shutdown: the threads did not stop within 8 s: ending the process");
+        ExitNow(0);
+    }).detach();
+}
 // --control's stop: ends the run as --run-seconds does, with its reports
 std::atomic<bool> g_endRun{false};
 SDL_Window* g_window = nullptr;
@@ -668,6 +685,7 @@ void PresenterRun()
                 if (e.type == SDL_EVENT_QUIT)
                 {
                     g_stop = true;
+                    ArmShutdownWatchdog();
                 }
                 // The PC menus take what's theirs (all of it while they're up)
                 if (!Ui::MenusEvent(e))
@@ -678,6 +696,7 @@ void PresenterRun()
             Ui::MenusFrame(game);
             if (g_stop || Ui::MenusQuitting())
             {
+                ArmShutdownWatchdog();
                 break;
             }
             if (fresh && image.width != 0 && g_options.headless)
