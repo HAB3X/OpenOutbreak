@@ -6,10 +6,19 @@
 GAME is file1 or file2. Each SECTION is a screen or a group, run on one boot of the game (a section starts from the title menu, or
 from play, as its name says); the results are DIR/audit.json and DIR/audit.md (one line each: screen, check, ok/FAIL/blocked, and
 what was seen), and pictures in DIR/shots. Sections:
-  title-settings   the OPTIONS screen from the title: every tab, with the keys, hover, click, flick, wheel, drag, Escape and the
-                   right button (the checks in `native_screen`)
-  difficulty       the difficulty screen after the character select and its Custom page (needs the settings screen's checks too)
-  (more are added as they are written: see SECTIONS)
+  title-screens      the title menu and the screens its rows open (single play, collection, character log, Network Play): hover, corners,
+                     flick, right button, Escape back
+  selects            the scenario, character and partner selects: right button, wheel, Escape back one screen
+  difficulty         the difficulty box (hover, corners, keys, wheel, right button, the Custom box lit by pointer and keys, the four words kept)
+                     and its Custom page (every check of `native_page`, S, Escape)
+  title-settings     the OPTIONS screen from the title: every tab (hover, corners, flick, right button, wheel, scroll bar, drag, actions),
+                     the keys, rebinding a key by click and by Return, Del and Square, BACK and Escape
+  title-settings-short  the same for the Audio and Default tabs only, and the keys, rebinding and ways out
+  pause-settings     the pause settings in play (the Camera tab's page) and the quit question
+  pause              Escape in play opens the pause on its first tab
+  status             the status screen: items, the partners' inventories, actions, Combine's second choice, tabs
+  play               WASD, run, the map, Tab, Escape (pause); the mouse's buttons (pictures)
+  pictures           the pictures the menu fixes are shown with (run with --scale 4)
 
 A check says ok only for what it read back from the game: the pointer's finders and the native screens log their places and their
 cursor (BH_POINTER_LOG, which tools/mouse_audit.py's Session sets), and a check points at a place and reads where the cursor went.
@@ -22,7 +31,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mouse_audit import Session  # noqa: E402
+from mouse_audit import Session, WIDTH, HEIGHT  # noqa: E402
 
 # The native screens' parts the pointer sets the cursor with (src/native_settings.cpp's Part)
 HOVER_PARTS = ("row", "arrow", "value", "bar", "cell")
@@ -70,13 +79,15 @@ def on_native(s):
     return s.screen().startswith("native ")
 
 
-def native_screen(s, A, name):
+def native_screen(s, A, name, only=None):
     """The checks of the native settings screen (the title's OPTIONS, the pause's settings) once it is up on its tab list: for
     each tab, a click on it and then its page's checks (`native_page`); then the keys, once, and the Controls tab's rebinding"""
     tabs = sorted(r for r in s.regions() if r[4] == "tab")
     A.note(name, "tabs found", len(tabs) > 0, f"{len(tabs)} tabs")
     for tab in tabs:
         page = tab[5]
+        if only is not None and page not in only:
+            continue
         s.click(*centre(tab))
         f = settle(s)
         title = f"{name} / tab {page}"
@@ -144,6 +155,29 @@ def native_page(s, A, title):
         A.note(title, "right click does nothing", before == after and on_native(s), f"{before} -> {after}")
     native_wheel(s, A, title)
     native_drag(s, A, title)
+    native_actions(s, A, title)
+
+
+def native_actions(s, A, title):
+    """The rows that do something (Back up now, Import, Reset ...): a click on one and Return on another run them, the screen stays up and
+    answers afterwards (a fresh settings folder and card: nothing of value to lose)"""
+    s.key("Home", 0.2, wait=0.4)
+    actions = [r for r in rows_of(s) if r[7] == 2]
+    if not actions:
+        return
+    for how, r in zip(("click", "Return"), (actions[0], actions[-1])):
+        s.at(*centre(r))
+        before = settle(s, 0.3)
+        if how == "click":
+            s.click(*centre(r))
+        else:
+            s.key("Return", 0.2, wait=0.8)
+        time.sleep(1.0)
+        after = s.focus()
+        up = on_native(s) or s.screen() == "no menu"
+        A.note(title, f"{how} on the action '{before['label']}'", up and after is not None, f"value '{before['value']}' -> '{after and after['value']}', screen '{s.screen()}'")
+        if not on_native(s):
+            return
 
 
 def rows_of(s, kind=None, part="row"):
@@ -171,7 +205,8 @@ def native_wheel(s, A, title):
         f1 = settle(s)
         s.wheel(1)
         f2 = settle(s)
-        A.note(title, "wheel over the rows", f1["scroll"] == f0["scroll"] + 3 and f2["scroll"] == f0["scroll"],
+        # (three rows a turn, or what is left of a list that has fewer than three more)
+        A.note(title, "wheel over the rows", f0["scroll"] < f1["scroll"] <= f0["scroll"] + 3 and f2["scroll"] == f0["scroll"],
                f"scroll {f0['scroll']} -> {f1['scroll']} -> {f2['scroll']}")
         # a click on the scroll bar's track goes there
         t = track[0]
@@ -252,11 +287,22 @@ def native_keys(s, A, title, tabs):
 
 def row_text(s, label):
     """The value text of the row named LABEL on the page up, read by pointing at it (None when it isn't shown)"""
-    for r in rows_of(s):
-        s.at(*centre(r))
-        f = settle(s, 0.25)
-        if f and f["label"] == label:
-            return f["value"]
+    for _ in scroll_windows(s):
+        for r in rows_of(s):
+            s.at(*centre(r))
+            f = settle(s, 0.25)
+            if f and f["label"] == label:
+                return f["value"]
+    return None
+
+
+def find_cell(s, label):
+    """The first key cell of the row named LABEL, with its window of the list left showing (None when the page has no such row)"""
+    for _ in scroll_windows(s):
+        for r in (r for r in s.regions() if r[4] == "cell" and r[6] == 0):
+            s.at(*centre(r))
+            if settle(s, 0.25)["label"] == label:
+                return r
     return None
 
 
@@ -264,8 +310,7 @@ def native_rebind(s, A, title):
     """The Controls tab: a cell takes the key pressed after Return or a click, Escape leaves it alone, a click while a cell waits
     binds the left mouse button, a key taken from another control swaps with it, Delete clears a cell, and the reset row puts
     every key back. Run with the Controls page up, its first rows shown ("Move forward" ... "Reload")"""
-    cells = [r for r in s.regions() if r[4] == "cell" and r[6] == 0]
-    reload = next((r for r in cells if (s.at(*centre(r)) or True) and settle(s, 0.25)["label"] == "Reload"), None)
+    reload = find_cell(s, "Reload")
     if reload is None:
         A.note(title, "rebind", "blocked", "the Reload row is not on the page shown")
         return
@@ -292,6 +337,7 @@ def native_rebind(s, A, title):
     s.key("W", 0.2, wait=0.8)
     f = settle(s)
     forward = row_text(s, "Move forward")
+    reload = find_cell(s, "Reload")
     A.note(title, "a taken key swaps with its control", f["value"].startswith("W") and forward is not None and forward.startswith("U"),
            f"Reload '{f['value']}', Move forward '{forward}'")
     # the left mouse button
@@ -304,18 +350,27 @@ def native_rebind(s, A, title):
     s.key("Delete", 0.2, wait=0.8)
     f = settle(s)
     A.note(title, "Delete clears a cell", not f["value"].startswith("Mouse Left"), f"value '{f['value']}'")
+    # the pad's Square does the same (a controller has no Delete): the keyboard's F is the Square button in the menus
+    s.key("Return", 0.2, wait=0.8)
+    s.key("K", 0.2, wait=0.8)
+    bound = settle(s)["value"]
+    s.key("F", 0.3, wait=1.0)
+    f = settle(s)
+    A.note(title, "Square (F) clears a cell", bound.startswith("K") and not f["value"].startswith("K"), f"value '{bound}' -> '{f['value']}'")
 
 
 def open_title_options(s):
     s.to_title()
-    s.click(320, 374)  # OPTIONS, the title menu's fifth row
+    s.click(*centre(s.targets()[4][:4]))  # OPTIONS, the title menu's fifth row
     s.wait_screen("native title settings", 30)
     time.sleep(1.0)
 
 
-def section_title_settings(s, A):
+def section_title_settings(s, A, only=None):
+    """The OPTIONS screen from the title. `only`: the numbers of the tabs whose pages are checked (None: every tab); the keys, the rebinding
+    and the ways out are always checked"""
     open_title_options(s)
-    tabs = native_screen(s, A, "title settings")
+    tabs = native_screen(s, A, "title settings", only)
     s.click(*centre(tabs[0]))  # (the Controls tab: the one long page, for the scrolling keys)
     settle(s)
     native_keys(s, A, "title settings", tabs)
@@ -328,8 +383,10 @@ def section_title_settings(s, A):
     time.sleep(1.5)
     A.note("title settings", "click on BACK leaves", not on_native(s), s.screen())
     # Escape from the tab list leaves too
-    s.click(320, 374)
-    s.wait_screen("native title settings", 30)
+    s.wait_screen("title menu", 60)
+    time.sleep(1.0)
+    s.click(*centre(s.targets()[4][:4]))
+    s.wait_screen("native title settings", 60)
     time.sleep(1.0)
     s.key("Escape", 0.2, wait=1.5)
     A.note("title settings", "Escape from the tab list leaves", not on_native(s), s.screen())
@@ -358,10 +415,32 @@ def difficulty_cursor(s):
     return (s.peek(t[4] & ~3)[0] >> (8 * (t[4] & 3))) & 0xFF
 
 
+def labels_shown(s, name):
+    """Takes a picture and counts the near-white pixels (a word's letters) inside each of the difficulty box's rows: a row with a word has
+    plenty, an empty box none. Returns the counts, one for each row the pointer's finder lists"""
+    import numpy as np
+    from PIL import Image
+    picture = np.asarray(Image.open(s.snap(name)).convert("RGB")).astype(int)
+    fx, fy = picture.shape[1] / WIDTH, picture.shape[0] / HEIGHT
+    counts = []
+    for t in s.targets():
+        crop = picture[int(t[1] * fy) + 4: int(t[3] * fy) - 4, int(t[0] * fx) + 8: int(t[2] * fx) - 8]
+        counts.append(int(((crop > 200).all(axis=2)).sum()))
+    return counts
+
+
 def to_difficulty(s):
     s.to_title()
-    s.click(320, 286)  # SINGLE PLAY, the title menu's first row
-    return advance(s, "difficulty")
+    return to_difficulty_from_title(s)
+
+
+def to_difficulty_from_title(s):
+    s.click(*centre(s.targets()[0][:4]))  # SINGLE PLAY, the title menu's first row
+    passed = advance(s, "scenario select")
+    if s.game == "file2":
+        # (File 2's first scenario starts without the difficulty box; the second card, Wild Things, has it)
+        s.key("Right", 0.3, wait=3.0)
+    return passed + advance(s, "difficulty")
 
 
 def section_difficulty(s, A):
@@ -378,18 +457,27 @@ def section_difficulty(s, A):
     # --- the keys: down to Very Hard, one more to Custom, up again
     s.at(*centre(rows[1]))
     base = difficulty_cursor(s)
-    for _ in range(3):
-        s.key("Down", 0.2, wait=0.5)
+    for _ in range(len(rows) - 1 - 1):  # (Normal, the row hovered, down to the last row)
+        s.key("Down", 0.2, wait=0.6)
     on_last = difficulty_cursor(s)
     s.key("Down", 0.4, wait=1.0)
     custom_on = s.custom_box()
     A.note(title, "keys: Down reaches Custom", on_last == len(rows) - 1 and custom_on and custom_on[0], f"cursor {base} -> {on_last}, Custom {custom_on}")
-    s.snap("difficulty_custom_by_keys")
+    shown = labels_shown(s, "difficulty_custom_by_keys")
+    A.note(title, "the four boxes keep their words while Custom is marked", all(n > 60 for n in shown), f"white pixels in each box {shown}")
     s.key("Up", 0.4, wait=1.0)
     A.note(title, "keys: Up leaves Custom", not s.custom_box()[0] and difficulty_cursor(s) == len(rows) - 1, f"{s.custom_box()} cursor {difficulty_cursor(s)}")
-    s.key("W", 0.2, wait=0.6)
-    s.key("S", 0.2, wait=0.6)
+    s.key("W", 0.2, wait=1.8)  # (the menus take a press 7 game frames after a move, and the game may run slower than the clock)
+    s.key("S", 0.2, wait=1.8)
     A.note(title, "keys: W and S as Up and Down", difficulty_cursor(s) == len(rows) - 1, f"cursor {difficulty_cursor(s)}")
+    # --- the keys on Custom: Down to it, Return opens its page, Escape comes back to the box with Custom still marked
+    s.key("Down", 0.3, wait=1.8)
+    s.key("Return", 0.3, wait=2.0)
+    A.note(title, "keys: Return on Custom opens its page", s.screen() == "native custom settings", s.screen())
+    f = s.focus()
+    A.note(title, "keys: the page's first row is marked as it opens", f is not None and not f.get("on_tabs", True) and f["row"] == 1, f"{f}")
+    s.key("Escape", 0.3, wait=2.0)
+    A.note(title, "keys: Escape comes back to the box", s.screen() == "difficulty" and s.custom_box()[0], f"'{s.screen()}', {s.custom_box()}")
     # --- the mouse on Custom: hover lights it, a click opens its page
     box = s.custom_box()[1]
     s.at(*centre(box))
@@ -462,6 +550,12 @@ def section_status(s, A):
     wrong = s.edges()
     A.note(title, "corners", not wrong, f"{len(wrong)} wrong {wrong[:3]}" if wrong else "")
     cells = [t for t in s.targets() if t[4] == base]
+    # the partners' inventories are drawn for looking at: a click on one (the two columns left of the player's) opens nothing
+    for name, x in (("first partner", 130), ("second partner", 235)):
+        s.click(x, 130)
+        time.sleep(0.6)
+        A.note(title, f"click on the {name}'s inventory does nothing", s.screen() == "status screen" and byte_at(s, base + 4) == 0,
+               f"screen '{s.screen()}', step {byte_at(s, base + 4)}")
     # flick: point at the weapon's panel, click the first item at once: the click opens the actions of the item it is on
     if cells:
         weapon = next((t for t in s.targets() if t[4] != base and t[4] != 0), None)
@@ -572,26 +666,44 @@ def section_play(s, A):
     run = moved(before, position(s))
     A.note(title, "Left Shift runs faster than walking", run > walk * 1.2, f"walk {walk:.1f}, run {run:.1f}")
     # the screens the keys open
-    s.key("M", 0.3, wait=1.5)
+    s.key("M", 0.3, wait=2.0)
     A.note(title, "M opens the map", s.screen() == "map", s.screen())
     s.snap("map")
-    s.key("M", 0.3, wait=1.2)
+    s.key("M", 0.3, wait=2.5)
     A.note(title, "M closes it", s.screen() != "map", s.screen())
+    for key in ("Space", "Escape"):  # (whichever closes it, so the checks that follow start in play)
+        if s.screen() == "map":
+            s.key(key, 0.3, wait=2.5)
+            A.note(title, f"{key} closes the map", s.screen() != "map", s.screen())
     s.key("Tab", 0.3, wait=1.5)
     A.note(title, "Tab opens the status screen", s.screen() == "status screen", s.screen())
     s.key("Tab", 0.3, wait=1.5)
     A.note(title, "Tab closes it", s.screen() != "status screen", s.screen())
     s.key("Escape", 0.3, wait=2.0)
     A.note(title, "Escape opens the pause", s.screen() == "native settings", s.screen())
+    s.snap("pause_after_tab_and_map")
     f = s.focus()
     A.note(title, "the pause opens on the first tab", f is not None and f["page"] == 0, f"{f}")
-    s.key("Down", 0.2, wait=0.5)
-    s.key("Escape", 0.2, wait=0.8)
-    A.note(title, "Escape closes it", s.screen() != "native settings", s.screen())
+    s.key("Escape", 0.2, wait=1.5)
+    A.note(title, "Escape closes it at once", s.screen() != "native settings", s.screen())
+    s.key("Escape", 0.3, wait=2.0)
+    s.key("Down", 0.2, wait=0.6)
+    f = s.focus()
+    A.note(title, "Down on the tab list moves to the next tab", f is not None and f["page"] == 1, f"{f}")
+    s.key("Escape", 0.2, wait=1.5)
+    A.note(title, "Escape closes it from another tab", s.screen() != "native settings", s.screen())
+    if s.screen() == "native settings":
+        s.key("Backspace", 0.2, wait=1.5)
+        A.note(title, "Backspace closes it (the pause's own back key)", s.screen() != "native settings", s.screen())
     s.key("Escape", 0.3, wait=2.0)
     f = s.focus()
     A.note(title, "it opens on the first tab again", f is not None and f["page"] == 0 and f["on_tabs"], f"{f}")
-    s.key("Escape", 0.3, wait=1.0)
+    s.key("Escape", 0.3, wait=2.5)
+    A.note(title, "the pause closes again", s.screen() == "no menu", s.screen())
+    # (after the pause the keys are play's again: W walks)
+    before = position(s)
+    s.key("W", 0.9, wait=1.0)
+    A.note(title, "W walks after the pause", moved(before, position(s)) > 5.0, f"moved {moved(before, position(s)):.1f}")
     # the mouse in play: the right button readies, the left fires (pictures to look at)
     s.send("down Mouse_Right")
     time.sleep(1.5)
@@ -604,7 +716,210 @@ def section_play(s, A):
     A.note(title, "right button held, left clicked (pictures ready, fire)", "n/a", "see shots/ready.png and shots/fire.png")
 
 
-SECTIONS = {"play": section_play, "title-settings": section_title_settings, "difficulty": section_difficulty, "status": section_status, "pause": section_pause}
+def section_pictures(s, A):
+    """The pictures the menu fixes are shown with (run at --scale 4): the options' Controls rows with the long labels, the Audio tab, the Display tab's
+    Aspect ratio row, the difficulty box with Custom marked, the Custom page as it opens and one step down"""
+    open_title_options(s)
+    tabs = sorted(r for r in s.regions() if r[4] == "tab")
+    names = ["controls", "camera", "gameplay", "comfort", "saves", "help", "display", "audio", "language", "default"]
+    s.click(*centre(tabs[0]))
+    s.key("Return", 0.2, wait=0.8)
+    for n in range(4):
+        s.key("PageDown", 0.2, wait=0.6)
+        s.snap(f"options-controls-{n + 1}")
+    for n, key in enumerate(("End", "PageUp")):  # (the last rows hold the long labels: Partner 1 follow/stay, Show controls (hold) ...)
+        s.key(key, 0.2, wait=0.8)
+        s.snap(f"options-controls-{'last' if n == 0 else 'last-but-ten'}")
+    for page in (6, 7):
+        s.click(*centre(tabs[page]))
+        s.key("Return", 0.2, wait=0.8)
+        for n in range(2):
+            s.snap(f"options-{names[page]}-{n + 1}")
+            s.key("PageDown", 0.2, wait=0.8)
+    s.click(*centre(next(r for r in s.regions() if r[4] == "back")))
+    s.wait_screen("title menu", 60)
+    time.sleep(1.0)
+    to_difficulty_from_title(s)
+    time.sleep(1.0)
+    s.snap("difficulty-1-box")
+    for _ in range(4):
+        s.key("Down", 0.2, wait=0.6)
+    time.sleep(0.8)
+    s.snap("difficulty-2-custom-marked-by-keys")
+    s.key("Return", 0.2, wait=1.8)
+    s.snap("custom-1-as-it-opens")
+    s.key("Down", 0.2, wait=0.8)
+    s.snap("custom-2-one-step-down")
+    A.note("pictures", "taken", "n/a", f"in {s.folder}/shots")
+
+
+def find_row(s, label):
+    """The first row region named LABEL (any kind), with its window of the list left showing; None when the page has no such row"""
+    for _ in scroll_windows(s):
+        for r in rows_of(s):
+            s.at(*centre(r))
+            f = settle(s, 0.25)
+            if f and f["label"] == label:
+                return r
+    return None
+
+
+def section_pause_settings(s, A):
+    """The pause settings in play (the Camera tab's page as a sample of the checks the title's screen gets in full), then the quit question
+    (Gameplay's 'Quit the scenario': set to Quit, which asks; answered with a click on No, with Escape, and with a click on Yes)"""
+    to_play(s)
+    s.key("Escape", 0.3, wait=2.0)
+    native_screen(s, A, "pause settings", only=(1,))
+    title = "pause settings / quit question"
+
+    def quit_row():
+        """The Quit row's two arrows, with the Gameplay tab up (the pause is opened first when it is closed)"""
+        if not on_native(s):
+            s.key("Escape", 0.3, wait=3.0)
+            time.sleep(1.5)
+        tabs = sorted(r for r in s.regions() if r[4] == "tab")
+        s.click(*centre(tabs[2]))
+        settle(s)
+        row = find_row(s, "Quit the scenario")
+        if row is None:
+            return None
+        return tuple(next(r for r in rows_of(s, part="arrow") if r[5] == row[5] and r[6] == side) for side in (-1, 1))
+
+    def ask(arrows):  # (Stay first: the question is asked when the value becomes Quit)
+        if settle(s)["value"] != "Stay":
+            s.click(*centre(arrows[0]))
+            time.sleep(0.6)
+        s.click(*centre(arrows[1]))
+        time.sleep(0.8)
+
+    arrows = quit_row()
+    if arrows is None:
+        A.note(title, "found", "blocked", "no 'Quit the scenario' row on the Gameplay tab")
+        return
+    ask(arrows)
+    A.note(title, "the right arrow sets Quit and asks the question", settle(s)["value"] == "Quit" and s.focus()["quit"], f"{s.focus()}")
+    s.snap("quit_question")
+    yes = next((r for r in s.regions() if r[4] == "yes"), None)
+    no = next((r for r in s.regions() if r[4] == "no"), None)
+    A.note(title, "the question has Yes and No places", yes is not None and no is not None, f"{yes} {no}")
+    s.right_click(*centre(yes))
+    time.sleep(0.6)
+    A.note(title, "right click on Yes does nothing", s.focus()["quit"], f"{s.focus()}")
+    s.click(*centre(no))
+    time.sleep(0.8)
+    A.note(title, "click on No stays in the scenario", not s.focus()["quit"] and on_native(s), f"{s.focus()}")
+    ask(arrows)
+    s.key("Escape", 0.3, wait=2.5)
+    A.note(title, "Escape cancels the question (and closes the pause, as SELECT does)", not on_native(s) or not s.focus()["quit"], f"screen '{s.screen()}'")
+    arrows = quit_row()
+    if arrows is None:
+        A.note(title, "the pause opened again with the Quit row", "blocked", f"screen '{s.screen()}'")
+        return
+    ask(arrows)
+    s.click(*centre(next(r for r in s.regions() if r[4] == "yes")))
+    time.sleep(8)
+    A.note(title, "click on Yes leaves the scenario", not on_native(s), f"screen '{s.screen()}'")
+
+
+def section_title_settings_short(s, A):
+    """The same with only the Audio and Default tabs' pages (their sliders and actions), after a longer run found them wrong"""
+    section_title_settings(s, A, only=(7, 9))
+
+
+def screen_checks(s, A, name, back_to=None, wheel=True):
+    """The checks every game menu gets: hover and corners over the places that set a cursor, the right button, the wheel, and Escape; the
+    screen the Escape goes back to is `back_to` (None: not checked)"""
+    title = name
+    A.note(title, "named by the pointer's finder", s.screen() == name, s.screen())
+    cursor_targets = [t for t in s.targets() if t[4] != 0]
+    if cursor_targets:
+        wrong = s.hover_all()
+        A.note(title, "hover", not wrong, f"{len(cursor_targets)} places" + (f"; wrong {wrong}" if wrong else ""))
+        wrong = s.edges()
+        A.note(title, "corners", not wrong, f"{len(wrong)} wrong {wrong[:3]}" if wrong else "")
+    else:
+        A.note(title, "hover", None, "the places press buttons (no cursor to read)")
+    targets = s.targets()
+    if targets:
+        t = targets[0]
+        s.right_click(*centre(t[:4]))
+        time.sleep(0.8)
+        A.note(title, "right click does nothing", s.screen() == name, f"screen '{s.screen()}'")
+    if back_to is not None:
+        s.key("Escape", 0.3, wait=3.0)
+        A.note(title, "Escape goes back", s.screen() == back_to, f"'{s.screen()}' (wanted '{back_to}')")
+
+
+def section_title_screens(s, A):
+    """The title menu and the screens its rows open"""
+    s.to_title()
+    rows = s.targets()
+    screen_checks(s, A, "title menu")
+    # flick: point at the first row and click OPTIONS at once
+    s.flick(centre(rows[0][:4]), centre(rows[4][:4]))
+    time.sleep(2.5)
+    A.note("title menu", "flick: the click acts on the row under it", s.screen() == "native title settings", s.screen())
+    s.key("Escape", 0.3, wait=2.0)
+    s.wait_screen("title menu", 60)
+    for index in (0, 2, 3):
+        s.click(*centre(rows[index][:4]))
+        start = time.time()
+        while s.screen() in ("title menu", "no menu") and time.time() - start < 40:
+            time.sleep(1.0)
+        time.sleep(1.5)
+        name = s.screen()  # (File 1's COLLECTION asks a question first, File 2's opens a menu: each is checked as what it is)
+        screen_checks(s, A, name, back_to="title menu" if index != 2 else None)
+        asked = False
+        for _ in range(3):
+            if s.screen() == "title menu":
+                break
+            if s.screen() == "collection's question":  # (File 1's collection asks "Return to the top menu?" first: Yes leaves)
+                asked = True
+                s.click(*centre(s.targets()[0][:4]))  # (Yes is the question's first place)
+                time.sleep(3.0)
+            else:
+                s.key("Escape", 0.3, wait=3.0)
+        A.note(name, "Escape leads back to the title menu" + (" (through the game's own question, answered Yes)" if asked else ""),
+               s.screen() == "title menu", f"'{s.screen()}'")
+        s.wait_screen("title menu", 60)
+        time.sleep(1.0)
+    s.click(*centre(rows[1][:4]))  # NETWORK PLAY
+    time.sleep(4.0)
+    A.note("network play", "click on the row opens the Online screens or the game's own network menu", s.screen() != "title menu", f"'{s.screen()}'")
+    s.snap("network_play")
+    s.key("Escape", 0.3, wait=3.0)
+    A.note("network play", "Escape goes back to the title menu", s.screen() == "title menu", s.screen())
+
+
+def section_selects(s, A):
+    """The selects from single play on: scenario, character, partners (File 2) and the difficulty: right click, Escape back one screen, the wheel"""
+    s.to_title()
+    s.click(*centre(s.targets()[0][:4]))
+    advance(s, "scenario select")
+    time.sleep(1.0)
+    screen_checks(s, A, "scenario select")
+    s.snap("scenario_select")
+    s.wheel(-1)
+    time.sleep(1.5)
+    s.wheel(1)
+    time.sleep(1.5)
+    A.note("scenario select", "wheel turns the cards and back", s.screen() == "scenario select", s.screen())
+    if s.game == "file2":
+        s.key("Right", 0.3, wait=3.0)
+    s.key("Return", 0.3, wait=3.0)
+    advance(s, "character select")
+    time.sleep(1.0)
+    screen_checks(s, A, "character select", back_to="scenario select")
+    s.key("Return", 0.3, wait=3.0)
+    advance(s, "character select")
+    s.key("Return", 0.3, wait=3.0)
+    if s.game == "file2":
+        advance(s, "partner select")
+        time.sleep(1.0)
+        screen_checks(s, A, "partner select", back_to="character select")
+
+
+SECTIONS = {"title-screens": section_title_screens, "selects": section_selects, "pause-settings": section_pause_settings, "title-settings-short": section_title_settings_short, "pictures": section_pictures, "play": section_play, "title-settings": section_title_settings, "difficulty": section_difficulty, "status": section_status, "pause": section_pause}
 
 
 def main():

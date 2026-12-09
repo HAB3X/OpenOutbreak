@@ -1,5 +1,7 @@
 # Mouse and keyboard audit of the menus (2026-12-08, branch `mouse`)
 
+Extended on 2026-12-09 (branch `input-audit`): [input-audit.md](input-audit.md) closes this page's "Not done" list and adds the native screens and play.
+
 Method: `tools/mouse_audit.py` drives a game headless through the --control FIFO (mouse X Y, tap and hold of the mouse
 buttons, wheel, keys, snapshots). With `BH_POINTER_LOG=1` the runtime logs each menu's targets; the tool reads them back,
 points at the middle of every target that sets a cursor and reads the cursor back (`Session.hover_all`). Each game was run
