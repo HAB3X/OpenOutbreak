@@ -175,8 +175,8 @@ MOD_OVERRIDE(rules_enemy_notices, Rules::EnemyNotices, game_00611720)
 MOD_OVERRIDE(rules_item_spots, Rules::ItemSpots, game_00566110)
 // The cameras and the cheats at File 2's functions matching File 1's (src/file1.cpp, docs/mods.md). The collection's and the
 // scenario select's cheats aren't offered here (File 2's save data is laid out otherwise: src/cheats.cpp)
-// The last piece the game's lobby draws its screens with (src/hud.h): what OpenOutbreak draws on those screens is drawn after it, inside the lobby's 2D pass
-MOD_OVERRIDE(netwk_lobby_last, Hud::LobbyDraw, netwk_005546f0)
+// The waiting room's window (its chat is drawn by this step, inside the lobby's 2D pass: src/hud.h): what OpenOutbreak draws on the waiting room is drawn after it
+MOD_OVERRIDE(netwk_waiting_room_step, Hud::LobbyDraw, netwk_005b04e0)
 extern "C" void f_0019f390(Ps2Cpu* c);
 static void SixtyFrameEnd(Ps2Cpu* c) { SixtyFps::FrameEnd(c, f_0019f390); }
 extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::FrameEnd(c, SixtyFrameEnd); }

@@ -54,6 +54,7 @@ int main()
     CHECK(host.Login(port, "Kevin"));
     CHECK(guest.Login(port, "Mark"));
     CHECK(server.Clients() == 2);
+    CHECK(host.m_handle != guest.m_handle);   // (each player has an ID of his own)
     if (g_failures != 0)
     {
         std::printf("logins failed\n");
@@ -153,6 +154,22 @@ int main()
         // a part from the middle: the length is the part's
         CHECK(host.Ask(Cmd::Unknown6882, {2, 0, 0, 0, 0x3C, 0, 0, 0, 0x10}, g) && g.payload.size() == 1 + 4 + 4 + 2 + 0x10 && g.payload[0] == 2 && Get16(g.payload, 9) == 0x10 &&
               g.payload[11 + 3] == 0xFF);
+    }
+
+    // Event data: one player's game talks to another's through the server (a host's answer to a player who wants to enter is one); the recipient hears it with the sender's
+    // handle, the sender is told the recipient's
+    {
+        const uint16_t id = 55;
+        Bytes event = Pack(guest.m_handle, id);
+        const std::string data("\x01\x00\x02\x03", 4);
+        const Bytes packed = Pack(data, id);
+        event.insert(event.end(), packed.begin(), packed.end());
+        host.Send(Query, Cmd::EventData, event, id);
+        Frame told, answer;
+        CHECK(host.Expect(Cmd::EventData, answer) && answer.payload.size() == 8 && std::string(answer.payload.begin() + 2, answer.payload.end()) == guest.m_handle);
+        CHECK(guest.Expect(Cmd::EventDataOut, told));
+        CHECK(told.payload.size() == 2 + 6 + 2 + 4 && std::string(told.payload.begin() + 2, told.payload.begin() + 8) == host.m_handle && Get16(told.payload, 8) == 4 &&
+              std::string(told.payload.begin() + 10, told.payload.end()) == data);
     }
 
     // The views a screen of ours may take

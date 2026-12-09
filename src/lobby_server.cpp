@@ -458,14 +458,23 @@ struct Server::State
         ToSlotAndRoom(area, room, slot, Cmd::SlotTitle, SlotTitlePayload(area, room, slot));
     }
 
-    // A client leaves its slot (or the whole server): the host's leaving cancels the game
-    void LeaveSlot(Client& c)
+    void Say(const std::string& text) const
+    {
+        if (settings.log)
+        {
+            settings.log(text);
+        }
+    }
+
+    // A client leaves its slot (or the whole server): the host's leaving cancels the game. `why` is for the log
+    void LeaveSlot(Client& c, const char* why)
     {
         const int area = c.area, room = c.room, slot = c.slot;
         if (slot == 0)
         {
             return;
         }
+        Say(std::string("player ") + c.handle + (c.host ? " (the host)" : "") + " leaves slot " + std::to_string(slot) + ": " + why);
         if (c.host)
         {
             const std::string text = "<LF=6><BODY><CENTER>host cancelled game<END>";
@@ -504,6 +513,7 @@ struct Server::State
     void DetachFromSlot(Client& c)
     {
         const int area = c.area, room = c.room, slot = c.slot;
+        Say(std::string("player ") + c.handle + " lets go of slot " + std::to_string(slot) + " (0x6002)");
         readySessions.erase(c.session);
         c.area = c.room = c.slot = 0;
         c.host = false;
@@ -523,7 +533,7 @@ struct Server::State
             return;
         }
         const int area = c.area, room = c.room;
-        LeaveSlot(c);
+        LeaveSlot(c, "his connection ended");
         c.loggedIn = false;
         c.alive = false;
         if (room != 0)
@@ -904,7 +914,8 @@ struct Server::State
                 Put8(p, 1);
                 Put16(p, 6);
                 char handle[8];
-                std::snprintf(handle, sizeof handle, "OO%04d", nextHandle % 10000);
+                // (every player has an ID of his own: the games take a notice of a player who has the ID of one in the room for that one, so a second player was never "in")
+                std::snprintf(handle, sizeof handle, "OO%04d", nextHandle++ % 10000);
                 c.handle = handle;
                 p.insert(p.end(), c.handle.begin(), c.handle.end());
                 Put16(p, 6);
@@ -1255,7 +1266,7 @@ struct Server::State
         }
         case Cmd::SlotCancel:
         {
-            LeaveSlot(c);
+            LeaveSlot(c, "he asked to (0x6501)");
             Reply(c, f, {});
             break;
         }
@@ -1296,6 +1307,7 @@ struct Server::State
             }
             c.player = player;
             c.slot = n;
+            Say(std::string("player ") + c.handle + " joins slot " + std::to_string(n) + " as player " + std::to_string(player));
             Bytes p;
             Put16(p, static_cast<unsigned>(n));
             Reply(c, f, p);
@@ -1429,6 +1441,35 @@ struct Server::State
             Bytes p;
             PutText16(p, "<BODY><SIZE=3>not connected<END>");
             Reply(c, f, p, true);
+            break;
+        }
+        case Cmd::EventData:
+        {
+            // A message from one player's game to another's, through the server (the games use it for their own talk, for instance a host's answer to a player who asks
+            // to enter: the joiner's game waits for it): the recipient's handle and the event's bytes, both scrambled by the frame's id. The recipient is told as a
+            // broadcast with the sender's handle and the bytes as they are; the sender is told the recipient's handle
+            int usedHandle = 0, usedData = 0;
+            const std::string recipient = Unpack(f.payload, 0, f.id, usedHandle);
+            const std::string data = usedHandle >= 0 ? Unpack(f.payload, static_cast<size_t>(usedHandle), f.id, usedData) : std::string();
+            if (usedHandle >= 0 && usedData >= 0)
+            {
+                for (const auto& other : clients)
+                {
+                    if (other->loggedIn && other->handle == recipient)
+                    {
+                        Bytes out;
+                        Put16(out, 6);
+                        out.insert(out.end(), c.handle.begin(), c.handle.end());
+                        Put16(out, static_cast<unsigned>(data.size()));
+                        out.insert(out.end(), data.begin(), data.end());
+                        Push(*other, Cmd::EventDataOut, out);
+                    }
+                }
+            }
+            Bytes answer;
+            Put16(answer, 6);
+            answer.insert(answer.end(), recipient.begin(), recipient.end());
+            Reply(c, f, answer);
             break;
         }
         case Cmd::Logout:

@@ -99,6 +99,13 @@ AI partners flag). The Rule screen's rule set row has a fifth choice, `custom`, 
 `Rules::SetRoomSnapshot` for the custom settings; `src/online_room_panel.cpp`) and logs `[online] this game plays by ...`. NOT done: AI partners acting, and anything in play was not
 seen with these rules (the numbers are checked in `rules_room_test` and the lobby in `lobby_server_test` and `online_control_test`).
 
+A joiner's game then waits for its host's game to answer ("event data", commands 0x670D from a game and 0x670E from the server): the host's game sends the answer as a 0x670D with the
+joiner's handle, and the server has to hand it on to the joiner as a 0x670E with the host's handle and the bytes as they were (it only said "ok" before, so the joiner's game
+waited its 30 seconds and left). The lobby does this now (`Cmd::EventData`).
+
+Every player must also have an ID of his own: the lobby gave every player the same handle ("OO0001"), and the game takes a notice of a player entering with the ID of one already in
+the room for that player (the joiner's member list page never went on to the waiting room). Now `nextHandle` counts up.
+
 ## The lobby's start-up data (queries 0x6881 and 0x6882, File 2)
 
 The game downloads three small files from the lobby after login: 0x6881 answers how many and how long, 0x6882 hands out a part of one as `u8 file, u32 offset, u32 length`, then **a blob
