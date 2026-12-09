@@ -109,7 +109,8 @@ void Draw(Ps2Cpu* c, const std::vector<const Scenario*> columns[2])
     {
         Ui::Panel(c, {24, 364, 616, 404});
         char line[96];
-        std::snprintf(line, sizeof(line), "%s   scenario %d   %s", s->name, s->number, s->source == Source::File1 ? "File 1" : "File 2");
+        std::snprintf(line, sizeof(line), "%s   scenario %d   %s   %zu rooms", s->name, s->number, s->source == Source::File1 ? "File 1" : "File 2",
+                      RoomsOf(s->number).size());
         NativeSettings::DrawText(c, 36, 376, Ui::Colour::Text, Ui::Fit(line, 568), 0x14);
     }
     Ui::Footer(c, "");
