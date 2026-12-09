@@ -24,7 +24,7 @@ struct Relay::State
         Bytes pending;
     };
     GameOf gameOf;
-    Log log;
+    Options options;
     std::mutex lock;
     std::atomic<bool> running{false};
     Online::SocketHandle listener = Online::NoSocket;
@@ -36,7 +36,7 @@ struct Relay::State
     Traffic traffic;
     // What the first player of a game sent before anybody else had logged in, per game: it goes to the next player who logs in. A game dials the game server when its own
     // machine gets to it, so the second player can be seconds behind the first and the first's opening messages would be lost to him (the original server drops them too; its players log in
-    // together). Only the first player's chunks are kept, and at most MaxHeld bytes of them (the opening is a few dozen bytes)
+    // together). Only the first player's chunks are kept, and at most MaxHeld bytes of them (the opening is a few dozen bytes).
     static constexpr size_t MaxHeld = 4096;
     std::map<int, std::vector<std::string>> held;
 
@@ -44,7 +44,7 @@ struct Relay::State
     void Pass(Player& from, const std::string& data)
     {
         traffic.received += data.size();
-        if (log)
+        if (options.log && options.logChunks)
         {
             static const char* hex = "0123456789abcdef";
             std::string head;
@@ -54,7 +54,7 @@ struct Relay::State
                 head += hex[static_cast<unsigned char>(data[i]) & 15];
                 head += ' ';
             }
-            log("player " + std::to_string(from.number) + " of game " + std::to_string(from.game) + " sends " + std::to_string(data.size()) + " bytes: " + head);
+            options.log("player " + std::to_string(from.number) + " of game " + std::to_string(from.game) + " sends " + std::to_string(data.size()) + " bytes: " + head);
         }
         bool anybody = false;
         for (const auto& other : players)
@@ -102,9 +102,9 @@ struct Relay::State
                 break;
             }
             traffic.passed += chunk.size();
-            if (log)
+            if (options.log)
             {
-                log("player " + std::to_string(late.number) + " of game " + std::to_string(late.game) + " gets " + std::to_string(chunk.size()) + " bytes sent before he logged in");
+                options.log("player " + std::to_string(late.number) + " of game " + std::to_string(late.game) + " gets " + std::to_string(chunk.size()) + " bytes sent before he logged in");
             }
         }
         held.erase(found);
@@ -133,9 +133,9 @@ struct Relay::State
             }
             p.game = game;
             p.loggedIn = true;
-            if (log)
+            if (options.log)
             {
-                log("player " + std::to_string(p.number) + " logs in (game " + std::to_string(game) + ")");
+                options.log("player " + std::to_string(p.number) + " logs in (game " + std::to_string(game) + ")");
             }
             Catch(p);
             chunk.assign(p.pending.begin(), p.pending.end()); // what came behind the login is the game's first message
@@ -174,7 +174,7 @@ Relay::Traffic Relay::Moved()
     return s.traffic;
 }
 
-bool Relay::Start(int port, bool loopbackOnly, GameOf gameOf, Log log)
+bool Relay::Start(int port, bool loopbackOnly, GameOf gameOf, Options options)
 {
     State& s = *m_state;
     if (s.running)
@@ -182,7 +182,7 @@ bool Relay::Start(int port, bool loopbackOnly, GameOf gameOf, Log log)
         return false;
     }
     s.gameOf = std::move(gameOf);
-    s.log = std::move(log);
+    s.options = std::move(options);
     int bound = port;
     s.listener = Online::Listen(bound, loopbackOnly);
     if (s.listener == Online::NoSocket)
@@ -213,6 +213,10 @@ bool Relay::Start(int port, bool loopbackOnly, GameOf gameOf, Log log)
                 q.id = static_cast<uint16_t>(++st.nextId);
                 const Bytes data = Encode(q);
                 Online::SendAll(socket, std::string(data.begin(), data.end()));
+                if (st.options.log)
+                {
+                    st.options.log("player " + std::to_string(player->number) + " connects");
+                }
             }
             st.threads.emplace_back([this, player] {
                 State& stt = *m_state;
@@ -236,6 +240,11 @@ bool Relay::Start(int port, bool loopbackOnly, GameOf gameOf, Log log)
                     }
                 }
                 std::lock_guard<std::mutex> guard(stt.lock);
+                if (stt.options.log)
+                {
+                    stt.options.log("player " + std::to_string(player->number) + " of game " + std::to_string(player->game) + " is gone (the game closed its connection, or the server did); the match moved " +
+                            std::to_string(stt.traffic.received) + " bytes in and " + std::to_string(stt.traffic.passed) + " on");
+                }
                 player->alive = false;
                 player->loggedIn = false;
                 Online::Close(player->socket);

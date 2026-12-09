@@ -83,4 +83,7 @@ void Put32(Bytes& out, uint32_t v);
 void PutText16(Bytes& out, const std::string& text); // a 16-bit length, then the bytes
 void PutBytes(Bytes& out, const Bytes& data);
 unsigned Get16(const Bytes& in, size_t at);
+
+// The time of day to the millisecond ("16:42:50.488"): the lobby, the game server and (with PS2_LOG_TIME) the games log with it, so their logs lay side by side
+std::string TimeOfDay();
 }

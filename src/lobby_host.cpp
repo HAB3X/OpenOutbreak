@@ -32,7 +32,8 @@ bool Start(bool file1, std::string& problem, int lobbyPort, int gamePort)
     Lobby::Settings settings;
     settings.file1 = file1;
     settings.extras = true;
-    settings.log = [](const std::string& line) { std::fprintf(stderr, "[lobby] %s\n", line.c_str()); };   // joins, leaves and rules: a few lines a match
+    const auto say = [](const std::string& line) { std::fprintf(stderr, "%s [lobby] %s\n", Lobby::TimeOfDay().c_str(), line.c_str()); };   // joins, leaves, rules and the game server's comings and goings: a few lines a match
+    settings.log = say;
     settings.motd = "<BODY><SIZE=3>OpenOutbreak lobby<END>";
     lobbyPort = lobbyPort != 0 ? lobbyPort : file1 ? 8300 : 8200;
     gamePort = gamePort != 0 ? gamePort : file1 ? 8690 : 8590;
@@ -42,7 +43,9 @@ bool Start(bool file1, std::string& problem, int lobbyPort, int gamePort)
         return false;
     }
     Lobby::Server& server = own->server;
-    if (!own->relay.Start(gamePort, false, [&server](const std::string& session) { return server.GameForSession(session); }))
+    Lobby::Relay::Options relayOptions;
+    relayOptions.log = say;
+    if (!own->relay.Start(gamePort, false, [&server](const std::string& session) { return server.GameForSession(session); }, relayOptions))
     {
         problem = "Port " + std::to_string(gamePort) + " is in use.";
         return false;

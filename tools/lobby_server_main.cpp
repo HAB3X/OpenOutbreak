@@ -12,6 +12,13 @@
 #include <cstring>
 #include <thread>
 
+// A line of the log, with the time of day in front (as the games log with PS2_LOG_TIME), so a run's logs lay side by side
+static void Say(const std::string& line)
+{
+    std::printf("%s %s\n", Lobby::TimeOfDay().c_str(), line.c_str());
+    std::fflush(stdout);
+}
+
 int main(int argc, char** argv)
 {
     int port = 0;
@@ -62,8 +69,7 @@ int main(int argc, char** argv)
     if (verbose)
     {
         settings.log = [](const std::string& line) {
-            std::printf("lobby: %s\n", line.c_str());
-            std::fflush(stdout);
+            Say("lobby: " + line);
         };
     }
     settings.motd = "<BODY><SIZE=3>OpenOutbreak lobby<END>";
@@ -73,8 +79,13 @@ int main(int argc, char** argv)
         return 1;
     }
     Lobby::Relay relay;
-    if (!relay.Start(gamePort != 0 ? gamePort : file1 ? 8690 : 8590, loopbackOnly, [&server](const std::string& session) { return server.GameForSession(session); },
-                     verbose ? Lobby::Relay::Log([](const std::string& line) { std::printf("game server: %s\n", line.c_str()); std::fflush(stdout); }) : Lobby::Relay::Log()))
+    Lobby::Relay::Options relayOptions;
+    if (verbose)
+    {
+        relayOptions.log = [](const std::string& line) { Say("game server: " + line); };
+        relayOptions.logChunks = true;
+    }
+    if (!relay.Start(gamePort != 0 ? gamePort : file1 ? 8690 : 8590, loopbackOnly, [&server](const std::string& session) { return server.GameForSession(session); }, relayOptions))
     {
         std::fprintf(stderr, "lobby: cannot listen for the game server on port %d\n", gamePort != 0 ? gamePort : file1 ? 8690 : 8590);
         return 1;
@@ -86,8 +97,8 @@ int main(int argc, char** argv)
     {
         std::this_thread::sleep_for(std::chrono::seconds(5));
         const Lobby::Relay::Traffic traffic = relay.Moved();
-        std::printf("lobby: %d players, %zu games, %d on the game server (%llu bytes in, %llu passed on)\n", server.Clients(), server.Slots().size(), relay.Players(), traffic.received,
-                    traffic.passed);
+        std::printf("%s lobby: %d players, %zu games, %d on the game server (%llu bytes in, %llu passed on)\n", Lobby::TimeOfDay().c_str(), server.Clients(), server.Slots().size(), relay.Players(),
+                    traffic.received, traffic.passed);
         for (const Lobby::SlotView& slot : server.Slots())
         {
             std::printf("lobby:   area %d room %d slot %d status %d, %d of %d players, \"%s\"\n", slot.area, slot.room, slot.slot, slot.status, slot.players, slot.maxPlayers,

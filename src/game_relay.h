@@ -11,20 +11,29 @@
 
 namespace Lobby
 {
+// `GameOf` says which game a session is in (the lobby's Server::GameForSession); 0 or less refuses the login
+using GameOf = std::function<int(const std::string& session)>;
+using RelayLog = std::function<void(const std::string& line)>;
+
+struct RelayOptions
+{
+    // Told when a game connects, logs in and goes, and (with `logChunks`) about every chunk a logged-in player sends (who, how many bytes and the first ones)
+    RelayLog log;
+    bool logChunks = false;
+};
+
 class Relay
 {
 public:
-    // `gameOf` says which game a session is in (the lobby's Server::GameForSession); 0 or less refuses the login
-    using GameOf = std::function<int(const std::string& session)>;
+    using GameOf = Lobby::GameOf;
+    using Options = RelayOptions;
 
     Relay();
     ~Relay();
     Relay(const Relay&) = delete;
     Relay& operator=(const Relay&) = delete;
 
-    // `log`, when given, is told about every chunk a logged-in player sends (who, how many bytes and the first ones)
-    using Log = std::function<void(const std::string& line)>;
-    bool Start(int port, bool loopbackOnly, GameOf gameOf, Log log = nullptr);
+    bool Start(int port, bool loopbackOnly, GameOf gameOf, Options options = {});
     void Stop();
     int Port() const;
     int Players();   // the players logged in

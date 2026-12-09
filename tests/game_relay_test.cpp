@@ -4,7 +4,10 @@
 #include "online_socket.h"
 
 #include <cstdio>
+#include <algorithm>
+#include <chrono>
 #include <map>
+#include <thread>
 #include <string>
 
 using namespace Lobby;
@@ -85,7 +88,7 @@ int main()
     CHECK(relay.Start(0, true, [&](const std::string& session) {
         auto it = games.find(session);
         return it == games.end() ? 0 : it->second;
-    }, [&](const std::string& line) { logged.push_back(line); }));
+    }, [&] { Relay::Options o; o.log = [&](const std::string& line) { logged.push_back(line); }; o.logChunks = true; return o; }()));
     const Online::SocketHandle a = Join(relay.Port(), Digits(1, 2, 1), true);
     const Online::SocketHandle b = Join(relay.Port(), Digits(3, 4, 1), true);
     const Online::SocketHandle c = Join(relay.Port(), Digits(5, 6, 1), true);
@@ -128,6 +131,7 @@ int main()
         Online::Close(s);
     }
     late.Stop();
+
     std::vector<std::string> sent;
     for (const std::string& line : logged)
     {
@@ -137,7 +141,10 @@ int main()
         }
     }
     CHECK(sent.size() == 2 && sent[0].find("sends 7 bytes: 68 65 6c 6c 6f 20 62") != std::string::npos);
-    CHECK(logged.size() == 5);   // three logins and the two messages (the stranger is refused before he is counted)
+    auto count = [&](const char* what) {
+        return std::count_if(logged.begin(), logged.end(), [&](const std::string& line) { return line.find(what) != std::string::npos; });
+    };
+    CHECK(count(" connects") == 4 && count(" logs in") == 3 && count(" is gone") == 4);   // the four connections, the three logins (the stranger is refused), and every one that went
     std::printf(g_failures == 0 ? "game_relay_test: ok\n" : "game_relay_test: %d failures\n", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

@@ -68,6 +68,8 @@ struct Server::State
         std::string session;    // from its login, as DecodeSession
         bool ours = false;      // said hello (on this connection or its game's control connection): an OpenOutbreak game, not a PS2 one
         bool control = false;   // a game's control connection (it is no player: it never logs in)
+        std::unique_ptr<Frame> heldLeave;   // his 0x6002 (the game lets go of its slot to dial the game server), which is not answered until every game of his match has asked
+        int64_t heldSince = 0;
     };
     struct Rule
     {
@@ -532,10 +534,15 @@ struct Server::State
             c.alive = false;
             return;
         }
-        const int area = c.area, room = c.room;
+        const int area = c.area, room = c.room, game = c.game;
         LeaveSlot(c, "his connection ended");
         c.loggedIn = false;
         c.alive = false;
+        c.heldLeave.reset();
+        if (game != 0)
+        {
+            AnswerHeldLeaves(game);   // (the others need not wait for a player who is gone)
+        }
         if (room != 0)
         {
             TellRoomCount(area, room);
@@ -689,6 +696,35 @@ struct Server::State
         p[7] = static_cast<uint8_t>(RuleByName(s, "nightmare"));
         p[8] = static_cast<uint8_t>(RuleByName(s, "infinity"));
         return p;
+    }
+
+    // The 0x6002 queries that wait (see Settings::startHoldMs) are answered when every game of the match still in its slot has asked, or the first has waited long enough: each game
+    // dials the game server as soon as it is answered, so they dial within moments of each other whatever their own countdowns did
+    void AnswerHeldLeaves(int game)
+    {
+        bool everyone = true, tooLong = false;
+        for (const auto& c : clients)
+        {
+            if (c->loggedIn && c->game == game && c->slot != 0)
+            {
+                everyone = everyone && c->heldLeave != nullptr;
+                tooLong = tooLong || (c->heldLeave != nullptr && NowMs() - c->heldSince >= settings.startHoldMs);
+            }
+        }
+        if (!everyone && !tooLong)
+        {
+            return;
+        }
+        for (const auto& c : clients)
+        {
+            if (c->loggedIn && c->game == game && c->heldLeave != nullptr)
+            {
+                Say("player " + c->handle + " lets go of slot " + std::to_string(c->slot) + " (0x6002)" + (everyone ? "" : ", the others of his game were too slow"));
+                DetachFromSlot(*c);
+                Reply(*c, *c->heldLeave, {});
+                c->heldLeave.reset();
+            }
+        }
     }
 
     void StartGame(Client& c)
@@ -1401,6 +1437,13 @@ struct Server::State
         }
         case Cmd::Unknown6002:
         {
+            if (c.game != 0 && c.slot != 0)
+            {
+                c.heldLeave = std::make_unique<Frame>(f);
+                c.heldSince = NowMs();
+                AnswerHeldLeaves(c.game);
+                break;
+            }
             DetachFromSlot(c);
             Reply(c, f, {});
             break;
@@ -1596,6 +1639,21 @@ bool Server::Start(int port, bool loopbackOnly, const Settings& settings)
                             st.StartGame(*c);
                         }
                     }
+                }
+            }
+            {
+                std::lock_guard<std::mutex> guard(st.lock);
+                std::set<int> games;
+                for (const auto& c : st.clients)
+                {
+                    if (c->loggedIn && c->heldLeave != nullptr)
+                    {
+                        games.insert(c->game);
+                    }
+                }
+                for (const int game : games)
+                {
+                    st.AnswerHeldLeaves(game);
                 }
             }
             if (++ticks % 150 != 0)

@@ -47,6 +47,7 @@ int main()
     Server server;
     Settings settings;
     settings.motd = "hello";
+    settings.startHoldMs = 700;
     CHECK(server.Start(0, true, settings));
     const int port = server.Port();
 
@@ -191,13 +192,14 @@ int main()
     CHECK(server.GameForSession(host.Session()) > 0 && server.GameForSession(host.Session()) == server.GameForSession(guest.Session()));
     CHECK(server.GameForSession("12345678") == 0);
 
-    // A game that goes to the game server lets go of its slot with 0x6002: the others are told nothing, and the slot is freed when the last one has gone
-    CHECK(host.Ask(Cmd::Unknown6002, {}, f));
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    CHECK(!guest.Expect(Cmd::SlotCancelled, f));   // (waits two seconds for a word that must not come)
-    CHECK(!server.Slots().empty() && server.Slots()[0].members.size() == 1);
+    // A game that goes to the game server lets go of its slot with 0x6002, and the games of a match are answered together: the host asks first and hears nothing until the guest has asked
+    // too. The others are told nothing, and the slot is freed when the last one has gone
+    host.Send(Query, Cmd::Unknown6002, {});
+    CHECK(!host.Within(f, 400));
+    CHECK(server.Slots()[0].members.size() == 2);
     CHECK(guest.Ask(Cmd::Unknown6002, {}, f));
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    CHECK(host.Expect(Cmd::Unknown6002, f));
+    CHECK(!guest.Expect(Cmd::SlotCancelled, f));   // (waits two seconds for a word that must not come)
     CHECK(server.Slots().empty());
     CHECK(host.Ask(Cmd::Logout, {}, f));   // (the games close the lobby connection before they dial the game server)
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -358,6 +360,30 @@ int main()
     }
 
     server.Stop();
+    // A match whose second game never lets go of its slot: the first is answered when the wait (startHoldMs) is up
+    {
+        Server slow;
+        Settings slowSettings;
+        slowSettings.startHoldMs = 500;
+        CHECK(slow.Start(0, true, slowSettings));
+        Player one, two;
+        CHECK(one.Login(slow.Port(), "Kevin") && two.Login(slow.Port(), "Mark"));
+        Frame g;
+        CHECK(one.Ask(Cmd::AreaSelect, {0, 1}, g) && two.Ask(Cmd::AreaSelect, {0, 1}, g));
+        CHECK(one.Ask(Cmd::RoomEnter, {0, 1}, g) && two.Ask(Cmd::RoomEnter, {0, 1}, g));
+        CHECK(one.Ask(Cmd::SlotCreate, {0, 3}, g));
+        CHECK(one.Ask(Cmd::Unknown6504, {1}, g));
+        Bytes join = {0, 3};
+        PutBytes(join, Pack("", 5));
+        two.Send(Query, Cmd::SlotJoin, join, 5);
+        CHECK(two.Expect(Cmd::SlotJoin, g) && !g.error);
+        one.Send(Broadcast, Cmd::StartGame, {});
+        CHECK(one.Expect(Cmd::GetReady, g));
+        one.Send(Query, Cmd::Unknown6002, {});
+        CHECK(!one.Within(g, 200));
+        CHECK(one.Within(g, 1500) && g.cmd == Cmd::Unknown6002);
+    }
+
     std::printf(g_failures == 0 ? "lobby_server_test: ok\n" : "lobby_server_test: %d failures\n", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

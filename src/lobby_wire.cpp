@@ -2,6 +2,8 @@
 #include "lobby_wire.h"
 
 #include <cstdio>
+#include <sys/time.h>
+#include <ctime>
 
 namespace Lobby
 {
@@ -133,6 +135,17 @@ std::string DecodeSession(const uint8_t* digits, unsigned id)
     };
     char text[32];
     std::snprintf(text, sizeof text, "%04d%04d", group(0), group(5));
+    return text;
+}
+
+std::string TimeOfDay()
+{
+    timeval now;
+    gettimeofday(&now, nullptr);
+    tm local;
+    localtime_r(&now.tv_sec, &local);
+    char text[32];
+    std::snprintf(text, sizeof text, "%02d:%02d:%02d.%03d", local.tm_hour, local.tm_min, local.tm_sec, static_cast<int>(now.tv_usec / 1000));
     return text;
 }
 }

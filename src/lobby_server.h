@@ -27,6 +27,10 @@ struct Settings
     // OpenOutbreak's additions to the game's own Rule screen: two more entries in the slot's rule list (a named rule set that stands for the four Difficulty numbers, partner AI): the Rule screen has room for no more.
     // A game with a player who did not say he is ours (a PS2 player: he sends no hello) keeps the original rules and shows these as fixed
     bool extras = false;
+    // A game lets go of its slot (0x6002) to dial the game server and dials as soon as it is answered. The games of a match are answered together: the first to ask waits for the others
+    // (or this long, in milliseconds). Their own countdowns end at different times when one game is slow, and a game that dials seconds before its peer takes the peer for a game it has
+    // missed and goes on without it (seen: a joiner whose game was four seconds late was left out of the match at the end of the opening movie)
+    int startHoldMs = 20000;
     // A shorter wait than the rule's (seconds; 0: the rule's own), for a run that cannot wait minutes
     int waitSeconds = 0;
     // Told what the server is doing, one line at a time, for a run that wants to see (null: nothing is said)

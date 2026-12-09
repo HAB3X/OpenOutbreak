@@ -46,6 +46,26 @@ public:
         return false;
     }
 
+    // The next frame from the server if one comes within `milliseconds`
+    bool Within(Frame& f, int milliseconds)
+    {
+        for (int waited = 0; waited <= milliseconds; waited += 50)
+        {
+            bool bad = false;
+            if (Take(m_stream, f, bad))
+            {
+                return true;
+            }
+            std::string chunk;
+            if (Online::Receive(m_socket, chunk, 50) == Online::Wait::Closed)
+            {
+                return false;
+            }
+            m_stream.insert(m_stream.end(), chunk.begin(), chunk.end());
+        }
+        return false;
+    }
+
     // The next frame of this command (others, such as broadcasts, are put aside in `m_seen`)
     bool Expect(uint16_t cmd, Frame& f)
     {
