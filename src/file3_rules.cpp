@@ -32,7 +32,7 @@ Source ByChoice(int row)
 
 void AddRules()
 {
-    g_enemyKinds = ModSettings::Add({Tab, "Enemies", "Enemy kinds of File 1 only",
+    g_enemyKinds = ModSettings::Add({Tab, "Enemies", "Added enemy kinds",
                                      "File 1's own AI for enemy kinds File 2 lacks",
                                      Choices, 0});
 }
