@@ -62,7 +62,7 @@ ARRIVAL = 60          # how far in front of a door a character stands when he co
 def rooms(raw):
     """{scenario number: [(room, variant, x, z, turn)]} of each scenario's room files (r<NNN><room><variant>.rdt in its archive on its source game's disc),
     each with a place to stand in it: where a character stands when he comes into the room through a door that leads to it (the door's centre and
-    ARRIVAL in front of it, turned as the door he came through gives it); rooms no door leads to: (0, 0, 0)"""
+    ARRIVAL in front of it, turned as the door he came through gives it); rooms no door leads to: where the first camera looks"""
     import math
     import re
 
@@ -93,6 +93,8 @@ def rooms(raw):
                     turn = (facing or 0) / 65536 * 2 * math.pi
                     spot = (round(sum(xs) / 4 - ARRIVAL * math.sin(turn)), round(sum(zs) / 4 - ARRIVAL * math.cos(turn)), facing or 0)
                     break
+            if spot == (0, 0, 0) and r.cameras:            # (no door leads here: where the room's first camera looks)
+                spot = (round(r.cameras[0].target[0]), round(r.cameras[0].target[2]), 0)
             spots.append((room, variant) + spot)
         out[s["number"]] = spots
     return out
