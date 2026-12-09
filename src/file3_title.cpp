@@ -38,7 +38,7 @@ int Theme()
 
 void AddTitleSettings()
 {
-    g_row = ModSettings::Add({"Game rules", "Title", "Title background", "Whose colours the title's banner has: File 1's, File 2's, or one at random",
+    g_row = ModSettings::Add({"Game rules", "Title", "Title background", "Whose colours the title banner has",
                               BackgroundChoices, 0});
 }
 

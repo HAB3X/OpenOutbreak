@@ -26,8 +26,11 @@ python3 tools/bh_file3_data.py build/file3.patch --english             # File 1'
 ## Run
 
 ```sh
-build/biohazard-file3 --disc "/path/to/File 2 (Japan).iso" --patch build/english-file2.patch --patch build/file3.patch
+./run.sh file3
 ```
+
+(`run.sh` makes the English patches and `build/file3.patch` on the first run, then plays File 2's disc with them.) By hand:
+`build/biohazard-file3 --disc "/path/to/File 2 (Japan).iso" --patch build/english-file2.patch --patch build/file3.patch`.
 
 File 3 starts at File 2's title. Single Play opens the scenario select: File 1's five scenarios on the left, File 2's six on the right
 (arrows, mouse or pad; Enter or a click chooses; Shift goes back).
