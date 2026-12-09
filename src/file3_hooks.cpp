@@ -100,11 +100,11 @@ void RoomFrame(Ps2Cpu*)
 }
 }
 
-// The select screens' sprite drawing (the demo overlay's): left out while File 3's own scenario select covers the game's
+// The select screens' sprite drawing (the demo overlay's): left out while File 3's own scenario select covers the game's (and under the title's banner)
 extern "C" void demo_00559a80(Ps2Cpu* c);
 extern "C" void file3_select_sprites(Ps2Cpu* c)
 {
-    if (!File3::SelectCovering())
+    if (!File3::SelectCovering() && !File3::TitleCovering())
     {
         demo_00559a80(c);
     }

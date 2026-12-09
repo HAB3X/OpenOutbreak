@@ -9,6 +9,8 @@ namespace File3
 void SelectFrame(Ps2Cpu* c);
 // The title's banner over the game's logo, and the setting that chooses its colours (the Game rules tab)
 void TitleFrame(Ps2Cpu* c);
+// Whether the title's banner is up (the game's own sprites under it are left out)
+bool TitleCovering();
 void AddTitleSettings();
 
 // Each frame: the characters put in the room the browser asked for, once the game is in play (src/file3_hooks.cpp)

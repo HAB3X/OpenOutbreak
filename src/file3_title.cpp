@@ -42,6 +42,8 @@ void AddTitleSettings()
                               BackgroundChoices, 0});
 }
 
+bool TitleCovering() { return Active() && rd32(TitleState) == 3; }
+
 void TitleFrame(Ps2Cpu* c)
 {
     if (!Active() || rd32(TitleState) != 3)
