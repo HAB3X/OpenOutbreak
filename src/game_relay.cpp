@@ -17,11 +17,13 @@ struct Relay::State
     {
         Online::SocketHandle socket = Online::NoSocket;
         int game = 0;
+        int number = 0;
         bool loggedIn = false;
         bool alive = true;
         Bytes pending;
     };
     GameOf gameOf;
+    Log log;
     std::mutex lock;
     std::atomic<bool> running{false};
     Online::SocketHandle listener = Online::NoSocket;
@@ -30,10 +32,24 @@ struct Relay::State
     std::vector<std::thread> threads;
     std::vector<std::shared_ptr<Player>> players;
     int nextId = 0;
+    Traffic traffic;
 
     // The bytes a player sent, which are not a login, to the others of his game
     void Pass(Player& from, const std::string& data)
     {
+        traffic.received += data.size();
+        if (log)
+        {
+            static const char* hex = "0123456789abcdef";
+            std::string head;
+            for (size_t i = 0; i < data.size() && i < 24; ++i)
+            {
+                head += hex[static_cast<unsigned char>(data[i]) >> 4];
+                head += hex[static_cast<unsigned char>(data[i]) & 15];
+                head += ' ';
+            }
+            log("player " + std::to_string(from.number) + " of game " + std::to_string(from.game) + " sends " + std::to_string(data.size()) + " bytes: " + head);
+        }
         for (const auto& other : players)
         {
             if (other.get() != &from && other->loggedIn && other->alive && other->game == from.game)
@@ -41,6 +57,10 @@ struct Relay::State
                 if (!Online::SendAll(other->socket, data))
                 {
                     other->alive = false;
+                }
+                else
+                {
+                    traffic.passed += data.size();
                 }
             }
         }
@@ -98,7 +118,14 @@ int Relay::Players()
     return n;
 }
 
-bool Relay::Start(int port, bool loopbackOnly, GameOf gameOf)
+Relay::Traffic Relay::Moved()
+{
+    State& s = *m_state;
+    std::lock_guard<std::mutex> guard(s.lock);
+    return s.traffic;
+}
+
+bool Relay::Start(int port, bool loopbackOnly, GameOf gameOf, Log log)
 {
     State& s = *m_state;
     if (s.running)
@@ -106,6 +133,7 @@ bool Relay::Start(int port, bool loopbackOnly, GameOf gameOf)
         return false;
     }
     s.gameOf = std::move(gameOf);
+    s.log = std::move(log);
     int bound = port;
     s.listener = Online::Listen(bound, loopbackOnly);
     if (s.listener == Online::NoSocket)
@@ -127,6 +155,7 @@ bool Relay::Start(int port, bool loopbackOnly, GameOf gameOf)
             player->socket = socket;
             {
                 std::lock_guard<std::mutex> guard(st.lock);
+                player->number = static_cast<int>(st.players.size()) + 1;
                 st.players.push_back(player);
                 Frame q;
                 q.who = FromGameServer;

@@ -22,10 +22,15 @@ public:
     Relay(const Relay&) = delete;
     Relay& operator=(const Relay&) = delete;
 
-    bool Start(int port, bool loopbackOnly, GameOf gameOf);
+    // `log`, when given, is told about every chunk a logged-in player sends (who, how many bytes and the first ones)
+    using Log = std::function<void(const std::string& line)>;
+    bool Start(int port, bool loopbackOnly, GameOf gameOf, Log log = nullptr);
     void Stop();
     int Port() const;
     int Players();   // the players logged in
+    // What the match has sent through here: bytes received from players after their login, and bytes passed on to others (a receiver of three is counted three times)
+    struct Traffic { unsigned long long received = 0, passed = 0; };
+    Traffic Moved();
 
 private:
     struct State;

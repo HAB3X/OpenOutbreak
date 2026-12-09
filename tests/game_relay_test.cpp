@@ -81,10 +81,11 @@ int main()
 {
     std::map<std::string, int> games = {{"00010002", 1}, {"00030004", 1}, {"00050006", 2}};
     Relay relay;
+    std::vector<std::string> logged;
     CHECK(relay.Start(0, true, [&](const std::string& session) {
         auto it = games.find(session);
         return it == games.end() ? 0 : it->second;
-    }));
+    }, [&](const std::string& line) { logged.push_back(line); }));
     const Online::SocketHandle a = Join(relay.Port(), Digits(1, 2, 1), true);
     const Online::SocketHandle b = Join(relay.Port(), Digits(3, 4, 1), true);
     const Online::SocketHandle c = Join(relay.Port(), Digits(5, 6, 1), true);
@@ -98,11 +99,14 @@ int main()
     Online::SendAll(b, std::string("\x00\x01\x02\xFF", 4));
     CHECK(Read(a, 400) == std::string("\x00\x01\x02\xFF", 4));
     CHECK(Read(b, 150).empty());   // nothing comes back to the sender
+    const Relay::Traffic traffic = relay.Moved();
+    CHECK(traffic.received == 7 + 4 && traffic.passed == 7 + 4);   // the login frames are not counted; each message has one receiver here
     for (const Online::SocketHandle s : {a, b, c, stranger})
     {
         Online::Close(s);
     }
     relay.Stop();
+    CHECK(logged.size() == 2 && logged[0].find("sends 7 bytes: 68 65 6c 6c 6f 20 62") != std::string::npos);
     std::printf(g_failures == 0 ? "game_relay_test: ok\n" : "game_relay_test: %d failures\n", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

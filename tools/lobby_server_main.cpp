@@ -73,7 +73,8 @@ int main(int argc, char** argv)
         return 1;
     }
     Lobby::Relay relay;
-    if (!relay.Start(gamePort != 0 ? gamePort : file1 ? 8690 : 8590, loopbackOnly, [&server](const std::string& session) { return server.GameForSession(session); }))
+    if (!relay.Start(gamePort != 0 ? gamePort : file1 ? 8690 : 8590, loopbackOnly, [&server](const std::string& session) { return server.GameForSession(session); },
+                     verbose ? Lobby::Relay::Log([](const std::string& line) { std::printf("game server: %s\n", line.c_str()); std::fflush(stdout); }) : Lobby::Relay::Log()))
     {
         std::fprintf(stderr, "lobby: cannot listen for the game server on port %d\n", gamePort != 0 ? gamePort : file1 ? 8690 : 8590);
         return 1;
@@ -84,7 +85,9 @@ int main(int argc, char** argv)
     for (;;)
     {
         std::this_thread::sleep_for(std::chrono::seconds(5));
-        std::printf("lobby: %d players, %zu games, %d on the game server\n", server.Clients(), server.Slots().size(), relay.Players());
+        const Lobby::Relay::Traffic traffic = relay.Moved();
+        std::printf("lobby: %d players, %zu games, %d on the game server (%llu bytes in, %llu passed on)\n", server.Clients(), server.Slots().size(), relay.Players(), traffic.received,
+                    traffic.passed);
         for (const Lobby::SlotView& slot : server.Slots())
         {
             std::printf("lobby:   area %d room %d slot %d status %d, %d of %d players, \"%s\"\n", slot.area, slot.room, slot.slot, slot.status, slot.players, slot.maxPlayers,
