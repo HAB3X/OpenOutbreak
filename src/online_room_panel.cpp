@@ -26,6 +26,7 @@ constexpr uint32_t White = Hud::Rgb(255, 255, 255), Label = Hud::Rgb(200, 208, 2
 constexpr std::chrono::seconds RevealTime(8);
 std::chrono::steady_clock::time_point g_revealedAt;
 bool g_revealed = false;
+bool g_asked = false;   // a click on the address row since the last frame
 uint32_t g_padBefore = 0;
 
 // Whether the pad's Select was pressed since the last frame
@@ -49,8 +50,9 @@ void Draw(Ps2Cpu* c)
     {
         return;
     }
-    if (SelectPressed())
+    if (SelectPressed() || g_asked)
     {
+        g_asked = false;
         g_revealed = !g_revealed;
         g_revealedAt = std::chrono::steady_clock::now();
     }
@@ -84,6 +86,8 @@ bool AddressRow(int& x0, int& y0, int& x1, int& y1)
     y1 = y0 + LineHeight;
     return true;
 }
+
+void ToggleAddress() { g_asked = true; }
 
 void Use()
 {

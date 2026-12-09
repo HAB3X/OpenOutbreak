@@ -56,7 +56,8 @@ same chat line as File 2's and the game goes on (seen: the log line, two players
 
 `LobbyTrace` now hands every whole lobby message to a listener. `OnlineRoom` keeps the rule list (0x6603 count, 0x6604 names, 0x6608 choice names, 0x6606 values, what the game itself
 sets with 0x660B) and the player count (0x6403). A room whose rule list has our `rule set` row (our lobby server's addition) gets a panel in the lobby's own box look in the waiting room's big
-window: rule set, AI partners, difficulty, players, and the address, hidden until the pad's Select (the keyboard's O, rebindable) shows it for eight seconds.
+window: rule set, AI partners, difficulty, players, and the address, hidden until the pad's Select (the keyboard's O, rebindable) or a click on its row shows it for eight seconds (seen: all of these
+in a run). The waiting room of a room's host had no mouse targets of the menus' pointer before (`Menus::Lobby` found none there); it now has this one (`Screen::Action`).
 The Rule screen has room for two more rows than the game's own list, so the four Difficulty numbers come as one named rule set (`original`, `gentle`, `rough`, `brutal`:
 `RuleSets` in `lobby_server.cpp`) and the AI partners as a switch.
 

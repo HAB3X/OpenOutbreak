@@ -15,7 +15,7 @@ SCENARIO  handover   our Network Play browser, an OpenOutbreak server chosen fro
 Starts build/online_mock_server (the room directory our browser lists), build/lobby_server_main (the lobby the game's own screens log into) and the game muted and
 headless to its title menu (tools/ai_scenario.py), writes online.txt so the browser lists the mock server with its lobby port, then plays the scenario's steps.
 A step is (verb, arguments): key (the game's keys: E confirms, Tab and Space go back), wait, until (a line of the game's log, within seconds), snap (a picture),
-type (letters on the Mac's keyboard, for the soft keyboard), tap (a key event: Return), peer (starts the second player), expect and noexpect (a line the log
+mouse (X Y over the picture, 0 to 1) and click, type (letters on the Mac's keyboard, for the soft keyboard), tap (a key event: Return), peer (starts the second player), expect and noexpect (a line the log
 must or must not have). Exits 1 when an expectation fails. Run through slot.py: python3 .../slot.py -k game -n 3 -- python3 tools/online_original.py file2 handover"""
 import argparse
 import os
@@ -62,7 +62,9 @@ def file2_screens(extras, member_list=True):
     steps += [("wait", 2), ("snap", "10-rule-done"), ("key", "E"), ("wait", 12), ("snap", "11-waiting-room"), ("peer", "Mark"), ("wait", 10),
               ("snap", "12-waiting-room-with-a-second-player"), ("expect", "lobby (port"), ("expect", "got  6503"),
               ("key", "O"), ("wait", 2), ("snap", "12b-waiting-room-address-shown"),
-              ]
+              # it hides again by itself; a click on its row (the mouse over the picture, 0 to 1) shows it too
+              ("wait", 10), ("snap", "12c-address-hidden-again"), ("mouse", 0.47, 0.69), ("wait", 1), ("click",), ("wait", 2), ("snap", "12d-address-shown-by-a-click"),
+              ("wait", 10)]
     if member_list:
         steps += [("key", "Right"), ("key", "Right"), ("wait", 1), ("snap", "13-member-data-button"), ("key", "E"), ("wait", 8), ("snap", "14-member-list")]
     return steps
@@ -128,6 +130,12 @@ def main():
                 for ch in args[0]:
                     run.send("tap " + ("Space" if ch == " " else ch.upper()))
                     time.sleep(0.7)
+            elif verb == "mouse":
+                run.send(f"mouse {args[0]} {args[1]}")
+                time.sleep(0.5)
+            elif verb == "click":
+                run.send("tap mouse_left")
+                time.sleep(0.8)
             elif verb == "tap":
                 run.send(f"down {args[0]}")
                 time.sleep(0.4)

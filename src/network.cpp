@@ -297,9 +297,9 @@ void CallGuest(Ps2Cpu* c, void (*function)(Ps2Cpu*), u32 a0, u32 a1, u32 a2)
 }
 
 // A text put in the caller's stack space (below its stack pointer, above what the called function uses) for the game's functions to read
-u32 Text(Ps2Cpu* c, const char* text, u32 slot)
+u32 Text(Ps2Cpu* c, const char* text)
 {
-    const u32 at = c->r[29].uw[0] - 1024 + 256 * slot;
+    const u32 at = c->r[29].uw[0] - 1024;
     u32 n = 0;
     for (; text[n] != 0 && n < 255; n++)
     {
@@ -320,15 +320,15 @@ void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*))
     // The startsession page's key, and the server list the enterareas page gives: one server, ours (its id is a made-up address and port, as the list's own are)
     char host[64];
     std::snprintf(host, sizeof host, "www01.kddi-mmbb.jp:%u", portal.lobbyPort);
-    CallGuest(c, portal.store, SessionKey, 0, Text(c, "1234567890", 0));
-    CallGuest(c, portal.store, Status, 0, Text(c, "OK", 0));
-    CallGuest(c, portal.store, ServerHost, 0, Text(c, host, 0));
-    CallGuest(c, portal.store, ServerPlayers, 0, Text(c, "0", 0));
-    CallGuest(c, portal.store, ServerLimit, 0, Text(c, "999", 0));
-    CallGuest(c, portal.store, ServerId, 0, Text(c, "0ad601082008,OpenOutbreak", 0));
-    CallGuest(c, portal.splitServer, 0, Text(c, "0ad601082008,OpenOutbreak", 0), 0);
-    CallGuest(c, portal.store, ServerNotice, 0, Text(c, "<BODY>OpenOutbreak lobby<END>", 0));
-    CallGuest(c, portal.store, ServerSpare, 0, Text(c, "  ", 0));
+    CallGuest(c, portal.store, SessionKey, 0, Text(c, "1234567890"));
+    CallGuest(c, portal.store, Status, 0, Text(c, "OK"));
+    CallGuest(c, portal.store, ServerHost, 0, Text(c, host));
+    CallGuest(c, portal.store, ServerPlayers, 0, Text(c, "0"));
+    CallGuest(c, portal.store, ServerLimit, 0, Text(c, "999"));
+    CallGuest(c, portal.store, ServerId, 0, Text(c, "0ad601082008,OpenOutbreak"));
+    CallGuest(c, portal.splitServer, 0, Text(c, "0ad601082008,OpenOutbreak"), 0);
+    CallGuest(c, portal.store, ServerNotice, 0, Text(c, "<BODY>OpenOutbreak lobby<END>"));
+    CallGuest(c, portal.store, ServerSpare, 0, Text(c, "  "));
     wr8(c->r[28].uw[0] + static_cast<u32>(portal.serverCount), 1);
     static bool said = false;
     if (!said)

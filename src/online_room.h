@@ -13,8 +13,10 @@ namespace OnlineRoom
 {
 // Starts listening to the lobby's messages (src/lobbytrace.h; src/online_room_panel.cpp); once, when the game is made
 void Use();
-// Where the panel's address row is (the game's 640 x 448 picture) while the panel is up: a click there is the pad's Select (the menus' pointer, src/menus_lobby.cpp)
+// Where the panel's address row is (the game's 640 x 448 picture) while the panel is up, and what a click on it does: the pad's Select does the same (the menus' pointer,
+// src/menus_lobby.cpp)
 bool AddressRow(int& x0, int& y0, int& x1, int& y1);
+void ToggleAddress();
 
 // What the panel says, one line each (the tests measure them against the box): empty while the room has none of our rows
 struct Lines

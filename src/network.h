@@ -62,9 +62,10 @@ void PortalStep(Ps2Cpu* c, const Portal& portal, void (*original)(Ps2Cpu*));
 // What the original servers send a waiting player instead of chat is not known (docs/research/online-original.md)
 void ChatLineStep(Ps2Cpu* c, u32 tableWord, void (*original)(Ps2Cpu*));
 
-// Our own lobby (src/lobby_server.h) in place of the original network, for testing on this machine: the environment's BH_LOBBY=HOST:LOBBY_PORT[:GAME_PORT]
-// (for example 127.0.0.1:18200) points the game's connections to the lobby's port 8200 (and the game server's 8590) at it. While it is set the DNAS step
-// is answered as passed, since nothing of ours stands behind Sony's DNAS. Unset, the game's own path is untouched
+// Our own lobby (src/lobby_server.h) in place of the original network: chosen when an OpenOutbreak server is chosen in our browser (UseLobby), or for testing on this machine
+// by the environment's BH_LOBBY=HOST:LOBBY_PORT[:GAME_PORT] (for example 127.0.0.1:18200). It points the game's connections to the lobby's port 8200 (and the game server's
+// 8590) at it. While one is set the DNAS step is answered as passed, since nothing of ours stands behind Sony's DNAS, and every name looked up is the server's. With none the
+// game's own path is untouched
 bool LobbyRedirected();
 // The address of the lobby the game is pointed at as "HOST:PORT" for a friend to join ("" when the game is on the original network)
 std::string LobbyAddressText();

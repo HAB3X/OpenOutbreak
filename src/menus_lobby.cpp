@@ -349,17 +349,19 @@ bool Lobby(Pointer::Screen& screen)
         Join(items, count, cursor, live->size, number, Bounds(part), Front(part));
         anyFront = anyFront || Front(part);
     }
-    if (count == 0 && !roomUp)
+    // (the waiting room of a room's host has none of the cursors the finder knows: its only target is the panel's address)
+    int ax0, ay0, ax1, ay1;
+    const bool panel = OnlineRoom::AddressRow(ax0, ay0, ax1, ay1);
+    if (count == 0 && !roomUp && !panel)
     {
         return false;
     }
     screen.name = "Network Play's lobby";
     screen.moveSound = L().move;
-    // The waiting room's panel (src/online_room_panel.cpp): a click on its address row is the pad's Select, which shows the address
-    int ax0, ay0, ax1, ay1;
-    if (OnlineRoom::AddressRow(ax0, ay0, ax1, ay1))
+    // The waiting room's panel (src/online_room_panel.cpp): a click on its address row shows the address, as the pad's Select does
+    if (panel)
     {
-        screen.Press(Pointer::Box(static_cast<float>(ax0), static_cast<float>(ay0), static_cast<float>(ax1 - ax0), static_cast<float>(ay1 - ay0)), Pointer::Select);
+        screen.Action(Pointer::Box(static_cast<float>(ax0), static_cast<float>(ay0), static_cast<float>(ax1 - ax0), static_cast<float>(ay1 - ay0)), OnlineRoom::ToggleAddress);
     }
     // Arrows and key hints first (an arrow is over its row), the dialog's alone while one is up
     for (int n = 0; n < Parts; n++)
