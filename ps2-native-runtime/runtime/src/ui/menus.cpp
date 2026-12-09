@@ -1102,6 +1102,7 @@ void BuildOptions()
     };
     volume.minimum = 0;
     volume.maximum = 10;
+    volume.valueText = [](int v) { return std::to_string(v); }; // (as the other volume rows show their level)
     sound.rows.push_back(volume);
     // The devices present now (the page is built each time the settings open); a saved device that isn't there stays chosen, marked
     std::vector<std::string> devices = {"System default"};

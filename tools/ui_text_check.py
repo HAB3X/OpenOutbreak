@@ -7,7 +7,7 @@ labels: what they cut is listed as WARN and does not fail the check.
 
 Each game is started for a moment with BH_DUMP_SETTINGS (as tools/controls_check.py does), and build/ui_preview draws every row of every
 page of the pause settings, the main menu's options and the Custom page in turn (tests/ui_preview.cpp's `check`), listing what it cut.
-Exit 0 when nothing is cut, 1 otherwise, 77 when a program or disc is missing (ctest's skip)."""
+A slider row (a bar) must also show its number (the Audio tab's Master volume once showed none). Exit 0 when nothing is cut, 1 otherwise, 77 when a program or disc is missing (ctest's skip)."""
 import argparse
 import subprocess
 import sys
@@ -16,6 +16,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from controls_check import ROOT, dump  # noqa: E402
+
+
+def sliders_without_number(rows):
+    """The rows of the dump drawn as a bar whose value text is empty: (page, label)"""
+    found, page, context = [], "", 0
+    for line in Path(rows).read_text().splitlines():
+        f = line.split("\t")
+        if f[0] == "CONTEXT":
+            context += 1
+        elif f[0] == "PAGE":
+            page = f[1]
+        elif f[0] == "ROW" and context == 1 and int(f[1]) == 1 and int(f[7]) == 1 and not f[3].strip():
+            found.append((page, f[2]))
+    return found
 
 
 def main():
@@ -31,6 +45,9 @@ def main():
                 print(f"{game}: no program, disc or ui_preview: skipped")
                 skipped += 1
                 continue
+            for page, label in sliders_without_number(rows):
+                print(f"{game}: FAIL the slider {page} / {label} shows no number")
+                failed += 1
             for style in (0, 1, 2):
                 out = subprocess.run([str(preview), str(rows), "check", "--style", str(style)], capture_output=True, text=True, check=False)
                 cuts = [line for line in out.stdout.splitlines() if line.startswith("CUT\t")]
