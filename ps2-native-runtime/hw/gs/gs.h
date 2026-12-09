@@ -552,6 +552,7 @@ public:
     {
         hudZone_ = on;
         hudLast_.valid = false;
+        hudPanelCount_ = 0;
     }
     // The GIF path the data being taken comes on (0-2: paths 1-3), set by the GIF
     u32 sourcePath = 2;
@@ -778,6 +779,15 @@ private:
         s32 place = 1;
         bool small = false;
     } hudLast_;
+    // The bigger pieces placed lately in this picture's HUD (boxes, panels), newest last: a small piece inside one goes where that one went even
+    // when others were drawn between them (the game draws its text after the boxes of its frame, batching the letters)
+    struct HudPanel
+    {
+        s32 x0, x1, y0, y1, place;
+    };
+    static constexpr u32 HudPanels = 8;
+    HudPanel hudPanels_[HudPanels];
+    u32 hudPanelCount_ = 0;
     std::array<u32, 4> shownBuffers_ = {~0u, ~0u, ~0u, ~0u};
     std::array<u32, 8> targets_ = {~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
     // A primitive squeezed for widescreen when it's 2D: its vertexes into squeezed and the state's scissor squeezed (false: it

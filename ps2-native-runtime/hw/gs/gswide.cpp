@@ -139,8 +139,22 @@ bool Gs::SqueezeForWidescreen(DrawState& state, const Vertex* vertexes, u32 coun
                             std::min(y1, hudLast_.y1) - std::max(y0, hudLast_.y0) > std::min(y1 - y0, hudLast_.y1 - hudLast_.y0) / 2;
         const bool inside = hudLast_.valid && x0 >= hudLast_.x0 && x1 <= hudLast_.x1 && y0 >= hudLast_.y0 && y1 <= hudLast_.y1;
         const bool touches = inside || (across && isSmall && hudLast_.small);
+        // A small piece inside a panel placed earlier in this picture (not only the one drawn just before it) goes with that panel
+        const HudPanel* holder = nullptr;
+        for (u32 i = 0; isSmall && i < std::min(hudPanelCount_, HudPanels); i++)
+        {
+            const HudPanel& panel = hudPanels_[i];
+            if (x0 >= panel.x0 && x1 <= panel.x1 && y0 >= panel.y0 && y1 <= panel.y1)
+            {
+                holder = &panel;
+            }
+        }
         s32 place = Middle;
-        if (touches)
+        if (holder != nullptr)
+        {
+            place = holder->place;
+        }
+        else if (touches)
         {
             place = hudLast_.place;
         }
@@ -153,6 +167,11 @@ bool Gs::SqueezeForWidescreen(DrawState& state, const Vertex* vertexes, u32 coun
             place = Right;
         }
         hudLast_ = {true, x0, x1, y0, y1, place, isSmall};
+        if (!isSmall)
+        {
+            hudPanels_[hudPanelCount_ % HudPanels] = {x0, x1, y0, y1, place};
+            hudPanelCount_++;
+        }
         if (place == Left)
         {
             anchor = middle - width / 2;
