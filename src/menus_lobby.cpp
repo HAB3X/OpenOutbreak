@@ -349,7 +349,7 @@ bool Lobby(Pointer::Screen& screen)
         Join(items, count, cursor, live->size, number, Bounds(part), Front(part));
         anyFront = anyFront || Front(part);
     }
-    // (the waiting room of a room's host has none of the cursors the finder knows: its only target is the panel's address)
+    // (the panel's address row is a target of its own: the screen counts as found while it is up)
     int ax0, ay0, ax1, ay1;
     const bool panel = OnlineRoom::AddressRow(ax0, ay0, ax1, ay1);
     if (count == 0 && !roomUp && !panel)
