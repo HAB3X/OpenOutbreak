@@ -89,6 +89,7 @@ File 3's own screens (scenario select, character select, room browser, title, ga
 | enemy kinds 9 and 27 | missing: the carry tool stops at a function it does not know; their enemies stand still |
 | script ops | File 2's handlers run File 1's scripts; the 7 handlers that really differ are File 2's, not File 1's (needs the decompilation's File 1 C: `needs-functions.md` F1) |
 | `.sto` room objects of File 1 scenarios | missing (File 2 refuses version 2; conversion needs the object type rows: F2) |
+| title | File 3's own banner over the game's logo (the logo shows faintly through: it is part of the title picture), one name `OPENOUTBREAK`; the background art is File 2's (File 1's title movie is on File 1's disc only) |
 | character, costume and partner selects | the game's own, as they are |
 | save layout | File 3 runs as its own program ("OpenOutbreak File 3"), so its memory card files are its own; File 1's and File 2's progress flags are not combined |
 | multiplayer | not done: the online flow is being built on its own branch (online5); File 3 is File 2's program, so that flow plugs in when it lands |
