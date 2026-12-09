@@ -68,6 +68,7 @@ def main():
     ap.add_argument("--arg", action="append", default=[], help="another option for the game, e.g. --arg=--watch --arg=4912a0:1 (repeat)")
     ap.add_argument("--hop", action="append", default=[], help="X,Z: stand the player there (a door's centre), wait, report the room; repeat for a chain of doors")
     ap.add_argument("--peek", action="append", default=[], help="ADDR:WORDS: print that memory after the room has settled (hex address)")
+    ap.add_argument("--peek-end", action="append", default=[], help="ADDR:WORDS: print that memory at the end (after the hops and the walk)")
     ap.add_argument("--as-scenario", type=int, help="File 2 only: the scenario chosen in the select is replaced by this number (the byte the select writes it to, poked once chosen)")
     ap.add_argument("--scenario", type=int, help="File 3: the scenario to choose on its own scenario select (any of config/file3.toml's)")
     ap.add_argument("--room", type=int, help="with --scenario: open the room browser (Q) and start in this room")
@@ -122,6 +123,9 @@ def main():
         print("end:", where(run, info), flush=True)
         run.send("snap 03_end")
         time.sleep(2)
+        for spec in a.peek_end:
+            at, _, count = spec.partition(":")
+            print(f"peek-end {at}:", " ".join(f"{w:08x}" for w in run.peek(int(at, 16), int(count or 1))), flush=True)
     except (OSError, RuntimeError) as error:
         fatal = [line for line in (folder / "game.log").read_text(errors="replace").splitlines() if "fatal" in line]
         print("stopped:", fatal[-1] if fatal else error, flush=True)
