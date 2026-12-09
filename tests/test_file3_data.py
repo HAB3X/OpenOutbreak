@@ -74,5 +74,15 @@ class RealArchive(unittest.TestCase):
         self.assertEqual(members[-1][0], "pit_s001.dat")
 
 
+class RoomSpots(unittest.TestCase):
+    def test_a_room_gets_the_place_a_character_stands_who_comes_in_through_its_door(self):
+        spots = {(room, variant): (x, z, turn) for room, variant, x, z, turn in reg.rooms({"scenario": [{"number": 1, "source": "file1", "name": "x"}]})[1]}
+        x, z, turn = spots[(3, 0)]
+        # (measured in the game: through the bar's door the toilets are entered at x 9430, z 13215, the door's own place 9370, 13200, facing 49152)
+        self.assertAlmostEqual(x, 9430, delta=10)
+        self.assertAlmostEqual(z, 13200, delta=30)
+        self.assertEqual(turn, 49152)
+
+
 if __name__ == "__main__":
     unittest.main()
