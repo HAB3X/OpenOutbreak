@@ -128,6 +128,8 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     controls.push_back({"look_right", "Look right", "port", "L", ModeNamed(game, "Play")});
     controls.push_back({"look_up", "Look up", "port", "I", ModeNamed(game, "Play")});
     controls.push_back({"look_down", "Look down", "port", "K", ModeNamed(game, "Play")});
+    // The ready mark in the game's own waiting room (src/online_room_panel.cpp)
+    controls.push_back({"online_ready", "Ready mark (online)", "port", "G", ModeNamed(game, "Menus")});
     Comfort::AddControls(controls, ModeNamed(game, "Play"));
     game.controls = controls.data();
     game.controlCount = static_cast<int>(controls.size());

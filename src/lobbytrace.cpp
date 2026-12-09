@@ -33,6 +33,7 @@ struct Connection
 };
 
 std::mutex g_lock;
+Listener g_listener = nullptr;
 std::map<s32, Connection> g_connections;
 
 void Take(Connection& c, Stream& s, const char* way, const u8* data, u32 size)
@@ -60,9 +61,26 @@ void Take(Connection& c, Stream& s, const char* way, const u8* data, u32 size)
         }
         Ps2::Log("lobby (port %u): %-4s %04x  from %02x, kind %02x, %u bytes, id %u%s", c.port, way, (h[2] << 8) | h[3], h[0], h[1],
                  length, (h[6] << 8) | h[7], h[8] != 0 ? ", error set" : "");
+        if (g_listener != nullptr)
+        {
+            Lobby::Frame frame;
+            frame.who = h[0];
+            frame.kind = h[1];
+            frame.cmd = static_cast<uint16_t>((h[2] << 8) | h[3]);
+            frame.id = static_cast<uint16_t>((h[6] << 8) | h[7]);
+            frame.error = h[8] != 0;
+            frame.payload.assign(s.pending.begin() + HeaderBytes, s.pending.begin() + HeaderBytes + length);
+            g_listener(way[0] == 's', frame);
+        }
         s.pending.erase(s.pending.begin(), s.pending.begin() + HeaderBytes + length);
     }
 }
+}
+
+void SetListener(Listener listener)
+{
+    std::lock_guard<std::mutex> lock(g_lock);
+    g_listener = listener;
 }
 
 void Opened(s32 handle, u16 remotePort)

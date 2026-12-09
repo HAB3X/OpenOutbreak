@@ -16,6 +16,8 @@ SocketHandle Listen(int& port, bool loopbackOnly);
 SocketHandle Accept(SocketHandle listener, int milliseconds);
 // A connection to a host (a dotted address or a name), NoSocket with `error` set when it fails or takes longer than `milliseconds`
 SocketHandle Connect(const std::string& host, int port, int milliseconds, std::string& error);
+// The dotted IPv4 address of a host name or address ("" with `error` when it cannot be found)
+std::string ResolveAddress(const std::string& host, std::string& error);
 void Close(SocketHandle socket);
 // Bytes sent; false when the peer is gone
 bool SendAll(SocketHandle socket, const std::string& data);
@@ -30,6 +32,8 @@ SocketHandle ListenUdp(int& port, bool loopbackOnly, bool shared);
 bool SendUdp(const std::string& address, int port, const std::string& data, bool broadcast);
 // Waits up to `milliseconds` for a datagram: its text into `out` and the sender's dotted address into `from` (and its port into `fromPort`)
 Wait ReceiveUdp(SocketHandle socket, std::string& out, std::string& from, int milliseconds, int* fromPort = nullptr);
+// The address this computer has on the network a packet to the internet would leave by ("" with no network); nothing is sent
+std::string OwnAddress();
 // A datagram sent from an open UDP socket (so an answer comes back to it), and the same to a dotted address
 bool SendUdpFrom(SocketHandle socket, const std::string& address, int port, const std::string& data);
 }

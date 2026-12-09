@@ -179,3 +179,10 @@ extern "C" void ps2_network_set_dns(const char* address)
     Ps2::g_options.dns = address != nullptr ? address : "";
     Ps2::Log("netcnfif: the configuration's DNS is now %s", Ps2::g_options.dns.empty() ? "the Mac's" : Ps2::g_options.dns.c_str());
 }
+
+// Every name looked up is answered with this address (ps2/runtime.h's ps2_network_set_name_answer)
+extern "C" void ps2_network_set_name_answer(const char* address)
+{
+    Ps2::g_options.nameAnswer = address != nullptr ? address : "";
+    Ps2::Log("avetcp: every name is now answered with %s", Ps2::g_options.nameAnswer.empty() ? "what the DNS says" : Ps2::g_options.nameAnswer.c_str());
+}

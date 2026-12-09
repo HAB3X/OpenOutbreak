@@ -24,6 +24,7 @@
 #include "ps2/runtime.h"
 #include "tsnd.h"
 #include "native_online.h"
+#include "online_room.h"
 #include "typing.h"
 #include "widescreen.h"
 
@@ -58,6 +59,22 @@ extern "C" void netwk_usb_key(Ps2Cpu* c) { Typing::UsbKey(c, g_softKeyboard, net
 // netwk's connection setup step: the configuration list skipped (src/network.cpp)
 extern "C" void netwk_005bfd40(Ps2Cpu* c);
 extern "C" void netwk_setup_step(Ps2Cpu* c) { Network::SetupStep(c, Network::File2Setup, netwk_005bfd40); }
+
+// netwk's flow of screens: the console's questions answered (src/network.cpp)
+extern "C" void netwk_005c99f0(Ps2Cpu* c);
+extern "C" void netwk_flow_step(Ps2Cpu* c) { Network::FlowStep(c, Network::File2Flow, netwk_005c99f0); }
+
+// netwk's KDDI browser step: stood in for while our own lobby is the target (src/network.cpp)
+extern "C" void netwk_0058ba80(Ps2Cpu* c);
+extern "C" void netwk_browser_step(Ps2Cpu* c) { Network::BrowserStep(c, netwk_0058ba80); }
+extern "C" void netwk_005ca6c0(Ps2Cpu* c);
+extern "C" void netwk_005719f0(Ps2Cpu* c);
+extern "C" void netwk_0057e2f0(Ps2Cpu* c);
+extern "C" void netwk_portal_step(Ps2Cpu* c)
+{
+    static const Network::Portal portal{netwk_005719f0, netwk_0057e2f0, -23460, 8200};
+    Network::PortalStep(c, portal, netwk_005ca6c0);
+}
 
 // netwk's DNAS state machine: answered as passed while BH_LOBBY points the game at our own lobby (src/network.cpp)
 extern "C" void netwk_00591670(Ps2Cpu* c);
@@ -158,6 +175,8 @@ MOD_OVERRIDE(rules_enemy_notices, Rules::EnemyNotices, game_00611720)
 MOD_OVERRIDE(rules_item_spots, Rules::ItemSpots, game_00566110)
 // The cameras and the cheats at File 2's functions matching File 1's (src/file1.cpp, docs/mods.md). The collection's and the
 // scenario select's cheats aren't offered here (File 2's save data is laid out otherwise: src/cheats.cpp)
+// The waiting room's window (its chat is drawn by this step, inside the lobby's 2D pass: src/hud.h): what OpenOutbreak draws on the waiting room is drawn after it
+MOD_OVERRIDE(netwk_waiting_room_step, Hud::LobbyDraw, netwk_005b04e0)
 extern "C" void f_0019f390(Ps2Cpu* c);
 static void SixtyFrameEnd(Ps2Cpu* c) { SixtyFps::FrameEnd(c, f_0019f390); }
 extern "C" void mods_frame_end(Ps2Cpu* c) { Mods::FrameEnd(c, SixtyFrameEnd); }
@@ -299,6 +318,7 @@ int main(int argc, char** argv)
     AudioCues::Use();
     NativeSettings::UseTitle(g_nativeTitle);
     NativeOnline::Use(g_nativeOnline);
+    OnlineRoom::Use();
     static const Hud::Layout hud = {0x24aca0};
     Hud::Use(hud);
     static const Jukebox::Layout jukebox = {"file2", 0x3137a0, 0x1b9800, 0x24AD3C, 0x2AA890, 0x344CB0, 0x344C10, 0x6C8FA0};

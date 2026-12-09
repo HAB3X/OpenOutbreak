@@ -1,5 +1,27 @@
 # Online: the plan and the checklist (2026-12-08, branch `online`)
 
+## 2026-12-09 (branch `online5`): what is built now, and what was seen
+
+The owner's design (2026-12-09): NETWORK PLAY on the title opens a small window with HOST and JOIN (drawn like the difficulty box); the JOIN and HOST pages are lists in the
+Rule screen's style; after them the game's OWN online screens run as before (Select Capcom ID, the message of the day, Select Area, the area page, ROOM LIST, Rule,
+character, waiting room), so a host and a joiner can both open rooms and pick characters. The pages of the old room directory (our own Host page and Room page, Quick join,
+the rooms in the browser) are gone; the directory servers still list servers (their address, name, message of the day). Tests: `native_online_test`,
+`native_online_audit_test`, `native_online_returning_test`, `lobby_host_test`, `online_control_test`, `lobby_server_test`, `rules_room_test`.
+
+| Item | State |
+|---|---|
+| HOST / JOIN popup, JOIN page, HOST page (this computer's own lobby, or a server), Custom settings fold | built, tests pass, real pictures in `~/Documents/OpenOutbreak-review/online-fixed/host-and-join/` |
+| File 2: the host's Start with a second real game | seen: both games logged into the game server and were in the scenario together (the opening scenes of Wild Things on both screens, then the play controls), in 2 of 6 two-game runs that reached the start. In the other 4 one game showed "Communication error: the connection was unstable and has been cut" about a minute after the start (cause not proven, see online-original.md) |
+| The joiner's join | fixed: the lobby hands the host's answer (event data 0x670D to 0x670E) to the joiner; a player who logs into the game server late gets what the first one sent before; every player has an ID of his own |
+| The joiner's "No character can be picked" | cause found and fixed: the start-up data was sent without its 16-bit length (online-original.md) |
+| "(null)" on the Rule screen | gone (the C library's "(null)" text prints as nothing while our lobby is the target; seen) |
+| The host's rule set and custom settings reaching every game | seen: the lobby tells each game's control connection when the host starts and both games log "this game plays by the host's custom settings" (the control connection says hello with the session its own login makes: before that it never matched). NOT seen acting in play (enemy health, speed and the rest were not measured) |
+| Ready marks | built (Controls tab row `online_ready`, key G; the lobby's marks; the waiting room's panel), unit tests pass; see the note for whether a two-game run showed it |
+| Map vote, mute, kick | NOT built |
+| File 1 chat crash | cause NOT found; contained and seen: the line is dropped when the ring's index is not a line number, with a log line, and the game goes on (`online_original.py file1 handover`) |
+| File 1 joining a host's room | NOT done: a second NEW GAME makes a room of its own (seen: two rooms, two bars); joining is LOAD GAME with main data, which needs a card with a cleared scenario (none made); File 1 has no ROOM LIST or Rule screen for the host (the game's flow: NEW GAME, character, the room is made) |
+
+
 ## Direction (latest instruction wins)
 
 The owner wants the game's OWN lobby screens (Area Select, the area page, Room List, Rule, the waiting room, chat, member data) to be what players see, for PS2 servers and for
@@ -186,3 +208,21 @@ Pictures: /private/tmp/claude-501/online/two-file2-address/a/shots and /private/
 - FAIL: A starts; both receive the same scenario, rules and seed: A: None None / B: None None
 
 The run above failed every step for one reason found in its pictures: the driver's first keys landed on the browser's "Show" button instead of "Playing as" (the cursor does not start where the driver assumed), so the typing moved on to the server row and chose it, and the game went on to its own NET file question. Nothing was wrong with the room code. The driver now sets the names in the settings file and moves the cursor to a button from a known corner (Up and Left first); the next runs use it.
+
+
+## 2026-12-09 (branch `online4`): the game's OWN screens against our lobby, seen in real runs
+
+How: `docs/research/online-original.md`. Driver: `tools/online_original.py` (a scripted run per game, a picture of each screen, expectations on the log); the second player
+is `build/lobby_peer`. Pictures: `~/Documents/OpenOutbreak-review/online-original/`.
+
+| Item | Game | State | How tested | Result |
+|---|---|---|---|---|
+| The console's questions (NET file, card format, saved-by-itself) answered | both | built (`Network::FlowStep`) | real run: the game goes on to the connection screens with nothing asked | WORKS, both games |
+| Past the KDDI portal to our lobby (the game's own page parser filled, DNAS answered, names answered by the runtime) | both | built | real run against `lobby_server_main`: login, Capcom ID, message of the day | WORKS, both games |
+| SELECT CAPCOM ID, message of the day | both | the game's own | real run, pictures | WORKS |
+| Select AREA, the area's page, ROOM LIST, RULE (with our two added rows), the waiting room, the member list | File 2 | the game's own, driven by our lobby | real run, pictures, `lobby_peer` joining the host's room | WORKS |
+| The same in File 1 | File 1 | the host's way: NEW GAME, character select, the game makes its room on our lobby (6407, 6609, 660B, 6509, 6504) and waits in J's Bar; a second player joins (lobby_peer, no chat) | real run, pictures, the lobby's own list of games | WORKS as far as that; the joiner's way (SELECT SERVER, room list) NOT REACHED (needs main data); a chat line crashed the waiting game: contained now (the line is dropped and logged), the cause is open (see online-original.md) |
+| Our browser hands over to these screens (an OpenOutbreak server) and the PS2 server's way still goes to the game's own login | both | built | real run (`handover`, `ps2`), `native_online_test` | WORKS (File 2 handover seen to the waiting room; the PS2 way seen up to the caution and the first screens after it) |
+| The waiting room's panel: rule set, AI partners, difficulty, players, hidden address | File 2 | built (`src/online_room*.cpp`) | `online_room_test` (against the lobby server's real answers), real run, pictures | WORKS: the reveal by the keyboard's O and by a click, and its hiding after eight seconds, seen in a run |
+| The host's Start with a second player in | File 2 | the game asks for the game's details, leaves the lobby, then fetches a web page (HTTP, the portal's "start game" address) | real run | FAILS: "A network error occurred"; the page is not known (see online-original.md) |
+| Ready marks, map vote, mute and kick, our own chat | both | NOT BUILT | - | NOT DONE |

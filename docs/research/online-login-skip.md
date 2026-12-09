@@ -1,5 +1,8 @@
 # Getting the real game past DNAS and the browser to our own lobby, and the PS2 chores (2026-12-08)
 
+**Done on 2026-12-09 (branch `online4`): `docs/research/online-original.md` says how, what was seen in real runs, and what stays open. What follows is the earlier plan and its guesses: the
+hook it called "unwritten" is written, and it writes no guessed memory (it calls the game's own page-cell function).**
+
 Written from the decompiled code (File 2, netwk overlay), the generated code, and the revived servers' portal pages (bioserver's `www/`, read only). Nothing here has been run in a game
 yet: the lobby probe (`tools/lobby_probe.py`) is queued behind the game slots.
 

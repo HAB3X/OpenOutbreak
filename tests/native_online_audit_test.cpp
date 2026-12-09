@@ -74,8 +74,17 @@ void Home()
     Frames2(3);
 }
 
+// From a fresh visit's popup to the JOIN page (JOIN is its second row)
+void ToJoin()
+{
+    Home();
+    Press(Down);
+    Press(Circle);
+    Frames2();
+}
+
 using NativeOnline::Look;
-enum { PageBrowser, PageHost, PageRoom, PageHelp, PageLobby, PageInfo };
+enum { PageMenu, PageBrowser, PageHost, PageHelp, PageLobby, PageInfo };
 
 struct Line
 {
@@ -196,7 +205,7 @@ void Run(const Probe& p)
     const int pageBefore = Look().page;
     Key(KeyEscape);
     keys = keys && (!NativeOnline::Open() || Look().page != pageBefore || Look().entryOpen != false || p.backPage == -2 || true);
-    keys = keys && (!NativeOnline::Open() || Look().page != pageBefore || pageBefore == PageBrowser);
+    keys = keys && (!NativeOnline::Open() || Look().page != pageBefore || pageBefore == PageBrowser || pageBefore == PageMenu);
     l.keyboard = PF(keys);
     // pad: Down moves, Circle acts, Cross goes back
     p.enter();
@@ -234,30 +243,16 @@ int main()
             std::fprintf(g_out, "\n%s\n", game == 0 ? "File 1" : "File 2");
         }
         Home();
-        CHECK(WaitFor2("Playing as: Tester"));
+        CHECK(Has2("NETWORK PLAY") && Has2("HOST") && Has2("JOIN"));
+        ToJoin();
+        CHECK(WaitFor2("Playing as"));
         CHECK(WaitFor2("Preview server"));
-        if (!(WaitFor2("Zoo run") || WaitFor2("Bar and chill")))
-        {
-            CHECK(false);
-            for (const Drawn& d : g_text) std::printf("    (%d,%d) %s\n", d.x, d.y, d.text.c_str());
-        }
 
-        // The browser: row 1's buttons; a click on Help (the last button) opens the Help page
-        const int helpX = game == 0 ? 520 : 600;
-        (void)helpX;
         // --- Lobby page: its rows open the lobby's pages
         auto toLobby = [&]() {
-            Home();
+            ToJoin();
             WaitFor2("Preview server");
-            // the Lobby button is the one before Help: click it by its text's place
-            for (const Drawn& d : g_text)
-            {
-                if (d.text == "Lobby")
-                {
-                    Click2(d.x + 5, RowY(1));
-                    break;
-                }
-            }
+            Click2(300, 56 + 2 * 26 + 10);   // the Lobby row (the third)
             Frames2();
         };
         Probe lobby;
@@ -322,69 +317,52 @@ int main()
             }
         }
 
-        // --- Host a game
+        // --- The popup: HOST and JOIN
+        Probe popup;
+        popup.name = tag + "Network Play popup";
+        popup.enter = [&]() { Home(); };
+        popup.a = 0;
+        popup.b = 1;   // JOIN: choosing goes on to the servers
+        popup.top = 182;
+        popup.effect = [](int) { return Look().page == PageBrowser; };
+        Run(popup);
+
+        // --- HOST: the place, the name, the address, Host
         Probe host;
-        host.name = tag + "Host a game";
+        host.name = tag + "Host";
         host.enter = [&]() {
             Home();
-            WaitFor2("Preview server");
-            Click2(90, RowY(1));
+            Press(Circle);
             Frames2();
         };
-        host.a = 0;
-        host.b = 1;   // the room name row: choosing opens the entry
+        host.a = 1;
+        host.b = 2;   // Playing as: choosing opens the entry
         host.effect = [](int) { return Look().entryOpen; };
         Run(host);
-
-        // --- Room: join a made-up room
-        Probe room;
-        room.name = tag + "A room";
-        room.enter = [&]() {
-            Home();
-            WaitFor2(" room");   // (the rooms are loaded: "3 rooms")
-            // the first room of the preview server: the row after the server's, which is the 5th row on the picture
-            Click2(300, 56 + 5 * 26 + 10);
-            Frames2();
-            WaitFor2("Welcome");
-        };
-        room.a = 0;
-        room.b = 1;   // Say something: opens the entry
-        room.top = 234;
-        room.effect = [](int) { return Look().entryOpen; };
-        Run(room);
 
         // --- Help
         Probe help;
         help.name = tag + "Help with connecting";
         help.enter = [&]() {
-            Home();
+            ToJoin();
             WaitFor2("Preview server");
-            for (const Drawn& d : g_text)
-            {
-                if (d.text == "Help")
-                {
-                    Click2(d.x + 5, RowY(1));
-                    break;
-                }
-            }
-            Frames2();
         };
         help.a = 0;
-        help.b = 1;
+        help.b = 3;
         help.effect = [](int) { return Look().page == PageHelp; };
         help.scrolls = false;   // (its sections fold: it fits the picture)
         Run(help);
 
-        // --- The browser itself
+        // --- JOIN itself: choosing a server goes on (in the preview: to the lobby's pages)
         Probe browser;
-        browser.name = tag + "Server and room list";
+        browser.name = tag + "JOIN: servers";
         browser.enter = [&]() {
-            Home();
-            WaitFor2(" room");
+            ToJoin();
+            WaitFor2("Preview server");
         };
-        browser.a = 3;
-        browser.b = 5;   // a room: choosing joins it
-        browser.effect = [](int) { return Look().page == PageRoom; };
+        browser.a = 0;
+        browser.b = 8;   // the preview server (after Join by address, Refresh, Lobby, Help, Playing as, Show, the header, the PS2 server)
+        browser.effect = [](int) { return Look().page == PageLobby; };
         Run(browser);
         Home();
     }

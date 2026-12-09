@@ -89,6 +89,24 @@ SocketHandle Accept(SocketHandle listener, int milliseconds)
     return static_cast<intptr_t>(s) < 0 ? NoSocket : static_cast<SocketHandle>(s);
 }
 
+std::string ResolveAddress(const std::string& host, std::string& error)
+{
+    Startup();
+    addrinfo hints = {};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    addrinfo* found = nullptr;
+    if (getaddrinfo(host.c_str(), nullptr, &hints, &found) != 0 || found == nullptr)
+    {
+        error = "The address " + host + " cannot be found";
+        return "";
+    }
+    char text[INET_ADDRSTRLEN] = {};
+    inet_ntop(AF_INET, &reinterpret_cast<sockaddr_in*>(found->ai_addr)->sin_addr, text, sizeof(text));
+    freeaddrinfo(found);
+    return text;
+}
+
 SocketHandle Connect(const std::string& host, int port, int milliseconds, std::string& error)
 {
     Startup();
@@ -234,6 +252,28 @@ bool SendUdp(const std::string& host, int port, const std::string& data, bool br
                                    static_cast<decltype(sendto(s, nullptr, 0, 0, nullptr, 0))>(data.size());
     CloseNative(s);
     return sent;
+}
+
+std::string OwnAddress()
+{
+    Startup();
+    const Native s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (static_cast<intptr_t>(s) < 0)
+    {
+        return "";
+    }
+    // A UDP socket "connected" to an address sends nothing; it only makes the system pick the interface that address is reached by
+    sockaddr_in far = {};
+    far.sin_family = AF_INET;
+    far.sin_port = htons(9);
+    inet_pton(AF_INET, "192.0.2.1", &far.sin_addr);
+    sockaddr_in me = {};
+    socklen_t size = sizeof(me);
+    char text[INET_ADDRSTRLEN] = {};
+    const bool ok = connect(s, reinterpret_cast<sockaddr*>(&far), sizeof(far)) == 0 && getsockname(s, reinterpret_cast<sockaddr*>(&me), &size) == 0 &&
+                    inet_ntop(AF_INET, &me.sin_addr, text, sizeof(text)) != nullptr;
+    CloseNative(s);
+    return ok ? text : "";
 }
 
 Wait ReceiveUdp(SocketHandle socket, std::string& out, std::string& from, int milliseconds, int* fromPort)

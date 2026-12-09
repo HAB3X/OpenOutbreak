@@ -4,7 +4,10 @@
 #include "online_socket.h"
 
 #include <cstdio>
+#include <algorithm>
+#include <chrono>
 #include <map>
+#include <thread>
 #include <string>
 
 using namespace Lobby;
@@ -81,10 +84,11 @@ int main()
 {
     std::map<std::string, int> games = {{"00010002", 1}, {"00030004", 1}, {"00050006", 2}};
     Relay relay;
+    std::vector<std::string> logged;
     CHECK(relay.Start(0, true, [&](const std::string& session) {
         auto it = games.find(session);
         return it == games.end() ? 0 : it->second;
-    }));
+    }, [&] { Relay::Options o; o.log = [&](const std::string& line) { logged.push_back(line); }; o.logChunks = true; return o; }()));
     const Online::SocketHandle a = Join(relay.Port(), Digits(1, 2, 1), true);
     const Online::SocketHandle b = Join(relay.Port(), Digits(3, 4, 1), true);
     const Online::SocketHandle c = Join(relay.Port(), Digits(5, 6, 1), true);
@@ -98,11 +102,49 @@ int main()
     Online::SendAll(b, std::string("\x00\x01\x02\xFF", 4));
     CHECK(Read(a, 400) == std::string("\x00\x01\x02\xFF", 4));
     CHECK(Read(b, 150).empty());   // nothing comes back to the sender
+    const Relay::Traffic traffic = relay.Moved();
+    CHECK(traffic.received == 7 + 4 && traffic.passed == 7 + 4);   // the login frames are not counted; each message has one receiver here
     for (const Online::SocketHandle s : {a, b, c, stranger})
     {
         Online::Close(s);
     }
     relay.Stop();
+
+    // A player who logs in late gets what the first one sent before: the opening of the match (the games dial the game server at their own pace)
+    Relay late;
+    CHECK(late.Start(0, true, [&](const std::string& session) { return games.count(session) ? 1 : 0; }));
+    const Online::SocketHandle first = Join(late.Port(), Digits(1, 2, 1), true);
+    Online::SendAll(first, "opening");
+    Online::SendAll(first, " and more");
+    Read(first, 200);
+    const Online::SocketHandle second = Join(late.Port(), Digits(3, 4, 1), true);
+    std::string caught = Read(second, 400);
+    if (caught.find(" and more") == std::string::npos)
+    {
+        caught += Read(second, 400);
+    }
+    CHECK(caught == "opening and more");
+    const Online::SocketHandle third = Join(late.Port(), Digits(5, 6, 1), true);   // a game of another number: nothing is held for it
+    CHECK(Read(third, 150).empty());
+    for (const Online::SocketHandle s : {first, second, third})
+    {
+        Online::Close(s);
+    }
+    late.Stop();
+
+    std::vector<std::string> sent;
+    for (const std::string& line : logged)
+    {
+        if (line.find(" sends ") != std::string::npos)
+        {
+            sent.push_back(line);
+        }
+    }
+    CHECK(sent.size() == 2 && sent[0].find("sends 7 bytes: 68 65 6c 6c 6f 20 62") != std::string::npos);
+    auto count = [&](const char* what) {
+        return std::count_if(logged.begin(), logged.end(), [&](const std::string& line) { return line.find(what) != std::string::npos; });
+    };
+    CHECK(count(" connects") == 4 && count(" logs in") == 3 && count(" is gone") == 4);   // the four connections, the three logins (the stranger is refused), and every one that went
     std::printf(g_failures == 0 ? "game_relay_test: ok\n" : "game_relay_test: %d failures\n", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

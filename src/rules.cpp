@@ -3,6 +3,7 @@
 
 #include "mod_settings.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -47,20 +48,49 @@ int g_virus = -1, g_bite = -1, g_damage = -1, g_escape = -1;
 int g_count = -1, g_health = -1, g_speed = -1, g_notice = -1;
 int g_amounts = -1, g_heal = -1, g_shuffle = -1, g_ammo = -1, g_seed = -1;
 std::vector<int> g_all; // every row's index, in the order added (Snapshot's list)
+// What the pages that list the rows need of each, in the same order
+struct RowMeta
+{
+    const char* group;
+    const char* name;
+    const char* description;
+    const char* const* labels;
+};
+std::vector<RowMeta> g_meta;
+// The host's rules for the room, every row's choice in the order of Snapshot, acting in network play (empty: none)
+std::vector<int> g_roomAll;
 bool (*g_singlePlay)() = nullptr;
 bool g_customActive = false; // the Custom level was chosen for this scenario
 int g_drawnSeed = 1;         // the seed of this scenario when the row says a new one each game
 
-bool Applies() { return g_customActive && g_singlePlay != nullptr && g_singlePlay(); }
+bool RoomSnapshotActs() { return !g_roomAll.empty() && g_singlePlay != nullptr && !g_singlePlay(); }
+bool Applies() { return RoomSnapshotActs() || (g_customActive && g_singlePlay != nullptr && g_singlePlay()); }
 
 int AddRow(const char* group, const char* name, const char* description, const char* const* labels, int initial)
 {
     const int index = ModSettings::Add({"Difficulty", group, name, description, labels, initial});
     g_all.push_back(index);
+    g_meta.push_back({group != nullptr ? group : (g_meta.empty() ? nullptr : g_meta.back().group), name, description, labels});
     return index;
 }
 
-float Value(int row, const float* values) { return Applies() ? values[ModSettings::Choice(row)] : 1.0f; }
+// A row's choice as it counts now: the room's when the host's snapshot acts, else the player's own
+int Chosen(int row)
+{
+    if (RoomSnapshotActs())
+    {
+        for (size_t i = 0; i < g_all.size(); i++)
+        {
+            if (g_all[i] == row)
+            {
+                return g_roomAll[i];
+            }
+        }
+    }
+    return ModSettings::Choice(row);
+}
+
+float Value(int row, const float* values) { return Applies() ? values[Chosen(row)] : 1.0f; }
 
 // The room's rules: acting while the game is in network play, whatever the player's own rows hold
 RoomChoices g_room = {-1, -1, -1, -1};
@@ -118,18 +148,18 @@ void SetCustomActive(bool on)
 float VirusRate() { return RoomActs() ? VirusValues[g_room.virus] : Value(g_virus, VirusValues); }
 float BiteInfection() { return RoomActs() ? VirusValues[g_room.bite] : Value(g_bite, VirusValues); }
 float DamageTaken() { return RoomActs() ? DamageValues[g_room.damage] : Value(g_damage, DamageValues); }
-float TimePressure() { return RoomActs() ? TimeValues[g_room.time] : Applies() ? 1.0f / EscapeValues[ModSettings::Choice(g_escape)] : 1.0f; }
+float TimePressure() { return RoomActs() ? TimeValues[g_room.time] : Applies() ? 1.0f / EscapeValues[Chosen(g_escape)] : 1.0f; }
 float EnemyHealth() { return Value(g_health, HealthValues); }
 float EnemyCount() { return Value(g_count, CountValues); }
 float EnemySpeed() { return Value(g_speed, SpeedValues); }
 float EnemyNoticing() { return Value(g_notice, NoticeValues); }
 float ItemAmounts() { return Value(g_amounts, AmountValues); }
 float HealingStrength() { return Value(g_heal, HealValues); }
-int ItemShuffle() { return Applies() ? ModSettings::Choice(g_shuffle) : 0; }
-bool RandomAmmo() { return Applies() && ModSettings::Choice(g_ammo) != 0; }
+int ItemShuffle() { return Applies() ? Chosen(g_shuffle) : 0; }
+bool RandomAmmo() { return Applies() && Chosen(g_ammo) != 0; }
 int Seed()
 {
-    const int chosen = ModSettings::Choice(g_seed);
+    const int chosen = Chosen(g_seed);
     return chosen != 0 ? chosen : g_drawnSeed;
 }
 
@@ -143,7 +173,8 @@ std::vector<int> Snapshot()
     return choices;
 }
 
-bool Restore(const std::vector<int>& choices)
+// Whether a list is one choice for each row, each one the row has
+bool Fits(const std::vector<int>& choices)
 {
     if (choices.size() != g_all.size())
     {
@@ -156,11 +187,60 @@ bool Restore(const std::vector<int>& choices)
             return false;
         }
     }
+    return true;
+}
+
+bool Restore(const std::vector<int>& choices)
+{
+    if (!Fits(choices))
+    {
+        return false;
+    }
     for (size_t i = 0; i < choices.size(); i++)
     {
         ModSettings::Put(g_all[i], choices[i]);
     }
     return true;
+}
+
+std::vector<int> SnapshotForRoom()
+{
+    std::vector<int> choices = Snapshot();
+    for (size_t i = 0; i < g_all.size(); i++)
+    {
+        if (g_all[i] == g_seed && choices[i] == 0)
+        {
+            // "New each game" would be a seed each player draws for himself: the room plays by one
+            std::random_device device;
+            choices[i] = 1 + static_cast<int>(device() % 99u);
+        }
+    }
+    return choices;
+}
+
+bool SetRoomSnapshot(const std::vector<int>& choices)
+{
+    if (!Fits(choices))
+    {
+        return false;
+    }
+    g_roomAll = choices;
+    return true;
+}
+
+int CustomRowCount() { return static_cast<int>(g_all.size()); }
+
+CustomRow CustomRowAt(int index)
+{
+    const RowMeta& meta = g_meta[static_cast<size_t>(index)];
+    const int row = g_all[static_cast<size_t>(index)];
+    return {meta.group, meta.name, meta.description, meta.labels[ModSettings::Choice(row)], ModSettings::Choice(row), ModSettings::ChoiceCount(row)};
+}
+
+void ChangeCustomRow(int index, int by)
+{
+    const int row = g_all[static_cast<size_t>(index)];
+    ModSettings::Put(row, std::clamp(ModSettings::Choice(row) + by, 0, ModSettings::ChoiceCount(row) - 1));
 }
 
 void Reset()
@@ -186,9 +266,13 @@ bool SetRoomRules(const RoomChoices& choices)
     return true;
 }
 
-void ClearRoomRules() { g_room = {-1, -1, -1, -1}; }
+void ClearRoomRules()
+{
+    g_room = {-1, -1, -1, -1};
+    g_roomAll.clear();
+}
 
-bool RoomRulesSet() { return g_room.virus >= 0; }
+bool RoomRulesSet() { return g_room.virus >= 0 || !g_roomAll.empty(); }
 
 // The escape time row's choice as the host's time choice (the labels run the other way: 200% escape time is the slowest timers)
 RoomChoices LocalChoices()

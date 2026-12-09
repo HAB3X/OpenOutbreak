@@ -30,6 +30,7 @@
 #include "ps2/runtime.h"
 #include "tsnd.h"
 #include "native_online.h"
+#include "online_room.h"
 #include "typing.h"
 #include "widescreen.h"
 
@@ -64,6 +65,27 @@ extern "C" void netwk_usb_key(Ps2Cpu* c) { Typing::UsbKey(c, g_softKeyboard, net
 // netwk's connection setup step: the configuration list skipped (src/network.cpp)
 extern "C" void netwk_005c88c0(Ps2Cpu* c);
 extern "C" void netwk_setup_step(Ps2Cpu* c) { Network::SetupStep(c, Network::File1Setup, netwk_005c88c0); }
+
+// netwk's flow of screens: the console's questions answered (src/network.cpp)
+extern "C" void netwk_00596d90(Ps2Cpu* c);
+extern "C" void netwk_flow_step(Ps2Cpu* c) { Network::FlowStep(c, Network::File1Flow, netwk_00596d90); }
+
+// netwk's KDDI browser steps: stood in for while our own lobby is the target (src/network.cpp)
+extern "C" void netwk_0058b3d0(Ps2Cpu* c);
+extern "C" void netwk_browser_step(Ps2Cpu* c) { Network::BrowserStep(c, netwk_0058b3d0); }
+extern "C" void netwk_005985b0(Ps2Cpu* c);
+extern "C" void netwk_00570950(Ps2Cpu* c);
+extern "C" void netwk_0057ce00(Ps2Cpu* c);
+extern "C" void netwk_portal_step(Ps2Cpu* c)
+{
+    static const Network::Portal portal{netwk_00570950, netwk_0057ce00, -23472, 8300};
+    Network::PortalStep(c, portal, netwk_005985b0);
+}
+
+// netwk's chat log's line writer: a line is dropped, with a log line, while the chat ring's index is not a line number (containment; src/network.cpp)
+extern "C" void netwk_005a81d0(Ps2Cpu* c);
+
+extern "C" void netwk_chat_line(Ps2Cpu* c) { Network::ChatLineStep(c, 0x3065F4, netwk_005a81d0); }
 
 // netwk's DNAS state machine: answered as passed while BH_LOBBY points the game at our own lobby (src/network.cpp)
 extern "C" void netwk_00593740(Ps2Cpu* c);
@@ -355,6 +377,7 @@ int main(int argc, char** argv)
     AudioCues::Use();
     NativeSettings::UseTitle(g_nativeTitle);
     NativeOnline::Use(g_nativeOnline);
+    OnlineRoom::Use();
     static const Hud::Layout hud = {0x23ba98};
     Hud::Use(hud);
     static const Jukebox::Layout jukebox = {"file1", 0x306590, 0x1b87f0, 0x23BB30, 0x29B0D0, 0x341B80, 0x341AF0, 0x6B9450};

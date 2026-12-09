@@ -9,6 +9,7 @@
 #include <atomic>
 #include <cerrno>
 #include <ctime>
+#include <sys/time.h>
 #include <filesystem>
 
 namespace Ps2
@@ -16,11 +17,27 @@ namespace Ps2
 u32 g_logMask = 0;
 static std::mutex g_logLock;
 
+// With PS2_LOG_TIME set, every line starts with the time of day (to the millisecond), so two games' logs and a server's log can be laid side by side
+static void PutTime()
+{
+    static const bool wanted = getenv("PS2_LOG_TIME") != nullptr;
+    if (!wanted)
+    {
+        return;
+    }
+    timeval now;
+    gettimeofday(&now, nullptr);
+    tm local;
+    localtime_r(&now.tv_sec, &local);
+    fprintf(stderr, "%02d:%02d:%02d.%03d ", local.tm_hour, local.tm_min, local.tm_sec, static_cast<int>(now.tv_usec / 1000));
+}
+
 void Log(const char* format, ...)
 {
     std::lock_guard<std::mutex> lock(g_logLock);
     va_list args;
     va_start(args, format);
+    PutTime();
     fputs("[ps2] ", stderr);
     vfprintf(stderr, format, args);
     fputc('\n', stderr);

@@ -21,6 +21,8 @@ struct ServerEntry
     std::string name;
     std::string address;      // the DNS the game's network code is pointed at, and the host of the directory
     int port = DirectoryPort;
+    int lobbyPort = 0;        // the port of the game's own lobby on this server, and of its game server: 0, the ones the disc dials (File 2 8200 and 8590, File 1 8300 and 8690)
+    int gamePort = 0;
     bool directory = true;    // false: a PS2 server (obsrv.org)
     bool saved = false;       // kept in the settings file (the player's own list), and removable
     bool lan = false;         // found on the local network, not on the list

@@ -302,5 +302,12 @@ static void Type(const std::string& text) { g_typed += text; }
 
 namespace Network
 {
-bool LobbyRedirected() { return false; }   // (the game is not started with BH_LOBBY)
+static std::string g_lobbyText;   // the lobby the game was last pointed at ("" after the PS2 servers' way)
+bool LobbyRedirected() { return !g_lobbyText.empty(); }
+bool UseLobby(const std::string& text)
+{
+    g_lobbyText = text;
+    return true;
+}
+void ClearLobby() { g_lobbyText.clear(); }
 }

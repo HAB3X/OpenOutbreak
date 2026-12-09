@@ -1,6 +1,7 @@
 // The lobby server (src/lobby_server.h), driven the way a game's own network code drives it: two scripted clients on the loopback log in, choose an
 // area and a room, one makes a game with rules and a password, the other joins it, they chat, and the host starts it. No disc needed.
 #include "game_relay.h"
+#include "lobby_player.h"
 #include "lobby_server.h"
 #include "online_socket.h"
 
@@ -22,169 +23,8 @@ static int g_failures = 0;
         }                                                                         \
     } while (0)
 
-namespace
-{
-// A player's side of the conversation
-class Player
-{
-public:
-    bool Connect(int port)
-    {
-        std::string error;
-        m_socket = Online::Connect("127.0.0.1", port, 2000, error);
-        return m_socket != Online::NoSocket;
-    }
-    ~Player()
-    {
-        if (m_socket != Online::NoSocket)
-        {
-            Online::Close(m_socket);
-        }
-    }
-
-    // The next frame from the server, waiting up to two seconds
-    bool Next(Frame& f)
-    {
-        for (int tries = 0; tries < 40; tries++)
-        {
-            bool bad = false;
-            if (Take(m_stream, f, bad))
-            {
-                return true;
-            }
-            std::string chunk;
-            if (Online::Receive(m_socket, chunk, 50) == Online::Wait::Closed)
-            {
-                return false;
-            }
-            m_stream.insert(m_stream.end(), chunk.begin(), chunk.end());
-        }
-        return false;
-    }
-
-    // The next frame of this command (others, such as broadcasts, are put aside in `m_seen`)
-    bool Expect(uint16_t cmd, Frame& f)
-    {
-        while (Next(f))
-        {
-            if (f.cmd == cmd)
-            {
-                return true;
-            }
-            m_seen.push_back(f);
-        }
-        return false;
-    }
-
-    bool Saw(uint16_t cmd, Frame* out = nullptr)
-    {
-        for (const Frame& f : m_seen)
-        {
-            if (f.cmd == cmd)
-            {
-                if (out != nullptr)
-                {
-                    *out = f;
-                }
-                return true;
-            }
-        }
-        return false;
-    }
-
-    void Send(uint8_t kind, uint16_t cmd, const Bytes& payload, uint16_t id = 0)
-    {
-        Frame f;
-        f.who = FromClient;
-        f.kind = kind;
-        f.cmd = cmd;
-        f.id = id != 0 ? id : static_cast<uint16_t>(++m_id);
-        f.payload = payload;
-        const Bytes data = Encode(f);
-        Online::SendAll(m_socket, std::string(data.begin(), data.end()));
-    }
-
-    // A question and its answer
-    bool Ask(uint16_t cmd, const Bytes& payload, Frame& answer)
-    {
-        Send(Query, cmd, payload);
-        while (Expect(cmd, answer))
-        {
-            if (answer.kind == Tell)
-            {
-                return true;
-            }
-            m_seen.push_back(answer); // a broadcast of the same command, told as it happened
-        }
-        return false;
-    }
-
-    // The start of a session as a game does it; the chosen handle is the one the server offered
-    bool Login(int port, const std::string& nickname)
-    {
-        if (!Connect(port))
-        {
-            return false;
-        }
-        Frame f;
-        if (!Expect(Cmd::Login, f) || f.kind != Query || f.payload.size() != 2)
-        {
-            return false;
-        }
-        Send(Tell, Cmd::Login, Bytes(12, '0'), f.id);
-        if (!Expect(Cmd::CheckVersion, f))
-        {
-            return false;
-        }
-        Send(Tell, Cmd::CheckVersion, {0, 0}, f.id);
-        if (!Expect(Cmd::IdHandlePairs, f) || f.payload.size() < 10 || f.payload[0] != 1)
-        {
-            return false;
-        }
-        m_handle.assign(f.payload.begin() + 3, f.payload.begin() + 9);
-        if (!Ask(Cmd::Timeouts, {}, f) || !Ask(Cmd::Timeouts2, {}, f))
-        {
-            return false;
-        }
-        // The random check: a zero scrambled by the id it travels under comes back unscrambled
-        {
-            Frame q;
-            q.id = static_cast<uint16_t>(m_id + 1);
-            Bytes p = Pack("0", q.id);
-            Send(Query, Cmd::CheckRandom, p);
-            if (!Expect(Cmd::CheckRandom, f) || f.payload.size() != 3 || f.payload[2] != '0')
-            {
-                return false;
-            }
-        }
-        // The choice of the handle and the pilot's name: both scrambled by the id
-        Bytes choice;
-        const uint16_t id = static_cast<uint16_t>(m_id + 1);
-        PutBytes(choice, Pack(m_handle, id));
-        PutBytes(choice, Pack(nickname, id));
-        Send(Query, Cmd::SelectHandle, choice);
-        if (!Expect(Cmd::SelectHandle, f) || f.payload.size() != 8)
-        {
-            return false;
-        }
-        return Expect(Cmd::EndOfLogin, f);
-    }
-
-    std::string m_handle;
-    Bytes m_stream;
-    std::vector<Frame> m_seen;
-
-private:
-    Online::SocketHandle m_socket = Online::NoSocket;
-    int m_id = 100;
-};
-
-std::string Text(const Frame& f, size_t at)
-{
-    const unsigned length = Get16(f.payload, at + 2);
-    return std::string(f.payload.begin() + static_cast<long>(at + 4), f.payload.begin() + static_cast<long>(at + 4 + length));
-}
-}
+using Lobby::Test::Player;
+using Lobby::Test::Text;
 
 int main()
 {
@@ -207,6 +47,7 @@ int main()
     Server server;
     Settings settings;
     settings.motd = "hello";
+    settings.startHoldMs = 700;
     CHECK(server.Start(0, true, settings));
     const int port = server.Port();
 
@@ -214,6 +55,7 @@ int main()
     CHECK(host.Login(port, "Kevin"));
     CHECK(guest.Login(port, "Mark"));
     CHECK(server.Clients() == 2);
+    CHECK(host.m_handle != guest.m_handle);   // (each player has an ID of his own)
     if (g_failures != 0)
     {
         std::printf("logins failed\n");
@@ -297,6 +139,40 @@ int main()
         CHECK(host.Expect(Cmd::ChatOut, f));
     }
 
+    // The start-up data (File 2: the area records twice and a short empty piece): sizes first, then parts, each a blob with its own length in front
+    {
+        Frame g;
+        CHECK(host.Ask(Cmd::Unknown6881, {}, g) && g.payload == Bytes({3, 0, 0, 2, 0x5D, 0, 0, 0, 4, 0, 0, 2, 0x5D}));
+        CHECK(host.Ask(Cmd::Unknown6882, {0, 0, 0, 0, 0, 0, 0, 2, 0x5D}, g));
+        CHECK(g.payload.size() == 1 + 4 + 4 + 2 + 0x25D && g.payload[0] == 0 && Get16(g.payload, 9) == 0x25D);
+        const size_t table = 11;
+        // a record of 0x3C bytes a class (area number from 1): the characters allowed in byte 3, the scenarios by records at 0x14 and for everybody at 0x18
+        CHECK(g.payload[table + 3] == 0xFF);
+        CHECK(g.payload[table + 0x14] == 0xFF && g.payload[table + 0x15] == 0x07 && g.payload[table + 0x18] == 0 && g.payload[table + 0x19] == 0);   // Free Area: all eleven, by records
+        const size_t elimination = table + 5 * 0x3C, showdown = table + 6 * 0x3C;
+        CHECK(g.payload[elimination + 0x14] == 0xE0 && g.payload[elimination + 0x18] == 0xE0);                                                   // scenarios 6 to 8, for everybody
+        CHECK(g.payload[showdown + 0x14] == 0x00 && g.payload[showdown + 0x15] == 0x07 && g.payload[showdown + 0x19] == 0x07);                   // 9 to 11
+        // a part from the middle: the length is the part's
+        CHECK(host.Ask(Cmd::Unknown6882, {2, 0, 0, 0, 0x3C, 0, 0, 0, 0x10}, g) && g.payload.size() == 1 + 4 + 4 + 2 + 0x10 && g.payload[0] == 2 && Get16(g.payload, 9) == 0x10 &&
+              g.payload[11 + 3] == 0xFF);
+    }
+
+    // Event data: one player's game talks to another's through the server (a host's answer to a player who wants to enter is one); the recipient hears it with the sender's
+    // handle, the sender is told the recipient's
+    {
+        const uint16_t id = 55;
+        Bytes event = Pack(guest.m_handle, id);
+        const std::string data("\x01\x00\x02\x03", 4);
+        const Bytes packed = Pack(data, id);
+        event.insert(event.end(), packed.begin(), packed.end());
+        host.Send(Query, Cmd::EventData, event, id);
+        Frame told, answer;
+        CHECK(host.Expect(Cmd::EventData, answer) && answer.payload.size() == 8 && std::string(answer.payload.begin() + 2, answer.payload.end()) == guest.m_handle);
+        CHECK(guest.Expect(Cmd::EventDataOut, told));
+        CHECK(told.payload.size() == 2 + 6 + 2 + 4 && std::string(told.payload.begin() + 2, told.payload.begin() + 8) == host.m_handle && Get16(told.payload, 8) == 4 &&
+              std::string(told.payload.begin() + 10, told.payload.end()) == data);
+    }
+
     // The views a screen of ours may take
     {
         const std::vector<SlotView> views = server.Slots();
@@ -312,10 +188,22 @@ int main()
     CHECK(guest.Ask(Cmd::GameServerInfo, {}, f) && f.payload[2] == 127 && f.payload[9] == 0x8E);
     CHECK(guest.Ask(Cmd::GameSession, {}, f) && f.payload.size() == 19);
 
-    // The host leaving would cancel a game being made: a fresh slot, cancelled
-    CHECK(host.Ask(Cmd::Unknown6002, {}, f));
+    // The games dial the game server after they let go of the lobby: the game of a session is known to the server whether the player is still in the lobby or not
+    CHECK(server.GameForSession(host.Session()) > 0 && server.GameForSession(host.Session()) == server.GameForSession(guest.Session()));
+    CHECK(server.GameForSession("12345678") == 0);
+
+    // A game that goes to the game server lets go of its slot with 0x6002, and the games of a match are answered together: the host asks first and hears nothing until the guest has asked
+    // too. The others are told nothing, and the slot is freed when the last one has gone
+    host.Send(Query, Cmd::Unknown6002, {});
+    CHECK(!host.Within(f, 400));
+    CHECK(server.Slots()[0].members.size() == 2);
+    CHECK(guest.Ask(Cmd::Unknown6002, {}, f));
+    CHECK(host.Expect(Cmd::Unknown6002, f));
+    CHECK(!guest.Expect(Cmd::SlotCancelled, f));   // (waits two seconds for a word that must not come)
+    CHECK(server.Slots().empty());
+    CHECK(host.Ask(Cmd::Logout, {}, f));   // (the games close the lobby connection before they dial the game server)
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    CHECK(server.Slots().empty() || server.Slots()[0].members.size() <= 1);
+    CHECK(server.Clients() == 1 && server.GameForSession(host.Session()) > 0);
 
     // ---- OpenOutbreak's additions to the Rule screen's list, and a PS2 player in the game ----
     {
@@ -331,18 +219,15 @@ int main()
         CHECK(ours.Ask(Cmd::AreaSelect, {0, 2}, g) && ps2.Ask(Cmd::AreaSelect, {0, 2}, g));
         CHECK(ours.Ask(Cmd::RoomEnter, {0, 1}, g) && ps2.Ask(Cmd::RoomEnter, {0, 1}, g));
         CHECK(ours.Ask(Cmd::SlotCreate, {0, 5}, g));
-        CHECK(ours.Ask(Cmd::RuleCount, {0, 5}, g) && g.payload[0] == 4 + 6);   // the area's four, our six
-        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 4}, g) && g.payload[1] == 1);  // custom difficulty may be switched
-        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 5}, g) && g.payload[1] == 0);  // its numbers are fixed until it is on
-        CHECK(ours.Ask(Cmd::SetRule, {5, 4}, g));                                   // (ignored: fixed)
-        CHECK(ours.Ask(Cmd::SetRule, {4, 1}, g));                                   // custom on
-        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 5}, g) && g.payload[1] == 1);
-        CHECK(ours.Ask(Cmd::SetRule, {5, 4}, g) && ours.Ask(Cmd::SetRule, {7, 5}, g)); // virus x2, damage x4
-        CHECK(ours.Ask(Cmd::SetRule, {9, 1}, g));                                   // AI partners on
+        CHECK(ours.Ask(Cmd::RuleCount, {0, 5}, g) && g.payload[0] == 4 + 2);   // the area's four, our two (the Rule screen has room for no more)
+        CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 4}, g) && g.payload[1] == 1);  // the rule set may be chosen
+        CHECK(ours.Ask(Cmd::RuleChoiceCount, {0, 5, 4}, g) && g.payload[1] == 5);   // original, gentle, rough, brutal, custom
+        CHECK(ours.Ask(Cmd::SetRule, {4, 3}, g));                                   // brutal
+        CHECK(ours.Ask(Cmd::SetRule, {5, 1}, g));                                   // AI partners on
         CHECK(ours.Ask(Cmd::Unknown6504, {1}, g));
         {
             const std::vector<SlotView> views = extra.Slots();
-            CHECK(views.size() == 1 && views[0].customActive() && views[0].numbers[0] == 4 && views[0].numbers[2] == 5 && views[0].aiPartners &&
+            CHECK(views.size() == 1 && views[0].customActive() && views[0].numbers[0] == 4 && views[0].numbers[2] == 4 && views[0].numbers[3] == 3 && views[0].aiPartners &&
                   !views[0].legacyPlayer);
         }
         // A PS2 player joins: the original rules apply and the additions are fixed
@@ -361,6 +246,91 @@ int main()
         CHECK(ours.Ask(Cmd::SetRule, {4, 0}, g));
         CHECK(extra.Slots()[0].custom);                                             // the host's choice is kept, but not applied
         extra.Stop();
+    }
+
+    // ---- The control connections of two games of ours: the rules the game plays by are told to each when the host starts it ----
+    {
+        Server ctl;
+        Settings ctlSettings;
+        ctlSettings.extras = true;
+        CHECK(ctl.Start(0, true, ctlSettings));
+        Player host2, guest2, hostControl, guestControl;
+        CHECK(host2.Login(ctl.Port(), "Kevin") && guest2.Login(ctl.Port(), "Mark"));
+        auto say = [&](Player& control, Player& game) {
+            const std::string session = game.Session();   // (what the game's own login says it is: DecodeSession of its digits)
+            Frame h;
+            return control.Connect(ctl.Port()) && (control.Send(Query, Cmd::Hello, Bytes(session.begin(), session.end())), control.Expect(Cmd::Hello, h)) && h.payload == Bytes{1};
+        };
+        CHECK(say(hostControl, host2) && say(guestControl, guest2));
+        // (a control connection is no player)
+        CHECK(ctl.Clients() == 2);
+        Frame g;
+        CHECK(host2.Ask(Cmd::AreaSelect, {0, 2}, g) && guest2.Ask(Cmd::AreaSelect, {0, 2}, g));
+        CHECK(host2.Ask(Cmd::RoomEnter, {0, 1}, g) && guest2.Ask(Cmd::RoomEnter, {0, 1}, g));
+        CHECK(host2.Ask(Cmd::SlotCreate, {0, 3}, g));
+        CHECK(host2.Ask(Cmd::SetRule, {4, 3}, g));   // the rule set: brutal
+        CHECK(host2.Ask(Cmd::Unknown6504, {1}, g));
+        {
+            const uint16_t id = 41;
+            Bytes join = {0, 3};
+            PutBytes(join, Pack("", id));
+            guest2.Send(Query, Cmd::SlotJoin, join, id);
+            CHECK(guest2.Expect(Cmd::SlotJoin, g) && !g.error);
+        }
+        CHECK(!ctl.Slots().empty() && !ctl.Slots()[0].legacyPlayer);   // (both said hello: ours)
+        host2.Send(Broadcast, Cmd::StartGame, {});
+        Frame rules;
+        CHECK(hostControl.Expect(Cmd::PlayRules, rules));
+        CHECK(rules.payload.size() == 1 + 4 + 1 + 1 && rules.payload[0] == PlayRuleSet && rules.payload[1] == 4 && rules.payload[2] == 4 && rules.payload[3] == 4 && rules.payload[4] == 3 &&
+              rules.payload[5] == 0 && rules.payload[6] == 0);
+        CHECK(guestControl.Expect(Cmd::PlayRules, rules) && rules.payload[0] == PlayRuleSet && rules.payload[4] == 3);
+
+        // The host's custom settings: published on his control connection, played by the whole room when the rule set is custom
+        host2.Send(Broadcast, Cmd::Unknown6002, {}, 0);   // (leaves the slot, as a game going to the game server does)
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        Player a, b, aControl, bControl;
+        CHECK(a.Login(ctl.Port(), "Jim") && b.Login(ctl.Port(), "Yoko"));
+        CHECK(say(aControl, a) && say(bControl, b));
+        const Bytes custom = {4, 2, 2, 2, 6, 3, 2, 3, 5, 3, 2, 1, 7};
+        aControl.Send(Query, Cmd::PublishRules, custom);
+        CHECK(aControl.Expect(Cmd::PublishRules, g) && g.payload == Bytes{1});
+        CHECK(a.Ask(Cmd::AreaSelect, {0, 3}, g) && b.Ask(Cmd::AreaSelect, {0, 3}, g));
+        CHECK(a.Ask(Cmd::RoomEnter, {0, 1}, g) && b.Ask(Cmd::RoomEnter, {0, 1}, g));
+        CHECK(a.Ask(Cmd::SlotCreate, {0, 2}, g));
+        CHECK(a.Ask(Cmd::SetRule, {4, 4}, g));       // custom
+        CHECK(a.Ask(Cmd::SetRule, {5, 1}, g));       // AI partners
+        CHECK(a.Ask(Cmd::Unknown6504, {1}, g));
+        {
+            const uint16_t id = 42;
+            Bytes join = {0, 2};
+            PutBytes(join, Pack("", id));
+            b.Send(Query, Cmd::SlotJoin, join, id);
+            CHECK(b.Expect(Cmd::SlotJoin, g) && !g.error);
+        }
+        a.Send(Broadcast, Cmd::StartGame, {});
+        CHECK(bControl.Expect(Cmd::PlayRules, rules));
+        CHECK(rules.payload[0] == PlayCustom && rules.payload[5] == 1 && rules.payload[6] == custom.size() && Bytes(rules.payload.begin() + 7, rules.payload.end()) == custom);
+        CHECK(aControl.Expect(Cmd::PlayRules, rules) && rules.payload[0] == PlayCustom);
+
+        // A PS2 player in the room (no hello of his own): everybody plays the original rules
+        Player c, cControl, ps2player;
+        CHECK(c.Login(ctl.Port(), "Alyssa") && ps2player.Login(ctl.Port(), "Cindy"));
+        CHECK(say(cControl, c));
+        CHECK(c.Ask(Cmd::AreaSelect, {0, 4}, g) && ps2player.Ask(Cmd::AreaSelect, {0, 4}, g));
+        CHECK(c.Ask(Cmd::RoomEnter, {0, 1}, g) && ps2player.Ask(Cmd::RoomEnter, {0, 1}, g));
+        CHECK(c.Ask(Cmd::SlotCreate, {0, 2}, g));
+        CHECK(c.Ask(Cmd::SetRule, {4, 3}, g));
+        CHECK(c.Ask(Cmd::Unknown6504, {1}, g));
+        {
+            const uint16_t id = 43;
+            Bytes join = {0, 2};
+            PutBytes(join, Pack("", id));
+            ps2player.Send(Query, Cmd::SlotJoin, join, id);
+            CHECK(ps2player.Expect(Cmd::SlotJoin, g) && !g.error);
+        }
+        c.Send(Broadcast, Cmd::StartGame, {});
+        CHECK(cControl.Expect(Cmd::PlayRules, rules) && rules.payload[0] == PlayOriginal);
+        ctl.Stop();
     }
 
     // ---- File 1: two areas, ten rooms, its own start-up data and game server port ----
@@ -390,6 +360,30 @@ int main()
     }
 
     server.Stop();
+    // A match whose second game never lets go of its slot: the first is answered when the wait (startHoldMs) is up
+    {
+        Server slow;
+        Settings slowSettings;
+        slowSettings.startHoldMs = 500;
+        CHECK(slow.Start(0, true, slowSettings));
+        Player one, two;
+        CHECK(one.Login(slow.Port(), "Kevin") && two.Login(slow.Port(), "Mark"));
+        Frame g;
+        CHECK(one.Ask(Cmd::AreaSelect, {0, 1}, g) && two.Ask(Cmd::AreaSelect, {0, 1}, g));
+        CHECK(one.Ask(Cmd::RoomEnter, {0, 1}, g) && two.Ask(Cmd::RoomEnter, {0, 1}, g));
+        CHECK(one.Ask(Cmd::SlotCreate, {0, 3}, g));
+        CHECK(one.Ask(Cmd::Unknown6504, {1}, g));
+        Bytes join = {0, 3};
+        PutBytes(join, Pack("", 5));
+        two.Send(Query, Cmd::SlotJoin, join, 5);
+        CHECK(two.Expect(Cmd::SlotJoin, g) && !g.error);
+        one.Send(Broadcast, Cmd::StartGame, {});
+        CHECK(one.Expect(Cmd::GetReady, g));
+        one.Send(Query, Cmd::Unknown6002, {});
+        CHECK(!one.Within(g, 200));
+        CHECK(one.Within(g, 1500) && g.cmd == Cmd::Unknown6002);
+    }
+
     std::printf(g_failures == 0 ? "lobby_server_test: ok\n" : "lobby_server_test: %d failures\n", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

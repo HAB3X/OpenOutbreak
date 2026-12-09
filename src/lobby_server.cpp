@@ -11,6 +11,7 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <set>
 #include <thread>
 
 namespace Lobby
@@ -39,6 +40,16 @@ Bytes TextPayload(unsigned number, const std::string& text)
 }
 }
 
+// The rule sets of the Rule screen's "rule set" row (choice 0 keeps the original rules): the choices of the four Difficulty rows (src/rules.cpp) each sets
+struct RuleSetNumbers
+{
+    const char* name;
+    int numbers[4];   // virus gauge rise, virus gauge per bite, damage taken, scenario timer speed
+};
+constexpr RuleSetNumbers RuleSets[5] = {{"original", {2, 2, 2, 2}}, {"gentle", {1, 1, 1, 2}}, {"rough", {3, 3, 3, 2}}, {"brutal", {4, 4, 4, 3}}, {"custom", {2, 2, 2, 2}}};
+// The last choice of the row: the host's own settings (what his game published on its control connection), not numbers of ours
+constexpr int CustomRuleSet = 4;
+
 struct Server::State
 {
     struct Client
@@ -55,7 +66,10 @@ struct Server::State
         int game = 0;
         bool alive = true;
         std::string session;    // from its login, as DecodeSession
-        bool ours = false;      // said hello: an OpenOutbreak game, not a PS2 one
+        bool ours = false;      // said hello (on this connection or its game's control connection): an OpenOutbreak game, not a PS2 one
+        bool control = false;   // a game's control connection (it is no player: it never logs in)
+        std::unique_ptr<Frame> heldLeave;   // his 0x6002 (the game lets go of its slot to dial the game server), which is not answered until every game of his match has asked
+        int64_t heldSince = 0;
     };
     struct Rule
     {
@@ -81,6 +95,10 @@ struct Server::State
         std::string name, description;
         bool active = true;
         int kind = 0; // 0 plain, 1 nightmare, 2 friendly fire, 3 both, 4 infinity
+        // The scenarios the area plays (bit n is scenario n + 1 of the games' list of eleven online ones). A player gets those his records say he has played to,
+        // or all of them when `open`: Elimination and Showdown are for everybody
+        uint32_t scenarios = 0x7FF;
+        bool open = false;
     };
 
     Settings settings;
@@ -94,6 +112,12 @@ struct Server::State
     std::vector<Area> areas;
     std::map<int, Slot> slots; // by (area * 100 + room) * 100 + slot
     int nextClient = 1, nextId = 0, nextGame = 1, nextHandle = 1;
+    // The game each player's session was started in: the game server (src/game_relay.h) is dialled after the lobby connection is closed, so it asks this
+    std::map<std::string, int> gameOfSession;
+    // The custom settings each host's game published (his session's), one byte a row
+    std::map<std::string, Bytes> customRulesOf;
+    // The sessions whose player has marked himself ready in his slot (cleared when he leaves it or the game starts)
+    std::set<std::string> readySessions;
     int roomsPerArea = 6;
 
     State() { ConfigureAreas(false); }
@@ -111,8 +135,8 @@ struct Server::State
                  {"Survival", "<BODY><SIZE=3>Friendly fire is on<END>", true, 2},
                  {"Panic", "<BODY><SIZE=3>Nightmare mode and friendly fire<END>", true, 3},
                  {"Infinity", "<BODY><SIZE=3>Infinite ammunition<END>", true, 4},
-                 {"Elimination", "<BODY><SIZE=3>Elimination 1 to 3<END>", true, 0},
-                 {"Showdown", "<BODY><SIZE=3>Showdown 1 to 3<END>", true, 0}};
+                 {"Elimination", "<BODY><SIZE=3>Elimination 1 to 3<END>", true, 0, 0xE0, true},
+                 {"Showdown", "<BODY><SIZE=3>Showdown 1 to 3<END>", true, 0, 0x700, true}};
     }
 
     // ---- state helpers (the lock is held) ----
@@ -141,12 +165,9 @@ struct Server::State
         }
         if (settings.extras)
         {
-            // OpenOutbreak's additions, drawn by the game's own Rule screen. The numbers are the choices of the Difficulty rows (src/rules.cpp)
-            rules.push_back({"custom difficulty", true, 0, offOn});
-            rules.push_back({"virus gauge rise", true, 2, {"x0 (none)", "x0.5", "x1", "x1.5", "x2", "x3"}});
-            rules.push_back({"virus gauge per bite", true, 2, {"x0 (none)", "x0.5", "x1", "x1.5", "x2", "x3"}});
-            rules.push_back({"damage taken", true, 2, {"x0.5", "x0.75", "x1", "x1.5", "x2", "x4"}});
-            rules.push_back({"scenario timer speed", true, 2, {"x0.5", "x0.75", "x1", "x1.5", "x2"}});
+            // OpenOutbreak's additions, drawn by the game's own Rule screen: its list has room for two more rows, so the four Difficulty numbers come as one
+            // named set (RuleSets below) and the AI partners as a switch
+            rules.push_back({"rule set", true, 0, {RuleSets[0].name, RuleSets[1].name, RuleSets[2].name, RuleSets[3].name, RuleSets[CustomRuleSet].name}});
             rules.push_back({"ai partners", true, 0, offOn});
         }
         return rules;
@@ -178,6 +199,9 @@ struct Server::State
         static const int minutes[] = {3, 5, 10, 15, 30};
         return minutes[std::clamp(s.rules[1].value, 0, 4)];
     }
+
+    // How long a game waits for players before it starts by itself (the limit its rule says, or the test's shorter one)
+    int64_t WaitMs(const Slot& s) const { return settings.waitSeconds > 0 ? settings.waitSeconds * 1000LL : WaitMinutes(s) * 60 * 1000LL; }
 
     // The value of a rule by its name (the games' screens only know the rule's number)
     static int RuleByName(const Slot& s, const char* name)
@@ -215,18 +239,8 @@ struct Server::State
             return false;
         }
         const std::string& name = s.rules[rule].name;
-        const bool addition = name == "custom difficulty" || name == "virus gauge rise" || name == "virus gauge per bite" || name == "damage taken" ||
-                              name == "scenario timer speed" || name == "ai partners";
-        if (!addition)
-        {
-            return s.rules[rule].changeable;
-        }
-        if (LegacyIn(area, room, slot))
-        {
-            return false;
-        }
-        const bool number = name == "virus gauge rise" || name == "virus gauge per bite" || name == "damage taken" || name == "scenario timer speed";
-        return !number || RuleByName(s, "custom difficulty") == 1;
+        const bool addition = name == "rule set" || name == "ai partners";
+        return addition ? !LegacyIn(area, room, slot) : s.rules[rule].changeable;
     }
 
     int CountInSlot(int area, int room, int slot) const
@@ -392,6 +406,7 @@ struct Server::State
         ToSlotAndRoom(area, room, slot, Cmd::SlotPlayers, SlotPlayersPayload(area, room, slot));
         ToSlotAndRoom(area, room, slot, Cmd::SlotStatus, SlotStatusPayload(area, room, slot));
         ToSlotAndRoom(area, room, slot, Cmd::SlotAttributes, SlotAttributesPayload(area, room, slot));
+        PushMarks(area, room, slot);
     }
 
     Bytes RoomPlayersPayload(int area, int room)
@@ -445,14 +460,23 @@ struct Server::State
         ToSlotAndRoom(area, room, slot, Cmd::SlotTitle, SlotTitlePayload(area, room, slot));
     }
 
-    // A client leaves its slot (or the whole server): the host's leaving cancels the game
-    void LeaveSlot(Client& c)
+    void Say(const std::string& text) const
+    {
+        if (settings.log)
+        {
+            settings.log(text);
+        }
+    }
+
+    // A client leaves its slot (or the whole server): the host's leaving cancels the game. `why` is for the log
+    void LeaveSlot(Client& c, const char* why)
     {
         const int area = c.area, room = c.room, slot = c.slot;
         if (slot == 0)
         {
             return;
         }
+        Say(std::string("player ") + c.handle + (c.host ? " (the host)" : "") + " leaves slot " + std::to_string(slot) + ": " + why);
         if (c.host)
         {
             const std::string text = "<LF=6><BODY><CENTER>host cancelled game<END>";
@@ -468,6 +492,7 @@ struct Server::State
             ToSlot(area, room, slot, Cmd::SlotLeave, p);
         }
         const bool wasHost = c.host;
+        readySessions.erase(c.session);
         c.slot = 0;
         c.host = false;
         c.player = 0;
@@ -485,6 +510,23 @@ struct Server::State
         TellSlot(area, room, slot);
     }
 
+    // The player's slot is let go of without a word to the others (the original server's 0x6002, which the games send as they go to the game server): the
+    // others stay in their game, and the slot is freed only when nobody is left in it
+    void DetachFromSlot(Client& c)
+    {
+        const int area = c.area, room = c.room, slot = c.slot;
+        Say(std::string("player ") + c.handle + " lets go of slot " + std::to_string(slot) + " (0x6002)");
+        readySessions.erase(c.session);
+        c.area = c.room = c.slot = 0;
+        c.host = false;
+        c.player = 0;
+        if (slot != 0 && CountInSlot(area, room, slot) == 0)
+        {
+            Reset(area, room, slot);
+            TellSlotFree(area, room, slot);
+        }
+    }
+
     void Remove(Client& c)
     {
         if (!c.loggedIn)
@@ -492,10 +534,15 @@ struct Server::State
             c.alive = false;
             return;
         }
-        const int area = c.area, room = c.room;
-        LeaveSlot(c);
+        const int area = c.area, room = c.room, game = c.game;
+        LeaveSlot(c, "his connection ended");
         c.loggedIn = false;
         c.alive = false;
+        c.heldLeave.reset();
+        if (game != 0)
+        {
+            AnswerHeldLeaves(game);   // (the others need not wait for a player who is gone)
+        }
         if (room != 0)
         {
             TellRoomCount(area, room);
@@ -531,18 +578,73 @@ struct Server::State
         return p;
     }
 
-    // The two blobs the File 2 start-up asks for in pieces (their table has not been read: the games take it empty)
-    Bytes Blob(const Frame& f)
+    // The start-up data the games ask for in pieces (0x6881 says how many pieces and how long each is, 0x6882 hands out a part of one). File 2 gets three: the
+    // area records twice (the same, as the original server sent them) and a short empty one. File 1 gets one, whose contents are NOT known (see below).
+    //
+    // An area record is 0x3C bytes, ten of them and five bytes after them (the game reads the table a record to a class: its area number, from 1). What the game's own
+    // code was seen to read (netwk's list of characters, build_character_choices, and of scenarios, 0x5AC450): byte 3 is the mask of characters the area allows (every one),
+    // the word at 0x14 the scenarios the area allows a player whose records say he can play them, the word at 0x18 those it allows every player. The other bytes of a
+    // record (4 to 0x13 all ones, the rest zero) and the five at the end (00 06 1F 01 00) are what the original server's table has and nothing seen here reads them:
+    // UNVERIFIED, left as they were.
+    Bytes AreaRecords() const
     {
-        const size_t size = settings.file1 ? 0x125D : 0x25D;
-        Bytes blob(size, 0xFF);
-        for (size_t at = 0; at + 3 < size; at += 0x40)
+        constexpr size_t Records = 10, RecordBytes = 0x3C;
+        Bytes table(Records * RecordBytes, 0);
+        for (size_t i = 0; i < Records; i++)
         {
-            blob[at] = blob[at + 1] = blob[at + 2] = 0;
+            const size_t at = i * RecordBytes;
+            std::fill(table.begin() + static_cast<long>(at) + 3, table.begin() + static_cast<long>(at) + 0x14, 0xFF);
+            const uint32_t scenarios = i < areas.size() ? areas[i].scenarios : 0x7FF;
+            const uint32_t everybody = i < areas.size() && areas[i].open ? scenarios : 0;
+            for (int byte = 0; byte < 4; byte++)
+            {
+                table[at + 0x14 + static_cast<size_t>(byte)] = static_cast<uint8_t>(scenarios >> (8 * byte));
+                table[at + 0x18 + static_cast<size_t>(byte)] = static_cast<uint8_t>(everybody >> (8 * byte));
+            }
         }
         const Bytes tail = {0x00, 0x06, 0x1F, 0x01, 0x00};
-        std::copy(tail.begin(), tail.end(), blob.end() - 5);
-        const unsigned index = f.payload.empty() ? 0 : f.payload[0];
+        table.insert(table.end(), tail.begin(), tail.end());
+        return table;
+    }
+
+    // The start-up pieces: File 2's three, or File 1's one. File 1's is 0x125D bytes of the scenarios' table: from the shape of the original server's table (read, not
+    // copied), five records of 0x48 bytes (a number, two flags, the scenario's name in 0x20 bytes of Shift-JIS and ASCII, small numbers), then the disc product codes the
+    // lobby accepts ("SLPM-65428"...), the disc titles, and the scenarios' descriptions as the games' markup. What is sent here is NOT that: it is filled with ones, a record of
+    // three zeros every 0x40, and the five bytes AreaRecords ends with. NOTHING of it has been seen read by the game: which of the table's fields File 1's Scenario and
+    // Rooms screens use, and so what these ones do to them, is not known (to be read off File 1's screens, which need a character with main data to reach)
+    std::vector<Bytes> StartUpPieces() const
+    {
+        if (!settings.file1)
+        {
+            return {AreaRecords(), Bytes(4, 0), AreaRecords()};
+        }
+        Bytes piece(0x125D, 0xFF);
+        for (size_t at = 0; at + 3 < piece.size(); at += 0x40)
+        {
+            piece[at] = piece[at + 1] = piece[at + 2] = 0;
+        }
+        const Bytes tail = {0x00, 0x06, 0x1F, 0x01, 0x00};
+        std::copy(tail.begin(), tail.end(), piece.end() - 5);
+        return {piece};
+    }
+
+    Bytes StartUpSizes() const
+    {
+        const std::vector<Bytes> pieces = StartUpPieces();
+        Bytes p;
+        Put8(p, static_cast<unsigned>(pieces.size()));
+        for (const Bytes& piece : pieces)
+        {
+            Put32(p, static_cast<unsigned>(piece.size()));
+        }
+        return p;
+    }
+
+    Bytes StartUpPart(const Frame& f) const
+    {
+        const std::vector<Bytes> pieces = StartUpPieces();
+        const unsigned index = f.payload.empty() ? 0 : std::min<unsigned>(f.payload[0], static_cast<unsigned>(pieces.size()) - 1);
+        const Bytes& piece = pieces[index];
         unsigned offset = 0, want = 0;
         if (f.payload.size() >= 9)
         {
@@ -552,10 +654,13 @@ struct Server::State
         Bytes out;
         Put8(out, index);
         Put32(out, offset);
-        offset = std::min<unsigned>(offset, static_cast<unsigned>(size));
-        want = std::min<unsigned>(want, static_cast<unsigned>(size) - offset);
+        offset = std::min<unsigned>(offset, static_cast<unsigned>(piece.size()));
+        want = std::min<unsigned>(want, static_cast<unsigned>(piece.size()) - offset);
         Put32(out, want);
-        out.insert(out.end(), blob.begin() + offset, blob.begin() + offset + want);
+        // The bytes are a blob of the games' messages: a 16-bit length, then the bytes (the game copies what the length says; without it a game reads the first two
+        // bytes as an empty blob and keeps none of the table)
+        Put16(out, want);
+        out.insert(out.end(), piece.begin() + offset, piece.begin() + offset + want);
         return out;
     }
 
@@ -593,6 +698,35 @@ struct Server::State
         return p;
     }
 
+    // The 0x6002 queries that wait (see Settings::startHoldMs) are answered when every game of the match still in its slot has asked, or the first has waited long enough: each game
+    // dials the game server as soon as it is answered, so they dial within moments of each other whatever their own countdowns did
+    void AnswerHeldLeaves(int game)
+    {
+        bool everyone = true, tooLong = false;
+        for (const auto& c : clients)
+        {
+            if (c->loggedIn && c->game == game && c->slot != 0)
+            {
+                everyone = everyone && c->heldLeave != nullptr;
+                tooLong = tooLong || (c->heldLeave != nullptr && NowMs() - c->heldSince >= settings.startHoldMs);
+            }
+        }
+        if (!everyone && !tooLong)
+        {
+            return;
+        }
+        for (const auto& c : clients)
+        {
+            if (c->loggedIn && c->game == game && c->heldLeave != nullptr)
+            {
+                Say("player " + c->handle + " lets go of slot " + std::to_string(c->slot) + " (0x6002)" + (everyone ? "" : ", the others of his game were too slow"));
+                DetachFromSlot(*c);
+                Reply(*c, *c->heldLeave, {});
+                c->heldLeave.reset();
+            }
+        }
+    }
+
     void StartGame(Client& c)
     {
         if (c.slot == 0)
@@ -608,12 +742,16 @@ struct Server::State
                 if (other->loggedIn && other->area == c.area && other->room == c.room && other->slot == c.slot)
                 {
                     other->game = s.game;
+                    gameOfSession[other->session] = s.game;
+                    readySessions.erase(other->session);
                 }
             }
         }
         s.status = SlotFull;
         ToSlotAndRoom(c.area, c.room, c.slot, Cmd::SlotStatus, SlotStatusPayload(c.area, c.room, c.slot));
         ToSlot(c.area, c.room, c.slot, Cmd::GetReady, {});
+        PushPlayRules(c.area, c.room, c.slot);
+        PushMarks(c.area, c.room, c.slot);
     }
 
     void Chat(Client& c, const Frame& f)
@@ -638,11 +776,155 @@ struct Server::State
         }
     }
 
+    // A game's control connection: it says hello with its session (which makes the game's own connection one of ours) and, for a host, publishes his custom settings
+    void ControlFrame(Client& c, const Frame& f)
+    {
+        if (f.cmd == Cmd::Hello)
+        {
+            c.control = true;
+            c.session.assign(f.payload.begin(), f.payload.end());
+            Say("a control connection says hello for session " + c.session);
+            for (const auto& other : clients)
+            {
+                if (other->loggedIn && other->session == c.session)
+                {
+                    other->ours = true;
+                }
+            }
+        }
+        else if (f.cmd == Cmd::PublishRules)
+        {
+            customRulesOf[c.session] = f.payload;
+        }
+        else
+        {
+            if (!f.payload.empty() && f.payload[0] != 0)
+            {
+                readySessions.insert(c.session);
+            }
+            else
+            {
+                readySessions.erase(c.session);
+            }
+            for (const auto& member : clients)
+            {
+                if (member->loggedIn && member->session == c.session && member->slot != 0)
+                {
+                    PushMarks(member->area, member->room, member->slot);
+                }
+            }
+        }
+        Reply(c, f, {1});
+    }
+
+    // Who is in a slot and who has marked himself ready, told to the control connection of each of them
+    void PushMarks(int area, int room, int slot)
+    {
+        if (slot == 0)
+        {
+            return;
+        }
+        Bytes p;
+        Put8(p, static_cast<unsigned>(CountInSlot(area, room, slot)));
+        for (const auto& member : clients)
+        {
+            if (member->loggedIn && member->area == area && member->room == room && member->slot == slot)
+            {
+                const std::string name(member->nickname.begin(), member->nickname.begin() + static_cast<long>(std::min<size_t>(member->nickname.size(), 12)));
+                Put8(p, static_cast<unsigned>(member->player));
+                Put8(p, readySessions.count(member->session) != 0 ? 1 : 0);
+                Put8(p, static_cast<unsigned>(name.size()));
+                p.insert(p.end(), name.begin(), name.end());
+            }
+        }
+        for (const auto& member : clients)
+        {
+            if (!member->loggedIn || member->area != area || member->room != room || member->slot != slot)
+            {
+                continue;
+            }
+            for (const auto& control : clients)
+            {
+                if (control->control && control->session == member->session)
+                {
+                    Push(*control, Cmd::RoomMarks, p);
+                }
+            }
+        }
+    }
+
+    bool HasControl(const std::string& session) const
+    {
+        for (const auto& other : clients)
+        {
+            if (other->control && other->alive && other->session == session)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // What a game of ours plays by, told to the control connection of each player in the slot as the game starts: the original rules when a PS2 player is in (he cannot
+    // be told of ours), the rule set the host chose on the Rule screen, or the host's own custom settings
+    void PushPlayRules(int area, int room, int slot)
+    {
+        if (!settings.extras)
+        {
+            return;
+        }
+        const Slot& s = SlotAt(area, room, slot);
+        const int set = std::clamp(RuleByName(s, "rule set"), 0, CustomRuleSet);
+        std::string hostSession;
+        for (const auto& other : clients)
+        {
+            if (other->loggedIn && other->area == area && other->room == room && other->slot == slot && other->host)
+            {
+                hostSession = other->session;
+            }
+        }
+        const auto custom = customRulesOf.find(hostSession);
+        const bool useCustom = set == CustomRuleSet && custom != customRulesOf.end();
+        const uint8_t mode = LegacyIn(area, room, slot) || set == 0 || (set == CustomRuleSet && !useCustom) ? PlayOriginal : useCustom ? PlayCustom : PlayRuleSet;
+        Bytes p;
+        Put8(p, mode);
+        for (const int number : RuleSets[set].numbers)
+        {
+            Put8(p, static_cast<unsigned>(number));
+        }
+        Put8(p, RuleByName(s, "ai partners") == 1 && mode != PlayOriginal ? 1 : 0);
+        const Bytes snapshot = useCustom ? custom->second : Bytes();
+        Put8(p, static_cast<unsigned>(snapshot.size()));
+        PutBytes(p, snapshot);
+        for (const auto& member : clients)
+        {
+            if (!member->loggedIn || member->area != area || member->room != room || member->slot != slot)
+            {
+                continue;
+            }
+            bool told = false;
+            for (const auto& control : clients)
+            {
+                if (control->control && control->session == member->session)
+                {
+                    Push(*control, Cmd::PlayRules, p);
+                    told = true;
+                }
+            }
+            Say(std::string("rules for player ") + member->handle + ": mode " + std::to_string(mode) + (told ? ", told through his control connection" : ", he has no control connection (a PS2 game, or an old one)"));
+        }
+    }
+
     // The client's answer to the server's first query: the login, then its handle choice and the rest of the start-up
     void Handle(Client& c, const Frame& f)
     {
         if (f.who != FromClient)
         {
+            return;
+        }
+        if (f.kind == Query && !c.loggedIn && (f.cmd == Cmd::Hello || (c.control && (f.cmd == Cmd::PublishRules || f.cmd == Cmd::ReadyMark))))
+        {
+            ControlFrame(c, f);
             return;
         }
         if (f.kind == Tell)
@@ -654,6 +936,7 @@ struct Server::State
                 if (f.payload.size() >= 12)
                 {
                     c.session = DecodeSession(f.payload.data() + 2, f.id);
+                    c.ours = HasControl(c.session);
                 }
                 {
                     Frame q;
@@ -671,7 +954,8 @@ struct Server::State
                 Put8(p, 1);
                 Put16(p, 6);
                 char handle[8];
-                std::snprintf(handle, sizeof handle, "OO%04d", nextHandle % 10000);
+                // (every player has an ID of his own: the games take a notice of a player who has the ID of one in the room for that one, so a second player was never "in")
+                std::snprintf(handle, sizeof handle, "OO%04d", nextHandle++ % 10000);
                 c.handle = handle;
                 p.insert(p.end(), c.handle.begin(), c.handle.end());
                 Put16(p, 6);
@@ -749,14 +1033,25 @@ struct Server::State
             {
                 c.stats.assign(f.payload.begin() + 4, f.payload.begin() + 4 + 0xD0);
                 Scramble(c.stats.data(), c.stats.size(), f.id);
+                if (settings.log)
+                {
+                    std::string text = "a player's character record:";
+                    char byte[8];
+                    for (size_t i = 0; i < c.stats.size(); i++)
+                    {
+                        std::snprintf(byte, sizeof byte, "%s%02x", i % 16 == 0 ? "\n  " : " ", c.stats[i]);
+                        text += byte;
+                    }
+                    settings.log(text);
+                }
             }
             Reply(c, f, {});
             break;
         }
         case Cmd::Unknown6881:
-            Reply(c, f, settings.file1 ? Bytes{0x01, 0, 0, 0x12, 0x5D} : Bytes{0x03, 0, 0, 2, 0x5D, 0, 0, 0, 4, 0, 0, 2, 0x5D});
+            Reply(c, f, StartUpSizes());
             break;
-        case Cmd::Unknown6882: Reply(c, f, Blob(f)); break;
+        case Cmd::Unknown6882: Reply(c, f, StartUpPart(f)); break;
         case Cmd::Rankings: Reply(c, f, Rankings(f)); break;
         case Cmd::Unknown6181: Reply(c, f, {}); break;
         case Cmd::AreaCount: Reply(c, f, {0, static_cast<uint8_t>(areas.size())}); break;
@@ -920,7 +1215,7 @@ struct Server::State
                 Slot& s = SlotAt(area, room, slot);
                 s.type = byteAt(1);
                 s.scenario = byteAt(3);
-                s.deadline = NowMs() + WaitMinutes(s) * 60 * 1000LL;
+                s.deadline = NowMs() + WaitMs(s);
             }
             Bytes p;
             Put16(p, static_cast<unsigned>(slot));
@@ -999,7 +1294,7 @@ struct Server::State
                 {
                     Slot& s = SlotAt(area, room, slot);
                     s.status = SlotOpen;
-                    s.deadline = NowMs() + WaitMinutes(s) * 60 * 1000LL;
+                    s.deadline = NowMs() + WaitMs(s);
                 }
                 TellSlot(area, room, slot);
                 ToRoom(area, room, Cmd::SlotPassword, SlotPasswordPayload(area, room, slot));
@@ -1011,7 +1306,7 @@ struct Server::State
         }
         case Cmd::SlotCancel:
         {
-            LeaveSlot(c);
+            LeaveSlot(c, "he asked to (0x6501)");
             Reply(c, f, {});
             break;
         }
@@ -1052,6 +1347,7 @@ struct Server::State
             }
             c.player = player;
             c.slot = n;
+            Say(std::string("player ") + c.handle + " joins slot " + std::to_string(n) + " as player " + std::to_string(player));
             Bytes p;
             Put16(p, static_cast<unsigned>(n));
             Reply(c, f, p);
@@ -1141,8 +1437,14 @@ struct Server::State
         }
         case Cmd::Unknown6002:
         {
-            LeaveSlot(c);
-            c.area = c.room = 0;
+            if (c.game != 0 && c.slot != 0)
+            {
+                c.heldLeave = std::make_unique<Frame>(f);
+                c.heldSince = NowMs();
+                AnswerHeldLeaves(c.game);
+                break;
+            }
+            DetachFromSlot(c);
             Reply(c, f, {});
             break;
         }
@@ -1188,6 +1490,35 @@ struct Server::State
             Reply(c, f, p, true);
             break;
         }
+        case Cmd::EventData:
+        {
+            // A message from one player's game to another's, through the server (the games use it for their own talk, for instance a host's answer to a player who asks
+            // to enter: the joiner's game waits for it): the recipient's handle and the event's bytes, both scrambled by the frame's id. The recipient is told as a
+            // broadcast with the sender's handle and the bytes as they are; the sender is told the recipient's handle
+            int usedHandle = 0, usedData = 0;
+            const std::string recipient = Unpack(f.payload, 0, f.id, usedHandle);
+            const std::string data = usedHandle >= 0 ? Unpack(f.payload, static_cast<size_t>(usedHandle), f.id, usedData) : std::string();
+            if (usedHandle >= 0 && usedData >= 0)
+            {
+                for (const auto& other : clients)
+                {
+                    if (other->loggedIn && other->handle == recipient)
+                    {
+                        Bytes out;
+                        Put16(out, 6);
+                        out.insert(out.end(), c.handle.begin(), c.handle.end());
+                        Put16(out, static_cast<unsigned>(data.size()));
+                        out.insert(out.end(), data.begin(), data.end());
+                        Push(*other, Cmd::EventDataOut, out);
+                    }
+                }
+            }
+            Bytes answer;
+            Put16(answer, 6);
+            answer.insert(answer.end(), recipient.begin(), recipient.end());
+            Reply(c, f, answer);
+            break;
+        }
         case Cmd::Logout:
         {
             Reply(c, f, {});
@@ -1201,33 +1532,12 @@ struct Server::State
     }
 };
 
-std::string DecodeSession(const uint8_t* digits, unsigned id)
-{
-    auto group = [&](int at) {
-        int value = 0;
-        for (int n = 0; n < 5; n++)
-        {
-            value = value * 10 + (digits[at + n] - 0x30);
-        }
-        return value - static_cast<int>(id);
-    };
-    char text[32];
-    std::snprintf(text, sizeof text, "%04d%04d", group(0), group(5));
-    return text;
-}
-
 int Server::GameForSession(const std::string& session)
 {
     State& s = *m_state;
     std::lock_guard<std::mutex> guard(s.lock);
-    for (const auto& c : s.clients)
-    {
-        if (c->loggedIn && c->session == session)
-        {
-            return c->game;
-        }
-    }
-    return 0;
+    const auto found = s.gameOfSession.find(session);
+    return found == s.gameOfSession.end() ? 0 : found->second;
 }
 
 Server::Server() : m_state(std::make_unique<State>()) {}
@@ -1331,6 +1641,21 @@ bool Server::Start(int port, bool loopbackOnly, const Settings& settings)
                     }
                 }
             }
+            {
+                std::lock_guard<std::mutex> guard(st.lock);
+                std::set<int> games;
+                for (const auto& c : st.clients)
+                {
+                    if (c->loggedIn && c->heldLeave != nullptr)
+                    {
+                        games.insert(c->game);
+                    }
+                }
+                for (const int game : games)
+                {
+                    st.AnswerHeldLeaves(game);
+                }
+            }
             if (++ticks % 150 != 0)
             {
                 continue;
@@ -1407,11 +1732,9 @@ std::vector<SlotView> Server::Slots()
         v.players = static_cast<int>(v.members.size());
         if (s.settings.extras)
         {
-            v.custom = State::RuleByName(slot, "custom difficulty") == 1;
-            v.numbers[0] = State::RuleByName(slot, "virus gauge rise");
-            v.numbers[1] = State::RuleByName(slot, "virus gauge per bite");
-            v.numbers[2] = State::RuleByName(slot, "damage taken");
-            v.numbers[3] = State::RuleByName(slot, "scenario timer speed");
+            const int set = std::clamp(State::RuleByName(slot, "rule set"), 0, CustomRuleSet);
+            v.custom = set != 0;
+            std::copy(RuleSets[set].numbers, RuleSets[set].numbers + 4, v.numbers);
             v.aiPartners = State::RuleByName(slot, "ai partners") == 1;
             v.legacyPlayer = s.LegacyIn(v.area, v.room, v.slot);
         }

@@ -29,7 +29,7 @@ add_subdirectory(${PS2_RUNTIME_DIR} ps2-native-runtime)
 # The partners' AI (src/partner_ai.h), both games'
 set(PARTNER_AI_SOURCES src/partner_ai.cpp src/partner_ai_brain.cpp src/partner_ai_world.cpp src/partner_ai_telemetry.cpp src/partner_ai_options.cpp src/inventory_size.cpp)
 # The community mods (src/mods.h): the Modern and first-person cameras and the cheats
-set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/rules.cpp src/saves.cpp src/stats.cpp src/report.cpp src/run_timer.cpp src/controller.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp src/sound_mix.cpp src/narrator.cpp src/audio_cues.cpp src/jukebox.cpp src/first_person_aim.cpp src/rules_hooks.cpp src/classic_controls.cpp src/comfort.cpp src/comfort_readout.cpp src/comfort_pause.cpp src/comfort_skip.cpp src/comfort_remember.cpp src/comfort_unlock.cpp src/comfort_quickturn.cpp src/comfort_door.cpp src/comfort_enemies.cpp src/comfort_fast.cpp src/comfort_recording.cpp src/comfort_screenshot.cpp src/comfort_bindings.cpp src/comfort_subtitle.cpp src/native_online.cpp src/online_preview.cpp src/hints.cpp src/rule_sets.cpp src/whats_new.cpp src/comfort_world.cpp src/comfort_aim.cpp src/comfort_partners.cpp
+set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/rules.cpp src/saves.cpp src/stats.cpp src/report.cpp src/run_timer.cpp src/controller.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp src/sound_mix.cpp src/narrator.cpp src/audio_cues.cpp src/jukebox.cpp src/first_person_aim.cpp src/rules_hooks.cpp src/classic_controls.cpp src/comfort.cpp src/comfort_readout.cpp src/comfort_pause.cpp src/comfort_skip.cpp src/comfort_remember.cpp src/comfort_unlock.cpp src/comfort_quickturn.cpp src/comfort_door.cpp src/comfort_enemies.cpp src/comfort_fast.cpp src/comfort_recording.cpp src/comfort_screenshot.cpp src/comfort_bindings.cpp src/comfort_subtitle.cpp src/native_online.cpp src/online_room.cpp src/online_room_panel.cpp src/online_preview.cpp src/hints.cpp src/rule_sets.cpp src/whats_new.cpp src/comfort_world.cpp src/comfort_aim.cpp src/comfort_partners.cpp
                  src/modern_camera_rig.cpp)
 
 # The partners' AI decisions' tests (no disc needed): ctest, or build/partner_ai_brain_test
@@ -60,7 +60,7 @@ if(NOT WIN32)
 endif()
 
 # The online room directory (src/online_protocol.h): its messages, sockets, server and client, and the mock server the Online screens are tried against
-add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_server.cpp src/online_client.cpp src/online_session.cpp src/online_lan.cpp src/online_upnp.cpp src/online_code.cpp src/online_rankings.cpp src/lobby_wire.cpp src/lobby_server.cpp src/game_relay.cpp)
+add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_server.cpp src/online_client.cpp src/online_session.cpp src/online_lan.cpp src/online_upnp.cpp src/online_code.cpp src/online_rankings.cpp src/lobby_wire.cpp src/lobby_server.cpp src/game_relay.cpp src/lobby_host.cpp src/online_control.cpp)
 target_include_directories(online_core PUBLIC src)
 find_package(Threads REQUIRED)
 target_link_libraries(online_core PUBLIC Threads::Threads)
@@ -116,13 +116,32 @@ add_executable(online_rankings_server_test tests/online_rankings_server_test.cpp
 target_link_libraries(online_rankings_server_test PRIVATE online_core)
 add_test(NAME online_rankings_server COMMAND online_rankings_server_test)
 add_executable(lobby_server_test tests/lobby_server_test.cpp)
+target_include_directories(lobby_server_test PRIVATE tests)
 target_link_libraries(lobby_server_test PRIVATE online_core)
 add_test(NAME lobby_server COMMAND lobby_server_test)
+add_executable(online_control_test tests/online_control_test.cpp)
+target_include_directories(online_control_test PRIVATE tests)
+target_link_libraries(online_control_test PRIVATE online_core)
+add_test(NAME online_control COMMAND online_control_test)
+add_executable(lobby_host_test tests/lobby_host_test.cpp)
+target_include_directories(lobby_host_test PRIVATE tests)
+target_link_libraries(lobby_host_test PRIVATE online_core)
+add_test(NAME lobby_host COMMAND lobby_host_test)
 add_executable(game_relay_test tests/game_relay_test.cpp)
 target_link_libraries(game_relay_test PRIVATE online_core)
 add_test(NAME game_relay COMMAND game_relay_test)
 add_executable(lobby_server_main tools/lobby_server_main.cpp)
 target_link_libraries(lobby_server_main PRIVATE online_core)
+add_executable(online_room_test tests/online_room_test.cpp src/online_room.cpp)
+target_include_directories(online_room_test PRIVATE src tests ${PS2_RUNTIME_DIR}/runtime/include)
+target_link_libraries(online_room_test PRIVATE online_core)
+add_test(NAME online_room COMMAND online_room_test)
+add_executable(network_flow_test tests/network_flow_test.cpp src/network.cpp)
+target_include_directories(network_flow_test PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
+add_test(NAME network_flow COMMAND network_flow_test)
+add_executable(lobby_peer tools/lobby_peer.cpp)
+target_include_directories(lobby_peer PRIVATE tests)
+target_link_libraries(lobby_peer PRIVATE online_core)
 add_executable(online_mock_server tools/online_mock_server.cpp)
 target_link_libraries(online_mock_server PRIVATE online_core)
 

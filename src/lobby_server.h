@@ -9,6 +9,7 @@
 
 #include "lobby_wire.h"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -23,9 +24,17 @@ struct Settings
     // File 1's lobby is not File 2's: two areas (East Town, West Town), ten rooms, a different list of start-up data, and a game that starts by itself
     // in East Town when its wait ends (the commands that differ are listed in docs/research/lobby-file1-differences.md)
     bool file1 = false;
-    // OpenOutbreak's additions to the game's own Rule screen: more entries in the slot's rule list (custom difficulty and its four numbers, partner AI).
+    // OpenOutbreak's additions to the game's own Rule screen: two more entries in the slot's rule list (a named rule set that stands for the four Difficulty numbers, partner AI): the Rule screen has room for no more.
     // A game with a player who did not say he is ours (a PS2 player: he sends no hello) keeps the original rules and shows these as fixed
     bool extras = false;
+    // A game lets go of its slot (0x6002) to dial the game server and dials as soon as it is answered. The games of a match are answered together: the first to ask waits for the others
+    // (or this long, in milliseconds). Their own countdowns end at different times when one game is slow, and a game that dials seconds before its peer takes the peer for a game it has
+    // missed and goes on without it (seen: a joiner whose game was four seconds late was left out of the match at the end of the opening movie)
+    int startHoldMs = 20000;
+    // A shorter wait than the rule's (seconds; 0: the rule's own), for a run that cannot wait minutes
+    int waitSeconds = 0;
+    // Told what the server is doing, one line at a time, for a run that wants to see (null: nothing is said)
+    std::function<void(const std::string&)> log;
 };
 
 // What a test or a screen of ours may look at
@@ -40,19 +49,20 @@ struct SlotView
     int difficulty = 0;
     std::vector<std::string> members; // handles
     // The additions (Settings::extras): what the slot's rule list holds, and what applies
-    bool custom = false;              // the host chose custom difficulty
-    int numbers[4] = {2, 2, 2, 2};    // the choice numbers of virus rise, bite, damage and timer speed (src/rules.cpp's rows)
+    bool custom = false;              // the host chose a rule set other than the original
+    int numbers[4] = {2, 2, 2, 2};    // the rule set's choice numbers of virus rise, bite, damage and timer speed (src/rules.cpp's rows)
     bool aiPartners = false;          // AI partners fill empty places
     bool legacyPlayer = false;        // a player who is not ours is in: the original rules apply and the additions are fixed
     bool customActive() const { return custom && !legacyPlayer; }
 };
 
-// The session text of a login's ten digits (two groups of five, each the session's four digits plus the frame's id): "%04d%04d" of the two values
-// less the id. The lobby and the game server send the same session, each in a frame of its own id
-std::string DecodeSession(const uint8_t* digits, unsigned id);
+// The hello of a game of ours (an unknown query to the original servers, which the games never send): the player is one of ours. A real game says it on its
+// control connection (lobby_wire.h's Cmd::Hello) with its session as the payload; a logged-in connection may say it for itself
+constexpr uint16_t HelloCommand = Cmd::Hello;
 
-// The hello our own game sends right after logging in (an unknown query to the original servers, which the games never send): the player is one of ours
-constexpr uint16_t HelloCommand = 0x6FF0;
+// What PlayRules (lobby_wire.h) says, as the payload: the mode (below), the four numbers of the rule set (virus rise, bite, damage, timer speed: the choices of src/rules.cpp's
+// rows), whether AI partners fill the empty places, and for PlayCustom the host's custom settings (a count, then one byte a row of Rules::Snapshot's list)
+enum PlayRulesMode : uint8_t { PlayOriginal = 0, PlayRuleSet = 1, PlayCustom = 2 };
 
 class Server
 {
@@ -67,7 +77,7 @@ public:
     void Stop();
     int Port() const;
 
-    // The game a logged-in player's session is in (0: none yet); the game server's relay (src/game_relay.h) asks this of a player who logs into it
+    // The game a player's session was started in (0: none yet), kept after he has left the lobby: the game server's relay (src/game_relay.h) asks this of a player who logs into it
     int GameForSession(const std::string& session);
 
     // The slots that are not free, and how many clients are logged in

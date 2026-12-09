@@ -13,6 +13,8 @@ namespace
 const Layout* g_layout = nullptr;
 std::array<Draw, 16> g_draws = {};
 int g_count = 0;
+std::array<Draw, 8> g_lobbyDraws = {};
+int g_lobbyCount = 0;
 std::atomic<bool> g_hidden{false};
 }
 
@@ -27,6 +29,27 @@ void Add(Draw draw)
     if (g_count < static_cast<int>(g_draws.size()))
     {
         g_draws[static_cast<size_t>(g_count++)] = draw;
+    }
+}
+
+void AddLobby(Draw draw)
+{
+    if (g_lobbyCount < static_cast<int>(g_lobbyDraws.size()))
+    {
+        g_lobbyDraws[static_cast<size_t>(g_lobbyCount++)] = draw;
+    }
+}
+
+void LobbyDraw(Ps2Cpu* c, Ps2Function original)
+{
+    original(c);
+    if (g_hidden)
+    {
+        return;
+    }
+    for (int i = 0; i < g_lobbyCount; i++)
+    {
+        g_lobbyDraws[static_cast<size_t>(i)](c);
     }
 }
 

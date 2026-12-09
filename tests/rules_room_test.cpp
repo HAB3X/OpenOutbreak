@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <string>
 #include <vector>
 
 namespace ModSettings
@@ -90,6 +91,50 @@ int main()
     Rules::ClearRoomRules();
     CHECK(!Rules::RoomRulesSet());
     CHECK(Near(Rules::VirusRate(), 1.0f) && Near(Rules::DamageTaken(), 1.0f));
+
+    // The host's whole set of rules (every row): refused when it does not fit, acting in network play only, whatever the player's own rows hold
+    {
+        std::vector<int> all = Rules::Snapshot();
+        CHECK(static_cast<int>(all.size()) == Rules::CustomRowCount() && all.size() == 13);
+        std::vector<int> wrong = all;
+        wrong.pop_back();
+        CHECK(!Rules::SetRoomSnapshot(wrong));
+        std::vector<int> bad = all;
+        bad[4] = 99;
+        CHECK(!Rules::SetRoomSnapshot(bad));
+        // The rows in the order added: virus, bite, damage, escape time, enemy health, zombie count, walking speed, sight, ammunition found, healing, randomiser, random ammunition, seed
+        std::vector<int> host = all;
+        host[0] = 4;     // x2 virus
+        host[4] = 6;     // enemy health 300%
+        host[8] = 5;     // ammunition x3
+        host[10] = 2;    // items and guns
+        host[11] = 1;    // random ammunition
+        host[12] = 7;    // seed 7
+        CHECK(Rules::SetRoomSnapshot(host));
+        CHECK(Rules::RoomRulesSet());
+        g_single = true;
+        CHECK(Near(Rules::EnemyHealth(), 1.0f) && Rules::ItemShuffle() == 0);   // (single play: the player's own rows, which are the original)
+        g_single = false;
+        CHECK(Near(Rules::VirusRate(), 2.0f) && Near(Rules::EnemyHealth(), 3.0f) && Near(Rules::ItemAmounts(), 3.0f));
+        CHECK(Rules::ItemShuffle() == 2 && Rules::RandomAmmo() && Rules::Seed() == 7);
+        ModSettings::Put(5, 0);   // (a player's own row: the room's rules count, not his)
+        CHECK(Near(Rules::EnemyHealth(), 3.0f));
+        Rules::ClearRoomRules();
+        CHECK(!Rules::RoomRulesSet() && Near(Rules::EnemyHealth(), 1.0f) && Rules::ItemShuffle() == 0);
+        // The host's own list for a room has a seed: "new each game" becomes one the whole room plays by
+        Rules::Reset();
+        const std::vector<int> own = Rules::SnapshotForRoom();
+        CHECK(own[12] >= 1 && own[12] <= 99);
+        // The rows as a page lists them
+        const Rules::CustomRow first = Rules::CustomRowAt(0);
+        CHECK(std::string(first.name) == "Virus gauge rise over time" && std::string(first.group) == "Custom settings" && std::string(first.label) == "x1" && first.choices == 6);
+        CHECK(std::string(Rules::CustomRowAt(1).group) == "Custom settings");   // (a row without a heading of its own is under the one before)
+        Rules::ChangeCustomRow(0, 1);
+        CHECK(std::string(Rules::CustomRowAt(0).label) == "x1.5");
+        Rules::ChangeCustomRow(0, 99);
+        CHECK(std::string(Rules::CustomRowAt(0).label) == "x3");   // (it stops at the end)
+        Rules::Reset();
+    }
 
     if (g_failures == 0)
     {

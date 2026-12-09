@@ -357,6 +357,14 @@ extern "C"
     void
     ps2_network_set_dns(const char* address);
 
+// Every name the game looks up from now on is answered with this address (a dotted address of the Mac's or the LAN's: a server of our own that stands in for
+// all the old servers), with no DNS server asked. An empty text goes back to the DNS servers. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_network_set_name_answer(const char* address);
+
 // The gamepad's light bar (DualSense, DualShock 4) set to a colour (0 to 255 each); red below 0 gives it back to the controller. Gamepads without one ignore it
 #ifdef __cplusplus
 extern "C"

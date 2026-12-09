@@ -42,7 +42,7 @@ struct RoomChoices
 };
 bool SetRoomRules(const RoomChoices& choices);
 void ClearRoomRules();
-bool RoomRulesSet();
+bool RoomRulesSet();   // either kind of room rules is set
 // What the player's own rows hold now: the Host screen starts from them
 RoomChoices LocalChoices();
 
@@ -76,6 +76,25 @@ float EnemyMoveFactor();
 // Every row's choice as one list (the rules of a room, or a saved set), and a list put back; Restore says whether the list fitted
 std::vector<int> Snapshot();
 bool Restore(const std::vector<int>& choices);
+// The host's whole set of rules for a room (every row of Snapshot's list), acting in network play like the four of `SetRoomRules`, until `ClearRoomRules`; refused
+// when the list does not fit the rows. `SnapshotForRoom` is the player's own list with a seed fixed (the room plays by one, not one each player draws)
+bool SetRoomSnapshot(const std::vector<int>& choices);
+std::vector<int> SnapshotForRoom();
+
+// The rows as a page that lists them needs them: the heading each is under, its name, what it does, its choice now (and that choice's label), and how many choices it has
+struct CustomRow
+{
+    const char* group;
+    const char* name;
+    const char* description;
+    const char* label;
+    int choice;
+    int choices;
+};
+int CustomRowCount();
+CustomRow CustomRowAt(int index);
+void ChangeCustomRow(int index, int by);   // the choice moved by `by`, stopping at the ends
+
 // The rules' rows put back to the game's own numbers
 void Reset();
 }

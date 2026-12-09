@@ -58,6 +58,7 @@ struct Target
     int32_t value = 0;
     uint32_t press = 0;
     int times = 1; // presses a click makes (a carousel's items some steps away: one press a step)
+    void (*action)() = nullptr; // what a click does besides: a thing of ours drawn on the game's screen (the panel's address), not the game's
     // The wheel over this target presses these (0: the screen's)
     uint32_t wheelUp = 0, wheelDown = 0;
     // A menu whose place is more than one value (a mode and a cursor in it): the others written with the cursor, as the
@@ -110,6 +111,7 @@ struct Screen
     Target& Item(const Rect& rect, uint32_t cursor, uint8_t size, int32_t value, uint32_t press = Circle);
     // A place that presses buttons when clicked (`times` presses, one after the other)
     void Press(const Rect& rect, uint32_t buttons);
+    void Action(const Rect& rect, void (*action)());
     void PressTimes(const Rect& rect, uint32_t buttons, int times);
     // A row whose value the arrows change: pointing at it sets the cursor, the wheel over it and a click on its arrows step
     // the value (left and right), a click on the rest of it does nothing more

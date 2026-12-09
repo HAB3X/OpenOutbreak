@@ -151,6 +151,15 @@ void Screen::Press(const Rect& rect, uint32_t buttons)
     }
 }
 
+void Screen::Action(const Rect& rect, void (*action)())
+{
+    if (Target* t = Add())
+    {
+        t->rect = rect;
+        t->action = action;
+    }
+}
+
 void Screen::PressTimes(const Rect& rect, uint32_t buttons, int times)
 {
     if (Target* t = Add())
@@ -516,6 +525,10 @@ bool Vblank(const Finder* finders, int count)
             {
                 Press(t->press, t->times);
                 settle = SettleBlanks;
+            }
+            if (t->action != nullptr)
+            {
+                t->action();
             }
         }
         else if (g_screen.clickElsewhere != 0)

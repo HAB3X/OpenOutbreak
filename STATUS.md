@@ -16,6 +16,15 @@ run on it); the rumble is on `biohazard-polish`, not merged yet).
 4. Then a native Metal renderer replacing the GS path piece by piece, checked against the working picture
    (`docs/research/renderer.md` has what's known).
 
+## Online, 2026-12-09 (branch online4)
+
+The games' own Network Play screens (SELECT CAPCOM ID, the message of the day, Select AREA, the area page, ROOM LIST, RULE, the waiting room, the member list) now show OUR
+lobby's data: the console's questions are answered for the player, the KDDI portal's two steps end as a login that succeeded after the game's own page parser stored the
+session key and one server, every name the game looks up is answered with the server's address, and the real login runs against `src/lobby_server.cpp`. Seen in real headless runs
+(`tools/online_original.py`; pictures in `~/Documents/OpenOutbreak-review/online-original/`): File 2 to the waiting room with a second player and the member list, File 1 to its
+main-data menu (its server list needs a character with main data). Choosing an OpenOutbreak server in our browser hands over to these screens; the PS2 server's way is unchanged. How it
+works and what is open: `docs/research/online-original.md`.
+
 ## Where it is (2026-10-16)
 
 - Both executables and their overlays recompile (File 2: 5,706 functions + 17,022 in nine overlays; File 1: 5,567 + 15,091 in
