@@ -613,9 +613,7 @@ def section_status(s, A):
     s.flick(centre(c0), centre(c3))
     A.note("combine's second choice", "flick: the click acts on the cell under it", cursor() == 3, f"cursor {cursor()}")
     s.snap("combine_after_click")
-    s.key("Escape", 0.2, wait=1.0)
-    s.key("Escape", 0.2, wait=1.0)
-    A.note(title, "Escape leaves the actions, then the screen's level", s.screen() in ("status screen", "no menu"), s.screen())
+    # (the click on an empty cell ended Combine: the grid has the cursor again)
     # the partners' inventories: do the keys take the cursor to them (which character's items the grid shows is the work area's byte 5)
     work = s.peek(WORK[s.game])[0] & 0x1FFFFFFF
     shown = lambda: byte_at(s, work + 5)
@@ -624,16 +622,22 @@ def section_status(s, A):
     for key in ("Left", "Left", "Right", "Right"):
         s.key(key, 0.2, wait=0.8)
         seen.append((key, shown(), s.screen()))
-    s.snap("status_keys_left_right")
     A.note(title, "keys Left and Right and the character whose items the grid shows", "n/a", f"mine {mine}, then {seen}")
+    s.key("Return", 0.3, wait=1.5)
+    A.note("item's actions", "Return on the item opens its actions", s.screen() == "item's actions", s.screen())
+    s.key("Escape", 0.3, wait=1.5)
+    A.note("item's actions", "Escape leaves the actions for the grid", s.screen() == "status screen", s.screen())
+    s.key("Escape", 0.3, wait=2.0)
+    A.note(title, "Escape on the grid closes the status screen", s.screen() != "status screen", s.screen())
     # the tabs
+    s.key("Tab", 0.3, wait=2.0)
     for t in s.targets():
         if t[4] == 0:
             s.click(*centre(t))
-            time.sleep(1.0)
-            A.note(title, f"click on a tab ({t[6]})", True, f"screen '{s.screen()}'")
+            time.sleep(1.5)
+            A.note(title, f"click on a tab ({'next' if t[6] == 0x800 else 'previous'})", s.screen() == "status screen", f"screen '{s.screen()}'")
             break
-    s.key("Tab", 0.3, wait=1.5)
+    s.key("Tab", 0.3, wait=2.0)
     A.note(title, "Tab closes it", s.screen() != "status screen", s.screen())
 
 
