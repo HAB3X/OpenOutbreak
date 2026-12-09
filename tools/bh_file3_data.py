@@ -10,12 +10,14 @@ NETBIO00.DAT under its own number (no number is shared between the games). What 
     order (docs/research/file3-feasibility.md; the files are File 1's own, read by the same parsers);
   - the other members are File 1's as they are.
 The runtime patch holds disc bytes: keep it in the build folder, never in the repository."""
+import re
 import struct
 import sys
 from pathlib import Path
 
 import bh_archive as archive
 import bh_cross_scenario as cross
+import bh_file3_convert as convert
 import bh_file3_registry as reg
 import bh_patchfile as patchfile
 import bh_studio_build as build
@@ -37,6 +39,11 @@ def pit_pack(entries):
     return bytes(out)
 
 
+def file_kind(name):
+    """The converter table's key for a member name: the name with its scenario and room numbers taken out (sgl_e001.emd: "sgl_e#.emd")"""
+    return re.sub(r"\d+", "#", name.lower())
+
+
 def overlay(data, offset, ranges):
     """`data` (the disc bytes from `offset` on) with the patch ranges [(disc offset, bytes, variant)] laid over it, those of variant 0 only"""
     out = bytearray(data)
@@ -56,6 +63,7 @@ def scenario_members(number, ranges):
     members = cross.records_of(raw)
     by_name = {n.lower(): d for n, d, _ in members}
     pit = pit_pack([by_name[m.format(n=number)] for m in PIT_MEMBERS])
+    members = [(n, convert.CONVERTERS[kind](d) if (kind := file_kind(n)) in convert.CONVERTERS else d, r) for n, d, r in members]
     members.append((f"pit_s{number:03d}.dat", pit, members[-1][2]))
     return members, pictures
 

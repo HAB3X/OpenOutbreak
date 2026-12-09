@@ -140,6 +140,10 @@ bool OverlayLoaded(const char* file);
 // A function asked about each click before the pointer engine uses it (x, y in the picture's 640 x 448): true when it took the click
 void SetClickHook(bool (*hook)(float x, float y));
 
+// A native screen of ours (src/ui_kit.h) that is up over a game menu takes the mouse: while claimed, the pointer engine leaves the pointer's
+// moves, clicks and wheel alone for the screen to read, and points at nothing
+void Claim(bool on);
+
 // The guest's memory, as the finders read and the cursors are written
 uint8_t Byte(uint32_t address);
 uint16_t Half(uint32_t address);

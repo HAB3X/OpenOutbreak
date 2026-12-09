@@ -8,6 +8,7 @@ namespace File3
 namespace
 {
 Registry g_registry{nullptr, 0};
+int g_startRoom = -1;
 
 // A name as the game's archive lookup writes it: upper case, '.' and '-' as '_' (the directory part is gone before it gets here)
 std::string Normal(const std::string& name)
@@ -25,6 +26,8 @@ std::string ListName(const Scenario& s) { char text[16]; snprintf(text, sizeof(t
 }
 
 void Use(const Registry& registry) { g_registry = registry; }
+void RequestStartRoom(int room) { g_startRoom = room; }
+int RequestedStartRoom() { return g_startRoom; }
 bool Active() { return g_registry.count != 0; }
 const Registry& Current() { return g_registry; }
 

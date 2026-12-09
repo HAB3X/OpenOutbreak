@@ -1,6 +1,7 @@
 // File 3's hooks into File 2's program (src/file3.h): each takes effect only where the registry has something to say and otherwise hands
 // straight on to the game's own function
 #include "file3.h"
+#include "file3_ui.h"
 
 #include "guest_memory.h"
 
@@ -26,4 +27,31 @@ extern "C" void file3_archive_lookup(Ps2Cpu* c)
     {
         c->r[2].sd[0] = id;
     }
+}
+
+// The game's start of a scenario copies the scenario its select chose (a byte) to the stage: when File 3's own select chose it, that is the number
+// the game is given
+constexpr uint32_t ChosenScenarioByte = 0x308073;
+extern "C" void game_005bee20(Ps2Cpu* c);
+extern "C" void file3_stage_start(Ps2Cpu* c)
+{
+    if (File3::Active() && File3::Chosen() >= 0)
+    {
+        wr8(ChosenScenarioByte, static_cast<uint8_t>(File3::Chosen()));
+    }
+    game_005bee20(c);
+}
+
+// The script op that places a character at the scenario's start (SetCharacterStart: slot, room, slot as bytes of its three words): a room asked for
+// by the room browser takes the place of the script's own (the codes 240 and 241 are "as the other's", not rooms)
+extern "C" void game_0066e800(Ps2Cpu* c);
+extern "C" void file3_start_room(Ps2Cpu* c)
+{
+    const int room = File3::Active() ? File3::RequestedStartRoom() : -1;
+    const uint32_t record = c->r[4].uw[0];
+    if (room >= 0 && rd8(record + 4) < 240)
+    {
+        wr8(record + 4, static_cast<uint8_t>(room));
+    }
+    game_0066e800(c);
 }

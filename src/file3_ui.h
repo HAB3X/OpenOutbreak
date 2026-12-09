@@ -1,0 +1,12 @@
+// File 3's own screens (docs/file3-architecture.md): each draws and reads its input once a frame
+#pragma once
+
+#include "ps2/recomp.h"
+
+namespace File3
+{
+// The scenario select over the game's own: up while the game's scenario select is, and the choice handed back to the game
+void SelectFrame(Ps2Cpu* c);
+// The scenario chosen on it, -1 before one is
+int Chosen();
+}

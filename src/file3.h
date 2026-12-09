@@ -40,6 +40,11 @@ bool Active();
 const Scenario* Find(uint16_t number);
 const Registry& Current();
 
+// The room the characters start in, asked for by a screen of ours (the room browser): the scenario's own opening script says where they start
+// (its SetCharacterStart ops), and while a room is asked for each of those ops is given it instead. -1: the script's own
+void RequestStartRoom(int room);
+int RequestedStartRoom();
+
 // The id the game's archive lookup gives an added archive's name ("R001_AFS", "R001_H_BIN"), or -1
 int ArchiveId(const std::string& name);
 }

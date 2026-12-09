@@ -4,6 +4,7 @@
 #include "rules.h"
 #include "comfort.h"
 #include "file3.h"
+#include "file3_ui.h"
 #include "controls.h"
 #include "first_person_aim.h"
 #include "guest_weapons.h"
@@ -271,6 +272,7 @@ int main(int argc, char** argv)
 #ifdef FILE3
     // File 3: File 2's program (the engine) with File 1's scenarios in its disc's NETBIO00.DAT (src/file3.h)
     File3::Use({File3::kScenarios, std::size(File3::kScenarios)});
+    Hud::Add(File3::SelectFrame);
     static Ps2GameInfo game = {"OpenOutbreak File 3", "SLPM_656.92", 1356096};
 #else
     static Ps2GameInfo game = {"Biohazard Outbreak File 2", "SLPM_656.92", 1356096};
