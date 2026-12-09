@@ -26,8 +26,10 @@ void Text(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& text, int s
 
 void Solid(Ps2Cpu* c, const Rect& r, uint32_t rgba)
 {
-    Box(c, r, rgba);
-    Box(c, r, rgba);
+    for (int layer = 0; layer < 4; layer++)
+    {
+        Box(c, r, rgba);
+    }
 }
 
 float Glide(float now, float target)
