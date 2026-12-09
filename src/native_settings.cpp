@@ -329,8 +329,30 @@ void TitleWindow(Ps2Cpu* c, int x0, int y0, int x1, int y1)
     Text(c, 320 - static_cast<int>(g.heading.size()) * 6, 62, 0x80808080u, g.heading, 0x18);
 }
 
+// What was pressed, clicked or turned before the screen came up is not for it: in play the keys are the game's own, and a Tab that closed the
+// status screen would be read as the screen's Tab and turn its first page (the pause opened on Camera)
+void DropEarlierInput()
+{
+    int key, kind;
+    char typed[64];
+    float x, y;
+    while (ps2_take_key(&key))
+    {
+    }
+    while (ps2_take_typed(typed, static_cast<int>(sizeof(typed))) > 0)
+    {
+    }
+    while (ps2_take_click(&x, &y))
+    {
+    }
+    while (ps2_take_mouse_event(&kind, &x, &y))
+    {
+    }
+}
+
 void Begin(bool title, bool rules = false)
 {
+    DropEarlierInput();
     g.title = title;
     g.overlay = rules;
     g.heading = rules ? "DIFFICULTY" : "OPTIONS";
