@@ -119,7 +119,8 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     // src/modern_camera_game.h), recenter L3, the Alt view L3 and R3 at once
     static std::vector<Ps2GameControl> controls;
     controls.assign(game.controls, game.controls + game.controlCount);
-    controls.push_back({"camera_shoulder", "Swap shoulder", "r3", "Mouse Middle, X", ModeNamed(game, "Play")});
+    // (B, not X: X is the comfort quick turn's key; a bindings.txt still on the old pair takes the new one)
+    controls.push_back({"camera_shoulder", "Swap shoulder", "r3", "Mouse Middle, B", ModeNamed(game, "Play"), 0, "Mouse Middle, X"});
     controls.push_back({"camera_recenter", "Recenter camera", "l3", "C", ModeNamed(game, "Play")});
     controls.push_back({"camera_alt_view", "Alt camera view", "l3+r3", "V", ModeNamed(game, "Play")});
     // First person's look from the keyboard (short names: the Controls tab cuts a label at about 14 letters) (src/first_person_aim.h): held, it turns the view and the aim at the stick's speed

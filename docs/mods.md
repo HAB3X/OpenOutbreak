@@ -65,7 +65,7 @@ unchanged (the same pictures as before, no mirror drawn). Characters aren't refl
 
 **Checked** (headless, 4x, J's Bar in File 1 and the zoo's street in File 2, both with the game's own settings): the view behind the
 character over her right shoulder; the mouse turning it all the way round her; looking down and up (the eye kept above her feet); the
-walls of the zoo's street holding the boom as it swung round; W and S walking relative to it; swap shoulder (X), recenter (C), the Alt view
+walls of the zoo's street holding the boom as it swung round; W and S walking relative to it; swap shoulder (B or the middle mouse button), recenter (C), the Alt view
 (V) and the wheel's zoom; the right mouse button aiming with the gun's elevation set from the view (File 1 and File 2: -16.5 degrees for
 16.5 degrees looked down); the zombies' entrance cutscene in File 1 playing with the game's own camera and the camera back behind her
 after it; first person through the same hooks (both games). Not checked: network play (it keeps the game's camera by its mode byte),

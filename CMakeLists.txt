@@ -226,6 +226,15 @@ if(FILE2_DISC)
     endif()
 endif()
 
+# The Controls tab's default keys, read from each built game (needs the discs: skipped without them)
+if(FILE1_DISC OR FILE2_DISC)
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_FOUND)
+        add_test(NAME controls_check COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/controls_check.py --build ${CMAKE_BINARY_DIR})
+        set_tests_properties(controls_check PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
+    endif()
+endif()
+
 # Windows: each game's manifest (UTF-8 paths, long paths, DPI) and SDL3.dll beside it (the runtime's ps2_windows_program;
 # nothing on other systems). Its SDL3.dll step names SDL3::SDL3, which find_package makes visible only in the folder that
 # found it: found here too
