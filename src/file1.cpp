@@ -84,7 +84,7 @@ extern "C" void netwk_portal_step(Ps2Cpu* c)
 
 // netwk's chat log's line writer: dropped while the game has no chat log (src/network.cpp)
 extern "C" void netwk_005a81d0(Ps2Cpu* c);
-extern "C" void netwk_chat_line(Ps2Cpu* c) { Network::ChatLineStep(c, 0x3064F4, netwk_005a81d0); }
+extern "C" void netwk_chat_line(Ps2Cpu* c) { Network::ChatLineStep(c, 0x3065F4, netwk_005a81d0); }
 
 // netwk's DNAS state machine: answered as passed while BH_LOBBY points the game at our own lobby (src/network.cpp)
 extern "C" void netwk_00593740(Ps2Cpu* c);

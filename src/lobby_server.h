@@ -9,6 +9,7 @@
 
 #include "lobby_wire.h"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -26,6 +27,8 @@ struct Settings
     // OpenOutbreak's additions to the game's own Rule screen: two more entries in the slot's rule list (a named rule set that stands for the four Difficulty numbers, partner AI): the Rule screen has room for no more.
     // A game with a player who did not say he is ours (a PS2 player: he sends no hello) keeps the original rules and shows these as fixed
     bool extras = false;
+    // Told what the server is doing, one line at a time, for a run that wants to see (null: nothing is said)
+    std::function<void(const std::string&)> log;
 };
 
 // What a test or a screen of ours may look at

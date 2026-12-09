@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Two REAL games (a host and a joiner), headless and muted, through the games' OWN online screens against our lobby server, on this machine only.
+
+    online_two_original.py GAME [--out DIR] [--scale N] [--extras] [--stop-at WHERE]
+
+GAME  file1 | file2
+Starts build/lobby_server_main (the lobby and the game server) and two games. Each runs in its own folder (memory card, settings, pictures, log) and goes
+to the games' own network flow with the environment's BH_ONLINE_SCREENS_OFF and BH_LOBBY (test-only switches: our screens off, the lobby's address given),
+the host through SELECT CAPCOM ID, the message of the day, SELECT AREA, the area page and the ROOM LIST to the RULE screen and the waiting room, the joiner
+through the same screens to the ROOM LIST and into the host's room. The host then presses Start. The logs say what each side saw; pictures are taken at each
+step. Run through slot.py: python3 .../slot.py -k game -n 3 -- python3 tools/online_two_original.py file2"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import ai_scenario  # noqa: E402
+import online_original as original  # noqa: E402
+import online_screens as screens  # noqa: E402
+
+BUILD = original.BUILD
+LOBBY_UP = original.LOBBY_UP
+
+
+def through_screens(prefix):
+    """The screens both players go through, the pictures named by `prefix`"""
+    return [("until", LOBBY_UP, 400), ("wait", 4), ("snap", f"{prefix}-02-select-capcom-id"), ("key", "E"), ("wait", 8), ("snap", f"{prefix}-03-this-id"), ("key", "E"), ("wait", 8),
+            ("snap", f"{prefix}-04-message-of-the-day"), ("key", "E"), ("wait", 8), ("snap", f"{prefix}-05-select-area"), ("key", "E"), ("wait", 8),
+            ("snap", f"{prefix}-06-area-page"), ("key", "E"), ("wait", 8), ("snap", f"{prefix}-07-room-list")]
+
+
+# NETWORK PLAY on the title is the row after the first (Down, then E); with a name set the popup comes up at once: HOST (E) shows the HOST page, whose rows are Host on,
+# Playing as, Address and Host, so Down three times and E; the game's own screens go on from there
+UI_HOST = [("wait", 2), ("snap", "host-u01-popup"), ("key", "E"), ("wait", 2), ("snap", "host-u02-host-page"), ("key", "Down"), ("key", "Down"), ("key", "Down"), ("wait", 1),
+           ("snap", "host-u03-host-chosen"), ("key", "E"), ("until", "online: on to the game's network setup with This computer", 60), ("sync", "lobby-up")]
+# JOIN is the popup's second row; on the JOIN page the PS2 server is the sixth row down and the saved server (the host's address) the one after it
+UI_JOIN = [("waitsync", "lobby-up", 600), ("wait", 2), ("snap", "join-u01-popup"), ("key", "Down"), ("wait", 1), ("snap", "join-u02-join-chosen"), ("key", "E"), ("wait", 3),
+           ("snap", "join-u03-join-page")] + [("key", "Down")] * 6 + [("wait", 1), ("snap", "join-u04-server-chosen"), ("key", "E"),
+           ("until", "online: on to the game's network setup with", 60)]
+
+
+def host_steps(extras, ui):
+    steps = (UI_HOST if ui else []) + through_screens("host") + [("key", "E"), ("wait", 8), ("snap", "host-08-rule"), ("key", "E"), ("wait", 5), ("type", "xRoom1"), ("wait", 1), ("tap", "Return"), ("wait", 2),
+                                       ("tap", "Return"), ("wait", 4)]
+    steps += [("key", "Down")] * (7 + (2 if extras else 0))
+    steps += [("wait", 2), ("snap", "host-10-rule-done"), ("key", "E"), ("wait", 12), ("snap", "host-11-waiting-room"), ("sync", "room-made"), ("waitsync", "joined", 400), ("wait", 10),
+              ("snap", "host-12-waiting-room-with-the-joiner"), ("key", "Left"), ("wait", 1), ("snap", "host-20-start-chosen"), ("key", "E"), ("sync", "started")]
+    for n in range(1, 9):
+        steps += [("wait", 15), ("snap", f"host-3{n}-after-start")]
+    return steps
+
+
+def joiner_steps(ui):
+    steps = (UI_JOIN if ui else []) + through_screens("join") + [("waitsync", "room-made", 600), ("wait", 6), ("snap", "join-07b-room-list-with-the-room"), ("key", "E"), ("wait", 8), ("snap", "join-08-after-choosing"),
+                                       ("key", "E"), ("wait", 8), ("snap", "join-09-next"), ("key", "E"), ("wait", 10), ("snap", "join-10-next"), ("sync", "joined"), ("waitsync", "started", 400)]
+    for n in range(1, 9):
+        steps += [("wait", 15), ("snap", f"join-3{n}-after-start")]
+    return steps
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("game", choices=["file1", "file2"])
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--scale", default="2")
+    ap.add_argument("--extras", action="store_true")
+    ap.add_argument("--ui", action="store_true")
+    ap.add_argument("--verbose", action="store_true", help="the lobby says what it learns (the players' character records)")
+    a = ap.parse_args()
+    out = Path(a.out or f"/private/tmp/claude-501/online-two/{a.game}")
+    shutil.rmtree(out, ignore_errors=True)
+    lobby_port, game_port = original.free_port(), original.free_port()
+    folders = {name: out / name for name in ("host", "join")}
+    for folder in folders.values():
+        (folder / "card").mkdir(parents=True)
+        (folder / "shots").mkdir()
+    lobby = None
+    env = {}
+    if not a.ui:
+        lobby = subprocess.Popen([str(BUILD / "lobby_server_main"), str(lobby_port), "--game-port", str(game_port)] + (["--file1"] if a.game == "file1" else []) + (["--extras"] if a.extras else []) + (["--verbose"] if a.verbose else []),
+                                 stdout=open(out / "lobby.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+        env = {"BH_ONLINE_SCREENS_OFF": "1", "BH_LOBBY": f"127.0.0.1:{lobby_port}:{game_port}"}
+    else:
+        lobby_ports = "8200|8590" if a.game == "file2" else "8300|8690"
+        (folders["host"] / "card" / "online.txt").write_text("username=Kevin\n")
+        (folders["join"] / "card" / "online.txt").write_text(f"username=Mark\nserver=Host|127.0.0.1|8700|0|1|{lobby_ports}\n")
+    runs, failed, events = {}, [], {name: threading.Event() for name in ("lobby-up", "room-made", "joined", "started")}
+
+    def player(name, steps):
+        try:
+            run = ai_scenario.Run(a.game, folders[name], env, ["--mute", "--scale", a.scale])
+            runs[name] = run
+            ai_scenario.to_title_menu(run)
+            original.play(run, screens.TITLE_NETWORK + [("wait", 3)] + steps, a.game, lobby_port, folders[name], [], failed, events)
+        except Exception as error:  # a game that did not come up: said, and the other is let go of
+            failed.append(f"{name}: {error}")
+            for event in events.values():
+                event.set()
+
+    threads = [threading.Thread(target=player, args=("host", host_steps(a.extras, a.ui))), threading.Thread(target=player, args=("join", joiner_steps(a.ui)))]
+    try:
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    finally:
+        for run in runs.values():
+            run.quit()
+        if lobby is not None:
+            lobby.terminate()
+    if failed:
+        print("FAILED:", *failed, sep="\n  ")
+        return 1
+    print("ok", out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

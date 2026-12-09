@@ -762,6 +762,17 @@ struct Server::State
             {
                 c.stats.assign(f.payload.begin() + 4, f.payload.begin() + 4 + 0xD0);
                 Scramble(c.stats.data(), c.stats.size(), f.id);
+                if (settings.log)
+                {
+                    std::string text = "a player's character record:";
+                    char byte[8];
+                    for (size_t i = 0; i < c.stats.size(); i++)
+                    {
+                        std::snprintf(byte, sizeof byte, "%s%02x", i % 16 == 0 ? "\n  " : " ", c.stats[i]);
+                        text += byte;
+                    }
+                    settings.log(text);
+                }
             }
             Reply(c, f, {});
             break;

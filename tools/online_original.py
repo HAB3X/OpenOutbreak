@@ -15,7 +15,7 @@ SCENARIO  handover   our Network Play browser, an OpenOutbreak server chosen fro
 
 Starts build/online_mock_server (the room directory our browser lists), build/lobby_server_main (the lobby the game's own screens log into) and the game muted and
 headless to its title menu (tools/ai_scenario.py), writes online.txt so the browser lists the mock server with its lobby port, then plays the scenario's steps.
-A step is (verb, arguments): key (the game's keys: E confirms, Tab and Space go back), wait, until (a line of the game's log, within seconds), snap (a picture),
+A step is (verb, arguments): send (a line of the runtime's control: peek ADDRESS WORDS), key (the game's keys: E confirms, Tab and Space go back), wait, until (a line of the game's log, within seconds), snap (a picture),
 mouse (X Y over the picture, 0 to 1) and click, type (letters on the Mac's keyboard, for the soft keyboard: the first is lost while it switches to Latin), tap (a key
 event: Return, twice to leave the keyboard), peer (starts the second player), expect and noexpect (a line the log must or must not have). Exits 1 when an expectation fails. Run through slot.py: python3 .../slot.py -k game -n 3 -- python3 tools/online_original.py file2 handover"""
 import argparse
@@ -91,6 +91,54 @@ def scenario(game, extras, name):
     return steps
 
 
+def play(run, steps, game, lobby_port, out, peers, failed, events=None):
+    """Plays a scenario's steps on one game (`events`: named threading.Events for the sync and waitsync steps of a run with two games)"""
+    for verb, *args in steps:
+        if verb == "key":
+            run.key(args[0], 0.3)
+        elif verb == "wait":
+            time.sleep(float(args[0]))
+        elif verb == "snap":
+            run.send(f"snap {args[0]}")
+            time.sleep(2.5)
+        elif verb == "type":
+            for ch in args[0]:
+                run.send("tap " + ("Space" if ch == " " else ch.upper()))
+                time.sleep(0.7)
+        elif verb == "mouse":
+            run.send(f"mouse {args[0]} {args[1]}")
+            time.sleep(0.5)
+        elif verb == "click":
+            run.send("tap mouse_left")
+            time.sleep(0.8)
+        elif verb == "tap":
+            run.send(f"down {args[0]}")
+            time.sleep(0.4)
+            run.send(f"up {args[0]}")
+            time.sleep(0.5)
+        elif verb == "until":
+            end = time.time() + float(args[1])
+            while time.time() < end and args[0] not in run.log.read_text(errors="replace"):
+                time.sleep(1)
+            if args[0] not in run.log.read_text(errors="replace"):
+                failed.append(f"never saw {args[0]!r}")
+        elif verb == "peer":
+            peers.append(subprocess.Popen([str(BUILD / "lobby_peer"), str(lobby_port), args[0], "--room", "0" if game == "file1" else "1", "--seconds", "300"] +
+                                          ["--chat", "Ready when you are"], stdout=open(out / f"peer-{args[0]}.log", "w"), stderr=subprocess.STDOUT, start_new_session=True))
+        elif verb == "send":
+            run.send(args[0])   # a line of the runtime's control (peek, poke, ram...)
+            time.sleep(1.0)
+        elif verb == "sync":
+            events[args[0]].set()
+        elif verb == "waitsync":
+            if not events[args[0]].wait(float(args[1])):
+                failed.append(f"never reached {args[0]!r}")
+        elif verb in ("expect", "noexpect"):
+            log = run.log.read_text(errors="replace")
+            if (args[0] in log) != (verb == "expect"):
+                failed.append(f"{verb} {args[0]!r}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game", choices=["file1", "file2"])
@@ -119,42 +167,7 @@ def main():
             ("snap", "p02-games-own-caution"), ("key", "E"), ("wait", 30), ("snap", "p03-connection-type"), ("key", "E"), ("wait", 8), ("snap", "p04-manners"),
             # (the run stops here: the manners' Next is where the game connects to the PS2 servers, and nothing is sent off this machine)
             ("noexpect", "the portal's pages answered"), ("noexpect", "answered as a login that succeeded"), ("noexpect", "AVE-TCP: connecting to")]
-        for verb, *args in steps:
-            if verb == "key":
-                run.key(args[0], 0.3)
-            elif verb == "wait":
-                time.sleep(float(args[0]))
-            elif verb == "snap":
-                run.send(f"snap {args[0]}")
-                time.sleep(2.5)
-            elif verb == "type":
-                for ch in args[0]:
-                    run.send("tap " + ("Space" if ch == " " else ch.upper()))
-                    time.sleep(0.7)
-            elif verb == "mouse":
-                run.send(f"mouse {args[0]} {args[1]}")
-                time.sleep(0.5)
-            elif verb == "click":
-                run.send("tap mouse_left")
-                time.sleep(0.8)
-            elif verb == "tap":
-                run.send(f"down {args[0]}")
-                time.sleep(0.4)
-                run.send(f"up {args[0]}")
-                time.sleep(0.5)
-            elif verb == "until":
-                end = time.time() + float(args[1])
-                while time.time() < end and args[0] not in run.log.read_text(errors="replace"):
-                    time.sleep(1)
-                if args[0] not in run.log.read_text(errors="replace"):
-                    failed.append(f"never saw {args[0]!r}")
-            elif verb == "peer":
-                peers.append(subprocess.Popen([str(BUILD / "lobby_peer"), str(lobby_port), args[0], "--room", "0" if a.game == "file1" else "1", "--seconds", "300"] +
-                                              ["--chat", "Ready when you are"], stdout=open(out / f"peer-{args[0]}.log", "w"), stderr=subprocess.STDOUT, start_new_session=True))
-            elif verb in ("expect", "noexpect"):
-                log = run.log.read_text(errors="replace")
-                if (args[0] in log) != (verb == "expect"):
-                    failed.append(f"{verb} {args[0]!r}")
+        play(run, steps, a.game, lobby_port, out, peers, failed)
     finally:
         run.quit()
         for process in peers + [lobby, server]:
