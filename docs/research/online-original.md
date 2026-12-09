@@ -38,9 +38,18 @@ copied: the names are ours.
 ## What differs in File 1
 
 File 1's flow function is the table-driven 0x596D90 (a table at 0x5E6AC0, screen number x 4; the screens are the same numbers), the NET file code is inlined in the screen
-function 0x597740, the portal steps are 0x58B3D0 and 0x5985B0, the page functions 0x570950 (store) and 0x57CE00 (split). After the message of the day File 1 shows NEW GAME /
-LOAD GAME / PERSONAL RANK / DATABASE: the server list needs a character with main data, which a card with no cleared scenario does not have (NEW GAME starts the bar scenario
-instead; LOAD GAME does nothing without data). So File 1's SELECT SERVER and what follows were not reached.
+function 0x597740, the portal steps are 0x58B3D0 and 0x5985B0, the page functions 0x570950 (store) and 0x57CE00 (split).
+
+After the message of the day File 1 asks the lobby for its areas by itself and picks one (6203 to 6207) and the room (6305: room 0 of East Town on our server), then shows NEW GAME /
+LOAD GAME / PERSONAL RANK / DATABASE. There is no ROOM LIST or Rule screen for the host: NEW GAME is how a room is made. After the character select (and its OK) the game makes the
+slot (6407), names it (6609), sets the rules (660B, 660C), the scenario (6509) and tells the lobby it is in (6504); then it loads the scenario's first scene, J's Bar, which is where
+the host waits (seen: picture 07; `lobby_server_main` lists the game: area 1 room 0 slot 1 status 3, and 2 of 4 players once `lobby_peer` joins). LOAD GAME needs main data from a
+cleared scenario, which a fresh card lacks (it does nothing), so a joining player's way (File 1's SELECT SERVER and its room list) was not reached.
+
+Found on the way: with the host in the bar, a chat line from the second player (0x6702 from our server) crashes the game (SIGBUS, an address derived from a pointer that is 0, in netwk
+0x5A81D0, the function that appends a line to the chat log; its table's pointer is a word at 0x3064F4). The room-joined message alone (0x6503) is taken without trouble. So in this
+state File 1 has no chat log to append to; what real servers send to a File 1 player who waits in the scene is not known here. The File 1 run of `tools/online_original.py` therefore
+sends no chat.
 
 ## What the waiting room's panel reads (`src/online_room.cpp`, `src/online_room_panel.cpp`)
 
