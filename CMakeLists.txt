@@ -216,7 +216,7 @@ if(FILE2_DISC)
                   FILES 64 REPLACE ${DECOMP_FILE2_REPLACE})
     set(FILE2_SOURCES ${CONTROL_SOURCES} src/tsnd.cpp src/network.cpp src/loadhigh.cpp src/usbsrch.cpp src/avewrap.cpp src/lobbytrace.cpp src/typing.cpp
                       ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp src/guest_weapons.cpp
-                      src/guest_weapons_file2.cpp src/re4_file2_absent.cpp src/sixty_fps.cpp src/sixty_fps_blend.cpp src/file3.cpp src/file3_hooks.cpp src/file3_select.cpp src/file3_rules.cpp src/ui_kit.cpp)
+                      src/guest_weapons_file2.cpp src/re4_file2_absent.cpp src/sixty_fps.cpp src/sixty_fps_blend.cpp src/file3.cpp src/file3_hooks.cpp src/file3_select.cpp src/file3_rules.cpp src/file3_title.cpp src/ui_kit.cpp)
     add_executable(biohazard-file2 src/file2.cpp ${FILE2_SOURCES})
     target_link_libraries(biohazard-file2 PRIVATE ${FILE2_CODE} online_core)
     # File 3 (docs/file3-architecture.md): File 2's program with File 1's scenarios laid into File 2's disc; it needs both discs

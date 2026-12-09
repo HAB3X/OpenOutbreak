@@ -129,7 +129,7 @@ void Choose(Ps2Cpu* c, const Scenario& s)
 }
 
 // ---- the room browser: every room of the scenario in a grid; choosing one starts the scenario there
-constexpr int TileColumns = 5, TileRows = 6, TileW = 112, TileH = 40, TileGap = 8, GridX = 24 + (592 - (TileColumns * TileW + (TileColumns - 1) * TileGap)) / 2, GridY = 100;
+constexpr int TileColumns = 5, TileRows = 6, TileW = 114, TileH = 40, TileGap = 5, GridX = 24 + (592 - (TileColumns * TileW + (TileColumns - 1) * TileGap)) / 2, GridY = 100;
 
 Ui::Rect TileBox(int index, int firstRow)
 {

@@ -274,6 +274,7 @@ int main(int argc, char** argv)
     // File 3: File 2's program (the engine) with File 1's scenarios in its disc's NETBIO00.DAT (src/file3.h)
     File3::Use({File3::kScenarios, std::size(File3::kScenarios), File3::kRooms, std::size(File3::kRooms)});
     Hud::Add(File3::SelectFrame);
+    Hud::Add(File3::TitleFrame);
     static Ps2GameInfo game = {"OpenOutbreak File 3", "SLPM_656.92", 1356096};
 #else
     static Ps2GameInfo game = {"Biohazard Outbreak File 2", "SLPM_656.92", 1356096};
@@ -325,6 +326,7 @@ int main(int argc, char** argv)
     Comfort::Use(Comfort::File2);
 #ifdef FILE3
     File3::AddRules();
+    File3::AddTitleSettings();
 #endif
     Mods::Install(game, ModernCamera::File2, BiohazardControls::File2, Cheats::File2);
     GuestWeapons::Use(GuestWeapons::File2);

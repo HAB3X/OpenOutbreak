@@ -7,6 +7,10 @@ namespace File3
 {
 // The scenario select over the game's own: up while the game's scenario select is, and the choice handed back to the game
 void SelectFrame(Ps2Cpu* c);
+// The title's banner over the game's logo, and the setting that chooses its colours (the Game rules tab)
+void TitleFrame(Ps2Cpu* c);
+void AddTitleSettings();
+
 // Whether it covers the game's select now (the game's own sprites and text are left out)
 bool SelectCovering();
 // The scenario chosen on it, -1 before one is
