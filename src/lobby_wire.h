@@ -37,6 +37,11 @@ constexpr uint16_t Unknown6601 = 0x6601, Unknown6602 = 0x6602, RuleCount = 0x660
 constexpr uint16_t ChatIn = 0x6701, ChatOut = 0x6702, CheckBuddy = 0x6703, PrivateMessage = 0x6704, PrivateMessageOut = 0x6705, BuddyList = 0x6707,
                    EventData = 0x670D, EventDataOut = 0x670E;
 constexpr uint16_t GetInformation = 0x6801, Unknown6881 = 0x6881, Unknown6882 = 0x6882;
+// OpenOutbreak's own commands (no original server knows them; a game of ours speaks them on a second connection of its own, "the control connection": its first
+// frame is Hello with its session, which makes every game of that session one of ours and carries what an original lobby has no word for)
+constexpr uint16_t Hello = 0x6FF0;          // a query: the session text; answered with 1
+constexpr uint16_t PublishRules = 0x6FF1;   // a query from a host's control connection: his custom settings (one byte a row); answered with 1
+constexpr uint16_t PlayRules = 0x6FF3;      // sent to a control connection when its game starts: the rules the game plays by
 constexpr uint16_t GetReady = 0x6910, PlayerCount = 0x6911, PlayerNumber = 0x6912, PlayerStat = 0x6913, GameDifficulty = 0x6914, GameSession = 0x6915,
                    GameServerInfo = 0x6916, PlayerScore = 0x6917;
 }

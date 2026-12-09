@@ -27,6 +27,11 @@ struct Settings
     // OpenOutbreak's additions to the game's own Rule screen: two more entries in the slot's rule list (a named rule set that stands for the four Difficulty numbers, partner AI): the Rule screen has room for no more.
     // A game with a player who did not say he is ours (a PS2 player: he sends no hello) keeps the original rules and shows these as fixed
     bool extras = false;
+    // For runs with two games on one memory card (the test card has one character, which the room's first player takes): every player is told another's character
+    // record with a character of the other's own, so that the second game can take a place. Never for players
+    bool distinctCharacters = false;
+    // A shorter wait than the rule's (seconds; 0: the rule's own), for a run that cannot wait minutes
+    int waitSeconds = 0;
     // Told what the server is doing, one line at a time, for a run that wants to see (null: nothing is said)
     std::function<void(const std::string&)> log;
 };
@@ -54,8 +59,13 @@ struct SlotView
 // less the id. The lobby and the game server send the same session, each in a frame of its own id
 std::string DecodeSession(const uint8_t* digits, unsigned id);
 
-// The hello our own game sends right after logging in (an unknown query to the original servers, which the games never send): the player is one of ours
-constexpr uint16_t HelloCommand = 0x6FF0;
+// The hello of a game of ours (an unknown query to the original servers, which the games never send): the player is one of ours. A real game says it on its
+// control connection (lobby_wire.h's Cmd::Hello) with its session as the payload; a logged-in connection may say it for itself
+constexpr uint16_t HelloCommand = Cmd::Hello;
+
+// What PlayRules (lobby_wire.h) says, as the payload: the mode (below), the four numbers of the rule set (virus rise, bite, damage, timer speed: the choices of src/rules.cpp's
+// rows), whether AI partners fill the empty places, and for PlayCustom the host's custom settings (a count, then one byte a row of Rules::Snapshot's list)
+enum PlayRulesMode : uint8_t { PlayOriginal = 0, PlayRuleSet = 1, PlayCustom = 2 };
 
 class Server
 {

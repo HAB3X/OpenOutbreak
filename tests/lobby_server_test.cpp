@@ -184,7 +184,7 @@ int main()
         CHECK(ours.Ask(Cmd::SlotCreate, {0, 5}, g));
         CHECK(ours.Ask(Cmd::RuleCount, {0, 5}, g) && g.payload[0] == 4 + 2);   // the area's four, our two (the Rule screen has room for no more)
         CHECK(ours.Ask(Cmd::RuleAttributes, {0, 5, 4}, g) && g.payload[1] == 1);  // the rule set may be chosen
-        CHECK(ours.Ask(Cmd::RuleChoiceCount, {0, 5, 4}, g) && g.payload[1] == 4);
+        CHECK(ours.Ask(Cmd::RuleChoiceCount, {0, 5, 4}, g) && g.payload[1] == 5);   // original, gentle, rough, brutal, custom
         CHECK(ours.Ask(Cmd::SetRule, {4, 3}, g));                                   // brutal
         CHECK(ours.Ask(Cmd::SetRule, {5, 1}, g));                                   // AI partners on
         CHECK(ours.Ask(Cmd::Unknown6504, {1}, g));
@@ -209,6 +209,91 @@ int main()
         CHECK(ours.Ask(Cmd::SetRule, {4, 0}, g));
         CHECK(extra.Slots()[0].custom);                                             // the host's choice is kept, but not applied
         extra.Stop();
+    }
+
+    // ---- The control connections of two games of ours: the rules the game plays by are told to each when the host starts it ----
+    {
+        Server ctl;
+        Settings ctlSettings;
+        ctlSettings.extras = true;
+        CHECK(ctl.Start(0, true, ctlSettings));
+        Player host2, guest2, hostControl, guestControl;
+        CHECK(host2.Login(ctl.Port(), "Kevin") && guest2.Login(ctl.Port(), "Mark"));
+        auto say = [&](Player& control, Player& game) {
+            const std::string session = game.Session();
+            Frame h;
+            return control.Connect(ctl.Port()) && (control.Send(Query, Cmd::Hello, Bytes(session.begin(), session.end())), control.Expect(Cmd::Hello, h)) && h.payload == Bytes{1};
+        };
+        CHECK(say(hostControl, host2) && say(guestControl, guest2));
+        // (a control connection is no player)
+        CHECK(ctl.Clients() == 2);
+        Frame g;
+        CHECK(host2.Ask(Cmd::AreaSelect, {0, 2}, g) && guest2.Ask(Cmd::AreaSelect, {0, 2}, g));
+        CHECK(host2.Ask(Cmd::RoomEnter, {0, 1}, g) && guest2.Ask(Cmd::RoomEnter, {0, 1}, g));
+        CHECK(host2.Ask(Cmd::SlotCreate, {0, 3}, g));
+        CHECK(host2.Ask(Cmd::SetRule, {4, 3}, g));   // the rule set: brutal
+        CHECK(host2.Ask(Cmd::Unknown6504, {1}, g));
+        {
+            const uint16_t id = 41;
+            Bytes join = {0, 3};
+            PutBytes(join, Pack("", id));
+            guest2.Send(Query, Cmd::SlotJoin, join, id);
+            CHECK(guest2.Expect(Cmd::SlotJoin, g) && !g.error);
+        }
+        CHECK(!ctl.Slots().empty() && !ctl.Slots()[0].legacyPlayer);   // (both said hello: ours)
+        host2.Send(Broadcast, Cmd::StartGame, {});
+        Frame rules;
+        CHECK(hostControl.Expect(Cmd::PlayRules, rules));
+        CHECK(rules.payload.size() == 1 + 4 + 1 + 1 && rules.payload[0] == PlayRuleSet && rules.payload[1] == 4 && rules.payload[2] == 4 && rules.payload[3] == 4 && rules.payload[4] == 3 &&
+              rules.payload[5] == 0 && rules.payload[6] == 0);
+        CHECK(guestControl.Expect(Cmd::PlayRules, rules) && rules.payload[0] == PlayRuleSet && rules.payload[4] == 3);
+
+        // The host's custom settings: published on his control connection, played by the whole room when the rule set is custom
+        host2.Send(Broadcast, Cmd::Unknown6002, {}, 0);   // (leaves the slot, as a game going to the game server does)
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        Player a, b, aControl, bControl;
+        CHECK(a.Login(ctl.Port(), "Jim") && b.Login(ctl.Port(), "Yoko"));
+        CHECK(say(aControl, a) && say(bControl, b));
+        const Bytes custom = {4, 2, 2, 2, 6, 3, 2, 3, 5, 3, 2, 1, 7};
+        aControl.Send(Query, Cmd::PublishRules, custom);
+        CHECK(aControl.Expect(Cmd::PublishRules, g) && g.payload == Bytes{1});
+        CHECK(a.Ask(Cmd::AreaSelect, {0, 3}, g) && b.Ask(Cmd::AreaSelect, {0, 3}, g));
+        CHECK(a.Ask(Cmd::RoomEnter, {0, 1}, g) && b.Ask(Cmd::RoomEnter, {0, 1}, g));
+        CHECK(a.Ask(Cmd::SlotCreate, {0, 2}, g));
+        CHECK(a.Ask(Cmd::SetRule, {4, 4}, g));       // custom
+        CHECK(a.Ask(Cmd::SetRule, {5, 1}, g));       // AI partners
+        CHECK(a.Ask(Cmd::Unknown6504, {1}, g));
+        {
+            const uint16_t id = 42;
+            Bytes join = {0, 2};
+            PutBytes(join, Pack("", id));
+            b.Send(Query, Cmd::SlotJoin, join, id);
+            CHECK(b.Expect(Cmd::SlotJoin, g) && !g.error);
+        }
+        a.Send(Broadcast, Cmd::StartGame, {});
+        CHECK(bControl.Expect(Cmd::PlayRules, rules));
+        CHECK(rules.payload[0] == PlayCustom && rules.payload[5] == 1 && rules.payload[6] == custom.size() && Bytes(rules.payload.begin() + 7, rules.payload.end()) == custom);
+        CHECK(aControl.Expect(Cmd::PlayRules, rules) && rules.payload[0] == PlayCustom);
+
+        // A PS2 player in the room (no hello of his own): everybody plays the original rules
+        Player c, cControl, ps2player;
+        CHECK(c.Login(ctl.Port(), "Alyssa") && ps2player.Login(ctl.Port(), "Cindy"));
+        CHECK(say(cControl, c));
+        CHECK(c.Ask(Cmd::AreaSelect, {0, 4}, g) && ps2player.Ask(Cmd::AreaSelect, {0, 4}, g));
+        CHECK(c.Ask(Cmd::RoomEnter, {0, 1}, g) && ps2player.Ask(Cmd::RoomEnter, {0, 1}, g));
+        CHECK(c.Ask(Cmd::SlotCreate, {0, 2}, g));
+        CHECK(c.Ask(Cmd::SetRule, {4, 3}, g));
+        CHECK(c.Ask(Cmd::Unknown6504, {1}, g));
+        {
+            const uint16_t id = 43;
+            Bytes join = {0, 2};
+            PutBytes(join, Pack("", id));
+            ps2player.Send(Query, Cmd::SlotJoin, join, id);
+            CHECK(ps2player.Expect(Cmd::SlotJoin, g) && !g.error);
+        }
+        c.Send(Broadcast, Cmd::StartGame, {});
+        CHECK(cControl.Expect(Cmd::PlayRules, rules) && rules.payload[0] == PlayOriginal);
+        ctl.Stop();
     }
 
     // ---- File 1: two areas, ten rooms, its own start-up data and game server port ----

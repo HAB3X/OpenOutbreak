@@ -45,6 +45,29 @@ UI_JOIN = [("waitsync", "lobby-up", 600), ("wait", 2), ("snap", "join-u01-popup"
            ("until", "online: on to the game's network setup with", 60)]
 
 
+# File 1: SELECT CAPCOM ID, its confirmation and the message of the day, then the main menu (NEW GAME first); NEW GAME and the character select's OK make the
+# room the game picks (East Town, room 0), which the game waits in as the J's Bar scene; its game starts by itself when its wait is over (the lobby's --wait-seconds)
+def file1_through(prefix):
+    return [("until", LOBBY_UP, 400), ("wait", 4), ("snap", f"{prefix}-02-select-capcom-id"), ("key", "E"), ("wait", 8), ("snap", f"{prefix}-03-this-id"), ("key", "E"), ("wait", 8),
+            ("snap", f"{prefix}-04-message-of-the-day"), ("key", "E"), ("wait", 10), ("snap", f"{prefix}-05-main-menu")]
+
+
+def file1_host_steps(ui):
+    steps = (UI_HOST if ui else []) + file1_through("host") + [("key", "E"), ("wait", 10), ("snap", "host-06-character-select"), ("key", "E"), ("until", "sent 6509", 300),
+                                                              ("wait", 20), ("snap", "host-07-the-room"), ("sync", "room-made"), ("waitsync", "joined", 600), ("sync", "started")]
+    for n in range(1, 9):
+        steps += [("wait", 15), ("snap", f"host-3{n}-after")]
+    return steps
+
+
+def file1_joiner_steps(ui):
+    steps = (UI_JOIN if ui else []) + file1_through("join") + [("waitsync", "room-made", 600), ("key", "E"), ("wait", 10), ("snap", "join-06-character-select"), ("key", "E"),
+                                                              ("until", "sent 6509", 300), ("wait", 20), ("snap", "join-07-the-room"), ("sync", "joined")]
+    for n in range(1, 9):
+        steps += [("wait", 15), ("snap", f"join-3{n}-after")]
+    return steps
+
+
 def host_steps(extras, ui):
     steps = (UI_HOST if ui else []) + through_screens("host") + [("key", "E"), ("wait", 8), ("snap", "host-08-rule"), ("key", "E"), ("wait", 5), ("type", "xRoom1"), ("wait", 1), ("tap", "Return"), ("wait", 2),
                                        ("tap", "Return"), ("wait", 4)]
@@ -71,6 +94,10 @@ def main():
     ap.add_argument("--scale", default="2")
     ap.add_argument("--extras", action="store_true")
     ap.add_argument("--ui", action="store_true")
+    ap.add_argument("--host-options", default="", help="lines for the host's options.txt (settings the game reads), separated by |")
+    ap.add_argument("--join-options", default="", help="the same for the joiner")
+    ap.add_argument("--wait-seconds", default="0", help="the lobby starts a File 1 game this many seconds after it is made (0: the room's own wait limit)")
+    ap.add_argument("--distinct-characters", action="store_true", help="the lobby tells each player a different character for the others (two games on fresh cards both have Kevin only)")
     ap.add_argument("--verbose", action="store_true", help="the lobby says what it learns (the players' character records)")
     a = ap.parse_args()
     out = Path(a.out or f"/private/tmp/claude-501/online-two/{a.game}")
@@ -80,10 +107,12 @@ def main():
     for folder in folders.values():
         (folder / "card").mkdir(parents=True)
         (folder / "shots").mkdir()
+    (folders["host"] / "card" / "options.txt").write_text(a.host_options.replace("|", "\n") + "\n")
+    (folders["join"] / "card" / "options.txt").write_text(a.join_options.replace("|", "\n") + "\n")
     lobby = None
     env = {}
     if not a.ui:
-        lobby = subprocess.Popen([str(BUILD / "lobby_server_main"), str(lobby_port), "--game-port", str(game_port)] + (["--file1"] if a.game == "file1" else []) + (["--extras"] if a.extras else []) + (["--verbose"] if a.verbose else []),
+        lobby = subprocess.Popen([str(BUILD / "lobby_server_main"), str(lobby_port), "--game-port", str(game_port)] + (["--file1"] if a.game == "file1" else []) + (["--extras"] if a.extras else []) + (["--verbose"] if a.verbose else []) + (["--distinct-characters"] if a.distinct_characters else []) + ["--wait-seconds", a.wait_seconds],
                                  stdout=open(out / "lobby.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
         env = {"BH_ONLINE_SCREENS_OFF": "1", "BH_LOBBY": f"127.0.0.1:{lobby_port}:{game_port}"}
     else:
@@ -103,7 +132,8 @@ def main():
             for event in events.values():
                 event.set()
 
-    threads = [threading.Thread(target=player, args=("host", host_steps(a.extras, a.ui))), threading.Thread(target=player, args=("join", joiner_steps(a.ui)))]
+    steps = (file1_host_steps(a.ui), file1_joiner_steps(a.ui)) if a.game == "file1" else (host_steps(a.extras, a.ui), joiner_steps(a.ui))
+    threads = [threading.Thread(target=player, args=("host", steps[0])), threading.Thread(target=player, args=("join", steps[1]))]
     try:
         for thread in threads:
             thread.start()

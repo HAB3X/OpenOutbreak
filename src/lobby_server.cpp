@@ -45,7 +45,9 @@ struct RuleSetNumbers
     const char* name;
     int numbers[4];   // virus gauge rise, virus gauge per bite, damage taken, scenario timer speed
 };
-constexpr RuleSetNumbers RuleSets[4] = {{"original", {2, 2, 2, 2}}, {"gentle", {1, 1, 1, 2}}, {"rough", {3, 3, 3, 2}}, {"brutal", {4, 4, 4, 3}}};
+constexpr RuleSetNumbers RuleSets[5] = {{"original", {2, 2, 2, 2}}, {"gentle", {1, 1, 1, 2}}, {"rough", {3, 3, 3, 2}}, {"brutal", {4, 4, 4, 3}}, {"custom", {2, 2, 2, 2}}};
+// The last choice of the row: the host's own settings (what his game published on its control connection), not numbers of ours
+constexpr int CustomRuleSet = 4;
 
 struct Server::State
 {
@@ -63,7 +65,8 @@ struct Server::State
         int game = 0;
         bool alive = true;
         std::string session;    // from its login, as DecodeSession
-        bool ours = false;      // said hello: an OpenOutbreak game, not a PS2 one
+        bool ours = false;      // said hello (on this connection or its game's control connection): an OpenOutbreak game, not a PS2 one
+        bool control = false;   // a game's control connection (it is no player: it never logs in)
     };
     struct Rule
     {
@@ -104,6 +107,8 @@ struct Server::State
     int nextClient = 1, nextId = 0, nextGame = 1, nextHandle = 1;
     // The game each player's session was started in: the game server (src/game_relay.h) is dialled after the lobby connection is closed, so it asks this
     std::map<std::string, int> gameOfSession;
+    // The custom settings each host's game published (his session's), one byte a row
+    std::map<std::string, Bytes> customRulesOf;
     int roomsPerArea = 6;
 
     State() { ConfigureAreas(false); }
@@ -153,7 +158,7 @@ struct Server::State
         {
             // OpenOutbreak's additions, drawn by the game's own Rule screen: its list has room for two more rows, so the four Difficulty numbers come as one
             // named set (RuleSets below) and the AI partners as a switch
-            rules.push_back({"rule set", true, 0, {RuleSets[0].name, RuleSets[1].name, RuleSets[2].name, RuleSets[3].name}});
+            rules.push_back({"rule set", true, 0, {RuleSets[0].name, RuleSets[1].name, RuleSets[2].name, RuleSets[3].name, RuleSets[CustomRuleSet].name}});
             rules.push_back({"ai partners", true, 0, offOn});
         }
         return rules;
@@ -185,6 +190,9 @@ struct Server::State
         static const int minutes[] = {3, 5, 10, 15, 30};
         return minutes[std::clamp(s.rules[1].value, 0, 4)];
     }
+
+    // How long a game waits for players before it starts by itself (the limit its rule says, or the test's shorter one)
+    int64_t WaitMs(const Slot& s) const { return settings.waitSeconds > 0 ? settings.waitSeconds * 1000LL : WaitMinutes(s) * 60 * 1000LL; }
 
     // The value of a rule by its name (the games' screens only know the rule's number)
     static int RuleByName(const Slot& s, const char* name)
@@ -571,7 +579,20 @@ struct Server::State
         return out;
     }
 
-    Bytes MemberStats(int area, int room, int slot)
+    // The character record of a member as another player sees it. With the test switch Settings::distinctCharacters, two games on one memory card (both
+    // with the only character a fresh card has) are told apart by the player's number, so that the second can take a place in the room
+    Bytes StatsSeenBy(const Client& member, const Client* asker) const
+    {
+        Bytes stats = member.stats;
+        constexpr size_t CharacterByte = 0xCE;
+        if (settings.distinctCharacters && asker != &member && stats.size() > CharacterByte)
+        {
+            stats[CharacterByte] = static_cast<uint8_t>(1 + member.player);
+        }
+        return stats;
+    }
+
+    Bytes MemberStats(int area, int room, int slot, const Client* asker)
     {
         Bytes p;
         Put16(p, static_cast<unsigned>(slot));
@@ -581,9 +602,10 @@ struct Server::State
         {
             if (c->loggedIn && c->area == area && c->room == room && c->slot == slot)
             {
+                const Bytes stats = StatsSeenBy(*c, asker);
                 PutBytes(p, HandlePair(*c));
-                Put16(p, static_cast<unsigned>(c->stats.size()));
-                PutBytes(p, c->stats);
+                Put16(p, static_cast<unsigned>(stats.size()));
+                PutBytes(p, stats);
             }
         }
         return p;
@@ -627,6 +649,7 @@ struct Server::State
         s.status = SlotFull;
         ToSlotAndRoom(c.area, c.room, c.slot, Cmd::SlotStatus, SlotStatusPayload(c.area, c.room, c.slot));
         ToSlot(c.area, c.room, c.slot, Cmd::GetReady, {});
+        PushPlayRules(c.area, c.room, c.slot);
     }
 
     void Chat(Client& c, const Frame& f)
@@ -651,11 +674,97 @@ struct Server::State
         }
     }
 
+    // A game's control connection: it says hello with its session (which makes the game's own connection one of ours) and, for a host, publishes his custom settings
+    void ControlFrame(Client& c, const Frame& f)
+    {
+        if (f.cmd == Cmd::Hello)
+        {
+            c.control = true;
+            c.session.assign(f.payload.begin(), f.payload.end());
+            for (const auto& other : clients)
+            {
+                if (other->loggedIn && other->session == c.session)
+                {
+                    other->ours = true;
+                }
+            }
+        }
+        else
+        {
+            customRulesOf[c.session] = f.payload;
+        }
+        Reply(c, f, {1});
+    }
+
+    bool HasControl(const std::string& session) const
+    {
+        for (const auto& other : clients)
+        {
+            if (other->control && other->alive && other->session == session)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // What a game of ours plays by, told to the control connection of each player in the slot as the game starts: the original rules when a PS2 player is in (he cannot
+    // be told of ours), the rule set the host chose on the Rule screen, or the host's own custom settings
+    void PushPlayRules(int area, int room, int slot)
+    {
+        if (!settings.extras)
+        {
+            return;
+        }
+        const Slot& s = SlotAt(area, room, slot);
+        const int set = std::clamp(RuleByName(s, "rule set"), 0, CustomRuleSet);
+        std::string hostSession;
+        for (const auto& other : clients)
+        {
+            if (other->loggedIn && other->area == area && other->room == room && other->slot == slot && other->host)
+            {
+                hostSession = other->session;
+            }
+        }
+        const auto custom = customRulesOf.find(hostSession);
+        const bool useCustom = set == CustomRuleSet && custom != customRulesOf.end();
+        const uint8_t mode = LegacyIn(area, room, slot) || set == 0 || (set == CustomRuleSet && !useCustom) ? PlayOriginal : useCustom ? PlayCustom : PlayRuleSet;
+        Bytes p;
+        Put8(p, mode);
+        for (const int number : RuleSets[set].numbers)
+        {
+            Put8(p, static_cast<unsigned>(number));
+        }
+        Put8(p, RuleByName(s, "ai partners") == 1 && mode != PlayOriginal ? 1 : 0);
+        const Bytes snapshot = useCustom ? custom->second : Bytes();
+        Put8(p, static_cast<unsigned>(snapshot.size()));
+        PutBytes(p, snapshot);
+        for (const auto& member : clients)
+        {
+            if (!member->loggedIn || member->area != area || member->room != room || member->slot != slot)
+            {
+                continue;
+            }
+            for (const auto& control : clients)
+            {
+                if (control->control && control->session == member->session)
+                {
+                    Push(*control, Cmd::PlayRules, p);
+                }
+            }
+        }
+    }
+
     // The client's answer to the server's first query: the login, then its handle choice and the rest of the start-up
     void Handle(Client& c, const Frame& f)
     {
         if (f.who != FromClient)
         {
+            return;
+        }
+        if (f.kind == Query && !c.loggedIn && (f.cmd == Cmd::Hello || (c.control && f.cmd == Cmd::PublishRules)))
+        {
+            ControlFrame(c, f);
             return;
         }
         if (f.kind == Tell)
@@ -667,6 +776,7 @@ struct Server::State
                 if (f.payload.size() >= 12)
                 {
                     c.session = DecodeSession(f.payload.data() + 2, f.id);
+                    c.ours = HasControl(c.session);
                 }
                 {
                     Frame q;
@@ -923,7 +1033,7 @@ struct Server::State
             break;
         }
         case Cmd::ChoiceAttributes: Reply(c, f, {static_cast<uint8_t>(byteAt(2)), static_cast<uint8_t>(byteAt(3)), 0}); break;
-        case Cmd::PlayerStats: Reply(c, f, MemberStats(area, room, number())); break;
+        case Cmd::PlayerStats: Reply(c, f, MemberStats(area, room, number(), &c)); break;
         case Cmd::SlotCreate:
         {
             const int n = number();
@@ -944,7 +1054,7 @@ struct Server::State
                 Slot& s = SlotAt(area, room, slot);
                 s.type = byteAt(1);
                 s.scenario = byteAt(3);
-                s.deadline = NowMs() + WaitMinutes(s) * 60 * 1000LL;
+                s.deadline = NowMs() + WaitMs(s);
             }
             Bytes p;
             Put16(p, static_cast<unsigned>(slot));
@@ -1023,7 +1133,7 @@ struct Server::State
                 {
                     Slot& s = SlotAt(area, room, slot);
                     s.status = SlotOpen;
-                    s.deadline = NowMs() + WaitMinutes(s) * 60 * 1000LL;
+                    s.deadline = NowMs() + WaitMs(s);
                 }
                 TellSlot(area, room, slot);
                 ToRoom(area, room, Cmd::SlotPassword, SlotPasswordPayload(area, room, slot));
@@ -1085,8 +1195,9 @@ struct Server::State
             }
             TellSlot(area, room, n);
             Bytes who = HandlePair(c);
-            Put16(who, static_cast<unsigned>(c.stats.size()));
-            PutBytes(who, c.stats);
+            const Bytes stats = StatsSeenBy(c, nullptr);
+            Put16(who, static_cast<unsigned>(stats.size()));
+            PutBytes(who, stats);
             ToSlot(area, room, n, Cmd::PlayerJoined, who);
             break;
         }
@@ -1112,9 +1223,10 @@ struct Server::State
             {
                 Put8(p, static_cast<unsigned>(wanted));
                 Put8(p, 1);
+                const Bytes stats = StatsSeenBy(*who, &c);
                 PutBytes(p, HandlePair(*who));
-                Put16(p, static_cast<unsigned>(who->stats.size()));
-                PutBytes(p, who->stats);
+                Put16(p, static_cast<unsigned>(stats.size()));
+                PutBytes(p, stats);
                 Put8(p, 0);
                 Put8(p, 0);
                 Put8(p, 6);
@@ -1424,7 +1536,7 @@ std::vector<SlotView> Server::Slots()
         v.players = static_cast<int>(v.members.size());
         if (s.settings.extras)
         {
-            const int set = std::clamp(State::RuleByName(slot, "rule set"), 0, 3);
+            const int set = std::clamp(State::RuleByName(slot, "rule set"), 0, CustomRuleSet);
             v.custom = set != 0;
             std::copy(RuleSets[set].numbers, RuleSets[set].numbers + 4, v.numbers);
             v.aiPartners = State::RuleByName(slot, "ai partners") == 1;

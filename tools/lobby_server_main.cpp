@@ -1,5 +1,5 @@
 // Runs the lobby server (src/lobby_server.h) and the game server behind it (src/game_relay.h) on their own, for the games to log into and play through:
-// lobby_server_main [port] [--any-address] [--file1] [--extras] [--game-port N] [--verbose]
+// lobby_server_main [port] [--any-address] [--file1] [--extras] [--game-port N] [--wait-seconds N] [--distinct-characters] [--verbose]
 // The port is 8200 by default, the one File 2's network code dials (--file1: File 1's lobby, port 8300). The game server listens on --game-port (the edition's own,
 // 8590 or File 1's 8690, by default): the lobby tells a starting game to dial it. Both listen on the loopback unless told otherwise.
 #include "game_relay.h"
@@ -15,8 +15,8 @@ int main(int argc, char** argv)
 {
     int port = 0;
     bool loopbackOnly = true;
-    int gamePort = 0;
-    bool file1 = false, extras = false, verbose = false;
+    int gamePort = 0, waitSeconds = 0;
+    bool file1 = false, extras = false, verbose = false, distinct = false;
     for (int i = 1; i < argc; i++)
     {
         if (std::strcmp(argv[i], "--any-address") == 0)
@@ -34,6 +34,14 @@ int main(int argc, char** argv)
         else if (std::strcmp(argv[i], "--verbose") == 0)
         {
             verbose = true;
+        }
+        else if (std::strcmp(argv[i], "--distinct-characters") == 0)
+        {
+            distinct = true;
+        }
+        else if (std::strcmp(argv[i], "--wait-seconds") == 0 && i + 1 < argc)
+        {
+            waitSeconds = std::atoi(argv[++i]);
         }
         else if (std::strcmp(argv[i], "--game-port") == 0 && i + 1 < argc)
         {
@@ -53,6 +61,8 @@ int main(int argc, char** argv)
     settings.file1 = file1;
     settings.extras = extras;
     settings.gamePort = gamePort;
+    settings.waitSeconds = waitSeconds;
+    settings.distinctCharacters = distinct;
     if (verbose)
     {
         settings.log = [](const std::string& line) {
