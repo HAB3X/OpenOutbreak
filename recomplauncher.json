@@ -1,0 +1,82 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "OpenOutbreak",
+  "repo": "HAB3X/OpenOutbreak",
+  "inputs": [
+    {
+      "id": "file1",
+      "label": "Your disc image of Biohazard Outbreak (Japan), serial SLPM-65428",
+      "help": "An .iso, or a .cue with its .bin. Fan-translated copies don't work: the English is made from the original disc.",
+      "role": "game",
+      "formats": [{ "type": "file", "extensions": ["iso", "bin", "cue", "img"] }],
+      "check": { "iso9660": "SLPM_654.28", "ids": ["SLPM-65428"] }
+    },
+    {
+      "id": "file2",
+      "label": "Your disc image of Biohazard Outbreak File 2 (Japan), serial SLPM-65692, version 1.03",
+      "help": "An .iso, or a .cue with its .bin. Fan-translated copies don't work: the English is made from the original disc.",
+      "role": "game",
+      "formats": [{ "type": "file", "extensions": ["iso", "bin", "cue", "img"] }],
+      "check": { "iso9660": "SLPM_656.92", "ids": ["SLPM-65692"] }
+    }
+  ],
+  "games": [
+    {
+      "id": "file1",
+      "name": "Biohazard Outbreak",
+      "console": "ps2",
+      "args": ["--file1={input:file1}"],
+      "inputs": ["file1"],
+      "saves": [
+        "{data}/file1/memcards/*",
+        "{data}/file1/memcards-2/*",
+        "{data}/file1/memcards-3/*",
+        "{data}/file1/memcards-4/*",
+        "{data}/file1/profile.txt",
+        "{data}/file1/options.txt",
+        "{data}/file1/bindings.txt",
+        "{data}/file1/rulesets.txt"
+      ]
+    },
+    {
+      "id": "file2",
+      "name": "Biohazard Outbreak File 2",
+      "console": "ps2",
+      "args": ["--file2={input:file2}"],
+      "inputs": ["file2"],
+      "saves": [
+        "{data}/file2/memcards/*",
+        "{data}/file2/memcards-2/*",
+        "{data}/file2/memcards-3/*",
+        "{data}/file2/memcards-4/*",
+        "{data}/file2/profile.txt",
+        "{data}/file2/options.txt",
+        "{data}/file2/bindings.txt",
+        "{data}/file2/rulesets.txt"
+      ]
+    }
+  ],
+  "start": {
+    "program": ["OpenOutbreak.exe", "OpenOutbreak.app", "biohazard-launcher"],
+    "args": ["--play"]
+  },
+  "prepare": {
+    "program": ["OpenOutbreak.exe", "OpenOutbreak.app", "biohazard-launcher"],
+    "args": ["--prepare", "--file1={input:file1}", "--file2={input:file2}"],
+    "label": "English patch from your disc"
+  },
+  "folders": {
+    "data": [{ "path": "{data}" }],
+    "mods": [{ "path": "{data}/Biohazard Outbreak Launcher/Packs" }]
+  },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "open": "mods" },
+    { "id": "data", "label": "Open Settings and Logs", "open": "data" }
+  ],
+  "system": {
+    "windows": { "version": "10" },
+    "linux": { "glibc": "2.43" },
+    "macos": { "version": "26" }
+  }
+}
