@@ -41,6 +41,11 @@ QString Usage();
 // portable.txt is in it. In portable mode the launcher's settings, and each game's settings, saves and mods, are kept in that
 // folder's data folder, so the whole folder can be copied to another computer or a USB stick
 QString PortableRoot(const QString& applicationDir);
+// Whether RecompLauncher started this program (RECOMPLAUNCHER=1): it installs the new versions, so none is looked for here
+bool UnderRecompLauncher();
+// The folder RecompLauncher keeps everything the games write in (RECOMPLAUNCHER_DATA), or an empty string. When it's given, the
+// launcher's settings and each game's settings and saves are in it (over portable mode)
+QString RecompLauncherData();
 // The launcher's own folder when --config doesn't name one: "Biohazard Outbreak Launcher" beside the games' settings
 // folders (the runtime's settings root: ps2_settings_root). The Studio writes the RE4 pack in it, where the games read it
 QString DefaultLauncherFolder();

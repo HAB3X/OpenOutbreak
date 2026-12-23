@@ -259,7 +259,7 @@ QWidget* LauncherWindow::MakeOnlinePage()
 
 void LauncherWindow::CheckForUpdates()
 {
-    if (m_checker || !m_store.CheckForUpdates())
+    if (m_checker || UnderRecompLauncher() || !m_store.CheckForUpdates())
     {
         return;
     }
@@ -399,6 +399,12 @@ QWidget* LauncherWindow::MakeAdvancedPage()
     testBuilds->setEnabled(updates->isChecked());
     layout->addWidget(updates);
     layout->addWidget(testBuilds);
+    if (UnderRecompLauncher())
+    {
+        updates->hide();
+        testBuilds->hide();
+        layout->addWidget(new QLabel(QStringLiteral("RecompLauncher keeps OpenOutbreak up to date."), page));
+    }
     connect(updates, &QCheckBox::toggled, this, [this, testBuilds](bool on) {
         m_store.SetCheckForUpdates(on);
         testBuilds->setEnabled(on);
