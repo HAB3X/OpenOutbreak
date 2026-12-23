@@ -13,6 +13,7 @@ OpenOutbreak-<version>-Linux-<arch>.tar.gz:
     lib/libSDL3.so.0      SDL 3 (it loads X11, Wayland, PipeWire, PulseAudio and ALSA itself when they are there)
     english-patch/        the English patch builder's files (the same set as the Mac app's: tools/make_app.py builder_files)
     licenses/             the licences of what the folder carries besides its own code
+    recomplauncher.json   how RecompLauncher sets the games up and starts them (docs/launcher.md)
     README.txt
 
 The English patch is built on the player's computer from their own disc with the system's Python 3, Pillow and NumPy (the
@@ -138,6 +139,7 @@ def make(arch, build, launcher_build, sdl_prefix, out):
     licences(folder / "licenses", sdl_prefix)
     glibc = glibc_needed([folder / g for g in games] + [folder / LAUNCHER, folder / "lib" / SDL])
     (folder / "README.txt").write_text(readme(arch, glibc))
+    shutil.copy2(ROOT / "recomplauncher.json", folder / "recomplauncher.json")
     archive = out / f"OpenOutbreak-{make_app.VERSION}-Linux-{arch}.tar.gz"
     archive.unlink(missing_ok=True)
     with tarfile.open(archive, "w:gz", compresslevel=9) as tar:
