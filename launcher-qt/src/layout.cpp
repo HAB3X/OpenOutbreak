@@ -51,7 +51,13 @@ void SetShippedDefaults(Layout& layout)
     layout.pythonEnvironment = QProcessEnvironment::systemEnvironment();
 #endif
     const QString portable = PortableRoot(here.path());
-    if (portable.isEmpty())
+    if (const QString data = RecompLauncherData(); !data.isEmpty())
+    {
+        // Started by RecompLauncher: everything goes in the folder it gives, over portable mode
+        layout.launcherFolder = DefaultLauncherFolder();
+        layout.gameSettingsRoot = data;
+    }
+    else if (portable.isEmpty())
     {
         layout.launcherFolder = DefaultLauncherFolder();
     }
@@ -77,9 +83,21 @@ QString PortableRoot(const QString& applicationDir)
     return QFileInfo::exists(QDir(folder).filePath(QStringLiteral("portable.txt"))) ? folder : QString();
 }
 
+bool UnderRecompLauncher() { return qEnvironmentVariable("RECOMPLAUNCHER") == QLatin1String("1"); }
+
+QString RecompLauncherData()
+{
+    const QString data = qEnvironmentVariable("RECOMPLAUNCHER_DATA");
+    return data.isEmpty() ? QString() : QDir::cleanPath(QDir(data).absolutePath());
+}
+
 // The launcher's settings folder: beside the games' own (the runtime's settings root), in a folder of its own
 QString DefaultLauncherFolder()
 {
+    if (const QString data = RecompLauncherData(); !data.isEmpty())
+    {
+        return QDir(data).filePath(QStringLiteral("Biohazard Outbreak Launcher"));
+    }
 #if defined(Q_OS_WIN)
     const QString root = qEnvironmentVariable("APPDATA");
 #elif defined(Q_OS_MACOS)
