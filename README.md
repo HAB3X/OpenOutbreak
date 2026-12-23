@@ -1,5 +1,7 @@
 # OpenOutbreak
 
+<a href="https://recomplauncher.com/game/openoutbreak"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 OpenOutbreak plays Biohazard Outbreak File 1 and File 2 (the Japanese PS2 releases of Resident Evil Outbreak) as native
 programs on macOS, Windows and Linux. Not emulated. Both games are in English and play online on [obsrv.org](https://obsrv.org).
 
