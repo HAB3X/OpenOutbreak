@@ -28,6 +28,17 @@ std::string WindowTitle()
     return bracket == std::string::npos ? title : title.substr(0, bracket);
 }
 
+// The folder the games' settings folders are in: the one RecompLauncher gives (RECOMPLAUNCHER_DATA) when it started the
+// game, else the system's
+std::string SettingsRoot()
+{
+    if (const char* data = getenv("RECOMPLAUNCHER_DATA"); data != nullptr && *data != '\0')
+    {
+        return std::string(data) + "/";
+    }
+    return Platform::SettingsRoot();
+}
+
 namespace
 {
 void Usage(const char* program)
@@ -527,7 +538,7 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
     }
     // ~/Library/Application Support/<the game's folder>/: the settings, the disc's path, and the memory cards in memcards/.
     // A game that names its folder takes over the runtime's default one (PS2 Native Runtime/<executable>) if it's there
-    std::string support = Platform::SettingsRoot();
+    std::string support = SettingsRoot();
     std::string fallback = support + "PS2 Native Runtime/" + game->executable;
     bool chosen = !g_options.settingsDir.empty(); // --settings
     if (!chosen)
@@ -781,7 +792,7 @@ extern "C" const char* ps2_memcard_dir(void) { return g_options.memcardDir.c_str
 
 extern "C" const char* ps2_settings_root(void)
 {
-    static const std::string root = Ps2::Platform::SettingsRoot();
+    static const std::string root = Ps2::SettingsRoot();
     return root.c_str();
 }
 

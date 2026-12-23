@@ -1,6 +1,6 @@
 // A key that saves the game's picture to the Pictures folder (item 59): as it is shown, or without what the options add to it (the
 // counters, boxes and lists drawn with src/hud.h; the game's own HUD is part of its picture and stays). The files are
-// ~/Pictures/OpenOutbreak/<game>-<date>-<time>.png.
+// ~/Pictures/OpenOutbreak/<game>-<date>-<time>.png (in RecompLauncher's data folder, screenshots/, when it started the game).
 #include "comfort.h"
 #include "comfort_features.h"
 
@@ -34,6 +34,10 @@ std::string g_notice;
 
 std::string Folder()
 {
+    if (const char* data = std::getenv("RECOMPLAUNCHER_DATA"); data != nullptr && *data != '\0')
+    {
+        return std::string(ps2_settings_root()) + "screenshots";
+    }
     const char* home = std::getenv("HOME");
     if (home == nullptr)
     {
