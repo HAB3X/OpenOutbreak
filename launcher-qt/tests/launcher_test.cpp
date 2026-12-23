@@ -15,6 +15,7 @@
 #include "programs.h"
 #include "store.h"
 #include "update.h"
+#include "windowless.h"
 #include "wizard.h"
 
 #include <QAbstractButton>
@@ -220,6 +221,57 @@ private slots:
         QVERIFY(QDir().mkpath(inside));
         QCOMPARE(PortableRoot(inside), QDir::cleanPath(folder));
 #endif
+    }
+
+    // Started by RecompLauncher, everything is in the folder it gives (RECOMPLAUNCHER_DATA); without it nothing changes
+    void RecompLauncherFolder()
+    {
+        const QStringList arguments{QStringLiteral("launcher")};
+        QString error;
+        Layout usual;
+        QVERIFY(LayoutFromArguments(arguments, usual, error));
+        QVERIFY(usual.gameSettingsRoot.isEmpty());
+        QVERIFY(!UnderRecompLauncher());
+
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        qputenv("RECOMPLAUNCHER", "1");
+        qputenv("RECOMPLAUNCHER_DATA", work.path().toUtf8());
+        Layout given;
+        const bool read = LayoutFromArguments(arguments, given, error);
+        const bool under = UnderRecompLauncher();
+        qunsetenv("RECOMPLAUNCHER");
+        qunsetenv("RECOMPLAUNCHER_DATA");
+        QVERIFY(read && under);
+        QCOMPARE(given.gameSettingsRoot, QDir::cleanPath(work.path()));
+        QCOMPARE(given.launcherFolder, QDir(work.path()).filePath(QStringLiteral("Biohazard Outbreak Launcher")));
+    }
+
+    // --prepare and --play: found only before the game's own options, and taken out with the discs they come with
+    void WindowlessOptions()
+    {
+        const auto mode = [](QList<QByteArray> words) {
+            QList<char*> argv;
+            for (QByteArray& word : words)
+            {
+                argv << word.data();
+            }
+            return WindowlessModeOf(static_cast<int>(argv.size()), argv.data());
+        };
+        QVERIFY(mode({"launcher"}) == WindowlessMode::None);
+        QVERIFY(mode({"launcher", "--", "--play"}) == WindowlessMode::None);
+        QVERIFY(mode({"launcher", "--prepare"}) == WindowlessMode::Prepare);
+        QVERIFY(mode({"launcher", "--play", "--file2=x"}) == WindowlessMode::Play);
+
+        QStringList arguments{QStringLiteral("launcher"), QStringLiteral("--prepare"), QStringLiteral("--file1="),
+                              QStringLiteral("--file2=a b.iso"), QStringLiteral("--games"), QStringLiteral("g"),
+                              QStringLiteral("--"), QStringLiteral("--file1=kept")};
+        const QList<GivenDisc> discs = TakeDiscs(arguments);
+        QCOMPARE(discs.size(), 1);
+        QVERIFY(discs[0].game == Game::File2);
+        QCOMPARE(discs[0].path, QStringLiteral("a b.iso"));
+        QCOMPARE(arguments, (QStringList{QStringLiteral("launcher"), QStringLiteral("--games"), QStringLiteral("g"),
+                                         QStringLiteral("--"), QStringLiteral("--file1=kept")}));
     }
 
     // A PCSX2 card is brought in as the game's card: wrong files refused with the game's card untouched, a right one put in

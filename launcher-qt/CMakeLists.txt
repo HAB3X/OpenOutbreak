@@ -24,6 +24,7 @@ add_library(launcher_core STATIC
     src/starter.cpp
     src/store.cpp
     src/update.cpp
+    src/windowless.cpp
     src/wizard.cpp)
 target_include_directories(launcher_core PUBLIC src)
 target_link_libraries(launcher_core PUBLIC Qt6::Widgets)

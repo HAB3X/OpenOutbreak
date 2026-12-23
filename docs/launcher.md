@@ -94,6 +94,25 @@ there, and starts each game with its settings, saves and mods in `data/file1` an
 computer or a USB stick and everything goes with it. Without the file nothing changes. `--config` and `--game-settings` still
 win over it. Only a game started from the launcher is portable; a game started by itself uses the usual folder.
 
+### Started by RecompLauncher
+
+`recomplauncher.json` (at the repository's root, put at the top of each download by the packaging tools) tells RecompLauncher
+how to set the games up and start them. It uses two options that need no window:
+
+```
+biohazard-launcher --prepare --file1=DISC [--file2=DISC]   the disc checked and the English patch made, if it's due
+biohazard-launcher --play --file1=DISC                     what Play does, for one game; waits for it and gives its exit status
+```
+
+`--prepare` prints `progress FRACTION TEXT` lines, `wrong-input file1 REASON` for a disc that can't be used, and
+`progress 1.00 Already built` when nothing is due. `--play` shows a small progress window only when the patch is due (keys
+changed in the game).
+
+RecompLauncher sets `RECOMPLAUNCHER_DATA`, the folder for everything the games write. The launcher and the games then keep it
+all there, over portable mode: `file1` and `file2` (settings, saves, logs), `Biohazard Outbreak Launcher` (`launcher.ini`,
+`Packs`) and `screenshots`. With `RECOMPLAUNCHER=1` the launcher doesn't look for newer versions. Without these variables
+nothing changes.
+
 ### Update check
 
 When the launcher opens it asks GitHub's public release list for `HAB3X/OpenOutbreak` (through the system's `curl`; nothing

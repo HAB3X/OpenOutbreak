@@ -113,12 +113,15 @@ QString Usage()
     return QStringLiteral(
         "usage: biohazard-launcher [--games DIR] [--builder DIR] [--python PROGRAM] [--config DIR]\n"
         "                          [--game-settings DIR] [-- GAME OPTIONS...]\n"
+        "       biohazard-launcher --prepare|--play [--file1=DISC] [--file2=DISC] [the options above]\n"
         "  --games DIR          the folder with the games' programs (default: the launcher's own)\n"
         "  --builder DIR        the English patch builder's root: the repository, or the app's english-patch folder\n"
         "  --python PROGRAM     the Python that runs the builder (needs Pillow and NumPy)\n"
         "  --config DIR         the launcher's own settings folder\n"
         "  --game-settings DIR  each game's settings in DIR/file1 and DIR/file2 (tests)\n"
-        "  -- OPTIONS...        passed on to the game when Play starts it\n");
+        "  -- OPTIONS...        passed on to the game when Play starts it\n"
+        "  --prepare            makes the English patch of each disc given, with no window, if it's due\n"
+        "  --play               starts the game of the one disc given, without the launcher's window\n");
 }
 
 bool LayoutFromArguments(const QStringList& arguments, Layout& layout, QString& error)
