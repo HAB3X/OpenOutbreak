@@ -15,11 +15,13 @@ File 1's and File 2's disc has no scripts for it (started anyway, File 2 runs a 
 
 Options of `run` (the columns of a list line are the same words):
   --kind play     from the scenario's start (or --room), input for --seconds
-         tour     every room the doors reach, --stay seconds in each (the player is put in each door in turn)
-         force    the player's and the enemies' action numbers set one after another (--player A-B, --enemy A-B, hexadecimal; --per seconds each)
+         tour     every room a door leads to, --stay seconds in each: the game is asked for its own room change to each in turn, as
+                  a door asks, so no door has to be unlocked (--room-wait: seconds a room gets to come up)
+         force    the player's action numbers set one after another (--player A-B, hexadecimal; --per seconds each). Actions that
+                  carry on from something the game sets up first (a door, a lift, an item, a spot to walk to) are left out and said
   --room N        start in room N. --warp start: the scenario's opening records say that room (a small patch, built from the disc).
-                  --warp doors: the player is put in the doors that lead there from the start room. The default (auto) is start when
-                  the scenario has such records and doors when it has none (four scenarios have none).
+                  --warp jump: the game's own room change, asked for once play has started. The default (auto) is start when the
+                  scenario has such records and jump when it has none (four scenarios have none).
   --seed N        random input from this seed (default 1; the same seed gives the same presses). --steps FILE: scripted input instead.
   --seconds N     how long the play lasts on the clock (default 120). --limit N: the whole run's time limit (default 600); the game is
                   stopped when it runs out.
@@ -29,9 +31,9 @@ Options of `run` (the columns of a list line are the same words):
   --out DIR --build DIR --scale N
 
 What a run can end as: PASS; CRASH (the program ended or said "fatal"); HANG (the game's frame counter stopped, or no answer, or the time
-limit ran out); STUCK (the menus did not lead into the scenario, the wrong scenario or room came up, a door did not open, or play did not
-come back); MISSING (the log names a file the disc does not have). A forced-action run that fails ends as FORCED: an action number the
-game itself never uses can stop the original game too, so those are for a person to look at, not counted with the others.
+limit ran out); STUCK (the menus did not lead into the scenario, the wrong scenario or room came up, a room did not come up, or play did not
+come back); MISSING (the log names a file the disc does not have). A forced-action run that fails ends as FORCED: no player presses
+led to the action, so a person has to look before it is called a fault of the game or the port.
 Each run's folder holds game.log, shots/, sheet.png (the pictures on one page) and result.json; `all` writes report.md and report.tsv.
 
 Nothing here starts a game unless `run` or `all` is called. Wrap those in the shared game slot:
@@ -58,21 +60,43 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 GAMES = ("file1", "file2")
 # Where each game keeps what a run reads. The records' fields are src/partner_ai.cpp's Layout; the frame counter is tools/replay_run.py's;
-# the stage (the scenario's number, a halfword) sits two bytes before the room (docs/agent-notes-sound2.md).
-MEMORY = {"file1": dict(player=0x476DD0, hp=0x544, room=0x3065AC, frames=0x23BA98, enemies=0x3FFCA0, enemy_size=0xD90),
-          "file2": dict(player=0x47BD30, hp=0x540, room=0x3137BC, frames=0x24ACA0, enemies=0x403DB0, enemy_size=0xDB0)}
-ENEMY_COUNT = 50
+# `game` is the game task's state (the decompilation's gGame), and the room is a field of its settings record (gOptions, 0x1C before it).
+MEMORY = {"file1": dict(player=0x476DD0, hp=0x544, room=0x3065AC, frames=0x23BA98, game=0x48BF60),
+          "file2": dict(player=0x47BD30, hp=0x540, room=0x3137BC, frames=0x24ACA0, game=0x4912A0)}
+# The settings record's fields, from the room's (include/options.h: the change asked for at 0x18, the scenario 0x1A, the room 0x1C,
+# the scenario and room to change to 0x20 and 0x22), and the game state's (include/game.h: the door to arrive at 0x35, how 0x37)
+CHANGE_ASKED, STAGE, NEXT_STAGE, NEXT_ROOM = -4, -2, 4, 6
+ARRIVAL_DOOR, ARRIVAL_KIND = 0x35, 0x37
+ARRIVE_BY_DOOR = 1
+# The game state's first byte is the phase of the game task (room_change/game_phases.h): only the playing phase answers a room change;
+# a scripted scene (phase 4) does not, and the tasks alone do not tell it from play in File 2
+PHASE_PLAYING = 2
+# The longest the player's being free is waited for before a room change is asked for anyway (End of the Road's opening lasts 70 s)
+SCENE_WAIT = 120
 POSITION = 0x38          # three floats: x, y, z
 ACTION = 0x08            # four bytes: what the record is doing (the class of routine, the action's number, two more)
-# src: github.com/GalaxyNostalgia/Outbreak-PC tools/dev/force_actions.py (CC0): an action is forced by storing (1, number, 0, 0) there
+# src: github.com/GalaxyNostalgia/Outbreak-PC tools/dev/force_actions.py (CC0): an action of our own player is forced by storing
+# (1, number, 0, 0) there. Class 1 is the player's table of 226 routines (the decompilation's jtbl_006DED10, the same numbers in both
+# games; read from each game's memory in a run). An enemy's record reads tables of its own type, each of another length, so the
+# player's numbers are not forced on enemies: most would name no routine of theirs.
 ACTION_CLASS = 1
-# File 2's byte the scenario select writes the chosen scenario's number to (tools/file3_probe.py: measured)
-FILE2_CHOSEN_SCENARIO = 0x308073
-# The scenario selects' order, for the presses of Right. File 2's is measured for four (tools/bh_autoplay.py); File 1's is the order its
-# select shows them in and is NOT measured: a run checks the scenario that came up and ends as STUCK when it is another.
-FILE1_ORDER = (1, 2, 28, 35, 41)
+PLAYER_ACTIONS = 226
+# Actions that carry on from what the code that starts them has set up. Forced bare they act on whatever was left there: File 1's 0x17
+# (walk to the door's spot and go through) asked for a room change with no room named, and the room script then ran an instruction
+# that has no routine ("call to 00000000"). The original game would do the same, so these are left out.
+NEEDS_SETUP = {0x0F: "a lift to step into", 0x10: "a lift to step into", 0x12: "a spot to walk to", 0x13: "a spot to walk to",
+               0x14: "a spot to walk to", 0x16: "an item to pick up", 0x17: "a door to go through", 0x18: "a door to go through",
+               0x1A: "an item to pick up", 0x1B: "a door to go through", 0x1D: "a door to push"}
+# The record the menus fill in and a new game is set up from (the decompilation's BootInfo, include/boot_info.h, the same first
+# bytes in both games): byte 3 is the scenario's number and byte 6 its place on the scenario select's wheel. The select writes both as
+# it is confirmed (title.c run_scenario_step, title_f2.c) and game setup copies the number to the stage (game_setup.c). Measured in runs.
+BOOT_INFO = {"file1": 0x2F88B0, "file2": 0x308070}
+BOOT_SCENARIO, BOOT_WHEEL_PLACE = 3, 6
+# Each game's scenarios by their place on the wheel (the pairs of the decompilation's D_00358EE8). The wheel is not in story order.
+WHEEL = {"file1": (1, 35, 28, 2, 41), "file2": (20, 40, 10, 26, 15, 6)}
 VERDICTS = ("PASS", "MISSING", "STUCK", "HANG", "CRASH")          # least to most serious
 KNOWN_LINES = ROOT / "tests" / "playtest" / "known_log_lines.txt"
+MOST_TOUR_PARTS = 6      # the runs `all` gives one tour: a new one each time the game ends in a room
 
 
 class Stopped(Exception):
@@ -151,45 +175,6 @@ def scripted_actions(text):
         except (IndexError, ValueError) as error:
             raise ValueError(f"steps line {number} ({line.strip()!r}): {error}") from None
     return actions
-
-
-# ---------------------------------------------------------------------------------------------------------------------------------------
-# Doors
-
-def path_by_doors(graph, start, goal, closed=()):
-    """The doors to stand in to get from room `start` to room `goal`: [(room entered, (x, z, y))], [] when already there, None when no
-    doors lead there. `graph` is {room: [(room it leads to, place)]}; `closed` holds (from, to) pairs not to try."""
-    if start == goal:
-        return []
-    came = {start: None}
-    queue = deque([start])
-    while queue:
-        room = queue.popleft()
-        for to, place in graph.get(room, []):
-            if to in came or to not in graph or (room, to) in closed:
-                continue
-            came[to] = (room, place)
-            if to == goal:
-                hops = []
-                while came[to] is not None:
-                    before, where = came[to]
-                    hops.append((to, where))
-                    to = before
-                return hops[::-1]
-            queue.append(to)
-    return None
-
-
-def next_unseen(graph, current, seen, closed):
-    """The nearest room not yet seen that doors lead to from `current`, with the doors to it: (room, hops), or None"""
-    best = None
-    for room in sorted(graph):
-        if room in seen:
-            continue
-        hops = path_by_doors(graph, current, room, closed)
-        if hops and (best is None or len(hops) < len(best[1])):
-            best = (room, hops)
-    return best
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------
@@ -366,7 +351,7 @@ def float_hex(value):
 def state(game):
     """Where the game is: the scenario and room it says, the player's place and health, the game's frame counter"""
     m = MEMORY[game.game]
-    stage = game.peek(m["room"] - 4)[0] >> 16
+    stage = game.peek(m["room"] + CHANGE_ASKED)[0] >> 16          # (the word holds the change asked for and the scenario)
     room = game.peek(m["room"])[0] & 0xFF
     x, y, z = floats(game, m["player"] + POSITION, 3)
     hp = game.peek(m["player"] + m["hp"])[0]
@@ -383,16 +368,23 @@ def put_player(game, x, z, y=None):
         game.send(f"poke {at + 4:x} {float_hex(y)}")
 
 
+def jump(game, scenario, room, door):
+    """Asks the game for its own room change, as its doors do when the player goes through one (the decompilation's door_zones.c): the
+    room to load and the door of it to arrive at are stored where a door stores them, then the request the playing phase answers
+    (GamePhase_Playing: it closes the menus and runs the change-room phase). No door has to be unlocked and the player need not be near
+    one. The game answers only in play."""
+    m = MEMORY[game.game]
+    game.send(f"poke {m['game'] + ARRIVAL_DOOR:x} {door:x} 1")
+    game.send(f"poke {m['game'] + ARRIVAL_KIND:x} {ARRIVE_BY_DOOR:x} 1")
+    game.send(f"poke {m['room'] + NEXT_STAGE:x} {scenario:x} 2")
+    game.send(f"poke {m['room'] + NEXT_ROOM:x} {room:x} 2")
+    game.send(f"poke {m['room'] + CHANGE_ASKED:x} 1 1")
+
+
 def refill_health(game, now):
     if 0 < now["hp_max"] and now["hp"] < now["hp_max"]:
         m = MEMORY[game.game]
         game.send(f"poke {m['player'] + m['hp']:x} {now['hp_max']:x} 2")
-
-
-def active_enemies(game):
-    m = MEMORY[game.game]
-    records = [m["enemies"] + i * m["enemy_size"] for i in range(ENEMY_COUNT)]
-    return [r for r in records if game.peek(r)[0] & 0xFF]
 
 
 def force_action(game, record, number):
@@ -424,7 +416,7 @@ class Watch:
         self.game, self.in_play, self.nudge, self.note, self.mortal = game, in_play, nudge, note, mortal
         self.hang, self.stuck, self.clock = hang, stuck, clock
         self.frames, self.moved, self.played = None, clock(), clock()
-        self.rooms, self.samples = [], []
+        self.rooms, self.samples, self.playing = [], [], False
 
     def look(self):
         now = state(self.game)
@@ -433,7 +425,8 @@ class Watch:
             self.frames, self.moved = now["frames"], t
         elif t - self.moved > self.hang:
             raise Stopped("HANG", f"the game's frame counter stood at {now['frames']} for {self.hang:.0f} s (room {now['room']})")
-        if self.in_play(self.game):
+        self.playing = bool(self.in_play(self.game))
+        if self.playing:
             self.played = t
             if not self.mortal:
                 refill_health(self.game, now)
@@ -463,56 +456,86 @@ def play_for(game, watch, actions, seconds, snap_every, name="play", sleep=time.
     return done
 
 
-def tour(game, watch, graph, actions, stay, hop_wait, note, budget, sleep=time.sleep, clock=time.time):
-    """Every room the doors reach, nearest first: the player is put in a door, the room the game then says is read, and `stay` seconds are
-    played there. A door that does not change the room is not tried again. Returns (rooms seen, doors that did not open).
-    src: github.com/GalaxyNostalgia/Outbreak-PC tools/dev/session/rooms.py (CC0): the method (exits of the room, warp, stay, seen and bad)"""
+def wait_until(watch, done, seconds, sleep=time.sleep, clock=time.time, every=1.0):
+    """Looks at the game every `every` seconds until `done(what the look gave)` or `seconds` are up; the last look"""
     start = clock()
-    seen, closed = set(), set()
-    current = watch.look()["room"]
-    seen.add(current)
-    play_for(game, watch, actions, stay, stay, f"room{current:02d}", sleep, clock)
-    while clock() - start < budget:
-        current = watch.look()["room"]
-        seen.add(current)
-        target = next_unseen(graph, current, seen, closed)
-        if target is None:
-            break
-        to, place = target[1][0]
-        put_player(game, place[0], place[1], place[2])
-        sleep(hop_wait)
-        after = watch.look()["room"]
-        if after != to:
-            closed.add((current, to))          # (not tried again, so the tour always ends)
-            note(f"door from room {current} to room {to} " + ("did not open" if after == current else f"led to room {after}"))
-        if after == current:
-            continue
-        if after not in seen:
-            seen.add(after)
-            play_for(game, watch, actions, stay, stay, f"room{after:02d}", sleep, clock)
-    return seen, closed
+    while True:
+        now = watch.look()
+        if done(now) or clock() - start >= seconds:
+            return now
+        sleep(every)
 
 
-def force_actions(game, watch, player, enemy, per, note, sleep=time.sleep):
-    """Each action number in turn stored in the player's record (`player`, a range) and in every active enemy's (`enemy`), `per` seconds
-    each; what the record's action was afterwards is noted. Returns the numbers done as [("player" or "enemy", number)]."""
+def free_to_leave(game):
+    """The game is in its playing phase and the player stands, turns, walks or runs (actions 0 to 8 of class 1): what a door needs
+    before it lets the player through. In a scripted scene, or with the player held, hurt or busy, a room change would cut it short."""
     m = MEMORY[game.game]
-    done = []
-    for who, numbers in (("player", player), ("enemy", enemy)):
-        for number in numbers:
-            watch.look()
-            records = [m["player"]] if who == "player" else active_enemies(game)
-            if not records:
-                note(f"{who} action {number:02X}: no record to force")
-                continue
-            for record in records:
-                force_action(game, record, number)
-            note(f"{who} action {number:02X} forced on {len(records)}")
-            game.send(f"snap force_{who}_{number:02X}")
-            sleep(per)
-            note(f"{who} action {number:02X}: ended as {action_of(game, records[0])}")
-            done.append((who, number))
-    return done
+    kind, number = action_of(game, m["player"])[:2]
+    return game.peek(m["game"])[0] & 0xFF == PHASE_PLAYING and kind == ACTION_CLASS and number <= 8
+
+
+def go_to_room(game, watch, scenario, room, door, wait, sleep=time.sleep, clock=time.time):
+    """The game's own room change to `room`, arriving at its door `door` (jump), asked for once the player could use a door
+    (free_to_leave); the room the game then says. A cutscene on the way is the Watch's to skip. `wait`: how long the room gets to load
+    and play to come back."""
+    wait_until(watch, lambda now: watch.playing and free_to_leave(game), SCENE_WAIT, sleep, clock)
+    jump(game, scenario, room, door)
+    return wait_until(watch, lambda now: now["room"] == room and watch.playing, wait, sleep, clock)["room"]
+
+
+def tour(game, watch, scenario, arrivals, actions, stay, wait, note, budget, progress=None, sleep=time.sleep, clock=time.time):
+    """Every room of `arrivals` {room: a door of it to arrive at}, in order: the game is asked for its own room change to each, the room
+    it then says is read, and `stay` seconds are played there. Returns (rooms seen, rooms that did not come up).
+    `progress` is kept up to date for a tour that is stopped on the way: "seen" (rooms in it at the start are not visited again),
+    "failed", and "at", the room being entered or played (None between rooms).
+    src: github.com/GalaxyNostalgia/Outbreak-PC tools/dev/session/rooms.py (CC0): the method (each room in turn, stay, seen and bad)"""
+    start = clock()
+    progress = progress if progress is not None else {}
+    seen, failed = progress.setdefault("seen", set()), progress.setdefault("failed", [])
+    progress["at"] = current = watch.look()["room"]
+    if current not in seen:
+        seen.add(current)
+        play_for(game, watch, actions, stay, stay, f"room{current:02d}", sleep, clock)
+    for room in sorted(arrivals):
+        progress["at"] = None
+        if clock() - start >= budget:
+            break
+        if room in seen:
+            continue
+        progress["at"] = room
+        after = go_to_room(game, watch, scenario, room, arrivals[room], wait, sleep, clock)
+        if after != room:
+            failed.append(room)
+            note(f"room {room} did not come up (the game says room {after})")
+            continue
+        seen.add(room)
+        play_for(game, watch, actions, stay, stay, f"room{room:02d}", sleep, clock)
+    progress["at"] = None
+    return seen, failed
+
+
+def forceable(numbers):
+    """The numbers that can be forced on the player, and those left out with why: [numbers], [(number, why)]"""
+    left_out = [(n, "the player's table has no such action" if n >= PLAYER_ACTIONS else f"it needs {NEEDS_SETUP[n]}")
+                for n in numbers if n >= PLAYER_ACTIONS or n in NEEDS_SETUP]
+    return [n for n in numbers if n < PLAYER_ACTIONS and n not in NEEDS_SETUP], left_out
+
+
+def force_actions(game, watch, numbers, per, note, sleep=time.sleep):
+    """Each action number of `numbers` that can be forced (forceable) stored in turn in the player's record, `per` seconds each; what
+    the record's action was afterwards is noted. Returns the numbers done."""
+    record = MEMORY[game.game]["player"]
+    numbers, left_out = forceable(numbers)
+    for number, why in left_out:
+        note(f"player action {number:02X} left out: {why}")
+    for number in numbers:
+        watch.look()
+        force_action(game, record, number)
+        note(f"player action {number:02X} forced")
+        game.send(f"snap force_{number:02X}")
+        sleep(per)
+        note(f"player action {number:02X}: ended as {action_of(game, record)}")
+    return numbers
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------
@@ -520,10 +543,18 @@ def force_actions(game, watch, player, enemy, per, note, sleep=time.sleep):
 
 CLASSIC_OPTION = "Difficulty: Classic (PS2) = On"
 CLASSIC_LOG = "[original] the untouched game is on for this scenario"          # (src/original.cpp says so as the gate comes on)
-# The Classic pass: the gate comes on only for a scenario started from the Custom page of the difficulty box (src/native_settings.cpp), so
-# the last presses are Down to the Custom box (under the game's two or four), confirm to open its page, START to play. NOT measured in a
-# run: the run looks for CLASSIC_LOG and ends as STUCK when the gate did not come on.
-CLASSIC_KEYS = [("Down", 0.6)] * 4 + [("E", 2), ("Tab", 10)]
+# The presses from the title menu to the difficulty box, the scenario select's confirm third from the end of each (measured: a picture
+# after each press). File 1: SINGLE PLAY, SCENARIO, the select's confirm, the character. File 2: SINGLE PLAY, new game, Right to Wild
+# Things (a new card's cursor is on Training Ground), the select's confirm, the character, the two partners.
+TO_SELECT = {"file1": [("E", 3), ("E", 4), ("E", 3)], "file2": [("E", 4), ("E", 6), ("Right", 3), ("E", 4)]}
+TO_DIFFICULTY = {"file1": [("E", 3)], "file2": [("E", 4), ("E", 4), ("E", 3)]}
+# The difficulty box opens with its cursor on Normal. A normal run confirms it (File 2: Up to Easy first, as the earlier runs did), and
+# the last press skips the opening.
+START = {"file1": [("E", 3), ("E", 10)], "file2": [("Up", 1), ("E", 10)]}
+# The Classic pass: the gate comes on only for a scenario started from the Custom page of the difficulty box (src/native_settings.cpp).
+# From Normal, Down goes to Hard, Very Hard, then the port's Custom box (a fourth Down does nothing there); confirm opens its page and
+# START (Tab) plays. The run looks for CLASSIC_LOG and ends as STUCK when the gate did not come on.
+CLASSIC_START = [("Down", 0.6)] * 4 + [("E", 2), ("Tab", 10)]
 
 
 def not_its_scenario(game, scenario):
@@ -536,25 +567,30 @@ def not_its_scenario(game, scenario):
             + ", ".join(f"{number} {title}" for number, title in own))
 
 
+def choose_scenario(game, scenario):
+    """A step for the menus: the scenario the select just confirmed is replaced in the boot record, with its place on the wheel"""
+    at = BOOT_INFO[game]
+
+    def step(run):
+        run.send(f"poke {at + BOOT_SCENARIO:x} {scenario:x} 1")
+        run.send(f"poke {at + BOOT_WHEEL_PLACE:x} {WHEEL[game].index(scenario):x} 1")
+        time.sleep(0.5)
+    return step
+
+
 def menu_keys(game, scenario, classic=False):
-    """The presses from the title menu into a scenario with the first character, and the options the run needs"""
-    import bh_autoplay as A
-    # File 2's select is told the scenario by a store into its own byte: a number the disc has no scenario for must never get there
+    """The presses from the title menu into a scenario with the first character, and the options the run needs.
+    The select itself is always confirmed on the scenario a new card's cursor can reach (File 1: Outbreak, the only one open; File 2:
+    Wild Things). Any other is then stored where the select stores its choice, so no scenario has to be unlocked first."""
+    # (a number the disc has no scenario for must never be stored: the game would start a scenario with no scripts)
     why = not_its_scenario(game, scenario)
     if why:
         raise ValueError(why)
-    options = [CLASSIC_OPTION] if classic else []
-    if game == "file2":
-        keys = A.keys_for("file2:1")                   # (Wild Things, measured; any other is chosen by the select's own byte once it has confirmed)
-        if scenario != 40:
-            keys = keys[:4] + [lambda r: (r.send(f"poke {FILE2_CHOSEN_SCENARIO:x} {scenario:x} 1"), time.sleep(0.5))] + keys[4:]
-        return (keys[:-2] + CLASSIC_KEYS if classic else keys), options          # (its last two: Up to Easy, confirm)
-    keys = list(A.KEYS["bar"])
-    if scenario != 1:
-        # File 1 opens only its first scenario on a new card: the port's own "Unlock everything" row opens the rest
-        keys = keys[:2] + [("Right", 3)] * FILE1_ORDER.index(scenario) + keys[2:]
-        options.append("Comfort: Unlock everything = On")
-    return (keys[:-1] + CLASSIC_KEYS if classic else keys), options
+    keys = list(TO_SELECT[game])
+    if scenario != {"file1": 1, "file2": 40}[game]:
+        keys.append(choose_scenario(game, scenario))
+    keys += TO_DIFFICULTY[game] + (CLASSIC_START if classic else START[game])
+    return keys, [CLASSIC_OPTION] if classic else []
 
 
 def enter(game, scenario, settle, classic=False):
@@ -576,9 +612,28 @@ def enter(game, scenario, settle, classic=False):
     return now
 
 
-def door_graph(game, scenario):
-    import file3_tour
-    return file3_tour.door_graph(game, scenario)
+def scenario_rooms(game, scenario):
+    """{room: its areas} of a scenario on the player's disc (each room's first variant; tools/bh_rdt.py reads them)"""
+    import bh_archive
+    import bh_rdt
+    pack = bh_archive.Archive(game).open(f"/NETBIO00.DAT/r{scenario:03d}.afs")
+    rooms = {}
+    for name, node in pack.members():
+        m = re.fullmatch(r"r\d{3}(\d\d)00\.rdt", name, re.I)
+        if m:
+            rooms[int(m.group(1))] = bh_rdt.Room(node.read()).areas
+    return rooms
+
+
+def arrival_doors(rooms):
+    """{room: the number of a door of it to arrive at} for every room of `rooms` (scenario_rooms') that a door of another room joins.
+    A door record (tag 0) names the room it leads to and the door it joins there; the first that names a room is taken, wherever it is."""
+    arrivals = {}
+    for room in sorted(rooms):
+        for area in rooms[room]:
+            if area.tag == 0 and area.leads_to in rooms and area.leads_to != room:
+                arrivals.setdefault(area.leads_to, area.other_door)
+    return arrivals
 
 
 def start_patch(game, scenario, room, out, base=()):
@@ -611,7 +666,7 @@ def one_run(a, folder):
         lines.append(f"{time.time() - started:6.1f}  {text}")
 
     result = {"game": a.game, "scenario": a.scenario, "kind": a.kind, "room": a.room, "seed": a.seed, "classic": a.classic, "name": folder.name}
-    game = None
+    game, rooms, arrivals, touring = None, {}, {}, None
     try:
         english = Path(a.build) / f"english-{a.game}.patch"
         patches = [english] if english.exists() else []
@@ -619,38 +674,33 @@ def one_run(a, folder):
         if a.room is not None:
             import bh_studio
             # (auto: the opening records when the scenario has them, the doors when it does not)
-            warp = a.warp if a.warp != "auto" else "start" if bh_studio.start_room(a.game, a.scenario) is not None else "doors"
+            warp = a.warp if a.warp != "auto" else "start" if bh_studio.start_room(a.game, a.scenario) is not None else "jump"
             result["warp"] = warp
         if warp == "start":
             folder.parent.mkdir(parents=True, exist_ok=True)
             try:
                 patches = [start_patch(a.game, a.scenario, a.room, folder.parent / f"{folder.name}.patch", patches)]
             except ValueError as error:
-                raise Stopped("STUCK", f"{error}: use --warp doors") from None
-        graph = door_graph(a.game, a.scenario) if a.kind == "tour" or warp == "doors" else None
+                raise Stopped("STUCK", f"{error}: use --warp jump") from None
+        rooms = scenario_rooms(a.game, a.scenario) if a.kind == "tour" or warp == "jump" else {}
+        arrivals = arrival_doors(rooms)
+        if warp == "jump" and a.room not in arrivals:
+            raise Stopped("STUCK", f"no door leads to room {a.room}, so the game has no place to arrive there")
         game = Game(a.game, folder, a.build, a.limit, a.scale, patches, menu_keys(a.game, a.scenario, a.classic)[1])
         now = enter(game, a.scenario, a.settle, a.classic)
         note(f"in play: scenario {now['scenario']} room {now['room']}")
         game.send("snap 00_start")
-        if warp == "doors":
-            hops = path_by_doors(graph, now["room"], a.room)
-            if hops is None:
-                raise Stopped("STUCK", f"no doors lead from room {now['room']} to room {a.room}")
-            for to, place in hops:
-                put_player(game, *place[:2], place[2])
-                time.sleep(a.hop_wait)
-                if state(game)["room"] != to:
-                    raise Stopped("STUCK", f"the door to room {to} did not open (still in room {state(game)['room']})")
+        watch = Watch(game, S.in_play, nudge, note, a.mortal)
+        if warp == "jump" and now["room"] != a.room:
+            go_to_room(game, watch, a.scenario, a.room, arrivals[a.room], a.room_wait)
         if a.room is not None and state(game)["room"] != a.room:
             raise Stopped("STUCK", f"room {state(game)['room']} came up, not {a.room}")
-        watch = Watch(game, S.in_play, nudge, note, a.mortal)
         actions = iter(scripted_actions(Path(a.steps).read_text())) if a.steps else random_actions(a.seed)
         if a.kind == "tour":
-            seen, closed = tour(game, watch, graph, actions, a.stay, a.hop_wait, note, a.limit - (time.time() - started) - 30)
-            result["rooms_seen"], result["rooms_missed"] = sorted(seen), sorted(set(graph) - seen)
-            result["doors_closed"] = sorted(closed)
+            touring = {"seen": set(a.skip_rooms)}
+            tour(game, watch, a.scenario, arrivals, actions, a.stay, a.room_wait, note, a.limit - (time.time() - started) - 30, touring)
         elif a.kind == "force":
-            result["forced"] = len(force_actions(game, watch, hex_range(a.player), hex_range(a.enemy), a.per, note))
+            result["forced"] = len(force_actions(game, watch, hex_range(a.player), a.per, note))
         else:
             result["actions"] = play_for(game, watch, actions, a.seconds, a.snap_every)
         watch.look()
@@ -668,6 +718,16 @@ def one_run(a, folder):
                     problems.append(("HANG", f"the time limit of {a.limit} s ran out"))
             elif not was_alive and code != 0 and not any(p[0] == "CRASH" for p in problems):
                 problems.append(("CRASH", f"the program ended with status {code}"))
+    if touring is not None:
+        seen = touring["seen"]
+        result["rooms_seen"], result["rooms_missed"] = sorted(seen - set(a.skip_rooms)), sorted(set(rooms) - seen)
+        # (a room no door leads to can only be a scenario's start: `--room N --warp start`)
+        result["rooms_no_door"] = sorted(set(rooms) - set(arrivals) - seen)
+        problems += [("STUCK", f"room {room} did not come up when the game was asked to change to it") for room in touring.get("failed", [])]
+        if touring.get("at") is not None:
+            # (the run ended in this room: `all` goes on with the rest in a run of its own)
+            result["tour_stopped_in"] = touring["at"]
+            problems.append((problems[-1][0] if problems else "STUCK", f"the tour ended in room {touring['at']}"))
     log = read_log((folder / "game.log").read_text(errors="replace") if (folder / "game.log").exists() else "", known_lines())
     problems += [("CRASH", f"fatal: {line}") for line in log["fatal"]] + [("MISSING", line) for line in log["missing"]]
     verdict = verdict_of(problems)
@@ -736,9 +796,13 @@ def report(out, results, skipped=()):
         md += ["| Run | Verdict | Why | Pictures |", "|---|---|---|---|"]
         md += [f"| {r['name']} | {r['verdict']} | {'; '.join(p[1] for p in r['problems'])[:300].replace('|', '/')} | {r['name']}/sheet.png |" for r in failed]
         md.append("")
-    missed = [(r["name"], r["rooms_missed"]) for r in results if r.get("rooms_missed")]
+    missed = [r for r in results if r.get("rooms_missed") and not r.get("continued_in")]
     if missed:
-        md += ["Rooms the tours did not reach (`playtest.py missed` makes their runs):", ""] + [f"- {name}: {rooms}" for name, rooms in missed] + [""]
+        md += ["Rooms the tours did not see (`playtest.py missed` makes a run that starts in each):", ""]
+        for r in missed:
+            no_door = r.get("rooms_no_door", [])
+            md.append(f"- {r['name']}: {r['rooms_missed']}" + (f"; no door leads to {no_door}" if no_door else ""))
+        md.append("")
     (out / "report.md").write_text("\n".join(md))
     rows = ["name\tgame\tscenario\tkind\tverdict\tseconds\trooms\twhy"]
     rows += [f"{r['name']}\t{r['game']}\t{r['scenario']}\t{r['kind']}\t{r['verdict']}\t{r['seconds']}\t{','.join(map(str, r.get('rooms', [])))}\t"
@@ -756,7 +820,7 @@ def scenarios():
     return [(s["source"], s["number"], s["name"]) for s in reg.load()["scenario"]]
 
 
-def list_lines(games, rooms, seconds, quick=False, graph_of=door_graph):
+def list_lines(games, rooms, seconds, quick=False, rooms_of=scenario_rooms):
     """The run list's lines: for each scenario a tour of its rooms, a play from its start, the same play as the Classic pass, and a forced-action run; with `rooms` a run
     starting in each room too; with `quick` only a one-minute play. `name TAB game TAB scenario TAB options`"""
     lines = []
@@ -769,12 +833,12 @@ def list_lines(games, rooms, seconds, quick=False, graph_of=door_graph):
             lines.append(f"{tag}-quick\t{game}\t{number}\t--kind play --seconds 60 --seed 1 --limit 420")
             lines.append(f"{tag}-quick-classic\t{game}\t{number}\t--kind play --seconds 60 --seed 1 --limit 420 --classic")
             continue
-        found = sorted(graph_of(game, number))
-        # (a tour's time limit: the way in, then each room's stay, the wait in its door and a door back)
-        lines.append(f"{tag}-tour\t{game}\t{number}\t--kind tour --stay 12 --hop-wait 5 --limit {300 + 30 * len(found)}")
+        found = sorted(rooms_of(game, number))
+        # (a tour's time limit: the way in, then each room's loading, a cutscene skipped and its stay)
+        lines.append(f"{tag}-tour\t{game}\t{number}\t--kind tour --stay 12 --limit {300 + 30 * len(found)}")
         lines.append(f"{tag}-play\t{game}\t{number}\t--kind play --seconds {seconds} --seed 1")
         lines.append(f"{tag}-classic\t{game}\t{number}\t--kind play --seconds {seconds} --seed 1 --classic")
-        lines.append(f"{tag}-force\t{game}\t{number}\t--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900")
+        lines.append(f"{tag}-force\t{game}\t{number}\t--kind force --player 0-1F --per 2 --limit 600")
         if rooms:
             for room in found:
                 lines.append(f"{tag}-room{room:02d}\t{game}\t{number}\t--kind play --room {room} --seconds 45 --seed {room + 1}")
@@ -787,17 +851,18 @@ def run_parser():
     ap.add_argument("scenario", type=int)
     ap.add_argument("--kind", choices=("play", "tour", "force"), default="play")
     ap.add_argument("--room", type=int)
-    ap.add_argument("--warp", choices=("auto", "start", "doors"), default="auto")
+    ap.add_argument("--warp", choices=("auto", "start", "jump"), default="auto")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--steps")
     ap.add_argument("--seconds", type=float, default=120)
     ap.add_argument("--stay", type=float, default=20)
     ap.add_argument("--player", default="")
-    ap.add_argument("--enemy", default="")
     ap.add_argument("--per", type=float, default=3)
     ap.add_argument("--limit", type=float, default=600)
     ap.add_argument("--settle", type=float, default=8)
-    ap.add_argument("--hop-wait", type=float, default=6)
+    ap.add_argument("--room-wait", type=float, default=30)
+    ap.add_argument("--skip-rooms", type=lambda text: [int(n) for n in text.split(",") if n], default=[],
+                    help="a tour does not visit these (the rooms an earlier part of it saw, and the one it ended in)")
     ap.add_argument("--snap-every", type=float, default=15)
     ap.add_argument("--mortal", action="store_true")
     ap.add_argument("--classic", action="store_true")
@@ -844,14 +909,25 @@ def run_all(argv):
             continue
         done = out / name / "result.json"
         if o.resume and done.exists():
-            results.append(json.loads(done.read_text()))
+            parts = [done] + sorted(out.glob(f"{name}-part*/result.json"))          # (a tour's further runs with it)
+            results += [json.loads(part.read_text()) for part in parts]
             continue
-        a = run_parser().parse_args(words + ["--build", o.build])
-        print(f"{name} ...", end=" ", flush=True)
-        r = one_run(a, out / name)                       # one game at a time: the next starts when this one has ended
-        print(f"{r['verdict']} ({r['seconds']:.0f} s)" + "".join(f"\n    {p[0]}: {p[1]}" for p in r["problems"]), flush=True)
-        results.append(r)
-        report(out, results, skipped)
+        # A tour the game ended in goes on in another run, without the rooms already seen and the one it ended in
+        part, skip = 1, []
+        while True:
+            a = run_parser().parse_args(words + ["--build", o.build] + (["--skip-rooms", ",".join(map(str, skip))] if skip else []))
+            print(f"{name} ...", end=" ", flush=True)
+            r = one_run(a, out / name)                       # one game at a time: the next starts when this one has ended
+            print(f"{r['verdict']} ({r['seconds']:.0f} s)" + "".join(f"\n    {p[0]}: {p[1]}" for p in r["problems"]), flush=True)
+            results.append(r)
+            report(out, results, skipped)
+            if r.get("tour_stopped_in") is None or not r.get("rooms_missed") or part >= MOST_TOUR_PARTS:
+                break
+            skip = sorted(set(skip) | set(r["rooms_seen"]) | {r["tour_stopped_in"]})
+            part += 1
+            name = f"{name.split('-part')[0]}-part{part}"
+            r["continued_in"] = name
+            (out / r["name"] / "result.json").write_text(json.dumps(r, indent=1))
     counts = report(out, results, skipped)
     print(f"{len(results)} runs: " + ", ".join(f"{n} {v}" for v, n in sorted(counts.items())) + f"; report: {out / 'report.md'}")
     for text in skipped:

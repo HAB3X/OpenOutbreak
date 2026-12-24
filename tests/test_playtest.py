@@ -36,22 +36,19 @@ class Clock:
 
 
 class StandIn:
-    """A game for the tests: peek and send on a dictionary of words. The frame counter moves on each read unless `frozen`; standing in a
-    door of `doors` {(room, x, z): room it leads to} changes the room at the next read of it."""
+    """A game for the tests: peek and send on a dictionary of words. The frame counter moves on each read unless `frozen`; a room change
+    asked for as the game's doors ask (P.jump) is answered at once, unless the room is one of `shut`."""
 
     game = "file1"
 
-    def __init__(self, room=1, doors=None, scenario=1):
-        self.words = {M["room"]: room, M["room"] - 4: scenario << 16, M["frames"]: 0, M["player"] + M["hp"]: 60 | 100 << 16}
-        self.doors, self.sent, self.frozen = doors or {}, [], False
+    def __init__(self, room=1, shut=(), scenario=1):
+        self.words = {M["room"]: room, M["room"] - 4: scenario << 16, M["frames"]: 0, M["player"] + M["hp"]: 60 | 100 << 16,
+                      M["game"]: P.PHASE_PLAYING, M["player"] + P.ACTION: P.ACTION_CLASS}
+        self.shut, self.sent, self.frozen = set(shut), [], False
 
     def peek(self, address, count=1):
         if address == M["frames"] and not self.frozen:
             self.words[address] += 1
-        if address == M["room"]:
-            at = M["player"] + P.POSITION
-            x, z = (struct.unpack("<f", struct.pack("<I", self.words.get(a, 0)))[0] for a in (at, at + 8))
-            self.words[address] = self.doors.get((self.words[address], x, z), self.words[address])
         return [self.words.get(address + 4 * i, 0) for i in range(count)]
 
     def send(self, line):
@@ -61,6 +58,12 @@ class StandIn:
             at, value, size = int(parts[1], 16), int(parts[2], 16), int(parts[3]) if len(parts) > 3 else 4
             mask = (1 << 8 * size) - 1
             self.words[at] = (self.words.get(at, 0) & ~mask) | (value & mask)
+            if at == M["room"] + P.CHANGE_ASKED and value & 1 and self.words[M["game"]] & 0xFF == P.PHASE_PLAYING:
+                self.words[at] &= ~0xFF          # (the game clears the request as it answers)
+                wanted = self.words[M["room"] + P.NEXT_ROOM]
+                if wanted not in self.shut:
+                    self.words[M["room"]] = wanted
+                    self.arrived_at = self.words[M["game"] + P.ARRIVAL_DOOR]
 
 
 def watch(game, clock, in_play=lambda g: True, **more):
@@ -100,34 +103,100 @@ class Input(unittest.TestCase):
         self.assertTrue(P.scripted_actions((ROOT / "tests" / "playtest" / "steps-example.txt").read_text()))
 
 
-GRAPH = {1: [(2, (10.0, 0.0, 0.0)), (4, (40.0, 0.0, 0.0))], 2: [(1, (11.0, 0.0, 0.0)), (3, (20.0, 0.0, 0.0))],
-         3: [(2, (21.0, 0.0, 0.0))], 4: [(1, (41.0, 0.0, 0.0))], 9: []}
-# (every door opens but the one from room 1 to room 4; nothing leads to room 9)
-DOORS = {(1, 10.0, 0.0): 2, (2, 11.0, 0.0): 1, (2, 20.0, 0.0): 3, (3, 21.0, 0.0): 2}
+class Area:
+    """A door record as tools/bh_rdt.py gives it"""
+
+    def __init__(self, leads_to, other_door, tag=0):
+        self.tag, self.leads_to, self.other_door = tag, leads_to, other_door
 
 
-class Doors(unittest.TestCase):
-    def test_path(self):
-        self.assertEqual(P.path_by_doors(GRAPH, 1, 1), [])
-        self.assertEqual([room for room, _ in P.path_by_doors(GRAPH, 1, 3)], [2, 3])
-        self.assertEqual(P.path_by_doors(GRAPH, 1, 3)[0][1], (10.0, 0.0, 0.0))
-        self.assertIsNone(P.path_by_doors(GRAPH, 1, 9))
-        self.assertIsNone(P.path_by_doors(GRAPH, 1, 3, closed={(2, 3)}))
+# (room 1's doors join door 0 of room 2 and door 5 of room 4; an exit (tag 1) of room 3 names room 9, which no door leads to; room 7 is not on the disc)
+ROOMS = {1: [Area(2, 0), Area(4, 5)], 2: [Area(1, 3), Area(3, 1), Area(7, 0)], 3: [Area(2, 2), Area(9, 0, tag=1)], 4: [Area(1, 6)], 9: []}
 
-    def test_nearest_room_not_seen(self):
-        self.assertEqual(P.next_unseen(GRAPH, 1, {1}, set())[0], 2)
-        self.assertEqual(P.next_unseen(GRAPH, 1, {1, 2, 4}, set())[0], 3)
-        self.assertIsNone(P.next_unseen(GRAPH, 1, {1, 2, 3, 4}, set()))
 
-    def test_tour_sees_what_the_doors_reach_and_ends(self):
-        game, clock = StandIn(1, DOORS), Clock()
-        seen, closed = P.tour(game, watch(game, clock), GRAPH, P.random_actions(1), 5, 2, lambda t: None, 10000, clock.sleep, clock.now)
-        self.assertEqual(seen, {1, 2, 3})
-        self.assertEqual(closed, {(1, 4)})
+class Rooms(unittest.TestCase):
+    def test_each_room_a_door_leads_to_has_the_door_to_arrive_at(self):
+        self.assertEqual(P.arrival_doors(ROOMS), {1: 3, 2: 0, 3: 1, 4: 5})
+
+    def test_a_jump_asks_as_a_door_does(self):
+        game = StandIn(1, scenario=6)
+        P.jump(game, 6, 4, 5)
+        g, room = M["game"], M["room"]
+        self.assertEqual(game.sent, [f"poke {g + 0x35:x} 5 1", f"poke {g + 0x37:x} 1 1", f"poke {room + 4:x} 6 2", f"poke {room + 6:x} 4 2",
+                                     f"poke {room - 4:x} 1 1"])
+        self.assertEqual(P.state(game)["room"], 4)
+        self.assertEqual(P.state(game)["scenario"], 6)
+
+    def test_tour_sees_every_room_a_door_leads_to(self):
+        game, clock = StandIn(1), Clock()
+        seen, failed = P.tour(game, watch(game, clock), 1, P.arrival_doors(ROOMS), P.random_actions(1), 5, 3, lambda t: None, 10000, None, clock.sleep, clock.now)
+        self.assertEqual((seen, failed), ({1, 2, 3, 4}, []))
+        self.assertEqual(game.arrived_at, 5)
+
+    def test_a_room_that_does_not_come_up_is_said_and_the_tour_goes_on(self):
+        game, clock, said = StandIn(1, shut={3}), Clock(), []
+        seen, failed = P.tour(game, watch(game, clock), 1, P.arrival_doors(ROOMS), P.random_actions(1), 5, 3, said.append, 10000, None, clock.sleep, clock.now)
+        self.assertEqual((seen, failed), ({1, 2, 4}, [3]))
+        self.assertEqual(said[-1], "room 3 did not come up (the game says room 2)")
+
+    def test_the_room_change_waits_for_play(self):
+        game, clock, playing = StandIn(1), Clock(), [False, False, True]
+        w = watch(game, clock, in_play=lambda g: playing.pop(0) if len(playing) > 1 else playing[0])
+        self.assertEqual(P.go_to_room(game, w, 1, 2, 0, 10, clock.sleep, clock.now), 2)
+        self.assertEqual(game.sent[:2], ["nudge", "nudge"])          # (out of play: the Watch's nudge, and no request yet)
+
+    def test_the_room_change_waits_out_a_scripted_scene(self):
+        # (File 2's tasks say play during a scripted scene, but the game answers a room change only in its playing phase)
+        game, clock = StandIn(1), Clock()
+        game.words[M["game"]] = 4
+        kept, reads = game.peek, []
+
+        def peek(address, count=1):
+            reads.append(address)
+            if reads.count(M["game"]) == 5:
+                game.words[M["game"]] = P.PHASE_PLAYING          # (the scene ends)
+            return kept(address, count)
+        game.peek = peek
+        self.assertEqual(P.go_to_room(game, watch(game, clock), 1, 2, 0, 10, clock.sleep, clock.now), 2)
+        self.assertGreaterEqual(clock.t, 3)
+
+    def test_the_room_change_waits_for_a_player_who_could_use_a_door(self):
+        game = StandIn(1)
+        self.assertTrue(P.free_to_leave(game))
+        game.words[M["player"] + P.ACTION] = P.ACTION_CLASS | 0x06 << 8          # (running)
+        self.assertTrue(P.free_to_leave(game))
+        game.words[M["player"] + P.ACTION] = P.ACTION_CLASS | 0x23 << 8          # (a scripted motion)
+        self.assertFalse(P.free_to_leave(game))
+        game.words[M["player"] + P.ACTION] = 5                                   # (held by an enemy: class 5)
+        self.assertFalse(P.free_to_leave(game))
+
+    def test_a_tour_that_is_stopped_says_what_it_saw_and_where(self):
+        game, clock, progress = StandIn(1), Clock(), {}
+        w = watch(game, clock)
+        looked, kept = [], w.look
+
+        def look():
+            now = kept()
+            looked.append(now["room"])
+            if now["room"] == 3:
+                raise P.Stopped("CRASH", "the game ended")
+            return now
+        w.look = look
+        with self.assertRaises(P.Stopped):
+            P.tour(game, w, 1, P.arrival_doors(ROOMS), P.random_actions(1), 5, 3, lambda t: None, 10000, progress, clock.sleep, clock.now)
+        self.assertEqual((progress["seen"], progress["at"]), ({1, 2}, 3))
+
+    def test_a_later_part_of_a_tour_leaves_out_what_the_earlier_saw(self):
+        game, clock = StandIn(1), Clock()
+        progress = {"seen": {1, 2, 3}}
+        seen, _ = P.tour(game, watch(game, clock), 1, P.arrival_doors(ROOMS), P.random_actions(1), 5, 3, lambda t: None, 10000, progress, clock.sleep, clock.now)
+        self.assertEqual(seen, {1, 2, 3, 4})
+        self.assertEqual([line for line in game.sent if line.startswith(f"poke {M['room'] + P.NEXT_ROOM:x} ")], [f"poke {M['room'] + P.NEXT_ROOM:x} 4 2"])
+        self.assertFalse(any(line.startswith("snap room01") for line in game.sent))
 
     def test_tour_stops_at_its_time(self):
-        game, clock = StandIn(1, DOORS), Clock()
-        seen, _ = P.tour(game, watch(game, clock), GRAPH, P.random_actions(1), 5, 2, lambda t: None, 6, clock.sleep, clock.now)
+        game, clock = StandIn(1), Clock()
+        seen, _ = P.tour(game, watch(game, clock), 1, P.arrival_doors(ROOMS), P.random_actions(1), 5, 3, lambda t: None, 6, None, clock.sleep, clock.now)
         self.assertLess(len(seen), 3)
 
 
@@ -180,24 +249,32 @@ class Watching(unittest.TestCase):
 
 
 class Forcing(unittest.TestCase):
-    def test_actions_go_to_the_player_and_to_the_active_enemies(self):
+    def test_actions_go_to_the_player_one_after_another(self):
         game, clock = StandIn(), Clock()
-        second = M["enemies"] + 2 * M["enemy_size"]
-        game.words[second] = 1                    # (one enemy active: the third record)
         notes = []
-        done = P.force_actions(game, watch(game, clock), [0x10, 0x11], [0x05], 3, notes.append, clock.sleep)
-        self.assertEqual(done, [("player", 0x10), ("player", 0x11), ("enemy", 0x05)])
-        self.assertIn(f"poke {M['player'] + P.ACTION:x} 1001", game.sent)
-        self.assertIn(f"poke {M['player'] + P.ACTION:x} 1101", game.sent)
-        self.assertIn(f"poke {second + P.ACTION:x} 501", game.sent)
-        self.assertEqual(len([line for line in game.sent if f"{second + P.ACTION:x}" in line and line.startswith("poke")]), 1)
-        self.assertTrue(any("ended as [1, 5, 0, 0]" in n for n in notes))
+        done = P.force_actions(game, watch(game, clock), [0x05, 0x11], 3, notes.append, clock.sleep)
+        self.assertEqual(done, [0x05, 0x11])
+        at = f"poke {M['player'] + P.ACTION:x} "
+        self.assertEqual([line for line in game.sent if line.startswith(at)], [at + "501", at + "1101"])
+        self.assertTrue(any("ended as [1, 17, 0, 0]" in n for n in notes))
 
-    def test_no_enemy_is_said_not_counted(self):
+    def test_an_action_that_needs_something_set_up_is_left_out_and_said(self):
+        # (File 1's 0x17, the walk through a door, forced with no door: the game changed room on nothing and stopped in the room script)
         game, clock = StandIn(), Clock()
         notes = []
-        self.assertEqual(P.force_actions(game, watch(game, clock), [], [0x05], 3, notes.append, clock.sleep), [])
-        self.assertTrue(any("no record" in n for n in notes))
+        done = P.force_actions(game, watch(game, clock), [0x16, 0x17, 0x18, 0x19], 3, notes.append, clock.sleep)
+        self.assertEqual(done, [0x19])
+        self.assertEqual([line for line in game.sent if line.startswith(f"poke {M['player'] + P.ACTION:x} ")][1:], [])
+        self.assertIn("player action 17 left out: it needs a door to go through", notes)
+
+    def test_a_number_past_the_players_table_is_left_out(self):
+        self.assertEqual(P.forceable([0, 0xE1, 0xE2, 0x100]), ([0, 0xE1], [(0xE2, "the player's table has no such action"),
+                                                                           (0x100, "the player's table has no such action")]))
+
+    def test_the_run_lists_range_keeps_the_actions_that_start_by_themselves(self):
+        kept, left_out = P.forceable(P.hex_range("0-1F"))
+        self.assertEqual(len(kept) + len(left_out), 32)
+        self.assertEqual([n for n, _ in left_out], sorted(P.NEEDS_SETUP))
 
     def test_ranges(self):
         self.assertEqual(P.hex_range("0-1F"), list(range(32)))
@@ -232,18 +309,42 @@ class Log(unittest.TestCase):
 
 
 class Menus(unittest.TestCase):
-    def test_file2_takes_wild_things_then_says_the_scenario(self):
-        keys, options = P.menu_keys("file2", 40)
-        self.assertFalse(any(callable(k) for k in keys))
-        keys, options = P.menu_keys("file2", 6)
-        game = StandIn()
+    def stored(self, game, scenario, classic=False):
+        """What the menus' store step sends for a scenario ([] when the select's own choice is kept)"""
+        keys, _ = P.menu_keys(game, scenario, classic)
+        stand_in = StandIn()
         P.time.sleep, kept = (lambda s: None), P.time.sleep
         try:
-            [k for k in keys if callable(k)][0](game)
+            for step in keys:
+                if callable(step):
+                    step(stand_in)
         finally:
             P.time.sleep = kept
-        self.assertEqual(game.sent, [f"poke {P.FILE2_CHOSEN_SCENARIO:x} 6 1"])
-        self.assertEqual(options, [])
+        return stand_in.sent
+
+    def test_the_selects_own_scenario_needs_no_store(self):
+        self.assertEqual(self.stored("file1", 1), [])
+        self.assertEqual(self.stored("file2", 40), [])
+        self.assertEqual(P.menu_keys("file1", 1), ([("E", 3), ("E", 4), ("E", 3), ("E", 3), ("E", 3), ("E", 10)], []))
+
+    def test_another_scenario_is_stored_with_its_place_on_the_wheel(self):
+        # (the boot record's byte 3 and byte 6; File 1's wheel is Outbreak, Hellfire, The Hive, Below Freezing Point, Decisions)
+        self.assertEqual(self.stored("file2", 6), ["poke 308073 6 1", "poke 308076 5 1"])
+        self.assertEqual(self.stored("file1", 2), ["poke 2f88b3 2 1", "poke 2f88b6 3 1"])
+        self.assertEqual(self.stored("file1", 35, classic=True), ["poke 2f88b3 23 1", "poke 2f88b6 1 1"])
+        self.assertEqual(self.stored("file1", 41), ["poke 2f88b3 29 1", "poke 2f88b6 4 1"])
+
+    def test_the_store_comes_straight_after_the_selects_confirm(self):
+        for game in P.GAMES:
+            for scenario in P.WHEEL[game]:
+                keys, options = P.menu_keys(game, scenario)
+                self.assertEqual(options, [])          # (nothing is unlocked for a run: the save stays a new card's)
+                if any(callable(k) for k in keys):
+                    self.assertTrue(callable(keys[len(P.TO_SELECT[game])]))
+
+    def test_the_wheels_hold_each_games_scenarios(self):
+        for game in P.GAMES:
+            self.assertEqual(sorted(P.WHEEL[game]), sorted(n for g, n, _ in P.scenarios() if g == game))
 
     def test_a_scenario_of_the_other_game_is_refused_before_anything_is_sent(self):
         # (`run file2 1` once stored 1 in File 2's select: the game started a scenario its disc does not have and stopped on a bad address)
@@ -263,26 +364,22 @@ class Menus(unittest.TestCase):
         finally:
             P.one_run = kept
 
-    def test_file1_unlocks_and_moves_along_its_select(self):
-        self.assertEqual(P.menu_keys("file1", 1)[1], [])
-        keys, options = P.menu_keys("file1", 28)
-        self.assertEqual(keys.count(("Right", 3)), 2)
-        self.assertEqual(options, ["Comfort: Unlock everything = On"])
-
-
     def test_the_classic_pass_sets_the_row_and_starts_from_the_custom_page(self):
         for game, scenario in (("file1", 1), ("file1", 41), ("file2", 40), ("file2", 10)):
             plain, classic = P.menu_keys(game, scenario), P.menu_keys(game, scenario, True)
             self.assertIn(P.CLASSIC_OPTION, classic[1])
             self.assertNotIn(P.CLASSIC_OPTION, plain[1])
-            self.assertEqual(classic[0][-len(P.CLASSIC_KEYS):], P.CLASSIC_KEYS)
+            self.assertEqual(classic[0][-len(P.CLASSIC_START):], P.CLASSIC_START)
+            # (everything before the difficulty box is the plain run's: the box must not have been confirmed already)
+            keys = lambda found: [k for k in found if not callable(k)]          # noqa: E731
+            self.assertEqual(keys(classic[0][:-len(P.CLASSIC_START)]), keys(plain[0][:-len(P.START[game])]))
             self.assertNotIn(("Up", 1), classic[0])
             self.assertEqual(len([k for k in classic[0] if k == ("E", 10)]), 0)
 
 
 class Lists(unittest.TestCase):
     def test_every_scenario_of_both_games_gets_a_tour_a_play_and_a_forced_run(self):
-        lines = P.list_lines(P.GAMES, False, 180, graph_of=lambda game, number: {1: [], 2: []})
+        lines = P.list_lines(P.GAMES, False, 180, rooms_of=lambda game, number: {1: [], 2: []})
         runs = P.parse_list("\n".join(lines))
         self.assertEqual(len(runs), 44)
         self.assertEqual({(w[0], w[1]) for _, w in runs}, {(g, str(n)) for g, n, _ in P.scenarios()})
@@ -290,7 +387,7 @@ class Lists(unittest.TestCase):
         self.assertEqual(len(P.scenarios()), 11)
 
     def test_one_game_only(self):
-        runs = P.parse_list("\n".join(P.list_lines(["file2"], True, 180, graph_of=lambda game, number: {1: [], 2: []})))
+        runs = P.parse_list("\n".join(P.list_lines(["file2"], True, 180, rooms_of=lambda game, number: {1: [], 2: []})))
         self.assertEqual({w[0] for _, w in runs}, {"file2"})
         self.assertEqual(len(runs), 6 * 6)
 
@@ -401,6 +498,33 @@ class WholeRun(unittest.TestCase):
         self.assertTrue((out / "result.json").exists() and (out / "game.log").exists())
         self.assertIn("pause_in_background = 0", (out / "card" / "options.txt").read_text())
 
+    def test_all_goes_on_with_a_tour_the_game_ended_in(self):
+        # (End of the Road's tour: the game stopped on the way into room 67, with six rooms still to see)
+        asked = []
+
+        def one_run(a, folder):
+            asked.append((folder.name, list(a.skip_rooms)))
+            first = not a.skip_rooms
+            r = dict(name=folder.name, game=a.game, scenario=a.scenario, kind=a.kind, seconds=1.0, rooms=[],
+                     verdict="CRASH" if first else "PASS", problems=[["CRASH", "the tour ended in room 3"]] if first else [],
+                     rooms_seen=[1, 2] if first else [4], rooms_missed=[3, 4] if first else [], tour_stopped_in=3 if first else None)
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "result.json").write_text(P.json.dumps(r))
+            return r
+        runs = Path(self.folder.name) / "list.tsv"
+        runs.write_text("t\tfile1\t1\t--kind tour\n")
+        out = Path(self.folder.name) / "all"
+        P.one_run, kept = one_run, P.one_run
+        try:
+            P.run_all([str(runs), "--out", str(out), "--build", str(self.build)])
+        finally:
+            P.one_run = kept
+        self.assertEqual(asked, [("t", []), ("t-part2", [1, 2, 3])])
+        report = (out / "report.md").read_text()
+        self.assertIn("2 runs: 1 PASS, 1 CRASH", report)
+        self.assertNotIn("did not see", report)          # (the second part saw the rest)
+        self.assertEqual(P.json.loads((out / "t" / "result.json").read_text())["continued_in"], "t-part2")
+
     def test_a_fatal_is_a_crash(self):
         os.environ["FAKE_FATAL_AFTER"] = "12"
         r = self.run_it()
@@ -437,7 +561,8 @@ class WholeRun(unittest.TestCase):
                 del sys.modules["ai_scenario"]
         self.assertEqual(r["verdict"], "STUCK")
         self.assertIn("scenario 1 came up, not 2", r["problems"][0][1])
-        self.assertIn("Comfort: Unlock everything = On", (Path(self.folder.name) / "out" / "wrong" / "card" / "options.txt").read_text())
+        # (a run changes no setting of the player's: no scenario is unlocked to reach it)
+        self.assertNotIn("Unlock", (Path(self.folder.name) / "out" / "wrong" / "card" / "options.txt").read_text())
 
     def test_a_classic_pass_whose_gate_did_not_come_on_is_stuck(self):
         P.enter = self.kept[0]

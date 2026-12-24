@@ -1,55 +1,55 @@
 # Outbreak (file1, scenario 1)
-file1-s01-tour	file1	1	--kind tour --stay 12 --hop-wait 5 --limit 1020
+file1-s01-tour	file1	1	--kind tour --stay 12 --limit 1020
 file1-s01-play	file1	1	--kind play --seconds 180 --seed 1
 file1-s01-classic	file1	1	--kind play --seconds 180 --seed 1 --classic
-file1-s01-force	file1	1	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file1-s01-force	file1	1	--kind force --player 0-1F --per 2 --limit 600
 # Below Freezing Point (file1, scenario 2)
-file1-s02-tour	file1	2	--kind tour --stay 12 --hop-wait 5 --limit 1020
+file1-s02-tour	file1	2	--kind tour --stay 12 --limit 1020
 file1-s02-play	file1	2	--kind play --seconds 180 --seed 1
 file1-s02-classic	file1	2	--kind play --seconds 180 --seed 1 --classic
-file1-s02-force	file1	2	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file1-s02-force	file1	2	--kind force --player 0-1F --per 2 --limit 600
 # The Hive (file1, scenario 28)
-file1-s28-tour	file1	28	--kind tour --stay 12 --hop-wait 5 --limit 1080
+file1-s28-tour	file1	28	--kind tour --stay 12 --limit 1080
 file1-s28-play	file1	28	--kind play --seconds 180 --seed 1
 file1-s28-classic	file1	28	--kind play --seconds 180 --seed 1 --classic
-file1-s28-force	file1	28	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file1-s28-force	file1	28	--kind force --player 0-1F --per 2 --limit 600
 # Hellfire (file1, scenario 35)
-file1-s35-tour	file1	35	--kind tour --stay 12 --hop-wait 5 --limit 1050
+file1-s35-tour	file1	35	--kind tour --stay 12 --limit 1050
 file1-s35-play	file1	35	--kind play --seconds 180 --seed 1
 file1-s35-classic	file1	35	--kind play --seconds 180 --seed 1 --classic
-file1-s35-force	file1	35	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file1-s35-force	file1	35	--kind force --player 0-1F --per 2 --limit 600
 # Decisions, Decisions (file1, scenario 41)
-file1-s41-tour	file1	41	--kind tour --stay 12 --hop-wait 5 --limit 1920
+file1-s41-tour	file1	41	--kind tour --stay 12 --limit 1920
 file1-s41-play	file1	41	--kind play --seconds 180 --seed 1
 file1-s41-classic	file1	41	--kind play --seconds 180 --seed 1 --classic
-file1-s41-force	file1	41	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file1-s41-force	file1	41	--kind force --player 0-1F --per 2 --limit 600
 # Training Ground (file2, scenario 20)
-file2-s20-tour	file2	20	--kind tour --stay 12 --hop-wait 5 --limit 480
+file2-s20-tour	file2	20	--kind tour --stay 12 --limit 480
 file2-s20-play	file2	20	--kind play --seconds 180 --seed 1
 file2-s20-classic	file2	20	--kind play --seconds 180 --seed 1 --classic
-file2-s20-force	file2	20	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file2-s20-force	file2	20	--kind force --player 0-1F --per 2 --limit 600
 # Wild Things (file2, scenario 40)
-file2-s40-tour	file2	40	--kind tour --stay 12 --hop-wait 5 --limit 900
+file2-s40-tour	file2	40	--kind tour --stay 12 --limit 900
 file2-s40-play	file2	40	--kind play --seconds 180 --seed 1
 file2-s40-classic	file2	40	--kind play --seconds 180 --seed 1 --classic
-file2-s40-force	file2	40	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file2-s40-force	file2	40	--kind force --player 0-1F --per 2 --limit 600
 # Underbelly (file2, scenario 10)
-file2-s10-tour	file2	10	--kind tour --stay 12 --hop-wait 5 --limit 1140
+file2-s10-tour	file2	10	--kind tour --stay 12 --limit 1140
 file2-s10-play	file2	10	--kind play --seconds 180 --seed 1
 file2-s10-classic	file2	10	--kind play --seconds 180 --seed 1 --classic
-file2-s10-force	file2	10	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file2-s10-force	file2	10	--kind force --player 0-1F --per 2 --limit 600
 # Flashback (file2, scenario 26)
-file2-s26-tour	file2	26	--kind tour --stay 12 --hop-wait 5 --limit 1140
+file2-s26-tour	file2	26	--kind tour --stay 12 --limit 1140
 file2-s26-play	file2	26	--kind play --seconds 180 --seed 1
 file2-s26-classic	file2	26	--kind play --seconds 180 --seed 1 --classic
-file2-s26-force	file2	26	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file2-s26-force	file2	26	--kind force --player 0-1F --per 2 --limit 600
 # Desperate Times (file2, scenario 15)
-file2-s15-tour	file2	15	--kind tour --stay 12 --hop-wait 5 --limit 930
+file2-s15-tour	file2	15	--kind tour --stay 12 --limit 930
 file2-s15-play	file2	15	--kind play --seconds 180 --seed 1
 file2-s15-classic	file2	15	--kind play --seconds 180 --seed 1 --classic
-file2-s15-force	file2	15	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file2-s15-force	file2	15	--kind force --player 0-1F --per 2 --limit 600
 # End of the Road (file2, scenario 6)
-file2-s06-tour	file2	6	--kind tour --stay 12 --hop-wait 5 --limit 1890
+file2-s06-tour	file2	6	--kind tour --stay 12 --limit 1890
 file2-s06-play	file2	6	--kind play --seconds 180 --seed 1
 file2-s06-classic	file2	6	--kind play --seconds 180 --seed 1 --classic
-file2-s06-force	file2	6	--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900
+file2-s06-force	file2	6	--kind force --player 0-1F --per 2 --limit 600
