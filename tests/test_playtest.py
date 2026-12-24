@@ -69,7 +69,7 @@ class StandIn:
 
 
 def watch(game, clock, in_play=lambda g: True, **more):
-    return P.Watch(game, in_play, lambda g: g.send("nudge"), lambda text: None, clock=clock.now, **more)
+    return P.Watch(game, in_play, lambda g, tries: g.send("nudge"), lambda text: None, clock=clock.now, **more)
 
 
 class Input(unittest.TestCase):
@@ -148,6 +148,21 @@ class Rooms(unittest.TestCase):
         self.assertEqual((seen, failed, progress["unscripted"]), ({1, 2, 4}, [], [3]))
         self.assertNotIn(f"poke {M['room'] + P.NEXT_ROOM:x} 3 2", game.sent)
         self.assertIn("room 3 left out: the offline script has no routines for it", said)
+
+    def test_the_offline_script_is_asked_once_the_player_is_free(self):
+        # (End of the Road fills its tables in during the opening: asked at the first frames, every room looked unscripted)
+        game, clock = StandIn(1), Clock()
+        at = M["offline_rooms"] + 2 * P.OFFLINE_ROOM_SIZE + P.OFFLINE_ROOM_ROUTINES
+        table, game.words[at], game.words[M["game"]] = game.words[at], 0, 4
+        kept, reads = game.peek, []
+
+        def peek(address, count=1):
+            reads.append(address)
+            if reads.count(M["game"]) == 4:          # (the opening ends: the tables are there and the player is free)
+                game.words[at], game.words[M["game"]] = table, P.PHASE_PLAYING
+            return kept(address, count)
+        game.peek = peek
+        self.assertEqual(P.go_to_room(game, watch(game, clock), 1, 2, 0, 10, clock.sleep, clock.now), 2)
 
     def test_the_room_change_waits_for_play(self):
         game, clock, playing = StandIn(1), Clock(), [False, False, True]
@@ -233,6 +248,21 @@ class Watching(unittest.TestCase):
         with self.assertRaises(P.Stopped) as stop:
             w.look()
         self.assertEqual(stop.exception.verdict, "STUCK")
+
+    def test_a_screen_left_up_gets_tab_and_escape_in_turn(self):
+        # (End of the Road's tour: a pause menu stayed up for 90 s because only Tab, the status screen's key, was pressed)
+        import ai_scenario as S
+        game, clock, tasks = StandIn(), Clock(), S.TASKS["file1"]
+        game.words.update({tasks["count"]: 3, tasks["list"]: tasks["game"], tasks["list"] + 4: tasks["base"], tasks["list"] + 8: tasks["status"]})
+        w = P.Watch(game, S.in_play, P.nudge, lambda text: None, clock=clock.now)
+        for _ in range(4):
+            w.look()
+            clock.sleep(1)
+        self.assertEqual([line for line in game.sent if line.startswith("key")], ["key Tab 0.3", "key Escape 0.3", "key Tab 0.3", "key Escape 0.3"])
+        game.words[tasks["count"]] = 2          # (the screen closes: play is on, and the next screen starts with Tab again)
+        game.words[tasks["play_state"] & ~3] = tasks["playing"] << 8 * (tasks["play_state"] & 3)
+        w.look()
+        self.assertEqual(w.nudges, 0)
 
     def test_health_is_refilled_unless_mortal(self):
         game, clock = StandIn(), Clock()
@@ -375,7 +405,7 @@ class Menus(unittest.TestCase):
             P.one_run = kept
 
     def test_the_classic_pass_sets_the_row_and_starts_from_the_custom_page(self):
-        for game, scenario in (("file1", 1), ("file1", 41), ("file2", 40), ("file2", 10)):
+        for game, scenario in (("file1", 1), ("file1", 41), ("file2", 40), ("file2", 10), ("file2", 6)):
             plain, classic = P.menu_keys(game, scenario), P.menu_keys(game, scenario, True)
             self.assertIn(P.CLASSIC_OPTION, classic[1])
             self.assertNotIn(P.CLASSIC_OPTION, plain[1])
@@ -387,11 +417,27 @@ class Menus(unittest.TestCase):
             self.assertEqual(len([k for k in classic[0] if k == ("E", 10)]), 0)
 
 
+    def test_training_ground_has_no_difficulty_box_and_so_no_classic_pass(self):
+        # (its game starts from the second partner's confirm: a press meant for the box would land in the game)
+        keys, _ = P.menu_keys("file2", 20)
+        self.assertEqual([k for k in keys if not callable(k)], P.TO_SELECT["file2"] + P.TO_DIFFICULTY["file2"])
+        self.assertIn("no difficulty box", P.no_classic_pass("file2", 20))
+        with self.assertRaises(ValueError):
+            P.menu_keys("file2", 20, classic=True)
+        self.assertIsNone(P.no_classic_pass("file2", 40))
+        self.assertIsNone(P.no_classic_pass("file1", 1))
+        P.one_run, kept = (lambda a, folder: self.fail("a game was started")), P.one_run
+        try:
+            self.assertEqual(P.main(["playtest.py", "run", "file2", "20", "--classic"]), 2)
+        finally:
+            P.one_run = kept
+
+
 class Lists(unittest.TestCase):
     def test_every_scenario_of_both_games_gets_a_tour_a_play_and_a_forced_run(self):
         lines = P.list_lines(P.GAMES, False, 180, rooms_of=lambda game, number: {1: [], 2: []})
         runs = P.parse_list("\n".join(lines))
-        self.assertEqual(len(runs), 44)
+        self.assertEqual(len(runs), 43)          # (four for each of the eleven, less Training Ground's Classic pass)
         self.assertEqual({(w[0], w[1]) for _, w in runs}, {(g, str(n)) for g, n, _ in P.scenarios()})
         self.assertEqual(len({g for g, _, _ in P.scenarios()}), 2)
         self.assertEqual(len(P.scenarios()), 11)
@@ -399,7 +445,7 @@ class Lists(unittest.TestCase):
     def test_one_game_only(self):
         runs = P.parse_list("\n".join(P.list_lines(["file2"], True, 180, rooms_of=lambda game, number: {1: [], 2: []})))
         self.assertEqual({w[0] for _, w in runs}, {"file2"})
-        self.assertEqual(len(runs), 6 * 6)
+        self.assertEqual(len(runs), 6 * 6 - 1)
 
     def test_the_lists_in_the_repo_cover_every_scenario_and_every_line_is_a_run(self):
         for name, per in (("runlist.tsv", 4), ("runlist-quick.tsv", 2), ("runlist-rooms.tsv", 5)):
@@ -409,8 +455,10 @@ class Lists(unittest.TestCase):
                 P.run_parser().parse_args(words)
             for game, number, _ in P.scenarios():
                 mine = [w for _, w in runs if w[:2] == [game, str(number)]]
-                self.assertGreaterEqual(len(mine), per, f"{name} {game} {number}")
-                self.assertTrue(any("--classic" in w for w in mine) and any("--classic" not in w for w in mine), f"{name} {game} {number}")
+                classic = not P.no_classic_pass(game, number)
+                self.assertGreaterEqual(len(mine), per if classic else per - 1, f"{name} {game} {number}")
+                self.assertEqual(any("--classic" in w for w in mine), classic, f"{name} {game} {number}")
+                self.assertTrue(any("--classic" not in w for w in mine), f"{name} {game} {number}")
 
 
 class Pictures(unittest.TestCase):

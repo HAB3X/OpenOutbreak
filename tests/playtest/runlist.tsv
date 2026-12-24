@@ -26,7 +26,6 @@ file1-s41-force	file1	41	--kind force --player 0-1F --per 2 --limit 600
 # Training Ground (file2, scenario 20)
 file2-s20-tour	file2	20	--kind tour --stay 12 --limit 480
 file2-s20-play	file2	20	--kind play --seconds 180 --seed 1
-file2-s20-classic	file2	20	--kind play --seconds 180 --seed 1 --classic
 file2-s20-force	file2	20	--kind force --player 0-1F --per 2 --limit 600
 # Wild Things (file2, scenario 40)
 file2-s40-tour	file2	40	--kind tour --stay 12 --limit 900

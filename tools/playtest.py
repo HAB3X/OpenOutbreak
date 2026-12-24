@@ -428,7 +428,7 @@ class Watch:
         self.game, self.in_play, self.nudge, self.note, self.mortal = game, in_play, nudge, note, mortal
         self.hang, self.stuck, self.clock = hang, stuck, clock
         self.frames, self.moved, self.played = None, clock(), clock()
-        self.rooms, self.samples, self.playing = [], [], False
+        self.rooms, self.samples, self.playing, self.nudges = [], [], False, 0
 
     def look(self):
         now = state(self.game)
@@ -439,13 +439,14 @@ class Watch:
             raise Stopped("HANG", f"the game's frame counter stood at {now['frames']} for {self.hang:.0f} s (room {now['room']})")
         self.playing = bool(self.in_play(self.game))
         if self.playing:
-            self.played = t
+            self.played, self.nudges = t, 0
             if not self.mortal:
                 refill_health(self.game, now)
         elif t - self.played > self.stuck:
             raise Stopped("STUCK", f"play did not come back for {self.stuck:.0f} s (room {now['room']})")
         else:
-            self.nudge(self.game)
+            self.nudge(self.game, self.nudges)
+            self.nudges += 1
         if not self.rooms or self.rooms[-1] != now["room"]:
             self.rooms.append(now["room"])
             self.note(f"room {now['room']}")
@@ -488,9 +489,12 @@ def free_to_leave(game):
 
 def go_to_room(game, watch, scenario, room, door, wait, sleep=time.sleep, clock=time.time):
     """The game's own room change to `room`, arriving at its door `door` (jump), asked for once the player could use a door
-    (free_to_leave); the room the game then says. A cutscene on the way is the Watch's to skip. `wait`: how long the room gets to load
-    and play to come back."""
+    (free_to_leave); the room the game then says. None, with nothing asked, when the offline script has nothing for the room
+    (playable_offline: its tables are filled in by the time the player is free, not at a scenario's first frames).
+    A cutscene on the way is the Watch's to skip. `wait`: how long the room gets to load and play to come back."""
     wait_until(watch, lambda now: watch.playing and free_to_leave(game), SCENE_WAIT, sleep, clock)
+    if not playable_offline(game, room):
+        return None
     jump(game, scenario, room, door)
     return wait_until(watch, lambda now: now["room"] == room and watch.playing, wait, sleep, clock)["room"]
 
@@ -515,12 +519,12 @@ def tour(game, watch, scenario, arrivals, actions, stay, wait, note, budget, pro
             break
         if room in seen:
             continue
-        if not playable_offline(game, room):
+        progress["at"] = room
+        after = go_to_room(game, watch, scenario, room, arrivals[room], wait, sleep, clock)
+        if after is None:
             unscripted.append(room)
             note(f"room {room} left out: the offline script has no routines for it")
             continue
-        progress["at"] = room
-        after = go_to_room(game, watch, scenario, room, arrivals[room], wait, sleep, clock)
         if after != room:
             failed.append(room)
             note(f"room {room} did not come up (the game says room {after})")
@@ -568,6 +572,10 @@ TO_DIFFICULTY = {"file1": [("E", 3)], "file2": [("E", 4), ("E", 4), ("E", 3)]}
 # The difficulty box opens with its cursor on Normal. A normal run confirms it (File 2: Up to Easy first, as the earlier runs did), and
 # the last press skips the opening.
 START = {"file1": [("E", 3), ("E", 10)], "file2": [("Up", 1), ("E", 10)]}
+# Training Ground has no difficulty box: its game starts from the second partner's confirm (the decompilation's lists_f2.c: the
+# wheel's first place leaves the select there). The port's Custom page hangs under that box, so the Classic gate cannot be switched
+# on for it, by the tool or by a player.
+NO_DIFFICULTY_BOX = {("file2", 20)}
 # The Classic pass: the gate comes on only for a scenario started from the Custom page of the difficulty box (src/native_settings.cpp).
 # From Normal, Down goes to Hard, Very Hard, then the port's Custom box (a fourth Down does nothing there); confirm opens its page and
 # START (Tab) plays. The run looks for CLASSIC_LOG and ends as STUCK when the gate did not come on.
@@ -595,18 +603,27 @@ def choose_scenario(game, scenario):
     return step
 
 
+def no_classic_pass(game, scenario):
+    """None, or why the Classic pass cannot be made for this scenario"""
+    if (game, scenario) in NO_DIFFICULTY_BOX:
+        return f"{game}'s scenario {scenario} has no difficulty box, so its Custom page and the Classic (PS2) row cannot be reached"
+    return None
+
+
 def menu_keys(game, scenario, classic=False):
     """The presses from the title menu into a scenario with the first character, and the options the run needs.
     The select itself is always confirmed on the scenario a new card's cursor can reach (File 1: Outbreak, the only one open; File 2:
     Wild Things). Any other is then stored where the select stores its choice, so no scenario has to be unlocked first."""
     # (a number the disc has no scenario for must never be stored: the game would start a scenario with no scripts)
-    why = not_its_scenario(game, scenario)
+    why = not_its_scenario(game, scenario) or (no_classic_pass(game, scenario) if classic else None)
     if why:
         raise ValueError(why)
     keys = list(TO_SELECT[game])
     if scenario != {"file1": 1, "file2": 40}[game]:
         keys.append(choose_scenario(game, scenario))
-    keys += TO_DIFFICULTY[game] + (CLASSIC_START if classic else START[game])
+    keys += TO_DIFFICULTY[game]
+    if (game, scenario) not in NO_DIFFICULTY_BOX:
+        keys += CLASSIC_START if classic else START[game]
     return keys, [CLASSIC_OPTION] if classic else []
 
 
@@ -709,9 +726,8 @@ def one_run(a, folder):
         game.send("snap 00_start")
         watch = Watch(game, S.in_play, nudge, note, a.mortal)
         if warp == "jump" and now["room"] != a.room:
-            if not playable_offline(game, a.room):
+            if go_to_room(game, watch, a.scenario, a.room, arrivals[a.room], a.room_wait) is None:
                 raise Stopped("STUCK", f"the offline script has no routines for room {a.room}: the game cannot be in it")
-            go_to_room(game, watch, a.scenario, a.room, arrivals[a.room], a.room_wait)
         if a.room is not None and state(game)["room"] != a.room:
             raise Stopped("STUCK", f"room {state(game)['room']} came up, not {a.room}")
         actions = iter(scripted_actions(Path(a.steps).read_text())) if a.steps else random_actions(a.seed)
@@ -766,13 +782,15 @@ def one_run(a, folder):
     return result
 
 
-def nudge(game):
-    """Out of play: a cutscene is skipped (Escape), the status screen closed (Tab), as tools/ai_scenario.py's wait_for_play does"""
+def nudge(game, tries=0):
+    """Out of play: a cutscene is skipped (Escape), a screen of the game's closed, as tools/ai_scenario.py's wait_for_play does. The
+    status screen and the pause menu run the same task and close on different keys (Tab, Escape), so the two take turns by `tries`,
+    the nudges made since play was last on: a pause opened by a press meant to close one would stay up for good on Tab alone."""
     import ai_scenario as S
     t = S.TASKS[game.game]
     active = S.tasks(game)
     if t["status"] in active:
-        game.send("key Tab 0.3")
+        game.send("key Escape 0.3" if tries % 2 else "key Tab 0.3")
     elif t["cutscene"] in active:
         game.send("key Escape 0.3")
 
@@ -854,13 +872,15 @@ def list_lines(games, rooms, seconds, quick=False, rooms_of=scenario_rooms):
         lines.append(f"# {title} ({game}, scenario {number})")
         if quick:
             lines.append(f"{tag}-quick\t{game}\t{number}\t--kind play --seconds 60 --seed 1 --limit 420")
-            lines.append(f"{tag}-quick-classic\t{game}\t{number}\t--kind play --seconds 60 --seed 1 --limit 420 --classic")
+            if not no_classic_pass(game, number):
+                lines.append(f"{tag}-quick-classic\t{game}\t{number}\t--kind play --seconds 60 --seed 1 --limit 420 --classic")
             continue
         found = sorted(rooms_of(game, number))
         # (a tour's time limit: the way in, then each room's loading, a cutscene skipped and its stay)
         lines.append(f"{tag}-tour\t{game}\t{number}\t--kind tour --stay 12 --limit {300 + 30 * len(found)}")
         lines.append(f"{tag}-play\t{game}\t{number}\t--kind play --seconds {seconds} --seed 1")
-        lines.append(f"{tag}-classic\t{game}\t{number}\t--kind play --seconds {seconds} --seed 1 --classic")
+        if not no_classic_pass(game, number):
+            lines.append(f"{tag}-classic\t{game}\t{number}\t--kind play --seconds {seconds} --seed 1 --classic")
         lines.append(f"{tag}-force\t{game}\t{number}\t--kind force --player 0-1F --per 2 --limit 600")
         if rooms:
             for room in found:
@@ -926,7 +946,7 @@ def run_all(argv):
     for name, words in parse_list(Path(o.list).read_text()):
         if (o.game and words[0] != o.game) or (o.only and o.only not in name) or cannot[words[0]]:
             continue
-        why = not_its_scenario(words[0], int(words[1]))
+        why = not_its_scenario(words[0], int(words[1])) or (no_classic_pass(words[0], int(words[1])) if "--classic" in words else None)
         if why:
             skipped.append(f"{name}: {why}")
             continue
@@ -978,7 +998,7 @@ def main(argv):
         return 0
     if verb == "run":
         a = run_parser().parse_args(rest)
-        why = not_its_scenario(a.game, a.scenario) or can_run(a.game, a.build)
+        why = not_its_scenario(a.game, a.scenario) or (no_classic_pass(a.game, a.scenario) if a.classic else None) or can_run(a.game, a.build)
         if why:
             print(f"cannot run: {why}")
             return 2

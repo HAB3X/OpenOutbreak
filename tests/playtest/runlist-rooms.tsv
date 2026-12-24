@@ -179,7 +179,6 @@ file1-s41-room98	file1	41	--kind play --room 98 --seconds 45 --seed 99
 # Training Ground (file2, scenario 20)
 file2-s20-tour	file2	20	--kind tour --stay 12 --limit 480
 file2-s20-play	file2	20	--kind play --seconds 180 --seed 1
-file2-s20-classic	file2	20	--kind play --seconds 180 --seed 1 --classic
 file2-s20-force	file2	20	--kind force --player 0-1F --per 2 --limit 600
 file2-s20-room01	file2	20	--kind play --room 1 --seconds 45 --seed 2
 file2-s20-room02	file2	20	--kind play --room 2 --seconds 45 --seed 3

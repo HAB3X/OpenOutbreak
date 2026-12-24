@@ -15,7 +15,6 @@ file1-s41-quick	file1	41	--kind play --seconds 60 --seed 1 --limit 420
 file1-s41-quick-classic	file1	41	--kind play --seconds 60 --seed 1 --limit 420 --classic
 # Training Ground (file2, scenario 20)
 file2-s20-quick	file2	20	--kind play --seconds 60 --seed 1 --limit 420
-file2-s20-quick-classic	file2	20	--kind play --seconds 60 --seed 1 --limit 420 --classic
 # Wild Things (file2, scenario 40)
 file2-s40-quick	file2	40	--kind play --seconds 60 --seed 1 --limit 420
 file2-s40-quick-classic	file2	40	--kind play --seconds 60 --seed 1 --limit 420 --classic

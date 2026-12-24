@@ -80,4 +80,12 @@ in, so one stop does not cost the rest of the rooms.
 A room reached this way may be one the story has not opened yet. A fault seen only there needs a person's look before it is called
 a bug.
 
+**Rooms the game cannot be in.** The first such tour of End of the Road stopped the game on the way into room 67 ("call to
+27bdffe8: no code there", in the room script's interpreter). On entering a room the game starts the player's script thread from
+that room's table in the scenario's offline script (`Script_RunOwnRoomThread`, the decompilation's `gPartnerRooms`). Read from the
+game in play, End of the Road's offline script has tables for 45 rooms and none for rooms 24 and 67 to 73, whose files are on the
+disc all the same. Entering one runs a script from address 0. The same end as section 3's forced door, and for the same reason:
+a room change to a room the script has nothing for. No door leads a player there offline, so this is not a fault of the port. The
+tour now asks the game's own table before each jump, leaves such rooms out and lists them.
+
 RESULTS

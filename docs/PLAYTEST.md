@@ -62,8 +62,11 @@ Lines the original game also causes can be listed in `tests/playtest/known_log_l
   scene does not answer the request, so the tool waits for the playing phase first. A room reached this way may be one the story has
   not opened yet: a fault seen only there needs a look by a person before it is called a bug.
 - **A tour** jumps to every room a door leads to, in number order, and plays in each for a while. A room that does not come up is a
-  STUCK line of the run. Rooms no door leads to (cutscene rooms, mostly) are listed with the run; `--room N --warp start` starts in
-  one where the scenario has opening records.
+  STUCK line of the run. Two kinds of room are listed with the run and not entered. Rooms no door leads to (reached by a fall, a lift
+  or a cutscene): `--room N --warp start` starts in one where the scenario has opening records. And rooms the scenario's offline
+  script has no routines for: their files are on the disc, but the game cannot be in one offline (it would run a script from
+  address 0), so the tool asks the game's own table before each jump. When the game ends in a room, `all` goes on with the rest of
+  the tour in a further run (`-part2`).
 - **Random input** comes from a seed, so the same seed presses the same keys. **Scripted input** is a steps file
   (`tests/playtest/steps-example.txt`).
 - **Forced actions** store each action number in the player's record: the player's table holds 226 actions, the same numbers in both
