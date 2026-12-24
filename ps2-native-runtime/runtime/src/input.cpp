@@ -290,6 +290,9 @@ bool g_ignoreAll = false;
 // A game's own screen has the pad (ps2_capture_pad): the game gets a still pad, and the buttons held are kept for the screen to read
 std::atomic<bool> g_capturePad{false};
 std::atomic<u32> g_capturedHeld{0};
+// The sticks as the player pushes them (ps2_read_sticks): the four bytes the pad would be given (right x, right y, left x, left y;
+// 0x80 at rest), packed lowest byte first
+std::atomic<u32> g_playerSticks{0x80808080u};
 // The device the player used last (the prompts follow it): the keyboard and mouse, or the gamepad
 std::atomic<bool> g_lastKeyboard{true};
 SDL_MouseButtonFlags g_mouse = 0;
@@ -1425,6 +1428,8 @@ void InputUpdate(double t, SDL_Window* window)
     {
         const u32 held = HoldsToggled(pressed, mode, menus);
         g_capturedHeld = held;
+        g_playerSticks = static_cast<u32>(out[0]) | (static_cast<u32>(out[1]) << 8) | (static_cast<u32>(out[2]) << 16) |
+                         (static_cast<u32>(out[3]) << 24);
         if (g_capturePad)
         {
             static const u8 still[4] = {0x80, 0x80, 0x80, 0x80};
@@ -1903,6 +1908,20 @@ extern "C" void ps2_capture_pad(int on)
 }
 
 extern "C" int ps2_read_pad(void) { return static_cast<int>(g_capturedHeld.load()); }
+
+extern "C" void ps2_read_sticks(float* leftX, float* leftY, float* rightX, float* rightY)
+{
+    // A stick's byte (0 to 255, 0x80 at rest) as -1 to 1
+    const u32 packed = g_playerSticks.load();
+    const auto axis = [packed](int byte) {
+        const int value = static_cast<int>((packed >> (8 * byte)) & 0xFF) - 0x80;
+        return std::clamp(static_cast<float>(value) / 127.0f, -1.0f, 1.0f);
+    };
+    *rightX = axis(0);
+    *rightY = axis(1);
+    *leftX = axis(2);
+    *leftY = axis(3);
+}
 
 extern "C" int ps2_take_key(int* scancode)
 {

@@ -5,6 +5,7 @@
 // one to go back, the shoulders for the tabs). The view is menuview.cpp. From the Crash Twinsanity native port's
 // ui/settings.cpp and ui/options.cpp (same author), its game's own menus and settings left out: a game's come through
 // ps2/runtime.h
+#include "look.h"
 #include "menusinternal.h"
 #include "overlayinternal.h"
 
@@ -614,7 +615,8 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
         }
         page.rows.push_back(row);
     }
-    const char* group = nullptr;
+    // (an action in the group of the tab's last setting goes under that setting's heading: one heading for a feature's rows and its button)
+    const char* group = settingGroup;
     for (int i = 0; i < g_game->actionCount; i++)
     {
         const Ps2GameAction& action = g_game->actions[i];
@@ -629,7 +631,7 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
         group = action.group;
         // (the Saves and Help tabs' actions only change files: the screen stays up and shows what they did)
         const bool stays = SameName(action.tab, "Saves") || SameName(action.tab, "Help");
-        Row row = Action(action.name, "", [i, stays] {
+        Row row = Action(action.name, action.description != nullptr ? action.description : "", [i, stays] {
             // The menus closed, then the action done on the game's side before it goes on
             void (*run)(void) = g_game->actions[i].run;
             if (run != nullptr)
@@ -645,6 +647,11 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
         {
             int (*available)(void) = action.available;
             row.enabled = [available] { return available() != 0; };
+        }
+        if (action.visible != nullptr)
+        {
+            int (*visible)(void) = action.visible;
+            row.shown = [visible] { return visible() != 0; };
         }
         page.rows.push_back(row);
     }
@@ -701,6 +708,51 @@ Row AntiAliasingRow()
         [](int v) { DisplaySet(DisplaySetting::AntiAliasing, DisplayAntiAliasingValue(v)); },
         {"Off", "FXAA", "SMAA", "Supersampling " + Times(2), "Supersampling " + Times(4)});
     row.initial = DisplayAntiAliasingChoice(DisplayDefault(DisplaySetting::AntiAliasing));
+    return row;
+}
+
+// The rows a look sets as they are now, and as they are by default (look.h)
+LookRows LookRowsNow()
+{
+    return {DisplayGet(DisplaySetting::AutoScale),      DisplayGet(DisplaySetting::Scale),
+            DisplayGet(DisplaySetting::AntiAliasing),   DisplayGet(DisplaySetting::Filtering),
+            DisplayGet(DisplaySetting::TextureUpscale), DisplayGet(DisplaySetting::Brightness),
+            DisplayGet(DisplaySetting::Gamma)};
+}
+
+LookRows LookRowsByDefault()
+{
+    return {DisplayDefault(DisplaySetting::AutoScale),      DisplayDefault(DisplaySetting::Scale),
+            DisplayDefault(DisplaySetting::AntiAliasing),   DisplayDefault(DisplaySetting::Filtering),
+            DisplayDefault(DisplaySetting::TextureUpscale), DisplayDefault(DisplaySetting::Brightness),
+            DisplayDefault(DisplaySetting::Gamma)};
+}
+
+// The Look row: Original (PS2), Cleaned or Modern, each a preset of the rows under it (look.h). It keeps no value of its own:
+// it reads the rows, so a row changed afterwards makes it read Custom, and choosing a look sets the rows again
+Row LookRow()
+{
+    Row row = Choice(
+        "Look", "Sets the rows below together. Each can still be changed after",
+        [] { return LookOf(LookRowsNow(), LookRowsByDefault()); },
+        [](int look) {
+            const LookRows rows = LookPreset(look, LookRowsByDefault());
+            // (the scale before the switch to it: leaving Auto puts back the scale last set)
+            DisplaySet(DisplaySetting::Scale, rows.scale);
+            DisplaySet(DisplaySetting::AutoScale, rows.autoScale);
+            DisplaySet(DisplaySetting::AntiAliasing, rows.antiAliasing);
+            DisplaySet(DisplaySetting::Filtering, rows.filtering);
+            DisplaySet(DisplaySetting::TextureUpscale, rows.textureUpscale);
+            DisplaySet(DisplaySetting::Brightness, rows.brightness);
+            DisplaySet(DisplaySetting::Gamma, rows.gamma);
+        },
+        {"Original (PS2)", "Cleaned", "Modern"});
+    // (Custom is past the last choice: the row shows it and steps from it to a look, but no step lands on it)
+    row.valueText = [](int look) {
+        static const char* const Names[] = {"Original (PS2)", "Cleaned", "Modern", "Custom"};
+        return std::string(look >= LookOriginal && look <= LookCustom ? Names[look] : "");
+    };
+    row.initial = LookCleaned;
     return row;
 }
 
@@ -929,6 +981,9 @@ Page OutbreakDisplay()
     AddGameRows(display, "Display", "Display", false); // the frame rate
     auto onGpu = [] { return DisplayGet(DisplaySetting::OnGpu) != 0; };
     display.rows.push_back(Heading("Quality"));
+    Row look = LookRow();
+    look.shown = onGpu; // (the rows it sets are the graphics card's)
+    display.rows.push_back(look);
     Row scale = Choice(
         "Render resolution",
         "A multiple of the PS2's resolution: sharper, slower. Auto fits the window",

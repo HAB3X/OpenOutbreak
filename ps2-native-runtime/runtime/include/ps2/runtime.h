@@ -32,6 +32,8 @@ typedef struct Ps2GameAction
     const char* name;             // its label
     int (*available)(void);       // whether it can be chosen now (NULL: always)
     void (*run)(void);            // chosen: called on the game's side, between its instructions, with the menu closed
+    const char* description;      // optional: the line the menus show for it while it's chosen (NULL: none)
+    int (*visible)(void);         // optional: nonzero while the action is on its page (NULL: always), as a setting's
 } Ps2GameAction;
 
 // A game's own control on the keyboard and mouse (the PC menus' Controls and bindings.txt), for a game the runtime's defaults
@@ -265,6 +267,14 @@ extern "C"
 #endif
     int
     ps2_read_pad(void);
+// The sticks as the player pushes them now, whether or not the pad is captured (ps2_capture_pad): each axis -1 to 1, right and down
+// positive, from the keys bound to a stick's directions in the game's mode or the gamepad's own sticks. For a screen of the game's own
+// that moves something with the sticks while the game is given a still pad (a free camera). Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_read_sticks(float* leftX, float* leftY, float* rightX, float* rightY);
 #define PS2_MOUSE_WHEEL_UP 100
 #define PS2_MOUSE_WHEEL_DOWN 101
 #ifdef __cplusplus

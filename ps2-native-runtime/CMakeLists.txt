@@ -99,6 +99,7 @@ add_library(ps2runtime STATIC
     runtime/src/sound/libsd.cpp
     runtime/src/sound/output.cpp
     runtime/src/sound/spu2.cpp
+    runtime/src/ui/look.cpp
     runtime/src/ui/menus.cpp
     runtime/src/ui/menuview.cpp
     runtime/src/ui/menutheme.cpp
