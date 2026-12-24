@@ -3,7 +3,7 @@
 `tools/playtest.py` plays each game with no window and no sound and says whether it held up. It starts a game, goes through the menus into
 a scenario, plays with random or scripted input, takes pictures, and ends with one word for the run: PASS, CRASH, HANG, STUCK or MISSING.
 It was written on 24 December 2026 and **has not been run against a game yet**: its parts are checked against a stand-in program
-(`tests/test_playtest.py`, 36 checks). The first real run will show which of the unmeasured parts below need a fix.
+(`tests/test_playtest.py`, 38 checks). The first real run will show which of the unmeasured parts below need a fix.
 
 A run needs one game's disc and nothing of the other game's. `all` skips the game whose disc or program is missing and says so.
 
@@ -20,6 +20,11 @@ $SLOT python3 tools/playtest.py all tests/playtest/runlist.tsv --out DIR --game 
 # one run by hand: File 2, Wild Things, start in room 7, 90 seconds
 $SLOT python3 tools/playtest.py run file2 40 --room 7 --seconds 90
 ```
+
+The number after the game is the scenario's own number, not its place in the select. File 1's are 1 Outbreak, 2 Below Freezing Point,
+28 The Hive, 35 Hellfire and 41 Decisions, Decisions. File 2's are 20 Training Ground, 40 Wild Things, 10 Underbelly, 26 Flashback,
+15 Desperate Times and 6 End of the Road. A number that is not the game's own is refused before a game starts (`run file2 1` says
+"file2 has no scenario 1").
 
 The times are estimates (about two minutes from start to play, then the run's own length). They have not been measured. The longest
 the lists can take, if every run uses its whole time limit, is 2 hours 35 minutes for the quick list and about 9 hours for the full one.

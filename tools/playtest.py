@@ -9,7 +9,9 @@ scripted input, and says whether it passed.
     playtest.py sheet DIR                                                the picture sheets and report.md of DIR made again
 
 GAME is file1 or file2. A run needs only that game's disc (local.json, or $FILE1_DISC / $FILE2_DISC); `all` skips the runs of a game whose
-disc or program is not there and says so. SCENARIO is the scenario's number (config/file3.toml lists the eleven).
+disc or program is not there and says so. SCENARIO is the scenario's number (config/file3.toml lists the eleven): File 1's are 1, 2, 28,
+35 and 41, File 2's are 20, 40, 10, 26, 15 and 6. A number is not a place in the select: `run file2 1` is refused, because scenario 1 is
+File 1's and File 2's disc has no scripts for it (started anyway, File 2 runs a script pointer that was never set and stops).
 
 Options of `run` (the columns of a list line are the same words):
   --kind play     from the scenario's start (or --room), input for --seconds
@@ -524,9 +526,23 @@ CLASSIC_LOG = "[original] the untouched game is on for this scenario"          #
 CLASSIC_KEYS = [("Down", 0.6)] * 4 + [("E", 2), ("Tab", 10)]
 
 
+def not_its_scenario(game, scenario):
+    """None, or why `game` cannot start scenario number `scenario`: it is not one of that game's own (config/file3.toml)"""
+    own = [(number, title) for source, number, title in scenarios() if source == game]
+    if any(number == scenario for number, _ in own):
+        return None
+    other = [f" (it is {source}'s {title})" for source, number, title in scenarios() if number == scenario]
+    return (f"{game} has no scenario {scenario}{other[0] if other else ''}: its scenarios are "
+            + ", ".join(f"{number} {title}" for number, title in own))
+
+
 def menu_keys(game, scenario, classic=False):
     """The presses from the title menu into a scenario with the first character, and the options the run needs"""
     import bh_autoplay as A
+    # File 2's select is told the scenario by a store into its own byte: a number the disc has no scenario for must never get there
+    why = not_its_scenario(game, scenario)
+    if why:
+        raise ValueError(why)
     options = [CLASSIC_OPTION] if classic else []
     if game == "file2":
         keys = A.keys_for("file2:1")                   # (Wild Things, measured; any other is chosen by the select's own byte once it has confirmed)
@@ -822,6 +838,10 @@ def run_all(argv):
     for name, words in parse_list(Path(o.list).read_text()):
         if (o.game and words[0] != o.game) or (o.only and o.only not in name) or cannot[words[0]]:
             continue
+        why = not_its_scenario(words[0], int(words[1]))
+        if why:
+            skipped.append(f"{name}: {why}")
+            continue
         done = out / name / "result.json"
         if o.resume and done.exists():
             results.append(json.loads(done.read_text()))
@@ -859,7 +879,7 @@ def main(argv):
         return 0
     if verb == "run":
         a = run_parser().parse_args(rest)
-        why = can_run(a.game, a.build)
+        why = not_its_scenario(a.game, a.scenario) or can_run(a.game, a.build)
         if why:
             print(f"cannot run: {why}")
             return 2

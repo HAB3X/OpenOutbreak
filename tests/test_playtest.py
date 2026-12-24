@@ -245,6 +245,24 @@ class Menus(unittest.TestCase):
         self.assertEqual(game.sent, [f"poke {P.FILE2_CHOSEN_SCENARIO:x} 6 1"])
         self.assertEqual(options, [])
 
+    def test_a_scenario_of_the_other_game_is_refused_before_anything_is_sent(self):
+        # (`run file2 1` once stored 1 in File 2's select: the game started a scenario its disc does not have and stopped on a bad address)
+        for game, scenario in (("file2", 1), ("file2", 41), ("file1", 40), ("file1", 3), ("file2", 0)):
+            self.assertIn(f"{game} has no scenario {scenario}", P.not_its_scenario(game, scenario))
+            with self.assertRaises(ValueError):
+                P.menu_keys(game, scenario)
+        self.assertIn("file1's Outbreak", P.not_its_scenario("file2", 1))
+        self.assertIn("40 Wild Things", P.not_its_scenario("file2", 1))
+        for game, number, _ in P.scenarios():
+            self.assertIsNone(P.not_its_scenario(game, number))
+
+    def test_the_run_command_refuses_it_and_starts_no_game(self):
+        P.one_run, kept = (lambda a, folder: self.fail("a game was started")), P.one_run
+        try:
+            self.assertEqual(P.main(["playtest.py", "run", "file2", "1"]), 2)
+        finally:
+            P.one_run = kept
+
     def test_file1_unlocks_and_moves_along_its_select(self):
         self.assertEqual(P.menu_keys("file1", 1)[1], [])
         keys, options = P.menu_keys("file1", 28)
