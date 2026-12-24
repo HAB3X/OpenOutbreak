@@ -109,17 +109,35 @@ struct Nearest
     float pan = 0;
 };
 
-// The thing's centre: the mean of the quad's four corners (floats in the runtime's records, ints in the room file)
+// A coordinate of an area's quad: the runtime records keep them as ints (the room file's way) in File 2's zoo, where read as floats
+// they are tiny denormal numbers; a real float is taken as it is
+bool Coordinate(uint32_t word, float& out)
+{
+    float f;
+    std::memcpy(&f, &word, 4);
+    if (word != 0 && std::fabs(f) < 1e-6f)
+    {
+        out = static_cast<float>(static_cast<int32_t>(word));
+    }
+    else if (std::isfinite(f) && std::fabs(f) < 1e6f)
+    {
+        out = f;
+    }
+    else
+    {
+        return false;
+    }
+    return std::fabs(out) < 1e6f;
+}
+
+// The thing's centre: the mean of the quad's four (x, z) corners
 bool Centre(uint32_t area, float& x, float& z)
 {
     float sx = 0, sz = 0;
     for (int n = 0; n < 4; n++)
     {
         float cx, cz;
-        const uint32_t a = Pointer::Word(area + 8 * n), b = Pointer::Word(area + 8 * n + 4);
-        std::memcpy(&cx, &a, 4);
-        std::memcpy(&cz, &b, 4);
-        if (!std::isfinite(cx) || !std::isfinite(cz) || std::fabs(cx) > 1e6f || std::fabs(cz) > 1e6f)
+        if (!Coordinate(Pointer::Word(area + 8 * n), cx) || !Coordinate(Pointer::Word(area + 8 * n + 4), cz))
         {
             return false;
         }
@@ -143,7 +161,7 @@ void Use()
     g_volumeRow = ModSettings::Add({"Sound", nullptr, "Cue volume", "How loud the cues are, 0 to 10", Volumes, 6});
 }
 
-void Frame(Ps2Cpu* c, const PartnerAi::Layout& game)
+void Frame(Ps2Cpu* c, const PartnerAi::Layout& game, uint32_t areaList)
 {
     const bool wanted[KindCount] = {Choice(g_doorsRow) != 0, Choice(g_pickupsRow) != 0};
     if (!wanted[Door] && !wanted[Pickup])
@@ -166,7 +184,7 @@ void Frame(Ps2Cpu* c, const PartnerAi::Layout& game)
     std::memcpy(&px, &xb, 4);
     std::memcpy(&pz, &zb, 4);
     const float facing = static_cast<float>(Pointer::Half(player + PlayerFacing)) * 2 * Pi / 65536.0f;
-    const uint32_t head = Pointer::Word(c->r[28].uw[0] - AreaListFromGp);
+    const uint32_t head = Pointer::Word(areaList != 0 ? areaList : c->r[28].uw[0] - AreaListFromGp);
     if (!GuestMemory::Holds(head, 64))
     {
         static int said = 0;
@@ -187,7 +205,17 @@ void Frame(Ps2Cpu* c, const PartnerAi::Layout& game)
             tags[Pointer::Byte(area + AreaTag) & 15]++;
         }
         float cx = 0, cz = 0;
-        Centre(head, cx, cz);
+        for (uint32_t area = head; area != 0 && GuestMemory::Holds(area, 64); area = Pointer::Word(area + AreaNext))
+        {
+            if ((Pointer::Byte(area + AreaTag) & 0x7F) <= 1)
+            {
+                Centre(area, cx, cz);
+                Ps2::Log("cues: a door's quad words %08x %08x %08x %08x %08x %08x %08x %08x", Pointer::Word(area), Pointer::Word(area + 4),
+                         Pointer::Word(area + 8), Pointer::Word(area + 12), Pointer::Word(area + 16), Pointer::Word(area + 20),
+                         Pointer::Word(area + 24), Pointer::Word(area + 28));
+                break;
+            }
+        }
         Ps2::Log("cues: room list at %08x: %d areas (tag 0 %d, 1 %d, 2 %d, 3 %d, 7 %d); the first one's centre %.0f, %.0f; the player at %.0f, %.0f", head, total,
                  tags[0], tags[1], tags[2], tags[3], tags[7], cx, cz, px, pz);
         for (Clock::time_point& next : g_next)

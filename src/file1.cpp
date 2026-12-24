@@ -128,7 +128,7 @@ extern "C" void game_frame(Ps2Cpu* c)
 {
     f_001b9070(c);
     Pointer::Frame(c);
-    AudioCues::Frame(c, PartnerAi::File1);
+    AudioCues::Frame(c, PartnerAi::File1, 0x23BD90);
     Re4Objects::Frame(c);
     Re4Enemies::ThrownFrame(c);
     Re4Effects::Step(c);

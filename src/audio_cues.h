@@ -11,6 +11,7 @@ namespace AudioCues
 {
 // The rows (before the game starts)
 void Use();
-// Each game frame, after the game's own work (c is the game's CPU: its gp register finds the area list)
-void Frame(Ps2Cpu* c, const PartnerAi::Layout& game);
+// Each game frame, after the game's own work: areaList is the word holding the room's first trigger area (File 1 0x23BD90), or 0 to take
+// it from the CPU's gp register as File 2 has it (gp - 25000)
+void Frame(Ps2Cpu* c, const PartnerAi::Layout& game, uint32_t areaList);
 }

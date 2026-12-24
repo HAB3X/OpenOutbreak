@@ -240,7 +240,7 @@ extern "C" void game_frame(Ps2Cpu* c)
 {
     f_001ba1d0(c);
     Pointer::Frame(c);
-    AudioCues::Frame(c, PartnerAi::File2);
+    AudioCues::Frame(c, PartnerAi::File2, 0);
 }
 // The 3D's projection: widescreen's aspect while the picture is (src/widescreen.cpp)
 extern "C" void f_0018f4c0(Ps2Cpu* c);
