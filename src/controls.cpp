@@ -3,6 +3,7 @@
 #include "narrator.h"
 #include "native_online.h"
 #include "native_settings.h"
+#include "photo.h"
 
 #include "guest_memory.h"
 #include "menus.h"
@@ -23,9 +24,10 @@ enum Mode : int
     MenuMode,
     Title,
     Pause,
+    PhotoMode, // photo mode's free camera over play (src/photo.h)
 };
 
-const char* const Modes[] = {"Play", "Menus", "Title, movies and cutscenes", "Pause menu"};
+const char* const Modes[] = {"Play", "Menus", "Title, movies and cutscenes", "Pause menu", "Photo mode"};
 
 // Escape is the game's own pause in play (SELECT's pause menu: the game stops, which it doesn't behind the status screen,
 // START's, on Tab), SELECT again in that menu (closing it), START in the title and CROSS (back) in the other menus, where
@@ -85,6 +87,23 @@ const Ps2GameControl Controls[] = {
     {"pause_confirm", "Choose", "circle", "E, Return", Pause, 0, "E, Return, Mouse Right"},
     {"pause_back", "Back", "cross", "Backspace, Left Shift", Pause, 0, "Backspace, Left Shift, Mouse Right"},
     {"pause_close", "Close pause menu", "select", "Escape", Pause},
+    // Photo mode (src/photo.h): the game gets none of these (its pad is held still); photo mode reads the sticks and buttons they
+    // press. The mouse looks around as well, and its wheel zooms
+    {"photo_forward", "Camera forward", "left_up", "W", PhotoMode},
+    {"photo_back", "Camera back", "left_down", "S", PhotoMode},
+    {"photo_left", "Camera left", "left_left", "A", PhotoMode},
+    {"photo_right", "Camera right", "left_right", "D", PhotoMode},
+    {"photo_look_up", "Look up", "right_up", "Up", PhotoMode},
+    {"photo_look_down", "Look down", "right_down", "Down", PhotoMode},
+    {"photo_look_left", "Look left", "right_left", "Left", PhotoMode},
+    {"photo_look_right", "Look right", "right_right", "Right", PhotoMode},
+    {"photo_rise", "Camera up", "r1", "E", PhotoMode},
+    {"photo_sink", "Camera down", "l1", "Q", PhotoMode},
+    {"photo_zoom_in", "Zoom in", "up", "R", PhotoMode},
+    {"photo_zoom_out", "Zoom out", "down", "F", PhotoMode},
+    {"photo_take", "Take picture", "circle", "Return, Mouse Left", PhotoMode},
+    {"photo_hide", "Hide text", "triangle", "H", PhotoMode},
+    {"photo_leave", "Leave", "cross", "Escape, Backspace", PhotoMode},
 };
 
 constexpr uint32_t Start = 1u << 3, R1 = 1u << 11, Triangle = 1u << 12, Cross = 1u << 14;
@@ -134,7 +153,12 @@ int CurrentMode()
         {
             return Title;
         }
-        return g_pointerMenu ? MenuMode : Play;
+        if (g_pointerMenu)
+        {
+            return MenuMode;
+        }
+        // Play, or photo mode over it: its own keys then, and none of play's
+        return Photo::Active() ? PhotoMode : Play;
     }
     if (HasTask(g_layout.cutsceneTask))
     {
@@ -152,10 +176,17 @@ int CurrentMode()
     return executableAlone && !Menus::TitleRunning() && !Menus::NetworkRunning() ? Title : MenuMode;
 }
 
-int MenuUp() { return CurrentMode() != Play; }
+// (photo mode is no menu: the mouse looks around and its buttons are photo mode's keys, as in play)
+int MenuUp()
+{
+    const int mode = CurrentMode();
+    return mode != Play && mode != PhotoMode;
+}
 }
 
 bool InPlay() { return CurrentMode() == Play; }
+
+bool InPhotoMode() { return CurrentMode() == PhotoMode; }
 
 bool InMenu()
 {
@@ -233,7 +264,7 @@ void Vblank()
         lastMode = mode;
     }
     static bool spaced = false;
-    bool menu = mode != Play;
+    bool menu = mode != Play && mode != PhotoMode;
     if (menu != spaced)
     {
         // The game's menus ignore presses that come within 6 game frames of a move: taps closer than 7 wait their turn

@@ -870,7 +870,8 @@ void ArrangeOutbreakTabs()
         static const std::map<std::string, std::string> Names = {{"Play", "Keys: play"},
                                                                  {"Menus", "Keys: menus"},
                                                                  {"Title, movies and cutscenes", "Keys: title and movies"},
-                                                                 {"Pause menu", "Keys: pause menu"}};
+                                                                 {"Pause menu", "Keys: pause menu"},
+                                                                 {"Photo mode", "Keys: photo mode"}};
         bool firstPlay = true;
         for (Row& row : rows)
         {

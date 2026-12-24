@@ -34,6 +34,15 @@ void FadesAddSettings();
 void LoadingAddSettings();
 // 37: a box behind the subtitles (comfort_subtitle.cpp)
 void SubtitleAddSettings();
+// The box for a message's text (one line, or two with a line feed between) with `timer` frames left to show, in the picture's
+// 640 x 448: its edges, and `fade` out of 21, how much of its darkness it has (the lines fade out over their last 21 frames).
+// Empty (right == left) when nothing is on screen. Pure: tests/comfort_subtitle_test.cpp
+struct SubtitleBox
+{
+    int left, top, right, bottom;
+    int fade;
+};
+SubtitleBox SubtitleBoxFor(const char* text, int timer);
 // 60: hold a key to list the controls (comfort_bindings.cpp)
 void BindingsAddSettings();
 void BindingsControls(std::vector<Ps2GameControl>& controls, int playMode);

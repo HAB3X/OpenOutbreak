@@ -9,6 +9,7 @@
 #include "mod_settings.h"
 
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
@@ -32,24 +33,6 @@ bool g_wasHidden = false;    // the extras were hidden already (recording mode)
 Clock::time_point g_noticeUntil;
 std::string g_notice;
 
-std::string Folder()
-{
-    const char* home = std::getenv("HOME");
-    if (home == nullptr)
-    {
-        home = std::getenv("USERPROFILE");
-    }
-    return std::string(home != nullptr ? home : ".") + "/Pictures/OpenOutbreak";
-}
-
-std::string Stamp()
-{
-    const std::time_t now = std::time(nullptr);
-    char text[32];
-    std::strftime(text, sizeof(text), "%Y%m%d-%H%M%S", std::localtime(&now));
-    return text;
-}
-
 void Draw(Ps2Cpu* c)
 {
     if (Clock::now() < g_noticeUntil)
@@ -59,6 +42,35 @@ void Draw(Ps2Cpu* c)
         Hud::Text(c, 14, 414, Hud::Rgb(110, 235, 130), g_notice);
     }
 }
+}
+
+std::string NewPicturePath()
+{
+    // The Pictures folder of the player's home (USERPROFILE on Windows)
+    const char* home = std::getenv("HOME");
+    if (home == nullptr)
+    {
+        home = std::getenv("USERPROFILE");
+    }
+    const std::string folder = std::string(home != nullptr ? home : ".") + "/Pictures/OpenOutbreak";
+    std::error_code error;
+    std::filesystem::create_directories(folder, error);
+    if (error)
+    {
+        std::fprintf(stderr, "[comfort] pictures: %s cannot be made (%s)\n", folder.c_str(), error.message().c_str());
+    }
+    // The date and time to the second
+    const std::time_t now = std::time(nullptr);
+    char stamp[32];
+    std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
+    const std::string base = folder + "/" + Game().characters->name + "-" + stamp;
+    // A second picture within the same second must not replace the first
+    std::string path = base;
+    for (int n = 2; std::filesystem::exists(path + ".png", error); n++)
+    {
+        path = base + "-" + std::to_string(n);
+    }
+    return path;
 }
 
 void ScreenshotAddSettings()
@@ -79,9 +91,7 @@ void ScreenshotFrame()
     const int choice = g_row >= 0 ? ModSettings::Choice(g_row) : 0;
     if (ps2_take_control_presses(ControlName) > 0 && choice != 0 && g_path.empty())
     {
-        std::error_code ignored;
-        std::filesystem::create_directories(Folder(), ignored);
-        g_path = Folder() + "/" + Game().characters->name + "-" + Stamp();
+        g_path = NewPicturePath();
         g_frames = 0;
         g_hiding = choice == 2;
         g_wasHidden = Hud::Hidden();

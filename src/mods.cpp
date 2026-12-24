@@ -19,6 +19,7 @@
 #include "native_settings.h"
 #include "first_person_aim.h"
 #include "perf_counter.h"
+#include "photo.h"
 #include "report.h"
 #include "rules.h"
 #include "rule_sets.h"
@@ -43,7 +44,15 @@ namespace
 {
 int (*g_gameMouseStick)(uint32_t) = nullptr;
 
-int MouseStick(uint32_t pressed) { return ModernCamera::MouseStick(pressed, g_gameMouseStick); }
+int MouseStick(uint32_t pressed)
+{
+    // Photo mode's free camera is turned by the mouse: the pointer is captured and its motion is photo mode's to take
+    if (Photo::Active())
+    {
+        return PS2_MOUSE_LOOK;
+    }
+    return ModernCamera::MouseStick(pressed, g_gameMouseStick);
+}
 
 // The index of the game's controls' mode named `name` (fails loudly: the controls' modes are this program's own)
 int ModeNamed(const Ps2GameInfo& game, const char* name)
@@ -98,6 +107,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     RunTimer::AddSettings();
     Jukebox::AddSettings();
     Comfort::AddSettings();
+    Photo::AddSettings(); // (right after the Comfort tab's rows: its button then sits under its row, one heading for both)
     Language::AddSettings();
     PartnerAi::AddSettings(); // (after the scenario rules' own rows on the Difficulty tab)
     Inventory::AddSettings();
@@ -107,6 +117,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     actions.assign(game.actions, game.actions + game.actionCount);
     Saves::AddActions(actions);
     Report::AddActions(actions);
+    Photo::AddActions(actions);
     game.actions = actions.data();
     game.actionCount = static_cast<int>(actions.size());
 
@@ -153,6 +164,7 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     Saves::Frame();
     Jukebox::Frame(c);
     original(c);
+    Photo::Frame(c); // (before the camera's frame: it takes the mouse's motion and gives the camera its pose)
     ModernCamera::Frame(c);
     Cheats::Frame();
     Comfort::Frame();

@@ -8,6 +8,7 @@
 
 #include "controls.h"
 #include "mod_settings.h"
+#include "photo.h"
 
 namespace Comfort
 {
@@ -19,6 +20,11 @@ constexpr int StatusScreen = 1, MapScreen = 2;
 
 bool Stopped()
 {
+    // Photo mode stops the game the same way, whatever the row says (src/photo.h: it only starts in single play)
+    if (Photo::Active())
+    {
+        return true;
+    }
     if (g_row < 0 || ModSettings::Choice(g_row) == 0 || !SinglePlay())
     {
         return false;

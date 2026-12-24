@@ -39,6 +39,8 @@ extern const Layout File2;
 void Apply(Ps2GameInfo& game, const Layout& layout);
 // Whether the game is in play now (not a menu, the pause, a cutscene, the title or a movie)
 bool InPlay();
+// Whether photo mode's free camera is up over play (src/photo.h): play's own keys are off and photo mode's are on
+bool InPhotoMode();
 // Whether a menu is up now: one of the game's own menus, the status screen, the map or the pause (not play, a cutscene, a movie or loading)
 bool InMenu();
 

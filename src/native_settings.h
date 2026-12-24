@@ -86,6 +86,9 @@ void AskText(const std::string& title, const std::string& initial, size_t max, s
 
 // Whether the screen is up (the game's own pointer help stands aside while it is)
 bool Open();
+// The pause settings asked to close at their next frame as their own Back does, by a button on them that goes on in play (photo
+// mode's, src/photo.h). Nothing happens on the main menu's options or the Difficulty page
+void AskLeave();
 
 // The options screen's tick and draw (`original` as recompiled): ours once the game's own set-up has run
 void Tick(Ps2Cpu* c, Ps2Function original);

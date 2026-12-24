@@ -76,6 +76,11 @@ void Vblank();
 // Once a game frame, at its end (src/mods.cpp)
 void Frame();
 
+// A new picture's path in the Pictures folder, without its ".png" (what ps2_screenshot takes): ~/Pictures/OpenOutbreak/
+// <game>-<date>-<time>, with -2, -3... added when that second already has a picture. The folder is made. For the screenshot
+// key (comfort_screenshot.cpp) and photo mode (src/photo.h)
+std::string NewPicturePath();
+
 // What the options read in common
 const Layout& Game();
 // Whether this is single play (the options that change the game's rules act there only)

@@ -7,7 +7,7 @@ no key or button does two things in one mode, every control is a visible, rebind
 
 Each game is started for a moment with BH_DUMP_SETTINGS (src/native_settings.cpp's DumpSettings: the settings model as text, written
 at the first frame, then the game ends), on a fresh settings folder, so the keys are the defaults, and the dump's Controls page is
-read: its "Keys: ..." headings (play, menus, title and movies, pause menu; "camera" is the extras of play) and the key cells of
+read: its "Keys: ..." headings (play, menus, title and movies, pause menu, photo mode; "camera" is the extras of play) and the key cells of
 each row. Needs the discs (local.json or FILE1_DISC / FILE2_DISC); exit 0 when both games pass, 1 on a conflict, 77 when a game
 or a disc is missing (ctest's skip)."""
 import argparse
@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # The Controls tab's headings (src/ui/menus.cpp) and the mode each belongs to: a key is a different control in each mode
 MODE_OF_HEADING = {"Keys: play": "play", "Keys: camera": "play", "Keys: menus": "menus", "Keys: title and movies": "title",
-                   "Keys: pause menu": "pause"}
+                   "Keys: pause menu": "pause", "Keys: photo mode": "photo"}
 
 
 def dump(game, build, folder, options=""):

@@ -1058,6 +1058,13 @@ std::string ShortKey(std::string key)
 
 bool Open() { return g.open; }
 
+namespace
+{
+bool g_leaveAsked = false; // AskLeave: the pause settings close at their next frame
+}
+
+void AskLeave() { g_leaveAsked = true; }
+
 // --- the screen -------------------------------------------------------------------------------------------------------------
 
 // The screen's input and its changes, once a frame (the pause's tick and the main menu's both run it)
@@ -1123,6 +1130,16 @@ void Step(Ps2Cpu* c)
     {
         AskStep(c); // a line of text is being asked for: it takes the keys, the pad and the mouse
         return;
+    }
+    if (g_leaveAsked)
+    {
+        // A button on the screen asked it to close (photo mode's): only the pause settings do, as Back would
+        g_leaveAsked = false;
+        if (!g.title && !g.overlay)
+        {
+            Leave(c);
+            return;
+        }
     }
     const bool wasCapturing = g.capturing;
     Narrate();
