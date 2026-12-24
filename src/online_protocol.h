@@ -112,6 +112,10 @@ struct Message
     std::string Get(const std::string& key, const std::string& fallback = "") const;
     int GetInt(const std::string& key, int fallback = 0) const;
 };
+// The longest line either side sends or takes (a connection that sends a longer one is closed). A RESULT's replay does not go in a line: the line says how long it is
+// (`replaybytes`, at most MaxReplayBytes) and exactly that many bytes follow it, as they are
+constexpr size_t MaxLineBytes = 8192;
+constexpr size_t MaxReplayBytes = 4u << 20;
 std::string Encode(const Message& message);                      // one line, ending in a newline
 bool Decode(const std::string& line, Message& message);          // false for an empty or malformed line
 

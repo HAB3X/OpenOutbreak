@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace Online
 {
@@ -19,11 +20,31 @@ SocketHandle Connect(const std::string& host, int port, int milliseconds, std::s
 // The dotted IPv4 address of a host name or address ("" with `error` when it cannot be found)
 std::string ResolveAddress(const std::string& host, std::string& error);
 void Close(SocketHandle socket);
-// Bytes sent; false when the peer is gone
+// Bytes sent; false when the peer is gone, or takes none of them for `SendTimeoutMs` (a peer that has stopped reading)
+constexpr int SendTimeoutMs = 5000;
 bool SendAll(SocketHandle socket, const std::string& data);
 enum class Wait { Data, Timeout, Closed };
 // Waits up to `milliseconds` for bytes and takes what is there (at most `max`) into `out`
 Wait Receive(SocketHandle socket, std::string& out, int milliseconds, size_t max = 4096);
+
+// --- many connections on one thread (src/online_pump.h): nothing here waits ---
+// The next connection waiting on a listener, NoSocket when there is none (or none can be taken); its sockets never wait. `address` is the peer's dotted address
+SocketHandle AcceptNow(SocketHandle listener, std::string& address);
+void SetNonBlocking(SocketHandle socket);
+// The peer's dotted address ("" when it cannot be told)
+std::string PeerAddress(SocketHandle socket);
+// What could be sent or taken now. Some: the count is in `count`; None: nothing now (try when the socket is ready again); Gone: the peer is gone
+enum class Now { Some, None, Gone };
+Now SendSome(SocketHandle socket, const char* data, size_t size, size_t& count);
+Now ReceiveSome(SocketHandle socket, std::string& out, size_t max, size_t& count);
+// Waits up to `milliseconds` for any of the sockets: `read` and `write` say what is waited for, `readable`, `writable` and `gone` what was found
+struct PollItem
+{
+    SocketHandle socket = NoSocket;
+    bool read = false, write = false;
+    bool readable = false, writable = false, gone = false;
+};
+void PollMany(std::vector<PollItem>& items, int milliseconds);
 
 // --- UDP, for the games found on the local network ---
 // A UDP socket bound to a port (0: any free one, said back through `port`); `shared` lets several programs on this machine hear the same broadcasts

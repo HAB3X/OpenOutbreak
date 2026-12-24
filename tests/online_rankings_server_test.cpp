@@ -56,18 +56,14 @@ int main()
     run.frames = 5400;
     run.replayHash = Sha256Hex(replay);
     run.replayBytes = static_cast<uint32_t>(replay.size());
-    Message submit = ResultMessage(run);
-    submit.fields.emplace_back("replaydata", replay);
-    Message reply = Ask(kevin, submit);
+    Message reply;
+    CHECK(kevin.SubmitResult(run, replay, reply));
     CHECK(reply.verb == "OK" && reply.Get("verdict") == "verified" && reply.Get("rank") == "1");
     // Without the replay, or with a time the replay does not reach: refused
-    Message noReplay = ResultMessage(run);
-    CHECK(Ask(mark, noReplay).Get("reason") == "rejected");
+    CHECK(mark.SubmitResult(run, "", reply) && reply.Get("reason") == "rejected");
     RunResult quick = run;
     quick.frames = 1000;
-    Message lie = ResultMessage(quick);
-    lie.fields.emplace_back("replaydata", replay);
-    CHECK(Ask(mark, lie).Get("reason") == "rejected");
+    CHECK(mark.SubmitResult(quick, replay, reply) && reply.Get("reason") == "rejected");
     // The board, under the name logged in (not the one in the message)
     Message top;
     top.verb = "TOP";
@@ -87,9 +83,7 @@ int main()
     dailyRun.rules = today.rules;
     dailyRun.seed = today.seed;
     dailyRun.dailyDay = 20800;
-    Message dailySubmit = ResultMessage(dailyRun);
-    dailySubmit.fields.emplace_back("replaydata", replay);
-    CHECK(Ask(mark, dailySubmit).Get("verdict") == "verified");
+    CHECK(mark.SubmitResult(dailyRun, replay, reply) && reply.Get("verdict") == "verified");
     CHECK(Ask(kevin, daily).Get("top") == "Mark=5400");
     // A server that keeps no rankings says so
     Server plain;
@@ -97,6 +91,42 @@ int main()
     Connection c;
     CHECK(c.Open("127.0.0.1", plain.Port(), Game::File2, "Kevin", name, motd, error));
     CHECK(Ask(c, top).Get("reason") == "norankings");
+    // A result handed to it is refused in words, and its replay's bytes are passed over: the connection goes on as before
+    CHECK(c.SubmitResult(run, replay, reply) && reply.Get("reason") == "norankings");
+    Message ping;
+    ping.verb = "PING";
+    CHECK(Ask(c, ping).verb == "PONG");
+
+    // The replay is framed, not put in a line: one far longer than a line (300,000 bytes, with newlines and every byte value in it) arrives whole, and one over the
+    // limit is refused with the connection closed
+    std::string big = "TIME 7000\n";
+    for (int i = 0; big.size() < 300000; i++)
+    {
+        big += static_cast<char>(i * 31);
+    }
+    RunResult longRun = run;
+    longRun.frames = 7000;
+    longRun.scenario = 2;
+    longRun.replayHash = Sha256Hex(big);
+    CHECK(mark.SubmitResult(longRun, big, reply) && reply.Get("verdict") == "verified");
+    CHECK(Ask(mark, ping).verb == "PONG");
+    CHECK(!mark.SubmitResult(longRun, std::string(MaxReplayBytes + 1, 'x'), reply));   // (the client does not send it)
+    Message tooBig = ResultMessage(longRun);
+    for (auto& field : tooBig.fields)
+    {
+        if (field.first == "replaybytes")
+        {
+            field.second = std::to_string(MaxReplayBytes + 1);
+        }
+    }
+    CHECK(Ask(mark, tooBig).Get("reason") == "replaysize");
+    bool closed = false;
+    Message none;
+    for (int n = 0; n < 30 && !closed; n++)
+    {
+        mark.Receive(none, 100, &closed);
+    }
+    CHECK(closed);
     std::printf(g_failures == 0 ? "online_rankings_server_test: ok\n" : "online_rankings_server_test: %d failures\n", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

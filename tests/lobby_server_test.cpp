@@ -259,7 +259,7 @@ int main()
         auto say = [&](Player& control, Player& game) {
             const std::string session = game.Session();   // (what the game's own login says it is: DecodeSession of its digits)
             Frame h;
-            return control.Connect(ctl.Port()) && (control.Send(Query, Cmd::Hello, Bytes(session.begin(), session.end())), control.Expect(Cmd::Hello, h)) && h.payload == Bytes{1};
+            return control.Connect(ctl.Port()) && (control.Send(Query, Cmd::Hello, Bytes(session.begin(), session.end())), control.Expect(Cmd::Hello, h)) && h.payload.size() == 1 + TokenBytes && h.payload[0] == 1;
         };
         CHECK(say(hostControl, host2) && say(guestControl, guest2));
         // (a control connection is no player)

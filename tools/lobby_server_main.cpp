@@ -80,12 +80,13 @@ int main(int argc, char** argv)
     }
     Lobby::Relay relay;
     Lobby::Relay::Options relayOptions;
+    relayOptions.ended = [&server](int game) { server.ForgetGame(game); };
     if (verbose)
     {
         relayOptions.log = [](const std::string& line) { Say("game server: " + line); };
         relayOptions.logChunks = true;
     }
-    if (!relay.Start(gamePort != 0 ? gamePort : file1 ? 8690 : 8590, loopbackOnly, [&server](const std::string& session) { return server.GameForSession(session); }, relayOptions))
+    if (!relay.Start(gamePort != 0 ? gamePort : file1 ? 8690 : 8590, loopbackOnly, [&server](const std::string& session) { return server.SeatForSession(session); }, relayOptions))
     {
         std::fprintf(stderr, "lobby: cannot listen for the game server on port %d\n", gamePort != 0 ? gamePort : file1 ? 8690 : 8590);
         return 1;

@@ -42,6 +42,9 @@ public:
     bool Receive(Message& message, int milliseconds, bool* closed = nullptr);
     // Sends a request and waits for its reply (an OK, an ERR, or the verb `until`); messages that arrive first are kept in `pushes`
     bool Ask(const Message& request, Message& reply, std::vector<Message>& pushes, int milliseconds = 3000);
+    // Hands in a clear for the rankings: the RESULT line (which says how long the replay is), then the replay's bytes as they are. False when the replay is over
+    // MaxReplayBytes or the server does not answer; `reply` is its verdict
+    bool SubmitResult(RunResult result, const std::string& replay, Message& reply, int milliseconds = 10000);
 
 private:
     SocketHandle m_socket = NoSocket;

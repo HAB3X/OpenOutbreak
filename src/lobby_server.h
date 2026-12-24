@@ -1,12 +1,18 @@
 // A lobby server of our own for the games' own network screens (Area Select, the area's page, the Room List, the Rule screen, the waiting room, chat,
 // member data). The discs' network code logs into it as it would into any server of the original network, so the original screens show our rooms.
-// Written from the command list (lobby_wire.h) and what the games' screens ask for; one thread a client and one lock around the state.
+// Written from the command list (lobby_wire.h) and what the games' screens ask for; one thread for every client (src/online_pump.h) and one lock around the state.
+//
+// It runs inside the host's game on a port the internet can reach, so every number a client sends is checked before it is used or passed to another player's game:
+// areas, rooms and slots must exist, a slot must be free to be made, a scenario must be one the game has, and texts are cut to a length. A session (two numbers of
+// four digits, all the PS2 game's login has room for) is tied to the address it logged in from, and a game of ours is given a secret of 128 bits on its control
+// connection, which it must show to speak for that session again (and to the game server's relay, when it says it will).
 //
 // What it keeps: areas, each with six rooms, each with slots (the games' name for a game being made: a title, a scenario, rules, a password, up to
 // four players). Everything the screens ask about a slot is answered from here, and what changes is told to the others who look at that slot, room
 // or area, as the original servers told them.
 #pragma once
 
+#include "game_relay.h"
 #include "lobby_wire.h"
 
 #include <functional>
@@ -33,6 +39,15 @@ struct Settings
     int startHoldMs = 20000;
     // A shorter wait than the rule's (seconds; 0: the rule's own), for a run that cannot wait minutes
     int waitSeconds = 0;
+    // What a stranger meets: connections at once and from one address (a player's game has two: its own and its control connection), the time a connection has to
+    // log in or say hello, and how many refused logins an address has before its connections are refused for a while
+    int maxConnections = 48;
+    int maxPerAddress = 16;
+    int loginMs = 10000;
+    int failuresAllowed = 5;
+    int refuseMs = 60000;
+    // A game that started and whose players never dialled the game server is forgotten after this long
+    int gameDialMs = 120000;
     // Told what the server is doing, one line at a time, for a run that wants to see (null: nothing is said)
     std::function<void(const std::string&)> log;
 };
@@ -59,6 +74,11 @@ struct SlotView
 // The hello of a game of ours (an unknown query to the original servers, which the games never send): the player is one of ours. A real game says it on its
 // control connection (lobby_wire.h's Cmd::Hello) with its session as the payload; a logged-in connection may say it for itself
 constexpr uint16_t HelloCommand = Cmd::Hello;
+// What a control connection's hello holds: the session's eight digits, then (a game that keeps its secret) a byte of marks and the secret it was given before, or zeros.
+// The answer is 1 and the session's secret; a hello that is refused (another address holds the session, or the secret is wrong) is answered as an error and closed
+constexpr size_t SessionDigits = 8;
+constexpr uint8_t HelloWillProve = 1;   // the game shows the secret to the relay too (src/relay_link.h): the relay then takes no login for the session without it
+Bytes HelloPayload(const std::string& session, uint8_t marks, const Bytes& token);
 
 // What PlayRules (lobby_wire.h) says, as the payload: the mode (below), the four numbers of the rule set (virus rise, bite, damage, timer speed: the choices of src/rules.cpp's
 // rows), whether AI partners fill the empty places, and for PlayCustom the host's custom settings (a count, then one byte a row of Rules::Snapshot's list)
@@ -79,6 +99,13 @@ public:
 
     // The game a player's session was started in (0: none yet), kept after he has left the lobby: the game server's relay (src/game_relay.h) asks this of a player who logs into it
     int GameForSession(const std::string& session);
+    // The same and what the relay checks a login against (the address the session logged in from, its secret); the session is marked as having dialled the game server
+    RelaySeat SeatForSession(const std::string& session);
+    // The relay's word that a game's last player has gone: its sessions are forgotten (those whose players are back in the lobby only lose the game's number)
+    void ForgetGame(int game);
+    // How many sessions and slots are kept (a test's look at what is forgotten)
+    int SessionsKept();
+    int SlotsKept();
 
     // The slots that are not free, and how many clients are logged in
     std::vector<SlotView> Slots();

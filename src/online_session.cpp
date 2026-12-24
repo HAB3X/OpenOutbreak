@@ -489,6 +489,11 @@ void RoomSession::Stop()
     {
         m_thread.join();
     }
+    // Nothing of the room that was left goes on to the next one: what was still to be sent (a START pressed as the connection failed would start the next room the
+    // moment it is made) and what was still to be read (a CLOSED would close the next room's screen)
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_outgoing.clear();
+    m_events.clear();
     m_stop = false;
     m_active = false;
 }

@@ -52,6 +52,45 @@ int PollOne(Native s, short events, int ms)
 void CloseNative(Native s) { close(s); }
 #endif
 Native N(SocketHandle s) { return static_cast<Native>(s); }
+
+// What every connected socket is given: no delay on small messages, no signal when the peer is gone (Apple has no flag for a send, only this option), and a
+// limit on how long a send may wait for a peer that has stopped reading
+void Prepare(Native s)
+{
+    int one = 1;
+    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&one), sizeof(one));
+#ifdef SO_NOSIGPIPE
+    setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, reinterpret_cast<const char*>(&one), sizeof(one));
+#endif
+#ifdef _WIN32
+    const DWORD limit = SendTimeoutMs;
+    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char*>(&limit), sizeof(limit));
+#else
+    const timeval limit = {SendTimeoutMs / 1000, (SendTimeoutMs % 1000) * 1000};
+    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof(limit));
+#endif
+}
+
+#ifdef MSG_NOSIGNAL
+constexpr int SendFlags = MSG_NOSIGNAL;
+#else
+constexpr int SendFlags = 0;
+#endif
+
+bool WouldWait()
+{
+#ifdef _WIN32
+    return WSAGetLastError() == WSAEWOULDBLOCK;
+#else
+    return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
+#endif
+}
+
+std::string Dotted(const sockaddr_in& address)
+{
+    char text[INET_ADDRSTRLEN] = {};
+    return inet_ntop(AF_INET, &address.sin_addr, text, sizeof(text)) != nullptr ? text : "";
+}
 }
 
 SocketHandle Listen(int& port, bool loopbackOnly)
@@ -86,7 +125,98 @@ SocketHandle Accept(SocketHandle listener, int milliseconds)
         return NoSocket;
     }
     const Native s = accept(N(listener), nullptr, nullptr);
-    return static_cast<intptr_t>(s) < 0 ? NoSocket : static_cast<SocketHandle>(s);
+    if (static_cast<intptr_t>(s) < 0)
+    {
+        return NoSocket;
+    }
+    Prepare(s);
+    return static_cast<SocketHandle>(s);
+}
+
+void SetNonBlocking(SocketHandle socket)
+{
+#ifdef _WIN32
+    u_long on = 1;
+    ioctlsocket(N(socket), FIONBIO, &on);
+#else
+    fcntl(N(socket), F_SETFL, fcntl(N(socket), F_GETFL, 0) | O_NONBLOCK);
+#endif
+}
+
+SocketHandle AcceptNow(SocketHandle listener, std::string& address)
+{
+    sockaddr_in peer = {};
+    socklen_t size = sizeof(peer);
+    const Native s = accept(N(listener), reinterpret_cast<sockaddr*>(&peer), &size);
+    if (static_cast<intptr_t>(s) < 0)
+    {
+        return NoSocket;
+    }
+    Prepare(s);
+    SetNonBlocking(static_cast<SocketHandle>(s));
+    address = Dotted(peer);
+    return static_cast<SocketHandle>(s);
+}
+
+std::string PeerAddress(SocketHandle socket)
+{
+    sockaddr_in peer = {};
+    socklen_t size = sizeof(peer);
+    return getpeername(N(socket), reinterpret_cast<sockaddr*>(&peer), &size) == 0 ? Dotted(peer) : "";
+}
+
+Now SendSome(SocketHandle socket, const char* data, size_t size, size_t& count)
+{
+    count = 0;
+    const auto n = send(N(socket), data, static_cast<int>(size), SendFlags);
+    if (n > 0)
+    {
+        count = static_cast<size_t>(n);
+        return Now::Some;
+    }
+    return n < 0 && WouldWait() ? Now::None : Now::Gone;
+}
+
+Now ReceiveSome(SocketHandle socket, std::string& out, size_t max, size_t& count)
+{
+    count = 0;
+    const size_t before = out.size();
+    out.resize(before + max);
+    const auto n = recv(N(socket), out.data() + before, static_cast<int>(max), 0);
+    out.resize(before + (n > 0 ? static_cast<size_t>(n) : 0));
+    if (n > 0)
+    {
+        count = static_cast<size_t>(n);
+        return Now::Some;
+    }
+    return n < 0 && WouldWait() ? Now::None : Now::Gone;
+}
+
+void PollMany(std::vector<PollItem>& items, int milliseconds)
+{
+#ifdef _WIN32
+    std::vector<WSAPOLLFD> fds(items.size());
+#else
+    std::vector<pollfd> fds(items.size());
+#endif
+    for (size_t i = 0; i < items.size(); i++)
+    {
+        fds[i].fd = N(items[i].socket);
+        fds[i].events = static_cast<short>((items[i].read ? POLLIN : 0) | (items[i].write ? POLLOUT : 0));
+        fds[i].revents = 0;
+    }
+#ifdef _WIN32
+    const int ready = fds.empty() ? (Sleep(static_cast<DWORD>(milliseconds)), 0) : WSAPoll(fds.data(), static_cast<ULONG>(fds.size()), milliseconds);
+#else
+    const int ready = poll(fds.data(), static_cast<nfds_t>(fds.size()), milliseconds);
+#endif
+    for (size_t i = 0; i < items.size(); i++)
+    {
+        const short found = ready > 0 ? fds[i].revents : 0;
+        items[i].readable = (found & (POLLIN | POLLHUP)) != 0;   // (a peer that has closed is found by the read that follows)
+        items[i].writable = (found & POLLOUT) != 0;
+        items[i].gone = (found & (POLLERR | POLLNVAL)) != 0;
+    }
 }
 
 std::string ResolveAddress(const std::string& host, std::string& error)
@@ -150,8 +280,7 @@ SocketHandle Connect(const std::string& host, int port, int milliseconds, std::s
 #else
     fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) & ~O_NONBLOCK);
 #endif
-    int one = 1;
-    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&one), sizeof(one));
+    Prepare(s);
     return static_cast<SocketHandle>(s);
 }
 
@@ -168,12 +297,8 @@ bool SendAll(SocketHandle socket, const std::string& data)
     size_t sent = 0;
     while (sent < data.size())
     {
-#ifdef MSG_NOSIGNAL
-        const int flags = MSG_NOSIGNAL;
-#else
-        const int flags = 0;
-#endif
-        const auto n = send(N(socket), data.data() + sent, static_cast<int>(data.size() - sent), flags);
+        // (a peer that takes nothing for SendTimeoutMs ends the wait with an error: the send limit Prepare set)
+        const auto n = send(N(socket), data.data() + sent, static_cast<int>(data.size() - sent), SendFlags);
         if (n <= 0)
         {
             return false;

@@ -12,7 +12,6 @@ namespace Online
 {
 namespace
 {
-constexpr size_t MaxReplayBytes = 4u << 20;
 constexpr size_t BoardLength = 100;
 
 uint32_t Rotr(uint32_t v, int n) { return (v >> n) | (v << (32 - n)); }

@@ -87,7 +87,9 @@ int main()
     std::vector<std::string> logged;
     CHECK(relay.Start(0, true, [&](const std::string& session) {
         auto it = games.find(session);
-        return it == games.end() ? 0 : it->second;
+        RelaySeat seat;
+        seat.game = it == games.end() ? 0 : it->second;
+        return seat;
     }, [&] { Relay::Options o; o.log = [&](const std::string& line) { logged.push_back(line); }; o.logChunks = true; return o; }()));
     const Online::SocketHandle a = Join(relay.Port(), Digits(1, 2, 1), true);
     const Online::SocketHandle b = Join(relay.Port(), Digits(3, 4, 1), true);
@@ -112,7 +114,7 @@ int main()
 
     // A player who logs in late gets what the first one sent before: the opening of the match (the games dial the game server at their own pace)
     Relay late;
-    CHECK(late.Start(0, true, [&](const std::string& session) { return games.count(session) ? 1 : 0; }));
+    CHECK(late.Start(0, true, [&](const std::string& session) { RelaySeat seat; seat.game = games.count(session) ? 1 : 0; return seat; }));
     const Online::SocketHandle first = Join(late.Port(), Digits(1, 2, 1), true);
     Online::SendAll(first, "opening");
     Online::SendAll(first, " and more");

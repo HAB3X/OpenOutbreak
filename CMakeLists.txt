@@ -74,7 +74,7 @@ if(NOT WIN32)
 endif()
 
 # The online room directory (src/online_protocol.h): its messages, sockets, server and client, and the mock server the Online screens are tried against
-add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_server.cpp src/online_client.cpp src/online_session.cpp src/online_lan.cpp src/online_upnp.cpp src/online_code.cpp src/online_rankings.cpp src/lobby_wire.cpp src/lobby_server.cpp src/game_relay.cpp src/lobby_host.cpp src/online_control.cpp)
+add_library(online_core STATIC src/online_protocol.cpp src/online_socket.cpp src/online_pump.cpp src/online_server.cpp src/online_client.cpp src/online_session.cpp src/online_lan.cpp src/online_upnp.cpp src/online_code.cpp src/online_rankings.cpp src/lobby_wire.cpp src/lobby_server.cpp src/game_relay.cpp src/lobby_host.cpp src/online_control.cpp)
 target_include_directories(online_core PUBLIC src)
 find_package(Threads REQUIRED)
 target_link_libraries(online_core PUBLIC Threads::Threads)

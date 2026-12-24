@@ -29,6 +29,11 @@ void Open(const std::string& host, int port);
 void Feed(bool sent, const Lobby::Frame& frame);
 void Close();
 bool Connected();   // hello has been answered
+// The secret the lobby gave this game's session when it answered the hello (empty before): the lobby and the game server's relay take it as proof that a connection is
+// this game's, so a stranger who guesses the session's eight digits cannot speak for it. WillProve says, before Open, that the game will show it to the relay
+// (src/relay_link.h): the relay then takes no login for the session without it
+Lobby::Bytes Token();
+void WillProve(bool on);
 
 // The host's custom settings, sent as soon as the connection is up (and again whenever it has to be made anew)
 void Publish(const std::vector<int>& custom);

@@ -1,6 +1,7 @@
 // The control connection (online_control.h)
 #include "online_control.h"
 
+#include "lobby_server.h"
 #include "lobby_wire.h"
 #include "online_socket.h"
 
@@ -34,6 +35,8 @@ bool g_havePlay = false;
 PlayRules g_play;
 std::string g_session;           // this game's session as its login says it (empty before the game has logged in)
 int g_sessionVersion = 0;
+Lobby::Bytes g_token;            // the secret the lobby gave this session's control connection (empty before its first hello is answered): shown again after a drop
+bool g_willProve = false;        // the game shows the secret to the relay too
 
 constexpr int TryForSeconds = 120;
 
@@ -97,9 +100,11 @@ void Told(const Lobby::Frame& f)
     g_havePlay = true;
 }
 
+// The connection is made, and made again whenever it drops (the lobby is asked for TryForSeconds each time before it is given up): each new one says hello with
+// the secret the lobby gave the first, so the lobby knows the same game is back, and sends again what was published and the ready mark
 void Run(Link* link)
 {
-    const auto started = std::chrono::steady_clock::now();
+    auto started = std::chrono::steady_clock::now();
     uint16_t id = 0;
     while (!link->stop)
     {
@@ -116,12 +121,15 @@ void Run(Link* link)
             std::this_thread::sleep_for(std::chrono::milliseconds(500));
             continue;
         }
+        started = std::chrono::steady_clock::now();
         Lobby::Bytes pending;
         int sentVersion = 0, sentReady = 0, saidSession = 0;
+        bool refused = false;
         while (!link->stop)
         {
             // Hello is said once the game's login has told the session, and again when a later login tells another (what was published is then sent anew)
             std::string session;
+            Lobby::Bytes hello;
             {
                 std::lock_guard<std::mutex> guard(g_lock);
                 if (g_sessionVersion != saidSession)
@@ -130,11 +138,12 @@ void Run(Link* link)
                     saidSession = g_sessionVersion;
                     sentVersion = 0;
                     sentReady = 0;
+                    hello = Lobby::HelloPayload(session, g_willProve ? Lobby::HelloWillProve : 0, g_token);
                 }
             }
             if (!session.empty())
             {
-                Say(socket, Lobby::Cmd::Hello, Lobby::Bytes(session.begin(), session.end()), id);
+                Say(socket, Lobby::Cmd::Hello, hello, id);
             }
             std::string chunk;
             const Online::Wait wait = Online::Receive(socket, chunk, 100);
@@ -147,8 +156,19 @@ void Run(Link* link)
             bool bad = false;
             while (Lobby::Take(pending, f, bad))
             {
-                if (f.cmd == Lobby::Cmd::Hello && f.kind == Lobby::Tell)
+                if (f.cmd == Lobby::Cmd::Hello && f.kind == Lobby::Tell && f.error)
                 {
+                    // The lobby holds this session for someone else (or has another secret for it): asking again would only count against this address
+                    refused = true;
+                    std::fprintf(stderr, "[online] the lobby at %s:%d refused this game's control connection: this game's extras are not shared\n", link->host.c_str(), link->port);
+                }
+                else if (f.cmd == Lobby::Cmd::Hello && f.kind == Lobby::Tell)
+                {
+                    if (f.payload.size() == 1 + Lobby::TokenBytes)
+                    {
+                        std::lock_guard<std::mutex> guard(g_lock);
+                        g_token.assign(f.payload.begin() + 1, f.payload.end());
+                    }
                     link->connected = true;
                     std::fprintf(stderr, "[online] the control connection to %s:%d is up\n", link->host.c_str(), link->port);
                 }
@@ -157,7 +177,7 @@ void Run(Link* link)
                     Told(f);
                 }
             }
-            if (bad)
+            if (bad || refused)
             {
                 break;
             }
@@ -190,6 +210,10 @@ void Run(Link* link)
         }
         link->connected = false;
         Online::Close(socket);
+        if (refused)
+        {
+            return;
+        }
     }
 }
 
@@ -225,6 +249,10 @@ void Feed(bool sent, const Lobby::Frame& frame)
     }
     const std::string session = Lobby::DecodeSession(frame.payload.data() + 2, frame.id);
     std::lock_guard<std::mutex> guard(g_lock);
+    if (session != g_session)
+    {
+        g_token.clear();   // (another session's secret is not this one's)
+    }
     g_session = session;
     g_sessionVersion++;
 }
@@ -254,6 +282,18 @@ void Close()
     g_marks.clear();
     g_ready = 0;
     g_readyVersion = 0;
+}
+
+void WillProve(bool on)
+{
+    std::lock_guard<std::mutex> guard(g_lock);
+    g_willProve = on;
+}
+
+Lobby::Bytes Token()
+{
+    std::lock_guard<std::mutex> guard(g_lock);
+    return g_token;
 }
 
 bool Connected()

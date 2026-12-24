@@ -45,7 +45,8 @@ bool Start(bool file1, std::string& problem, int lobbyPort, int gamePort)
     Lobby::Server& server = own->server;
     Lobby::Relay::Options relayOptions;
     relayOptions.log = say;
-    if (!own->relay.Start(gamePort, false, [&server](const std::string& session) { return server.GameForSession(session); }, relayOptions))
+    relayOptions.ended = [&server](int game) { server.ForgetGame(game); };
+    if (!own->relay.Start(gamePort, false, [&server](const std::string& session) { return server.SeatForSession(session); }, relayOptions))
     {
         problem = "Port " + std::to_string(gamePort) + " is in use.";
         return false;

@@ -5,17 +5,16 @@
 
 #include "online_lan.h"
 #include "online_protocol.h"
+#include "online_pump.h"
 #include "online_rankings.h"
 #include "online_socket.h"
 
-#include <atomic>
 #include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <set>
 #include <string>
-#include <thread>
 #include <vector>
 
 namespace Online
@@ -33,26 +32,30 @@ struct ServerOptions
     bool announce = false;
     std::string announceTarget = "255.255.255.255";
     int announcePort = LanPort;
+    // What a stranger meets: connections at once and from one address, and the time a connection has to say HELLO
+    int maxConnections = 64;
+    int maxPerAddress = 16;
+    int helloMs = 10000;
 };
 
 class Server
 {
 public:
-    Server() = default;
+    Server();
     ~Server();
     Server(const Server&) = delete;
     Server& operator=(const Server&) = delete;
 
     // Starts listening (port 0: any free one); false when the port is taken
     bool Start(int port, bool loopbackOnly, const ServerOptions& options);
-    int Port() const { return m_port; }
+    int Port() const { return m_pump.Port(); }
     void Stop();
     int RoomCount();
 
 private:
     struct Client
     {
-        SocketHandle socket = NoSocket;
+        Pump::Id id = 0;
         std::string name;
         std::string game;
         bool hello = false;
@@ -60,6 +63,10 @@ private:
         bool ready = false;
         int vote = -1;      // the scenario this player votes for, -1 none
         std::set<std::string> muted;   // the names whose chat this player does not hear
+        // A RESULT whose replay is still coming: the line, and the bytes so far of the count it named
+        Message result;
+        size_t replayLeft = 0;
+        std::string replay;
     };
     struct RoomState
     {
@@ -72,9 +79,9 @@ private:
         std::set<std::string> banned;          // kicked out of this room
     };
 
-    void AcceptLoop();
-    void Serve(std::shared_ptr<Client> client);
+    bool Take(Client& client, std::string& unread);
     void Handle(Client& client, const Message& message);
+    void TakeResult(Client& client, const Message& message, const std::string& replay);
     void Reply(Client& client, const Message& message);
     void Push(const RoomState& room, const Message& message);
     static void Sync(RoomState& room);
@@ -86,15 +93,11 @@ private:
     RoomState* FindRoom(const std::string& id);
 
     ServerOptions m_options;
-    SocketHandle m_listener = NoSocket;
-    int m_port = 0;
-    std::atomic<bool> m_stop{false};
-    std::thread m_accept;
+    Pump m_pump;                               // one thread for every connection; what is sent is queued, so nothing waits on a peer
     std::mutex m_mutex;                        // the rooms and the clients' states
+    std::map<Pump::Id, std::unique_ptr<Client>> m_clients;
     std::map<std::string, RoomState> m_rooms;
     int m_nextRoom = 1;
-    std::mutex m_threadsMutex;
-    std::vector<std::thread> m_threads;
     Beacon m_beacon;
 };
 }

@@ -6,22 +6,44 @@
 
 namespace Online
 {
+Server::Server() = default;
 Server::~Server() { Stop(); }
 
 bool Server::Start(int port, bool loopbackOnly, const ServerOptions& options)
 {
     m_options = options;
-    m_listener = Listen(port, loopbackOnly);
-    if (m_listener == NoSocket)
+    PumpLimits limits;
+    limits.maxConnections = options.maxConnections;
+    limits.maxPerAddress = options.maxPerAddress;
+    limits.loginMs = options.helloMs;
+    Pump::Handlers handlers;
+    handlers.opened = [this](Pump::Id id, const std::string&) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        auto client = std::make_unique<Client>();
+        client->id = id;
+        m_clients[id] = std::move(client);
+    };
+    handlers.received = [this](Pump::Id id, std::string& unread) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        const auto found = m_clients.find(id);
+        return found != m_clients.end() && Take(*found->second, unread);
+    };
+    handlers.closed = [this](Pump::Id id, Pump::End) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        const auto found = m_clients.find(id);
+        if (found != m_clients.end())
+        {
+            Leave(*found->second);
+            m_clients.erase(found);
+        }
+    };
+    if (!m_pump.Start(port, loopbackOnly, limits, std::move(handlers)))
     {
         return false;
     }
-    m_port = port;
-    m_stop = false;
-    m_accept = std::thread([this] { AcceptLoop(); });
     if (options.announce)
     {
-        m_beacon.Start(options.name, m_port, options.announceTarget, options.announcePort);
+        m_beacon.Start(options.name, m_pump.Port(), options.announceTarget, options.announcePort);
     }
     return true;
 }
@@ -29,46 +51,13 @@ bool Server::Start(int port, bool loopbackOnly, const ServerOptions& options)
 void Server::Stop()
 {
     m_beacon.Stop();
-    m_stop = true;
-    if (m_accept.joinable())
-    {
-        m_accept.join();
-    }
-    {
-        std::lock_guard<std::mutex> lock(m_threadsMutex);
-        for (std::thread& t : m_threads)
-        {
-            if (t.joinable())
-            {
-                t.join();
-            }
-        }
-        m_threads.clear();
-    }
-    Close(m_listener);
-    m_listener = NoSocket;
+    m_pump.Stop();
 }
 
 int Server::RoomCount()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     return static_cast<int>(m_rooms.size());
-}
-
-void Server::AcceptLoop()
-{
-    while (!m_stop)
-    {
-        const SocketHandle s = Accept(m_listener, 100);
-        if (s == NoSocket)
-        {
-            continue;
-        }
-        auto client = std::make_shared<Client>();
-        client->socket = s;
-        std::lock_guard<std::mutex> lock(m_threadsMutex);
-        m_threads.emplace_back([this, client] { Serve(client); });
-    }
 }
 
 Message Server::Error(const char* reason)
@@ -86,13 +75,13 @@ Message Server::Ok()
     return m;
 }
 
-void Server::Reply(Client& client, const Message& message) { SendAll(client.socket, Encode(message)); }
+void Server::Reply(Client& client, const Message& message) { m_pump.Send(client.id, Encode(message)); }
 
 void Server::Push(const RoomState& room, const Message& message)
 {
     for (Client* member : room.members)
     {
-        SendAll(member->socket, Encode(message));
+        m_pump.Send(member->id, Encode(message));
     }
 }
 
@@ -112,41 +101,74 @@ Server::RoomState* Server::FindRoom(const std::string& id)
     return found == m_rooms.end() ? nullptr : &found->second;
 }
 
-void Server::Serve(std::shared_ptr<Client> client)
+// What a connection sent: whole lines, each a message, and behind a RESULT line the bytes of its replay. False closes the connection
+bool Server::Take(Client& client, std::string& unread)
 {
-    std::string buffer;
-    while (!m_stop)
+    while (true)
     {
-        const Wait w = Receive(client->socket, buffer, 100);
-        if (w == Wait::Closed)
+        if (client.replayLeft > 0)
         {
-            break;
-        }
-        size_t newline;
-        while ((newline = buffer.find('\n')) != std::string::npos)
-        {
-            const std::string line = buffer.substr(0, newline);
-            buffer.erase(0, newline + 1);
-            Message message;
-            if (!Decode(line, message))
+            const size_t take = std::min(client.replayLeft, unread.size());
+            if (!client.result.verb.empty())
             {
-                std::lock_guard<std::mutex> lock(m_mutex);
-                Reply(*client, Error("malformed"));
-                continue;
+                client.replay.append(unread, 0, take);
             }
-            std::lock_guard<std::mutex> lock(m_mutex);
-            Handle(*client, message);
+            unread.erase(0, take);
+            client.replayLeft -= take;
+            if (client.replayLeft > 0)
+            {
+                return true;
+            }
+            if (!client.result.verb.empty())
+            {
+                TakeResult(client, client.result, client.replay);
+            }
+            client.replay.clear();
+            client.replay.shrink_to_fit();
         }
-        if (buffer.size() > 8192)
+        const size_t newline = unread.find('\n');
+        if (newline == std::string::npos)
         {
-            break; // no line is this long
+            return unread.size() <= MaxLineBytes;   // no line is longer
         }
+        if (newline > MaxLineBytes)
+        {
+            return false;
+        }
+        const std::string line = unread.substr(0, newline);
+        unread.erase(0, newline + 1);
+        Message message;
+        if (!Decode(line, message))
+        {
+            Reply(client, Error("malformed"));
+            continue;
+        }
+        if (message.verb == "RESULT")
+        {
+            // The line names how many bytes of replay follow it: they are taken as they come, and the result is judged when all are here
+            const unsigned long long bytes = std::strtoull(message.Get("replaybytes", "0").c_str(), nullptr, 10);
+            if (bytes > MaxReplayBytes)
+            {
+                Reply(client, Error("replaysize"));
+                m_pump.Close(client.id);   // (what follows is a replay this server will not read: the connection cannot be followed any further)
+                return true;
+            }
+            // (a result this server does not take is answered now, and its replay's bytes are passed over)
+            const bool taken = client.hello && m_options.rankings != nullptr;
+            if (!taken)
+            {
+                Reply(client, Error(client.hello ? "norankings" : "hello"));
+            }
+            client.result = taken ? message : Message();
+            client.replayLeft = static_cast<size_t>(bytes);
+            if (bytes == 0 && taken)
+            {
+                TakeResult(client, message, "");
+            }
+            continue;
+        }
+        Handle(client, message);
     }
-    {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        Leave(*client);
-    }
-    Close(client->socket);
 }
 
 // The client leaves its room: a host's leaving closes it for everyone
@@ -272,6 +294,7 @@ void Server::Handle(Client& client, const Message& m)
         client.name = m.Get("name");
         client.game = m.Get("game");
         client.hello = true;
+        m_pump.Admit(client.id);
         Message server;
         server.verb = "SERVER";
         server.fields = {{"name", m_options.name},
@@ -402,40 +425,11 @@ void Server::Handle(Client& client, const Message& m)
             Reply(client, Ok());
         }
     }
-    else if (m.verb == "RESULT" || m.verb == "TOP" || m.verb == "DAILY")
+    else if (m.verb == "TOP" || m.verb == "DAILY")
     {
         if (!m_options.rankings)
         {
             Reply(client, Error("norankings"));
-            return;
-        }
-        if (m.verb == "RESULT")
-        {
-            // The player is the one logged in here, whatever the message says; the replay comes with it and must be the one the hash names
-            Message named = m;
-            for (auto& field : named.fields)
-            {
-                if (field.first == "player")
-                {
-                    field.second = client.name;
-                }
-            }
-            RunResult result;
-            if (named.Find("player") == nullptr)
-            {
-                named.fields.emplace_back("player", client.name);
-            }
-            if (!ParseResult(named, result))
-            {
-                Reply(client, Error("result"));
-                return;
-            }
-            const Outcome outcome = m_options.rankings->Submit(result, m.Get("replaydata"));
-            Message reply = outcome.verdict == Verdict::Rejected ? Error("rejected") : Ok();
-            reply.fields.emplace_back("verdict", outcome.verdict == Verdict::Verified ? "verified" : outcome.verdict == Verdict::Pending ? "pending" : "rejected");
-            reply.fields.emplace_back("why", outcome.reason);
-            reply.fields.emplace_back("rank", std::to_string(outcome.rank));
-            Reply(client, reply);
             return;
         }
         Game game;
@@ -493,7 +487,7 @@ void Server::Handle(Client& client, const Message& m)
             {
                 if (member->muted.count(client.name) == 0)   // a player who muted the sender does not hear him
                 {
-                    SendAll(member->socket, Encode(chat));
+                    m_pump.Send(member->id, Encode(chat));
                 }
             }
             Reply(client, Ok());
@@ -570,7 +564,7 @@ void Server::Handle(Client& client, const Message& m)
             Message kicked;
             kicked.verb = "KICKED";
             kicked.fields = {{"id", room->room.id}};
-            SendAll(gone->socket, Encode(kicked));
+            m_pump.Send(gone->id, Encode(kicked));
             room->banned.insert(who);
             room->members.erase(it);
             gone->room.clear();
@@ -669,5 +663,34 @@ void Server::Handle(Client& client, const Message& m)
     {
         Reply(client, Error("verb"));
     }
+}
+
+// A clear and its replay. The player is the one logged in here, whatever the message says; the replay must be the one the hash names
+void Server::TakeResult(Client& client, const Message& m, const std::string& replay)
+{
+    Message named = m;
+    for (auto& field : named.fields)
+    {
+        if (field.first == "player")
+        {
+            field.second = client.name;
+        }
+    }
+    if (named.Find("player") == nullptr)
+    {
+        named.fields.emplace_back("player", client.name);
+    }
+    RunResult result;
+    if (!ParseResult(named, result))
+    {
+        Reply(client, Error("result"));
+        return;
+    }
+    const Outcome outcome = m_options.rankings->Submit(result, replay);
+    Message reply = outcome.verdict == Verdict::Rejected ? Error("rejected") : Ok();
+    reply.fields.emplace_back("verdict", outcome.verdict == Verdict::Verified ? "verified" : outcome.verdict == Verdict::Pending ? "pending" : "rejected");
+    reply.fields.emplace_back("why", outcome.reason);
+    reply.fields.emplace_back("rank", std::to_string(outcome.rank));
+    Reply(client, reply);
 }
 }

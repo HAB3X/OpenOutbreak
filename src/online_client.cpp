@@ -70,8 +70,9 @@ bool Connection::Receive(Message& message, int milliseconds, bool* closed)
         {
             return false;
         }
-        if (Online::Receive(m_socket, m_buffer, static_cast<int>(left)) == Wait::Closed)
+        if (Online::Receive(m_socket, m_buffer, static_cast<int>(left)) == Wait::Closed || m_buffer.size() > MaxLineBytes + 4096)
         {
+            // (the server went, or sent a line longer than any message: the connection is given up)
             if (closed != nullptr)
             {
                 *closed = true;
@@ -109,6 +110,34 @@ bool Connection::Ask(const Message& request, Message& reply, std::vector<Message
             return true;
         }
         pushes.push_back(m);
+    }
+}
+
+bool Connection::SubmitResult(RunResult result, const std::string& replay, Message& reply, int milliseconds)
+{
+    if (replay.size() > MaxReplayBytes || m_socket == NoSocket)
+    {
+        return false;
+    }
+    result.replayBytes = static_cast<uint32_t>(replay.size());
+    if (!SendAll(m_socket, Encode(ResultMessage(result)) + replay))
+    {
+        return false;
+    }
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
+    while (true)
+    {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()).count();
+        Message m;
+        if (left <= 0 || !Receive(m, static_cast<int>(left)))
+        {
+            return false;
+        }
+        if (m.verb == "OK" || m.verb == "ERR")
+        {
+            reply = m;
+            return true;
+        }
     }
 }
 

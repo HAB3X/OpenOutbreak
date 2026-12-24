@@ -1,18 +1,17 @@
 // The lobby server (lobby_server.h)
 #include "lobby_server.h"
 
-#include "online_socket.h"
+#include "online_pump.h"
 
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <functional>
 #include <map>
 #include <mutex>
+#include <random>
 #include <set>
-#include <thread>
 
 namespace Lobby
 {
@@ -31,6 +30,23 @@ int64_t NowMs()
     return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
 }
 
+// The longest of each text a client may set: what is longer is cut before it is kept or told to another player's game (the games' own screens type far less)
+constexpr size_t MaxNickname = 32, MaxTitle = 64, MaxPassword = 32, MaxChat = 512, MaxEventData = 1024, MaxCustomRules = 255;
+// The scenario numbers a slot may be given: none above the count of the game's online scenarios (File 2 eleven, File 1 five). Whether the games count them from 0 or
+// from 1 has not been read off a game, so both ends are let through. The type byte (the original server's note: the disc or hard-disk kind of host and joiner) has only
+// been seen as 0x11 from our games; each half is let be 1 or 2. UNVERIFIED beyond that: a PS2 host with another type keeps the slot's last value
+constexpr int MaxScenarioFile2 = 11, MaxScenarioFile1 = 5;
+bool KnownType(int type) { return (type >> 4) >= 1 && (type >> 4) <= 2 && (type & 15) >= 1 && (type & 15) <= 2; }
+
+std::string Cut(std::string text, size_t most)
+{
+    if (text.size() > most)
+    {
+        text.resize(most);
+    }
+    return text;
+}
+
 Bytes TextPayload(unsigned number, const std::string& text)
 {
     Bytes out;
@@ -38,6 +54,16 @@ Bytes TextPayload(unsigned number, const std::string& text)
     PutText16(out, text);
     return out;
 }
+}
+
+Bytes HelloPayload(const std::string& session, uint8_t marks, const Bytes& token)
+{
+    Bytes out(session.begin(), session.end());
+    out.push_back(marks);
+    Bytes secret = token;
+    secret.resize(TokenBytes);
+    PutBytes(out, secret);
+    return out;
 }
 
 // The rule sets of the Rule screen's "rule set" row (choice 0 keeps the original rules): the choices of the four Difficulty rows (src/rules.cpp) each sets
@@ -54,8 +80,9 @@ struct Server::State
 {
     struct Client
     {
-        int id = 0;
-        Online::SocketHandle socket = Online::NoSocket;
+        int id = 0;             // the pump's number for its connection
+        std::string address;    // where it connected from
+        Bytes pending;          // what it sent that is not a whole frame yet
         bool loggedIn = false;
         std::string handle = "      ";
         Bytes nickname;
@@ -101,19 +128,34 @@ struct Server::State
         bool open = false;
     };
 
+    // What is kept of a session: the address it logged in from (the lobby login, or the control connection's hello, whichever came first), the secret given to its
+    // control connection, and the game it was started in: the game server (src/game_relay.h) is dialled after the lobby connection is closed, so it asks this
+    struct Known
+    {
+        std::string address;
+        Bytes token;
+        bool proof = false;     // its game shows the secret to the relay
+        int game = 0;
+        int64_t gameAt = 0;
+        bool dialled = false;   // the relay has asked for it: the relay says when its game is over
+    };
+    struct Failures
+    {
+        int count = 0;
+        int64_t since = 0;
+    };
+
     Settings settings;
-    std::mutex lock;
-    std::atomic<bool> running{false};
-    Online::SocketHandle listener = Online::NoSocket;
-    int port = 0;
-    std::thread acceptor, beat;
-    std::vector<std::shared_ptr<Client>> clients;
-    std::vector<std::thread> threads;
+    Online::Pump pump;
+    std::mutex lock;   // everything below; the pump's handlers take it, and nothing is sent while it is held (Pump::Send only queues)
+    std::vector<std::shared_ptr<Client>> clients;   // the connections that stand: one that ends is taken out
     std::vector<Area> areas;
     std::map<int, Slot> slots; // by (area * 100 + room) * 100 + slot
-    int nextClient = 1, nextId = 0, nextGame = 1, nextHandle = 1;
-    // The game each player's session was started in: the game server (src/game_relay.h) is dialled after the lobby connection is closed, so it asks this
-    std::map<std::string, int> gameOfSession;
+    int nextId = 0, nextGame = 1, nextHandle = 1;
+    std::map<std::string, Known> known;
+    std::map<std::string, Failures> failures;   // refused logins and hellos, by address
+    int64_t lastBeat = 0, lastPrune = 0;
+    Slot blank;   // what a question about a slot that does not exist is answered from
     // The custom settings each host's game published (his session's), one byte a row
     std::map<std::string, Bytes> customRulesOf;
     // The sessions whose player has marked himself ready in his slot (cleared when he leaves it or the game starts)
@@ -173,8 +215,19 @@ struct Server::State
         return rules;
     }
 
+    bool ValidRoom(int area, int room) const { return area >= 1 && area <= static_cast<int>(areas.size()) && room >= 1 && room <= roomsPerArea; }
+    bool ValidPlace(int area, int room, int slot) const { return ValidRoom(area, room) && slot >= 1 && slot <= SlotsPerRoom; }
+
+    // The slot at a place. A place that does not exist (a number no screen offers) is answered as a free slot would be and nothing is kept for it: what is written
+    // to it is lost, so no number a client sends makes a slot or reaches another room's
     Slot& SlotAt(int area, int room, int slot)
     {
+        if (!ValidPlace(area, room, slot))
+        {
+            blank = Slot();
+            blank.rules = MakeRules(area);
+            return blank;
+        }
         auto it = slots.find(Key(area, room, slot));
         if (it == slots.end())
         {
@@ -277,15 +330,20 @@ struct Server::State
 
     void Send(Client& c, const Frame& f)
     {
-        if (c.socket == Online::NoSocket || !c.alive)
+        if (!c.alive)
         {
             return;
         }
         const Bytes data = Encode(f);
-        if (!Online::SendAll(c.socket, std::string(data.begin(), data.end())))
-        {
-            c.alive = false;
-        }
+        pump.Send(c.id, std::string(data.begin(), data.end()));   // (queued: a client too slow to keep is closed by the pump, and Gone follows)
+    }
+
+    // A request answered "no", in words the games' own screens show (one line of their markup)
+    void Refuse(Client& c, const Frame& query, const char* words)
+    {
+        Bytes p;
+        PutText16(p, std::string("<LF=6><BODY><CENTER>") + words + "<END>");
+        Reply(c, query, p, true);
     }
 
     void Reply(Client& c, const Frame& query, const Bytes& payload, bool error = false)
@@ -553,6 +611,188 @@ struct Server::State
         }
     }
 
+    // ---- sessions ----
+
+    bool Connected(const std::string& session, const Client* besides = nullptr) const
+    {
+        for (const auto& other : clients)
+        {
+            if (other.get() != besides && other->alive && (other->loggedIn || other->control) && other->session == session)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Everything kept for a session goes when no connection of it stands and it is in no game
+    void ForgetIfIdle(const std::string& session)
+    {
+        const auto found = known.find(session);
+        if (session.empty() || Connected(session) || (found != known.end() && found->second.game != 0))
+        {
+            return;
+        }
+        known.erase(session);
+        customRulesOf.erase(session);
+        readySessions.erase(session);
+    }
+
+    // A login or hello that is refused: counted against the address, and an address that keeps failing is not listened to for a while (a session is two numbers of
+    // four digits: nobody is given the tries to guess one)
+    void Fail(Client& c, const std::string& why)
+    {
+        Say("a connection from " + c.address + " is refused: " + why);
+        Failures& f = failures[c.address];
+        const int64_t now = NowMs();
+        if (now - f.since > settings.refuseMs)
+        {
+            f = {0, now};
+        }
+        if (++f.count >= settings.failuresAllowed)
+        {
+            pump.Refuse(c.address, settings.refuseMs);
+            failures.erase(c.address);
+            Say("the address " + c.address + " was refused too often: its connections are closed for a while");
+        }
+        c.alive = false;
+        pump.Close(c.id);
+    }
+
+    static Bytes NewToken()
+    {
+        std::random_device random;   // (the system's own source: /dev/urandom, BCryptGenRandom)
+        Bytes token(TokenBytes);
+        for (size_t i = 0; i < token.size(); i += 4)
+        {
+            const uint32_t word = random();
+            for (size_t b = 0; b < 4; b++)
+            {
+                token[i + b] = static_cast<uint8_t>(word >> (8 * b));
+            }
+        }
+        return token;
+    }
+
+    // The game's own login. A session another address holds is refused. The same session from the same address again is its player come back after a drop: the
+    // connection he had (dead, though nothing has said so yet) is closed in his favour
+    void Login(Client& c, const Frame& f)
+    {
+        if (c.loggedIn || c.control)
+        {
+            return;
+        }
+        std::string session;
+        if (f.payload.size() >= 12)
+        {
+            session = DecodeSession(f.payload.data() + 2, f.id);
+            const auto found = known.find(session);
+            const bool held = found != known.end() && (Connected(session, &c) || found->second.game != 0);
+            if (held && found->second.address != c.address)
+            {
+                Fail(c, "its session belongs to a player at another address");
+                return;
+            }
+            std::vector<std::shared_ptr<Client>> before;
+            for (const auto& other : clients)
+            {
+                if (other.get() != &c && other->alive && other->loggedIn && other->session == session)
+                {
+                    before.push_back(other);
+                }
+            }
+            for (const auto& old : before)
+            {
+                Say("player " + old->handle + " logs in again: the connection he had is closed");
+                Remove(*old);
+                pump.Close(old->id);
+            }
+            if (found != known.end() && !held)
+            {
+                known.erase(found);   // (left from a player who has gone)
+                customRulesOf.erase(session);
+            }
+            known[session].address = c.address;
+        }
+        c.session = session;
+        c.loggedIn = true;
+        c.ours = !session.empty() && HasControl(session);
+        pump.Admit(c.id);
+        failures.erase(c.address);
+        Frame q;
+        q.who = FromServer;
+        q.kind = Query;
+        q.cmd = Cmd::CheckVersion;
+        q.id = static_cast<uint16_t>(++nextId);
+        Send(c, q);
+    }
+
+    // A control connection's hello (lobby_server.h's HelloPayload): it speaks for its session from now on
+    void Hello(Client& c, const Frame& f)
+    {
+        const bool withToken = f.payload.size() == SessionDigits + 1 + TokenBytes;
+        if (f.payload.size() != SessionDigits && !withToken)
+        {
+            Fail(c, "its hello is no hello");
+            return;
+        }
+        const std::string session(f.payload.begin(), f.payload.begin() + SessionDigits);
+        if (session.find_first_not_of("0123456789") != std::string::npos)
+        {
+            Fail(c, "its hello names no session");
+            return;
+        }
+        const Bytes shown = withToken ? Bytes(f.payload.begin() + SessionDigits + 1, f.payload.end()) : Bytes();
+        auto found = known.find(session);
+        const bool held = found != known.end() && (Connected(session, &c) || found->second.game != 0);
+        if (held && found->second.address != c.address)
+        {
+            Fail(c, "its session belongs to a player at another address");
+            return;
+        }
+        if (held && !found->second.token.empty() && shown != found->second.token)
+        {
+            Fail(c, "it does not have its session's secret");
+            return;
+        }
+        if (found != known.end() && !held)
+        {
+            known.erase(found);   // (left from a player who has gone: nothing of his is passed on)
+            customRulesOf.erase(session);
+        }
+        Known& k = known[session];
+        k.address = c.address;
+        if (k.token.empty())
+        {
+            k.token = NewToken();
+        }
+        k.proof = withToken && (f.payload[SessionDigits] & HelloWillProve) != 0;
+        for (const auto& other : clients)
+        {
+            if (other.get() == &c || !other->alive || other->session != session)
+            {
+                continue;
+            }
+            if (other->control)
+            {
+                other->alive = false;   // the control connection it had before (a drop): this one takes its place
+                pump.Close(other->id);
+            }
+            else if (other->loggedIn)
+            {
+                other->ours = true;
+            }
+        }
+        c.control = true;
+        c.session = session;
+        pump.Admit(c.id);
+        failures.erase(c.address);
+        Say("a control connection says hello for session " + session);
+        Bytes answer = {1};
+        PutBytes(answer, k.token);
+        Reply(c, f, answer);
+    }
+
     // ---- the games' queries ----
 
     Bytes Rankings(const Frame& f)
@@ -742,7 +982,10 @@ struct Server::State
                 if (other->loggedIn && other->area == c.area && other->room == c.room && other->slot == c.slot)
                 {
                     other->game = s.game;
-                    gameOfSession[other->session] = s.game;
+                    Known& k = known[other->session];
+                    k.game = s.game;
+                    k.gameAt = NowMs();
+                    k.dialled = false;
                     readySessions.erase(other->session);
                 }
             }
@@ -757,8 +1000,8 @@ struct Server::State
     void Chat(Client& c, const Frame& f)
     {
         int used = 0;
-        const std::string text = Unpack(f.payload, 0, f.id, used);
-        if (used < 0)
+        const std::string text = Cut(Unpack(f.payload, 0, f.id, used), MaxChat);
+        if (used < 0 || !c.loggedIn)
         {
             return;
         }
@@ -781,20 +1024,15 @@ struct Server::State
     {
         if (f.cmd == Cmd::Hello)
         {
-            c.control = true;
-            c.session.assign(f.payload.begin(), f.payload.end());
-            Say("a control connection says hello for session " + c.session);
-            for (const auto& other : clients)
-            {
-                if (other->loggedIn && other->session == c.session)
-                {
-                    other->ours = true;
-                }
-            }
+            Hello(c, f);
+            return;
         }
-        else if (f.cmd == Cmd::PublishRules)
+        if (f.cmd == Cmd::PublishRules)
         {
-            customRulesOf[c.session] = f.payload;
+            if (f.payload.size() <= MaxCustomRules)
+            {
+                customRulesOf[c.session] = f.payload;
+            }
         }
         else
         {
@@ -915,6 +1153,75 @@ struct Server::State
         }
     }
 
+    // The server's pulse, about ten times a second: File 1's own game start, the held 0x6002s, the heartbeat every half minute (as the original server told its
+    // clients), and what is forgotten
+    void Tick()
+    {
+        const int64_t now = NowMs();
+        if (settings.file1)
+        {
+            // File 1's East Town starts a game by itself when its wait ends
+            for (const auto& c : clients)
+            {
+                if (c->loggedIn && c->area == 1 && c->slot != 0 && c->host && c->game == 0)
+                {
+                    const Slot& slot = SlotAt(c->area, c->room, c->slot);
+                    if (slot.status == SlotOpen && slot.deadline != 0 && now >= slot.deadline)
+                    {
+                        StartGame(*c);
+                    }
+                }
+            }
+        }
+        std::set<int> games;
+        for (const auto& c : clients)
+        {
+            if (c->loggedIn && c->heldLeave != nullptr)
+            {
+                games.insert(c->game);
+            }
+        }
+        for (const int game : games)
+        {
+            AnswerHeldLeaves(game);
+        }
+        if (now - lastBeat >= 30000)
+        {
+            lastBeat = now;
+            for (const auto& c : clients)
+            {
+                if (c->loggedIn)
+                {
+                    Push(*c, Cmd::Heartbeat, {0x00, 0x02, 0x00, 0x01, 0x03, 0xE7, 0x00, 0x01});
+                }
+            }
+        }
+        if (now - lastPrune >= 5000)
+        {
+            lastPrune = now;
+            // A game whose players never dialled the game server (or whose relay never said it was over: half a day) is forgotten once its players have left
+            constexpr int64_t LongestMatchMs = 12 * 60 * 60 * 1000LL;
+            std::vector<std::string> over;
+            for (const auto& entry : known)
+            {
+                const Known& k = entry.second;
+                if (k.game != 0 && !Connected(entry.first) && now - k.gameAt > (k.dialled ? LongestMatchMs : settings.gameDialMs))
+                {
+                    over.push_back(entry.first);
+                }
+            }
+            for (const std::string& session : over)
+            {
+                known[session].game = 0;
+                ForgetIfIdle(session);
+            }
+            for (auto it = failures.begin(); it != failures.end();)
+            {
+                it = now - it->second.since > settings.refuseMs ? failures.erase(it) : std::next(it);
+            }
+        }
+    }
+
     // The client's answer to the server's first query: the login, then its handle choice and the rest of the start-up
     void Handle(Client& c, const Frame& f)
     {
@@ -932,23 +1239,14 @@ struct Server::State
             switch (f.cmd)
             {
             case Cmd::Login:
-                c.loggedIn = true;
-                if (f.payload.size() >= 12)
-                {
-                    c.session = DecodeSession(f.payload.data() + 2, f.id);
-                    c.ours = HasControl(c.session);
-                }
-                {
-                    Frame q;
-                    q.who = FromServer;
-                    q.kind = Query;
-                    q.cmd = Cmd::CheckVersion;
-                    q.id = static_cast<uint16_t>(++nextId);
-                    Send(c, q);
-                }
+                Login(c, f);
                 break;
             case Cmd::CheckVersion:
             {
+                if (!c.loggedIn)
+                {
+                    break;
+                }
                 // The ID and handle pairs this player may use: one new, which the game asks to be given a name
                 Bytes p;
                 Put8(p, 1);
@@ -972,6 +1270,10 @@ struct Server::State
         }
         if (f.kind == Broadcast)
         {
+            if (!c.loggedIn)
+            {
+                return;
+            }
             if (f.cmd == Cmd::StartGame)
             {
                 StartGame(c);
@@ -1009,8 +1311,15 @@ struct Server::State
             const std::string nick = used >= 0 ? Unpack(f.payload, static_cast<size_t>(used), f.id, used2) : std::string();
             if (used >= 0 && chosen.size() == 6)
             {
-                c.handle = chosen == "******" ? c.handle : chosen;
-                c.nickname.assign(nick.begin(), nick.end());
+                // A handle is six printable characters nobody else here has (the games take a notice about a handle for the player they know by it)
+                bool free = chosen != "******" && std::all_of(chosen.begin(), chosen.end(), [](char ch) { return ch > 0x20 && ch < 0x7F; });
+                for (const auto& other : clients)
+                {
+                    free = free && (other.get() == &c || !other->loggedIn || other->handle != chosen);
+                }
+                c.handle = free ? chosen : c.handle;
+                const std::string kept = Cut(nick, MaxNickname);
+                c.nickname.assign(kept.begin(), kept.end());
             }
             Bytes p;
             Put16(p, 6);
@@ -1079,6 +1388,11 @@ struct Server::State
         }
         case Cmd::AreaSelect:
         {
+            if (number() < 1 || number() > static_cast<int>(areas.size()))
+            {
+                Refuse(c, f, "not possible");
+                break;
+            }
             c.area = number();
             Bytes p;
             Put16(p, static_cast<unsigned>(c.area));
@@ -1116,6 +1430,11 @@ struct Server::State
         }
         case Cmd::RoomEnter:
         {
+            if (!ValidRoom(c.area, number()))
+            {
+                Refuse(c, f, "not possible");
+                break;
+            }
             c.room = number();
             Bytes p;
             Put16(p, static_cast<unsigned>(c.room));
@@ -1197,7 +1516,18 @@ struct Server::State
         case Cmd::PlayerStats: Reply(c, f, MemberStats(area, room, number())); break;
         case Cmd::SlotCreate:
         {
+            // A game is made in a slot that exists and that nobody has: a slot another player is making, has open or is playing in is his
             const int n = number();
+            const bool again = c.slot == n && c.host;   // (asked twice: answered as the first time)
+            if (!ValidPlace(area, room, n) || (!again && (SlotAt(area, room, n).status != SlotFree || CountInSlot(area, room, n) != 0)))
+            {
+                Refuse(c, f, "slot is in use");
+                break;
+            }
+            if (c.slot != 0 && !again)
+            {
+                LeaveSlot(c, "he makes another game");
+            }
             c.slot = n;
             c.host = true;
             c.player = 1;
@@ -1210,24 +1540,36 @@ struct Server::State
         }
         case Cmd::SelectScenario:
         {
+            // The scenario and type go on to every joiner's game, which looks its tables up by them: only numbers the games have are kept (a number they have not
+            // leaves the slot as it was, and the answer says what the slot has)
+            int type = byteAt(1), scenario = byteAt(3);
             if (slot != 0)
             {
                 Slot& s = SlotAt(area, room, slot);
-                s.type = byteAt(1);
-                s.scenario = byteAt(3);
+                if (scenario <= (settings.file1 ? MaxScenarioFile1 : MaxScenarioFile2) && KnownType(type))
+                {
+                    s.type = type;
+                    s.scenario = scenario;
+                }
+                else
+                {
+                    Say("player " + c.handle + " asked for scenario " + std::to_string(scenario) + " of type " + std::to_string(type) + ", which no game has: not taken");
+                    type = s.type;
+                    scenario = s.scenario;
+                }
                 s.deadline = NowMs() + WaitMs(s);
             }
             Bytes p;
             Put16(p, static_cast<unsigned>(slot));
-            Put16(p, static_cast<unsigned>(byteAt(1)));
-            Put16(p, static_cast<unsigned>(byteAt(3)));
+            Put16(p, static_cast<unsigned>(type));
+            Put16(p, static_cast<unsigned>(scenario));
             Reply(c, f, p);
             break;
         }
         case Cmd::SlotName:
         {
             int used = 0;
-            const std::string title = Unpack(f.payload, 0, f.id, used);
+            const std::string title = Cut(Unpack(f.payload, 0, f.id, used), MaxTitle);
             if (slot != 0 && used >= 0)
             {
                 SlotAt(area, room, slot).title = title;
@@ -1253,7 +1595,7 @@ struct Server::State
         case Cmd::SlotSetPassword:
         {
             int used = 0;
-            const std::string password = Unpack(f.payload, 0, f.id, used);
+            const std::string password = Cut(Unpack(f.payload, 0, f.id, used), MaxPassword);
             if (slot != 0 && used >= 0)
             {
                 Slot& s = SlotAt(area, room, slot);
@@ -1313,25 +1655,33 @@ struct Server::State
         case Cmd::SlotJoin:
         {
             const int n = number();
-            Slot& s = SlotAt(area, room, n);
-            auto refuse = [&](const char* why) { Reply(c, f, [&] { Bytes p; PutText16(p, why); return p; }(), true); };
-            if (s.status == SlotFull)
+            if (!ValidPlace(area, room, n) || c.slot == n)
             {
-                refuse("<LF=6><BODY><CENTER>game is full<END>");
+                Refuse(c, f, "not possible");
                 break;
             }
-            if (s.status != SlotOpen)
+            if (SlotAt(area, room, n).status == SlotFull)
             {
-                refuse("<LF=6><BODY><CENTER>not possible<END>");
+                Refuse(c, f, "game is full");
+                break;
+            }
+            if (SlotAt(area, room, n).status != SlotOpen)
+            {
+                Refuse(c, f, "not possible");
                 break;
             }
             int used = 0;
             const std::string given = f.payload.size() >= 6 ? Unpack(f.payload, 2, f.id, used) : std::string();
-            if (s.hasPassword && given != s.password)
+            if (SlotAt(area, room, n).hasPassword && given != SlotAt(area, room, n).password)
             {
-                refuse("<LF=6><BODY><CENTER>wrong password<END>");
+                Refuse(c, f, "wrong password");
                 break;
             }
+            if (c.slot != 0)
+            {
+                LeaveSlot(c, "he joins another game");   // (a player is in one slot: the one he was in is told he left)
+            }
+            Slot& s = SlotAt(area, room, n);
             int taken[8] = {};
             for (const auto& other : clients)
             {
@@ -1498,7 +1848,7 @@ struct Server::State
             int usedHandle = 0, usedData = 0;
             const std::string recipient = Unpack(f.payload, 0, f.id, usedHandle);
             const std::string data = usedHandle >= 0 ? Unpack(f.payload, static_cast<size_t>(usedHandle), f.id, usedData) : std::string();
-            if (usedHandle >= 0 && usedData >= 0)
+            if (usedHandle >= 0 && usedData >= 0 && data.size() <= MaxEventData)
             {
                 for (const auto& other : clients)
                 {
@@ -1514,8 +1864,9 @@ struct Server::State
                 }
             }
             Bytes answer;
-            Put16(answer, 6);
-            answer.insert(answer.end(), recipient.begin(), recipient.end());
+            const std::string named = Cut(recipient, 6);
+            Put16(answer, static_cast<unsigned>(named.size()));
+            answer.insert(answer.end(), named.begin(), named.end());
             Reply(c, f, answer);
             break;
         }
@@ -1523,6 +1874,7 @@ struct Server::State
         {
             Reply(c, f, {});
             Remove(c);
+            pump.Close(c.id);
             break;
         }
         default:
@@ -1536,169 +1888,151 @@ int Server::GameForSession(const std::string& session)
 {
     State& s = *m_state;
     std::lock_guard<std::mutex> guard(s.lock);
-    const auto found = s.gameOfSession.find(session);
-    return found == s.gameOfSession.end() ? 0 : found->second;
+    const auto found = s.known.find(session);
+    return found == s.known.end() ? 0 : found->second.game;
+}
+
+RelaySeat Server::SeatForSession(const std::string& session)
+{
+    State& s = *m_state;
+    std::lock_guard<std::mutex> guard(s.lock);
+    RelaySeat seat;
+    const auto found = s.known.find(session);
+    if (found != s.known.end() && found->second.game != 0)
+    {
+        found->second.dialled = true;
+        seat.game = found->second.game;
+        seat.address = found->second.address;
+        seat.token = found->second.token;
+        seat.proof = found->second.proof;
+    }
+    return seat;
+}
+
+void Server::ForgetGame(int game)
+{
+    State& s = *m_state;
+    std::lock_guard<std::mutex> guard(s.lock);
+    std::vector<std::string> sessions;
+    for (auto& entry : s.known)
+    {
+        if (entry.second.game == game)
+        {
+            entry.second.game = 0;
+            entry.second.dialled = false;
+            sessions.push_back(entry.first);
+        }
+    }
+    for (const std::string& session : sessions)
+    {
+        s.ForgetIfIdle(session);
+    }
+}
+
+int Server::SessionsKept()
+{
+    State& s = *m_state;
+    std::lock_guard<std::mutex> guard(s.lock);
+    return static_cast<int>(s.known.size());
+}
+
+int Server::SlotsKept()
+{
+    State& s = *m_state;
+    std::lock_guard<std::mutex> guard(s.lock);
+    return static_cast<int>(s.slots.size());
 }
 
 Server::Server() : m_state(std::make_unique<State>()) {}
 Server::~Server() { Stop(); }
 
-int Server::Port() const { return m_state->port; }
+int Server::Port() const { return m_state->pump.Port(); }
 
 bool Server::Start(int port, bool loopbackOnly, const Settings& settings)
 {
     State& s = *m_state;
-    if (s.running)
+    if (s.pump.Running())
     {
         return false;
     }
     s.settings = settings;
     s.ConfigureAreas(settings.file1);
-    int bound = port;
-    s.listener = Online::Listen(bound, loopbackOnly);
-    if (s.listener == Online::NoSocket)
-    {
-        return false;
-    }
-    s.port = bound;
-    s.running = true;
-    s.acceptor = std::thread([this] {
+    s.lastBeat = s.lastPrune = NowMs();
+    Online::PumpLimits limits;
+    limits.maxConnections = settings.maxConnections;
+    limits.maxPerAddress = settings.maxPerAddress;
+    limits.loginMs = settings.loginMs;
+    Online::Pump::Handlers handlers;
+    handlers.opened = [this](Online::Pump::Id id, const std::string& address) {
         State& st = *m_state;
-        while (st.running)
-        {
-            const Online::SocketHandle socket = Online::Accept(st.listener, 200);
-            if (socket == Online::NoSocket)
-            {
-                continue;
-            }
-            auto client = std::make_shared<State::Client>();
-            client->socket = socket;
-            {
-                std::lock_guard<std::mutex> guard(st.lock);
-                client->id = st.nextClient++;
-                st.clients.push_back(client);
-                // The server speaks first: its login question, with the number the session is scrambled by
-                Frame q;
-                q.who = FromServer;
-                q.kind = Query;
-                q.cmd = Cmd::Login;
-                q.id = static_cast<uint16_t>(++st.nextId);
-                q.payload = {0x28, 0x37};
-                st.Send(*client, q);
-            }
-            st.threads.emplace_back([this, client] {
-                State& stt = *m_state;
-                Bytes pending;
-                std::string chunk;
-                while (stt.running && client->alive)
-                {
-                    chunk.clear();
-                    const Online::Wait w = Online::Receive(client->socket, chunk, 200);
-                    if (w == Online::Wait::Closed)
-                    {
-                        break;
-                    }
-                    pending.insert(pending.end(), chunk.begin(), chunk.end());
-                    Frame f;
-                    bool bad = false;
-                    while (Take(pending, f, bad))
-                    {
-                        std::lock_guard<std::mutex> guard(stt.lock);
-                        stt.Handle(*client, f);
-                    }
-                    if (bad)
-                    {
-                        break;
-                    }
-                }
-                std::lock_guard<std::mutex> guard(stt.lock);
-                stt.Remove(*client);
-                Online::Close(client->socket);
-                client->socket = Online::NoSocket;
-            });
-        }
-    });
-    // The server's pulse: every client is told the lobby is there, as the original server told its clients every half minute
-    s.beat = std::thread([this] {
+        std::lock_guard<std::mutex> guard(st.lock);
+        auto client = std::make_shared<State::Client>();
+        client->id = id;
+        client->address = address;
+        st.clients.push_back(client);
+        // The server speaks first: its login question, with the number the session is scrambled by
+        Frame q;
+        q.who = FromServer;
+        q.kind = Query;
+        q.cmd = Cmd::Login;
+        q.id = static_cast<uint16_t>(++st.nextId);
+        q.payload = {0x28, 0x37};
+        st.Send(*client, q);
+    };
+    handlers.received = [this](Online::Pump::Id id, std::string& unread) {
         State& st = *m_state;
-        int ticks = 0;
-        while (st.running)
+        std::lock_guard<std::mutex> guard(st.lock);
+        const auto found = std::find_if(st.clients.begin(), st.clients.end(), [id](const auto& c) { return c->id == id; });
+        if (found == st.clients.end())
         {
-            std::this_thread::sleep_for(std::chrono::milliseconds(200));
-            if (st.settings.file1)
-            {
-                // File 1's East Town starts a game by itself when its wait ends
-                std::lock_guard<std::mutex> guard(st.lock);
-                for (const auto& c : st.clients)
-                {
-                    if (c->loggedIn && c->area == 1 && c->slot != 0 && c->host && c->game == 0)
-                    {
-                        const State::Slot& slot = st.SlotAt(c->area, c->room, c->slot);
-                        if (slot.status == SlotOpen && slot.deadline != 0 && NowMs() >= slot.deadline)
-                        {
-                            st.StartGame(*c);
-                        }
-                    }
-                }
-            }
-            {
-                std::lock_guard<std::mutex> guard(st.lock);
-                std::set<int> games;
-                for (const auto& c : st.clients)
-                {
-                    if (c->loggedIn && c->heldLeave != nullptr)
-                    {
-                        games.insert(c->game);
-                    }
-                }
-                for (const int game : games)
-                {
-                    st.AnswerHeldLeaves(game);
-                }
-            }
-            if (++ticks % 150 != 0)
-            {
-                continue;
-            }
-            std::lock_guard<std::mutex> guard(st.lock);
-            for (const auto& c : st.clients)
-            {
-                if (c->loggedIn)
-                {
-                    st.Push(*c, Cmd::Heartbeat, {0x00, 0x02, 0x00, 0x01, 0x03, 0xE7, 0x00, 0x01});
-                }
-            }
+            return false;
         }
-    });
-    return true;
+        const std::shared_ptr<State::Client> client = *found;   // (kept: a frame may close other connections, never this list's entry)
+        client->pending.insert(client->pending.end(), unread.begin(), unread.end());
+        unread.clear();
+        Frame f;
+        bool bad = false;
+        while (client->alive && Take(client->pending, f, bad))
+        {
+            st.Handle(*client, f);
+        }
+        return !bad;
+    };
+    handlers.closed = [this](Online::Pump::Id id, Online::Pump::End why) {
+        State& st = *m_state;
+        std::lock_guard<std::mutex> guard(st.lock);
+        const auto found = std::find_if(st.clients.begin(), st.clients.end(), [id](const auto& c) { return c->id == id; });
+        if (found == st.clients.end())
+        {
+            return;
+        }
+        const std::shared_ptr<State::Client> client = *found;
+        if (client->loggedIn && client->alive)
+        {
+            st.Say("player " + client->handle + "'s connection ended: " + Online::EndText(why));
+        }
+        st.Remove(*client);
+        st.clients.erase(std::find(st.clients.begin(), st.clients.end(), client));
+        st.ForgetIfIdle(client->session);
+    };
+    handlers.tick = [this] {
+        State& st = *m_state;
+        std::lock_guard<std::mutex> guard(st.lock);
+        st.Tick();
+    };
+    return s.pump.Start(port, loopbackOnly, limits, std::move(handlers));
 }
 
 void Server::Stop()
 {
     State& s = *m_state;
-    if (!s.running.exchange(false))
-    {
-        return;
-    }
-    if (s.acceptor.joinable())
-    {
-        s.acceptor.join();
-    }
-    if (s.beat.joinable())
-    {
-        s.beat.join();
-    }
-    for (std::thread& t : s.threads)
-    {
-        if (t.joinable())
-        {
-            t.join();
-        }
-    }
-    s.threads.clear();
-    Online::Close(s.listener);
-    s.listener = Online::NoSocket;
+    s.pump.Stop();   // (every connection is closed and told to the handler above; nothing here waits on a peer)
+    std::lock_guard<std::mutex> guard(s.lock);
     s.clients.clear();
+    s.known.clear();
+    s.customRulesOf.clear();
+    s.readySessions.clear();
+    s.failures.clear();
 }
 
 std::vector<SlotView> Server::Slots()
