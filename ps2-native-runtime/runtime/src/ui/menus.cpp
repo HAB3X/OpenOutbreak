@@ -569,12 +569,28 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
         }
         if (headings && setting.group != nullptr && (settingGroup == nullptr || std::string(settingGroup) != setting.group))
         {
-            // (a heading is on the page while the first setting under it is)
-            Row heading = Heading(setting.group);
-            if (setting.visible != nullptr)
+            // (a heading is on the page while any setting under it is: the tab's settings from here to the next heading)
+            std::vector<int> under;
+            for (int j = i; j < g_game->settingCount; j++)
             {
-                heading.shown = [i] { return g_game->settings[i].visible() != 0; };
+                const Ps2GameSetting& next = g_game->settings[j];
+                if (!SameName(next.tab, tab))
+                {
+                    continue;
+                }
+                if (next.group != nullptr && std::string(next.group) != setting.group)
+                {
+                    break;
+                }
+                under.push_back(j);
             }
+            Row heading = Heading(setting.group);
+            heading.shown = [under] {
+                return std::any_of(under.begin(), under.end(), [](int j) {
+                    const Ps2GameSetting& s = g_game->settings[j];
+                    return s.visible == nullptr || s.visible() != 0;
+                });
+            };
             page.rows.push_back(heading);
         }
         settingGroup = setting.group;
@@ -2749,6 +2765,15 @@ int NativeKeepOnly(const char* title)
 int NativeOpen()
 {
     BuildOptions();
+    // A page with nothing on it now is not listed (every setting of a tab can be off its page at once: Ps2GameSetting's `visible`)
+    for (size_t i = g_pages.size(); i-- > 0;)
+    {
+        const std::vector<Row>& rows = g_pages[i].rows;
+        if (!rows.empty() && std::none_of(rows.begin(), rows.end(), [](const Row& r) { return Shown(r) && r.kind != RowHeading && r.kind != RowHeader; }))
+        {
+            g_pages.erase(g_pages.begin() + static_cast<long>(i));
+        }
+    }
     return static_cast<int>(g_pages.size());
 }
 

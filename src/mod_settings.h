@@ -21,7 +21,7 @@ struct Row
     int (*read)() = nullptr;
     void (*write)(int) = nullptr;
     // Whether the row is on its page now (null: always). A hidden row is skipped by the settings screens, the cursor included, and its
-    // heading goes with it when it is the first under the heading. For rows of a feature that has its own switch, and for a fold:
+    // heading goes with it when every row under the heading is hidden. For rows of a feature that has its own switch, and for a fold:
     // an "Advanced ...: Show/Hide" row whose value is the `visible` of the rows it folds (see AddFold)
     bool (*visible)() = nullptr;
     // A second tab the row is listed on too, sharing the one value (that listing is not saved of its own: the first is)
@@ -46,6 +46,7 @@ int Add(const Row& row);
 int AddKept(const Row& row);
 // The PS2 game's own value of a row whose `initial` is not it (a row that starts at this port's choice)
 void OriginalIs(int index, int choice);
+// While the gate is on, the rows it holds are also off their pages (they do nothing then), whatever their own `visible` says.
 // The row's choice as it counts now: the player's own, or the PS2 game's value while the Original gate is on. What a feature reads. Any thread
 int Choice(int index);
 // The player's own choice whatever the gate says: what a screen shows and what is saved. Any thread

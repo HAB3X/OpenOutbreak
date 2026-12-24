@@ -42,6 +42,11 @@ void Set(int choice)
 template <int I>
 int Visible()
 {
+    // (a row the Original gate holds does nothing while the gate is on: it is off its page until the gate clears)
+    if (Mods::Original() && g_original[I] >= 0)
+    {
+        return 0;
+    }
     return g_rows[I].visible == nullptr || g_rows[I].visible() ? 1 : 0;
 }
 
@@ -172,7 +177,7 @@ std::vector<Ps2GameSetting> Settings(const Ps2GameSetting* others, int otherCoun
     {
         const Row& r = g_rows[i];
         const int unsaved = r.read != nullptr;
-        const auto visible = r.visible != nullptr ? g_visibles[i] : nullptr;
+        const auto visible = g_visibles[i];
         settings.push_back({r.tab, r.name, r.choices, g_getters[i], g_setters[i], r.group, r.description, r.initial, unsaved, visible});
         if (r.alsoTab != nullptr)
         {

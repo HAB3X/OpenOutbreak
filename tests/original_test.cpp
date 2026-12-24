@@ -95,10 +95,15 @@ int main()
     const std::vector<Ps2GameSetting> settings = ModSettings::Settings(nullptr, 0);
     CHECK(settings[static_cast<size_t>(feature)].get() == 1 && settings[static_cast<size_t>(view)].get() == 1);
 
+    // A held row does nothing now, so it is off its page; a kept row and the Classic row stay
+    CHECK(settings[static_cast<size_t>(feature)].visible() == 0 && settings[static_cast<size_t>(view)].visible() == 0);
+    CHECK(settings[static_cast<size_t>(kept)].visible() != 0 && settings[static_cast<size_t>(classic)].visible() != 0);
+
     // Back at the menus: the player's choices again, untouched
     Mods::SetOriginal(false);
     CHECK(ModSettings::Choice(view) == 1 && ModSettings::Choice(feature) == 1 && ModSettings::Choice(crosshair) == 2);
     CHECK(Near(Rules::VirusRate(), 2.0f));
+    CHECK(settings[static_cast<size_t>(feature)].visible() != 0 && settings[static_cast<size_t>(view)].visible() != 0);
 
     std::printf("original gate: %s\n", g_failures == 0 ? "passed" : "FAILED");
     return g_failures == 0 ? 0 : 1;
