@@ -47,6 +47,8 @@ More help: [docs/PLAYING.md](docs/PLAYING.md). Bugs: [KNOWN BUGS.md](KNOWN%20BUG
 - Optional smarter partner AI
 - Online: login, lobby and rooms
 
+The full list, with what is done and what is planned, is in [docs/FEATURES.md](docs/FEATURES.md).
+
 ## In the game
 
 Pictures taken from the games running. The settings screens are the games' own screens, made with their own boxes and font.
