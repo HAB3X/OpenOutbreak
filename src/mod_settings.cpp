@@ -79,6 +79,12 @@ int Add(const Row& row)
 int Count() { return g_count; }
 int Capacity() { return RowCapacity; }
 
+bool ParkedOffered()
+{
+    static const bool on = std::getenv("BH_PARKED") != nullptr;
+    return on;
+}
+
 int Choice(int index) { return g_choices[index].load(); }
 
 int Initial(int index) { return g_rows[static_cast<size_t>(index)].initial; }

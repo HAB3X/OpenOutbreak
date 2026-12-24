@@ -34,6 +34,10 @@ int AddFold(const char* tab, const char* group, const char* name, const char* de
 // Whether a fold row (by its index) is on Show
 bool Shown(int fold);
 
+// Whether the rows of features the owner has parked (the extra characters, the costume picker) are offered: only in a test run that
+// sets BH_PARKED, never to a player. Their code stays built so nothing is lost
+bool ParkedOffered();
+
 // A row added: its index for Choice (fails loudly past the capacity)
 int Add(const Row& row);
 // The row's choice now. Any thread

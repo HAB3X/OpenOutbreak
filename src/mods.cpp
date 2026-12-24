@@ -3,6 +3,7 @@
 #include "sixty_fps.h"
 
 #include "comfort.h"
+#include "extra_characters.h"
 #include "language.h"
 #include "inventory_size.h"
 #include "packs.h"
@@ -76,6 +77,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     FirstPersonAim::AddSettings();
     Cheats::Use(cheats);
     Cheats::AddSettings();
+    ExtraCharacters::AddSettings(cheats.name);
     Packs::AddSettings();
     RuleSets::AddSettings(); // (its row is first on the Difficulty page)
     Rules::AddSettings();
@@ -148,5 +150,6 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     ModernCamera::Frame(c);
     Cheats::Frame();
     Comfort::Frame();
+    ExtraCharacters::Frame();
 }
 }

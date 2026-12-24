@@ -89,6 +89,17 @@ DEMO.BIN's collection check (0x554EC0) and scenario select readers. Addresses: r
 Not ported: the master codes (device hooks), item slot codes, Number Of Players (no address found), the codes Raccoon marks
 as not working.
 
+## Costume picker (both games)
+
+`src/costumes.cpp`: the character select already offers each character's unlocked costumes (the save's costume bits: bit 0 Type B,
+bit 1 Type C, Type A always) with the pad's up and down, drawing the chosen one's name under the figure. The picker lists them in
+a box of the game's own solid rectangles and font, and adds the pointer: hovering a row chooses it, a click confirms the
+character in it, the wheel steps. It writes the select's own choice byte (title work +0xD, the one up and down write), so the
+setup block, and anything sent to a host, are what the game makes of a costume chosen with the pad. The Gameplay tab's
+"Costume choice" turns the box on (off by default: the game's own name label and arrows stay as they were). The select's tick is File 1's 0x545AB0 (the decomp's func_00545AB0) and File 2's 0x553C30
+(found as the function using the setup block, File 2's 0x308070, and File 1's call pattern); its work area's fields are
+`Costumes::Layout` in src/file1.cpp and src/file2.cpp. Costumes are unlocked by the collection's costumes or the cheats' "Unlock costumes".
+
 ## File 2
 
 Matched by masking addresses and field offsets in File 1's functions and aligning them with File 2's: frame 0x19F390, mapper
@@ -145,3 +156,12 @@ the aligned instruction that forms it in both (voted over every matched pair: th
   its 0x1E0 halfwords), the whole-magazine reload and the magazine swap (File 2's 0x5884D0 and 0x588440 take other
   arguments), the models' heap measured, grenades and the Mine Thrower in play, File 2's own weapons as RE4 kinds (none
   listed), the RE4 pack's enemies, effects and sounds (src/re4_file2_absent.cpp), the Studio's Library for File 2.
+
+**Parked: where I stopped (the costume picker).** Parked by the owner's decision on 2026-12-08: the game's own costume choice stays. The row is off by
+default and, in File 2, not offered (its work-area fields are not known, so `AddSettings` adds nothing and `Step` runs the game's tick unchanged). Never built
+or seen working in File 1 either: the carried-over code compiled once but no picture of the box was taken. For File 2, a run on the select with the save's costume
+bytes poked to unlocked showed the select work area at `0x8e8e40` (title work `0x8bfe40`) whose layout is not File 1's: the wheel's nine x positions (floats) are at
+`+0x786C`, 0x18 above File 1's `+0x7854`, and the 32-bit costume flags and counts were not found by pattern (no 8 triples of 0 or 1, counts of 1 at `+0x7A14` might be
+something else). Next steps: find where File 2's select writes the costume flags (the tick `0x553C30` and its callees), fill `Costumes::Layout` in `src/file2.cpp`,
+then take the pictures in both games.
+

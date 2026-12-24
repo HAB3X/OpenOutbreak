@@ -15,6 +15,7 @@ move, so they are drawn at full colour under the room's light.
     picture_png(game, key)            -> PNG bytes of "NAME#n"
 """
 import io
+import struct
 
 import bh_archive as archive
 import bh_model
@@ -77,8 +78,16 @@ def pictures(data):
     tex = next((c for c in nbd.chunks(data) if c[0] == "TEX"), None)
     if tex is None:
         raise ValueError("the model has no TEX chunk")
-    raw = bh_sld.unpack(data[tex[1] + 4:tex[1] + tex[2]])
-    return [p for _, ps in tm2.files(raw) for p in ps]
+    # the chunk is a run of (a four byte size, the .sld stream of a TIM2 file), as the game's loader reads it (ntex of them, each its own picture file)
+    found, at, end = [], tex[1], tex[1] + tex[2]
+    while at + 4 <= end:
+        (size,) = struct.unpack_from("<I", data, at)
+        if size == 0 or at + 4 + size > end + 3:
+            break
+        raw = bh_sld.unpack(data[at + 4:at + 4 + size])
+        found += [p for _, ps in tm2.files(raw) for p in ps]
+        at += 4 + size
+    return found
 
 
 def picture_png(game, key):
