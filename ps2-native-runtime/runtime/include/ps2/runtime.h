@@ -232,6 +232,29 @@ extern "C"
     int
     ps2_take_click(float* x, float* y);
 
+// One of the game's hold controls (Ps2GameControl::hold, by its name) set to toggle: one press switches it on and the next off, so
+// its key need not be held. The PC menus' Hold to toggle does the same for all of them at once. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_control_toggle(const char* name, int on);
+
+// The mouse stick's up and down (Ps2GameInfo::mouseStick's 1 and 2) the other way round: moving the mouse up aims down. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_mouse_stick_invert(int on);
+
+// While the pointer is captured (the mouse aiming or turning a camera): 1, the mouse's own motion with none of the system's pointer
+// speed or acceleration (the default); 0, the motion as the system's pointer would move. Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_mouse_raw(int on);
+
 // A "port" control's presses (Ps2GameControl::press): how many times its keys went down, in its mode, since the last take;
 // taken. For a port's own key (a camera's view switched) that is no button of the PS2's. Any thread
 #ifdef __cplusplus

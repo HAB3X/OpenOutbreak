@@ -7,6 +7,7 @@
 #include "language.h"
 #include "inventory_size.h"
 #include "packs.h"
+#include "pc_input.h"
 #include "controller.h"
 #include "hints.h"
 #include "partner_ai_options.h"
@@ -44,6 +45,9 @@ namespace
 {
 int (*g_gameMouseStick)(uint32_t) = nullptr;
 
+// Which stick the mouse moves now. Photo mode's free camera first, then the Modern camera's look; then, when she aims at the pointer
+// (src/pc_input.h), the mouse is left free so the pointer can be aimed with; otherwise the game's own choice (the aiming stick while
+// the weapon is ready)
 int MouseStick(uint32_t pressed)
 {
     // Photo mode's free camera is turned by the mouse: the pointer is captured and its motion is photo mode's to take
@@ -51,7 +55,16 @@ int MouseStick(uint32_t pressed)
     {
         return PS2_MOUSE_LOOK;
     }
-    return ModernCamera::MouseStick(pressed, g_gameMouseStick);
+    const int camera = ModernCamera::MouseStick(pressed, nullptr);
+    if (camera != 0)
+    {
+        return camera;
+    }
+    if (PcInput::AimsAtPointer())
+    {
+        return 0;
+    }
+    return g_gameMouseStick != nullptr ? g_gameMouseStick(pressed) : 0;
 }
 
 // The index of the game's controls' mode named `name` (fails loudly: the controls' modes are this program's own)
@@ -104,6 +117,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Hints::AddSettings();
     Report::AddSettings();
     Controller::AddSettings();
+    PcInput::AddSettings();
     RunTimer::AddSettings();
     Jukebox::AddSettings();
     Comfort::AddSettings();
@@ -149,6 +163,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     // The ready mark in the game's own waiting room (src/online_room_panel.cpp)
     controls.push_back({"online_ready", "Ready mark (online)", "port", "G", ModeNamed(game, "Menus")});
     Comfort::AddControls(controls, ModeNamed(game, "Play"));
+    PcInput::AddControls(controls, ModeNamed(game, "Play"));
     game.controls = controls.data();
     game.controlCount = static_cast<int>(controls.size());
 }
@@ -168,6 +183,7 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     ModernCamera::Frame(c);
     Cheats::Frame();
     Comfort::Frame();
+    PcInput::Frame(c);
     ExtraCharacters::Frame();
 }
 }

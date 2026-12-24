@@ -1,6 +1,8 @@
 // The Online screens (native_online.h)
 #include "native_online.h"
 
+#include "pointer_gesture.h"
+
 #include "hud.h"
 #include "native_settings.h"
 #include "online_preview.h"
@@ -362,6 +364,16 @@ Input Gather()
     // A click acts where the pointer was when it was pressed, not where it is now
     while (ps2_take_click(&fx, &fy))
     {
+        // The second half of a double-click, when the first half already opened another page, is dropped: a room double-clicked in a
+        // list is joined once, and the page that opens is not clicked too (src/pointer_gesture.h). The clock is the real one: these
+        // pages do not count vertical blanks
+        static Pointer::ClickGate gate;
+        const auto sinceStart = std::chrono::steady_clock::now().time_since_epoch();
+        const uint32_t blank = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(sinceStart).count() * 60 / 1000);
+        if (gate.Drop(fx * 640, fy * 448, blank, static_cast<uint32_t>(g.page), true))
+        {
+            continue;
+        }
         in.clicked = true;
         in.cx = static_cast<int>(fx * 640);
         in.cy = static_cast<int>(fy * 448);

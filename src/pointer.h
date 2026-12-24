@@ -69,6 +69,9 @@ struct Target
         uint8_t size = 1;
         int32_t value = 0;
     };
+    // An item the mouse can pick up and drop on another (-1: not one): the screen's own number for it, given to Screen::drop.
+    // A click on such an item acts when the button comes up, not when it goes down (src/pointer_gesture.h says why)
+    int dragKey = -1;
     static constexpr int MaxAlso = 6;
     Also also[MaxAlso];
     int alsoCount = 0;
@@ -106,6 +109,8 @@ struct Screen
     // A map that scrolls and zooms on sticks: the wheel pushes the right stick up (a turn away from the player) or down, and
     // the left button held while the mouse moves drags the picture with the left stick (the map follows the pointer)
     bool mapSticks = false;
+    // What dropping one draggable item on another does (the two items' dragKey; null: nothing on this screen is dragged)
+    void (*drop)(int from, int to) = nullptr;
 
     // A row that sets a cursor (and confirms when clicked); the target, to add the values written with it
     Target& Item(const Rect& rect, uint32_t cursor, uint8_t size, int32_t value, uint32_t press = Circle);
@@ -131,6 +136,10 @@ bool Vblank(const Finder* finders, int count);
 // The item the menu up now has its own cursor on (the first target whose cursor is where it says): its place and the menu's name.
 // False with no menu up or none of its targets under a cursor (as of the last vertical blank)
 bool Focus(Rect& place, const char*& menu);
+
+// While the mouse is dragging an item of the menu up now: true, with the place the item was picked up from and where the pointer is
+// (the picture's 640 x 448), for whoever draws the mark that follows the pointer
+bool Dragging(Rect& from, float& x, float& y);
 
 // Each of the game's frames, after its main loop's work (the game side, between functions): the sound a cursor moved by the
 // pointer owes the menu is played, as the menu would have

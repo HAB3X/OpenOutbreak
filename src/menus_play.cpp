@@ -5,7 +5,14 @@
 // 0x6BBDC0) runs the tab up: ITEM 0x6C17D0, SPECIAL 0x6C30C0, FILE 0x6C2D90.
 #include "menus.h"
 #include "guest_memory.h"
+#include "item_drop.h"
+#include "pc_input.h"
 #include "text_map.h"
+
+#include "ps2/iop.h"
+#include "ps2/runtime.h"
+
+#include <algorithm>
 
 namespace Menus
 {
@@ -109,76 +116,187 @@ Rect CellBox(float x, float y, bool wide = false) { return Box(x + 6, y - 10, wi
 // The equipped weapon's panel: right of the grid's column, a row below the grid's last row (`count` items in it)
 Rect WeaponBox(float baseX, float baseY, int count) { return Box(baseX + 0x32 + 6, baseY + 0x34 * static_cast<float>(count >> 1) + 0x34 - 10, 56, 52); }
 
-// The ITEM tab's grid: the character's items where the game puts its cursor for each (0x6BE460: walking the items before it,
-// a cell 0x34 right, or down to the row's start after the second; an item of two cells, its byte's bit 0x80, a row down); the
-// highlight the game draws for a cell is 6 right of and 10 above that place (measured in a picture of the screen), 56 x 52
-void ItemTargets(Pointer::Screen& screen, uint32_t work)
+// The work area's members the grid reads (the decompilation's UiScreen): whose items are shown, the players listed on the screen (four
+// bytes, 0xFF for none), each player's items (twelve cells of 0x98 bytes; a cell's first byte has 0x80 for an item two cells wide) and
+// how many items each has
+constexpr uint32_t WorkShown = 5, WorkPlayers = 0x14, WorkItems = 0x20, WorkItemCounts = 0x3109;
+constexpr uint32_t CellBytes = 0x98, PlayerCells = 12;
+constexpr uint8_t WideItem = 0x80, NoPlayer = 0xFF;
+constexpr int ListedPlayers = 4, Pockets = 4;
+// The number Combine's second cursor has for the panel beside the pockets (the pockets themselves are 0 to 3)
+constexpr int PanelCell = 4;
+
+// Which panel of the screen a player's items are drawn in: 0 the player's own, then the listed partners in the order of their numbers
+// (the game's place_inventory_cursor counts the same way: the others in the room before and up to this one). -1 for a player not listed
+int PanelOf(uint32_t work, uint8_t who)
 {
-    uint8_t character = Byte(work + 5);
-    if (character != Byte(L().player))
+    const uint8_t player = Byte(L().player);
+    if (who == player)
     {
-        return; // a partner's inventory: its place depends on the partners shown (not done)
+        return 0;
     }
-    uint8_t count = Byte(work + 0x3109 + character);
-    uint32_t items = work + (static_cast<uint32_t>(character) * 0x38 + character) * 0x20 + 0x20;
-    const float baseX = Short(L().slotBase), baseY = Short(L().slotBase + 2);
+    int rank = 0;
+    bool listed = false;
+    for (int n = 0; n < ListedPlayers; n++)
+    {
+        const uint8_t other = Byte(work + WorkPlayers + static_cast<uint32_t>(n));
+        if (other == NoPlayer || other == player)
+        {
+            continue;
+        }
+        rank += other <= who ? 1 : 0;
+        listed = listed || other == who;
+    }
+    return listed ? rank : -1;
+}
+
+// Where a panel's first cell is (the table the game's place_inventory_cursor reads: a 16-bit x and y for each panel)
+void PanelBase(int panel, float& x, float& y)
+{
+    x = Short(L().slotBase + 4 * static_cast<uint32_t>(panel));
+    y = Short(L().slotBase + 4 * static_cast<uint32_t>(panel) + 2);
+}
+
+// The highlight boxes of a player's items, in the order of the item cursor's numbers, as the game's place_inventory_cursor walks them:
+// two cells to a row, an item two cells wide taking a row of its own. `boxes` gets up to four; the count is returned
+int ItemBoxes(uint32_t work, uint8_t who, int panel, Rect* boxes)
+{
+    const int count = std::min<int>(Byte(work + WorkItemCounts + who), Pockets);
+    const uint32_t items = work + WorkItems + static_cast<uint32_t>(who) * PlayerCells * CellBytes;
+    float baseX, baseY;
+    PanelBase(panel, baseX, baseY);
     const float x0 = baseX - 2;
     float x = x0, y = baseY + 0x30;
     unsigned cells = 0;
-    for (int n = 0; n < count && n < 4; n++)
+    for (int n = 0; n < count; n++)
     {
-        bool wide = (Byte(items + 0x98 * static_cast<uint32_t>(n)) & 0x80) != 0;
-        screen.Item(CellBox(x, y, wide), L().itemCursor, 1, n)
-            .With(L().state + ItemStep, 1, GridStep)
-            .With(L().state + ItemLevel, 1, 0);
-        if (wide)
+        const bool wide = (Byte(items + CellBytes * static_cast<uint32_t>(n)) & WideItem) != 0;
+        boxes[n] = CellBox(x, y, wide);
+        if (wide || cells % 2 == 1)
         {
             y += 0x34;
             x = x0;
-            cells += 2;
         }
         else
         {
-            if (cells % 2 == 0)
+            x += 0x34;
+        }
+        cells += wide ? 2 : 1;
+    }
+    return count;
+}
+
+// A draggable thing's number (Pointer::Target::dragKey): whose it is and which (0 to 3 an item, PanelCell the panel beside the
+// player's pockets, WholePanel anywhere on a partner's panel)
+constexpr int WholePanel = 7;
+int DragKey(uint8_t who, int which) { return who * 8 + which; }
+
+// The drag-and-drop under way (src/item_drop.h): started by a drop, carried out a step each vertical blank by StatusScreen
+ItemDrop::Plan g_plan;
+
+// One item dropped on another (the pointer engine calls this with the two dragKeys)
+void Dropped(int from, int to)
+{
+    const uint8_t player = Byte(L().player);
+    const int fromWho = from / 8, fromItem = from % 8, toWho = to / 8, toItem = to % 8;
+    if (fromItem >= Pockets)
+    {
+        return; // a panel is dropped on, never picked up
+    }
+    if (fromWho == player && toWho == player && toItem != WholePanel)
+    {
+        g_plan.Start(ItemDrop::Kind::Combine, fromItem, toItem, player);
+    }
+    else if (fromWho == player && toWho != player)
+    {
+        g_plan.Start(ItemDrop::Kind::Present, fromItem, 0, toWho);
+    }
+    else if (fromWho != player && toWho == player)
+    {
+        g_plan.Start(ItemDrop::Kind::Request, fromItem, 0, fromWho);
+    }
+}
+
+// The ITEM tab's grid: the player's items and each listed partner's, where the game puts its cursor for each (ItemBoxes). Pointing at
+// an item shows that character's items (the game's own Left and Right past the last item do the same) and puts the cursor on it; a
+// click confirms it: the player's own item opens its actions, a partner's the game's question about asking for it.
+// With "Drag items with the mouse" on, items can be picked up and dropped (Dropped)
+void ItemTargets(Pointer::Screen& screen, uint32_t work)
+{
+    const uint8_t player = Byte(L().player);
+    const bool drag = PcInput::DragItems();
+    screen.drop = drag ? Dropped : nullptr;
+    for (int listed = -1; listed < ListedPlayers; listed++)
+    {
+        // (the player first: their panel is the one the pointer is most often over)
+        const uint8_t who = listed < 0 ? player : Byte(work + WorkPlayers + static_cast<uint32_t>(listed));
+        if (who == NoPlayer || (listed >= 0 && who == player))
+        {
+            continue;
+        }
+        const int panel = PanelOf(work, who);
+        if (panel < 0)
+        {
+            continue;
+        }
+        Rect boxes[Pockets];
+        const int count = ItemBoxes(work, who, panel, boxes);
+        for (int n = 0; n < count; n++)
+        {
+            Pointer::Target& t = screen.Item(boxes[n], L().itemCursor, 1, n)
+                                     .With(L().state + ItemStep, 1, GridStep)
+                                     .With(L().state + ItemLevel, 1, 0)
+                                     .With(work + WorkShown, 1, who);
+            t.dragKey = drag ? DragKey(who, n) : -1;
+        }
+        float baseX, baseY;
+        PanelBase(panel, baseX, baseY);
+        if (who == player)
+        {
+            // The equipped weapon's slot: ITEM's step 2, its own cursor 0 (as the grid's down from its last row goes there, and up
+            // back), right of the grid's column a row below the grid
+            Pointer::Target& t = screen.Item(WeaponBox(baseX, baseY, count), L().weaponCursor, 1, 0)
+                                     .With(L().state + ItemStep, 1, WeaponStep)
+                                     .With(L().state + ItemLevel, 1, 0)
+                                     .With(work + WorkShown, 1, who);
+            t.dragKey = drag ? DragKey(who, PanelCell) : -1;
+        }
+        else if (drag)
+        {
+            // Anywhere on a partner's panel (its two rows of two cells) takes a dropped item; pointing at it does nothing
+            if (Pointer::Target* t = screen.Add())
             {
-                x += 0x34;
+                t->rect = Box(baseX - 2 + 6, baseY + 0x30 - 10, 2 * 0x34 + 4, 2 * 0x34);
+                t->dragKey = DragKey(who, WholePanel);
             }
-            else
-            {
-                y += 0x34;
-                x = x0;
-            }
-            cells += 1;
         }
     }
-    // The equipped weapon's slot: ITEM's step 2, its own cursor 0 (as the grid's down from its last row goes there, and up
-    // back), right of the grid's column a row below the grid
-    screen.Item(WeaponBox(baseX, baseY, count), L().weaponCursor, 1, 0)
-        .With(L().state + ItemStep, 1, WeaponStep)
-        .With(L().state + ItemLevel, 1, 0);
 }
 
 // The action state's step while an action asks for its target (byte 4; 1 is the list of actions), the action ids' bytes (from byte 8, one
 // for each row of the list) and Combine's id
-constexpr uint8_t ActionTargetStep = 2, CombineAction = 4;
+constexpr uint8_t ActionTargetStep = 2, CombineAction = ItemDrop::Plan::CombineKind;
 constexpr uint32_t ActionIds = 8;
 
-// The grid's cells, the number the game's cursor takes in a cell: 0 to 3, two to a row (the action state's byte 2 while Combine asks which
-// item to combine with: Right adds 1, Down 2; 4 is the weapon's panel), each cell where the grid draws it (ItemTargets). A click on a cell
-// puts the cursor there and confirms it
+// While Combine asks which item to combine with, its cursor (the action state's byte 2) counts the player's items the same way the item
+// cursor does (the game places both with place_inventory_cursor), and is 4 on the panel beside them. A click on an item puts the cursor
+// there and confirms it
 void CombineTargets(Pointer::Screen& screen, uint32_t work)
 {
-    uint8_t character = Byte(work + 5);
+    const uint8_t character = Byte(work + WorkShown);
     if (character != Byte(L().player))
     {
         return;
     }
-    const float baseX = Short(L().slotBase), baseY = Short(L().slotBase + 2);
-    for (int cell = 0; cell < 4; cell++)
+    Rect boxes[Pockets];
+    const int count = ItemBoxes(work, character, 0, boxes);
+    for (int n = 0; n < count; n++)
     {
-        screen.Item(CellBox(baseX - 2 + 0x34 * static_cast<float>(cell % 2), baseY + 0x30 + 0x34 * static_cast<float>(cell / 2)), L().actions + 2, 1, cell);
+        screen.Item(boxes[n], L().actions + 2, 1, n);
     }
-    screen.Item(WeaponBox(baseX, baseY, Byte(work + 0x3109 + character)), L().actions + 2, 1, 4);
+    float baseX, baseY;
+    PanelBase(0, baseX, baseY);
+    screen.Item(WeaponBox(baseX, baseY, count), L().actions + 2, 1, PanelCell);
 }
 
 // An item's actions (Use, Equip, Combine, Give...): the rows of the list up (its bytes to 0xFF; 0x6C52C0 draws them), the
@@ -227,16 +345,51 @@ void ListTargets(Pointer::Screen& screen, uint32_t work)
     screen.Press(Box(140, 284, 24, 24), Pointer::Down);
 }
 
+// One vertical blank of the drag-and-drop under way: the screen as it is now is shown to the plan, and what the plan answers is written
+// into the game's cursors and pressed
+void AdvanceDrop(uint32_t work)
+{
+    ItemDrop::Menu menu;
+    menu.part = Byte(L().state + ItemStep);
+    menu.partStep = Byte(L().state + ItemLevel);
+    menu.depth = Byte(L().actions + 4);
+    menu.listKind = Byte(L().actionList);
+    for (uint32_t n = 0; n < 8; n++)
+    {
+        menu.kinds[n] = Byte(L().actions + ActionIds + n);
+    }
+    menu.player = Byte(L().player);
+    const ItemDrop::Step step = g_plan.Advance(menu);
+    auto put = [](uint32_t address, uint8_t value) { *Ps2::EeMemory(address) = value; };
+    if (step.setShown) put(work + WorkShown, step.shown);
+    if (step.setItem) put(L().itemCursor, step.item);
+    if (step.setAction) put(L().actions + 1, step.action);
+    if (step.setTarget) put(L().actions + 2, step.target);
+    if (step.press != 0)
+    {
+        ps2_press_buttons(step.press, 0.05);
+    }
+}
+
 bool StatusScreen(Pointer::Screen& screen)
 {
     if (!StatusTaskUp() || Byte(L().shows) != ShowsStatus)
     {
+        g_plan.Stop(); // the screen is gone: a drop under way goes with it
         return false;
     }
     uint32_t work = GuestMemory::Pointer(Word(L().work));
     if (work == 0)
     {
+        g_plan.Stop();
         return false;
+    }
+    if (g_plan.Running())
+    {
+        // A drop is being carried out: the mouse points at nothing until it is over, so it cannot move a cursor mid-way
+        AdvanceDrop(work);
+        screen.name = "item being dropped";
+        return true;
     }
     int tab = Byte(L().tab);
     screen.name = "status screen";

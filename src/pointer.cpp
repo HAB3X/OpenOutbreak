@@ -1,5 +1,7 @@
 #include "pointer.h"
 
+#include "pointer_gesture.h"
+
 #include "text_map.h"
 
 #include "ps2/iop.h"
@@ -105,6 +107,7 @@ void Screen::Reset()
     moveSound = Sound();
     follow = 0;
     mapSticks = false;
+    drop = nullptr;
     readyAt = 0;
     readyValue = 0;
 }
@@ -349,6 +352,28 @@ void Point(const Target& t)
 }
 }
 
+namespace
+{
+// The double-click and the drag being followed (src/pointer_gesture.h), and the place the dragged item was picked up from
+ClickGate g_clicks;
+DragTracker g_drag;
+Rect g_dragFrom = {};
+// Vertical blanks counted since the game started: the double-click's clock
+uint32_t g_blank = 0;
+}
+
+bool Dragging(Rect& from, float& x, float& y)
+{
+    if (!g_drag.Dragging())
+    {
+        return false;
+    }
+    from = g_dragFrom;
+    x = g_drag.X();
+    y = g_drag.Y();
+    return true;
+}
+
 bool Focus(Rect& place, const char*& menu)
 {
     if (!g_found)
@@ -421,8 +446,10 @@ void Follow(float x, float y)
 
 bool Vblank(const Finder* finders, int count)
 {
+    g_blank++;
     if (g_claimed)
     {
+        g_drag.Cancel();
         return true; // a native screen reads the mouse itself
     }
     static const char* last = nullptr;
@@ -454,7 +481,7 @@ bool Vblank(const Finder* finders, int count)
         }
         LogText();
     }
-    float fx, fy;
+    float fx = 0, fy = 0;
     int kind;
     if (g_presses.left > 0 && found && --g_presses.wait <= 0 &&
         (g_screen.readyAt == 0 || Byte(g_screen.readyAt) == g_screen.readyValue))
@@ -466,6 +493,7 @@ bool Vblank(const Finder* finders, int count)
     if (!found)
     {
         g_presses = Owed(); // the menu's gone: its steps with it
+        g_drag.Cancel();    // ... and an item being dragged over it
         // Nothing to point at: the pointer's events are let go (a click here isn't kept for the next menu)
         while (ps2_take_click(&fx, &fy) || ps2_take_mouse_event(&kind, &fx, &fy))
         {
@@ -484,10 +512,16 @@ bool Vblank(const Finder* finders, int count)
     {
         settle--;
     }
-    if (ps2_mouse_moved(&fx, &fy))
+    const bool moved = ps2_mouse_moved(&fx, &fy) != 0;
+    const float movedX = fx, movedY = fy;
+    if (moved)
     {
         Follow(fx, fy);
-        if (pressing)
+        if (g_drag.Held())
+        {
+            // The cursor stays on the item that was picked up until the button comes up
+        }
+        else if (pressing)
         {
             hoverWaits = true;
             hoverX = fx;
@@ -520,15 +554,68 @@ bool Vblank(const Finder* finders, int count)
         hoverWaits = false;
         Hover(hoverX, hoverY);
     }
+    // A press on an item that can be dragged is followed until the button comes up (src/pointer_gesture.h): a click then acts at the
+    // place the button went down, a drag drops the item on what is under the pointer now
+    static float pointerX = 0, pointerY = 0; // where the pointer was last seen (the picture's 640 x 448)
+    if (moved)
+    {
+        pointerX = movedX * Width;
+        pointerY = movedY * Height;
+    }
+    bool releasedClick = false;
+    switch (g_drag.Update(pointerX, pointerY, ps2_mouse_left_held() != 0))
+    {
+    case DragTracker::Result::Click:
+        releasedClick = true;
+        break;
+    case DragTracker::Result::Drop:
+        if (const Target* to = Under(g_screen, pointerX, pointerY); to != nullptr && to->dragKey >= 0 && to->dragKey != g_drag.Key() &&
+                                                                     g_screen.drop != nullptr)
+        {
+            g_screen.drop(g_drag.Key(), to->dragKey);
+        }
+        break; // (dropped on nothing, or back on itself: nothing happens, the item stays where it was)
+    case DragTracker::Result::Nothing:
+        break;
+    }
     // One click at a time, each with the cursor on what was under the pointer when it was made (the click's own place decides);
     // the rest wait in the queue until this one's press has been taken
     // (a click the hook takes, a native screen's, is taken from the queue and not pointed)
-    if (!pressing && ps2_take_click(&fx, &fy) && !(g_clickHook != nullptr && g_clickHook(fx * Width, fy * Height)))
+    bool clicked = releasedClick;
+    if (releasedClick)
+    {
+        fx = g_drag.StartX() / Width;
+        fy = g_drag.StartY() / Height;
+    }
+    else if (!pressing && !g_drag.Held() && ps2_take_click(&fx, &fy) && !(g_clickHook != nullptr && g_clickHook(fx * Width, fy * Height)))
+    {
+        clicked = true;
+    }
+    if (clicked)
     {
         Follow(fx, fy);
         hoverWaits = false;
         const Target* t = Under(g_screen, fx * Width, fy * Height);
-        if (t != nullptr)
+        const bool acts = t != nullptr ? (t->press != 0 || t->action != nullptr) : g_screen.clickElsewhere != 0;
+        // The second click of a double-click, when the first already opened another screen, is dropped (a released drag-click was
+        // judged when its button went down)
+        const uintptr_t nameBits = reinterpret_cast<uintptr_t>(g_screen.name);
+        if (!releasedClick && g_clicks.Drop(fx * Width, fy * Height, g_blank, shape ^ static_cast<uint32_t>(nameBits), acts))
+        {
+            t = nullptr;
+            clicked = false;
+        }
+        else if (!releasedClick && t != nullptr && t->dragKey >= 0 && g_screen.drop != nullptr && ps2_mouse_left_held() != 0)
+        {
+            // An item that can be dragged, and the button is still down: the cursor goes to it now, the click waits for the release
+            Point(*t);
+            g_dragFrom = t->rect;
+            g_drag.Begin(fx * Width, fy * Height, t->dragKey);
+            pointerX = fx * Width;
+            pointerY = fy * Height;
+            clicked = false;
+        }
+        if (clicked && t != nullptr)
         {
             Point(*t);
             if (t->press != 0)
@@ -541,7 +628,7 @@ bool Vblank(const Finder* finders, int count)
                 t->action();
             }
         }
-        else if (g_screen.clickElsewhere != 0)
+        else if (clicked && g_screen.clickElsewhere != 0)
         {
             Press(g_screen.clickElsewhere, 1);
             settle = SettleBlanks;

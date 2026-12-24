@@ -16,6 +16,7 @@
 #include "runtime.h"
 
 #include "ps2/runtime.h"
+#include "hold_toggle.h"
 #include "ui/menus.h"
 #include "ui/menusinternal.h"
 
@@ -29,6 +30,7 @@
 #include <cstring>
 #include <filesystem>
 #include <map>
+#include <set>
 #include <fstream>
 #include <mutex>
 #include <sstream>
@@ -896,6 +898,8 @@ static float g_mouseDx = 0, g_mouseDy = 0;
 static float g_mouseWheel = 0;
 static float g_mouseAim = 0;
 static bool g_mouseCaptured = false;
+// The mouse stick's up and down swapped (ps2_set_mouse_stick_invert)
+static std::atomic<bool> g_mouseStickInvert{false};
 // Full deflection across at this many pixels of motion in an update (a 60th of a second); up and down at this many in all
 constexpr float MouseTurnPixels = 12.0f;
 constexpr float MouseAimPixels = 120.0f;
@@ -1100,36 +1104,34 @@ void Rumble(bool menus)
 }
 }
 
-// Hold to toggle (the PC menus' Controls): the buttons of the mode's controls the game marks as holds (Ps2GameControl::hold)
-// latch on at a press and off at the next, from the keys, the mouse or a gamepad alike. A change of mode (the status screen
-// opening) lets them all go; the PC menus being up shows none and keeps them for after
+// The controls the game has asked to toggle one by one (ps2_set_control_toggle), by name
+std::mutex g_toggleLock;
+std::set<std::string> g_toggleNames;
+
+// Hold to toggle: the buttons of the mode's controls the game marks as holds (Ps2GameControl::hold) latch on at a press and off at
+// the next, from the keys, the mouse or a gamepad alike: all of them with the PC menus' Hold to toggle on, otherwise the ones the game
+// asked for by name. The latch itself is src/hold_toggle.h's
 u32 HoldsToggled(u32 pressed, int mode, bool menus)
 {
-    static u32 latched = 0, wasHeld = 0;
-    static int lastMode = -1;
-    if (!Ui::ControlOptions().holdToToggle || !GameControls() || mode != lastMode)
+    static HoldLatch latch;
+    if (!GameControls())
     {
-        latched = wasHeld = 0;
-        lastMode = mode;
         return pressed;
     }
-    if (menus)
+    const bool all = Ui::ControlOptions().holdToToggle;
+    u32 toggled = 0;
     {
-        return pressed & ~latched;
-    }
-    u32 holds = 0;
-    for (int i = 0; i < g_game->controlCount; i++)
-    {
-        const Ps2GameControl& c = g_game->controls[i];
-        if (c.hold != 0 && c.mode == mode)
+        std::lock_guard<std::mutex> lock(g_toggleLock);
+        for (int i = 0; i < g_game->controlCount; i++)
         {
-            holds |= ButtonsFromNames(c.press);
+            const Ps2GameControl& c = g_game->controls[i];
+            if (c.hold != 0 && c.mode == mode && (all || g_toggleNames.count(c.name) != 0))
+            {
+                toggled |= ButtonsFromNames(c.press);
+            }
         }
     }
-    u32 held = pressed & holds;
-    latched = (latched ^ (held & ~wasHeld)) & holds;
-    wasHeld = held;
-    return (pressed & ~holds) | latched;
+    return latch.Apply(pressed, toggled, mode, menus);
 }
 
 void InputUpdate(double t, SDL_Window* window)
@@ -1325,7 +1327,8 @@ void InputUpdate(double t, SDL_Window* window)
             dy = g_mouseDy;
             g_mouseDx = g_mouseDy = 0;
         }
-        g_mouseAim = std::clamp(g_mouseAim + dy / MouseAimPixels, -1.0f, 1.0f);
+        // (up and down the other way round when the game asked: ps2_set_mouse_stick_invert)
+        g_mouseAim = std::clamp(g_mouseAim + (g_mouseStickInvert ? -dy : dy) / MouseAimPixels, -1.0f, 1.0f);
         int s = mouseStick == 1 ? 0 : 1;
         sticks[s][0] += std::clamp(dx / MouseTurnPixels, -1.0f, 1.0f);
         sticks[s][1] += g_mouseAim;
@@ -1828,6 +1831,28 @@ extern "C" int ps2_take_mouse_motion(float* dx, float* dy)
     *dy = g_mouseDy;
     g_mouseDx = g_mouseDy = 0;
     return *dx != 0 || *dy != 0 ? 1 : 0;
+}
+
+extern "C" void ps2_set_control_toggle(const char* name, int on)
+{
+    std::lock_guard<std::mutex> lock(g_toggleLock);
+    if (on != 0)
+    {
+        g_toggleNames.insert(name);
+    }
+    else
+    {
+        g_toggleNames.erase(name);
+    }
+}
+
+extern "C" void ps2_set_mouse_stick_invert(int on) { g_mouseStickInvert = on != 0; }
+
+extern "C" void ps2_set_mouse_raw(int on)
+{
+    // SDL's relative mouse mode gives the mouse's own motion when this hint is 0, and the motion after the system's pointer speed
+    // and acceleration when it is 1. Read by SDL each time the mode is turned on, so it holds from the next capture
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, on != 0 ? "0" : "1");
 }
 
 extern "C" int ps2_take_mouse_wheel(float* lines)

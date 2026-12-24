@@ -11,6 +11,8 @@
 //  * Once a game frame, at the frame's end, the view's state moves on (look input, the aim, the walls) and the block is written.
 #include "modern_camera.h"
 
+#include "pc_input.h"
+
 #include "modern_camera_config.h"
 #include "first_person.h"
 #include "modern_camera_game.h"
@@ -413,7 +415,8 @@ void MouseAndWheel(float* dx, float* dy, float* wheel)
         *dy = y;
     }
     float w = 0;
-    if (ps2_take_mouse_wheel(&w))
+    // (with "Wheel changes weapon" on, the wheel is the weapons': src/pc_input.h takes it, and the camera's distance is its row's)
+    if (!PcInput::WheelChangesWeapon() && ps2_take_mouse_wheel(&w))
     {
         *wheel = w;
     }
@@ -768,6 +771,11 @@ void WalkStep(Ps2Cpu* c, Ps2Function original)
     const bool driving = g_mode == Mode::Modern || (g_mode == Mode::FirstPerson && s.fpDriving);
     if (!driving || c->r[4].uw[0] != g_game->PlayerRecord())
     {
+        // With the game's own fixed cameras, she can be made to face the mouse pointer while she aims (src/pc_input.h)
+        if (g_mode == Mode::Off && c->r[4].uw[0] == g_game->PlayerRecord())
+        {
+            PcInput::TurnToPointer(*g_game);
+        }
         original(c);
         return;
     }
