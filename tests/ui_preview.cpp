@@ -53,6 +53,7 @@ int Last(const Drawn*& drawn)
     drawn = nullptr;
     return 0;
 }
+void Ours(bool) {}
 }
 // The spoken menus: nothing is said in a picture
 namespace Narrator

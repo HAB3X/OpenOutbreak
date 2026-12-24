@@ -17,7 +17,8 @@ import ai_scenario as S  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("game", choices=["file1", "file2"])
+    ap.add_argument("game", choices=["file1", "file2", "file3"])
+    ap.add_argument("--patch", action="append", default=[], help="a runtime patch laid after the English one (File 3's data)")
     ap.add_argument("--keys", default="")
     ap.add_argument("--out", required=True)
     ap.add_argument("--scale", type=int, default=2)
@@ -29,7 +30,7 @@ def main():
     (folder / "card").mkdir(parents=True)
     (folder / "shots").mkdir()
     (folder / "card" / "options.txt").write_text("pause_in_background = 0\n" + "".join(f"{s}\n" for s in a.set))
-    run = S.Run(a.game, folder, {}, args=("--scale", str(a.scale)))
+    run = S.Run(a.game, folder, {}, args=("--scale", str(a.scale), *[x for p in a.patch for x in ("--patch", p)]))
     try:
         S.to_title_menu(run)
         run.send("snap 00_title")

@@ -20,6 +20,12 @@ bool (*g_hoverHook)(float, float) = nullptr;
 void SetClickHook(bool (*hook)(float, float)) { g_clickHook = hook; }
 void SetHoverHook(bool (*hook)(float, float)) { g_hoverHook = hook; }
 
+namespace
+{
+bool g_claimed = false;
+}
+void Claim(bool on) { g_claimed = on; }
+
 uint8_t Byte(uint32_t address) { return *Ps2::EeMemory(address); }
 
 uint16_t Half(uint32_t address)
@@ -415,6 +421,10 @@ void Follow(float x, float y)
 
 bool Vblank(const Finder* finders, int count)
 {
+    if (g_claimed)
+    {
+        return true; // a native screen reads the mouse itself
+    }
     static const char* last = nullptr;
     static int ticks = 0;
     if (Diagnostics() && ++ticks % 180 == 0)

@@ -1,0 +1,66 @@
+# File 3's registry: the one list of what the combined game holds. The data builder (tools/bh_file3_data.py) and the engine
+# (src/file3.h, through the header tools/bh_file3_registry.py writes from this file) both read it, so a scenario is added in one place.
+# docs/file3-architecture.md says what each table is for and how a new scenario or a restored cut one is added.
+
+# The two source games: where a scenario's files, scripts and enemy code come from. File 2's program is the engine; File 1's
+# scenarios run on File 1's script handlers (the ops whose handler differs) and its enemy kinds, carried into File 2's memory.
+[[source]]
+name = "file2"
+disc = "FILE2_DISC"
+[[source]]
+name = "file1"
+disc = "FILE1_DISC"
+
+# File 1's enemy kinds File 2 has no AI for, carried into File 2's memory as machine code (tools/bh_transplant.py build file1 file2): the kinds
+# that build today. Kinds 9 and 27 stop at "a branch into a function not carried" (docs/file3-architecture.md): their enemies stand still until
+# the decompilation's functions or a fix to the carry tool arrive.
+[carried]
+enemy_kinds = [10, 17, 26, 37, 38, 52]
+
+# Every scenario of both games, in the order the scenario select lists them (File 1's five, then File 2's six). `source` says whose
+# files and scripts it is; `name` is its English title (File 1's from its demo's text table, File 2's from its executable's).
+# File 1's scenario archives are added to File 2's NETBIO00.DAT after File 2's own 27 members (r<NNN>.afs, then r<NNN>_h.bin, in this order).
+[[scenario]]
+number = 1
+source = "file1"
+name = "Outbreak"
+[[scenario]]
+number = 2
+source = "file1"
+name = "Below Freezing Point"
+[[scenario]]
+number = 28
+source = "file1"
+name = "The Hive"
+[[scenario]]
+number = 35
+source = "file1"
+name = "Hellfire"
+[[scenario]]
+number = 41
+source = "file1"
+name = "Decisions, Decisions"
+[[scenario]]
+number = 20
+source = "file2"
+name = "Training Ground"
+[[scenario]]
+number = 40
+source = "file2"
+name = "Wild Things"
+[[scenario]]
+number = 10
+source = "file2"
+name = "Underbelly"
+[[scenario]]
+number = 26
+source = "file2"
+name = "Flashback"
+[[scenario]]
+number = 15
+source = "file2"
+name = "Desperate Times"
+[[scenario]]
+number = 6
+source = "file2"
+name = "End of the Road"
