@@ -6,7 +6,7 @@ Branch `oo-test`, on top of `openoutbreak-one` 3ca5eca. No game was run. Everyth
 
 | Item | Files | State |
 |---|---|---|
-| 17, playthrough test | `tools/playtest.py`, `tests/test_playtest.py` (36 checks), `tests/playtest/` (three run lists, an example steps file, the list of known harmless log lines), `docs/PLAYTEST.md` | Written and tested against a stand-in program. Not run against a game |
+| 17, playthrough test | `tools/playtest.py`, `tests/test_playtest.py` (38 checks), `tests/playtest/` (three run lists, an example steps file, the list of known harmless log lines), `docs/PLAYTEST.md` | Written and tested against a stand-in program. Not run against a game |
 | 19, release script | `tools/make_release.py`, `tests/test_make_release.py` (11 checks), a section in `docs/RELEASING.md` | Run for real for Mac and Windows up to its last gate (below) |
 | 18, RecompLauncher | `docs/recomplauncher/recomplauncher.draft.json`, `docs/recomplauncher/LISTING.md` | A draft that passes their schema. Nothing sent |
 | ctest | `playtest_tools`, `make_release_tools` in `CMakeLists.txt` | Passed in the arm64 and Intel Mac builds (28 of 28 entries that start no game, before the rebase onto 3ca5eca) |
