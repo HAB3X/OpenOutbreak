@@ -368,8 +368,10 @@ void RenderSync();
 // A picture made on the GS's side: always queued for the game's own thread (which then waits for the render thread with
 // RenderHold), otherwise dropped when the render thread is already two pictures behind. Whether it was queued
 bool RenderFrame(std::function<void()> show, bool always);
-// Waits until the render thread is at most two pictures behind
-void RenderHold();
+// Waits until the render thread is at most `behind` pictures behind (render_pace.h says how many)
+void RenderHold(u64 behind);
+// The pictures queued that the render thread has not made yet (0 with no render thread)
+u64 RenderPicturesBehind();
 // VIF1 and VU1 on a thread of their own (Ps2GameInfo::vu1Thread, with the render thread): whether they are; VIF1's data and a VU1
 // program's start by the EE queued for it in their place; and a wait until it has done everything queued, before the EE reads or
 // writes VIF1's or VU1's state (nothing when they're the EE's)

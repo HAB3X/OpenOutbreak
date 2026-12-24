@@ -11,6 +11,7 @@
 // next poll point (backward branches, the runtime's own calls), or, when every thread waits, the timer thread. A handler has
 // its own register context and stack.
 #include "runtime.h"
+#include "render_pace.h"
 
 #include "platform.h"
 
@@ -116,6 +117,8 @@ std::condition_variable g_idleHandled;
 // The current thread waits for the render thread at a poll point: the timer thread runs the handlers meanwhile, as when every
 // thread waits
 bool g_holderWaiting = false;
+// The wait a blank taken on the timer thread leaves to the game's thread (render_pace.h)
+OwedHold g_owedHold;
 std::map<int, Thread*> g_threads;
 std::map<int, Sema*> g_semas;
 int g_nextThread = 1;
@@ -217,7 +220,7 @@ void Ret(Ps2Cpu* c, s64 value) { c->r[2].sd[0] = value; }
 void UpdatePending()
 {
     bool any = (g_intcStat & g_intcMask) != 0 || (g_dmacStat & (g_dmacStat >> 16) & 0x3FF) != 0 ||
-               g_vblankEdges.load() != g_vblankEdgesTaken || g_pauseWanted || !g_gameWork.empty();
+               g_vblankEdges.load() != g_vblankEdgesTaken || g_pauseWanted || !g_gameWork.empty() || g_owedHold.Owed();
     if (!any)
     {
         u64 now = BusCycles();
@@ -434,6 +437,8 @@ bool TakeVblankEdge(std::unique_lock<std::mutex>& lock, bool& hold)
         bool newest = made - g_vblankEdgesTaken < 2;
         bool gameThread = !g_idleHandling;
         lock.unlock();
+        // (asked first: GsVblank's own picture may be the second one waiting)
+        const u64 behind = gameThread ? 0 : RenderPicturesBehind();
         hold = GsVblank(newest, gameThread) || hold;
         g_replayBlankWallNs = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - g_start).count();
         ReplayVblank();
@@ -445,6 +450,7 @@ bool TakeVblankEdge(std::unique_lock<std::mutex>& lock, bool& hold)
         }
         Ui::MenusGameVblank();
         lock.lock();
+        g_owedHold.BlankWhileAsleep(behind);
         if (g_vsyncFlag != 0)
         {
             Write32(g_vsyncFlag, 1);
@@ -552,11 +558,12 @@ void RunHandlers(std::unique_lock<std::mutex>& lock)
 // waits: the game sees each vertical blank as it comes, as on the console, where the EE waiting for the GS doesn't hold them
 // up. Taken one after another once it went on, a game's swaps at the blanks' ends would all be just past (WoC starts its next
 // frame once the last swap was under 100 lines ago) and let frames through without a blank between them
-void HoldForRender(std::unique_lock<std::mutex>& lock)
+// `owed`: the wait a blank on the timer thread left (render_pace.h)
+void HoldForRender(std::unique_lock<std::mutex>& lock, bool owed = false)
 {
     g_holderWaiting = true;
     lock.unlock();
-    RenderHold();
+    RenderHold(BehindAfterHold(owed));
     lock.lock();
     while (g_idleHandling)
     {
@@ -595,9 +602,10 @@ void ServiceLocked(std::unique_lock<std::mutex>& lock)
             break;
         }
     }
-    if (hold)
+    const bool owed = g_owedHold.Take(!g_idleHandling && g_inInterrupt == 0 && g_current != nullptr);
+    if (hold || owed)
     {
-        HoldForRender(lock);
+        HoldForRender(lock, owed && !hold);
     }
     UpdatePending();
 }

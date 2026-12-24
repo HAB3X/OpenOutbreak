@@ -19,6 +19,7 @@
 // From the Crash Twinsanity native port's graphics/renderthread.cpp (same author). $PS2_RENDER_THREAD=0 keeps the GS on the
 // game's thread, $PS2_VU1_THREAD=0 VIF1 and VU1.
 #include "runtime.h"
+#include "render_pace.h"
 
 #include "ps2/runtime.h"
 
@@ -468,9 +469,6 @@ void Vu1Sync()
     }
 }
 
-// The pictures the game's thread may be ahead of the render thread
-constexpr u64 PicturesAhead = 2;
-
 bool RenderFrame(std::function<void()> show, bool always)
 {
     if (g_render == nullptr)
@@ -486,11 +484,13 @@ bool RenderFrame(std::function<void()> show, bool always)
     return true;
 }
 
-void RenderHold()
+u64 RenderPicturesBehind() { return g_render != nullptr ? g_render->Behind() : 0; }
+
+void RenderHold(u64 behind)
 {
     if (g_render != nullptr)
     {
-        g_render->WaitBehind(PicturesAhead);
+        g_render->WaitBehind(behind);
     }
 }
 }
