@@ -16,9 +16,9 @@ const char* const Choices[] = {"English", "Japanese", nullptr};
 
 void AddSettings()
 {
-    ModSettings::Add({"Language", nullptr, "Language",
-                      "English needs the launcher's patch. Applies at the next start",
-                      Choices, 0});
+    ModSettings::AddKept({"Language", nullptr, "Language",
+                          "English needs the launcher's patch. Applies at the next start",
+                          Choices, 0});
 }
 
 const char* Patch(const char* settingsDir)

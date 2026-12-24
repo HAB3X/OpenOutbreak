@@ -4,6 +4,6 @@
 
 namespace ClassicControls
 {
-// The Controls tab's row, added once before the game starts (after the rows it sets exist: they are looked up when first used)
+// The Controls tab's row, added once before the game starts, after the rows it sets exist: they are looked up here
 void AddSettings();
 }

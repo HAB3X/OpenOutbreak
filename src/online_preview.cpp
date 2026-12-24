@@ -41,9 +41,9 @@ std::unique_ptr<Preview> g_preview;
 void AddPreviewSetting()
 {
     static const char* const Choices[] = {"Off", "On", nullptr};
-    g_row = ModSettings::Add({"Gameplay", "Online", "Online preview mode",
-                              "Network Play shows made-up rooms and connects to nothing.",
-                              Choices, 0});
+    g_row = ModSettings::AddKept({"Gameplay", "Online", "Online preview mode",
+                                  "Network Play shows made-up rooms and connects to nothing.",
+                                  Choices, 0});
 }
 
 bool PreviewOn()

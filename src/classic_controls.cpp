@@ -77,7 +77,7 @@ int Read()
             continue;
         }
         found++;
-        if (ModSettings::Choice(g_found[i]) != ModSettings::ChoiceNamed(g_found[i], Table[i].classic))
+        if (ModSettings::Stored(g_found[i]) != ModSettings::ChoiceNamed(g_found[i], Table[i].classic))
         {
             return 0;
         }
@@ -97,7 +97,7 @@ void Write(int choice)
         {
             if (g_found[i] >= 0)
             {
-                g_before[i] = ModSettings::Choice(g_found[i]);
+                g_before[i] = ModSettings::Stored(g_found[i]);
                 ModSettings::Put(g_found[i], ModSettings::ChoiceNamed(g_found[i], Table[i].classic));
             }
         }
@@ -126,5 +126,14 @@ void AddSettings()
     g_row = ModSettings::Add({"Controls", "Scheme", "Control scheme",
                               "Classic: the PS2's cameras, aiming, prompts and 30 fps. Modern: your own",
                               Choices, 0, Read, Write});
+    // The same table is what these rows read as while the Original gate is on (src/original.h): some start at this port's choice
+    Look();
+    for (int i = 0; i < Count; i++)
+    {
+        if (g_found[i] >= 0)
+        {
+            ModSettings::OriginalIs(g_found[i], ModSettings::ChoiceNamed(g_found[i], Table[i].classic));
+        }
+    }
 }
 }

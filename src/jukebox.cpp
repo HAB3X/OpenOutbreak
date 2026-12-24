@@ -2,6 +2,7 @@
 #include "jukebox.h"
 
 #include "mod_settings.h"
+#include "original.h"
 
 #include "ps2/runtime.h"
 #include "ps2/sound.h"
@@ -230,6 +231,10 @@ int ChoiceOfName(const std::string& name)
 // What plays in the room now: its own choice, else the every-room one (-2: the game's)
 int FileFor(uint32_t key)
 {
+    if (Mods::Original())
+    {
+        return -2; // (the untouched game plays what each room's script asks for)
+    }
     {
         std::lock_guard<std::mutex> lock(g_lock);
         const auto found = g_roomChoice.find(key);

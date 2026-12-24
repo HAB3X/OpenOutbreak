@@ -2,6 +2,7 @@
 #include "native_settings.h"
 
 #include "mod_settings.h"
+#include "original.h"
 #include "pointer.h"
 #include "rules.h"
 #include "text_map.h"
@@ -553,22 +554,22 @@ void Use(const Layout& layout)
     g_layout = &layout;
     static const Numbers level(0, 7, 1, false), brightness(-BrightnessSteps, BrightnessSteps, 1, true), x(-10, 10, 1, true),
         y(-10, 10, 2, true);
-    ModSettings::Add({"Controls", "Controller", "Controller type", "Which buttons do what on the controller", TypeChoices, 0, ReadType, WriteType});
-    ModSettings::Add({"Controls", nullptr, "Vibration", "The controller's vibration", VibrationChoices, 1, ReadVibration,
-                      WriteVibration});
-    ModSettings::Add({"Gameplay", "Scenario", "Quit the scenario", "Leaves the scenario for the title screen; Confirm then asks again",
-                      QuitChoices, 0, ReadQuit, WriteQuit});
-    ModSettings::Add({"Sound", "Sound", "Sound", "Stereo or monaural", SoundChoices, 0, ReadSound, WriteSound});
-    ModSettings::Add({"Sound", "Volume", "Music volume", "The music's level, 0 to 7", level.choices.data(), 7, ReadMusic, WriteMusic});
-    ModSettings::Add({"Sound", nullptr, "Effects volume", "The sound effects' level, 0 to 7", level.choices.data(), 7, ReadEffects,
-                      WriteEffects});
-    g_styleRow = ModSettings::Add({"Display", "Menu", "Menu style", "Classic, Tactical (numbered tabs) or Dossier (tabs on top, info panel)", StyleChoices, 0});
-    ModSettings::Add({"Display", "Television", "Console brightness", "Brightness as the original game offered it", brightness.choices.data(),
-                      BrightnessSteps, ReadBrightness, WriteBrightness});
-    ModSettings::Add({"Display", nullptr, "Screen position across", "Moves the picture left or right on the television",
-                      x.choices.data(), 10, ReadScreenX, WriteScreenX});
-    ModSettings::Add({"Display", nullptr, "Screen position up and down", "Moves the picture up or down on the television",
-                      y.choices.data(), 5, ReadScreenY, WriteScreenY});
+    ModSettings::AddKept({"Controls", "Controller", "Controller type", "Which buttons do what on the controller", TypeChoices, 0, ReadType, WriteType});
+    ModSettings::AddKept({"Controls", nullptr, "Vibration", "The controller's vibration", VibrationChoices, 1, ReadVibration,
+                          WriteVibration});
+    ModSettings::AddKept({"Gameplay", "Scenario", "Quit the scenario", "Leaves the scenario for the title screen; Confirm then asks again",
+                          QuitChoices, 0, ReadQuit, WriteQuit});
+    ModSettings::AddKept({"Sound", "Sound", "Sound", "Stereo or monaural", SoundChoices, 0, ReadSound, WriteSound});
+    ModSettings::AddKept({"Sound", "Volume", "Music volume", "The music's level, 0 to 7", level.choices.data(), 7, ReadMusic, WriteMusic});
+    ModSettings::AddKept({"Sound", nullptr, "Effects volume", "The sound effects' level, 0 to 7", level.choices.data(), 7, ReadEffects,
+                          WriteEffects});
+    g_styleRow = ModSettings::AddKept({"Display", "Menu", "Menu style", "Classic, Tactical (numbered tabs) or Dossier (tabs on top, info panel)", StyleChoices, 0});
+    ModSettings::AddKept({"Display", "Television", "Console brightness", "Brightness as the original game offered it", brightness.choices.data(),
+                          BrightnessSteps, ReadBrightness, WriteBrightness});
+    ModSettings::AddKept({"Display", nullptr, "Screen position across", "Moves the picture left or right on the television",
+                          x.choices.data(), 10, ReadScreenX, WriteScreenX});
+    ModSettings::AddKept({"Display", nullptr, "Screen position up and down", "Moves the picture up or down on the television",
+                          y.choices.data(), 5, ReadScreenY, WriteScreenY});
 }
 
 
@@ -2455,6 +2456,7 @@ void SelectFrame(Ps2Cpu* c)
     if (loaded && !menusLoaded)
     {
         Rules::SetCustomActive(false);
+        Mods::SetOriginal(false);
     }
     menusLoaded = loaded;
     if (!active)
@@ -2484,6 +2486,7 @@ void SelectFrame(Ps2Cpu* c)
         {
             g.start = false;
             Rules::SetCustomActive(true);
+            Mods::SetOriginal(Mods::ClassicChosen()); // (the page's Classic (PS2) row: this scenario is the untouched game)
             wr8(title + TitleCursor, 1);
             wr8(state + g_select->screen + 1, WaitingStep);
             g_customCursor = false;
@@ -2533,6 +2536,7 @@ void SelectFrame(Ps2Cpu* c)
         g_handled = true;
         g_customCursor = false;
         Rules::SetCustomActive(false);
+        Mods::SetOriginal(false);
     }
     // Hard and Very Hard are the game's own levels: shown from the start
     if (rd8(state + g_select->screen + 1) >= 1 && rd8(title + TitleCount) >= 2 && rd8(title + TitleCount) < 4)

@@ -168,7 +168,7 @@ std::vector<int> Snapshot()
     std::vector<int> choices;
     for (const int row : g_all)
     {
-        choices.push_back(ModSettings::Choice(row));
+        choices.push_back(ModSettings::Stored(row));
     }
     return choices;
 }
@@ -234,13 +234,13 @@ CustomRow CustomRowAt(int index)
 {
     const RowMeta& meta = g_meta[static_cast<size_t>(index)];
     const int row = g_all[static_cast<size_t>(index)];
-    return {meta.group, meta.name, meta.description, meta.labels[ModSettings::Choice(row)], ModSettings::Choice(row), ModSettings::ChoiceCount(row)};
+    return {meta.group, meta.name, meta.description, meta.labels[ModSettings::Stored(row)], ModSettings::Stored(row), ModSettings::ChoiceCount(row)};
 }
 
 void ChangeCustomRow(int index, int by)
 {
     const int row = g_all[static_cast<size_t>(index)];
-    ModSettings::Put(row, std::clamp(ModSettings::Choice(row) + by, 0, ModSettings::ChoiceCount(row) - 1));
+    ModSettings::Put(row, std::clamp(ModSettings::Stored(row) + by, 0, ModSettings::ChoiceCount(row) - 1));
 }
 
 void Reset()
@@ -277,7 +277,7 @@ bool RoomRulesSet() { return g_room.virus >= 0 || !g_roomAll.empty(); }
 // The escape time row's choice as the host's time choice (the labels run the other way: 200% escape time is the slowest timers)
 RoomChoices LocalChoices()
 {
-    return {ModSettings::Choice(g_virus), ModSettings::Choice(g_bite), ModSettings::Choice(g_damage), 4 - ModSettings::Choice(g_escape)};
+    return {ModSettings::Stored(g_virus), ModSettings::Stored(g_bite), ModSettings::Stored(g_damage), 4 - ModSettings::Stored(g_escape)};
 }
 
 }

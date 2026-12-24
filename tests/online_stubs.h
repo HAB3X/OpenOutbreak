@@ -50,7 +50,9 @@ int Add(const Row& row)
     g_values.push_back(row.initial);
     return static_cast<int>(g_rows.size()) - 1;
 }
+int AddKept(const Row& row) { return Add(row); }
 int Choice(int index) { return g_values[static_cast<size_t>(index)]; }
+int Stored(int index) { return Choice(index); }
 void Put(int index, int choice) { g_values[static_cast<size_t>(index)] = choice; }
 int Initial(int index) { return g_rows[static_cast<size_t>(index)].initial; }
 int ChoiceCount(int index)

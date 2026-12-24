@@ -14,6 +14,7 @@
 #include "jukebox.h"
 #include "online_preview.h"
 #include "online_session.h"
+#include "original.h"
 #include "native_settings.h"
 #include "first_person_aim.h"
 #include "perf_counter.h"
@@ -79,7 +80,8 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Cheats::AddSettings();
     ExtraCharacters::AddSettings(cheats.name);
     Packs::AddSettings();
-    RuleSets::AddSettings(); // (its row is first on the Difficulty page)
+    AddOriginalSetting(); // (first on the Difficulty page, then the rule sets' rows)
+    RuleSets::AddSettings();
     Rules::AddSettings();
     ClassicControls::AddSettings();
     Online::AddPreviewSetting();

@@ -1,6 +1,8 @@
 // The mods' rows in the PC menus (mod_settings.h)
 #include "mod_settings.h"
 
+#include "original.h"
+
 #include <array>
 #include <atomic>
 #include <cstdio>
@@ -17,6 +19,8 @@ constexpr int RowCapacity = 256;
 
 std::array<Row, RowCapacity> g_rows;
 std::array<std::atomic<int>, RowCapacity> g_choices;
+// What each row reads as while the Original gate is on (-1: the player's own choice, a row the gate leaves alone)
+std::array<int, RowCapacity> g_original;
 int g_count = 0;
 
 template <int I>
@@ -73,7 +77,25 @@ int Add(const Row& row)
     }
     g_rows[g_count] = row;
     g_choices[g_count].store(row.initial);
+    g_original[g_count] = row.initial;
     return g_count++;
+}
+
+int AddKept(const Row& row)
+{
+    const int index = Add(row);
+    g_original[static_cast<size_t>(index)] = -1;
+    return index;
+}
+
+void OriginalIs(int index, int choice)
+{
+    if (choice < 0 || choice >= ChoiceCount(index))
+    {
+        std::fprintf(stderr, "mod settings: \"%s\" has no choice %d to be the original game's\n", g_rows[static_cast<size_t>(index)].name, choice);
+        std::abort();
+    }
+    g_original[static_cast<size_t>(index)] = choice;
 }
 
 int Count() { return g_count; }
@@ -85,7 +107,13 @@ bool ParkedOffered()
     return on;
 }
 
-int Choice(int index) { return g_choices[index].load(); }
+int Choice(int index)
+{
+    const int original = g_original[static_cast<size_t>(index)];
+    return Mods::Original() && original >= 0 ? original : Stored(index);
+}
+
+int Stored(int index) { return g_choices[static_cast<size_t>(index)].load(); }
 
 int Initial(int index) { return g_rows[static_cast<size_t>(index)].initial; }
 

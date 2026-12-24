@@ -38,10 +38,18 @@ bool Shown(int fold);
 // sets BH_PARKED, never to a player. Their code stays built so nothing is lost
 bool ParkedOffered();
 
-// A row added: its index for Choice (fails loudly past the capacity)
+// A row added: its index for Choice (fails loudly past the capacity). The Original gate (src/original.h) holds it at the PS2 game's own
+// value, which is `initial` unless OriginalIs says otherwise
 int Add(const Row& row);
-// The row's choice now. Any thread
+// A row the Original gate leaves alone: something a PC needs to play at all (keys, the window, volume, saves, language, online, the
+// game's own options), not a change to how the game plays
+int AddKept(const Row& row);
+// The PS2 game's own value of a row whose `initial` is not it (a row that starts at this port's choice)
+void OriginalIs(int index, int choice);
+// The row's choice as it counts now: the player's own, or the PS2 game's value while the Original gate is on. What a feature reads. Any thread
 int Choice(int index);
+// The player's own choice whatever the gate says: what a screen shows and what is saved. Any thread
+int Stored(int index);
 // The choice a row starts with, and how many choices it has
 int Initial(int index);
 // How many rows have been added, and how many there is room for (more aborts the game)

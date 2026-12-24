@@ -82,10 +82,10 @@ void Ignore(int) {}
 
 void AddSettings()
 {
-    ModSettings::Add({"Help", "Statistics", "Time played", "Time spent in scenarios, in this save profile", TimeLabels, 0, ReadTime, Ignore});
-    ModSettings::Add({"Help", nullptr, "Scenarios started", "How many scenarios you have started", ScenarioLabels, 0, ReadScenarios, Ignore});
-    ModSettings::Add({"Help", nullptr, "Bites taken", "How many times you were bitten", BiteLabels, 0, ReadBites, Ignore});
-    ModSettings::Add({"Help", nullptr, "Hits taken", "How many hits you took", HitLabels, 0, ReadHits, Ignore});
+    ModSettings::AddKept({"Help", "Statistics", "Time played", "Time spent in scenarios, in this save profile", TimeLabels, 0, ReadTime, Ignore});
+    ModSettings::AddKept({"Help", nullptr, "Scenarios started", "How many scenarios you have started", ScenarioLabels, 0, ReadScenarios, Ignore});
+    ModSettings::AddKept({"Help", nullptr, "Bites taken", "How many times you were bitten", BiteLabels, 0, ReadBites, Ignore});
+    ModSettings::AddKept({"Help", nullptr, "Hits taken", "How many hits you took", HitLabels, 0, ReadHits, Ignore});
 }
 
 void Frame()

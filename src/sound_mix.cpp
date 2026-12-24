@@ -52,17 +52,17 @@ void WriteAmbience(int v) { Write(Ps2::SoundBus::Ambience, v); }
 void Use()
 {
     static const Levels levels;
-    ModSettings::Add({"Sound", nullptr, "Voice volume", "Spoken lines and cries; 10 is the game's mix",
-                      levels.choices.data(), Steps, nullptr, WriteVoice});
-    ModSettings::Add({"Sound", nullptr, "Menu sounds", "Menu clicks and chimes; 10 is the game's mix",
-                      levels.choices.data(), Steps, nullptr, WriteInterface});
-    ModSettings::Add({"Sound", nullptr, "Movie volume", "Movie sound; 10 is the game's mix",
-                      levels.choices.data(), Steps, nullptr, WriteMovies});
-    ModSettings::Add({"Sound", nullptr, "Weapon volume", "Gunfire and reloads; 10 is the game's mix",
-                      levels.choices.data(), Steps, nullptr, WriteWeapons});
-    ModSettings::Add({"Sound", nullptr, "Enemy volume", "Enemy sounds; 10 is the game's mix",
-                      levels.choices.data(), Steps, nullptr, WriteEnemies});
-    ModSettings::Add({"Sound", nullptr, "Ambience volume", "Room sounds; 10 is the game's mix",
-                      levels.choices.data(), Steps, nullptr, WriteAmbience});
+    ModSettings::AddKept({"Sound", nullptr, "Voice volume", "Spoken lines and cries; 10 is the game's mix",
+                          levels.choices.data(), Steps, nullptr, WriteVoice});
+    ModSettings::AddKept({"Sound", nullptr, "Menu sounds", "Menu clicks and chimes; 10 is the game's mix",
+                          levels.choices.data(), Steps, nullptr, WriteInterface});
+    ModSettings::AddKept({"Sound", nullptr, "Movie volume", "Movie sound; 10 is the game's mix",
+                          levels.choices.data(), Steps, nullptr, WriteMovies});
+    ModSettings::AddKept({"Sound", nullptr, "Weapon volume", "Gunfire and reloads; 10 is the game's mix",
+                          levels.choices.data(), Steps, nullptr, WriteWeapons});
+    ModSettings::AddKept({"Sound", nullptr, "Enemy volume", "Enemy sounds; 10 is the game's mix",
+                          levels.choices.data(), Steps, nullptr, WriteEnemies});
+    ModSettings::AddKept({"Sound", nullptr, "Ambience volume", "Room sounds; 10 is the game's mix",
+                          levels.choices.data(), Steps, nullptr, WriteAmbience});
 }
 }

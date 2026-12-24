@@ -32,7 +32,7 @@ void AddSettings()
     bool first = true;
     for (const Entry& e : Entries)
     {
-        ModSettings::Add({"Help", first ? "What's new" : nullptr, e.name, e.what, New, 0, Zero, Ignore});
+        ModSettings::AddKept({"Help", first ? "What's new" : nullptr, e.name, e.what, New, 0, Zero, Ignore});
         first = false;
     }
 }

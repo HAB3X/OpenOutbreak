@@ -54,7 +54,7 @@ void MakeReport()
 
 void AddSettings()
 {
-    ModSettings::Add({"Help", "Problem report", "Last result", "What the last problem report did", ReportLabels, 0, [] { return 0; }, [](int) {}});
+    ModSettings::AddKept({"Help", "Problem report", "Last result", "What the last problem report did", ReportLabels, 0, [] { return 0; }, [](int) {}});
 }
 
 void AddActions(std::vector<Ps2GameAction>& actions)

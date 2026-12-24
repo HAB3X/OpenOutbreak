@@ -167,11 +167,11 @@ void ImportAction()
 
 void AddSettings()
 {
-    g_profile = ModSettings::Add({"Saves", "Profile", "Save profile",
-                                  "Each profile has its own memory cards. Applies at the next start", ProfileLabels, 0, ProfileRead,
-                                  ProfileWrite});
-    ModSettings::Add({"Saves", "Backups", "Last result", "What the last backup, restore or import did", ReportLabels, 0, [] { return 0; },
-                      [](int) {}});
+    g_profile = ModSettings::AddKept({"Saves", "Profile", "Save profile",
+                                      "Each profile has its own memory cards. Applies at the next start", ProfileLabels, 0, ProfileRead,
+                                      ProfileWrite});
+    ModSettings::AddKept({"Saves", "Backups", "Last result", "What the last backup, restore or import did", ReportLabels, 0, [] { return 0; },
+                          [](int) {}});
 }
 
 // Putting a card back or bringing one in is for the main menu: in a scenario the game is using the card (greyed there)
