@@ -11,9 +11,9 @@ A run needs one game's disc and nothing of the other game's. `all` skips the gam
 
 ```sh
 SLOT="python3 $HOME/Developer/outbreak-decomp/scratch-search/slot.py -k game -n 3 --"
-# every scenario of both games for one minute, normal and Classic: 22 runs, about 1 hour 15 minutes
+# every scenario of both games for one minute, normal and Classic: 21 runs, about 1 hour
 $SLOT python3 tools/playtest.py all tests/playtest/runlist-quick.tsv --out ~/Documents/OpenOutbreak-review/playtest/quick
-# the full list: a tour of the rooms, three minutes of play, the Classic pass and forced actions for each scenario: 44 runs, about 4 hours
+# the full list: a tour of the rooms, three minutes of play, the Classic pass and forced actions for each scenario: 43 runs, about 4 hours
 $SLOT python3 tools/playtest.py all tests/playtest/runlist.tsv --out ~/Documents/OpenOutbreak-review/playtest/full
 # one game only, or one scenario, or carry on after a stop
 $SLOT python3 tools/playtest.py all tests/playtest/runlist.tsv --out DIR --game file2 --only s40 --resume
@@ -76,7 +76,8 @@ Lines the original game also causes can be listed in `tests/playtest/known_log_l
   own, of other lengths, so the player's numbers mostly name no routine of theirs.
 - **The Classic pass** (`--classic`) switches the "Classic (PS2)" row on and starts the scenario from the Custom page of the
   difficulty box (from Normal: Down past Hard and Very Hard to the Custom box, confirm, START), then looks in the log for the line the Original
-  gate prints when it comes on.
+  gate prints when it comes on. Training Ground has no Classic pass: it starts from the second partner's confirm and shows no
+  difficulty box, so its Custom page cannot be reached (by a player either).
 
 The random input mix, the room tour, the forced actions and the picture sheet follow the test scripts of the CC0 upstream PC port
 (`tools/dev/session/rnd.py`, `rooms.py`, `force_actions.py`, `sheet.sh`); each place in the code has a `src:` note. Ours is written for
