@@ -1,6 +1,7 @@
 // Resident Evil 4's weapons' own rules in Outbreak (guest_weapons.h)
 #include "guest_weapons.h"
 
+#include "original.h"
 #include "mods.h"
 
 #include "re4_effects_game.h"
@@ -111,7 +112,8 @@ bool Logging()
     return on;
 }
 
-bool Single() { return g_layout != nullptr && rd8(g_layout->playMode) == 0; }
+// Whether RE4's rules act: in single play, and not in a scenario played as the untouched game (src/original.h)
+bool Single() { return g_layout != nullptr && rd8(g_layout->playMode) == 0 && !Mods::Original(); }
 
 uint32_t Record(uint32_t n) { return g_layout->characters + n * g_layout->characterSize; }
 

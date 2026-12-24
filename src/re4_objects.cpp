@@ -1,5 +1,7 @@
 // Resident Evil 4's room objects in Outbreak (re4_objects.h): the frame, the player's hold and what the kinds share
 #include "re4_objects.h"
+
+#include "original.h"
 #include "re4_objects_parts.h"
 #include "re4_sound.h"
 
@@ -492,6 +494,9 @@ bool GroundHeight(float x, float y, float z, float above, float& height)
     return found;
 }
 
+// Whether RE4's room objects act: in single play, and not in a scenario played as the untouched game (src/original.h)
+static bool Acting() { return g_layout != nullptr && rd8(g_layout->playMode) == 0 && !Mods::Original(); }
+
 void ControlStep(Ps2Cpu* c, Ps2Function original)
 {
     uint32_t record = c->r[4].uw[0];
@@ -500,7 +505,7 @@ void ControlStep(Ps2Cpu* c, Ps2Function original)
         g_held = rd32(record + g_layout->held);
         g_pressed = rd32(record + g_layout->pressed);
     }
-    if (g_layout != nullptr && record == g_layout->player && rd8(g_layout->playMode) == 0 && Parts::AnyHolding())
+    if (g_layout != nullptr && record == g_layout->player && Acting() && Parts::AnyHolding())
     {
         // the pad taken away, its sticks centred as the game has them with none pushed (measured: 0xC0000000 then 0; the
         // keyboard's walk pushes the left one)
@@ -519,7 +524,7 @@ void ZombieFrame(Ps2Cpu* c, Ps2Function original)
 {
     uint32_t record = c->r[4].uw[0];
     original(c);
-    if (g_layout != nullptr && rd8(g_layout->playMode) == 0)
+    if (Acting())
     {
         Doors::EnemyAt(record);
     }
@@ -527,7 +532,7 @@ void ZombieFrame(Ps2Cpu* c, Ps2Function original)
 
 void Frame(Ps2Cpu* c)
 {
-    if (g_layout == nullptr || rd8(g_layout->playMode) != 0)
+    if (!Acting())
     {
         return;
     }

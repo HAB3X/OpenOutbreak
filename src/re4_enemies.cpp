@@ -1,6 +1,7 @@
 // Resident Evil 4's enemies in Outbreak (re4_enemies.h)
 #include "re4_enemies.h"
 
+#include "original.h"
 #include "cheats.h"
 #include "guest_weapons.h"
 #include "re4_effects_game.h"
@@ -1261,7 +1262,8 @@ void EnemyFrame(Ps2Cpu* c, Ps2Function original)
     uint32_t n = (e - Enemies) / EnemySize;
     Slot* taken = n < EnemyCount && (e - Enemies) % EnemySize == 0 ? &g_slots[n] : nullptr;
     uint8_t stage = rd8(e + Stage);
-    bool single = taken && rd8(Parts::Game().playMode) == 0;
+    // (no RE4 brain is taken in network play, nor in a scenario played as the untouched game: the enemy is the game's own)
+    bool single = taken && rd8(Parts::Game().playMode) == 0 && !Mods::Original();
     std::string module = single ? ModuleOf(e) : std::string();
     Pack* pack = single ? PackOf(module) : nullptr;
     Body body = pack ? BodyOf(e, pack) : Body::None;
