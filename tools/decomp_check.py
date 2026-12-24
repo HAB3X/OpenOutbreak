@@ -74,6 +74,14 @@ def read_report(path):
     return counts
 
 
+def script_blanks(path):
+    """How long a script runs: the script's own `# blanks: N` line, else 9,500."""
+    for line in open(path):
+        if line.startswith("# blanks:"):
+            return int(line.split(":")[1])
+    return 9500
+
+
 def replay(args, game, build, tag, runs, mode, vs_mode=None, extra=None, verify_list=None):
     command = [sys.executable, os.path.join(ROOT, "tools", "replay_run.py"), game, "--script", args.script, "--blanks",
                str(args.blanks), "--hash-every", str(args.hash_every), "--build", build, "--out", args.out, "--tag", tag,
@@ -83,6 +91,8 @@ def replay(args, game, build, tag, runs, mode, vs_mode=None, extra=None, verify_
     env = dict(os.environ)
     if verify_list:
         env["PS2_VERIFY_FUNCTIONS"] = verify_list
+    if mode == "verify":
+        env.setdefault("PS2_VERIFY_LIMIT", "20")   # each function's first 20 calls are compared (a check runs the function three times)
     result = subprocess.run(command, capture_output=True, text=True, env=env)
     line = next((l for l in result.stdout.splitlines() if l.startswith("{")), None)
     if line is None:
@@ -98,8 +108,6 @@ def check_game(args, game):
     voids.update(returners(args.port, short, "noresult"))
     result = {"game": game}
     print(f"== {game}")
-    if args.script is None:
-        args.script = os.path.join(ROOT, "tests", "replay", "file1_bar.txt" if game == "file1" else "file2_zoo.txt")
     # 1 and 2: repeatable, and the same as the recompiled code alone
     report, said = replay(args, game, args.build, "ported-", 2, "", vs_mode="recompiled")
     forced = sum(r["forced"] or 0 for r in report["runs"])
@@ -127,8 +135,12 @@ def check_game(args, game):
     counts = read_report(os.path.join(args.out, f"{game}-ported-vs-recompiled", "ported.txt"))
     table = addresses(os.path.join(args.port, f"{short}-replace.toml"))
     called = [a for a in table if counts.get(a, (0, 0, 0, 0))[0] > 0]
+    result["script"] = os.path.basename(args.script)
+    result["blanks"] = args.blanks
+    result["report"] = os.path.join(args.out, f"{game}-ported-vs-recompiled", "ported.txt")
     result["converted"] = len(table)
     result["called"] = len(called)
+    result["called_addresses"] = [f"{a:08x}" for a in called]
     result["never_called"] = [f"{a:08x}" for a in table if a not in called]
     print(f"  converted functions called by the replay: {len(called)} of {len(table)}")
     # 4: the pure-memory functions, verified in one run from the same state (and the guarded drafts too, unless --skip-drafts)
@@ -191,9 +203,11 @@ def replay_compare(args, game, one, other, ignore=()):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--games", default="file1,file2")
-    ap.add_argument("--script", default=None, help="one replay script for every game (default: tests/replay/file1_bar.txt for File 1, "
-                    "file2_zoo.txt for File 2, both into play)")
-    ap.add_argument("--blanks", type=int, default=9500)
+    ap.add_argument("--script", action="append", default=None, help="a replay script, for every game; give it more than once for "
+                    "several (default: every tests/replay/file1_*.txt for File 1, file2_*.txt for File 2)")
+    ap.add_argument("--script-dirs", action="store_true", help="keep each script's results in a folder of its own even for one script")
+    ap.add_argument("--map", default=os.path.expanduser("~/Developer/outbreak-decomp/map"), help="the decompilation's map (for the hooked report)")
+    ap.add_argument("--blanks", type=int, default=0, help="how long each script runs (default: its `# blanks: N` line, else 9,500)")
     ap.add_argument("--hash-every", type=int, default=60)
     ap.add_argument("--build", default=os.path.join(ROOT, "build"), help="the build with the matched functions ported")
     ap.add_argument("--drafts-build", default=os.path.join(ROOT, "build-drafts"),
@@ -204,16 +218,60 @@ def main():
                     "main memory alone are verified, in --build")
     args = ap.parse_args()
     hold_slot()
-    os.makedirs(args.out, exist_ok=True)
-    script = args.script
+    base = args.out
+    os.makedirs(base, exist_ok=True)
+    scripts = {g: args.script or default_scripts(g) for g in args.games.split(",")}
+    blanks = args.blanks
     results = []
     for g in args.games.split(","):
-        args.script = script
-        results.append(check_game(args, g))
-    json.dump(results, open(os.path.join(args.out, "summary.json"), "w"), indent=1)
-    bad = [r["game"] for r in results if not (r["repeatable"] and r["equivalent"] and not r.get("non_equivalent"))]
+        per_script = []
+        for script in scripts[g]:
+            args.script = script
+            args.blanks = blanks or script_blanks(script)
+            args.out = os.path.join(base, os.path.splitext(os.path.basename(script))[0]) if len(scripts[g]) > 1 or args.script_dirs else base
+            os.makedirs(args.out, exist_ok=True)
+            print(f"-- script {os.path.basename(script)}, {args.blanks} blanks")
+            per_script.append(check_game(args, g))
+        results.extend(per_script)
+        summarise(args, g, per_script)
+    args.out = base
+    json.dump(results, open(os.path.join(base, "summary.json"), "w"), indent=1)
+    bad = [f"{r['game']} {r['script']}" for r in results if not (r["repeatable"] and r["equivalent"] and not r.get("non_equivalent"))]
     print("OK" if not bad else f"FAILED: {', '.join(bad)}")
     return 1 if bad else 0
+
+
+def default_scripts(game):
+    """Every replay script of the game in tests/replay (file1_*.txt, file2_*.txt)."""
+    folder = os.path.join(ROOT, "tests", "replay")
+    return sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.startswith(game + "_") and f.endswith(".txt"))
+
+
+def summarise(args, game, per_script):
+    """The scripts together: the converted functions any of them called, and the hooked ones (tools/hooked_report.py)."""
+    short = TABLE[game]
+    table = set(addresses(os.path.join(args.port, f"{short}-replace.toml")))
+    called = set()
+    for r in per_script:
+        called |= {int(a, 16) for a in r["called_addresses"]}
+    print(f"== {game}, {len(per_script)} script(s) together: {len(called)} of {len(table)} converted functions called")
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import hooked_report
+    try:
+        hooked = hooked_report.matched_hooked(short, os.path.join(ROOT, "config"), args.map)
+        ported = hooked_report.table(os.path.join(args.port, f"{short}-replace.toml"))
+    except OSError as e:
+        print(f"   (no hooked report: {e})")
+        return
+    reached = [k for k in hooked if k in ported and k[1] in called]
+    never = [k for k in hooked if k in ported and k[1] not in called]
+    nosrc = [k for k in hooked if k not in ported]
+    print(f"   hooked matched functions {len(hooked)}: with ported source {len(hooked) - len(nosrc)}, called by a script {len(reached)}, "
+          f"ported but never called {len(never)}, no ported source {len(nosrc)}")
+    if never:
+        print("   never called: " + ", ".join(f"{k[0]}:{k[1]:06x} {hooked[k][0]}" for k in sorted(never)))
+    if nosrc:
+        print("   no ported source: " + ", ".join(f"{k[0]}:{k[1]:06x} {hooked[k][0]}" for k in sorted(nosrc)))
 
 
 if __name__ == "__main__":

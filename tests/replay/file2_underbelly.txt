@@ -1,0 +1,159 @@
+# File 2, Underbelly (Kevin and Mark): through the selects and the opening scene, then walk the alley, ready the handgun and fire.
+# env: BH_NATIVE_SETTINGS_OFF=1
+# blanks: 30000
+900 press start 18
+1500 press start 18
+2100 press circle 18
+2400 press circle 18
+3000 press right 18
+3300 press right 18
+3600 press circle 18
+3900 press circle 18
+4200 press circle 18
+4500 press circle 18
+4800 press circle 18
+5100 press up 18
+5400 press circle 18
+8300 press start 18
+9300 press cross 18
+9600 press cross 18
+10000 press r1 360
+10100 press r1+circle 12
+10200 press r1+circle 12
+10300 press r1+circle 12
+10450 stick 0 0 0 -1 160
+10700 press r1 360
+10800 press r1+circle 12
+10900 press r1+circle 12
+11000 press r1+circle 12
+11150 stick 0 0 1 0 160
+11400 press r1 360
+11500 press r1+circle 12
+11600 press r1+circle 12
+11700 press r1+circle 12
+11850 stick 0 0 0 1 160
+12100 press r1 360
+12200 press r1+circle 12
+12300 press r1+circle 12
+12400 press r1+circle 12
+12550 stick 0 0 -1 0 160
+12800 press r1 360
+12900 press r1+circle 12
+13000 press r1+circle 12
+13100 press r1+circle 12
+13250 stick 0 0 0 -1 160
+13500 press r1 360
+13600 press r1+circle 12
+13700 press r1+circle 12
+13800 press r1+circle 12
+13950 stick 0 0 1 0 160
+14200 press r1 360
+14300 press r1+circle 12
+14400 press r1+circle 12
+14500 press r1+circle 12
+14650 stick 0 0 0 1 160
+14900 press r1 360
+15000 press r1+circle 12
+15100 press r1+circle 12
+15200 press r1+circle 12
+15350 stick 0 0 -1 0 160
+15600 press r1 360
+15700 press r1+circle 12
+15800 press r1+circle 12
+15900 press r1+circle 12
+16050 stick 0 0 0 -1 160
+16300 press r1 360
+16400 press r1+circle 12
+16500 press r1+circle 12
+16600 press r1+circle 12
+16750 stick 0 0 1 0 160
+17000 press r1 360
+17100 press r1+circle 12
+17200 press r1+circle 12
+17300 press r1+circle 12
+17450 stick 0 0 0 1 160
+17700 press r1 360
+17800 press r1+circle 12
+17900 press r1+circle 12
+18000 press r1+circle 12
+18150 stick 0 0 -1 0 160
+18400 press r1 360
+18500 press r1+circle 12
+18600 press r1+circle 12
+18700 press r1+circle 12
+18850 stick 0 0 0 -1 160
+19100 press r1 360
+19200 press r1+circle 12
+19300 press r1+circle 12
+19400 press r1+circle 12
+19550 stick 0 0 1 0 160
+19800 press r1 360
+19900 press r1+circle 12
+20000 press r1+circle 12
+20100 press r1+circle 12
+20250 stick 0 0 0 1 160
+20500 press r1 360
+20600 press r1+circle 12
+20700 press r1+circle 12
+20800 press r1+circle 12
+20950 stick 0 0 -1 0 160
+21200 press r1 360
+21300 press r1+circle 12
+21400 press r1+circle 12
+21500 press r1+circle 12
+21650 stick 0 0 0 -1 160
+21900 press r1 360
+22000 press r1+circle 12
+22100 press r1+circle 12
+22200 press r1+circle 12
+22350 stick 0 0 1 0 160
+22600 press r1 360
+22700 press r1+circle 12
+22800 press r1+circle 12
+22900 press r1+circle 12
+23050 stick 0 0 0 1 160
+23300 press r1 360
+23400 press r1+circle 12
+23500 press r1+circle 12
+23600 press r1+circle 12
+23750 stick 0 0 -1 0 160
+24000 press r1 360
+24100 press r1+circle 12
+24200 press r1+circle 12
+24300 press r1+circle 12
+24450 stick 0 0 0 -1 160
+24700 press r1 360
+24800 press r1+circle 12
+24900 press r1+circle 12
+25000 press r1+circle 12
+25150 stick 0 0 1 0 160
+25400 press r1 360
+25500 press r1+circle 12
+25600 press r1+circle 12
+25700 press r1+circle 12
+25850 stick 0 0 0 1 160
+26100 press r1 360
+26200 press r1+circle 12
+26300 press r1+circle 12
+26400 press r1+circle 12
+26550 stick 0 0 -1 0 160
+26800 press r1 360
+26900 press r1+circle 12
+27000 press r1+circle 12
+27100 press r1+circle 12
+27250 stick 0 0 0 -1 160
+27500 press r1 360
+27600 press r1+circle 12
+27700 press r1+circle 12
+27800 press r1+circle 12
+27950 stick 0 0 1 0 160
+28200 press r1 360
+28300 press r1+circle 12
+28400 press r1+circle 12
+28500 press r1+circle 12
+28650 stick 0 0 0 1 160
+28900 press r1 360
+29000 press r1+circle 12
+29100 press r1+circle 12
+29200 press r1+circle 12
+29350 stick 0 0 -1 0 160

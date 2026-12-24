@@ -21,6 +21,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -33,9 +34,29 @@ REGIONS = {"file1": "frames=23BA98:4,camera=306320:70", "file2": "frames=24ACA0:
 SLOT = os.path.expanduser("~/Developer/outbreak-decomp/scratch-search/slot.py")
 
 
+def fresh_run_folder(out):
+    """A run starts from nothing: no settings and no memory card left by an earlier run of the same name (a card the script formatted and
+    saved to would make the next run's menus take another path)."""
+    for part in ("settings", "cards"):
+        shutil.rmtree(os.path.join(out, part), ignore_errors=True)
+    os.makedirs(os.path.join(out, "settings"), exist_ok=True)
+
+
+def script_env(path):
+    """The environment settings a script asks for: lines `# env: NAME=VALUE` (testing switches such as BH_NATIVE_SETTINGS_OFF=1, which
+    shows the game's own options screens instead of the port's)."""
+    found = {}
+    for line in open(path):
+        if line.startswith("# env:"):
+            for item in line[6:].split():
+                name, _, value = item.partition("=")
+                found[name] = value
+    return found
+
+
 def run_once(args, name, mode):
     out = os.path.join(args.out, f"{args.game}-{name}")
-    os.makedirs(os.path.join(out, "settings"), exist_ok=True)
+    fresh_run_folder(out)
     hashes = os.path.join(out, "hashes.txt")
     command = [os.path.join(args.build, f"biohazard-{args.game}"), "--disc", DISCS[args.game], "--headless", "--mute", "--scale", "1",
                "--settings", os.path.join(out, "settings"), "--memcards", os.path.join(out, "cards"), "--replay", args.script,
@@ -43,7 +64,7 @@ def run_once(args, name, mode):
                "--run-vblanks", str(args.blanks)]
     if os.path.exists(SLOT) and not os.environ.get("REPLAY_SLOT_HELD"):
         command = [sys.executable, SLOT, "-k", "game", "-n", "3", "--"] + command
-    env = dict(os.environ, PS2_PORTED_MODE=mode)
+    env = dict(os.environ, PS2_PORTED_MODE=mode, **script_env(args.script))
     if args.ported_report:
         env["PS2_PORTED_REPORT"] = os.path.join(out, "ported.txt")
     log_path = os.path.join(out, "log.txt")

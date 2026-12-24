@@ -1,0 +1,65 @@
+# File 2: the title menu's other screens, with the pad only. Collection (its tabs and the "Get it?" prompt), Character Log (single and
+# network play data, the record pages), Options (the game's own screens: BH_NATIVE_SETTINGS_OFF shows them in place of the port's
+# list: controller, sound, brightness, screen adjust, save and load with a format).
+# format: BLANK press BUTTONS HOLD | BLANK stick RX RY LX LY HOLD
+# env: BH_NATIVE_SETTINGS_OFF=1
+# blanks: 26000
+900 press start 18
+1500 press start 18
+# Collection
+2500 press down 10
+2700 press down 10
+3000 press circle 10
+3700 press circle 10
+4300 press right 10
+4600 press down 10
+4900 press circle 10
+5400 press cross 10
+5700 press r1 10
+6000 press r1 10
+6300 press r1 10
+6600 press r1 10
+6900 press l1 10
+7200 press cross 10
+7700 press left 10
+7900 press circle 10
+# Character Log: single play data pages, network play data pages
+9000 press down 10
+9300 press circle 10
+9800 press circle 10
+10400 press r1 10
+10700 press r1 10
+11000 press r1 10
+11300 press r1 10
+11600 press l1 10
+11900 press cross 10
+12300 press down 10
+12600 press circle 10
+13100 press r1 10
+13400 press r1 10
+13700 press cross 10
+14100 press cross 10
+# Options
+14700 press down 10
+15000 press circle 10
+15600 press circle 18
+16300 press cross 18
+16800 press down 18
+17000 press circle 18
+17500 press right 18
+17700 press left 18
+18000 press cross 18
+18500 press down 18
+18800 press circle 18
+19400 press cross 18
+19800 press down 18
+20100 press circle 18
+20700 press cross 18
+21100 press down 18
+21600 press circle 18
+22200 press circle 18
+22800 press left 18
+23000 press circle 18
+23600 press circle 18
+24200 press circle 18
+24800 press circle 18
