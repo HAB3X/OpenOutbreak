@@ -3,9 +3,11 @@
 it makes no tag, pushes nothing and calls no GitHub command. What it leaves is a folder.
 
     make_release.py [--out DIR] [--since REF] [--only mac,windows,linux] [--fresh] [--no-game-starts] [--dry-run]
+                    [--allow-dirty] [--any-branch]
 
 What it does, in order (docs/RELEASING.md is the long form):
-  1. Checks first: the version (VERSION in tools/make_app.py), both discs, a clean checkout, the tools each system needs. A system
+  1. Checks first: the version (VERSION in tools/make_app.py), both discs, a clean checkout at the release branch
+     (openoutbreak-launcher), the tools each system needs. A system
      whose tools are not on this Mac is skipped and the reason is written down; --only names the systems to make.
   2. Builds, each without the private ported source (-DDECOMP_PORT_DIR= is passed, whatever the folder was configured with before):
      Mac arm64 (build/), Mac Intel (build-x86_64/), the launcher for both (build-launcher/); Windows with MinGW-w64 (build-windows/,
@@ -50,6 +52,7 @@ LINUX_VM = "bh-linux"
 LINUX_SDL = {"arm64": "$HOME/sdl3", "x86_64": "$HOME/sdl3-x86_64"}          # (inside the Linux machine)
 SYSTEMS = ("mac", "windows", "linux")
 GAME_START_TESTS = "controls_check|ui_text_check"
+RELEASE_BRANCH = "openoutbreak-launcher"          # the one line releases are made from
 
 # docs/building-windows.md's toolchain file
 MINGW_TOOLCHAIN = """set(CMAKE_SYSTEM_NAME Windows)
@@ -349,6 +352,7 @@ def main(argv=None):
     ap.add_argument("--fresh", action="store_true", help="delete each system's build folders first")
     ap.add_argument("--no-game-starts", action="store_true")
     ap.add_argument("--allow-dirty", action="store_true", help="go on with changes not committed (a trial only: CHECKS.md says so)")
+    ap.add_argument("--any-branch", action="store_true", help=f"go on from a commit that is not {RELEASE_BRANCH}'s (a trial only: CHECKS.md says so)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     wanted = [s for s in a.only.split(",") if s]
@@ -371,6 +375,11 @@ def main(argv=None):
         sys.exit("there are changes not committed: a release is made from a commit (or --allow-dirty for a trial)\n" + dirty[:400])
     if dirty:
         r.note("clean checkout", "skipped", "--allow-dirty: this folder is a trial, not a release")
+    line = git("rev-parse", "--verify", "--quiet", RELEASE_BRANCH).strip()
+    if line != git("rev-parse", "HEAD").strip():
+        if not a.any_branch:
+            sys.exit(f"this checkout is not at {RELEASE_BRANCH} ({line[:7] or 'no such branch'}): a release is made from that branch (or --any-branch for a trial)")
+        r.note(f"made from {RELEASE_BRANCH}", "skipped", "--any-branch: this folder is a trial, not a release")
     if not since:
         sys.exit("no tag to start the notes from: give --since")
     if out.exists() and any(out.iterdir()) and not a.dry_run:

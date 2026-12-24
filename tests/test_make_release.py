@@ -98,6 +98,23 @@ class Notes(unittest.TestCase):
         self.assertIn("playtest.py", text)
 
 
+class ReleaseLine(unittest.TestCase):
+    def test_a_commit_off_the_release_branch_is_refused(self):
+        kept = R.git
+        R.git = lambda *args: "" if args[0] == "status" else ("aaaa" if RELEASE in args else "bbbb")
+        try:
+            with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(SystemExit) as stop:
+                    R.main(["--dry-run", "--only", "mac", "--since", "x", "--out", str(Path(folder) / "o")])
+        finally:
+            R.git = kept
+        text = str(stop.exception.code)
+        self.assertTrue("openoutbreak-launcher" in text or "disc image" in text, text)          # (no discs: stopped even earlier)
+
+
+RELEASE = R.RELEASE_BRANCH
+
+
 class NeverPublishes(unittest.TestCase):
     def test_the_script_has_no_command_that_publishes(self):
         source = (ROOT / "tools" / "make_release.py").read_text()
@@ -112,7 +129,7 @@ class NeverPublishes(unittest.TestCase):
             text = io.StringIO()
             with contextlib.redirect_stdout(text):
                 try:
-                    status = R.main(["--dry-run", "--allow-dirty", "--only", "mac", "--since", "HEAD", "--no-game-starts", "--out", str(out)])
+                    status = R.main(["--dry-run", "--allow-dirty", "--any-branch", "--only", "mac", "--since", "HEAD", "--no-game-starts", "--out", str(out)])
                 except SystemExit as stop:          # (a computer without the discs or the Mac tools: the script says so and makes nothing either)
                     status = stop.code
             self.assertFalse(out.exists())
