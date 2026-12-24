@@ -36,6 +36,10 @@ not = []
 "0x1bae80" = "boot_sequence_step"
 # The main loop's frame: after it, the sounds the pointer's moves owe the menus are played (src/pointer.h)
 "0x1b9070" = "game_frame"
+# The covers' step each frame: a menu's fade arrives at once (src/comfort_fades.cpp)
+"0x1ba570" = "comfort_fade_step"
+# CRI's ADXF_GetStat: a file read still going is moved on as the loader asks (src/comfort_loading.cpp)
+"0x129a88" = "comfort_read_status"
 # The jukebox (src/jukebox.cpp): the request for a stream's music
 "0x1b87f0" = "jukebox_request"
 # The Modern camera (src/modern_camera.cpp): the game frame's end (the vertical blank's wait and the picture's flip) and the

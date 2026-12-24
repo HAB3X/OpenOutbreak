@@ -37,6 +37,8 @@ struct Layout
     uint32_t playMode;
     // The Cheats layout of the game: the characters' records, their virus gauge and its maxima
     const Cheats::Layout* characters;
+    // CRI's file server (ADXT_ExecFsSvr): what moves a file read on, run by the library each vertical blank
+    uint32_t fileServer;
 };
 
 extern const Layout File1;
@@ -50,6 +52,10 @@ void AddSettings();
 void SettingsFolder(const char* folder);
 // A character's door step, as recompiled (the override of the game's Char_StepDoor)
 void DoorStep(Ps2Cpu* c, Ps2Function original);
+// The covers' step, as recompiled (the override of the game's Fade_StepFullAndArea): a menu's fade arrives at once
+void FadeStep(Ps2Cpu* c, Ps2Function original);
+// A file read's state, as recompiled (the override of CRI's ADXF_GetStat): a read still going is moved on there and then
+void ReadStatus(Ps2Cpu* c, Ps2Function original);
 // A frame of play and the play time's count, as recompiled (the overrides of the game's service_scenario_gameplay_workers... and
 // PlayTime_Count): left out while the status screen or the map is up and the game is set to stop
 void PauseWorkers(Ps2Cpu* c, Ps2Function original);

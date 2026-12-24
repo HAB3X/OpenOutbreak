@@ -39,6 +39,8 @@ extern const Layout File2;
 void Apply(Ps2GameInfo& game, const Layout& layout);
 // Whether the game is in play now (not a menu, the pause, a cutscene, the title or a movie)
 bool InPlay();
+// Whether a menu is up now: one of the game's own menus, the status screen, the map or the pause (not play, a cutscene, a movie or loading)
+bool InMenu();
 
 // More of what the game is doing now, read from its memory (any thread the game's own code runs on)
 // A scene plays over the game's loop (a cutscene, or File 1's opening credits)

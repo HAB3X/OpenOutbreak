@@ -157,6 +157,12 @@ int MenuUp() { return CurrentMode() != Play; }
 
 bool InPlay() { return CurrentMode() == Play; }
 
+bool InMenu()
+{
+    const int mode = CurrentMode();
+    return mode == MenuMode || mode == Pause;
+}
+
 namespace
 {
 

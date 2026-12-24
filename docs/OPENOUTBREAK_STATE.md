@@ -86,9 +86,10 @@ group's own notes and the test build 2 release notes.
 
 ### The Original mode rule
 
-The owner's rule says every hook checks `Mods::Original()`. This source tree has no such function and no single Original switch. Each
-feature has its own row, and each row starts at the original game's behaviour. That keeps the original as the default, but it does
-not give the player one switch that turns everything off at once. Adding that one switch (and making every hook ask it) is left to do.
+The owner's rule says every hook checks `Mods::Original()`. That gate now exists (src/original.h, 24 December). It is on for a scenario
+started from the scenario rules screen with the Classic (PS2) row On; there is no launcher mode and no global row. While it is on,
+every settings row reads as the PS2 game's value, so each feature is held without a check of its own. The hooks, the kept rows and
+what a run still has to show are in docs/notes/oo-core.md.
 
 ## 5. The owner's 20 items of 24 December
 
@@ -104,9 +105,9 @@ not give the player one switch that turns everything off at once. Adding that on
 | 8 | Subtitles everywhere | Partly | The game's own subtitles show, with an optional dark box that does not work yet (`src/comfort_subtitle.cpp`). Subtitles for lines the game never subtitled are new |
 | 9 | Real keyboard typing in lobby, chat, name entry | Done | `src/typing.cpp` types into the game's software keyboard; `src/native_online.cpp` takes the name; the waiting room chat takes keys. Not seen on File 1's lobby |
 | 10 | Full remapping | Mostly done | Keyboard and mouse: every action in the Controls tab, kept in bindings.txt. Controller: each PS2 button's pad button. Left: hold-to-toggle for every held control, and a real controller test |
-| 11 | Instant menus | New | Door speed and fast forward exist; nothing shortens the menus' own fades and waits |
+| 11 | Instant menus | Built, not run | Comfort > Instant menu fades: the menus' fades arrive at once (`src/comfort_fades.cpp`). Waits that are plain frame counters are not touched |
 | 12 | Native save files | Partly | Saves are still PS2 card images, with profiles, backups and PCSX2 import around them (`src/saves.cpp`), and the card questions answered for the player. Plain save files in a folder are new (item 202's second half) |
-| 13 | Faster loading | New | No load-time work is recorded; docs/PERFORMANCE.md measures frame time only |
+| 13 | Faster loading | Built, not run | Comfort > Fast loading: a file read no longer waits for the file library's vertical blanks (`src/comfort_loading.cpp`). No load time has been measured yet |
 | 14 | Reliable hosting: UPnP, errors, reconnect | Partly | UPnP is done with a test (`src/online_upnp.cpp`), errors are worded on the Host and Help pages. Reconnect after a drop is new, and nothing has been tried between two real computers |
 | 15 | Co-op enemy desync fix | New | No desync work is recorded; the game's own server relay is used as it is (docs/research/game-server-relay.md) |
 | 16 | Cross-version play | New | Only the Japanese discs run. The plan is items 199 to 201 in the handoff list (US disc support first); nothing is built |

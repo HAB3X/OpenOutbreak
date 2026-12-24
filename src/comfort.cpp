@@ -25,7 +25,8 @@ const Layout File1 = {.gameState = 0x48bf60,
                       .cameraFov = 0x306380,
                       .subtitles = 0x7209b0,
                       .playMode = 0x3065c2,
-                      .characters = &Cheats::File1};
+                      .characters = &Cheats::File1,
+                      .fileServer = 0x129d60};
 
 // File 2's: its shared symbol list puts GameState at 0x4912A0; its select's work and the title's
 // are where src/menus_select.cpp finds them
@@ -45,7 +46,8 @@ const Layout File2 = {.gameState = 0x4912a0,
                       .cameraFov = 0x313590,
                       .subtitles = 0x767020,
                       .playMode = 0x3137d2,
-                      .characters = &Cheats::File2};
+                      .characters = &Cheats::File2,
+                      .fileServer = 0x129ce0};
 
 namespace
 {
@@ -84,6 +86,8 @@ void AddSettings()
     // Saving time
     PauseAddSettings();
     DoorAddSettings();
+    FadesAddSettings();
+    LoadingAddSettings();
     SkipAddSettings();
     RememberAddSettings();
     UnlockAddSettings();

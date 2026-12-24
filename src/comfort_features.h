@@ -28,6 +28,10 @@ void QuickTurnControls(std::vector<Ps2GameControl>& controls, int playMode);
 void QuickTurnFrame();
 // 31: the door's motion played faster (comfort_door.cpp)
 void DoorAddSettings();
+// Item 11 of 24 December: the menus' fades arrive at once (comfort_fades.cpp)
+void FadesAddSettings();
+// Item 13 of 24 December: file reads without the library's vertical-blank waits (comfort_loading.cpp)
+void LoadingAddSettings();
 // 37: a box behind the subtitles (comfort_subtitle.cpp)
 void SubtitleAddSettings();
 // 60: hold a key to list the controls (comfort_bindings.cpp)
