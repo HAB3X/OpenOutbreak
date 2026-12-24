@@ -241,7 +241,7 @@ void AddActions(std::vector<Ps2GameAction>& actions)
 {
     // (in the speed row's group, so the two sit under one "Photo mode" heading at the end of the Comfort tab)
     actions.push_back({"Comfort", "Photo mode", "Start photo mode", nullptr, Ask,
-                       "Stops the game and frees the camera to take pictures", Offered});
+                       "Stops the game and frees the camera", Offered});
 }
 
 bool Active() { return g_active.load(); }

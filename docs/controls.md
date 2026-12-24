@@ -150,6 +150,21 @@ Escape, Return, Space, E or Tab is START: it skips movies and cutscenes (File 2'
 opening credits by the game overlay's state byte 0x48BF60 at 14; a byte of a pooled object, 0x27794D, was used before
 and read 0 all through Decisions, Decisions' play, where the keys then didn't move the player) and starts from the title.
 
+## Photo mode
+
+Started from the pause settings (Comfort tab, "Start photo mode"); single play only, and not in a Classic (PS2) scenario. The game
+stops and the camera flies free. Every key is a row under "Keys: photo mode" in the Controls tab and can be rebound.
+
+| Key | Gamepad | What it does |
+|---|---|---|
+| W A S D | Left stick | Fly forward, back, left, right |
+| Mouse, arrow keys | Right stick | Look around |
+| E / Q | R1 / L1 | Up / down |
+| R / F, mouse wheel | D-pad up / down | Zoom in / out |
+| Return, left mouse button | Circle | Take the picture (saved in Pictures/OpenOutbreak) |
+| H | Triangle | Hide or show the text over the picture |
+| Escape, Backspace | Cross, START, SELECT | Leave photo mode |
+
 ## Rules worth knowing
 
 - A key held while the game changes what it's doing keeps its old meaning until it's let go: Escape held to close the status

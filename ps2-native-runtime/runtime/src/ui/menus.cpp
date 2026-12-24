@@ -733,7 +733,7 @@ LookRows LookRowsByDefault()
 Row LookRow()
 {
     Row row = Choice(
-        "Look", "Sets the rows below together. Each can still be changed after",
+        "Look", "Sets the rows below; change any after",
         [] { return LookOf(LookRowsNow(), LookRowsByDefault()); },
         [](int look) {
             const LookRows rows = LookPreset(look, LookRowsByDefault());
