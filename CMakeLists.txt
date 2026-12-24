@@ -216,6 +216,10 @@ if(DECOMP_PORT_DIR)
     add_subdirectory(${DECOMP_PORT_DIR} decomp-port)
 endif()
 
+# The ported source is compiled by the rules the game's own compiler kept: the PS2's float instructions round each product and sum
+# apart (no fused multiply-add), a signed number that overflows wraps, and memory is read through a pointer of another type
+set(DECOMP_COMPILE_OPTIONS "-ffp-contract=off;-fwrapv;-fno-strict-aliasing")
+
 if(FILE1_DISC)
     ps2_recompile(file1_code CONFIG ${CMAKE_CURRENT_SOURCE_DIR}/config/file1.toml DISC ${FILE1_DISC} EXECUTABLE SLPM_654.28
                   FILES 64 ${FILE1_GENERATED} REPLACE ${DECOMP_FILE1_REPLACE})
@@ -229,8 +233,7 @@ if(FILE1_DISC)
     if(DECOMP_FILE1_SOURCES)
         target_sources(biohazard-file1 PRIVATE ${DECOMP_FILE1_SOURCES})
         target_include_directories(biohazard-file1 PRIVATE ${DECOMP_INCLUDES})
-        # The PS2's float instructions round each product and sum apart: no fused multiply-add in the ported source
-        set_source_files_properties(${DECOMP_FILE1_SOURCES} PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
+        set_source_files_properties(${DECOMP_FILE1_SOURCES} PROPERTIES COMPILE_OPTIONS "${DECOMP_COMPILE_OPTIONS}")
     endif()
 endif()
 
@@ -300,7 +303,7 @@ if(FILE2_DISC)
         target_sources(biohazard-file2 PRIVATE ${DECOMP_FILE2_SOURCES})
         target_include_directories(biohazard-file2 PRIVATE ${DECOMP_INCLUDES})
         # The PS2's float instructions round each product and sum apart: no fused multiply-add in the ported source
-        set_source_files_properties(${DECOMP_FILE2_SOURCES} PROPERTIES COMPILE_OPTIONS -ffp-contract=off)
+        set_source_files_properties(${DECOMP_FILE2_SOURCES} PROPERTIES COMPILE_OPTIONS "${DECOMP_COMPILE_OPTIONS}")
     endif()
 endif()
 
