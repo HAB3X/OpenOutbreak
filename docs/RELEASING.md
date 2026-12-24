@@ -17,6 +17,16 @@ The version is `VERSION` in `tools/make_app.py` (the CMake projects carry it too
 Everything below runs on one Apple-silicon Mac. The Windows build is cross-compiled with MinGW-w64. The Linux builds are
 made in a Lima virtual machine (Ubuntu 26.04 arm64; x86_64 through Debian's multiarch packages and Rosetta).
 
+## One command
+
+`python3 tools/make_release.py` does everything on this page up to "Publishing" and stops there: it never tags, pushes or uploads. It
+runs the quick tests, builds each system without the private ported source, runs `ctest` and the runtime's test programs, packs, checks
+that no download holds disc data or anything from the private decompilation, and leaves a folder for the owner
+(`~/Documents/OpenOutbreak-release-VERSION`) with the downloads, `SHA256SUMS.txt`, `RELEASE_NOTES.md` (a draft from the commits) and
+`CHECKS.md` (every step: done, skipped or failed). A system whose tools are missing is skipped with the reason. Useful options:
+`--dry-run` (print the plan), `--only mac,windows`, `--since REF` (where the notes start), `--no-game-starts` (leave out the two `ctest`
+entries that start a game for a moment), `--fresh` (delete the build folders first). Make one after every big milestone.
+
 ## What the build Mac needs
 
 - Both disc images, the Japanese File 1 (SLPM-65428) and File 2 v1.03 (SLPM-65692), named in `local.json`.

@@ -1,0 +1,9 @@
+# A scripted run: tools/playtest.py run file1 1 --steps tests/playtest/steps-example.txt
+# (walk, run, the action button, a picture, the pause menu and out of it)
+key W 2.0
+key Left_Shift+W 1.5 0.5
+key E
+snap after_action
+key Escape 0.3 1.2
+key Escape 0.3 1.2
+wait 2

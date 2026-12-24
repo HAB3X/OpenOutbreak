@@ -1,0 +1,3 @@
+# Log lines the playthrough test does not count as a problem: a regular expression, a tab, then the reason (who checked it, and when).
+# Add a line only when the original game causes the same line on a PlayStation 2 or in PCSX2, so it is not this port's fault.
+# Empty until the first full run has been read.

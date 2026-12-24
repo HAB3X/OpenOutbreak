@@ -1,0 +1,33 @@
+# Outbreak (file1, scenario 1)
+file1-s01-quick	file1	1	--kind play --seconds 60 --seed 1 --limit 420
+file1-s01-quick-classic	file1	1	--kind play --seconds 60 --seed 1 --limit 420 --classic
+# Below Freezing Point (file1, scenario 2)
+file1-s02-quick	file1	2	--kind play --seconds 60 --seed 1 --limit 420
+file1-s02-quick-classic	file1	2	--kind play --seconds 60 --seed 1 --limit 420 --classic
+# The Hive (file1, scenario 28)
+file1-s28-quick	file1	28	--kind play --seconds 60 --seed 1 --limit 420
+file1-s28-quick-classic	file1	28	--kind play --seconds 60 --seed 1 --limit 420 --classic
+# Hellfire (file1, scenario 35)
+file1-s35-quick	file1	35	--kind play --seconds 60 --seed 1 --limit 420
+file1-s35-quick-classic	file1	35	--kind play --seconds 60 --seed 1 --limit 420 --classic
+# Decisions, Decisions (file1, scenario 41)
+file1-s41-quick	file1	41	--kind play --seconds 60 --seed 1 --limit 420
+file1-s41-quick-classic	file1	41	--kind play --seconds 60 --seed 1 --limit 420 --classic
+# Training Ground (file2, scenario 20)
+file2-s20-quick	file2	20	--kind play --seconds 60 --seed 1 --limit 420
+file2-s20-quick-classic	file2	20	--kind play --seconds 60 --seed 1 --limit 420 --classic
+# Wild Things (file2, scenario 40)
+file2-s40-quick	file2	40	--kind play --seconds 60 --seed 1 --limit 420
+file2-s40-quick-classic	file2	40	--kind play --seconds 60 --seed 1 --limit 420 --classic
+# Underbelly (file2, scenario 10)
+file2-s10-quick	file2	10	--kind play --seconds 60 --seed 1 --limit 420
+file2-s10-quick-classic	file2	10	--kind play --seconds 60 --seed 1 --limit 420 --classic
+# Flashback (file2, scenario 26)
+file2-s26-quick	file2	26	--kind play --seconds 60 --seed 1 --limit 420
+file2-s26-quick-classic	file2	26	--kind play --seconds 60 --seed 1 --limit 420 --classic
+# Desperate Times (file2, scenario 15)
+file2-s15-quick	file2	15	--kind play --seconds 60 --seed 1 --limit 420
+file2-s15-quick-classic	file2	15	--kind play --seconds 60 --seed 1 --limit 420 --classic
+# End of the Road (file2, scenario 6)
+file2-s06-quick	file2	6	--kind play --seconds 60 --seed 1 --limit 420
+file2-s06-quick-classic	file2	6	--kind play --seconds 60 --seed 1 --limit 420 --classic
