@@ -1,8 +1,8 @@
 # Leon and Classic, photo mode, the Look row and subtitles (24 December 2026)
 
-Branch `oo-look`, cut from `openoutbreak-one` (3ca5eca). Everything here is built (both games) and unit-tested. **Nothing was run in
+Branch `oo-look`, on top of `openoutbreak-one` (13a47da). Everything here is built (both games) and unit-tested. **Nothing was run in
 a game**, so each part lists what a run still has to show. Two ctest entries start a game binary for a moment (`controls_check`,
-`ui_text_check`) and were left out for that reason; the other 36 pass.
+`ui_text_check`) and were left out for that reason; the other 41 pass.
 
 ## 0. Leon and Classic (PS2)
 
