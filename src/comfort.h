@@ -57,6 +57,10 @@ void PauseTime(Ps2Cpu* c, Ps2Function original);
 // A partner's think, as the partners' AI leaves it (the override of the game's, chained after src/partner_ai.h's Think): a partner told
 // to Stay or Hold has its virtual pad cleared of what moves it
 void PartnerThink(Ps2Cpu* c, Ps2Function original);
+// The save block copied into the save image the game writes to the card, and a loaded save's records copied back, as recompiled
+// (the overrides of the game's reset_save_image and read_game_records_from_save): "Unlock everything" kept out of the player's save
+void UnlockSaveImage(Ps2Cpu* c, Ps2Function original);
+void UnlockSaveLoaded(Ps2Cpu* c, Ps2Function original);
 // The subtitles drawn, as recompiled (the override of the game's draw_message_subtitle)
 void SubtitleDraw(Ps2Cpu* c, Ps2Function original);
 // The keys the options add to the game's controls (the Controls tab), for the controls' mode named Play

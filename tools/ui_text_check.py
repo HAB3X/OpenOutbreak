@@ -40,6 +40,10 @@ def main():
     failed = skipped = 0
     with tempfile.TemporaryDirectory() as folder:
         for game in ("file1", "file2"):
+            # (the Saves tab's slot and folder rows are only there while saves are kept as files)
+            card = Path(folder) / f"{game}-card"
+            card.mkdir(parents=True, exist_ok=True)
+            (card / "save-files.txt").write_text("storage=files\n")
             # (the Cheats tab is only there with its switch on)
             rows = dump(game, a.build, folder, "Gameplay: Cheats menu = On\n")
             if rows is None or not preview.exists():

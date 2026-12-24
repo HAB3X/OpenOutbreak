@@ -454,6 +454,22 @@ extern "C"
     const char*
     ps2_memcard_dir(void);
 
+// A game that keeps its saves another way gives the card's image itself: `source` is asked once, when the game first uses the card,
+// for the image's path (NULL: the memory card folder's port0.ps2 as usual). The image is then the game's code's to make, keep and
+// back up: the runtime only reads and writes its pages. Set before the game starts
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_memcard_set_image(const char* (*source)(void));
+
+// How many times the card's image has been written so far (a page written or a block erased, each flushed to the file). Any thread
+#ifdef __cplusplus
+extern "C"
+#endif
+    unsigned
+    ps2_memcard_writes(void);
+
 // The settings folder (options.txt, bindings.txt, the logs, the memory cards, the settings written by the games' own code)
 #ifdef __cplusplus
 extern "C"

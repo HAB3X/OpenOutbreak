@@ -86,6 +86,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     ClassicControls::AddSettings();
     Online::AddPreviewSetting();
     PerfCounter::AddSettings();
+    Saves::Use(cheats.name);
     Saves::AddSettings();
     WhatsNew::AddSettings();
     Stats::AddSettings();
@@ -147,6 +148,7 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     Hud::Frame(c);
     Controller::Frame();
     Stats::Frame();
+    Saves::Frame();
     Jukebox::Frame(c);
     original(c);
     ModernCamera::Frame(c);
