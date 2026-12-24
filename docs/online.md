@@ -22,7 +22,9 @@ always worked. Switch them off with `BH_ONLINE_SCREENS_OFF=1` (the game's own fi
 | `src/online_server.*`, `src/online_client.*` | the directory's server (rooms in memory) and client |
 | `src/online_session.*` | the player's name, saved servers and rule sets (`online.txt` in the settings folder), the browser's background refresh, one room's session |
 | `src/online_lan.*` | servers on the local network announce themselves (UDP 8701), the browser listens |
-| `src/online_upnp.*` | opens a server's ports on the router (UPnP) |
+| `src/online_upnp.*` | opens the lobby's two ports on the router (UPnP) while this computer hosts: a one-hour lease, renewed, given back at the stop or at quit |
+| `src/online_pump.*` | one thread for every connection of a server: limits on connections, a time limit to log in, slow peers dropped, a stop that never waits |
+| `src/relay_link.*` | "Reconnect after a drop": the keeper that holds a game's connection to the game server and makes a drop good |
 | `src/native_online.*` | the screens, and the title's NETWORK PLAY row's hook (File 1 0x5423B0, File 2 0x551060) |
 | `tools/online_mock_server.cpp`, `tools/online_screens.py` | a mock server for trying the screens, and the headless driver that takes the pictures |
 | `tests/online_*_test.cpp`, `tests/native_online_test.cpp`, `tests/rules_room_test.cpp` | the tests; `native_online_test` drives the screens frame by frame with pad, keys and mouse against a server on the loopback |
