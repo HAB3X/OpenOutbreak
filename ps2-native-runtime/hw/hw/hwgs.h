@@ -71,6 +71,10 @@ void HardwareSetDither(int mode);
 void HardwareSetFiltering(int mode);
 // The texture upscale: 0 off, 1 2x, 2 4x (a bicubic pass over the textures decoded from data the CPU wrote)
 void HardwareSetUpscale(int mode);
+// Sharp shadows (off: drawn as the GS's coordinates say). A game that draws its shadows into a buffer of their own and lays it
+// over the frame as a texture, a texel a pixel, has that copy made sample for sample at the internal resolution: the shadow where
+// its volumes were drawn to the sample, and nothing of the buffer's edge texels at the picture's edges. Nothing changes at 1x
+void HardwareSetSharpShadows(bool on);
 
 // Statistics: draws done by the GPU and left to the software rasteriser since the start, and the last reason for leaving one
 struct HardwareStats

@@ -964,6 +964,7 @@ Page OutbreakDisplay()
                                 {"Off", Times(2), Times(4)});
     upscale.shown = onGpu;
     display.rows.push_back(upscale);
+    AddGameRows(display, "Display", "Quality", false); // the game's own quality rows (its shadows)
     display.rows.push_back(DisplayChoice("Picture scaling",
                                          "Smooth, sharp (crisp pixels, soft edges) or pixelated",
                                          DisplaySetting::Scaling, {"Smooth", "Sharp", "Pixelated"}));

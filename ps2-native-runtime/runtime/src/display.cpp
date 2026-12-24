@@ -1209,6 +1209,20 @@ void DisplayClose()
 extern "C" int ps2_widescreen(void) { return Ps2::g_aspect != 0 ? 1 : 0; }
 extern "C" float ps2_widescreen_factor(void) { return Ps2::g_factor; }
 
+// Sharp shadows (hwgs.h): the renderer told on its own thread, in step with the game's frames, when the choice changes
+extern "C" void ps2_set_sharp_shadows(int on)
+{
+    static std::atomic<int> last{0};
+    const int wanted = on != 0 ? 1 : 0;
+    if (last.exchange(wanted) == wanted)
+    {
+        return;
+    }
+
+    Ps2::Log("graphics: sharp shadows %s", wanted != 0 ? "on" : "off");
+    Ps2::RenderCall([=] { NativeGraphics::HardwareSetSharpShadows(wanted != 0); });
+}
+
 // The 2D that follows (this picture's) is the HUD in play, or not: the GS told in step with the picture's data (the game's own
 // thread, between its frames' draw and kick)
 extern "C" void ps2_set_hud_zone(int on)

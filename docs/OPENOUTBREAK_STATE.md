@@ -96,7 +96,7 @@ what a run still has to show are in docs/notes/oo-core.md.
 | # | Item | Verdict | Where it is now, and what is new work |
 |---|---|---|---|
 | 1 | Native renderer | Partly | The runtime draws the PS2's graphics chip commands on Metal (default, 4x) or OpenGL (`ps2-native-runtime/runtime/src/gs.cpp`, `presentmetal.mm`). A renderer that draws the game's models and rooms directly is new; the groundwork is docs/research/renderer.md |
-| 2 | Full-res shadows | New | Nothing in the tree touches the shadow pass |
+| 2 | Full-res shadows | Built, not played | A test with no game showed the shadows were already drawn at the output resolution on Metal; what was off was the last step, the shadow buffer laid over the picture half a texel out. Display row "Shadow quality: Original / Sharp" fixes that (`src/shadow_quality.cpp`, the runtime's `HardwareSetSharpShadows`); off by default and under Classic. Needs a game run: docs/research/native-renderer-plan.md section 6 |
 | 3 | Look choice: original, cleaned, modern | Partly | The parts exist as separate Display rows (resolution scale, texture upscale, FXAA/SMAA, console brightness). One three-way Look row that sets them together is new |
 | 4 | HD texture packs (launcher only) | Done | `src/packs.cpp`: any folder in the launcher's Packs folder is a texture pack (PCSX2's replacement pictures by hash). The manifest with hash checks and conflict refusal (item 193) is not built |
 | 5 | Photo mode | New | Only a screenshot key and a hide-the-HUD key exist (`src/comfort_screenshot.cpp`, `comfort_recording.cpp`); the free camera is new |

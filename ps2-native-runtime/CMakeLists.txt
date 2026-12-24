@@ -189,6 +189,13 @@ ps2_windows_program(ps2_platform_test)
 target_include_directories(ps2_platform_test PRIVATE runtime/src)
 target_compile_options(ps2_platform_test PRIVATE -O2 -g -Wall)
 
+# The drop shadows' pass as Outbreak sends it, drawn by the software GS and the Metal renderer with no game and no window
+# (runtime/tests/shadow/main.cpp): `ninja ps2_shadow_pass_test`, then run it
+add_executable(ps2_shadow_pass_test EXCLUDE_FROM_ALL runtime/tests/shadow/main.cpp)
+target_link_libraries(ps2_shadow_pass_test PRIVATE ps2hw)
+ps2_windows_program(ps2_shadow_pass_test)
+target_compile_options(ps2_shadow_pass_test PRIVATE -O2 -g -Wall)
+
 # ps2_recompile(TARGET CONFIG file.toml DISC image EXECUTABLE name [FILES n] [GENERATED folder GENERATED_DEPENDS files...])
 #
 # Copies the executable out of your disc image at build time, recompiles it (and the code overlays its config names, read

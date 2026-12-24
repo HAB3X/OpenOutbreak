@@ -588,6 +588,8 @@ int g_DitherMode = 2;
 int g_FilterMode = 0;
 // The texture upscale option: 0 off, 1 2x, 2 4x
 int g_TextureUpscale = 0;
+// Sharp shadows (hwgs.h's HardwareSetSharpShadows)
+bool g_SharpShadows = false;
 
 HwGs::~HwGs()
 {
@@ -1965,6 +1967,23 @@ void RegionRange(u32 mode, s32 size, u32 low, u32 high, s32* first, s32* last)
     *last = most;
 }
 
+// Whether a sprite's pixels `first` to `last` along an axis (ends xa and xb in sixteenths of a pixel, their texel coordinates ua
+// and ub) each read the texel one on from the pixel before's, as the software GS steps them (DrawSprite), and the texel the first
+// reads: a copy, a texel a pixel
+bool OneTexelAPixel(s32 xa, s32 xb, f32 ua, f32 ub, s32 first, s32 last, s32* texel)
+{
+    if (xa == xb)
+    {
+        return false;
+    }
+
+    const f32 step = (ub - ua) / static_cast<f32>(xb - xa);
+    const f32 atFirst = ua + step * static_cast<f32>((first << 4) - xa);
+    const f32 atLast = ua + step * static_cast<f32>((last << 4) - xa);
+    *texel = static_cast<s32>(std::floor(atFirst));
+    return step > 0.0f && atFirst >= 0.0f && static_cast<s32>(std::floor(atLast)) - *texel == last - first;
+}
+
 // The fixed function blend for the GS's ((A - B) * C >> 7) + D (A, B, D: 0 source, 1 destination, 2 zero); false when it can't
 // make it
 bool BlendFor(u32 a, u32 b, u32 d, BlendFactor factor, BlendFactor inverse, BlendOp* op, BlendFactor* source, BlendFactor* destination)
@@ -2412,6 +2431,9 @@ bool HwGs::Draw(Gs::Gs::DrawState& state, const Gs::Vertex* vertexes, u32 count)
     Rect decodeRect = {};
     u32 program = 0;
     bool textureFromScaled = false;
+    // Sharp shadows: the sprite is a shadow mask's copy, and the texel its first pixel reads (across, down)
+    bool sampleForSample = false;
+    s32 copyTexel[2] = {};
     TextureId texture = 0;
     u32 texAlpha = 0;
     if (state.textured)
@@ -2533,6 +2555,24 @@ bool HwGs::Draw(Gs::Gs::DrawState& state, const Gs::Vertex* vertexes, u32 count)
             if (!noSnap && source->scale > colour->scale && key.magFilter == Filter::Nearest && key.minFilter == Filter::Nearest)
             {
                 key.texSnap = source->scale;
+            }
+            // Sharp shadows: a mask laid over another target a texel a pixel (an unfiltered sprite of a target at this one's
+            // scale, taken from what's there: 0 - Cs, times C, + Cd) is the game's copy of pixels, so each sample of a pixel's
+            // block reads the same sample of its texel's block. Drawn as the GS's coordinates say, the samples read a little
+            // off (Outbreak's shadow overlay is half a texel wider than its sprite: on the PS2 no pixel reads another texel,
+            // at a scale the shadow is half a pixel out at the right and bottom) and the sprite's part-covered blocks read
+            // texels the game never meant to show (its first row and column, which the buffer's own passes leave grey)
+            if (g_SharpShadows && source != colour && source->scale == colour->scale && n > 1 && state.type == Gs::PrimSprite && state.uv &&
+                key.magFilter == Filter::Nearest && key.minFilter == Filter::Nearest && state.blend && state.blendA == 2 && state.blendB == 0 &&
+                state.blendD == 1)
+            {
+                const Gs::Vertex& a = vertexes[0];
+                const Gs::Vertex& b = vertexes[1];
+                sampleForSample =
+                    OneTexelAPixel(static_cast<s32>(a.x) - state.offsetX, static_cast<s32>(b.x) - state.offsetX, static_cast<f32>(a.u) / 16.0f,
+                                   static_cast<f32>(b.u) / 16.0f, rect.left, rect.right, &copyTexel[0]) &&
+                    OneTexelAPixel(static_cast<s32>(a.y) - state.offsetY, static_cast<s32>(b.y) - state.offsetY, static_cast<f32>(a.v) / 16.0f,
+                                   static_cast<f32>(b.v) / 16.0f, rect.top, rect.bottom, &copyTexel[1]);
             }
             // Its edge isn't the texture's: a filter reaching past the region stops at the target's edge
             key.clampS = 1;
@@ -3087,6 +3127,25 @@ bool HwGs::Draw(Gs::Gs::DrawState& state, const Gs::Vertex* vertexes, u32 count)
             }
         }
 
+        if (sampleForSample)
+        {
+            // The whole blocks of the pixels the GS draws, their texels' blocks over them (the corners kept in their order)
+            const bool across = corners[0].x <= corners[1].x, down = corners[0].y <= corners[2].y;
+            const f32 x[2] = {static_cast<f32>(rect.left * n), static_cast<f32>((rect.right + 1) * n)};
+            const f32 y[2] = {static_cast<f32>(rect.top * n), static_cast<f32>((rect.bottom + 1) * n)};
+            const f32 texelS[2] = {static_cast<f32>(copyTexel[0]), static_cast<f32>(copyTexel[0] + rect.right + 1 - rect.left)};
+            const f32 texelT[2] = {static_cast<f32>(copyTexel[1]), static_cast<f32>(copyTexel[1] + rect.bottom + 1 - rect.top)};
+            for (u32 i = 0; i < 4; i++)
+            {
+                const u32 atX = ((i & 1) != 0) == across ? 1 : 0;
+                const u32 atY = ((i & 2) != 0) == down ? 1 : 0;
+                corners[i].x = x[atX];
+                corners[i].s = texelS[atX];
+                corners[i].y = y[atY];
+                corners[i].t = texelT[atY];
+            }
+        }
+
         static constexpr u32 Order[6] = {0, 1, 2, 1, 3, 2};
         for (u32 i : Order)
         {
@@ -3572,6 +3631,21 @@ void HardwareSetUpscale(int mode)
     {
         g_Hw->DropUpscaled();
     }
+}
+
+void HardwareSetSharpShadows(bool on)
+{
+    if (on == g_SharpShadows)
+    {
+        return;
+    }
+
+    if (g_Hw != nullptr)
+    {
+        g_Hw->Flush();
+    }
+
+    g_SharpShadows = on;
 }
 
 HardwareStats GetHardwareStats()
