@@ -753,7 +753,7 @@ def list_lines(games, rooms, seconds, quick=False, graph_of=door_graph):
         lines.append(f"{tag}-tour\t{game}\t{number}\t--kind tour --stay 12 --hop-wait 5 --limit {300 + 30 * len(found)}")
         lines.append(f"{tag}-play\t{game}\t{number}\t--kind play --seconds {seconds} --seed 1")
         lines.append(f"{tag}-classic\t{game}\t{number}\t--kind play --seconds {seconds} --seed 1 --classic")
-        lines.append(f"{tag}-force\t{game}\t{number}\t--kind force --player 0-1F --enemy 0-1F --per 2")
+        lines.append(f"{tag}-force\t{game}\t{number}\t--kind force --player 0-1F --enemy 0-1F --per 2 --limit 900")
         if rooms:
             for room in found:
                 lines.append(f"{tag}-room{room:02d}\t{game}\t{number}\t--kind play --room {room} --seconds 45 --seed {room + 1}")
