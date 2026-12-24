@@ -1,0 +1,56 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "OpenOutbreak",
+  "repo": "HAB3X/OpenOutbreak",
+  "inputs": [
+    {
+      "id": "file1",
+      "label": "Your disc image (.iso) of Biohazard Outbreak, the Japanese PlayStation 2 release, serial SLPM-65428.",
+      "help": "Only the Japanese disc works in this version. You need this disc only to play File 1.",
+      "formats": [{ "type": "file", "extensions": ["iso"] }],
+      "check": { "iso9660": "SLPM_654.28", "ids": ["SLPM-65428"] }
+    },
+    {
+      "id": "file2",
+      "label": "Your disc image (.iso) of Biohazard Outbreak File 2, the Japanese PlayStation 2 release, serial SLPM-65692 (v1.03).",
+      "help": "Only the Japanese disc works in this version. You need this disc only to play File 2.",
+      "formats": [{ "type": "file", "extensions": ["iso"] }],
+      "check": { "iso9660": "SLPM_656.92", "ids": ["SLPM-65692"] }
+    }
+  ],
+  "start": {
+    "program": ["OpenOutbreak.exe", "OpenOutbreak.app", "biohazard-launcher"],
+    "args": ["--config", "{data}/launcher", "--game-settings", "{data}"]
+  },
+  "prepare": {
+    "program": ["OpenOutbreak.exe", "OpenOutbreak.app", "biohazard-launcher"],
+    "args": ["--prepare", "--file1={input:file1}", "--file2={input:file2}", "--config", "{data}/launcher", "--game-settings", "{data}"],
+    "label": "The English text, made from your own disc (about a minute)"
+  },
+  "games": [
+    {
+      "id": "file1",
+      "name": "Biohazard Outbreak",
+      "console": "ps2",
+      "args": ["--play", "file1", "--disc={input:file1}"],
+      "inputs": ["file1"],
+      "saves": ["{data}/file1/memcards"]
+    },
+    {
+      "id": "file2",
+      "name": "Biohazard Outbreak File 2",
+      "console": "ps2",
+      "args": ["--play", "file2", "--disc={input:file2}"],
+      "inputs": ["file2"],
+      "saves": ["{data}/file2/memcards"]
+    }
+  ],
+  "folders": {
+    "logs": [{ "path": "{data}/file1/logs", "if": "{data}/file1/logs" }, { "path": "{data}/file2/logs" }],
+    "mods": [{ "path": "{data}/launcher/packs" }]
+  },
+  "actions": [
+    { "id": "mods", "label": "Open Packs Folder", "help": "Texture packs go here. Each player installs their own: nothing is downloaded for you.", "open": "mods" }
+  ]
+}
