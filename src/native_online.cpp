@@ -1544,94 +1544,20 @@ void HostStep(Ps2Cpu* c, const Input& in)
 
 // --- help with connecting -----------------------------------------------------------------------------------------------------
 
-// What the router's port-opening is doing (a worker thread fills it in)
-struct Upnp
-{
-    std::mutex mutex;
-    std::string status = "Not tried";
-    bool busy = false;
-    bool mapped = false;
-    Online::Gateway gateway;
-};
-std::shared_ptr<Upnp> g_upnp = std::make_shared<Upnp>();
+// The router's port-opening (src/lobby_host.h keeps it: the lobby's two ports, opened while this computer hosts and given back when it stops)
+std::string g_upnpPreview;   // what the preview says instead (nothing is asked of a router there)
 
 void UpnpOpen()
 {
-    const std::shared_ptr<Upnp> upnp = g_upnp;
     if (Online::PreviewOn())
     {
-        std::lock_guard<std::mutex> lock(upnp->mutex);
-        upnp->status = "Preview: the router is not asked";
+        g_upnpPreview = "Preview: the router is not asked";
         return;
     }
-    {
-        std::lock_guard<std::mutex> lock(upnp->mutex);
-        if (upnp->busy)
-        {
-            return;
-        }
-        upnp->busy = true;
-        upnp->status = "Looking for your router...";
-    }
-    std::thread([upnp] {
-        Online::Gateway gateway;
-        std::string error, status;
-        bool mapped = false;
-        if (Online::FindGateway(gateway, error))
-        {
-            const std::string local = Online::LocalAddressFor(gateway.host, gateway.port);
-            if (local.empty())
-            {
-                status = "Found the router, but not this machine's address on it";
-            }
-            else if (Online::MapPorts(gateway, local, Online::ServerPorts(), error))
-            {
-                const std::string outside = Online::ExternalAddress(gateway);
-                status = "Ports opened to " + local + (outside.empty() ? "" : ". Your address on the internet: " + outside);
-                mapped = true;
-            }
-            else
-            {
-                status = error;
-            }
-        }
-        else
-        {
-            status = error;
-        }
-        std::lock_guard<std::mutex> lock(upnp->mutex);
-        upnp->gateway = gateway;
-        upnp->mapped = mapped;
-        upnp->status = status;
-        upnp->busy = false;
-    }).detach();
+    LobbyHost::OpenPortsWhileHosting(true);
 }
 
-void UpnpClose()
-{
-    const std::shared_ptr<Upnp> upnp = g_upnp;
-    {
-        std::lock_guard<std::mutex> lock(upnp->mutex);
-        if (upnp->busy || !upnp->mapped)
-        {
-            return;
-        }
-        upnp->busy = true;
-        upnp->status = "Closing the ports...";
-    }
-    std::thread([upnp] {
-        Online::Gateway gateway;
-        {
-            std::lock_guard<std::mutex> lock(upnp->mutex);
-            gateway = upnp->gateway;
-        }
-        const bool closed = Online::UnmapPorts(gateway, Online::ServerPorts());
-        std::lock_guard<std::mutex> lock(upnp->mutex);
-        upnp->mapped = !closed;
-        upnp->status = closed ? "The ports are closed again" : "The router would not close some ports; they stay open until it restarts";
-        upnp->busy = false;
-    }).detach();
-}
+void UpnpClose() { LobbyHost::OpenPortsWhileHosting(false); }
 
 Row TextRow(const std::string& text, uint32_t colour = White)
 {
@@ -1649,9 +1575,8 @@ struct HelpSection
 };
 const HelpSection HelpSections[] = {
     {"On the same network", {"Nothing to open: servers on your network show in the list.", "Or use Join address with the host's local address.", "For example 192.168.1.20."}},
-    {"Over the internet", {"The host's router must forward these ports to the server.", "8700 TCP: rooms. 8701 UDP: network announcements.",
-                           "Game lobby, UDP: 53.", "Game lobby, TCP: 80, 443, 8200, 8300, 8590, 8690.", "Use the UPnP row above, or forward them by hand.",
-                           "Then give players your internet address.", "They use Join address."}},
+    {"Over the internet", {"The host's router must forward two ports to the host.", "File 2: 8200 and 8590, TCP.", "File 1: 8300 and 8690, TCP.",
+                           "Use the UPnP row above, or forward them by hand.", "Then give players your internet address.", "They use Join address."}},
     {"With a VPN (no ports to open)", {"Everyone joins one VPN (Tailscale, ZeroTier, Hamachi).", "The host shares the address the VPN gave them.",
                                        "Players use Join address. Nothing to open."}},
     {"No accounts", {"Nothing to sign up for.", "Your name stays on this machine.", "It goes only to the server you join."}},
@@ -1660,18 +1585,12 @@ const HelpSection HelpSections[] = {
 std::vector<Row> HelpRows()
 {
     std::vector<Row> rows;
-    std::string status;
-    bool busy, mapped;
-    {
-        std::lock_guard<std::mutex> lock(g_upnp->mutex);
-        status = g_upnp->status;
-        busy = g_upnp->busy;
-        mapped = g_upnp->mapped;
-    }
+    const std::string status = !g_upnpPreview.empty() ? g_upnpPreview : LobbyHost::PortsStatus();
+    const bool busy = LobbyHost::PortsBusy(), wanted = LobbyHost::PortsWanted(), held = LobbyHost::PortsHeld();
     rows.push_back(ActionRow(AUpnpOpen, "Open ports (UPnP)", busy ? "working..." : "",
-                             Card("For a server run here: the router sends its ports to this machine.", "A router with UPnP off needs them opened by hand."), !busy));
-    rows.push_back(ActionRow(AUpnpClose, "Close them again", "", "Gives the ports back to the router.", !busy && mapped));
-    rows.push_back(TextRow(Fit(status, 58), mapped ? Good : Dim));
+                             Card("While you host, the router sends the game's two ports here.", "They close when you stop hosting or quit."), !busy && !wanted));
+    rows.push_back(ActionRow(AUpnpClose, "Close them again", "", "Gives the ports back to the router.", !busy && wanted));
+    rows.push_back(TextRow(Fit(status, 58), held ? Good : Dim));
     for (int i = 0; i < static_cast<int>(sizeof(HelpSections) / sizeof(HelpSections[0])); i++)
     {
         const bool open = (g.helpOpen >> i) & 1;
@@ -1841,6 +1760,10 @@ void Begin()
     g = State();
     DropEarlierInput();
     Rules::ClearRoomRules();
+    // The player is at the title's NETWORK PLAY row again, so what he hosted or joined before is over: this computer's lobby is closed, which gives its ports back
+    // to the router, and the control connection with it (the game's quitting does the same: src/lobby_host.cpp)
+    LobbyHost::Stop();
+    OnlineControl::Close();
     g.open = true;
     g.heldBefore = static_cast<uint32_t>(ps2_read_pad());
     ps2_capture_pad(1);

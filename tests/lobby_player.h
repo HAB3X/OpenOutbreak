@@ -123,8 +123,33 @@ public:
         return false;
     }
 
+    // Bytes as they are (a test of what the lobby does with what is no frame)
+    void SendRaw(const std::string& bytes) { Online::SendAll(m_socket, bytes); }
+
+    // Whether the server has closed the connection (what is still unread is thrown away)
+    bool Gone()
+    {
+        std::string chunk;
+        return Online::Receive(m_socket, chunk, 50) == Online::Wait::Closed;
+    }
+
+    // Everything the server has sent so far is read and thrown away
+    void Drain()
+    {
+        std::string chunk;
+        while (Online::Receive(m_socket, chunk, 0, 65536) == Online::Wait::Data)
+        {
+            chunk.clear();
+        }
+        m_stream.clear();
+    }
+
     // The start of a session as a game does it; the chosen handle is the one the server offered
-    bool Login(int port, const std::string& nickname)
+    bool Login(int port, const std::string& nickname) { return LoginWith(port, nickname, nullptr); }
+    // The same with the session another player logged in with: the same game, logging in again after its connection dropped
+    bool LoginAs(int port, const std::string& nickname, const Player& before) { return LoginWith(port, nickname, &before); }
+
+    bool LoginWith(int port, const std::string& nickname, const Player* before)
     {
         if (!Connect(port))
         {
@@ -138,7 +163,15 @@ public:
         // Two bytes and ten digits: the session's two numbers (four digits each, as the game's login makes them) plus the frame's id, which differs for every player here
         m_loginPayload = Bytes{0, 0};
         char digits[16];
-        std::snprintf(digits, sizeof digits, "%05u%05u", 100 + 7 * ++s_players + f.id, 200 + 11 * s_players + f.id);
+        ++s_players;
+        unsigned first = 100 + 7 * s_players, second = 200 + 11 * s_players;
+        if (before != nullptr)
+        {
+            const std::string session = before->Session();
+            first = static_cast<unsigned>(std::stoi(session.substr(0, 4)));
+            second = static_cast<unsigned>(std::stoi(session.substr(4, 4)));
+        }
+        std::snprintf(digits, sizeof digits, "%05u%05u", first + f.id, second + f.id);
         m_loginPayload.insert(m_loginPayload.end(), digits, digits + 10);
         Send(Tell, Cmd::Login, m_loginPayload, f.id);
         m_loginId = f.id;

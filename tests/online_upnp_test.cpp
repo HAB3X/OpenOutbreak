@@ -1,6 +1,7 @@
 // Opening ports by UPnP (src/online_upnp.h) against a router made up here: it answers the search, describes itself and takes the port requests.
 // Nothing leaves the loopback.
 #include "online_socket.h"
+#include "lobby_host.h"
 #include "online_upnp.h"
 
 #include <atomic>
@@ -30,10 +31,17 @@ struct FakeRouter
     int ssdpPort = 0, httpPort = 0;
     bool refuse = false;          // answers every mapping with an error
     bool mute = false;            // never answers the search
+    bool onlyWithoutEnd = false;  // takes a port only with a lease that never ends (the routers' error 725)
     std::atomic<bool> stop{false};
     std::mutex mutex;
     std::vector<std::string> mappings;   // "TCP 8700 192.168.1.9" as added
     std::vector<std::string> removed;
+    std::vector<std::string> leases;     // the lease each mapping was asked for with, in seconds
+    size_t Count(std::vector<std::string> FakeRouter::*list)
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        return (this->*list).size();
+    }
     std::thread ssdp, http;
     SocketHandle udp = NoSocket, tcp = NoSocket;
 
@@ -99,9 +107,16 @@ struct FakeRouter
             }
             else if (request.find("#AddPortMapping") != std::string::npos)
             {
+                const std::string lease = Between(request, "<NewLeaseDuration>", "</NewLeaseDuration>");
                 if (refuse)
                 {
                     status = "500 Internal Server Error";
+                }
+                else if (onlyWithoutEnd && lease != "0")
+                {
+                    status = "500 Internal Server Error";
+                    body = "<s:Envelope><s:Body><s:Fault><detail><UPnPError><errorCode>725</errorCode><errorDescription>OnlyPermanentLeasesSupported</errorDescription>"
+                           "</UPnPError></detail></s:Fault></s:Body></s:Envelope>";
                 }
                 else
                 {
@@ -109,6 +124,7 @@ struct FakeRouter
                     mappings.push_back(Between(request, "<NewProtocol>", "</NewProtocol>") + " " +
                                        Between(request, "<NewExternalPort>", "</NewExternalPort>") + " " +
                                        Between(request, "<NewInternalClient>", "</NewInternalClient>"));
+                    leases.push_back(lease);
                 }
             }
             else if (request.find("#DeletePortMapping") != std::string::npos)
@@ -144,6 +160,8 @@ int main()
     {
         std::lock_guard<std::mutex> lock(router.mutex);
         CHECK(router.mappings.size() == 2 && router.mappings[0] == "TCP 8700 192.168.1.9" && router.mappings[1] == "UDP 8701 192.168.1.9");
+        // No port is asked for without an end: a game that crashes leaves nothing open past the lease
+        CHECK(router.leases == std::vector<std::string>({"3600", "3600"}));
     }
     CHECK(UnmapPorts(gateway, ports));
     {
@@ -157,7 +175,116 @@ int main()
     router.mute = true;
     Gateway none;
     CHECK(!FindGateway(none, error, 400, "127.0.0.1", router.ssdpPort) && error.find("No router") != std::string::npos);
-    CHECK(!ServerPorts().empty());
+    router.refuse = router.mute = false;
+
+    // A router that knows only leases without end is given one, and the caller is told (the port is then given back at the stop, as every port is)
+    {
+        router.onlyWithoutEnd = true;
+        bool withoutEnd = false;
+        CHECK(MapPorts(gateway, "192.168.1.9", {{8200, "TCP"}}, error, PortLeaseSeconds, &withoutEnd) && withoutEnd);
+        std::lock_guard<std::mutex> lock(router.mutex);
+        CHECK(router.leases.back() == "0" && router.mappings.back() == "TCP 8200 192.168.1.9");
+        router.onlyWithoutEnd = false;
+    }
+
+    // A lease: the ports opened, asked for again before the lease runs out, and given back when it is closed
+    {
+        const size_t before = router.Count(&FakeRouter::mappings), removedBefore = router.Count(&FakeRouter::removed);
+        PortLease::Options options;
+        options.ssdpHost = "127.0.0.1";
+        options.ssdpPort = router.ssdpPort;
+        options.renewMs = 300;
+        PortLease lease;
+        lease.Open({{8200, "TCP"}, {8590, "TCP"}}, options);
+        CHECK(lease.Busy() || lease.Held());
+        for (int i = 0; i < 100 && !lease.Held(); i++)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        CHECK(lease.Held() && lease.Status() == "Ports open. Your internet address: 203.0.113.7");
+        CHECK(router.Count(&FakeRouter::mappings) == before + 2);
+        for (int i = 0; i < 100 && router.Count(&FakeRouter::mappings) < before + 6; i++)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        CHECK(router.Count(&FakeRouter::mappings) >= before + 6);   // asked for again, twice at least
+        CHECK(router.Count(&FakeRouter::removed) == removedBefore);
+        lease.Close(true);
+        CHECK(!lease.Held() && lease.Status() == "The ports are closed again");
+        std::lock_guard<std::mutex> lock(router.mutex);
+        CHECK(router.removed.size() == removedBefore + 2 && router.removed[removedBefore] == "TCP 8200" && router.removed[removedBefore + 1] == "TCP 8590");
+        // Only the two ports asked for: nothing else of this machine is sent for (no 53, 80 or 443)
+        for (size_t i = before; i < router.mappings.size(); i++)
+        {
+            CHECK(router.mappings[i].find("TCP 8200 ") == 0 || router.mappings[i].find("TCP 8590 ") == 0);
+        }
+    }
+
+    // A lease that goes out of scope (the game quits) gives its ports back too
+    {
+        const size_t removedBefore = router.Count(&FakeRouter::removed);
+        {
+            PortLease::Options options;
+            options.ssdpHost = "127.0.0.1";
+            options.ssdpPort = router.ssdpPort;
+            PortLease lease;
+            lease.Open({{8300, "TCP"}}, options);
+            for (int i = 0; i < 100 && !lease.Held(); i++)
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
+            CHECK(lease.Held());
+        }
+        CHECK(router.Count(&FakeRouter::removed) == removedBefore + 1);
+    }
+
+    // This computer's lobby (src/lobby_host.h): its two ports, the ones it listens on, are opened when it starts if the player asked, and given back when it stops
+    {
+        const size_t before = router.Count(&FakeRouter::mappings), removedBefore = router.Count(&FakeRouter::removed);
+        PortLease::Options options;
+        options.ssdpHost = "127.0.0.1";
+        options.ssdpPort = router.ssdpPort;
+        LobbyHost::UsePortOptions(options);
+        LobbyHost::OpenPortsWhileHosting(true);
+        CHECK(LobbyHost::PortsWanted() && !LobbyHost::PortsHeld() && LobbyHost::PortsStatus() == "The ports open when you host a game");
+        CHECK(router.Count(&FakeRouter::mappings) == before);       // nothing listens yet: nothing is opened
+        std::string problem;
+        int lobbyPort = 0, gamePort = 0;
+        Close(Listen(lobbyPort, true));
+        Close(Listen(gamePort, true));
+        const std::string lobbyText = "TCP " + std::to_string(lobbyPort) + " ", gameText = "TCP " + std::to_string(gamePort) + " ";
+        CHECK(LobbyHost::Start(false, problem, lobbyPort, gamePort));
+        for (int i = 0; i < 100 && !LobbyHost::PortsHeld(); i++)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        CHECK(LobbyHost::PortsHeld());
+        {
+            std::lock_guard<std::mutex> lock(router.mutex);
+            CHECK(router.mappings.size() == before + 2 && router.mappings[before].find(lobbyText) == 0 && router.mappings[before + 1].find(gameText) == 0);
+            CHECK(router.leases.back() == "3600");
+        }
+        LobbyHost::Stop();
+        for (int i = 0; i < 100 && router.Count(&FakeRouter::removed) < removedBefore + 2; i++)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        CHECK(router.Count(&FakeRouter::removed) == removedBefore + 2 && !LobbyHost::PortsHeld());
+        // Hosting again opens them again; switching the row off closes them while the lobby runs on
+        CHECK(LobbyHost::Start(false, problem, lobbyPort, gamePort));
+        for (int i = 0; i < 100 && !LobbyHost::PortsHeld(); i++)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        CHECK(LobbyHost::PortsHeld());
+        LobbyHost::OpenPortsWhileHosting(false);
+        for (int i = 0; i < 100 && LobbyHost::PortsHeld(); i++)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        CHECK(!LobbyHost::PortsHeld() && LobbyHost::Running() && router.Count(&FakeRouter::removed) == removedBefore + 4);
+        LobbyHost::Stop();
+    }
 
     router.Stop();
     if (g_failures == 0)

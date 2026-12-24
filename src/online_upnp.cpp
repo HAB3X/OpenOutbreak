@@ -7,6 +7,7 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <system_error>
 
 #ifdef _WIN32
 #include <winsock2.h>
@@ -87,6 +88,17 @@ int Http(const std::string& host, int port, const std::string& request, std::str
         {
             break;
         }
+        // (a router that keeps the connection open has still said everything once the length it named is here)
+        const size_t head = reply.find("\r\n\r\n");
+        const std::string length = head == std::string::npos ? "" : Header(reply.substr(0, head + 2), "content-length");
+        if (!length.empty() && reply.size() >= head + 4 + static_cast<size_t>(std::atoi(length.c_str())))
+        {
+            break;
+        }
+        if (reply.size() > 256 * 1024)
+        {
+            break;   // no router's answer is this long
+        }
     }
     Close(socket);
     if (reply.compare(0, 5, "HTTP/") != 0 || reply.size() < 12)
@@ -163,7 +175,7 @@ bool FindGateway(Gateway& gateway, std::string& error, int milliseconds, const s
     int hostPort = 0;
     if (location.empty() || !SplitUrl(location, host, hostPort, path))
     {
-        error = "No router answered: UPnP is off, or there is none. Open the ports by hand (see the help)";
+        error = "No router answered. Open the ports by hand (see below)";
         return false;
     }
     std::string xml;
@@ -220,18 +232,35 @@ std::string ExternalAddress(const Gateway& gateway)
     return status == 200 ? Tag(body, "NewExternalIPAddress") : "";
 }
 
-bool MapPorts(const Gateway& gateway, const std::string& localAddress, const std::vector<std::pair<int, std::string>>& ports, std::string& error)
+bool MapPorts(const Gateway& gateway, const std::string& localAddress, const Ports& ports, std::string& error, int leaseSeconds, bool* withoutEnd)
 {
+    if (withoutEnd != nullptr)
+    {
+        *withoutEnd = false;
+    }
     for (const auto& [port, protocol] : ports)
     {
         const std::string number = std::to_string(port);
-        const std::string arguments = "<NewRemoteHost></NewRemoteHost><NewExternalPort>" + number + "</NewExternalPort><NewProtocol>" + protocol +
-                                      "</NewProtocol><NewInternalPort>" + number + "</NewInternalPort><NewInternalClient>" + localAddress +
-                                      "</NewInternalClient><NewEnabled>1</NewEnabled><NewPortMappingDescription>OpenOutbreak</NewPortMappingDescription>"
-                                      "<NewLeaseDuration>0</NewLeaseDuration>";
+        auto ask = [&](int lease, std::string& body) {
+            const std::string arguments = "<NewRemoteHost></NewRemoteHost><NewExternalPort>" + number + "</NewExternalPort><NewProtocol>" + protocol +
+                                          "</NewProtocol><NewInternalPort>" + number + "</NewInternalPort><NewInternalClient>" + localAddress +
+                                          "</NewInternalClient><NewEnabled>1</NewEnabled><NewPortMappingDescription>OpenOutbreak</NewPortMappingDescription>"
+                                          "<NewLeaseDuration>" + std::to_string(lease) + "</NewLeaseDuration>";
+            int status;
+            Soap(gateway, "AddPortMapping", arguments, body, status);
+            return status;
+        };
         std::string body;
-        int status;
-        Soap(gateway, "AddPortMapping", arguments, body, status);
+        int status = ask(leaseSeconds, body);
+        if (status != 200 && leaseSeconds != 0 && Tag(body, "errorCode") == "725")
+        {
+            // OnlyPermanentLeasesSupported: this router keeps a port until it is given back, which the lease's owner does at the stop
+            status = ask(0, body);
+            if (status == 200 && withoutEnd != nullptr)
+            {
+                *withoutEnd = true;
+            }
+        }
         if (status != 200)
         {
             error = status == 0 ? "The router did not answer" : "The router refused port " + number + " (" + protocol + ")";
@@ -241,7 +270,7 @@ bool MapPorts(const Gateway& gateway, const std::string& localAddress, const std
     return true;
 }
 
-bool UnmapPorts(const Gateway& gateway, const std::vector<std::pair<int, std::string>>& ports)
+bool UnmapPorts(const Gateway& gateway, const Ports& ports)
 {
     bool all = true;
     for (const auto& [port, protocol] : ports)
@@ -256,8 +285,108 @@ bool UnmapPorts(const Gateway& gateway, const std::vector<std::pair<int, std::st
     return all;
 }
 
-std::vector<std::pair<int, std::string>> ServerPorts()
+PortLease::~PortLease() { Close(true); }
+
+bool PortLease::Busy()
 {
-    return {{DirectoryPort, "TCP"}, {LanPort, "UDP"}, {53, "UDP"}, {80, "TCP"}, {443, "TCP"}, {8200, "TCP"}, {8300, "TCP"}, {8590, "TCP"}, {8690, "TCP"}};
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_busy;
+}
+
+bool PortLease::Held()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_held;
+}
+
+std::string PortLease::Status()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_status;
+}
+
+void PortLease::Open(const Ports& ports, const Options& options)
+{
+    Close(true);
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_stop = false;
+        m_busy = true;
+        m_status = "Looking for your router...";
+    }
+    try
+    {
+        m_thread = std::thread([this, ports, options] { Run(ports, options); });
+    }
+    catch (const std::system_error&)
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_busy = false;
+        m_status = "The router could not be asked";
+    }
+}
+
+void PortLease::Close(bool wait)
+{
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_stop = true;
+    }
+    m_wake.notify_all();
+    if (wait && m_thread.joinable())
+    {
+        m_thread.join();
+    }
+}
+
+// The lease's thread: the ports opened, asked for again before each lease runs out, and given back at the stop
+void PortLease::Run(Ports ports, Options options)
+{
+    auto say = [this](const std::string& status, bool busy, bool held) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_status = status;
+        m_busy = busy;
+        m_held = held;
+    };
+    Gateway gateway;
+    std::string error;
+    if (!FindGateway(gateway, error, options.findMs, options.ssdpHost, options.ssdpPort))
+    {
+        say(error, false, false);
+        return;
+    }
+    const std::string local = LocalAddressFor(gateway.host, gateway.port);
+    if (local.empty())
+    {
+        say("Found the router, but not this machine's address on it", false, false);
+        return;
+    }
+    bool withoutEnd = false;
+    if (!MapPorts(gateway, local, ports, error, options.leaseSeconds, &withoutEnd))
+    {
+        UnmapPorts(gateway, ports);   // (those before the one refused)
+        say(error, false, false);
+        return;
+    }
+    const std::string outside = ExternalAddress(gateway);
+    say(outside.empty() ? "Ports opened to " + local : "Ports open. Your internet address: " + outside, false, true);
+    while (true)
+    {
+        std::unique_lock<std::mutex> lock(m_mutex);
+        if (m_wake.wait_for(lock, std::chrono::milliseconds(options.renewMs), [this] { return m_stop; }))
+        {
+            break;
+        }
+        lock.unlock();
+        if (!withoutEnd && !MapPorts(gateway, local, ports, error, options.leaseSeconds))
+        {
+            say("The router stopped keeping the ports open", false, false);
+            UnmapPorts(gateway, ports);
+            return;
+        }
+    }
+    say("Closing the ports...", true, true);
+    const bool closed = UnmapPorts(gateway, ports);
+    say(closed ? "The ports are closed again" : withoutEnd ? "The router would not close the ports: close them by hand" : "The router did not answer: the ports close within the hour", false, false);
 }
 }

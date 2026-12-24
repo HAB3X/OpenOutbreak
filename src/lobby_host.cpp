@@ -18,6 +18,16 @@ struct Own
     bool file1 = false;
 };
 std::unique_ptr<Own> g_own;
+// The ports on the router. It outlives the lobby so that a stop need not wait for the router's answer; when the game quits its destructor waits (a few seconds at
+// most) until the ports are given back
+Online::PortLease g_lease;
+Online::PortLease::Options g_leaseOptions;
+bool g_portsWanted = false;
+
+void OpenPortsNow()
+{
+    g_lease.Open({{g_own->server.Port(), "TCP"}, {g_own->relay.Port(), "TCP"}}, g_leaseOptions);
+}
 }
 
 bool Start(bool file1, std::string& problem, int lobbyPort, int gamePort)
@@ -52,6 +62,10 @@ bool Start(bool file1, std::string& problem, int lobbyPort, int gamePort)
         return false;
     }
     g_own = std::move(own);
+    if (g_portsWanted)
+    {
+        OpenPortsNow();
+    }
     return true;
 }
 
@@ -59,5 +73,43 @@ bool Running() { return g_own != nullptr; }
 int LobbyPort() { return g_own ? g_own->server.Port() : 0; }
 int GamePort() { return g_own ? g_own->relay.Port() : 0; }
 
-void Stop() { g_own.reset(); }
+void Stop()
+{
+    if (g_own)
+    {
+        g_lease.Close();
+    }
+    g_own.reset();
+}
+
+void OpenPortsWhileHosting(bool on)
+{
+    if (on == g_portsWanted)
+    {
+        return;
+    }
+    g_portsWanted = on;
+    if (!on)
+    {
+        g_lease.Close();
+    }
+    else if (g_own)
+    {
+        OpenPortsNow();
+    }
+}
+
+bool PortsWanted() { return g_portsWanted; }
+bool PortsBusy() { return g_lease.Busy(); }
+bool PortsHeld() { return g_lease.Held(); }
+void UsePortOptions(const Online::PortLease::Options& options) { g_leaseOptions = options; }
+
+std::string PortsStatus()
+{
+    if (g_portsWanted && !g_own && !g_lease.Busy())
+    {
+        return "The ports open when you host a game";
+    }
+    return g_lease.Status();
+}
 }

@@ -12,6 +12,7 @@
 #include "partner_ai_options.h"
 #include "hud.h"
 #include "jukebox.h"
+#include "network.h"
 #include "online_preview.h"
 #include "online_session.h"
 #include "original.h"
@@ -85,6 +86,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Rules::AddSettings();
     ClassicControls::AddSettings();
     Online::AddPreviewSetting();
+    Network::AddReconnectSetting();
     PerfCounter::AddSettings();
     Saves::Use(cheats.name);
     Saves::AddSettings();

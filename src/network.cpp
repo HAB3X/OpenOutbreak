@@ -4,6 +4,10 @@
 // replaced by "there", and the list, its entry and its settings come from the runtime (iop/netcnf.cpp there).
 #include "network.h"
 
+#include "mod_settings.h"
+#include "online_control.h"
+#include "relay_link.h"
+
 #include "pointer.h"
 
 #include "ps2/recomp.h"
@@ -163,6 +167,7 @@ struct LobbyTarget
     bool set = false;
     u32 address = 0;
     u16 lobbyPort = 0, gamePort = 0; // in network order
+    bool keep = false;               // the game server is dialled through the keeper (src/relay_link.h), decided when the lobby is chosen
 };
 
 // The guest holds an address with its first number in the first byte, and a port with its high byte first
@@ -210,6 +215,14 @@ LobbyTarget& Target()
     static LobbyTarget target = ReadLobbyTarget();
     return target;
 }
+
+u16 OnTheWire(unsigned port) { return static_cast<u16>(((port & 0xFF) << 8) | (port >> 8)); }
+unsigned OffTheWire(u16 port) { return static_cast<unsigned>(((port & 0xFF) << 8) | (port >> 8)); }
+
+// "Reconnect after a drop": the game's connection to the game server is held by a keeper on this machine, which dials the server again when the line drops.
+// Off until it has been played between two computers (the game's own behaviour is the default); the Original gate leaves it alone, as it does all of online play
+int g_reconnectRow = -1;
+RelayLink::Keeper g_keeper;
 // The ports in network order as the guest holds them: File 2's lobby 8200 (0x2008) and game server 8590 (0x218E), File 1's 8300 (0x206C) and 8690 (0x21F2)
 constexpr u16 LobbyPortOnTheWire = 0x0820, Lobby1PortOnTheWire = 0x6C20;
 constexpr u16 GamePortOnTheWire = 0x8E21, Game1PortOnTheWire = 0xF221;
@@ -232,8 +245,16 @@ std::string LobbyAddressText()
     return text;
 }
 
+void AddReconnectSetting()
+{
+    static const char* const Choices[] = {"Off", "On", nullptr};
+    g_reconnectRow = ModSettings::AddKept({"Gameplay", nullptr, "Reconnect after a drop", "Network Play: the game dials the host again if the line drops.", Choices, 0});
+}
+
 void ClearLobby()
 {
+    g_keeper.Stop();
+    OnlineControl::WillProve(false);
     Target() = LobbyTarget{};
     ps2_network_set_name_answer("");
 }
@@ -245,6 +266,9 @@ bool UseLobby(const std::string& text)
     {
         return false;
     }
+    g_keeper.Stop();
+    t.keep = g_reconnectRow >= 0 && ModSettings::Choice(g_reconnectRow) == 1;
+    OnlineControl::WillProve(t.keep);   // (said before the control connection's hello: the relay then takes this game's login only with its secret)
     Target() = t;
     return true;
 }
@@ -265,6 +289,30 @@ void RedirectLobby(u32& address, u16& port)
     {
         address = t.address;
         port = t.gamePort;
+        if (!t.keep)
+        {
+            return;
+        }
+        // The keeper is dialled in the server's place, and it dials the server (started at the first match, and kept for the next)
+        u8 bytes[4];
+        std::memcpy(bytes, &t.address, 4);
+        char host[20];
+        std::snprintf(host, sizeof host, "%u.%u.%u.%u", bytes[0], bytes[1], bytes[2], bytes[3]);
+        if (g_keeper.Port() == 0 || g_keeper.Host() != host || g_keeper.RelayPort() != static_cast<int>(OffTheWire(t.gamePort)))
+        {
+            RelayLink::Options options;
+            options.token = [] { return OnlineControl::Token(); };
+            options.log = [](const std::string& line) { std::fprintf(stderr, "[network] %s\n", line.c_str()); };
+            if (!g_keeper.Start(host, static_cast<int>(OffTheWire(t.gamePort)), options))
+            {
+                // (the game's login would be refused without the keeper's proof: said, and the game shows its own message)
+                std::fprintf(stderr, "[network] the keeper of the game server's connection could not listen: the match cannot be joined\n");
+                return;
+            }
+        }
+        const u8 loopback[4] = {127, 0, 0, 1};
+        std::memcpy(&address, loopback, 4);
+        port = OnTheWire(static_cast<unsigned>(g_keeper.Port()));
     }
 }
 

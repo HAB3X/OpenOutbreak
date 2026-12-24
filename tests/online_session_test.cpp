@@ -227,6 +227,33 @@ int main()
     nowhere.Join(dead, Game::File2, "r1", "");
     CHECK(WaitFor(nowhere, Event::Failed, event, nowhereSeen) && !event.text.empty());
 
+    // What was asked of a room that is gone does not reach the next one. A START and a line of chat were asked for after the connection had ended (nothing
+    // was there to send them); the next room this session hosts is not started the moment it is made, and nothing of the old room is told to its screen
+    late.Start();
+    late.Say("for the old room");
+    Room next;
+    next.name = "Next run";
+    next.scenario = 2;
+    next.maxPlayers = 2;
+    lateSeen.clear();
+    late.Host(local, Game::File2, next, "");
+    CHECK(WaitFor(late, Event::Hosted, event, lateSeen) && event.room.name == "Next run");
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    for (const Event& seen : late.Poll())
+    {
+        lateSeen.push_back(seen);
+    }
+    for (const Event& seen : lateSeen)
+    {
+        CHECK(seen.kind != Event::Started && seen.kind != Event::Chat && seen.kind != Event::Failed && seen.kind != Event::Closed);
+    }
+    RoomSession second;
+    std::vector<Event> secondSeen;
+    SetUsername("Mark", problem);
+    second.Join(local, Game::File2, event.room.id, "");
+    CHECK(WaitFor(second, Event::Joined, event, secondSeen));   // (a room that had started would refuse him)
+    SetUsername("Kevin", problem);
+
     std::remove((std::string(folder) + "/online.txt").c_str());
     rmdir(folder);
     if (g_failures == 0)

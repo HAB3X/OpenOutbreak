@@ -730,6 +730,11 @@ struct Server::State
     // A control connection's hello (lobby_server.h's HelloPayload): it speaks for its session from now on
     void Hello(Client& c, const Frame& f)
     {
+        // (a hello that is refused is answered as an error first, so a game of ours knows not to ask again)
+        const auto Fail = [&](Client& who, const char* why) {
+            Reply(who, f, {0}, true);
+            this->Fail(who, why);
+        };
         const bool withToken = f.payload.size() == SessionDigits + 1 + TokenBytes;
         if (f.payload.size() != SessionDigits && !withToken)
         {

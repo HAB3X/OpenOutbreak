@@ -109,6 +109,41 @@ int main()
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
     CHECK(OnlineControl::Marks().size() == 2 && !OnlineControl::Marks()[0].ready);   // (starting the game clears the marks, and the list is told again)
 
+    // The lobby gave this game's session a secret when it answered the hello: 128 bits of it
+    const Bytes token = OnlineControl::Token();
+    CHECK(token.size() == TokenBytes && token != Bytes(TokenBytes, 0));
+    CHECK(!server.SeatForSession(host.Session()).proof && server.SeatForSession(host.Session()).token == token);
+    // Somebody else who says hello for the session (he knows its eight digits) is refused: he has not the secret
+    {
+        Player stranger;
+        Frame q, a;
+        CHECK(stranger.Connect(server.Port()) && stranger.Expect(Cmd::Login, q));
+        const std::string session = host.Session();
+        stranger.Send(Query, Cmd::Hello, Bytes(session.begin(), session.end()));
+        CHECK(stranger.Expect(Cmd::Hello, a) && a.error);
+        CHECK(OnlineControl::Connected());
+    }
+
+    // Item 14: the lobby goes away and comes back (the host's router restarted). The control connection is made again by itself, says hello again, and what was
+    // published is sent again: the game's extras work as before without the player doing anything
+    {
+        const int port = server.Port();
+        server.Stop();
+        CHECK(WaitFor([] { return !OnlineControl::Connected(); }));
+        CHECK(server.Start(port, true, settings));
+        Player hostAgain;
+        CHECK(hostAgain.LoginAs(server.Port(), "Kevin", host));
+        CHECK(WaitFor([] { return OnlineControl::Connected(); }));
+        Frame a;
+        CHECK(hostAgain.Ask(Cmd::AreaSelect, {0, 2}, a) && hostAgain.Ask(Cmd::RoomEnter, {0, 1}, a) && hostAgain.Ask(Cmd::SlotCreate, {0, 4}, a) &&
+              hostAgain.Ask(Cmd::SetRule, {4, 4}, a) && hostAgain.Ask(Cmd::Unknown6504, {1}, a));
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        hostAgain.Send(Broadcast, Cmd::StartGame, {});
+        OnlineControl::PlayRules again;
+        CHECK(TakeRules(again) && again.mode == PlayCustom && again.custom == custom);
+        CHECK(OnlineControl::Token().size() == TokenBytes);
+    }
+
     // Nothing is told twice, and a closed connection says nothing
     CHECK(!OnlineControl::Take(rules));
     OnlineControl::Close();

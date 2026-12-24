@@ -1,6 +1,7 @@
 // What our hooks do to the game's Network Play flow (src/network.cpp), against a made-up guest memory: the console's questions are answered, the screens before the
 // connection only when our lobby is the target, an error is never answered, and the portal's pages are stored through the game's own cell function with the cells the
 // lobby's login reads. The game's functions are stood in for by ones that record how they were called. No disc.
+#include "mod_settings.h"
 #include "network.h"
 
 #include "pointer.h"
@@ -47,6 +48,14 @@ extern "C" void ps2_press_buttons(uint32_t buttons, double)
     g_presses++;
 }
 extern "C" void ps2_network_set_name_answer(const char* address) { g_nameAnswer = address; }
+
+// The settings stood in for: the one row network.cpp adds ("Reconnect after a drop"), whose choice the test sets
+static int g_reconnectChoice = 0;
+namespace ModSettings
+{
+int AddKept(const Row&) { return 0; }
+int Choice(int) { return g_reconnectChoice; }
+}
 
 // The game's step the hook runs after its answer, and the game's cell functions
 static int g_steps = 0;
@@ -208,6 +217,38 @@ int main()
     cpu.r[28].uw[0] = Gp;
     Network::PortalStep(&cpu, Network::Portal{Store, Split, -23460, 8200}, Step);
     CHECK(g_steps == 1 && g_cells.size() == 8);   // (the second run's eight cells, nothing new)
+
+    // The game server's connection. The game dials port 8590 (as the guest holds it, the high byte first); with a lobby of ours it is sent to that lobby's game
+    // server. With "Reconnect after a drop" on (read when the lobby is chosen) it is sent to the keeper on this machine instead, which dials the game server
+    {
+        Network::AddReconnectSetting();
+        auto dialled = [](u32& address, unsigned& port) {
+            u16 wire = 0x8E21;   // 8590
+            address = 0;
+            Network::RedirectLobby(address, wire);
+            port = static_cast<unsigned>(((wire & 0xFF) << 8) | (wire >> 8));
+        };
+        const u8 server[4] = {10, 1, 2, 3}, loopback[4] = {127, 0, 0, 1};
+        u32 address = 0;
+        unsigned port = 0;
+        g_reconnectChoice = 0;
+        CHECK(Network::UseLobby("10.1.2.3:18200:18590"));
+        dialled(address, port);
+        CHECK(std::memcmp(&address, server, 4) == 0 && port == 18590);
+        g_reconnectChoice = 1;
+        dialled(address, port);
+        CHECK(std::memcmp(&address, server, 4) == 0 && port == 18590);   // (changed after the lobby was chosen: this lobby's matches stay as they began)
+        CHECK(Network::UseLobby("10.1.2.3:18200:18590"));
+        dialled(address, port);
+        CHECK(std::memcmp(&address, loopback, 4) == 0 && port != 18590 && port != 0);
+        const unsigned keeper = port;
+        dialled(address, port);
+        CHECK(port == keeper);                                            // the next match dials the same keeper
+        Network::ClearLobby();
+        dialled(address, port);
+        CHECK(address == 0 && port == 8590);                              // a PS2 server: the game's own dial, untouched
+        g_reconnectChoice = 0;
+    }
 
     std::free(ps2_mem);
     std::printf(g_failures == 0 ? "network_flow_test: ok\n" : "network_flow_test: FAILED\n");
