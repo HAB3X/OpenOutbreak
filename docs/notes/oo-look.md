@@ -65,15 +65,16 @@ Left: a tilt (roll), depth of field, filters, and stopping the things in 2 that 
 
 | Look | Render resolution | Anti-aliasing | Texture filtering | Texture upscale | Brightness, Gamma |
 |---|---|---|---|---|---|
-| Original (PS2) | 1x | Off | Original | Off | default |
-| Cleaned | the default (4x on Metal) | Off | Original | Off | default |
-| Modern | the default | SMAA | Trilinear | 2x | default |
+| Original (PS2) | 1x | Off | Original | Off | left as the player set them |
+| Cleaned | the default (4x on Metal) | Off | Original | Off | left as the player set them |
+| Modern | the default | SMAA | Trilinear | 2x | left as the player set them |
 
 - **Cleaned is exactly today's defaults**, so nobody's picture changes because the row exists, and the row shows no changed mark.
 - The row keeps no value of its own. It reads the rows; change one afterwards and it reads **Custom**. Stepping from Custom goes to
   a look; no step lands on Custom.
-- Decisions made here, for the lead to confirm: Modern does not use Auto resolution (not yet seen in play); brightness and gamma
-  are in every look at their defaults (a look changes sharpness, not lightness), so choosing a look puts them back to 100% and 1.0;
+- Decisions made here, for the lead to confirm: Modern does not use Auto resolution (not yet seen in play); brightness and gamma are
+  not part of a look (changed 24 December on the lead's word: picking a look leaves both as the player set them, and changing
+  either does not make the row read Custom);
   the game's own Console brightness is left alone (it lives in the game's save).
 - The row is on the page only with a graphics-card renderer, as the rows it sets are. It is a Display row, so the Original gate
   leaves it alone (the gate keeps the window and resolution).

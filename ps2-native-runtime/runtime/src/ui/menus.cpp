@@ -716,16 +716,14 @@ LookRows LookRowsNow()
 {
     return {DisplayGet(DisplaySetting::AutoScale),      DisplayGet(DisplaySetting::Scale),
             DisplayGet(DisplaySetting::AntiAliasing),   DisplayGet(DisplaySetting::Filtering),
-            DisplayGet(DisplaySetting::TextureUpscale), DisplayGet(DisplaySetting::Brightness),
-            DisplayGet(DisplaySetting::Gamma)};
+            DisplayGet(DisplaySetting::TextureUpscale)};
 }
 
 LookRows LookRowsByDefault()
 {
     return {DisplayDefault(DisplaySetting::AutoScale),      DisplayDefault(DisplaySetting::Scale),
             DisplayDefault(DisplaySetting::AntiAliasing),   DisplayDefault(DisplaySetting::Filtering),
-            DisplayDefault(DisplaySetting::TextureUpscale), DisplayDefault(DisplaySetting::Brightness),
-            DisplayDefault(DisplaySetting::Gamma)};
+            DisplayDefault(DisplaySetting::TextureUpscale)};
 }
 
 // The Look row: Original (PS2), Cleaned or Modern, each a preset of the rows under it (look.h). It keeps no value of its own:
@@ -743,8 +741,7 @@ Row LookRow()
             DisplaySet(DisplaySetting::AntiAliasing, rows.antiAliasing);
             DisplaySet(DisplaySetting::Filtering, rows.filtering);
             DisplaySet(DisplaySetting::TextureUpscale, rows.textureUpscale);
-            DisplaySet(DisplaySetting::Brightness, rows.brightness);
-            DisplaySet(DisplaySetting::Gamma, rows.gamma);
+            // (Brightness and Gamma are left as the player set them: a look does not touch how light the picture is)
         },
         {"Original (PS2)", "Cleaned", "Modern"});
     // (Custom is past the last choice: the row shows it and steps from it to a look, but no step lands on it)

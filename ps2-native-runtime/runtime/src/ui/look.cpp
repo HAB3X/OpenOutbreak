@@ -23,15 +23,14 @@ bool Same(const LookRows& a, const LookRows& b)
     {
         return false;
     }
-    return a.antiAliasing == b.antiAliasing && a.filtering == b.filtering && a.textureUpscale == b.textureUpscale &&
-           a.brightness == b.brightness && a.gamma == b.gamma;
+    return a.antiAliasing == b.antiAliasing && a.filtering == b.filtering && a.textureUpscale == b.textureUpscale;
 }
 }
 
 LookRows LookPreset(int look, const LookRows& defaults)
 {
-    // Every look starts from the defaults, so brightness and gamma are the same in all three: a look changes how sharp and
-    // smooth the picture is, not how light it is
+    // Every look starts from the defaults. A look changes how sharp and smooth the picture is, not how light it is: brightness and
+    // gamma are not rows of a look at all (look.h)
     LookRows rows = defaults;
     if (look == LookOriginal)
     {

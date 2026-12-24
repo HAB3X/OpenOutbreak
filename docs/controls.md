@@ -144,6 +144,20 @@ screen (its member slots and buttons) is File 2's only: File 1's step for it was
   DualShock 4's or DualSense's touchpad click, or an Xbox Series pad's Share, opens these Options (Back is the game's SELECT).
   Not checked with a real gamepad.
 
+- **Control scheme**: Custom (your own rows), Classic (PS2) or Modern (the mouse turns an over-the-shoulder camera, W A S D move
+  her the way it looks). src/classic_controls.cpp.
+- **Mouse** (src/pc_input.cpp; all Off at first, and Off in a Classic scenario): Aim at the mouse pointer (fixed cameras: she
+  faces the pointer while the weapon is ready) with its mark (crosshair, laser, both, none); Invert mouse aim up/down; Raw
+  mouse input; Drag items with the mouse (status screen: drop on an item to combine, on a partner to give, a partner's item on
+  yours to ask for it); Wheel changes weapon.
+- **Quick item keys**: 5 to 8 equip the weapon or use the recovery item in pockets 1 to 4.
+- **Hold or toggle**: Run, Ready weapon, Ready forward and Call a partner, each on its own row.
+- **Call partner 1 to 4**: keys with no default that do F with 1 to 4 in one press.
+- **Double-click**: the second click of a double-click is dropped when the first already opened another screen
+  (src/pointer_gesture.h).
+
+None of these was seen in a game yet: docs/notes/oo-input.md lists what a run has to show.
+
 ## Title, movies and cutscenes
 
 Escape, Return, Space, E or Tab is START: it skips movies and cutscenes (File 2's cutscene task 0x344C10, File 1's

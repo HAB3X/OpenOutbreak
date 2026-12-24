@@ -9,6 +9,7 @@
 #include "original.h"
 #include "partner_ai.h"
 #include "partner_ai_world.h"
+#include "photo.h"
 #include "pointer.h"
 #include "quick_items.h"
 #include "world_view.h"
@@ -123,7 +124,8 @@ void UseRecovery(Ps2Cpu* c, uint8_t item)
 void WheelWeapon(Ps2Cpu* c)
 {
     float lines = 0;
-    if (!WheelChangesWeapon() || !ps2_take_mouse_wheel(&lines) || lines == 0 || !BiohazardControls::InPlay())
+    // (photo mode's free camera has the wheel while it is up: it is not taken from it)
+    if (!WheelChangesWeapon() || Photo::Active() || !ps2_take_mouse_wheel(&lines) || lines == 0 || !BiohazardControls::InPlay())
     {
         return;
     }

@@ -20,9 +20,8 @@ static int g_failures = 0;
 
 int main()
 {
-    // The defaults of the Outbreak games on a Mac's graphics card: four times the PS2's resolution, nothing smoothed, brightness
-    // 100% (5) and gamma 1.0 (4)
-    const LookRows defaults = {0, 4, 0, 0, 0, 5, 4};
+    // The defaults of the Outbreak games on a Mac's graphics card: four times the PS2's resolution, nothing smoothed
+    const LookRows defaults = {0, 4, 0, 0, 0};
 
     // Original (PS2): the console's own resolution with nothing smoothed
     const LookRows original = LookPreset(LookOriginal, defaults);
@@ -40,11 +39,10 @@ int main()
     const LookRows modern = LookPreset(LookModern, defaults);
     CHECK(modern.scale == defaults.scale && modern.antiAliasing == 4 && modern.filtering == 2 && modern.textureUpscale == 1);
 
-    // No look changes how light the picture is
-    for (int look = LookOriginal; look <= LookModern; look++)
-    {
-        CHECK(LookPreset(look, defaults).brightness == defaults.brightness && LookPreset(look, defaults).gamma == defaults.gamma);
-    }
+    // No look changes how light the picture is: Brightness and Gamma are not rows of a look (LookRows has neither), so picking a
+    // look cannot put them back to their defaults, and the player changing them does not make the row read Custom. The five rows
+    // above are all a look holds
+    CHECK(sizeof(LookRows) == 5 * sizeof(int));
 
     // The rows a look set read back as that look
     for (int look = LookOriginal; look <= LookModern; look++)
@@ -60,12 +58,6 @@ int main()
     changed.scale = 2;
     CHECK(LookOf(changed, defaults) == LookCustom);
     changed = cleaned;
-    changed.brightness = 7;
-    CHECK(LookOf(changed, defaults) == LookCustom);
-    changed = cleaned;
-    changed.gamma = 6;
-    CHECK(LookOf(changed, defaults) == LookCustom);
-    changed = cleaned;
     changed.textureUpscale = 2;
     CHECK(LookOf(changed, defaults) == LookCustom);
     changed = cleaned;
@@ -78,7 +70,7 @@ int main()
     CHECK(LookOf(changed, defaults) == LookCustom);
 
     // A game whose default resolution is already the PS2's: Original and Cleaned are the same rows, and the row reads the first
-    const LookRows plain = {0, 1, 0, 0, 0, 5, 4};
+    const LookRows plain = {0, 1, 0, 0, 0};
     CHECK(LookOf(plain, plain) == LookOriginal);
 
     std::printf("look row: %s\n", g_failures == 0 ? "passed" : "FAILED");
