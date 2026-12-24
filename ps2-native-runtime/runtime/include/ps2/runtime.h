@@ -188,6 +188,15 @@ extern "C"
     void
     ps2_set_hud_zone(int on);
 
+// Sharp shadows on (1) or off (0) from the frames drawn after this call (the hardware renderers; nothing at the PS2's resolution):
+// a shadow buffer the game lays over the frame a texel a pixel is copied sample for sample at the internal resolution, instead of
+// as the game's coordinates say. Off at the start. Called from the game's side; a call that changes nothing costs nothing
+#ifdef __cplusplus
+extern "C"
+#endif
+    void
+    ps2_set_sharp_shadows(int on);
+
 // The bytes of extra main memory mapped at 0x02000000 (Ps2GameInfo::extraRamMb's, 0 when none): for the game's native code
 // that places things there. Any thread
 #ifdef __cplusplus

@@ -21,6 +21,7 @@
 #include "first_person_aim.h"
 #include "perf_counter.h"
 #include "photo.h"
+#include "shadow_quality.h"
 #include "report.h"
 #include "rules.h"
 #include "rule_sets.h"
@@ -110,6 +111,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Online::AddPreviewSetting();
     Network::AddReconnectSetting();
     PerfCounter::AddSettings();
+    ShadowQuality::AddSettings();
     Saves::Use(cheats.name);
     Saves::AddSettings();
     WhatsNew::AddSettings();
@@ -173,6 +175,7 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     NativeSettings::SelectFrame(c); // (drawn before the frame is closed)
     // The 2D of this picture (drawn as the frame closes) is the HUD in play, for the Display tab's HUD placement
     ps2_set_hud_zone(SixtyFps::PlayShown() ? 1 : 0);
+    ShadowQuality::Frame();
     Hud::Frame(c);
     Controller::Frame();
     Stats::Frame();

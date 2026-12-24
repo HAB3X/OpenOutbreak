@@ -29,7 +29,7 @@ add_subdirectory(${PS2_RUNTIME_DIR} ps2-native-runtime)
 # The partners' AI (src/partner_ai.h), both games'
 set(PARTNER_AI_SOURCES src/partner_ai.cpp src/partner_ai_brain.cpp src/partner_ai_world.cpp src/partner_ai_telemetry.cpp src/partner_ai_options.cpp src/inventory_size.cpp)
 # The community mods (src/mods.h): the Modern and first-person cameras and the cheats
-set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/original.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/costumes.cpp src/extra_characters.cpp src/rules.cpp src/saves.cpp src/save_card.cpp src/save_file.cpp src/save_slots.cpp src/stats.cpp src/report.cpp src/run_timer.cpp src/controller.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp src/sound_mix.cpp src/narrator.cpp src/audio_cues.cpp src/jukebox.cpp src/first_person_aim.cpp src/rules_hooks.cpp src/classic_controls.cpp src/comfort.cpp src/comfort_readout.cpp src/comfort_pause.cpp src/comfort_skip.cpp src/comfort_remember.cpp src/comfort_unlock.cpp src/comfort_quickturn.cpp src/comfort_door.cpp src/comfort_fades.cpp src/comfort_loading.cpp src/comfort_enemies.cpp src/comfort_fast.cpp src/comfort_recording.cpp src/comfort_screenshot.cpp src/comfort_bindings.cpp src/comfort_subtitle.cpp src/native_online.cpp src/online_room.cpp src/online_room_panel.cpp src/online_preview.cpp src/hints.cpp src/rule_sets.cpp src/whats_new.cpp src/comfort_world.cpp src/comfort_aim.cpp src/comfort_partners.cpp src/pc_input.cpp src/world_view.cpp src/item_drop.cpp src/photo.cpp src/photo_camera.cpp
+set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/original.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/costumes.cpp src/extra_characters.cpp src/rules.cpp src/saves.cpp src/save_card.cpp src/save_file.cpp src/save_slots.cpp src/stats.cpp src/report.cpp src/run_timer.cpp src/controller.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp src/sound_mix.cpp src/narrator.cpp src/audio_cues.cpp src/jukebox.cpp src/first_person_aim.cpp src/rules_hooks.cpp src/classic_controls.cpp src/comfort.cpp src/comfort_readout.cpp src/comfort_pause.cpp src/comfort_skip.cpp src/comfort_remember.cpp src/comfort_unlock.cpp src/comfort_quickturn.cpp src/comfort_door.cpp src/comfort_fades.cpp src/comfort_loading.cpp src/comfort_enemies.cpp src/comfort_fast.cpp src/comfort_recording.cpp src/comfort_screenshot.cpp src/comfort_bindings.cpp src/comfort_subtitle.cpp src/native_online.cpp src/online_room.cpp src/online_room_panel.cpp src/online_preview.cpp src/hints.cpp src/rule_sets.cpp src/whats_new.cpp src/comfort_world.cpp src/comfort_aim.cpp src/comfort_partners.cpp src/pc_input.cpp src/world_view.cpp src/item_drop.cpp src/photo.cpp src/photo_camera.cpp src/shadow_quality.cpp
                  src/modern_camera_rig.cpp)
 
 # The partners' AI decisions' tests (no disc needed): ctest, or build/partner_ai_brain_test
@@ -107,6 +107,17 @@ endif()
 add_executable(original_test tests/original_test.cpp src/original.cpp src/mod_settings.cpp src/rules.cpp src/classic_controls.cpp)
 target_include_directories(original_test PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
 add_test(NAME original COMMAND original_test)
+# The Shadow quality row (src/shadow_quality.h): its choices, what the renderer is told, and the Original gate holding it
+add_executable(shadow_quality_test tests/shadow_quality_test.cpp src/shadow_quality.cpp src/mod_settings.cpp src/original.cpp)
+target_include_directories(shadow_quality_test PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
+add_test(NAME shadow_quality COMMAND shadow_quality_test)
+# The drop shadows' pass as the game sends it, drawn by the software GS and the Metal renderer (the runtime's
+# runtime/tests/shadow/main.cpp): no game and no window; skipped where there is no Metal renderer
+if(APPLE)
+    set_target_properties(ps2_shadow_pass_test PROPERTIES EXCLUDE_FROM_ALL FALSE)
+    add_test(NAME shadow_pass COMMAND ps2_shadow_pass_test)
+    set_tests_properties(shadow_pass PROPERTIES SKIP_RETURN_CODE 77)
+endif()
 # Instant menu fades and fast loading (src/comfort_fades.cpp, src/comfort_loading.cpp): each with its row, neither under the Original gate
 # The mouse and keyboard work of 24 December: gestures and the item drop plan, the room-to-picture arithmetic, the weapon wheel, the
 # hold latch, and the three control schemes
@@ -371,7 +382,11 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
     add_test(NAME playtest_tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_playtest.py)
     add_test(NAME make_release_tools COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_make_release.py)
-    set_tests_properties(playtest_tools make_release_tools PROPERTIES TIMEOUT 300)
+    # The picture comparison (tools/picture_diff.py) on pictures the test makes
+    add_test(NAME picture_diff_tool COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_picture_diff.py)
+    set_tests_properties(playtest_tools make_release_tools picture_diff_tool PROPERTIES TIMEOUT 300)
+    # (skipped when the Python CMake found has no Pillow or NumPy)
+    set_tests_properties(picture_diff_tool PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 # The Controls tab's default keys, read from each built game (needs the discs: skipped without them)

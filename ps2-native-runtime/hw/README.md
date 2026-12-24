@@ -75,5 +75,10 @@ here unchanged except for:
   device interface (`GpuDevice`), OpenGL's in `gldevice.cpp`, so another GPU interface (Metal, docs/metal.md) can draw with the
   same targets, page tracking and texture caches; every recording's picture the same. The unused CPU read back and upload of
   whole targets (`Download`, `Upload`, `Staging`: memory's copy on the GPU replaced them) left out
+- `hw/hwgs.*` (ps2-native-runtime's): `HardwareSetSharpShadows`, off by default. On, an unfiltered sprite that lays one target
+  over another a texel a pixel and takes it from what is there (Biohazard Outbreak's shadow buffer over its frame) is drawn as
+  a copy, sample for sample, over the whole blocks of the pixels the GS draws. The game's sprite is half a texel narrower than
+  its texture: as the GS's coordinates say, at 4x the shadow is up to two pixels out and the buffer's edge texels show as a
+  line along the picture's top and left. `runtime/tests/shadow/main.cpp` draws the pass both ways with no game
 
 Fixes made in either place should be copied to the other.
