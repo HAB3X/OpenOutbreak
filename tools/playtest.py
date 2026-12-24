@@ -61,13 +61,20 @@ sys.path.insert(0, str(ROOT / "tools"))
 GAMES = ("file1", "file2")
 # Where each game keeps what a run reads. The records' fields are src/partner_ai.cpp's Layout; the frame counter is tools/replay_run.py's;
 # `game` is the game task's state (the decompilation's gGame), and the room is a field of its settings record (gOptions, 0x1C before it).
-MEMORY = {"file1": dict(player=0x476DD0, hp=0x544, room=0x3065AC, frames=0x23BA98, game=0x48BF60),
-          "file2": dict(player=0x47BD30, hp=0x540, room=0x3137BC, frames=0x24ACA0, game=0x4912A0)}
+MEMORY = {"file1": dict(player=0x476DD0, hp=0x544, room=0x3065AC, frames=0x23BA98, game=0x48BF60,
+                        offline_rooms=0x84E2B0),
+          "file2": dict(player=0x47BD30, hp=0x540, room=0x3137BC, frames=0x24ACA0, game=0x4912A0,
+                        offline_rooms=0x805850)}
 # The settings record's fields, from the room's (include/options.h: the change asked for at 0x18, the scenario 0x1A, the room 0x1C,
 # the scenario and room to change to 0x20 and 0x22), and the game state's (include/game.h: the door to arrive at 0x35, how 0x37)
 CHANGE_ASKED, STAGE, NEXT_STAGE, NEXT_ROOM = -4, -2, 4, 6
 ARRIVAL_DOOR, ARRIVAL_KIND = 0x35, 0x37
 ARRIVE_BY_DOOR = 1
+# What the scenario's offline script has for each room (the decompilation's gPartnerRooms, include/sgl.h: 0xA4 bytes a room, the
+# room's table of script routines at 0x94). The game starts the player's script thread from that table on entering a room
+# (Script_RunOwnRoomThread). A room the script has nothing for has no table: entering it runs a script from address 0 and the game
+# stops ("call to ...: no code there"), on the PS2 as here. Its doors never lead a player there, so the tool does not either.
+OFFLINE_ROOM_SIZE, OFFLINE_ROOM_ROUTINES = 0xA4, 0x94
 # The game state's first byte is the phase of the game task (room_change/game_phases.h): only the playing phase answers a room change;
 # a scripted scene (phase 4) does not, and the tasks alone do not tell it from play in File 2
 PHASE_PLAYING = 2
@@ -381,6 +388,11 @@ def jump(game, scenario, room, door):
     game.send(f"poke {m['room'] + CHANGE_ASKED:x} 1 1")
 
 
+def playable_offline(game, room):
+    """Whether the scenario's offline script has routines for `room` (see OFFLINE_ROOM_ROUTINES): asked of a game in play"""
+    return game.peek(MEMORY[game.game]["offline_rooms"] + room * OFFLINE_ROOM_SIZE + OFFLINE_ROOM_ROUTINES)[0] != 0
+
+
 def refill_health(game, now):
     if 0 < now["hp_max"] and now["hp"] < now["hp_max"]:
         m = MEMORY[game.game]
@@ -486,12 +498,13 @@ def go_to_room(game, watch, scenario, room, door, wait, sleep=time.sleep, clock=
 def tour(game, watch, scenario, arrivals, actions, stay, wait, note, budget, progress=None, sleep=time.sleep, clock=time.time):
     """Every room of `arrivals` {room: a door of it to arrive at}, in order: the game is asked for its own room change to each, the room
     it then says is read, and `stay` seconds are played there. Returns (rooms seen, rooms that did not come up).
+    A room the offline script has nothing for is not entered (playable_offline).
     `progress` is kept up to date for a tour that is stopped on the way: "seen" (rooms in it at the start are not visited again),
-    "failed", and "at", the room being entered or played (None between rooms).
+    "failed", "unscripted", and "at", the room being entered or played (None between rooms).
     src: github.com/GalaxyNostalgia/Outbreak-PC tools/dev/session/rooms.py (CC0): the method (each room in turn, stay, seen and bad)"""
     start = clock()
     progress = progress if progress is not None else {}
-    seen, failed = progress.setdefault("seen", set()), progress.setdefault("failed", [])
+    seen, failed, unscripted = progress.setdefault("seen", set()), progress.setdefault("failed", []), progress.setdefault("unscripted", [])
     progress["at"] = current = watch.look()["room"]
     if current not in seen:
         seen.add(current)
@@ -501,6 +514,10 @@ def tour(game, watch, scenario, arrivals, actions, stay, wait, note, budget, pro
         if clock() - start >= budget:
             break
         if room in seen:
+            continue
+        if not playable_offline(game, room):
+            unscripted.append(room)
+            note(f"room {room} left out: the offline script has no routines for it")
             continue
         progress["at"] = room
         after = go_to_room(game, watch, scenario, room, arrivals[room], wait, sleep, clock)
@@ -692,6 +709,8 @@ def one_run(a, folder):
         game.send("snap 00_start")
         watch = Watch(game, S.in_play, nudge, note, a.mortal)
         if warp == "jump" and now["room"] != a.room:
+            if not playable_offline(game, a.room):
+                raise Stopped("STUCK", f"the offline script has no routines for room {a.room}: the game cannot be in it")
             go_to_room(game, watch, a.scenario, a.room, arrivals[a.room], a.room_wait)
         if a.room is not None and state(game)["room"] != a.room:
             raise Stopped("STUCK", f"room {state(game)['room']} came up, not {a.room}")
@@ -723,6 +742,8 @@ def one_run(a, folder):
         result["rooms_seen"], result["rooms_missed"] = sorted(seen - set(a.skip_rooms)), sorted(set(rooms) - seen)
         # (a room no door leads to can only be a scenario's start: `--room N --warp start`)
         result["rooms_no_door"] = sorted(set(rooms) - set(arrivals) - seen)
+        # (rooms the game cannot be in offline: files on the disc the scenario's offline script has nothing for)
+        result["rooms_unscripted"] = sorted(touring.get("unscripted", []))
         problems += [("STUCK", f"room {room} did not come up when the game was asked to change to it") for room in touring.get("failed", [])]
         if touring.get("at") is not None:
             # (the run ended in this room: `all` goes on with the rest in a run of its own)
@@ -801,7 +822,9 @@ def report(out, results, skipped=()):
         md += ["Rooms the tours did not see (`playtest.py missed` makes a run that starts in each):", ""]
         for r in missed:
             no_door = r.get("rooms_no_door", [])
-            md.append(f"- {r['name']}: {r['rooms_missed']}" + (f"; no door leads to {no_door}" if no_door else ""))
+            unscripted = r.get("rooms_unscripted", [])
+            md.append(f"- {r['name']}: {r['rooms_missed']}" + (f"; no door leads to {no_door}" if no_door else "")
+                      + (f"; the offline script has nothing for {unscripted}" if unscripted else ""))
         md.append("")
     (out / "report.md").write_text("\n".join(md))
     rows = ["name\tgame\tscenario\tkind\tverdict\tseconds\trooms\twhy"]

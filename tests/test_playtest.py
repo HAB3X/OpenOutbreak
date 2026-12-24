@@ -41,10 +41,12 @@ class StandIn:
 
     game = "file1"
 
-    def __init__(self, room=1, shut=(), scenario=1):
+    def __init__(self, room=1, shut=(), scenario=1, unscripted=()):
         self.words = {M["room"]: room, M["room"] - 4: scenario << 16, M["frames"]: 0, M["player"] + M["hp"]: 60 | 100 << 16,
                       M["game"]: P.PHASE_PLAYING, M["player"] + P.ACTION: P.ACTION_CLASS}
         self.shut, self.sent, self.frozen = set(shut), [], False
+        for n in range(0x80):          # (the offline script's table of routines for each room)
+            self.words[M["offline_rooms"] + n * P.OFFLINE_ROOM_SIZE + P.OFFLINE_ROOM_ROUTINES] = 0 if n in unscripted else 0x900000 + n
 
     def peek(self, address, count=1):
         if address == M["frames"] and not self.frozen:
@@ -138,6 +140,14 @@ class Rooms(unittest.TestCase):
         seen, failed = P.tour(game, watch(game, clock), 1, P.arrival_doors(ROOMS), P.random_actions(1), 5, 3, said.append, 10000, None, clock.sleep, clock.now)
         self.assertEqual((seen, failed), ({1, 2, 4}, [3]))
         self.assertEqual(said[-1], "room 3 did not come up (the game says room 2)")
+
+    def test_a_room_the_offline_script_has_nothing_for_is_not_entered(self):
+        # (End of the Road's room 67: entering it started the player's script thread from address 0 and the game stopped)
+        game, clock, said, progress = StandIn(1, unscripted={3}), Clock(), [], {}
+        seen, failed = P.tour(game, watch(game, clock), 1, P.arrival_doors(ROOMS), P.random_actions(1), 5, 3, said.append, 10000, progress, clock.sleep, clock.now)
+        self.assertEqual((seen, failed, progress["unscripted"]), ({1, 2, 4}, [], [3]))
+        self.assertNotIn(f"poke {M['room'] + P.NEXT_ROOM:x} 3 2", game.sent)
+        self.assertIn("room 3 left out: the offline script has no routines for it", said)
 
     def test_the_room_change_waits_for_play(self):
         game, clock, playing = StandIn(1), Clock(), [False, False, True]

@@ -72,7 +72,7 @@ Lines the original game also causes can be listed in `tests/playtest/known_log_l
   on whatever was left in the record. The run says which it left out. Enemies are not forced: each enemy type reads tables of its
   own, of other lengths, so the player's numbers mostly name no routine of theirs.
 - **The Classic pass** (`--classic`) switches the "Classic (PS2)" row on and starts the scenario from the Custom page of the
-  difficulty box (from Normal: Down three times to the Custom box, confirm, START), then looks in the log for the line the Original
+  difficulty box (from Normal: Down past Hard and Very Hard to the Custom box, confirm, START), then looks in the log for the line the Original
   gate prints when it comes on.
 
 The random input mix, the room tour, the forced actions and the picture sheet follow the test scripts of the CC0 upstream PC port
