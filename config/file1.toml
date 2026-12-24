@@ -48,6 +48,10 @@ not = []
 "0x1afc60" = "mods_pad_map"
 # The cheats (src/cheats.cpp): "is this single play" (Become A Zombie After Death)
 "0x1af4d0" = "cheat_single_play"
+# Unlock everything (src/comfort_unlock.cpp): the save block copied into the save image (reset_save_image) and a loaded save's
+# records copied back (read_game_records_from_save), so the unlocks never reach the player's save
+"0x1c3510" = "comfort_unlock_save_image"
+"0x1c3700" = "comfort_unlock_save_loaded"
 # A model file's read into the load buffer and its textures' unpacking and taking: a file longer than 0x180000 has its
 # textures unpacked past its end, not over it (src/guest_weapons.h, FileRead)
 "0x1a96e0" = "guest_file_read"

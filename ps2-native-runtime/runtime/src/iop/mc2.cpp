@@ -34,9 +34,11 @@
 //    FFFFFFFF, the block copied to the first, its number written into the second's first page only and read back (its ECC
 //    checked)
 #include "dbcman.h"
+#include "ps2/memcard_ecc.h"
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -56,6 +58,9 @@ constexpr u32 RawPage = 528;              // a page and its spare area, in the i
 constexpr u32 EccBytes = PageBytes / 128 * 3;
 constexpr u32 CardPort = 2;               // the slot's SIO2 port, as the driver connects it
 constexpr size_t BackupsKept = 10;
+
+const char* (*g_imageSource)() = nullptr; // ps2_memcard_set_image
+std::atomic<unsigned> g_writes{0};        // ps2_memcard_writes
 
 // The card as it was when the game started, kept in --memcards' backups folder (the newest BackupsKept, named by the time:
 // "port0 2026-10-22 16-49-03.ps2"; one the same as the newest isn't kept again), so a save gone wrong can be put back (the
@@ -124,40 +129,6 @@ enum : u32
     Unchange = 13,
 };
 
-// The ECC of 128 bytes, as the driver's 0x2AEC makes it: a column parity byte from a table (each bit the parity of some of a
-// byte's bits: 0x55, 0x33, 0x0F, -, 0xAA, 0xCC, 0xF0, all; the driver's table at 0x34E4) and two line parities
-u8 ColumnParity(u8 b)
-{
-    static const u8 masks[8] = {0x55, 0x33, 0x0F, 0x00, 0xAA, 0xCC, 0xF0, 0xFF};
-    u8 v = 0;
-    for (int bit = 0; bit < 8; bit++)
-    {
-        v |= static_cast<u8>((__builtin_popcount(b & masks[bit]) & 1) << bit);
-    }
-    return v;
-}
-
-void MakeEcc(const u8* data, u32 size, u8* ecc)
-{
-    for (u32 chunk = 0; chunk < size; chunk += 128, ecc += 3)
-    {
-        u8 column = 0, line0 = 0, line1 = 0;
-        for (u32 i = 0; i < 128; i++)
-        {
-            u8 p = ColumnParity(data[chunk + i]);
-            column ^= p;
-            if (p & 0x80)
-            {
-                line0 ^= static_cast<u8>(~i);
-                line1 ^= static_cast<u8>(i);
-            }
-        }
-        ecc[0] = ~column & 0x77;
-        ecc[1] = ~line0 & 0x7F;
-        ecc[2] = ~line1 & 0x7F;
-    }
-}
-
 // The driver's 0x2B88: a page's ECC (after its data) checked, a single wrong bit corrected; an erased ECC (all FF) passes. The
 // ECC made from the data is left after it, as the driver leaves it
 bool CheckEcc(u8* page, u32 size, u32 eccSize)
@@ -168,7 +139,7 @@ bool CheckEcc(u8* page, u32 size, u32 eccSize)
     }
     std::array<u8, EccBytes> stored;
     std::memcpy(stored.data(), page + size, eccSize);
-    MakeEcc(page, size, page + size);
+    MemcardEcc(page, size, page + size);
     if (std::all_of(stored.begin(), stored.begin() + 12, [](u8 b) { return b == 0xFF; }))
     {
         return true;
@@ -467,7 +438,7 @@ private:
                 if (i == page % BlockPages && page < end)
                 {
                     std::memcpy(buffer_.data(), data, PageBytes);
-                    MakeEcc(buffer_.data(), eccSize_ ? PageBytes : 0, buffer_.data() + PageBytes);
+                    MemcardEcc(buffer_.data(), eccSize_ ? PageBytes : 0, buffer_.data() + PageBytes);
                     WritePage(page, buffer_.data());
                     page++;
                     data += PageBytes;
@@ -490,7 +461,7 @@ private:
     void WriteMarker(u32 page, u32 block)
     {
         std::memcpy(buffer_.data(), &block, 4);
-        MakeEcc(buffer_.data(), eccSize_ ? PageBytes : 0, buffer_.data() + PageBytes);
+        MemcardEcc(buffer_.data(), eccSize_ ? PageBytes : 0, buffer_.data() + PageBytes);
         WritePage(page, buffer_.data());
     }
 
@@ -609,7 +580,7 @@ private:
                 EraseBlock(page);
             }
             std::memcpy(buffer_.data(), req_ + 40, PageBytes);
-            MakeEcc(buffer_.data(), eccSize_ ? PageBytes : 0, buffer_.data() + PageBytes);
+            MemcardEcc(buffer_.data(), eccSize_ ? PageBytes : 0, buffer_.data() + PageBytes);
             WritePage(page, buffer_.data());
         }
     }
@@ -633,7 +604,9 @@ private:
         {
             return image_;
         }
-        fs::path path = fs::path(g_options.memcardDir) / "port0.ps2";
+        // The game's own image (ps2_memcard_set_image) is kept and backed up by the game's code, not here
+        const char* own = g_imageSource != nullptr ? g_imageSource() : nullptr;
+        fs::path path = own != nullptr ? fs::path(own) : fs::path(g_options.memcardDir) / "port0.ps2";
         std::error_code ec;
         const bool made = !fs::exists(path, ec);
         if (made)
@@ -657,7 +630,7 @@ private:
             Fatal("mc2: the card %s is %llu bytes; an 8 MB card's image is %u (16384 pages of 528)", path.string().c_str(),
                   static_cast<unsigned long long>(size), RawPage * CardPages);
         }
-        if (!made)
+        if (!made && own == nullptr)
         {
             BackUp(path);
         }
@@ -698,6 +671,7 @@ private:
         f.seekp(static_cast<std::streamoff>(page) * RawPage);
         f.write(reinterpret_cast<const char*>(from), rawSize_);
         f.flush();
+        g_writes.fetch_add(1);
         if (!f)
         {
             Fatal("mc2: writing page %u of the card failed", page);
@@ -716,6 +690,7 @@ private:
         f.seekp(static_cast<std::streamoff>(page) * RawPage);
         f.write(reinterpret_cast<const char*>(erased.data()), static_cast<std::streamsize>(erased.size()));
         f.flush();
+        g_writes.fetch_add(1);
         if (!f)
         {
             Fatal("mc2: erasing block %u of the card failed", page / BlockPages);
@@ -757,3 +732,6 @@ void Mc2ModuleLoaded(const u8* elf, size_t size)
     DbcConnect(card.device, CardPort, 0, "");
 }
 }
+
+extern "C" void ps2_memcard_set_image(const char* (*source)(void)) { Ps2::g_imageSource = source; }
+extern "C" unsigned ps2_memcard_writes(void) { return Ps2::g_writes.load(); }
