@@ -21,6 +21,8 @@ Options of `run` (the columns of a list line are the same words):
   --seed N        random input from this seed (default 1; the same seed gives the same presses). --steps FILE: scripted input instead.
   --seconds N     how long the play lasts on the clock (default 120). --limit N: the whole run's time limit (default 600); the game is
                   stopped when it runs out.
+  --classic       the Classic pass: the scenario is started with the "Classic (PS2)" row on (the Original gate, src/original.h), so the
+                  untouched game is what is played; the run checks the gate came on
   --mortal        do not refill the player's health (by default it is refilled so a run is not ended by a death)
   --out DIR --build DIR --scale N
 
@@ -514,25 +516,35 @@ def force_actions(game, watch, player, enemy, per, note, sleep=time.sleep):
 # ---------------------------------------------------------------------------------------------------------------------------------------
 # Into a scenario (the menus), with what is measured kept apart from what is not
 
-def menu_keys(game, scenario):
+CLASSIC_OPTION = "Difficulty: Classic (PS2) = On"
+CLASSIC_LOG = "[original] the untouched game is on for this scenario"          # (src/original.cpp says so as the gate comes on)
+# The Classic pass: the gate comes on only for a scenario started from the Custom page of the difficulty box (src/native_settings.cpp), so
+# the last presses are Down to the Custom box (under the game's two or four), confirm to open its page, START to play. NOT measured in a
+# run: the run looks for CLASSIC_LOG and ends as STUCK when the gate did not come on.
+CLASSIC_KEYS = [("Down", 0.6)] * 4 + [("E", 2), ("Tab", 10)]
+
+
+def menu_keys(game, scenario, classic=False):
     """The presses from the title menu into a scenario with the first character, and the options the run needs"""
     import bh_autoplay as A
+    options = [CLASSIC_OPTION] if classic else []
     if game == "file2":
         keys = A.keys_for("file2:1")                   # (Wild Things, measured; any other is chosen by the select's own byte once it has confirmed)
         if scenario != 40:
             keys = keys[:4] + [lambda r: (r.send(f"poke {FILE2_CHOSEN_SCENARIO:x} {scenario:x} 1"), time.sleep(0.5))] + keys[4:]
-        return keys, []
+        return (keys[:-2] + CLASSIC_KEYS if classic else keys), options          # (its last two: Up to Easy, confirm)
     keys = list(A.KEYS["bar"])
-    if scenario == 1:
-        return keys, []
-    # File 1 opens only its first scenario on a new card: the port's own "Unlock everything" row opens the rest
-    return keys[:2] + [("Right", 3)] * FILE1_ORDER.index(scenario) + keys[2:], ["Comfort: Unlock everything = On"]
+    if scenario != 1:
+        # File 1 opens only its first scenario on a new card: the port's own "Unlock everything" row opens the rest
+        keys = keys[:2] + [("Right", 3)] * FILE1_ORDER.index(scenario) + keys[2:]
+        options.append("Comfort: Unlock everything = On")
+    return (keys[:-1] + CLASSIC_KEYS if classic else keys), options
 
 
-def enter(game, scenario, settle):
-    """From boot through the menus into play; the scenario that came up is checked"""
+def enter(game, scenario, settle, classic=False):
+    """From boot through the menus into play; the scenario that came up is checked, and with `classic` that the Original gate came on"""
     import ai_scenario as S
-    keys, _ = menu_keys(game.game, scenario)
+    keys, _ = menu_keys(game.game, scenario, classic)
     try:
         S.through_menus(game, keys)
     except RuntimeError as error:
@@ -543,6 +555,8 @@ def enter(game, scenario, settle):
     now = state(game)
     if now["scenario"] != scenario:
         raise Stopped("STUCK", f"scenario {now['scenario']} came up, not {scenario} (the menu presses for it are not right)")
+    if classic and CLASSIC_LOG not in game.log.read_text(errors="replace"):
+        raise Stopped("STUCK", "the Classic (PS2) gate did not come on (the presses to the Custom page's START are not right)")
     return now
 
 
@@ -580,7 +594,7 @@ def one_run(a, folder):
     def note(text):
         lines.append(f"{time.time() - started:6.1f}  {text}")
 
-    result = {"game": a.game, "scenario": a.scenario, "kind": a.kind, "room": a.room, "seed": a.seed, "name": folder.name}
+    result = {"game": a.game, "scenario": a.scenario, "kind": a.kind, "room": a.room, "seed": a.seed, "classic": a.classic, "name": folder.name}
     game = None
     try:
         english = Path(a.build) / f"english-{a.game}.patch"
@@ -598,8 +612,8 @@ def one_run(a, folder):
             except ValueError as error:
                 raise Stopped("STUCK", f"{error}: use --warp doors") from None
         graph = door_graph(a.game, a.scenario) if a.kind == "tour" or warp == "doors" else None
-        game = Game(a.game, folder, a.build, a.limit, a.scale, patches, menu_keys(a.game, a.scenario)[1])
-        now = enter(game, a.scenario, a.settle)
+        game = Game(a.game, folder, a.build, a.limit, a.scale, patches, menu_keys(a.game, a.scenario, a.classic)[1])
+        now = enter(game, a.scenario, a.settle, a.classic)
         note(f"in play: scenario {now['scenario']} room {now['room']}")
         game.send("snap 00_start")
         if warp == "doors":
@@ -722,7 +736,7 @@ def scenarios():
 
 
 def list_lines(games, rooms, seconds, quick=False, graph_of=door_graph):
-    """The run list's lines: for each scenario a tour of its rooms, a play from its start and a forced-action run; with `rooms` a run
+    """The run list's lines: for each scenario a tour of its rooms, a play from its start, the same play as the Classic pass, and a forced-action run; with `rooms` a run
     starting in each room too; with `quick` only a one-minute play. `name TAB game TAB scenario TAB options`"""
     lines = []
     for game, number, title in scenarios():
@@ -732,11 +746,13 @@ def list_lines(games, rooms, seconds, quick=False, graph_of=door_graph):
         lines.append(f"# {title} ({game}, scenario {number})")
         if quick:
             lines.append(f"{tag}-quick\t{game}\t{number}\t--kind play --seconds 60 --seed 1 --limit 420")
+            lines.append(f"{tag}-quick-classic\t{game}\t{number}\t--kind play --seconds 60 --seed 1 --limit 420 --classic")
             continue
         found = sorted(graph_of(game, number))
         # (a tour's time limit: the way in, then each room's stay, the wait in its door and a door back)
         lines.append(f"{tag}-tour\t{game}\t{number}\t--kind tour --stay 12 --hop-wait 5 --limit {300 + 30 * len(found)}")
         lines.append(f"{tag}-play\t{game}\t{number}\t--kind play --seconds {seconds} --seed 1")
+        lines.append(f"{tag}-classic\t{game}\t{number}\t--kind play --seconds {seconds} --seed 1 --classic")
         lines.append(f"{tag}-force\t{game}\t{number}\t--kind force --player 0-1F --enemy 0-1F --per 2")
         if rooms:
             for room in found:
@@ -763,6 +779,7 @@ def run_parser():
     ap.add_argument("--hop-wait", type=float, default=6)
     ap.add_argument("--snap-every", type=float, default=15)
     ap.add_argument("--mortal", action="store_true")
+    ap.add_argument("--classic", action="store_true")
     ap.add_argument("--scale", type=int, default=1)
     ap.add_argument("--build", default=str(ROOT / "build"))
     ap.add_argument("--out", default=str(ROOT / "build" / "playtest"))

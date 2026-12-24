@@ -504,6 +504,10 @@ class EnemyBrains(unittest.TestCase):
         import bh_enemies
         import bh_studio
 
+        try:
+            bh_studio.re4_disc()
+        except ValueError as missing:          # (this check reads the player's own Resident Evil 4 disc)
+            self.skipTest(str(missing))
         with tempfile.TemporaryDirectory() as folder:
             os.environ["BH_RE4_PACK"] = folder
             try:

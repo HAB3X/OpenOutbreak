@@ -252,11 +252,21 @@ class Menus(unittest.TestCase):
         self.assertEqual(options, ["Comfort: Unlock everything = On"])
 
 
+    def test_the_classic_pass_sets_the_row_and_starts_from_the_custom_page(self):
+        for game, scenario in (("file1", 1), ("file1", 41), ("file2", 40), ("file2", 10)):
+            plain, classic = P.menu_keys(game, scenario), P.menu_keys(game, scenario, True)
+            self.assertIn(P.CLASSIC_OPTION, classic[1])
+            self.assertNotIn(P.CLASSIC_OPTION, plain[1])
+            self.assertEqual(classic[0][-len(P.CLASSIC_KEYS):], P.CLASSIC_KEYS)
+            self.assertNotIn(("Up", 1), classic[0])
+            self.assertEqual(len([k for k in classic[0] if k == ("E", 10)]), 0)
+
+
 class Lists(unittest.TestCase):
     def test_every_scenario_of_both_games_gets_a_tour_a_play_and_a_forced_run(self):
         lines = P.list_lines(P.GAMES, False, 180, graph_of=lambda game, number: {1: [], 2: []})
         runs = P.parse_list("\n".join(lines))
-        self.assertEqual(len(runs), 33)
+        self.assertEqual(len(runs), 44)
         self.assertEqual({(w[0], w[1]) for _, w in runs}, {(g, str(n)) for g, n, _ in P.scenarios()})
         self.assertEqual(len({g for g, _, _ in P.scenarios()}), 2)
         self.assertEqual(len(P.scenarios()), 11)
@@ -264,16 +274,18 @@ class Lists(unittest.TestCase):
     def test_one_game_only(self):
         runs = P.parse_list("\n".join(P.list_lines(["file2"], True, 180, graph_of=lambda game, number: {1: [], 2: []})))
         self.assertEqual({w[0] for _, w in runs}, {"file2"})
-        self.assertEqual(len(runs), 6 * 5)
+        self.assertEqual(len(runs), 6 * 6)
 
     def test_the_lists_in_the_repo_cover_every_scenario_and_every_line_is_a_run(self):
-        for name, per in (("runlist.tsv", 3), ("runlist-quick.tsv", 1), ("runlist-rooms.tsv", 4)):
+        for name, per in (("runlist.tsv", 4), ("runlist-quick.tsv", 2), ("runlist-rooms.tsv", 5)):
             runs = P.parse_list((ROOT / "tests" / "playtest" / name).read_text())
             self.assertEqual(len({n for n, _ in runs}), len(runs), name)
             for _, words in runs:
                 P.run_parser().parse_args(words)
             for game, number, _ in P.scenarios():
-                self.assertGreaterEqual(len([w for _, w in runs if w[:2] == [game, str(number)]]), per, f"{name} {game} {number}")
+                mine = [w for _, w in runs if w[:2] == [game, str(number)]]
+                self.assertGreaterEqual(len(mine), per, f"{name} {game} {number}")
+                self.assertTrue(any("--classic" in w for w in mine) and any("--classic" not in w for w in mine), f"{name} {game} {number}")
 
 
 class Pictures(unittest.TestCase):
@@ -342,7 +354,7 @@ class WholeRun(unittest.TestCase):
         disc.write_bytes(b"")
         self.kept = (P.enter, dict(os.environ))
         os.environ["FILE1_DISC"] = str(disc)
-        P.enter = lambda game, scenario, settle: P.state(game)
+        P.enter = lambda game, scenario, settle, classic=False: P.state(game)
 
     def tearDown(self):
         P.enter = self.kept[0]
@@ -405,6 +417,22 @@ class WholeRun(unittest.TestCase):
         self.assertEqual(r["verdict"], "STUCK")
         self.assertIn("scenario 1 came up, not 2", r["problems"][0][1])
         self.assertIn("Comfort: Unlock everything = On", (Path(self.folder.name) / "out" / "wrong" / "card" / "options.txt").read_text())
+
+    def test_a_classic_pass_whose_gate_did_not_come_on_is_stuck(self):
+        P.enter = self.kept[0]
+        fake = types.SimpleNamespace(through_menus=lambda game, keys: None)
+        sys.modules["ai_scenario"], kept = fake, sys.modules.get("ai_scenario")
+        try:
+            a = P.run_parser().parse_args(["file1", "1", "--seconds", "1", "--settle", "0", "--classic", "--build", str(self.build)])
+            r = P.one_run(a, Path(self.folder.name) / "out" / "classic")
+        finally:
+            if kept is not None:
+                sys.modules["ai_scenario"] = kept
+            else:
+                del sys.modules["ai_scenario"]
+        self.assertEqual(r["verdict"], "STUCK")
+        self.assertIn("gate did not come on", r["problems"][0][1])
+        self.assertIn(P.CLASSIC_OPTION, (Path(self.folder.name) / "out" / "classic" / "card" / "options.txt").read_text())
 
 
 if __name__ == "__main__":
