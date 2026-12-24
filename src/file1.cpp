@@ -22,6 +22,7 @@
 #include "leon.h"
 #include "original.h"
 #include "hud.h"
+#include "converted_movies.h"
 #include "jukebox.h"
 #include "native_settings.h"
 #include "sixty_fps.h"
@@ -151,6 +152,20 @@ MOD_OVERRIDE(re4_aim_target, Re4Enemies::AimTarget, game_0062d6a0)
 
 // The jukebox (src/jukebox.cpp): a stream's music request and the script op that plays music
 MOD_OVERRIDE(jukebox_request, Jukebox::RequestStream, f_001b87f0)
+// Converted movies (src/converted_movies.cpp): CRI's player calls that queue and start a movie, and the game's own movie
+// functions that show its pictures and end it
+MOD_OVERRIDE(converted_movie_entry, ConvertedMovies::EntryAfs, f_00162548)
+MOD_OVERRIDE(converted_movie_start, ConvertedMovies::StartAfs, f_0015f250)
+MOD_OVERRIDE(converted_movie_start_loop, ConvertedMovies::StartAfsLoop, f_00162608)
+MOD_OVERRIDE(converted_movie_set_loop, ConvertedMovies::SetLoop, f_001623a0)
+MOD_OVERRIDE(converted_movie_start_list, ConvertedMovies::StartSeamless, f_00162310)
+MOD_OVERRIDE(converted_movie_release, ConvertedMovies::ReleaseSeamless, f_001624e8)
+MOD_OVERRIDE(converted_movie_update, ConvertedMovies::Update, submain_00349ec0)
+MOD_OVERRIDE(converted_movie_destroy, ConvertedMovies::Destroy, submain_00349e20)
+MOD_OVERRIDE(converted_movie_stop, ConvertedMovies::StopPlayback, submain_00349de0)
+MOD_OVERRIDE(converted_movie_silence, ConvertedMovies::StopAndSilence, submain_0034a320)
+extern "C" void f_00129b58(Ps2Cpu* c);
+extern "C" void submain_00349680(Ps2Cpu* c);
 MOD_OVERRIDE(jukebox_script_music, Jukebox::ScriptMusic, game_0065d5f0)
 
 // The cameras (src/modern_camera.cpp): the game frame, the button mapper and the game's camera handlers, as recompiled
@@ -365,8 +380,8 @@ int main(int argc, char** argv)
     // the EE's time in its 3D
     game.vu1Thread = 1;
     // 32 MB of main memory beyond the PS2's (runtime.h's extraRamMb): the models' heap is made there, 28 MB where the game's is
-    // 14 (src/guest_weapons.h, HeapTop)
-    game.extraRamMb = 32;
+    // 14 (src/guest_weapons.h, HeapTop); then the converted movies' picture (src/converted_movies.h)
+    game.extraRamMb = 32 + ConvertedMovies::FrameMemoryMb;
     game.patch = Leon::Patch;
     Mods::ClassicNotOfferedWith(Leon::Chosen); // (Leon is ours: he and the untouched game cannot go together)
     // Drawn by Metal at 4x unless the player chooses otherwise (OpenGL where there's no Apple GPU): Metal makes the GS's rules
@@ -389,6 +404,11 @@ int main(int argc, char** argv)
     SixtyFps::Use(g_sixtyFps);
     NativeSettings::Use(g_nativeSettings);
     SoundMix::Use();
+    // Converted movies: the game's movie record, its debug frame number and "preparing" byte, and a megabyte of extra main
+    // memory for the picture (after the models' heap's 32 MB)
+    static const ConvertedMovies::Layout movies = {"file1", 0x23BC70, 0x23BD20, 0x3065CF, 0x04000000, f_00129b58,
+                                                   submain_00349680, converted_movie_destroy, f_00162548};
+    ConvertedMovies::Use(movies);
     Narrator::Use();
     AudioCues::Use();
     NativeSettings::UseTitle(g_nativeTitle);

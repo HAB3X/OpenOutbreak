@@ -12,7 +12,9 @@
 #include "hints.h"
 #include "partner_ai_options.h"
 #include "hud.h"
+#include "converted_movies.h"
 #include "jukebox.h"
+#include "sound_mix.h"
 #include "network.h"
 #include "online_preview.h"
 #include "online_session.h"
@@ -89,6 +91,7 @@ static const char* SettingsReady(const char* settingsDir)
     Online::UseFolder(settingsDir);
     Packs::Prepare(settingsDir);
     Jukebox::Prepare(settingsDir);
+    ConvertedMovies::Prepare();
     Comfort::SettingsFolder(settingsDir);
     RuleSets::Load(settingsDir);
     return Language::Patch(settingsDir);
@@ -181,6 +184,7 @@ void FrameEnd(Ps2Cpu* c, Ps2Function original)
     Stats::Frame();
     Saves::Frame();
     Jukebox::Frame(c);
+    SoundMix::Frame();
     original(c);
     Photo::Frame(c); // (before the camera's frame: it takes the mouse's motion and gives the camera its pose)
     ModernCamera::Frame(c);

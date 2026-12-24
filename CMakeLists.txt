@@ -29,7 +29,7 @@ add_subdirectory(${PS2_RUNTIME_DIR} ps2-native-runtime)
 # The partners' AI (src/partner_ai.h), both games'
 set(PARTNER_AI_SOURCES src/partner_ai.cpp src/partner_ai_brain.cpp src/partner_ai_world.cpp src/partner_ai_telemetry.cpp src/partner_ai_options.cpp src/inventory_size.cpp)
 # The community mods (src/mods.h): the Modern and first-person cameras and the cheats
-set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/original.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/costumes.cpp src/extra_characters.cpp src/rules.cpp src/saves.cpp src/save_card.cpp src/save_file.cpp src/save_slots.cpp src/stats.cpp src/report.cpp src/run_timer.cpp src/controller.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp src/sound_mix.cpp src/narrator.cpp src/audio_cues.cpp src/jukebox.cpp src/first_person_aim.cpp src/rules_hooks.cpp src/classic_controls.cpp src/comfort.cpp src/comfort_readout.cpp src/comfort_pause.cpp src/comfort_skip.cpp src/comfort_remember.cpp src/comfort_unlock.cpp src/comfort_quickturn.cpp src/comfort_door.cpp src/comfort_fades.cpp src/comfort_loading.cpp src/comfort_enemies.cpp src/comfort_fast.cpp src/comfort_recording.cpp src/comfort_screenshot.cpp src/comfort_bindings.cpp src/comfort_subtitle.cpp src/native_online.cpp src/online_room.cpp src/online_room_panel.cpp src/online_preview.cpp src/hints.cpp src/rule_sets.cpp src/whats_new.cpp src/comfort_world.cpp src/comfort_aim.cpp src/comfort_partners.cpp src/pc_input.cpp src/world_view.cpp src/item_drop.cpp src/photo.cpp src/photo_camera.cpp src/shadow_quality.cpp
+set(MODS_SOURCES src/mods.cpp src/converted_movies.cpp src/mod_settings.cpp src/original.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/costumes.cpp src/extra_characters.cpp src/rules.cpp src/saves.cpp src/save_card.cpp src/save_file.cpp src/save_slots.cpp src/stats.cpp src/report.cpp src/run_timer.cpp src/controller.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp src/sound_mix.cpp src/narrator.cpp src/audio_cues.cpp src/jukebox.cpp src/first_person_aim.cpp src/rules_hooks.cpp src/classic_controls.cpp src/comfort.cpp src/comfort_readout.cpp src/comfort_pause.cpp src/comfort_skip.cpp src/comfort_remember.cpp src/comfort_unlock.cpp src/comfort_quickturn.cpp src/comfort_door.cpp src/comfort_fades.cpp src/comfort_loading.cpp src/comfort_enemies.cpp src/comfort_fast.cpp src/comfort_recording.cpp src/comfort_screenshot.cpp src/comfort_bindings.cpp src/comfort_subtitle.cpp src/native_online.cpp src/online_room.cpp src/online_room_panel.cpp src/online_preview.cpp src/hints.cpp src/rule_sets.cpp src/whats_new.cpp src/comfort_world.cpp src/comfort_aim.cpp src/comfort_partners.cpp src/pc_input.cpp src/world_view.cpp src/item_drop.cpp src/photo.cpp src/photo_camera.cpp src/shadow_quality.cpp
                  src/modern_camera_rig.cpp)
 
 # The partners' AI decisions' tests (no disc needed): ctest, or build/partner_ai_brain_test
@@ -45,6 +45,22 @@ add_test(NAME modern_camera_rig COMMAND modern_camera_rig_test)
 add_executable(sixty_fps_blend_test tests/sixty_fps_blend_test.cpp src/sixty_fps_blend.cpp)
 target_include_directories(sixty_fps_blend_test PRIVATE src)
 add_test(NAME sixty_fps_blend COMMAND sixty_fps_blend_test)
+# Converted movies (the runtime's ps2/movie.h): the list, the schedule, the file reader, the game's picture layout and the player
+add_executable(converted_movies_test tests/converted_movies_test.cpp ${PS2_RUNTIME_DIR}/runtime/src/ipu/colour.cpp)
+target_include_directories(converted_movies_test PRIVATE ${PS2_RUNTIME_DIR}/runtime/include ${PS2_RUNTIME_DIR}/runtime/src)
+target_link_libraries(converted_movies_test PRIVATE ps2movie)
+target_compile_definitions(converted_movies_test PRIVATE MOVIE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/movies")
+add_test(NAME converted_movies COMMAND converted_movies_test)
+# The movie converter (tools/convert_movies.py); its converting checks need ffmpeg with SVT-AV1 and are skipped without it
+add_test(NAME convert_movies COMMAND ${PS2_PYTHON} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_convert_movies.py)
+# The sound's path to the device (the runtime's sound/ring.h, gaps.h, surround.h)
+add_executable(sound_output_test tests/sound_output_test.cpp)
+target_include_directories(sound_output_test PRIVATE ${PS2_RUNTIME_DIR}/runtime/src)
+add_test(NAME sound_output COMMAND sound_output_test)
+# The sound output as the runtime runs it, on SDL's silent "dummy" device (the runtime's tests/sound/main.cpp); it takes about
+# seven seconds of real time. Built with the tests: it is one of the runtime's own targets
+set_target_properties(ps2_sound_device_test PROPERTIES EXCLUDE_FROM_ALL FALSE)
+add_test(NAME sound_device COMMAND ps2_sound_device_test)
 add_executable(adaptive_vsync_test tests/adaptive_vsync_test.cpp)
 target_include_directories(adaptive_vsync_test PRIVATE ps2-native-runtime/runtime/src)
 add_test(NAME adaptive_vsync COMMAND adaptive_vsync_test)

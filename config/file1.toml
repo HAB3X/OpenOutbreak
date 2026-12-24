@@ -42,6 +42,14 @@ not = []
 "0x129a88" = "comfort_read_status"
 # The jukebox (src/jukebox.cpp): the request for a stream's music
 "0x1b87f0" = "jukebox_request"
+# Converted movies (src/converted_movies.cpp): CRI's mwPlyEntryAfs, mwPlyStartAfs, mwPlyStartAfsLp, mwPlySetLpFlg,
+# mwPlyStartSeamless and mwPlyReleaseSeamless
+"0x162548" = "converted_movie_entry"
+"0x15f250" = "converted_movie_start"
+"0x162608" = "converted_movie_start_loop"
+"0x1623a0" = "converted_movie_set_loop"
+"0x162310" = "converted_movie_start_list"
+"0x1624e8" = "converted_movie_release"
 # The Modern camera (src/modern_camera.cpp): the game frame's end (the vertical blank's wait and the picture's flip) and the
 # button mapper (a0 a character's record)
 "0x19ecb0" = "mods_frame_end"
@@ -79,6 +87,8 @@ name = "submain"
 file = "PROG/SUBMAIN.BIN"
 base = "0x340000"
 text = ["0x340040", "0x34f400"]
+# Converted movies (src/converted_movies.cpp): update_movie, Movie_Destroy, Movie_StopPlayback and Movie_StopAndSilence
+overrides = { "0x349ec0" = "converted_movie_update", "0x349e20" = "converted_movie_destroy", "0x349de0" = "converted_movie_stop", "0x34a320" = "converted_movie_silence" }
 
 [[overlays]]
 name = "demo"

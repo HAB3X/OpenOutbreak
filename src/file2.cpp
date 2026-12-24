@@ -15,6 +15,7 @@
 #include "inventory_size.h"
 #include "mods.h"
 #include "hud.h"
+#include "converted_movies.h"
 #include "jukebox.h"
 #include "native_settings.h"
 #include "network.h"
@@ -235,6 +236,20 @@ extern "C" void text_draw_net(Ps2Cpu* c) { TextMap::Draw(c, f_001b7130); }
 
 // The jukebox (src/jukebox.cpp): a stream's music request and the script op that plays music
 MOD_OVERRIDE(jukebox_request, Jukebox::RequestStream, f_001b9800)
+// Converted movies (src/converted_movies.cpp): CRI's player calls that queue and start a movie, and the game's own movie
+// functions that show its pictures and end it
+MOD_OVERRIDE(converted_movie_entry, ConvertedMovies::EntryAfs, f_001624c8)
+MOD_OVERRIDE(converted_movie_start, ConvertedMovies::StartAfs, f_0015f1d0)
+MOD_OVERRIDE(converted_movie_start_loop, ConvertedMovies::StartAfsLoop, f_00162588)
+MOD_OVERRIDE(converted_movie_set_loop, ConvertedMovies::SetLoop, f_00162320)
+MOD_OVERRIDE(converted_movie_start_list, ConvertedMovies::StartSeamless, f_00162290)
+MOD_OVERRIDE(converted_movie_release, ConvertedMovies::ReleaseSeamless, f_00162468)
+MOD_OVERRIDE(converted_movie_update, ConvertedMovies::Update, submain_0034d600)
+MOD_OVERRIDE(converted_movie_destroy, ConvertedMovies::Destroy, submain_0034d560)
+MOD_OVERRIDE(converted_movie_stop, ConvertedMovies::StopPlayback, submain_0034d520)
+MOD_OVERRIDE(converted_movie_silence, ConvertedMovies::StopAndSilence, submain_0034da60)
+extern "C" void f_00129ad8(Ps2Cpu* c);
+extern "C" void submain_0034cb60(Ps2Cpu* c);
 MOD_OVERRIDE(jukebox_script_music, Jukebox::ScriptMusic, game_0066eb00)
 
 // The main loop's frame, then the menus' sounds the pointer owes them (src/pointer.h)
@@ -339,6 +354,13 @@ int main(int argc, char** argv)
     SixtyFps::Use(g_sixtyFps);
     NativeSettings::Use(g_nativeSettings);
     SoundMix::Use();
+    // Main memory beyond the PS2's 32 MB (runtime.h's extraRamMb), which the game itself never sees
+    game.extraRamMb = ConvertedMovies::FrameMemoryMb;
+    // Converted movies: the game's movie record, its debug frame number and "preparing" byte, and a megabyte of extra main
+    // memory for the picture (the only extra memory File 2 has)
+    static const ConvertedMovies::Layout movies = {"file2", 0x24AEB0, 0x24B054, 0x3137DF, 0x02000000, f_00129ad8,
+                                                   submain_0034cb60, converted_movie_destroy, f_001624c8};
+    ConvertedMovies::Use(movies);
     Narrator::Use();
     AudioCues::Use();
     NativeSettings::UseTitle(g_nativeTitle);

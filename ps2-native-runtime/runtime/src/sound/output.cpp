@@ -1,13 +1,17 @@
-// The SPU2's output (ps2/sound.h): samples made as they're played, 48 kHz stereo, through an SDL3 audio stream whose callback
-// (on SDL's audio thread) makes what the device asks for; with no device (--headless, --mute, or none found) a thread of its own
-// makes them at the wall clock's pace. The IOP's hardware timer runs in the SPU2's time between samples, so a driver's thread
-// sees its ticks at the same points of the sound however the host schedules the making. --audio-dump writes everything made to
-// a WAV file. Nothing here waits for the game's thread or makes it wait, except for the sound lock while samples are made
-// (a few hundred at a time)
+// The SPU2's output (ps2/sound.h): 48 kHz stereo, made by a thread of the runtime's own.
+//  - With a sound device, the thread keeps a cushion of samples made ahead in a ring (ring.h), and SDL3's audio callback
+//    (on SDL's audio thread) only copies them out: it never takes the sound lock, so the game holding that lock for a
+//    driver's call is not heard as a crackle. The device's own clock sets the pace: the thread makes what the device took.
+//  - With no device (--headless, --mute, or none found) the thread makes the samples at the wall clock's pace.
+// The IOP's hardware timer runs in the SPU2's time between samples, so a driver's thread sees its ticks at the same points
+// of the sound however the host schedules the making. --audio-dump writes everything made to a WAV file. Nothing here
+// waits for the game's thread or makes it wait, except for the sound lock while samples are made (a few hundred at a time)
 #include "../runtime.h"
 #include "ps2/sound.h"
 #include "bus.h"
+#include "ring.h"
 #include "spu2.h"
+#include "surround.h"
 
 #include <SDL3/SDL.h>
 
@@ -15,6 +19,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdlib>
 #include <cstdio>
 #include <map>
@@ -39,6 +44,23 @@ std::atomic<bool> g_running = false;
 // muted)
 std::atomic<bool> g_paused = false;
 std::atomic<float> g_gain = 1.0f;
+
+// Between the maker and the device (ring.h): the samples made ahead, the device's reader, how far ahead to keep, and the
+// master volume's ramp. The ring holds twice the biggest cushion, so the maker never finds it full
+SoundRing::Ring g_ring(SoundRing::Cushion::MostFrames * 2);
+SoundRing::Feeder g_feeder;
+SoundRing::Cushion g_cushion;
+SoundRing::GainRamp g_gainRamp;
+// The maker sleeps on this until the device has taken samples (or a short time has passed)
+std::mutex g_wakeLock;
+std::condition_variable g_wake;
+// Surround (surround.h): what the player asked for, and the channels the open stream has (2, or 6 when the device has them)
+std::atomic<bool> g_surroundWanted = false;
+int g_streamChannels = 2;
+Surround::Upmix g_upmix;
+// When the ring last ran dry was reported, and how often since (the log gets one line a second at most)
+s64 g_dryReported = 0;
+u32 g_drySince = 0;
 
 // The buses' gains (Bus::Unity is 1) and meters
 struct BusGains
@@ -171,24 +193,73 @@ void Make(s16* out, u32 frames)
     }
 }
 
+s64 NowMs();
+
+// The ring ran dry while the device wanted samples: the cushion grows, and the log says so (once a second at most). In a
+// run where the sound crackles, these lines say whether this was the cause and what cushion the machine settled on
+void RanDry()
+{
+    const u32 target = g_cushion.RanDry();
+    g_drySince++;
+    const s64 now = NowMs();
+    if (now - g_dryReported >= 1000)
+    {
+        Log("audio: the device ran out of samples %u time%s; the cushion is now %u ms", g_drySince, g_drySince == 1 ? "" : "s",
+            target * 1000 / SampleRate);
+        g_dryReported = now;
+        g_drySince = 0;
+    }
+}
+
+// The device wants `additional` bytes: copied out of the ring, a step at a time. Nothing here takes the sound lock
 void SDLCALL Callback(void*, SDL_AudioStream* stream, int additional, int)
 {
     ThreadCounted(ThreadRole::Sound);
     s16 buffer[StepFrames * 2];
-    while (additional > 0)
+    s16 surround[StepFrames * Surround::Channels];
+    const int frameBytes = g_streamChannels * 2;
+    int framesLeft = (additional + frameBytes - 1) / frameBytes;
+    while (framesLeft > 0)
     {
-        u32 frames = std::min<u32>(StepFrames, static_cast<u32>(additional + 3) / 4);
-        Make(buffer, frames);
-        float gain = g_gain.load();
-        if (gain < 1.0f)
+        const u32 frames = std::min<u32>(StepFrames, static_cast<u32>(framesLeft));
+        if (g_feeder.Feed(g_ring, buffer, frames))
         {
-            for (u32 i = 0; i < frames * 2; i++)
-            {
-                buffer[i] = static_cast<s16>(static_cast<float>(buffer[i]) * gain);
-            }
+            RanDry();
         }
-        SDL_PutAudioStreamData(stream, buffer, static_cast<int>(frames * 4));
-        additional -= static_cast<int>(frames * 4);
+        // The master volume, after the ring: a change is heard at once, not a cushion later
+        g_gainRamp.Apply(buffer, frames, g_gain.load());
+        if (g_streamChannels == static_cast<int>(Surround::Channels))
+        {
+            g_upmix.Process(buffer, frames, surround);
+            SDL_PutAudioStreamData(stream, surround, static_cast<int>(frames) * frameBytes);
+        }
+        else
+        {
+            SDL_PutAudioStreamData(stream, buffer, static_cast<int>(frames) * frameBytes);
+        }
+        framesLeft -= static_cast<int>(frames);
+    }
+    // The maker has room to fill again
+    g_wake.notify_one();
+}
+
+// With a device: the ring kept filled to the cushion. Between steps the lock is let go of, so a server waiting for it gets
+// it; while the cushion is full the thread sleeps until the device has taken some
+void DeviceThread()
+{
+    ThreadCounted(ThreadRole::Sound);
+    s16 buffer[StepFrames * 2];
+    while (g_running)
+    {
+        if (!g_paused && g_ring.Filled() + StepFrames <= g_cushion.Target())
+        {
+            Make(buffer, StepFrames);
+            g_ring.Write(buffer, StepFrames);
+            continue;
+        }
+        // Woken by the device's callback; the time limit covers a wake-up that came just before the wait began
+        std::unique_lock<std::mutex> wait(g_wakeLock);
+        g_wake.wait_for(wait, std::chrono::milliseconds(2));
     }
 }
 
@@ -256,6 +327,8 @@ bool MovieActive()
     return last != 0 && NowMs() - last < MovieHoldMs;
 }
 }
+
+void SoundNoteMovie() { Bus::NoteMovie(); }
 
 void SoundSetBusGain(SoundBus bus, float gain)
 {
@@ -404,6 +477,13 @@ SDL_AudioDeviceID DeviceByName(const std::string& name)
     return SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
 }
 
+// Whether the device has the six channels of 5.1 speakers (asked of the system; false when it can't say)
+bool DeviceHasSurround(SDL_AudioDeviceID device)
+{
+    SDL_AudioSpec has = {};
+    return SDL_GetAudioDeviceFormat(device, &has, nullptr) && has.channels >= static_cast<int>(Surround::Channels);
+}
+
 // The SDL stream on the chosen device, playing; false when audio has none (a thread of the wall clock's then makes the samples)
 bool OpenStream()
 {
@@ -411,8 +491,17 @@ bool OpenStream()
     {
         return false;
     }
-    SDL_AudioSpec spec = {SDL_AUDIO_S16LE, 2, static_cast<int>(SampleRate)};
-    g_stream = SDL_OpenAudioDeviceStream(DeviceByName(g_deviceName), &spec, Callback, nullptr);
+    const SDL_AudioDeviceID device = DeviceByName(g_deviceName);
+    // Six channels only when surround was asked for and the device has the speakers; otherwise the two the game makes
+    const bool surround = g_surroundWanted && DeviceHasSurround(device);
+    if (g_surroundWanted && !surround)
+    {
+        Log("audio: surround was asked for, but this device has no 5.1 speakers: it plays in stereo");
+    }
+    g_streamChannels = surround ? static_cast<int>(Surround::Channels) : 2;
+    g_upmix = {};
+    SDL_AudioSpec spec = {SDL_AUDIO_S16LE, g_streamChannels, static_cast<int>(SampleRate)};
+    g_stream = SDL_OpenAudioDeviceStream(device, &spec, Callback, nullptr);
     if (g_stream == nullptr)
     {
         Log("audio: no audio device: %s", SDL_GetError());
@@ -422,7 +511,8 @@ bool OpenStream()
     {
         SDL_ResumeAudioStreamDevice(g_stream);
     }
-    Log("audio: playing at %u Hz on %s", SampleRate, g_deviceName.empty() ? "the default device" : g_deviceName.c_str());
+    Log("audio: playing at %u Hz %s on %s", SampleRate, surround ? "in 5.1 surround" : "in stereo",
+        g_deviceName.empty() ? "the default device" : g_deviceName.c_str());
     return true;
 }
 
@@ -451,6 +541,8 @@ void SoundInit()
     }
     if (!g_options.headless && !g_options.mute && OpenStream())
     {
+        g_running = true;
+        g_thread = std::thread(DeviceThread);
         return;
     }
     if (ReplayLockstep())
@@ -482,6 +574,18 @@ std::vector<std::string> SoundDevices()
     return names;
 }
 
+// The stream closed and opened again (another device, or another count of channels). The maker's thread and the ring go on
+// meanwhile; the callback takes no lock, so none is held here
+static void Reopen()
+{
+    SDL_DestroyAudioStream(g_stream);
+    g_stream = nullptr;
+    if (!OpenStream())
+    {
+        Log("audio: the device didn't open: no sound plays until another is chosen");
+    }
+}
+
 void SoundSetDevice(const std::string& name)
 {
     if (name == g_deviceName)
@@ -491,20 +595,30 @@ void SoundSetDevice(const std::string& name)
     g_deviceName = name;
     if (g_stream != nullptr)
     {
-        // Destroyed without the sound lock: the stream's callback takes it
-        SDL_DestroyAudioStream(g_stream);
-        g_stream = nullptr;
-        if (!OpenStream())
-        {
-            Log("audio: the new device didn't open: no sound plays until another is chosen");
-        }
+        Reopen();
     }
 }
+
+void SoundSetSurround(bool on)
+{
+    if (g_surroundWanted.exchange(on) != on && g_stream != nullptr)
+    {
+        Reopen();
+    }
+}
+
+bool SoundSurroundPlaying() { return g_stream != nullptr && g_streamChannels == static_cast<int>(Surround::Channels); }
 
 const std::string& SoundDeviceName() { return g_deviceName; }
 
 void SoundStop()
 {
+    // The device first: its callback would go on asking the ring for samples nobody makes any more
+    if (g_stream != nullptr)
+    {
+        SDL_DestroyAudioStream(g_stream);
+        g_stream = nullptr;
+    }
     if (g_running)
     {
         g_running = false;

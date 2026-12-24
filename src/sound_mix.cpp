@@ -47,6 +47,11 @@ void WriteMovies(int v) { Write(Ps2::SoundBus::Movies, v); }
 void WriteWeapons(int v) { Write(Ps2::SoundBus::Weapons, v); }
 void WriteEnemies(int v) { Write(Ps2::SoundBus::Enemies, v); }
 void WriteAmbience(int v) { Write(Ps2::SoundBus::Ambience, v); }
+
+// The Speakers row: stereo is the game's own two channels (and what the Original gate holds the row at)
+const char* const Speakers[] = {"Stereo", "Surround 5.1", nullptr};
+constexpr int Surround = 1;
+int g_speakers = -1;
 }
 
 void Use()
@@ -64,5 +69,15 @@ void Use()
                           levels.choices.data(), Steps, nullptr, WriteEnemies});
     ModSettings::AddKept({"Sound", nullptr, "Ambience volume", "Room sounds; 10 is the game's mix",
                           levels.choices.data(), Steps, nullptr, WriteAmbience});
+    // Not a kept row: surround changes how the mix is played, so a Classic scenario plays in stereo (Frame below)
+    g_speakers = ModSettings::Add({"Sound", nullptr, "Speakers", "Surround needs 5.1 speakers; without them it stays stereo",
+                                   Speakers, 0});
+}
+
+void Frame()
+{
+    // Asked every frame because the row's value changes without the row being touched (the Original gate going on and off);
+    // the runtime does nothing when the answer is the same as last time
+    Ps2::SoundSetSurround(g_speakers >= 0 && ModSettings::Choice(g_speakers) == Surround);
 }
 }

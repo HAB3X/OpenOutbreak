@@ -6,4 +6,6 @@ namespace SoundMix
 {
 // Adds the rows; before the game starts, after NativeSettings::Use (they sit under its volume rows)
 void Use();
+// Each frame: the Speakers row (Stereo, or Surround 5.1 where the device has the speakers) is passed to the runtime
+void Frame();
 }

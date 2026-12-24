@@ -6,6 +6,7 @@
 #include "cri_adx.h"
 #include "ps2/sound.h"
 #include "../sound/bus.h"
+#include "../sound/gaps.h"
 
 #include <algorithm>
 #include <cstring>
@@ -78,6 +79,13 @@ struct Mixer
     std::array<SoundBus, Taps> buses = {}; // the player's bus each tap plays on
     std::array<Sj*, 2> outs = {};
     s32 total = 0; // the outputs' bytes (+0xC)
+    // Not the module's: what softens a stream that runs out of data (sound/gaps.h). Each tap's last sample as it was
+    // mixed (left, right), and its history of blocks with and without data
+    std::array<std::array<s32, 2>, Taps> last = {};
+    std::array<StreamGaps::Input, Taps> gaps = {};
+    // Blocks mixed and gaps met since the log last said so
+    u32 blocksSinceReport = 0;
+    u32 gapsSinceReport = 0;
 };
 
 struct Output
@@ -259,6 +267,7 @@ s32 MixerAllocTap(Mixer& m, Sj* source)
         if (m.taps[i] == nullptr)
         {
             m.taps[i] = source;
+            m.gaps[i].Reused();
             return i;
         }
     }
@@ -283,9 +292,14 @@ void MixerSetVolume(Mixer& m, s32 tap, s32 side, s32 volume)
     }
 }
 
+// A second of blocks (48,000 / 256): how often the log says how many gaps there were
+constexpr u32 ReportBlocks = 188;
+
 // psmmix_sji_to_tmpbuf3: a tap's 256 samples added at a volume (255 as they are, 128 and 64 by shifts, others times v / 256),
-// then at the player's gain for the tap's bus (the sample as it was when that is 1). Side 0 is the left output, 1 the right
-void MixTap(s32* sum, u32 samples, s32 volume, SoundBus bus, s32 side)
+// then at the player's gain for the tap's bus (the sample as it was when that is 1). Side 0 is the left output, 1 the right.
+// With fadeIn (not the module's: a stream back from a gap, sound/gaps.h) the block's start rises from silence. Returns the
+// last sample as it was added
+s32 MixTap(s32* sum, u32 samples, s32 volume, SoundBus bus, s32 side, bool fadeIn)
 {
     // While a movie plays the streams carry its sound
     if (Bus::MovieActive())
@@ -294,6 +308,7 @@ void MixTap(s32* sum, u32 samples, s32 volume, SoundBus bus, s32 side)
     }
     s32 busGain = Bus::Gain(bus);
     bool meter = Bus::MeterOn();
+    s32 last = 0;
     for (u32 i = 0; i < BlockBytes / 2; i++)
     {
         s32 v = Sample(samples + i * 2);
@@ -318,12 +333,18 @@ void MixTap(s32* sum, u32 samples, s32 volume, SoundBus bus, s32 side)
         {
             v = static_cast<s32>((static_cast<s64>(v) * busGain) >> 15);
         }
+        if (fadeIn)
+        {
+            v = StreamGaps::FadeIn(v, i);
+        }
         sum[i] += v;
+        last = v;
         if (meter)
         {
             Bus::Meter(bus, side == 0 ? v : 0, side == 0 ? 0 : v);
         }
     }
+    return last;
 }
 
 // psmmix_trans_blk2 (0x3360): one block of 256 samples from every tap that has a whole one, into each output
@@ -349,10 +370,29 @@ void MixBlock(Mixer& m)
         }
         taken.push_back({t, c});
     }
+    // Which taps have a block now; a tap that had one last time and has none now stops here (its tail is mixed below)
+    std::array<bool, Taps> has = {};
+    for (const Taken& t : taken)
+    {
+        has[t.tap] = true;
+    }
+    bool tails = false;
+    for (s32 t = 0; t < Taps; t++)
+    {
+        if (m.gaps[t].Stops(has[t]))
+        {
+            tails = true;
+            // Still allocated: the stream goes on but its data is late. A freed tap is a stream that ended, which is no fault
+            if (m.taps[t] != nullptr)
+            {
+                m.gapsSinceReport++;
+            }
+        }
+    }
     for (s32 side = 0; side < 2; side++)
     {
         Chunk out = m.outs[side]->Get(0, BlockBytes);
-        if (taken.empty())
+        if (taken.empty() && !tails)
         {
             std::memset(IopMemory(out.data), 0, static_cast<size_t>(std::max(out.size, 0)));
         }
@@ -361,7 +401,15 @@ void MixBlock(Mixer& m)
             s32 sum[BlockBytes / 2] = {};
             for (const Taken& t : taken)
             {
-                MixTap(sum, t.chunk.data, m.volumes[t.tap][side], m.buses[t.tap], side);
+                // Back soon after stopping: the same sound going on after a gap, so it fades in
+                m.last[t.tap][side] = MixTap(sum, t.chunk.data, m.volumes[t.tap][side], m.buses[t.tap], side, m.gaps[t.tap].Resumes());
+            }
+            for (s32 t = 0; t < Taps; t++)
+            {
+                if (m.gaps[t].Stops(has[t]))
+                {
+                    StreamGaps::Tail(sum, m.last[t][side]);
+                }
             }
             // psmmix_clip_dat3: to +-0x7FFF
             s16 clipped[BlockBytes / 2];
@@ -376,6 +424,21 @@ void MixBlock(Mixer& m)
     for (const Taken& t : taken)
     {
         m.taps[t.tap]->Put(0, t.chunk);
+    }
+    // What the next block needs to know: who had a block, and for how long the others have had none
+    for (s32 t = 0; t < Taps; t++)
+    {
+        m.gaps[t].Mixed(has[t]);
+    }
+    if (++m.blocksSinceReport >= ReportBlocks)
+    {
+        if (m.gapsSinceReport != 0)
+        {
+            Log("audio: a music or voice stream ran out of data %u time%s in the last second (the game's side fell behind the sound)",
+                m.gapsSinceReport, m.gapsSinceReport == 1 ? "" : "s");
+        }
+        m.blocksSinceReport = 0;
+        m.gapsSinceReport = 0;
     }
 }
 

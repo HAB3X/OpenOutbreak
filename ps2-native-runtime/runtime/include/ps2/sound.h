@@ -48,6 +48,16 @@ struct SoundBusLevel
 void SoundMeterEnable(bool on);
 SoundBusLevel SoundBusMeter(SoundBus bus);
 
+// A movie's picture was just shown by something other than the IPU (a converted movie, ps2/movie.h): for the next second and
+// a half the game's streams play on the Movies bus, as they do while the IPU decodes a disc's movie
+void SoundNoteMovie();
+
+// Surround output: with it on and a device that has 5.1 speakers, the two channels the game makes are played through a
+// Dolby Surround style matrix (sound/surround.h): the fronts as they are, the centre from what the two share, the surrounds
+// from what differs. Off (the start), or on a stereo device, the two channels play as made. Any thread
+void SoundSetSurround(bool on);
+bool SoundSurroundPlaying();
+
 // The IOP's hardware timer for the driver's thread: the function runs every so many of the SPU2's samples (48,000 a second)
 void SoundSetTimer(u32 samples, std::function<void()> tick);
 // More timers of the same kind (another module's alarm): an ID to remove it by

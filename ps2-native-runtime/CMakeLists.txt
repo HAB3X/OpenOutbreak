@@ -143,6 +143,31 @@ else()
     message(FATAL_ERROR "ps2-native-runtime builds for macOS, Windows and Linux")
 endif()
 target_include_directories(ps2runtime PUBLIC runtime/include PRIVATE runtime/src)
+
+# Converted movies (runtime/include/ps2/movie.h): a library of its own, so its tests build without the rest of the runtime.
+# AV1 is decoded by dav1d when it is installed (pkg-config finds it); without it the library still builds, says it has no
+# decoder, and a game plays its disc's movies as before
+add_library(ps2movie STATIC
+    runtime/src/movie/decoder.cpp
+    runtime/src/movie/ivf.cpp
+    runtime/src/movie/library.cpp
+    runtime/src/movie/picture.cpp
+    runtime/src/movie/player.cpp
+    runtime/src/movie/schedule.cpp
+)
+target_include_directories(ps2movie PUBLIC runtime/include PRIVATE runtime/src)
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(DAV1D IMPORTED_TARGET dav1d)
+endif()
+if(TARGET PkgConfig::DAV1D)
+    target_link_libraries(ps2movie PUBLIC PkgConfig::DAV1D)
+    target_compile_definitions(ps2movie PRIVATE PS2_MOVIE_DAV1D)
+    message(STATUS "Converted movies: AV1 decoding with dav1d ${DAV1D_VERSION}")
+else()
+    message(STATUS "Converted movies: dav1d not found, so the games play their discs' movies only")
+endif()
+target_link_libraries(ps2runtime PUBLIC ps2movie)
 target_link_libraries(ps2runtime PUBLIC ps2hw SDL3::SDL3)
 target_compile_options(ps2runtime PRIVATE -O2 -g -Wall -Wno-unused-function)
 
@@ -181,6 +206,13 @@ add_executable(ps2_avetcp_test EXCLUDE_FROM_ALL runtime/tests/avetcp/main.cpp ru
 target_link_libraries(ps2_avetcp_test PRIVATE ps2runtime)
 ps2_windows_program(ps2_avetcp_test)
 target_compile_options(ps2_avetcp_test PRIVATE -O2 -g -Wall)
+
+# The sound output against SDL's silent "dummy" device (runtime/tests/sound/main.cpp): `ninja ps2_sound_device_test`, then run it
+add_executable(ps2_sound_device_test EXCLUDE_FROM_ALL runtime/tests/sound/main.cpp runtime/tests/no_game.cpp runtime/tests/no_vu1.cpp)
+target_link_libraries(ps2_sound_device_test PRIVATE ps2runtime)
+ps2_windows_program(ps2_sound_device_test)
+target_include_directories(ps2_sound_device_test PRIVATE runtime/src)
+target_compile_options(ps2_sound_device_test PRIVATE -O2 -g -Wall)
 
 # The host's own parts (platform.h): the address space, the stack switches and longjmps, the fault handler, the log, the thread
 # times (runtime/tests/platform/main.cpp): `ninja ps2_platform_test`, then run it
