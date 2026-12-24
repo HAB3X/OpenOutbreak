@@ -290,7 +290,10 @@ class Lists(unittest.TestCase):
 
 class Pictures(unittest.TestCase):
     def test_sheet_and_report(self):
-        from PIL import Image
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("this Python has no Pillow (the picture sheets need it)")
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder)
             (out / "a" / "shots").mkdir(parents=True)

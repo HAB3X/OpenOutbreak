@@ -657,8 +657,13 @@ def one_run(a, folder):
     verdict = verdict_of(problems)
     if a.kind == "force" and verdict != "PASS":
         verdict = "FORCED"
+    try:
+        pictures = contact_sheet(folder / "shots", folder / "sheet.png", f"{a.game} scenario {a.scenario} {folder.name}: {verdict}")
+    except ImportError:          # (the verdict does not need the sheet; `playtest.py sheet DIR` makes it later with a Python that has Pillow)
+        pictures = len(list((folder / "shots").glob("*.png"))) if (folder / "shots").exists() else 0
+        result["sheet"] = "not made: this Python has no Pillow"
     result.update(verdict=verdict, problems=[list(p) for p in problems], notes=log["notes"][:20], seconds=round(time.time() - started, 1),
-                  log=lines, pictures=contact_sheet(folder / "shots", folder / "sheet.png", f"{a.game} scenario {a.scenario} {folder.name}: {verdict}"))
+                  log=lines, pictures=pictures)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "result.json").write_text(json.dumps(result, indent=1))
     return result
