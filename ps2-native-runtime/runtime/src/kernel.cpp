@@ -1429,6 +1429,9 @@ void LockstepPoll()
 using namespace Ps2;
 
 extern "C" thread_local int ps2_verify_running = 0;
+extern "C" thread_local unsigned long long ps2_verify_polls = 0;
+extern "C" thread_local unsigned ps2_verify_address = 0;
+extern "C" thread_local unsigned long long ps2_verify_polls_start = 0;
 
 extern "C" void ps2_irq_service(Ps2Cpu* c)
 {
@@ -1437,6 +1440,12 @@ extern "C" void ps2_irq_service(Ps2Cpu* c)
     // runs meanwhile, or each run would meet them at a different point and the comparison would differ for that alone
     if (ps2_verify_running != 0)
     {
+        ps2_verify_polls++;     // counted: a lockstep replay takes the game's work for its time, so the ported source must poll as often
+        if (ps2_verify_polls - ps2_verify_polls_start > 50000000ull)
+        {
+            Fatal("verify: the function at %08x waits for something that can't happen while it is checked (50 million polls)",
+                  ps2_verify_address);
+        }
         return;
     }
     if (!g_workPending.load(std::memory_order_relaxed))

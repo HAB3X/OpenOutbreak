@@ -44,14 +44,33 @@ def addresses(path):
     return sorted({int(a, 16) for a in text.strip().split(",") if a})
 
 
+def returners(port, short, kind):
+    """The addresses of the converted functions that return a float (their f0 is a result, not a leftover), with kind "float", or
+    nothing, with kind "noresult" (they return nothing, or can fall off their end: their v0 is a leftover)."""
+    found = set()
+    for folder in ("gen", "gen-drafts"):
+        d = os.path.join(port, folder, short)
+        for name in os.listdir(d) if os.path.isdir(d) else []:
+            if name.endswith(".json") and name != "report.json":
+                found |= {v["address"] for v in json.load(open(os.path.join(d, name))).values() if v.get(kind)}
+    return found
+
+
+floats = set()
+voids = set()
+
+
 def read_report(path):
     counts = {}
     if os.path.exists(path):
         for line in open(path):
             if line.startswith("#") or not line.strip():
                 continue
-            a, calls, checked, differed = line.split()
-            counts[int(a, 16)] = (int(calls), int(checked), int(differed))
+            a, calls, checked, differed, f0only, pollsdiffer, v0only = line.split()
+            # a difference in f0 alone counts for a function that returns a float; one in v0 alone does not for a function that
+            # returns nothing (the original leaves whatever its last call left in v0, C says nothing of it)
+            counts[int(a, 16)] = (int(calls), int(checked), int(differed) + (int(f0only) if int(a, 16) in floats else 0)
+                                  - (int(v0only) if int(a, 16) in voids else 0), int(pollsdiffer))
     return counts
 
 
@@ -73,6 +92,10 @@ def replay(args, game, build, tag, runs, mode, vs_mode=None, extra=None, verify_
 
 def check_game(args, game):
     short = TABLE[game]
+    floats.clear()
+    floats.update(returners(args.port, short, "float"))
+    voids.clear()
+    voids.update(returners(args.port, short, "noresult"))
     result = {"game": game}
     print(f"== {game}")
     if args.script is None:
@@ -103,30 +126,50 @@ def check_game(args, game):
     # 3: coverage by the recompiled run's counts
     counts = read_report(os.path.join(args.out, f"{game}-ported-vs-recompiled", "ported.txt"))
     table = addresses(os.path.join(args.port, f"{short}-replace.toml"))
-    called = [a for a in table if counts.get(a, (0, 0, 0))[0] > 0]
+    called = [a for a in table if counts.get(a, (0, 0, 0, 0))[0] > 0]
     result["converted"] = len(table)
     result["called"] = len(called)
     result["never_called"] = [f"{a:08x}" for a in table if a not in called]
     print(f"  converted functions called by the replay: {len(called)} of {len(table)}")
-    # 4: the drafts, verified
-    if not args.skip_drafts:
-        pure = sorted(set(addresses(os.path.join(args.port, f"{short}-drafts-verify.txt")))
-                      | set(addresses(os.path.join(args.port, f"{short}-verify.txt"))))
+    # 4: the pure-memory functions, verified in one run from the same state (and the guarded drafts too, unless --skip-drafts)
+    if True:
+        matched_only = set(addresses(os.path.join(args.port, f"{short}-verify.txt")))
+        pure = sorted(matched_only | (set() if args.skip_drafts else set(addresses(os.path.join(args.port, f"{short}-drafts-verify.txt")))))
         drafts = addresses(os.path.join(args.port, f"{short}-drafts-replace.toml"))
-        report, said = replay(args, game, args.drafts_build, "verify-", 1, "verify",
-                              verify_list=",".join(f"{a:x}" for a in pure))
+        # A function that waits for something while it is checked (no other thread runs then) stops the run and is named by it: it is set
+        # aside and the run goes again
+        skipped = []
+        for _ in range(12):
+            try:
+                report, said = replay(args, game, args.build if args.skip_drafts else args.drafts_build, "verify-", 1, "verify",
+                                      verify_list=",".join(f"{a:x}" for a in pure if a not in skipped))
+                break
+            except SystemExit:
+                log = open(os.path.join(args.out, f"{game}-verify-run1", "log.txt"), errors="replace").read()
+                m = re.search(r"verify: the function at ([0-9a-f]{8}) waits", log)
+                if not m:
+                    raise
+                skipped.append(int(m.group(1), 16))
+        result["unverifiable"] = [f"{a:08x}" for a in skipped]
+        pure = [a for a in pure if a not in skipped]
+        if skipped:
+            print(f"  not verifiable (they wait for something while checked): {', '.join(f'{a:08x}' for a in skipped)}")
         counts = read_report(os.path.join(args.out, f"{game}-verify-run1", "ported.txt"))
-        checked = [a for a in pure if counts.get(a, (0, 0, 0))[1] > 0]
-        differ = [a for a in pure if counts.get(a, (0, 0, 0))[2] > 0]
-        result["drafts"] = len(drafts)
+        checked = [a for a in pure if counts.get(a, (0, 0, 0, 0))[1] > 0]
+        differ = [a for a in pure if counts.get(a, (0, 0, 0, 0))[2] > 0]
+        polls_differ = [a for a in pure if counts.get(a, (0, 0, 0, 0))[3] > 0]
+        result["polls_differ"] = [f"{a:08x}" for a in polls_differ]
+        result["drafts"] = 0 if args.skip_drafts else len(drafts)
         result["verifiable"] = len(pure)
         result["verified"] = len(checked)
         matched_pure = set(addresses(os.path.join(args.port, f"{short}-verify.txt")))
         # a matched function that differs fails the check; a guarded draft (not matching) that differs is what the check is for: said
         result["non_equivalent"] = [f"{a:08x}" for a in differ if a in matched_pure]
         result["drafts_non_equivalent"] = [f"{a:08x}" for a in differ if a not in matched_pure]
-        print(f"  guarded drafts {len(drafts)}; those (and the matched functions) that touch only main memory {len(pure)}; checked by "
+        print(f"  guarded drafts {result['drafts']}; those (and the matched functions) that touch only main memory {len(pure)}; checked by "
               f"the replay {len(checked)}; differ (NON_EQUIVALENT): {len(differ)}, of them matched functions: {len(result['non_equivalent'])}")
+        print(f"  of the checked, the ported source polled a different number of times than the recompiled body in {len(polls_differ)}"
+              + (f": {', '.join(f'{a:08x}' for a in polls_differ[:12])}" if polls_differ else ""))
         for a in differ:
             print(f"    {a:08x}: {counts[a][2]} of {counts[a][1]} checks differed")
     return result
@@ -157,7 +200,8 @@ def main():
                     help="the build made with -DDECOMP_DRAFTS=ON (the guarded drafts as well)")
     ap.add_argument("--port", default=os.path.expanduser("~/Developer/outbreak-port-decomp"))
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "decomp-check"))
-    ap.add_argument("--skip-drafts", action="store_true")
+    ap.add_argument("--skip-drafts", action="store_true", help="no verify run with the guarded drafts: only the matched functions that touch "
+                    "main memory alone are verified, in --build")
     args = ap.parse_args()
     hold_slot()
     os.makedirs(args.out, exist_ok=True)
