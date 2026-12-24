@@ -20,6 +20,7 @@
 #include "re4_enemies.h"
 #include "restroom_mirrors.h"
 #include "leon.h"
+#include "original.h"
 #include "hud.h"
 #include "jukebox.h"
 #include "native_settings.h"
@@ -367,6 +368,7 @@ int main(int argc, char** argv)
     // 14 (src/guest_weapons.h, HeapTop)
     game.extraRamMb = 32;
     game.patch = Leon::Patch;
+    Mods::ClassicNotOfferedWith(Leon::Chosen); // (Leon is ours: he and the untouched game cannot go together)
     // Drawn by Metal at 4x unless the player chooses otherwise (OpenGL where there's no Apple GPU): Metal makes the GS's rules
     // exactly, and its replay of the heaviest scene (the zoo with zombies) takes a quarter to two fifths of an M4's GPU at 4x, an
     // estimated half to two thirds of a base M1's (docs/PERFORMANCE.md); a 1280 x 960 window on a Retina screen shows 4x's

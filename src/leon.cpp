@@ -1,6 +1,7 @@
 #include "leon.h"
 
 #include "mods.h"
+#include "original.h"
 #include "re4_pack.h"
 
 #include "ps2/iop.h"
@@ -109,6 +110,11 @@ uint32_t SelectState()
     uint32_t state = rd32(SelectStatePointer);
     return state >= 0x100000 && state < 0x2000000 ? state : 0;
 }
+
+// Whether his hooks act in play: his patch is laid, and the scenario is not the untouched game. The rules page never offers
+// Classic (PS2) with him picked (Chosen, src/original.h), so the second half is a backstop: if the gate is ever on, no hook
+// of his changes a motion, a voice or a label
+bool Acting() { return g_patched && !Mods::Original(); }
 
 uint32_t MaskWord() { return UnlockMask + (Entry >> 5) * 4; }
 uint32_t MaskBit() { return 1u << (Entry & 31); }
@@ -227,9 +233,11 @@ void SelectStep(Ps2Cpu* c, Ps2Function original)
     }
 }
 
+bool Chosen() { return g_patched && rd8(SetupType) == LeonType && rd8(SetupCostume) == LeonCostume; }
+
 void Frame()
 {
-    const bool his = g_patched && rd8(SetupType) == LeonType && rd8(SetupCostume) == LeonCostume;
+    const bool his = Chosen() && Acting();
     uint8_t* label = ps2_mem + NameLabels;
     if (std::memcmp(label, his ? KevinLabel : LeonLabel, sizeof KevinLabel) == 0)
         std::memcpy(label, his ? LeonLabel : KevinLabel, sizeof KevinLabel);
@@ -267,7 +275,7 @@ void Text(Ps2Cpu* c, Ps2Function next)
 void MotionStart(Ps2Cpu* c, Ps2Function original)
 {
     const uint32_t record = c->r[4].uw[0], half = c->r[7].uw[0];
-    if (g_patched && half <= UpperBody && rd8(record + RecordType) == LeonType && rd8(record + RecordCostume) == LeonCostume)
+    if (Acting() && half <= UpperBody && rd8(record + RecordType) == LeonType && rd8(record + RecordCostume) == LeonCostume)
     {
         for (const MotionSwap& swap : Motions)
         {
@@ -297,8 +305,7 @@ void TexturesLoad(Ps2Cpu* c, Ps2Function original)
 void VoiceStart(Ps2Cpu* c, Ps2Function original)
 {
     const uint32_t file = c->r[6].uw[0];
-    if (g_patched && c->r[5].uw[0] == KevinVoice && file < KevinLines && rd8(SetupType) == LeonType &&
-        rd8(SetupCostume) == LeonCostume)
+    if (Acting() && c->r[5].uw[0] == KevinVoice && file < KevinLines && Chosen())
     {
         c->r[5].ud[0] = HisVoice;
         c->r[6].ud[0] = HisFirstLine + static_cast<uint32_t>(HisLineFor[file] - 'A');

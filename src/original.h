@@ -18,6 +18,11 @@ void SetOriginal(bool on);
 
 // The "Classic (PS2)" row, added once before the game starts: first on the Difficulty page
 void AddOriginalSetting();
-// Whether that row is On: the scenario started from the rules screen is then played with the gate on
+// Whether that row is On and offered: the scenario started from the rules screen is then played with the gate on
 bool ClassicChosen();
+
+// A character this port added (Leon, src/leon.h) cannot be played as the untouched game: the PS2 game has no such character.
+// `chosen` says whether the character picked on the select is one of ours. While it says so, the Classic (PS2) row is off the
+// rules page and ClassicChosen is false, whatever the row holds from an earlier scenario. Set once, before the game starts
+void ClassicNotOfferedWith(bool (*chosen)());
 }

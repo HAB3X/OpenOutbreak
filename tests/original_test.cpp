@@ -105,6 +105,20 @@ int main()
     CHECK(Near(Rules::VirusRate(), 2.0f));
     CHECK(settings[static_cast<size_t>(feature)].visible() != 0 && settings[static_cast<size_t>(view)].visible() != 0);
 
+    // A character this port added (Leon) is picked: the Classic (PS2) row is off its page and a start cannot set the gate, though the
+    // row still holds On from the scenario before. Another character picked: the row is back as the player left it
+    static bool oursPicked = false;
+    Mods::ClassicNotOfferedWith([] { return oursPicked; });
+    CHECK(ModSettings::Stored(classic) == 1 && Mods::ClassicChosen());
+    oursPicked = true;
+    CHECK(settings[static_cast<size_t>(classic)].visible() == 0);
+    CHECK(!Mods::ClassicChosen());
+    Mods::SetOriginal(Mods::ClassicChosen()); // (what the rules page's START does)
+    CHECK(!Mods::Original());
+    CHECK(ModSettings::Stored(classic) == 1); // (the player's choice is not thrown away)
+    oursPicked = false;
+    CHECK(settings[static_cast<size_t>(classic)].visible() != 0 && Mods::ClassicChosen());
+
     std::printf("original gate: %s\n", g_failures == 0 ? "passed" : "FAILED");
     return g_failures == 0 ? 0 : 1;
 }

@@ -34,6 +34,9 @@ void NpcName(Ps2Cpu* c, Ps2Function original);
 // Each game frame: type 0's status screen name label (KEVIN) pointed at his (LEON, his patch's) while he's the one playing
 // (the setup block's type 0 in costume 1, his slot), back at KEVIN otherwise
 void Frame();
+// Whether he is the character picked: the setup block the select filled is his (type 0 in costume 1 with his patch laid). True
+// from his choice on the select through the scenario played. The Classic (PS2) row is not offered then (src/original.h)
+bool Chosen();
 // A string drawn (the text function's a0 the string): while his entry is chosen, his card's lines for the special
 // characters' card's ("NPC", "Age: ?"...); then `next`
 void Text(Ps2Cpu* c, Ps2Function next);
