@@ -391,7 +391,7 @@ def main(argv=None):
     downloads, folders = [], []
     try:
         for test in sorted((ROOT / "tests").glob("test_*.py")):          # (the quick tests first: a failure stops before the long builds)
-            r.run(f"python: {test.name}", [sys.executable, test])
+            r.run(f"python: {test.name}", [sys.executable, test], env={"PS2_RUNTIME_DIR": str(ROOT / "ps2-native-runtime")})
         for system in systems:
             if a.fresh:
                 for folder in BUILD_FOLDERS[system]:
