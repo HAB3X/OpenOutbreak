@@ -170,7 +170,7 @@ bool VulkanDevice::MakeKernel(KernelId id, const char* shader, std::initializer_
         pipeline.stage.module = module;
         pipeline.stage.pName = "main";
         pipeline.layout = kernel.pipelineLayout;
-        ok = Check(fn_.vkCreateComputePipelines(device_, VK_NULL_HANDLE, 1, &pipeline, nullptr, &kernel.pipeline), shader);
+        ok = Check(fn_.vkCreateComputePipelines(device_, pipelineCache_, 1, &pipeline, nullptr, &kernel.pipeline), shader);
     }
     if (module != VK_NULL_HANDLE)
     {
@@ -233,6 +233,8 @@ bool VulkanDevice::Init()
         timestampBits_ = gpu_->timestampBits;
         timestampPeriod_ = gpu_->timestampPeriod;
         stagingAlignment_ = gpu_->stagingAlignment;
+        maxStorageRange_ = gpu_->maxStorageRange;
+        pipelineCache_ = gpu_->pipelineCache;
     }
     if (device_ == VK_NULL_HANDLE || !MakeCommands() || !MakeKernels() || !MakeDraw())
     {
@@ -243,6 +245,24 @@ bool VulkanDevice::Init()
         return false;
     }
     return true;
+}
+
+// The counts (VulkanCounts) on the log, the form docs/vulkan.md's measurements are read from
+void VulkanDevice::LogCounts() const
+{
+    const VulkanCounts c = Counts();
+    std::fprintf(stderr,
+                 "graphics: Vulkan: counts: frames %llu, draws %llu (%llu with a specialised pipeline, %llu with the general one while "
+                 "the specialised one was made), command buffers sent %llu, barrier commands %llu holding %llu barriers, pipelines made "
+                 "%llu (%llu specialised, %llu ms in all), descriptor sets made %llu and reused %llu, bytes staged %llu (%llu bytes of "
+                 "constants not written again)\n",
+                 static_cast<unsigned long long>(c.frames), static_cast<unsigned long long>(c.draws),
+                 static_cast<unsigned long long>(c.drawsSpecialised), static_cast<unsigned long long>(c.drawsWaitingForPipeline),
+                 static_cast<unsigned long long>(c.submits), static_cast<unsigned long long>(c.barrierCommands),
+                 static_cast<unsigned long long>(c.barriers), static_cast<unsigned long long>(c.pipelinesBuilt),
+                 static_cast<unsigned long long>(c.pipelinesSpecialised), static_cast<unsigned long long>(c.pipelineMicroseconds / 1000),
+                 static_cast<unsigned long long>(c.descriptorSets), static_cast<unsigned long long>(c.descriptorSetsReused),
+                 static_cast<unsigned long long>(c.bytesStaged), static_cast<unsigned long long>(c.bytesNotStaged));
 }
 
 void VulkanDevice::Destroy()
@@ -258,6 +278,10 @@ void VulkanDevice::Destroy()
         }
         completed_ = serial_;
         Collect();
+        if (draws_ != 0)
+        {
+            LogCounts();
+        }
         // (what waited for the commands that were being recorded when the device went)
         for (Retired& retired : retired_)
         {
@@ -446,6 +470,9 @@ VkCommandBuffer VulkanDevice::Commands()
     }
     slot.pool = 0;
     slot.setsInPool = 0;
+    slot.drawSets.clear();
+    slot.lastUniformBuffer = VK_NULL_HANDLE;
+    slot.lastUniform.clear();
     slot.stagingUsed = 0;
     slot.operations = 0;
 
@@ -758,15 +785,15 @@ bool VulkanDevice::UseBuffer(const Buffer& buffer, VkPipelineStageFlags2 stages,
 
 // Room for bytes in the open slot's staging buffer (a bigger one is made when it is full: the old one is let go of once the
 // commands that use it are done)
-bool VulkanDevice::StageSpace(size_t bytes, u8** where, Staged* staged)
+bool VulkanDevice::StageSpace(size_t bytes, u8** where, Staged* staged, VkDeviceSize alignment)
 {
     if (Commands() == VK_NULL_HANDLE)
     {
         return false;
     }
     Slot& slot = slots_[recording_];
-    const VkDeviceSize align = stagingAlignment_;
-    VkDeviceSize start = (slot.stagingUsed + align - 1) & ~(align - 1);
+    const VkDeviceSize align = alignment != 0 ? alignment : stagingAlignment_;
+    VkDeviceSize start = (slot.stagingUsed + align - 1) / align * align;
     if (slot.staging.buffer == VK_NULL_HANDLE || start + bytes > slot.staging.size)
     {
         VkDeviceSize size = std::max<VkDeviceSize>(FirstStagingSize, slot.staging.size * 2);
@@ -785,16 +812,18 @@ bool VulkanDevice::StageSpace(size_t bytes, u8** where, Staged* staged)
         start = 0;
     }
     slot.stagingUsed = start + bytes;
+    counts_.bytesStaged += bytes;
     *where = slot.staging.mapped + start;
     staged->buffer = slot.staging.buffer;
     staged->offset = start;
+    staged->bufferSize = slot.staging.size;
     return true;
 }
 
-bool VulkanDevice::Stage(const void* data, size_t bytes, Staged* staged)
+bool VulkanDevice::Stage(const void* data, size_t bytes, Staged* staged, VkDeviceSize alignment)
 {
     u8* where = nullptr;
-    if (!StageSpace(bytes, &where, staged))
+    if (!StageSpace(bytes, &where, staged, alignment))
     {
         return false;
     }
@@ -870,6 +899,7 @@ bool VulkanDevice::AllocateSet(VkDescriptorSetLayout layout, VkDescriptorSet* se
             // storage images) or a kernel's (up to four storage buffers)
             const VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, poolSets_ * 4},
                                                   {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, poolSets_},
+                                                  {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, poolSets_},
                                                   {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, poolSets_ * 3},
                                                   {VK_DESCRIPTOR_TYPE_SAMPLER, poolSets_},
                                                   {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, poolSets_ * 2},
@@ -877,7 +907,7 @@ bool VulkanDevice::AllocateSet(VkDescriptorSetLayout layout, VkDescriptorSet* se
             VkDescriptorPoolCreateInfo info{};
             info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
             info.maxSets = poolSets_;
-            info.poolSizeCount = 6;
+            info.poolSizeCount = 7;
             info.pPoolSizes = sizes;
             VkDescriptorPool pool = VK_NULL_HANDLE;
             if (!Check(fn_.vkCreateDescriptorPool(device_, &info, nullptr, &pool), "vkCreateDescriptorPool"))
@@ -899,6 +929,7 @@ bool VulkanDevice::AllocateSet(VkDescriptorSetLayout layout, VkDescriptorSet* se
         return false;
     }
     slot.setsInPool++;
+    counts_.descriptorSets++;
     return true;
 }
 

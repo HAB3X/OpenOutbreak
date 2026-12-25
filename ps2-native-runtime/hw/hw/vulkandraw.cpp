@@ -18,10 +18,18 @@
 #include "vulkanshaders.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <deque>
+#include <mutex>
+#include <numeric>
+#include <thread>
+#include <unordered_set>
 
 namespace NativeGraphics
 {
@@ -108,6 +116,47 @@ static_assert(offsetof(DrawUniforms, dimx) == 240 && sizeof(DrawUniforms) == 336
 static_assert(sizeof(HwVertex) == 32 && offsetof(HwVertex, z) == 8 && offsetof(HwVertex, r) == 12 && offsetof(HwVertex, s) == 16,
               "draw.vert reads HwVertex as eight words");
 
+// The features a specialised pipeline has compiled in: DrawUniforms fields that decide what the fragment shader does, in the order of
+// draw.glsl's specialisation constants (constant_id 1 is the first; constant_id 0 says the pipeline is specialised)
+constexpr u32 DrawUniforms::* SpecFields[] = {
+    &DrawUniforms::textured,    &DrawUniforms::tfx,       &DrawUniforms::tcc,        &DrawUniforms::fog,       &DrawUniforms::uvMode,
+    &DrawUniforms::texAlpha,    &DrawUniforms::mipmap,    &DrawUniforms::lodConst,   &DrawUniforms::nativeTexel,
+    &DrawUniforms::region,      &DrawUniforms::gsSample,  &DrawUniforms::dither,     &DrawUniforms::frameKind, &DrawUniforms::frameWrite,
+    &DrawUniforms::depthKind,   &DrawUniforms::ztst,      &DrawUniforms::zWrite,     &DrawUniforms::nativeZtst, &DrawUniforms::alphaTest,
+    &DrawUniforms::atst,        &DrawUniforms::afail,     &DrawUniforms::date,       &DrawUniforms::datm,      &DrawUniforms::blend,
+    &DrawUniforms::blendA,      &DrawUniforms::blendB,    &DrawUniforms::blendC,     &DrawUniforms::blendD,    &DrawUniforms::pabe,
+    &DrawUniforms::colclamp,    &DrawUniforms::fba,       &DrawUniforms::magLinear,  &DrawUniforms::mmin,      &DrawUniforms::mxl,
+    &DrawUniforms::levelCount,
+};
+constexpr u32 SpecCount = static_cast<u32>(std::size(SpecFields));
+static_assert(SpecCount == 35, "draw.glsl has 35 specialisation constants after kSpecialised");
+// The most specialised pipelines kept (a scene's features are far fewer; past this the general pipeline draws)
+constexpr size_t MaxSpecialised = 1024;
+
+// A specialised pipeline's identity: the topology, whether it has the depth target (the attachment path), the constants
+struct DrawKey
+{
+    u32 topology = 0;
+    u32 withDepth = 0;
+    u32 values[SpecCount] = {};
+    bool operator==(const DrawKey& other) const { return std::memcmp(this, &other, sizeof(DrawKey)) == 0; }
+};
+
+struct DrawKeyHash
+{
+    size_t operator()(const DrawKey& key) const
+    {
+        // FNV-1a over the words
+        u64 hash = 1469598103934665603ull;
+        const u32* words = reinterpret_cast<const u32*>(&key);
+        for (size_t i = 0; i < sizeof(DrawKey) / sizeof(u32); i++)
+        {
+            hash = (hash ^ words[i]) * 1099511628211ull;
+        }
+        return static_cast<size_t>(hash);
+    }
+};
+
 // merge_circuits.comp's parameters (std140, scalars one after another)
 struct CircuitParams
 {
@@ -128,6 +177,22 @@ static_assert(sizeof(CircuitParams) == 80);
 u32 GroupsOf(u32 count, u32 groupSize) { return (count + groupSize - 1) / groupSize; }
 }
 
+// The specialised pipelines: those made (read by the render thread only), those asked for, and the compile thread's queue
+struct VulkanDevice::DrawPipelines
+{
+    std::unordered_map<DrawKey, VkPipeline, DrawKeyHash> ready;
+    std::unordered_set<DrawKey, DrawKeyHash> asked;
+    std::mutex lock;
+    std::condition_variable wake;
+    std::condition_variable idle;
+    std::deque<DrawKey> jobs;
+    std::vector<std::pair<DrawKey, VkPipeline>> done;
+    std::atomic<bool> anyDone{false};
+    u32 busy = 0;
+    bool quit = false;
+    std::thread worker;
+};
+
 // ---- Start and end
 
 // The draw's descriptor layout, shaders and blank images (nothing when the GPU can't draw: ReadsDestination says so)
@@ -138,7 +203,9 @@ bool VulkanDevice::MakeDraw()
         return true;
     }
 
-    // Set 0: the draw's constants (both stages), the vertexes (vertex), the texture, its sampler, a copy of the depth target
+    // Set 0: the draw's constants (both stages, at a dynamic offset) and the staging buffer the vertexes are in (vertex: a draw reads
+    // from its first vertex on, vkCmdDraw's firstVertex), so the same set serves every draw that binds the same images and the same
+    // staging buffer; the texture, its sampler, a copy of the depth target
     // and the colour and depth targets (fragment): storage images, or input attachments for the attachment path. The copy path
     // adds a copy of the colour target as binding 7
     struct Entry
@@ -149,7 +216,7 @@ bool VulkanDevice::MakeDraw()
     const VkDescriptorType targetType = blendPath_ == BlendPath::RasterizationOrder ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT
                                                                                    : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
     const Entry entries[] = {
-        {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT},
+        {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT},
         {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_VERTEX_BIT},
         {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_SHADER_STAGE_FRAGMENT_BIT},
         {VK_DESCRIPTOR_TYPE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT},
@@ -209,6 +276,88 @@ bool VulkanDevice::MakeDraw()
         }
     }
 
+    // The general pipelines now (from the pipeline cache when the last run left one), so no draw ever waits for one; and the thread
+    // that makes the specialised ones (PS2_VULKAN_SPECIALISE: off, sync, or the default background)
+    pipelineCache_ = gpu_->pipelineCache;
+    const char* every = std::getenv("PS2_VULKAN_COUNTS");
+    countsEvery_ = every != nullptr ? static_cast<u32>(std::strtoul(every, nullptr, 10)) : 0;
+    const char* reuse = std::getenv("PS2_VULKAN_REUSE");
+    reuse_ = reuse == nullptr || std::strcmp(reuse, "off") != 0;
+    const char* mode = std::getenv("PS2_VULKAN_SPECIALISE");
+    if (mode == nullptr || mode[0] == '\0' || std::strcmp(mode, "background") == 0)
+    {
+        specialise_ = Specialise::Background;
+    }
+    else if (std::strcmp(mode, "sync") == 0)
+    {
+        specialise_ = Specialise::Sync;
+    }
+    else if (std::strcmp(mode, "off") == 0)
+    {
+        specialise_ = Specialise::Off;
+    }
+    else
+    {
+        std::fprintf(stderr, "graphics: Vulkan: PS2_VULKAN_SPECIALISE=%s is not off, sync or background: background\n", mode);
+    }
+    for (u32 topology = 0; topology < 2; topology++)
+    {
+        for (u32 depthIndex = 0; depthIndex < (blendPath_ == BlendPath::RasterizationOrder ? 2u : 1u); depthIndex++)
+        {
+            drawPipelines_[topology][depthIndex] = BuildDrawPipeline(topology, depthIndex != 0, nullptr);
+            if (drawPipelines_[topology][depthIndex] == VK_NULL_HANDLE)
+            {
+                return false;
+            }
+        }
+    }
+    pipelines_ = std::make_shared<DrawPipelines>();
+    if (specialise_ == Specialise::Background)
+    {
+        DrawPipelines* set = pipelines_.get();
+        set->worker = std::thread([this, set] {
+            for (;;)
+            {
+                DrawKey job;
+                {
+                    std::unique_lock<std::mutex> lock(set->lock);
+                    set->wake.wait(lock, [&] { return set->quit || !set->jobs.empty(); });
+                    if (set->quit)
+                    {
+                        return;
+                    }
+                    job = set->jobs.front();
+                    set->jobs.pop_front();
+                    set->busy++;
+                }
+                const VkPipeline made = BuildDrawPipeline(job.topology, job.withDepth != 0, job.values);
+                {
+                    std::lock_guard<std::mutex> lock(set->lock);
+                    set->done.emplace_back(job, made);
+                    set->anyDone = true;
+                    set->busy--;
+                }
+                set->idle.notify_all();
+                bool quiet = false;
+                {
+                    std::lock_guard<std::mutex> lock(set->lock);
+                    quiet = set->jobs.empty();
+                }
+                if (quiet)
+                {
+                    // (what the cache gained from the pipelines just made is kept for the next start)
+                    gpu_->SavePipelineCache();
+                }
+            }
+        });
+    }
+    // The cache now holds the general pipelines: a first run writes it before anything can stop it
+    gpu_->SavePipelineCache();
+    std::fprintf(stderr, "graphics: Vulkan: draw pipelines: specialised ones are made %s\n",
+                 specialise_ == Specialise::Off ? "never (PS2_VULKAN_SPECIALISE=off)"
+                 : specialise_ == Specialise::Sync ? "when a draw first needs them, waited for (PS2_VULKAN_SPECIALISE=sync)"
+                                                    : "on a background thread (the general pipeline draws until each is ready)");
+
     // The images a draw binds where it has none: a texture, a depth copy and a depth target (all zero). Cleared once, now
     struct Blank
     {
@@ -241,6 +390,8 @@ bool VulkanDevice::MakeDraw()
 
 void VulkanDevice::DestroyDraw()
 {
+    StopPipelineThread();
+    pipelines_.reset();
     for (auto& sampler : samplers_)
     {
         fn_.vkDestroySampler(device_, sampler.second, nullptr);
@@ -319,16 +470,15 @@ VkSampler VulkanDevice::SamplerFor(const BatchKey& key)
     return sampler;
 }
 
-// The pipeline that draws a topology (a point is drawn as two triangles): one general pipeline, its features the shader's branches
-VkPipeline VulkanDevice::PipelineFor(Topology topology, bool withDepth)
+// A draw pipeline made (a point is drawn as two triangles): the general one (specialisation null: every feature the shader's branch on
+// the draw's constants), or one with the draw's features given as the specialisation constants (SpecCount values), which the driver
+// compiles in. Made with the gpu's pipeline cache. Called on the render thread (the general ones, at start) and on the compile thread
+VkPipeline VulkanDevice::BuildDrawPipeline(u32 topologyIndex, bool withDepth, const u32* specialisation)
 {
-    const u32 index = topology == Topology::Lines ? 1 : 0;
     const bool attachment = blendPath_ == BlendPath::RasterizationOrder;
     const u32 depthIndex = attachment && withDepth ? 1 : 0;
-    if (drawPipelines_[index][depthIndex] != VK_NULL_HANDLE)
-    {
-        return drawPipelines_[index][depthIndex];
-    }
+    withDepth = attachment && withDepth;
+    const auto started = std::chrono::steady_clock::now();
 
     VkPipelineShaderStageCreateInfo stages[2] = {};
     stages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
@@ -338,13 +488,34 @@ VkPipeline VulkanDevice::PipelineFor(Topology topology, bool withDepth)
     stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     stages[1].module = drawFragment_[depthIndex];
+    VkSpecializationMapEntry entries[SpecCount + 1];
+    u32 values[SpecCount + 1];
+    VkSpecializationInfo specialisationInfo{};
+    if (specialisation != nullptr)
+    {
+        // constant_id 0 (kSpecialised) is 1, then the draw's features in SpecFields' order
+        values[0] = 1;
+        for (u32 i = 0; i < SpecCount; i++)
+        {
+            values[i + 1] = specialisation[i];
+        }
+        for (u32 i = 0; i <= SpecCount; i++)
+        {
+            entries[i] = {i, i * static_cast<u32>(sizeof(u32)), sizeof(u32)};
+        }
+        specialisationInfo.mapEntryCount = SpecCount + 1;
+        specialisationInfo.pMapEntries = entries;
+        specialisationInfo.dataSize = sizeof(values);
+        specialisationInfo.pData = values;
+        stages[1].pSpecializationInfo = &specialisationInfo;
+    }
     stages[1].pName = "main";
 
     VkPipelineVertexInputStateCreateInfo vertexInput{};
     vertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
     VkPipelineInputAssemblyStateCreateInfo assembly{};
     assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-    assembly.topology = index == 1 ? VK_PRIMITIVE_TOPOLOGY_LINE_LIST : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    assembly.topology = topologyIndex == 1 ? VK_PRIMITIVE_TOPOLOGY_LINE_LIST : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     VkPipelineViewportStateCreateInfo viewport{};
     viewport.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
     viewport.viewportCount = 1;
@@ -413,12 +584,142 @@ VkPipeline VulkanDevice::PipelineFor(Topology topology, bool withDepth)
     info.pDynamicState = &dynamicState;
     info.layout = drawPipelineLayout_;
     VkPipeline pipeline = VK_NULL_HANDLE;
-    if (!Check(fn_.vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &info, nullptr, &pipeline), "vkCreateGraphicsPipelines"))
+    if (!Check(fn_.vkCreateGraphicsPipelines(device_, pipelineCache_, 1, &info, nullptr, &pipeline), "vkCreateGraphicsPipelines"))
     {
         return VK_NULL_HANDLE;
     }
-    drawPipelines_[index][depthIndex] = pipeline;
+    pipelinesBuilt_++;
+    if (specialisation != nullptr)
+    {
+        pipelinesSpecialised_++;
+    }
+    pipelineMicroseconds_ += static_cast<u64>(
+        std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - started).count());
     return pipeline;
+}
+
+// The general pipeline for a topology, made when the draw was made
+VkPipeline VulkanDevice::PipelineFor(Topology topology, bool withDepth)
+{
+    const u32 index = topology == Topology::Lines ? 1 : 0;
+    const u32 depthIndex = blendPath_ == BlendPath::RasterizationOrder && withDepth ? 1 : 0;
+    return drawPipelines_[index][depthIndex];
+}
+
+// The specialised pipeline for this draw's features when it has been made; else the general one, and the specialised one is made (on
+// the compile thread, or here and now in the synchronous mode the tests use). The draw never waits for the compile thread
+VkPipeline VulkanDevice::SpecialisedPipeline(u32 topologyIndex, bool withDepth, const u32* specialisation, VkPipeline general)
+{
+    DrawPipelines& set = *pipelines_;
+    if (set.anyDone.load())
+    {
+        std::lock_guard<std::mutex> lock(set.lock);
+        for (auto& made : set.done)
+        {
+            if (made.second != VK_NULL_HANDLE)
+            {
+                set.ready[made.first] = made.second;
+            }
+        }
+        set.done.clear();
+        set.anyDone = false;
+    }
+
+    DrawKey key;
+    key.topology = topologyIndex;
+    key.withDepth = blendPath_ == BlendPath::RasterizationOrder && withDepth ? 1 : 0;
+    std::memcpy(key.values, specialisation, sizeof(key.values));
+    const auto found = set.ready.find(key);
+    if (found != set.ready.end())
+    {
+        counts_.drawsSpecialised++;
+        return found->second;
+    }
+    if (set.asked.find(key) == set.asked.end() && set.asked.size() < MaxSpecialised)
+    {
+        set.asked.insert(key);
+        if (specialise_ == Specialise::Sync)
+        {
+            const VkPipeline made = BuildDrawPipeline(topologyIndex, withDepth, specialisation);
+            if (made != VK_NULL_HANDLE)
+            {
+                set.ready[key] = made;
+                counts_.drawsSpecialised++;
+                return made;
+            }
+        }
+        else
+        {
+            {
+                std::lock_guard<std::mutex> lock(set.lock);
+                set.jobs.push_back(key);
+            }
+            set.wake.notify_one();
+        }
+    }
+    counts_.drawsWaitingForPipeline++;
+    return general;
+}
+
+// The compile thread ends (the jobs not yet started are dropped) and what it made but the draw never took is destroyed
+void VulkanDevice::StopPipelineThread()
+{
+    if (pipelines_ == nullptr)
+    {
+        return;
+    }
+    DrawPipelines& set = *pipelines_;
+    {
+        std::lock_guard<std::mutex> lock(set.lock);
+        set.quit = true;
+        set.jobs.clear();
+    }
+    set.wake.notify_all();
+    if (set.worker.joinable())
+    {
+        set.worker.join();
+    }
+    for (auto& made : set.done)
+    {
+        if (made.second != VK_NULL_HANDLE)
+        {
+            fn_.vkDestroyPipeline(device_, made.second, nullptr);
+        }
+    }
+    set.done.clear();
+    for (auto& entry : set.ready)
+    {
+        fn_.vkDestroyPipeline(device_, entry.second, nullptr);
+    }
+    set.ready.clear();
+    set.asked.clear();
+}
+
+void VulkanDevice::WaitForPipelines()
+{
+    if (pipelines_ == nullptr || specialise_ != Specialise::Background)
+    {
+        return;
+    }
+    DrawPipelines& set = *pipelines_;
+    std::unique_lock<std::mutex> lock(set.lock);
+    set.idle.wait(lock, [&] { return set.jobs.empty() && set.busy == 0; });
+}
+
+VulkanCounts VulkanDevice::Counts() const
+{
+    VulkanCounts counts = counts_;
+    counts.draws = draws_;
+    counts.submits = serial_;
+    if (barriers_ != nullptr)
+    {
+        counts.barrierCommands = barriers_->Recorded();
+        counts.barriers = barriers_->RecordedBarriers();
+    }
+    counts.pipelinesBuilt = pipelinesBuilt_.load();
+    counts.pipelinesSpecialised = pipelinesSpecialised_.load();
+    counts.pipelineMicroseconds = pipelineMicroseconds_.load();
+    return counts;
 }
 
 // ---- The draw
@@ -568,83 +869,157 @@ void VulkanDevice::DrawBatch(const BatchKey& k, const std::vector<HwVertex>& ver
         u.regionBounds[i] = static_cast<s32>(k.regionBounds[i]);
     }
 
+    // The pipeline: the draw's features compiled in when that pipeline has been made, else the general one (a specialised one is
+    // being made). The same features give the same pipeline whatever the path, topology and depth target say
     const VkSampler sampler = SamplerFor(k);
-    const VkPipeline pipeline = PipelineFor(k.primitive, k.depth != nullptr);
+    VkPipeline pipeline = PipelineFor(k.primitive, k.depth != nullptr);
     if (sampler == VK_NULL_HANDLE || pipeline == VK_NULL_HANDLE)
     {
         Refused("DrawBatch's sampler or pipeline couldn't be made");
         return;
     }
+    if (specialise_ != Specialise::Off && pipelines_ != nullptr)
+    {
+        u32 values[SpecCount];
+        for (u32 i = 0; i < SpecCount; i++)
+        {
+            values[i] = u.*SpecFields[i];
+        }
+        pipeline = SpecialisedPipeline(k.primitive == Topology::Lines ? 1 : 0, k.depth != nullptr, values, pipeline);
+    }
 
-    // The staged vertexes and constants, and the barriers every image this draw uses needs (before the rendering begins)
+    // The staged vertexes and constants (the constants of the draw before, when they are the same), and the barriers every image
+    // this draw uses needs, in one command (before the rendering begins)
     Staged vertexData;
-    Bind uniform;
+    Staged uniform;
     const Image* blankDepth = ImageOf(blankDepth_);
     constexpr VkAccessFlags2 StorageAccess = VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT;
     // The targets' layout and access: storage images, or (the attachment path) attachments that are also input attachments
     const VkImageLayout targetLayout = attachmentPath ? VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ : VK_IMAGE_LAYOUT_GENERAL;
     const VkPipelineStageFlags2 targetStages = attachmentPath ? AttachmentStages : FragmentStage;
     const VkAccessFlags2 targetAccess = attachmentPath ? AttachmentAccess : StorageAccess;
-    if (!Stage(vertexes.data(), vertexes.size() * sizeof(HwVertex), &vertexData) || !StageUniform(&u, sizeof(u), &uniform) ||
-        !UseImage(*texture, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, FragmentStage, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT) ||
-        !UseImage(*depthCopy, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, FragmentStage, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT) ||
-        (colourCopy != nullptr &&
-         !UseImage(*colourCopy, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, FragmentStage, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT)) ||
-        !UseImage(*colour, targetLayout, targetStages, targetAccess))
+    // The vertexes start at a multiple of six vertexes (a multiple of the staging alignment too): the draw's first vertex is then a
+    // whole number of triangles, lines and points (a point is six), and the vertex shader's grouping of the vertexes of a primitive,
+    // which counts from vertex 0, stays right
+    const VkDeviceSize vertexAlignment = std::lcm<VkDeviceSize>(stagingAlignment_, 6 * sizeof(HwVertex));
+    if (!Stage(vertexes.data(), vertexes.size() * sizeof(HwVertex), &vertexData, vertexAlignment))
     {
         return;
     }
-    // The depth target, or the blank one the storage paths bind where the batch has none (the attachment path binds nothing)
-    if (depth != nullptr ? !UseImage(*depth, targetLayout, targetStages, targetAccess)
-                         : (!attachmentPath && !UseImage(*blankDepth, targetLayout, targetStages, VK_ACCESS_2_SHADER_STORAGE_READ_BIT)))
+    if (vertexData.offset + vertexes.size() * sizeof(HwVertex) > maxStorageRange_)
+    {
+        Refused("DrawBatch's vertexes lie past what a storage buffer descriptor can cover");
+        return;
+    }
+    Slot& slot = slots_[recording_];
+    const std::string uniformBytes(reinterpret_cast<const char*>(&u), sizeof(u));
+    if (reuse_ && slot.lastUniformBuffer != VK_NULL_HANDLE && slot.lastUniformBuffer == slot.staging.buffer && slot.lastUniform == uniformBytes)
+    {
+        // (the draw before's constants, still in this staging buffer)
+        uniform.buffer = slot.lastUniformBuffer;
+        uniform.offset = slot.lastUniformOffset;
+        counts_.bytesNotStaged += sizeof(u);
+    }
+    else
+    {
+        if (!Stage(&u, sizeof(u), &uniform))
+        {
+            return;
+        }
+        slot.lastUniformBuffer = uniform.buffer;
+        slot.lastUniformOffset = uniform.offset;
+        slot.lastUniform = uniformBytes;
+    }
+    Vk::BarrierTracker::Request requests[6];
+    u32 requestCount = 0;
+    requests[requestCount++] = {texture->image, {VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, FragmentStage, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT}};
+    if (depthCopy != texture)
+    {
+        requests[requestCount++] = {depthCopy->image, {VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, FragmentStage, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT}};
+    }
+    if (colourCopy != nullptr && colourCopy != texture && colourCopy != depthCopy)
+    {
+        requests[requestCount++] = {colourCopy->image, {VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, FragmentStage, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT}};
+    }
+    requests[requestCount++] = {colour->image, {targetLayout, targetStages, targetAccess}};
+    if (depth != nullptr)
+    {
+        requests[requestCount++] = {depth->image, {targetLayout, targetStages, targetAccess}};
+    }
+    else if (!attachmentPath)
+    {
+        // (the blank depth target the storage paths bind where the batch has none: read only)
+        requests[requestCount++] = {blankDepth->image, {targetLayout, targetStages, VK_ACCESS_2_SHADER_STORAGE_READ_BIT}};
+    }
+    slot.operations++;
+    if (!barriers_->UseMany(slot.commands, requests, requestCount))
     {
         return;
     }
 
-    VkDescriptorSet set = VK_NULL_HANDLE;
-    if (!AllocateSet(drawLayout_, &set))
-    {
-        return;
-    }
-    const VkDescriptorBufferInfo uniformInfo = {uniform.buffer, uniform.offset, uniform.range};
-    const VkDescriptorBufferInfo vertexInfo = {vertexData.buffer, vertexData.offset, vertexes.size() * sizeof(HwVertex)};
-    const VkDescriptorImageInfo textureInfo = {VK_NULL_HANDLE, texture->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    const VkDescriptorImageInfo samplerInfo = {sampler, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED};
-    const VkDescriptorImageInfo depthCopyInfo = {VK_NULL_HANDLE, depthCopy->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    const VkDescriptorImageInfo colourInfo = {VK_NULL_HANDLE, colour->levelViews[0], targetLayout};
+    // The descriptor set: one for each combination of images and staging buffers, made by the first draw that has it and shared by
+    // the draws after it (their constants and vertexes are at dynamic offsets)
     const Image* depthBound = depth != nullptr ? depth : blankDepth;
-    const VkDescriptorImageInfo depthInfo = {VK_NULL_HANDLE, depthBound->levelViews.empty() ? depthBound->view : depthBound->levelViews[0],
-                                             targetLayout};
-    const VkDescriptorImageInfo colourCopyInfo = {VK_NULL_HANDLE, colourCopy != nullptr ? colourCopy->view : VK_NULL_HANDLE,
-                                                  VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    // The attachment path has no depth input where the batch has no depth target (its shader has no binding 6)
-    const u32 writeCount = copyPath ? 8 : (attachmentPath && depth == nullptr) ? 6 : 7;
-    const VkDescriptorType targetType = attachmentPath ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-    VkWriteDescriptorSet writes[8] = {};
-    for (u32 i = 0; i < 8; i++)
+    const VkImageView colourView = colour->levelViews[0];
+    const VkImageView depthView = depthBound->levelViews.empty() ? depthBound->view : depthBound->levelViews[0];
+    const VkImageView colourCopyView = colourCopy != nullptr ? colourCopy->view : VK_NULL_HANDLE;
+    const void* identity[8] = {uniform.buffer, vertexData.buffer, texture->view, sampler, depthCopy->view, colourView, depthView, colourCopyView};
+    const std::string setKey(reinterpret_cast<const char*>(identity), sizeof(identity));
+    VkDescriptorSet set = VK_NULL_HANDLE;
+    const auto cached = reuse_ ? slot.drawSets.find(setKey) : slot.drawSets.end();
+    if (cached != slot.drawSets.end())
     {
-        writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        writes[i].dstSet = set;
-        writes[i].dstBinding = i;
-        writes[i].descriptorCount = 1;
+        set = cached->second;
+        counts_.descriptorSetsReused++;
     }
-    writes[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    writes[0].pBufferInfo = &uniformInfo;
-    writes[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-    writes[1].pBufferInfo = &vertexInfo;
-    writes[2].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-    writes[2].pImageInfo = &textureInfo;
-    writes[3].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER;
-    writes[3].pImageInfo = &samplerInfo;
-    writes[4].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-    writes[4].pImageInfo = &depthCopyInfo;
-    writes[5].descriptorType = targetType;
-    writes[5].pImageInfo = &colourInfo;
-    writes[6].descriptorType = targetType;
-    writes[6].pImageInfo = &depthInfo;
-    writes[7].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-    writes[7].pImageInfo = &colourCopyInfo;
-    fn_.vkUpdateDescriptorSets(device_, writeCount, writes, 0, nullptr);
+    else
+    {
+        if (!AllocateSet(drawLayout_, &set))
+        {
+            return;
+        }
+        slot.drawSets[setKey] = set;
+        const VkDescriptorBufferInfo uniformInfo = {uniform.buffer, 0, sizeof(DrawUniforms)};
+        const VkDescriptorBufferInfo vertexInfo = {vertexData.buffer, 0, std::min(vertexData.bufferSize, maxStorageRange_)};
+        const VkDescriptorImageInfo textureInfo = {VK_NULL_HANDLE, texture->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        const VkDescriptorImageInfo samplerInfo = {sampler, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED};
+        const VkDescriptorImageInfo depthCopyInfo = {VK_NULL_HANDLE, depthCopy->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        const VkDescriptorImageInfo colourInfo = {VK_NULL_HANDLE, colourView, targetLayout};
+        const VkDescriptorImageInfo depthInfo = {VK_NULL_HANDLE, depthView, targetLayout};
+        const VkDescriptorImageInfo colourCopyInfo = {VK_NULL_HANDLE, colourCopyView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        // The attachment path has no depth input where the batch has no depth target (its shader has no binding 6)
+        const u32 writeCount = copyPath ? 8 : (attachmentPath && depth == nullptr) ? 6 : 7;
+        const VkDescriptorType targetType = attachmentPath ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+        VkWriteDescriptorSet writes[8] = {};
+        for (u32 i = 0; i < 8; i++)
+        {
+            writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            writes[i].dstSet = set;
+            writes[i].dstBinding = i;
+            writes[i].descriptorCount = 1;
+        }
+        writes[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+        writes[0].pBufferInfo = &uniformInfo;
+        writes[1].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+        writes[1].pBufferInfo = &vertexInfo;
+        writes[2].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+        writes[2].pImageInfo = &textureInfo;
+        writes[3].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER;
+        writes[3].pImageInfo = &samplerInfo;
+        writes[4].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+        writes[4].pImageInfo = &depthCopyInfo;
+        writes[5].descriptorType = targetType;
+        writes[5].pImageInfo = &colourInfo;
+        writes[6].descriptorType = targetType;
+        writes[6].pImageInfo = &depthInfo;
+        writes[7].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+        writes[7].pImageInfo = &colourCopyInfo;
+        fn_.vkUpdateDescriptorSets(device_, writeCount, writes, 0, nullptr);
+    }
+    const u32 dynamicOffsets[1] = {static_cast<u32>(uniform.offset)};
+    // The vertexes start at the staging offset (a multiple of six vertexes): the vertex shader's index starts there
+    static_assert(sizeof(HwVertex) == 32, "the staging alignment is a multiple of the vertex size");
+    const u32 firstVertex = static_cast<u32>(vertexData.offset / sizeof(HwVertex)) * (k.primitive == Topology::Points ? 6 : 1);
 
     // One draw with no attachments: its area is the scissor
     VkCommandBuffer commands = slots_[recording_].commands;
@@ -671,12 +1046,12 @@ void VulkanDevice::DrawBatch(const BatchKey& k, const std::vector<HwVertex>& ver
     }
     fn_.vkCmdBeginRendering(commands, &rendering);
     fn_.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-    fn_.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, drawPipelineLayout_, 0, 1, &set, 0, nullptr);
+    fn_.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, drawPipelineLayout_, 0, 1, &set, 1, dynamicOffsets);
     const VkViewport viewport = {0.0f, 0.0f, static_cast<f32>(width), static_cast<f32>(height), 0.0f, 1.0f};
     const VkRect2D scissor = {{left, top}, {static_cast<u32>(right - left), static_cast<u32>(bottom - top)}};
     fn_.vkCmdSetViewport(commands, 0, 1, &viewport);
     fn_.vkCmdSetScissor(commands, 0, 1, &scissor);
-    fn_.vkCmdDraw(commands, static_cast<u32>(vertexes.size()) * (k.primitive == Topology::Points ? 6 : 1), 1, 0, 0);
+    fn_.vkCmdDraw(commands, static_cast<u32>(vertexes.size()) * (k.primitive == Topology::Points ? 6 : 1), 1, firstVertex, 0);
     fn_.vkCmdEndRendering(commands);
     slots_[recording_].operations++;
     draws_++;
@@ -847,6 +1222,17 @@ bool VulkanDevice::CopyPicture(const Picture& picture, u32 slot, void* drawnFenc
 void VulkanDevice::PictureDone()
 {
     // The vblank's work to the GPU; nothing waits for it
+    counts_.frames++;
+    if (countsEvery_ != 0 && counts_.frames % countsEvery_ == 0)
+    {
+        LogCounts();
+    }
+    // The program leaves without letting the device go, so the pipeline cache is written now and then (a cache that gained nothing
+    // isn't written again)
+    if (counts_.frames % SaveCacheEvery == 0)
+    {
+        gpu_->SavePipelineCache();
+    }
     Submit();
 }
 }

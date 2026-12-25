@@ -208,18 +208,18 @@ vec4 GsLevel(vec2 uv, int level, bool linear)
 // MMIN's, and with mipmaps the level (rounded, or the two round it blended by the fraction)
 vec4 GsSample(vec2 uv, float q)
 {
-    if (u.mxl == 0u)
+    if (S_mxl == 0u)
     {
-        return GsLevel(uv, 0, u.magLinear != 0u);
+        return GsLevel(uv, 0, S_magLinear != 0u);
     }
-    const float lod = u.lodConst != 0u ? u.lodK : -log2(abs(q)) * u.lodL + u.lodK;
-    if (lod <= 0.0 || u.levelCount == 1u)
+    const float lod = S_lodConst != 0u ? u.lodK : -log2(abs(q)) * u.lodL + u.lodK;
+    if (lod <= 0.0 || S_levelCount == 1u)
     {
-        return GsLevel(uv, 0, lod <= 0.0 ? u.magLinear != 0u : (u.mmin & 1u) != 0u);
+        return GsLevel(uv, 0, lod <= 0.0 ? S_magLinear != 0u : (S_mmin & 1u) != 0u);
     }
-    const bool linear = u.mmin >= 4u;
-    const float maxLevel = float(u.levelCount - 1u);
-    if ((u.mmin & 1u) == 0u)
+    const bool linear = S_mmin >= 4u;
+    const float maxLevel = float(S_levelCount - 1u);
+    if ((S_mmin & 1u) == 0u)
     {
         return GsLevel(uv, int(min(floor(lod + 0.5), maxLevel)), linear);
     }
@@ -227,7 +227,7 @@ vec4 GsSample(vec2 uv, float q)
     const int level = int(floor(clamped));
     const float fraction = float(uint((clamped - float(level)) * 16.0) & 15u);
     const vec4 c0 = GsLevel(uv, level, linear);
-    if (uint(level) + 1u >= u.levelCount || fraction == 0.0)
+    if (uint(level) + 1u >= S_levelCount || fraction == 0.0)
     {
         return c0;
     }
@@ -254,11 +254,11 @@ void Resolve()
 
     // The depth test
     uint storedDepth = 0u;
-    if (u.depthKind != 0u)
+    if (S_depthKind != 0u)
     {
         storedDepth = LoadDepth(at);
-        const uint zd = u.depthKind == 2u ? storedDepth & 0xFFFFFFu : u.depthKind == 3u ? storedDepth & 0xFFFFu : storedDepth;
-        if (u.nativeZtst == 0u && ((u.ztst == 2u && gZ < zd) || (u.ztst == 3u && gZ <= zd)))
+        const uint zd = S_depthKind == 2u ? storedDepth & 0xFFFFFFu : S_depthKind == 3u ? storedDepth & 0xFFFFu : storedDepth;
+        if (S_nativeZtst == 0u && ((S_ztst == 2u && gZ < zd) || (S_ztst == 3u && gZ <= zd)))
         {
             return;
         }
@@ -269,18 +269,18 @@ void Resolve()
     const uvec4 d = uvec4(destination * 255.0 + 0.5);
     const uint fd = d.r | d.g << 8 | d.b << 16 | d.a << 24;
     const uint fd16 = (d.r >> 3) | (d.g >> 3) << 5 | (d.b >> 3) << 10 | (d.a >= 0x80u ? 0x8000u : 0u);
-    if (u.date != 0u)
+    if (S_date != 0u)
     {
-        const uint bit = u.frameKind == 2u ? (fd16 >> 15) & 1u : fd >> 31;
-        if (bit != u.datm)
+        const uint bit = S_frameKind == 2u ? (fd16 >> 15) & 1u : fd >> 31;
+        if (bit != S_datm)
         {
             return;
         }
     }
 
-    if (gWriteDepth && u.depthKind != 0u)
+    if (gWriteDepth && S_depthKind != 0u)
     {
-        const uint z = u.depthKind == 2u ? (storedDepth & 0xFF000000u) | (gZ & 0xFFFFFFu) : u.depthKind == 3u ? (gZ & 0xFFFFu) : gZ;
+        const uint z = S_depthKind == 2u ? (storedDepth & 0xFF000000u) | (gZ & 0xFFFFFFu) : S_depthKind == 3u ? (gZ & 0xFFFFu) : gZ;
         StoreDepth(at, z);
     }
     if (!gWriteFrame)
@@ -291,22 +291,22 @@ void Resolve()
     const uint dr = d.r;
     const uint dg = d.g;
     const uint db = d.b;
-    const uint da = u.frameKind == 1u ? 0x80u : d.a;
+    const uint da = S_frameKind == 1u ? 0x80u : d.a;
 
     // The blend: ((A - B) * C >> 7) + D on each colour channel; PABE blends only pixels whose alpha's top bit is set
     int sr = int(gR);
     int sg = int(gG);
     int sb = int(gB);
-    if (u.blend != 0u && !(u.pabe != 0u && (gA & 0x80u) == 0u))
+    if (S_blend != 0u && !(S_pabe != 0u && (gA & 0x80u) == 0u))
     {
-        const int cf = int(u.blendC == 0u ? gA : u.blendC == 1u ? da : u.blendFix);
-        sr = ((int(Pick(u.blendA, gR, dr)) - int(Pick(u.blendB, gR, dr))) * cf >> 7) + int(Pick(u.blendD, gR, dr));
-        sg = ((int(Pick(u.blendA, gG, dg)) - int(Pick(u.blendB, gG, dg))) * cf >> 7) + int(Pick(u.blendD, gG, dg));
-        sb = ((int(Pick(u.blendA, gB, db)) - int(Pick(u.blendB, gB, db))) * cf >> 7) + int(Pick(u.blendD, gB, db));
+        const int cf = int(S_blendC == 0u ? gA : S_blendC == 1u ? da : u.blendFix);
+        sr = ((int(Pick(S_blendA, gR, dr)) - int(Pick(S_blendB, gR, dr))) * cf >> 7) + int(Pick(S_blendD, gR, dr));
+        sg = ((int(Pick(S_blendA, gG, dg)) - int(Pick(S_blendB, gG, dg))) * cf >> 7) + int(Pick(S_blendD, gG, dg));
+        sb = ((int(Pick(S_blendA, gB, db)) - int(Pick(S_blendB, gB, db))) * cf >> 7) + int(Pick(S_blendD, gB, db));
     }
 
     // Dithering of 16 bit frames (the matrix's place the PS2's pixel, or the screen's), then the clamp (or the low byte kept)
-    if (u.dither != 0u)
+    if (S_dither != 0u)
     {
         const uvec2 p = uvec2(gl_FragCoord.xy) / max(u.ditherScale, 1u);
         const uint cell = (p.y & 3u) * 4u + (p.x & 3u);
@@ -315,13 +315,13 @@ void Resolve()
         sg += dm;
         sb += dm;
     }
-    const uint fr = u.colclamp != 0u ? uint(clamp(sr, 0, 255)) : uint(sr) & 0xFFu;
-    const uint fg = u.colclamp != 0u ? uint(clamp(sg, 0, 255)) : uint(sg) & 0xFFu;
-    const uint fb = u.colclamp != 0u ? uint(clamp(sb, 0, 255)) : uint(sb) & 0xFFu;
-    const uint fa = gA | (u.fba != 0u ? 0x80u : 0u);
+    const uint fr = S_colclamp != 0u ? uint(clamp(sr, 0, 255)) : uint(sr) & 0xFFu;
+    const uint fg = S_colclamp != 0u ? uint(clamp(sg, 0, 255)) : uint(sg) & 0xFFu;
+    const uint fb = S_colclamp != 0u ? uint(clamp(sb, 0, 255)) : uint(sb) & 0xFFu;
+    const uint fa = gA | (S_fba != 0u ? 0x80u : 0u);
     const uint mask = u.fbmsk | gAlphaMask;
     uint written;
-    if (u.frameKind == 2u)
+    if (S_frameKind == 2u)
     {
         uint c16 = (fr >> 3) | (fg >> 3) << 5 | (fb >> 3) << 10 | (fa & 0x80u) << 8;
         const uint m16 = ((mask >> 3) & 0x1Fu) | ((mask >> 6) & 0x3E0u) | ((mask >> 9) & 0x7C00u) | ((mask >> 16) & 0x8000u);
@@ -339,12 +339,12 @@ void Resolve()
 void main()
 {
     // The texture's coordinates in texels (derivatives taken before anything diverges)
-    vec2 uv = u.uvMode != 0u ? inStq.xy : inStq.xy / inStq.z * vec2(u.texSizeX, u.texSizeY);
+    vec2 uv = S_uvMode != 0u ? inStq.xy : inStq.xy / inStq.z * vec2(u.texSizeX, u.texSizeY);
     const vec2 uvAcross = dFdx(uv);
     const vec2 uvDown = dFdy(uv);
     const float depthAcross = dFdx(inDepth);
     const float depthDown = dFdy(inDepth);
-    if (u.nativeTexel != 0u)
+    if (S_nativeTexel != 0u)
     {
         // The texture read where the GS reads it: the block's first sample's coordinates
         const vec2 block = floor(gl_FragCoord.xy / float(u.targetScale)) * float(u.targetScale);
@@ -363,7 +363,7 @@ void main()
     z = min(z, u.zmax);
     gZ = z;
 
-    if (u.nativeZtst != 0u)
+    if (S_nativeZtst != 0u)
     {
         // A texture at the PS2's resolution made from upscaled buffers tested where the GS tests it: at the block's first sample,
         // against the depth there as the batch found it (else the samples near where the test changes pass with the texel of
@@ -372,9 +372,9 @@ void main()
         const vec2 back = gl_FragCoord.xy - (block + 0.5);
         const float here = inZIsFlat != 0u ? float(inZFlat) : inDepth - depthAcross * back.x - depthDown * back.y;
         uint there = texelFetch(depthCopy, ivec2(block), 0).r;
-        there = u.depthKind == 2u ? there & 0xFFFFFFu : u.depthKind == 3u ? there & 0xFFFFu : there;
+        there = S_depthKind == 2u ? there & 0xFFFFFFu : S_depthKind == 3u ? there & 0xFFFFu : there;
         const uint atBlock = min(uint(clamp(here, 0.0, 4294967040.0)), u.zmax);
-        if ((u.nativeZtst == 2u && atBlock < there) || (u.nativeZtst == 3u && atBlock <= there))
+        if ((S_nativeZtst == 2u && atBlock < there) || (S_nativeZtst == 3u && atBlock <= there))
         {
             discard;
         }
@@ -388,26 +388,26 @@ void main()
     uint g = c7.g >> 7;
     uint b = c7.b >> 7;
     uint a = va;
-    if (u.textured != 0u)
+    if (S_textured != 0u)
     {
         // The GS's texel coordinates are exact (S/Q times the size, on its sixteenth of a texel grid); the GPU's interpolation can
         // land a hair under a texel's edge where the GS lands on it: a 256th of a texel puts it back on the GS's side
         uv += 1.0 / 256.0;
         vec4 t;
-        if (u.gsSample != 0u)
+        if (S_gsSample != 0u)
         {
             t = GsSample(uv, inStq.z);
         }
-        else if (u.region != 0u)
+        else if (S_region != 0u)
         {
             t = RegionSample(uv);
         }
         else
         {
             float lod = 0.0;
-            if (u.mipmap != 0u)
+            if (S_mipmap != 0u)
             {
-                lod = min(u.lodConst != 0u ? u.lodK : log2(1.0 / abs(inStq.z)) * u.lodL + u.lodK, u.lodMax);
+                lod = min(S_lodConst != 0u ? u.lodK : log2(1.0 / abs(inStq.z)) * u.lodL + u.lodK, u.lodMax);
             }
             if (u.texSnap > 0.0)
             {
@@ -415,56 +415,56 @@ void main()
             }
             t = floor(textureLod(sampler2D(tex, smp), uv / vec2(u.texActualX, u.texActualY), lod) * 255.0 + 0.5);
         }
-        if (u.texAlpha == 1u)
+        if (S_texAlpha == 1u)
         {
             t.a = (u.aem != 0u && t.r + t.g + t.b == 0.0) ? 0.0 : float(u.ta0);
         }
-        else if (u.texAlpha == 2u)
+        else if (S_texAlpha == 2u)
         {
             t.rgb = floor(t.rgb / 8.0) * 8.0;
             t.a = t.a >= 128.0 ? float(u.ta1) : ((u.aem != 0u && t.r + t.g + t.b == 0.0) ? 0.0 : float(u.ta0));
         }
         const uvec4 tx = uvec4(t);
-        if (u.tfx == 1u)
+        if (S_tfx == 1u)
         {
             r = tx.r;
             g = tx.g;
             b = tx.b;
-            a = u.tcc != 0u ? tx.a : va;
+            a = S_tcc != 0u ? tx.a : va;
         }
         else
         {
             // Modulate, and the highlights with the vertex's alpha added
-            const uint add = u.tfx == 0u ? 0u : va;
+            const uint add = S_tfx == 0u ? 0u : va;
             r = min(((tx.r * c7.r) >> 14) + add, 255u);
             g = min(((tx.g * c7.g) >> 14) + add, 255u);
             b = min(((tx.b * c7.b) >> 14) + add, 255u);
-            a = u.tcc == 0u ? va : u.tfx == 0u ? min((tx.a * c7.a) >> 14, 255u) : u.tfx == 2u ? min(tx.a + va, 255u) : tx.a;
+            a = S_tcc == 0u ? va : S_tfx == 0u ? min((tx.a * c7.a) >> 14, 255u) : S_tfx == 2u ? min(tx.a + va, 255u) : tx.a;
         }
     }
 
     // The alpha test: a failure keeps nothing, or keeps the frame, the depth or the frame's colour
-    bool writeFrame = u.frameWrite != 0u;
-    bool writeDepth = u.zWrite != 0u;
+    bool writeFrame = S_frameWrite != 0u;
+    bool writeDepth = S_zWrite != 0u;
     uint alphaMask = 0u;
-    if (u.alphaTest != 0u)
+    if (S_alphaTest != 0u)
     {
-        const bool pass = u.atst == 0u ? false : u.atst == 1u ? true : u.atst == 2u ? a < u.aref : u.atst == 3u ? a <= u.aref
-                        : u.atst == 4u ? a == u.aref : u.atst == 5u ? a >= u.aref : u.atst == 6u ? a > u.aref : a != u.aref;
+        const bool pass = S_atst == 0u ? false : S_atst == 1u ? true : S_atst == 2u ? a < u.aref : S_atst == 3u ? a <= u.aref
+                        : S_atst == 4u ? a == u.aref : S_atst == 5u ? a >= u.aref : S_atst == 6u ? a > u.aref : a != u.aref;
         if (!pass)
         {
-            if (u.afail == 0u)
+            if (S_afail == 0u)
             {
                 discard;
             }
-            writeDepth = writeDepth && u.afail == 2u;
-            writeFrame = writeFrame && u.afail != 2u;
-            alphaMask = u.afail == 3u ? 0xFF000000u : 0u;
+            writeDepth = writeDepth && S_afail == 2u;
+            writeFrame = writeFrame && S_afail != 2u;
+            alphaMask = S_afail == 3u ? 0xFF000000u : 0u;
         }
     }
 
     // Fog
-    if (u.fog != 0u)
+    if (S_fog != 0u)
     {
         const uint f = uint(max(floor(inFog + 1.0 / 4096.0), 0.0));
         r = (f * r + (255u - f) * u.fogR) >> 8;
@@ -481,7 +481,7 @@ void main()
     gAlphaMask = alphaMask;
 
     // A pixel that writes nothing needn't wait for the others
-    if (!writeFrame && !(writeDepth && u.depthKind != 0u))
+    if (!writeFrame && !(writeDepth && S_depthKind != 0u))
     {
         discard;
     }

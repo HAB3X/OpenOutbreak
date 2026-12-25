@@ -13,6 +13,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 
 namespace NativeGraphics
 {
@@ -77,6 +79,12 @@ bool Has(const std::vector<std::string>& names, const char* name)
     return std::find(names.begin(), names.end(), name) != names.end();
 }
 
+std::string& CacheFileSetting()
+{
+    static std::string path;
+    return path;
+}
+
 bool ValidationWanted()
 {
     const char* value = std::getenv("PS2_VULKAN_VALIDATION");
@@ -85,6 +93,140 @@ bool ValidationWanted()
 }
 
 u32 VulkanGpu::ValidationMessages() { return g_validationMessages.load(); }
+
+void VulkanGpu::SetPipelineCacheFile(const std::string& path) { CacheFileSetting() = path; }
+
+// The pipeline cache's file starts with the Vulkan header (VkPipelineCacheHeaderVersionOne: 16 bytes and the cache UUID); the driver
+// also checks it, but a file for another GPU is not even offered to it
+namespace
+{
+struct CacheHeader
+{
+    u32 size;
+    u32 version;
+    u32 vendor;
+    u32 device;
+    u8 uuid[16];
+};
+constexpr size_t MaxCacheFile = 256u << 20;
+// The least a cache has: the version, vendor and device ids. The cache UUID after them is compared as far as the data has it (the
+// software driver on Linux writes a short one)
+constexpr size_t MinCacheHeader = 16;
+}
+
+// The cache, made empty or from the file, for this device (after vkCreateDevice)
+void VulkanGpu::MakePipelineCache()
+{
+    VkPhysicalDeviceProperties properties{};
+    fn.vkGetPhysicalDeviceProperties(physical, &properties);
+    vendorForCache_ = properties.vendorID;
+    deviceForCache_ = properties.deviceID;
+    std::memcpy(cacheUuid_, properties.pipelineCacheUUID, sizeof(cacheUuid_));
+    const char* env = std::getenv("PS2_VULKAN_CACHE");
+    cacheFile_ = env != nullptr && env[0] != '\0' ? env : CacheFileSetting();
+
+    std::vector<char> data;
+    if (!cacheFile_.empty())
+    {
+        std::ifstream in(cacheFile_, std::ios::binary | std::ios::ate);
+        if (in)
+        {
+            const std::streamoff size = in.tellg();
+            if (size >= static_cast<std::streamoff>(MinCacheHeader) && static_cast<size_t>(size) <= MaxCacheFile)
+            {
+                data.resize(static_cast<size_t>(size));
+                in.seekg(0);
+                in.read(data.data(), size);
+                CacheHeader header{};
+                std::memcpy(&header, data.data(), std::min(data.size(), sizeof(header)));
+                if (!in || header.version != VK_PIPELINE_CACHE_HEADER_VERSION_ONE || header.vendor != vendorForCache_ ||
+                    header.device != deviceForCache_ || std::memcmp(header.uuid, cacheUuid_, std::min<size_t>(sizeof(cacheUuid_), data.size() - MinCacheHeader)) != 0)
+                {
+                    std::fprintf(stderr, "graphics: Vulkan: the pipeline cache file %s is for another GPU or driver: not used\n",
+                                 cacheFile_.c_str());
+                    data.clear();
+                }
+            }
+            else
+            {
+                std::fprintf(stderr, "graphics: Vulkan: the pipeline cache file %s is too short or too big: not used\n", cacheFile_.c_str());
+            }
+        }
+    }
+    VkPipelineCacheCreateInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
+    info.initialDataSize = data.size();
+    info.pInitialData = data.empty() ? nullptr : data.data();
+    if (fn.vkCreatePipelineCache(device, &info, nullptr, &pipelineCache) != VK_SUCCESS)
+    {
+        // (the driver refused the data: an empty cache)
+        info.initialDataSize = 0;
+        info.pInitialData = nullptr;
+        data.clear();
+        if (fn.vkCreatePipelineCache(device, &info, nullptr, &pipelineCache) != VK_SUCCESS)
+        {
+            pipelineCache = VK_NULL_HANDLE;
+            std::fprintf(stderr, "graphics: Vulkan: no pipeline cache could be made: pipelines are made from nothing each start\n");
+            return;
+        }
+    }
+    pipelineCacheLoaded = data.size();
+    cacheSaved_ = data.size();
+    std::fprintf(stderr, "graphics: Vulkan: pipeline cache: %s\n",
+                 cacheFile_.empty() ? "no file (kept in memory only)"
+                 : data.empty()     ? ("no usable file yet at " + cacheFile_).c_str()
+                                    : ("read " + std::to_string(data.size()) + " bytes from " + cacheFile_).c_str());
+}
+
+bool VulkanGpu::SavePipelineCache()
+{
+    std::lock_guard<std::mutex> lock(cacheLock_);
+    if (pipelineCache == VK_NULL_HANDLE || cacheFile_.empty())
+    {
+        return false;
+    }
+    size_t size = 0;
+    if (fn.vkGetPipelineCacheData(device, pipelineCache, &size, nullptr) != VK_SUCCESS || size < MinCacheHeader || size > MaxCacheFile)
+    {
+        return false;
+    }
+    if (size == cacheSaved_)
+    {
+        // (a cache that gained a pipeline is bigger)
+        return false;
+    }
+    std::vector<char> data(size);
+    if (fn.vkGetPipelineCacheData(device, pipelineCache, &size, data.data()) != VK_SUCCESS)
+    {
+        return false;
+    }
+    std::error_code ec;
+    const std::filesystem::path path(cacheFile_);
+    if (path.has_parent_path())
+    {
+        std::filesystem::create_directories(path.parent_path(), ec);
+    }
+    // Written beside the file and moved over it, so a stop in the middle leaves the old file whole
+    const std::string temporary = cacheFile_ + ".new";
+    {
+        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
+        out.write(data.data(), static_cast<std::streamsize>(size));
+        if (!out)
+        {
+            std::fprintf(stderr, "graphics: Vulkan: the pipeline cache couldn't be written to %s\n", temporary.c_str());
+            return false;
+        }
+    }
+    std::filesystem::rename(temporary, path, ec);
+    if (ec)
+    {
+        std::fprintf(stderr, "graphics: Vulkan: the pipeline cache file couldn't be replaced: %s\n", ec.message().c_str());
+        return false;
+    }
+    cacheSaved_ = size;
+    std::fprintf(stderr, "graphics: Vulkan: pipeline cache: wrote %zu bytes to %s\n", size, cacheFile_.c_str());
+    return true;
+}
 
 bool VulkanGpu::Check(VkResult result, const char* what)
 {
@@ -465,6 +607,7 @@ bool VulkanGpu::ChoosePhysicalDevice(bool renderer)
             timestampBits = queueTimestampBits;
             maxPushConstants = properties.limits.maxPushConstantsSize;
             timestampPeriod = properties.limits.timestampPeriod;
+            maxStorageRange = properties.limits.maxStorageBufferRange;
             // Staged data goes at offsets the device accepts for a uniform and a storage buffer
             stagingAlignment = std::max<VkDeviceSize>({256, limits.minUniformBufferOffsetAlignment, limits.minStorageBufferOffsetAlignment});
         }
@@ -675,6 +818,7 @@ bool VulkanGpu::MakeLogicalDevice(bool renderer)
         return false;
     }
     barriers_ = std::make_unique<Vk::BarrierTracker>(fn.vkCmdPipelineBarrier2);
+    MakePipelineCache();
     return true;
 }
 
@@ -724,6 +868,11 @@ VulkanGpu::~VulkanGpu()
     if (device != VK_NULL_HANDLE)
     {
         fn.vkDeviceWaitIdle(device);
+        SavePipelineCache();
+        if (pipelineCache != VK_NULL_HANDLE)
+        {
+            fn.vkDestroyPipelineCache(device, pipelineCache, nullptr);
+        }
         if (presented != VK_NULL_HANDLE)
         {
             fn.vkDestroySemaphore(device, presented, nullptr);

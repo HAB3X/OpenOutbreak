@@ -246,6 +246,64 @@ How it is checked (`ctest -R vulkan`, validation and synchronisation validation 
   cuts, or the `attachment` and `interlock` orderings, are enough on a real GPU. The cut is tested by counting batches and the picture
   by comparison; the ordering by a real GPU (V6).
 
+### V5, part b: speed
+
+Milliseconds on lavapipe (a CPU driver) say nothing about a real GPU, so this part is measured in **counts**: how many draws,
+barriers, pipelines, descriptor sets, command buffers and bytes a replay needs. The counts are logged as one line
+(`graphics: Vulkan: counts: ...`) when the device is let go of and every `PS2_VULKAN_COUNTS=n` pictures (the program leaves without
+letting the device go, so a run's total is the last such line). The same replays are compared with the tip before this part: the
+`replay.txt` of `bar.gsrec` and `wild.gsrec` is byte for byte the same in every setting below, with the validation layer clean.
+
+| | what it does | switch |
+|---|---|---|
+| Pipeline cache | `VulkanGpu` makes one `VkPipelineCache` for the compute kernels and the draw's pipelines. It is filled from `vulkan_pipelines.cache` in the settings folder (or `$PS2_VULKAN_CACHE`) when that file's header (version, vendor id, device id, cache UUID) is this GPU's and this driver's; a file that is not is left alone and replaced. It is written (to `name.new`, then moved over the file) once the general pipelines exist, every 600 pictures when the cache grew, when the compile thread has no more work, and when the GPU is let go of. | `PS2_VULKAN_CACHE=file` |
+| General pipelines at start | the draw's pipelines (lines and triangles, with and without the depth attachment on the attachment path) are made when the device starts, so no draw waits for one. | none |
+| Specialised pipelines | `draw.frag`'s features (35 constants: texture function, blend equation, depth and alpha tests, frame and depth formats, filters) are specialisation constants. `constant_id` 0 says whether the pipeline is specialised; a general pipeline reads the same values from the draw's uniform block. A draw whose specialised pipeline is ready uses it; otherwise it uses the general pipeline and asks for the specialised one, which a background thread compiles (at most 1024 kinds). The draw never waits. | `PS2_VULKAN_SPECIALISE=background` (default), `sync` (made and waited for when first needed: the tests), `off` |
+| Barriers | the barriers a draw needs for its images (texture, depth copy, colour copy, colour target, depth target) are worked out one image at a time as before, by the same tracker, and recorded as one `vkCmdPipelineBarrier2` (`BarrierTracker::UseMany`). No barrier is removed: the pixel interlock orders fragments inside one draw only, so the barrier between two draws of the same target stays. | none |
+| Descriptor sets | a draw's uniforms are a dynamic uniform buffer offset and its vertexes are read from the staging buffer starting at the draw's first vertex (`vkCmdDraw`'s `firstVertex`). Draws that bind the same images, sampler and staging buffer share one descriptor set for the length of a command buffer. The vertexes start at a multiple of six vertexes, so `draw.vert`'s grouping of a primitive's vertexes (it counts from vertex 0) is unchanged. | `PS2_VULKAN_REUSE=off` |
+| Constants | a draw whose constants are those of the draw before it, in the same staging buffer, does not write them again. | `PS2_VULKAN_REUSE=off` |
+
+The counts, `bar.gsrec` (60 pictures) and `wild.gsrec` (120), on lavapipe. "Before" is the same build with `PS2_VULKAN_SPECIALISE=off
+PS2_VULKAN_REUSE=off`: one descriptor set for every draw, every draw's constants written, no specialisation. Its barrier commands are
+the barriers it had, since each was its own command.
+
+| | bar before | bar after | wild before | wild after |
+|---|---|---|---|---|
+| draws | 216 | 216 | 1431 | 1431 |
+| command buffers sent | 34 | 34 | 160 | 160 |
+| barrier commands | 612 | 357 | 3104 | 1694 |
+| barriers | 612 | 612 | 3104 | 3104 |
+| descriptor sets made (draws and kernels) | 256 | 174 | 1474 | 931 |
+| descriptor sets reused | 0 | 82 | 0 | 543 |
+| bytes staged | 6 822 480 | 6 798 624 | 22 549 920 | 22 423 248 |
+| general pipelines made at start | 2 | 2 | 2 | 2 |
+| specialised pipelines made | 0 | 4 (6 with the sync mode) | 0 | 20 |
+| draws that used a specialised pipeline | 0 | 125 of 216 (background; all 216 with `sync`) | 0 | 735 of 1431 (all 1431 with `sync`) |
+
+What these show: the barriers stay as many but go to the driver in fewer calls (42% fewer on `bar`, 45% on `wild`); a third to
+two fifths of the descriptor sets are no longer made; the staging traffic is the vertexes, and the constants a draw shares with the
+one before are a tiny part of it (24 kB and 127 kB), so that saving is small and honest to say so. The pipelines a scene needs are
+few (6 and 22 in all): on a driver that takes seconds to compile each, the cache and the background thread are what keep a new scene
+from stopping. lavapipe's compile times (0.14 s for the two general pipelines; 1 to 2 s for 20 specialised ones, on a thread of
+its own) are the only times measured and are a CPU driver's.
+
+**What was not measured:** time on a real GPU, whether a driver's own pipeline cache really makes the second start faster
+(lavapipe's cache holds no pipelines: it returns a 20-byte header, so the tests prove the file handling and the refusal of another
+GPU's file, not a saved compile), and the memory the specialised pipelines take on a driver that keeps them in full.
+
+How it is checked (watch each fail first):
+
+- `vulkan_barriers`: `UseMany` against `Use` one image at a time: the same barriers in the same order for 300 random sets of
+  uses, in fewer commands; an unknown image, an image twice and nine images are refused with nothing recorded.
+- `vulkan_pipeline_cache`: no file, a file written, the file read back whole, another GPU's file (the vendor changed) not used and
+  replaced, a file of garbage, a file cut short, and no file named.
+- `vulkan_draw`: new cases `reuse` (40 draws that bind the same images make 3 sets and reuse 39) and `specialise` (30 draws twice,
+  the second time with the specialised pipelines made; the picture against the software GS, and the draws counted as having used
+  them); `vulkan_draw_specialise_sync` and `vulkan_draw_specialise_off` run that case in the two other modes. The `pools` case now
+  turns the reuse off, so it still makes a set for each draw and grows the pools.
+- Replays of both recordings in every mode (`off`, `sync`, the default; reuse on and off) against the tip before this part: all
+  `replay.txt` the same, validation and synchronisation validation clean.
+
 ## Building and running
 
 ```sh

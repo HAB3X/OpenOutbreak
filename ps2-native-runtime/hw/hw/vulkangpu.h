@@ -55,6 +55,18 @@ public:
     // The validation layer's warnings and errors since the process started (any device; each was also logged)
     static u32 ValidationMessages();
     static const char* BlendPathName(BlendPath path) { return NativeGraphics::BlendPathName(path); }
+    // Where the pipeline cache is kept (the settings folder's vulkan_pipelines.cache), before the gpu is made; $PS2_VULKAN_CACHE wins
+    static void SetPipelineCacheFile(const std::string& path);
+
+    // The pipeline cache the draw's and the kernels' pipelines are made with: filled from the cache file when this GPU and driver wrote
+    // it (SetPipelineCacheFile, or $PS2_VULKAN_CACHE), written back when the program's Vulkan is let go of and now and then in
+    // between (SavePipelineCache), so a later start makes no pipeline from nothing. Null with no file: the cache is made empty, in
+    // memory only
+    VkPipelineCache pipelineCache = VK_NULL_HANDLE;
+    // Written to the file now when it has pipelines it didn't have when it was read or last written (false: nothing to write, or no file)
+    bool SavePipelineCache();
+    // The bytes the cache held when it was read (0: no file, or not this GPU's)
+    size_t pipelineCacheLoaded = 0;
 
     // The window's surface, destroyed now (the presenter does it before its window goes: SDL's rule); no-op when there is none
     void DestroySurface();
@@ -90,6 +102,8 @@ public:
     u32 timestampBits = 0;
     f32 timestampPeriod = 0.0f;
     VkDeviceSize stagingAlignment = 256;
+    // The most a storage buffer descriptor can cover (a draw's vertexes are read from the staging buffer through one)
+    VkDeviceSize maxStorageRange = 0;
 
     // The queue is one: whoever submits or presents holds this (the renderer on the render thread, the presenter on the main one)
     std::mutex queueLock;
@@ -106,6 +120,7 @@ private:
     bool ChoosePhysicalDevice(bool renderer);
     void QueryBlending(const std::vector<std::string>& extensions);
     bool MakeLogicalDevice(bool renderer);
+    void MakePipelineCache();
     bool Check(VkResult result, const char* what);
 
     // The Vulkan library: SDL's (SDL_Vulkan_LoadLibrary, when SDL's video is up) or one this opened itself
@@ -114,5 +129,12 @@ private:
     VkDebugUtilsMessengerEXT messenger_ = VK_NULL_HANDLE;
     std::string skipReason_;
     std::unique_ptr<Vk::BarrierTracker> barriers_;
+    std::string cacheFile_;
+    std::mutex cacheLock_;
+    bool cacheDirty_ = false;
+    size_t cacheSaved_ = 0;
+    u32 vendorForCache_ = 0;
+    u32 deviceForCache_ = 0;
+    u8 cacheUuid_[16] = {};
 };
 }

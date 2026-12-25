@@ -90,6 +90,17 @@ if(PS2_VULKAN)
         add_test(NAME ${name} COMMAND ${name}_test)
         set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "PS2_VULKAN_VALIDATION=1")
     endforeach()
+    # Step V5, part b: the pipeline cache file written, read back, and refused when it is not this GPU's; the draw with specialised
+    # pipelines made as the draws need them
+    add_executable(vulkan_pipeline_cache_test tests/vulkan_pipeline_cache_test.cpp)
+    target_link_libraries(vulkan_pipeline_cache_test PRIVATE ps2hw)
+    add_test(NAME vulkan_pipeline_cache COMMAND vulkan_pipeline_cache_test)
+    set_tests_properties(vulkan_pipeline_cache PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "PS2_VULKAN_VALIDATION=1")
+    foreach(mode sync off)
+        add_test(NAME vulkan_draw_specialise_${mode} COMMAND vulkan_draw_test --only specialise)
+        set_tests_properties(vulkan_draw_specialise_${mode} PROPERTIES SKIP_RETURN_CODE 77
+                             ENVIRONMENT "PS2_VULKAN_VALIDATION=1;PS2_VULKAN_SPECIALISE=${mode}")
+    endforeach()
     # Step V5: the draw on each blending path in turn (PS2_VULKAN_BLEND forces it; the test fails if the device took another)
     foreach(path attachment feedback copy)
         add_test(NAME vulkan_draw_${path} COMMAND vulkan_draw_test)
