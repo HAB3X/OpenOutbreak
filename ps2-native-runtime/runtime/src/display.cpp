@@ -562,7 +562,9 @@ void ApplyFullscreenMode()
     }
 }
 
-void ApplyWindow()
+// The window's mode, size and place made as the settings say. Only the main thread may do this: macOS stops the game
+// with a failed assertion when another thread resizes a window (the game's own Options screens ask from the game's thread)
+void ApplyWindowOnMainThread()
 {
     if (g_window == nullptr || g_options.headless)
     {
@@ -578,6 +580,21 @@ void ApplyWindow()
     else
     {
         SDL_SetWindowFullscreen(g_window, true);
+    }
+}
+
+// From any thread: on the main thread at once, from another thread when the main thread next handles events (the caller
+// needs no answer and the main thread may be waiting on it, so nothing here waits)
+void ApplyWindow()
+{
+    if (SDL_IsMainThread())
+    {
+        ApplyWindowOnMainThread();
+        return;
+    }
+    if (!SDL_RunOnMainThread([](void*) { ApplyWindowOnMainThread(); }, nullptr, false))
+    {
+        Log("display: the window's change could not be handed to the main thread: %s", SDL_GetError());
     }
 }
 
