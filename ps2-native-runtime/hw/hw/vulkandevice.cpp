@@ -1,6 +1,8 @@
-// The hardware renderer's Vulkan device, step V1 (vulkandevice.h, docs/vulkan.md). Everything here is written from the Vulkan
-// specification and headers.
+// The hardware renderer's Vulkan device, step V2 (vulkandevice.h, docs/vulkan.md): start-up, the command buffer ring, device
+// memory, targets and the V1 reads. Everything here is written from the Vulkan specification and headers.
 #include "vulkandevice.h"
+
+#include "vulkanshaders.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
@@ -17,6 +19,20 @@ namespace
 {
 constexpr const char* ValidationLayer = "VK_LAYER_KHRONOS_validation";
 constexpr VkFormat TargetFormat = VK_FORMAT_R8G8B8A8_UNORM;
+// A depth target holds the GS's depth value itself (up to 32 bits), as Metal's does
+constexpr VkFormat DepthFormat = VK_FORMAT_R32_UINT;
+// What a target is used for: drawn into (V3), sampled, written and read by the conversions' shaders, copied and read back
+constexpr VkImageUsageFlags TargetUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
+                                          VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+                                          VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+// The device memory blocks the allocator cuts up
+constexpr VkDeviceSize MemoryBlockSize = 32ull * 1024 * 1024;
+// Descriptor sets in one descriptor pool, and the staging buffer's first size
+constexpr u32 PoolSets = 256;
+constexpr VkDeviceSize FirstStagingSize = 2ull * 1024 * 1024;
+// A command buffer is sent to the GPU when this much has been recorded into it (operations: barriers and dispatches) or staged
+constexpr u32 MaxOperations = 128;
+constexpr VkDeviceSize MaxStagedBytes = 32ull * 1024 * 1024;
 
 std::atomic<u32> g_validationMessages{0};
 
@@ -198,7 +214,7 @@ bool VulkanDevice::MakeInstance()
 
     if (validation_)
     {
-        // Asked for, so missing is a failure and not a quiet run without it: the tests' "clean" means something
+        // Asked for, so missing is a failure and not a quiet run without it: the tests' "clean" counts for something
         u32 count = 0;
         std::vector<VkLayerProperties> available;
         if (fn_.vkEnumerateInstanceLayerProperties(&count, nullptr) == VK_SUCCESS)
@@ -340,10 +356,22 @@ bool VulkanDevice::ChoosePhysicalDevice()
             }
         }
 
-        VkFormatProperties format{};
-        fn_.vkGetPhysicalDeviceFormatProperties(devices[i], TargetFormat, &format);
+        // Both target formats are drawn into, sampled, written by compute shaders and copied
         constexpr VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
-                                                VK_FORMAT_FEATURE_TRANSFER_SRC_BIT | VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
+                                                VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT | VK_FORMAT_FEATURE_TRANSFER_SRC_BIT |
+                                                VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
+        bool formatsOk = true;
+        for (const VkFormat wanted : {TargetFormat, DepthFormat})
+        {
+            VkFormatProperties format{};
+            fn_.vkGetPhysicalDeviceFormatProperties(devices[i], wanted, &format);
+            formatsOk = formatsOk && (format.optimalTilingFeatures & needed) == needed;
+        }
+        // The compute shaders work in groups of 256, and GS memory's copy is one 4 MB storage buffer
+        const VkPhysicalDeviceLimits& limits = properties.limits;
+        const bool computeOk = limits.maxComputeWorkGroupInvocations >= 256 && limits.maxComputeWorkGroupSize[0] >= 256 &&
+                               limits.maxStorageBufferRange >= Gs::LocalMemoryBytes && limits.maxUniformBufferRange >= 256 &&
+                               limits.maxComputeWorkGroupCount[0] >= 4096;
 
         if (properties.apiVersion < VK_API_VERSION_1_3)
         {
@@ -357,9 +385,13 @@ bool VulkanDevice::ChoosePhysicalDevice()
         {
             why = "no graphics queue";
         }
-        else if ((format.optimalTilingFeatures & needed) != needed)
+        else if (!formatsOk)
         {
-            why = "RGBA8 targets not supported";
+            why = "RGBA8 and R32 uint targets not supported";
+        }
+        else if (!computeOk)
+        {
+            why = "compute limits too small";
         }
 
         std::fprintf(stderr, "graphics: Vulkan: device %u: %s (%s, Vulkan %u.%u.%u): %s\n", i, properties.deviceName,
@@ -373,6 +405,8 @@ bool VulkanDevice::ChoosePhysicalDevice()
             queueFamily_ = graphics;
             deviceName_ = properties.deviceName;
             maxImageSize_ = properties.limits.maxImageDimension2D;
+            // Staged data goes at offsets the device accepts for a uniform and a storage buffer
+            stagingAlignment_ = std::max<VkDeviceSize>({256, limits.minUniformBufferOffsetAlignment, limits.minStorageBufferOffsetAlignment});
         }
     }
 
@@ -489,23 +523,121 @@ bool VulkanDevice::MakeCommands()
     {
         return false;
     }
-    VkCommandBufferAllocateInfo allocate{};
-    allocate.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    allocate.commandPool = pool_;
-    allocate.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocate.commandBufferCount = 1;
-    if (!Check(fn_.vkAllocateCommandBuffers(device_, &allocate, &commands_), "vkAllocateCommandBuffers"))
+    for (Slot& slot : slots_)
     {
-        return false;
-    }
-    VkFenceCreateInfo fence{};
-    fence.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-    if (!Check(fn_.vkCreateFence(device_, &fence, nullptr, &fence_), "vkCreateFence"))
-    {
-        return false;
+        VkCommandBufferAllocateInfo allocate{};
+        allocate.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+        allocate.commandPool = pool_;
+        allocate.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+        allocate.commandBufferCount = 1;
+        VkFenceCreateInfo fence{};
+        fence.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+        if (!Check(fn_.vkAllocateCommandBuffers(device_, &allocate, &slot.commands), "vkAllocateCommandBuffers") ||
+            !Check(fn_.vkCreateFence(device_, &fence, nullptr, &slot.fence), "vkCreateFence"))
+        {
+            return false;
+        }
     }
     barriers_ = std::make_unique<Vk::BarrierTracker>(fn_.vkCmdPipelineBarrier2);
+
+    Vk::MemoryBackend backend;
+    backend.allocate = [this](u32 type, VkDeviceSize size, VkDeviceMemory* memory) {
+        VkMemoryAllocateInfo info{};
+        info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+        info.allocationSize = size;
+        info.memoryTypeIndex = type;
+        return Check(fn_.vkAllocateMemory(device_, &info, nullptr, memory), "vkAllocateMemory");
+    };
+    backend.release = [this](VkDeviceMemory memory) { fn_.vkFreeMemory(device_, memory, nullptr); };
+    backend.map = [this](VkDeviceMemory memory, void** mapped) {
+        return Check(fn_.vkMapMemory(device_, memory, 0, VK_WHOLE_SIZE, 0, mapped), "vkMapMemory");
+    };
+    allocator_ = std::make_unique<Vk::DeviceAllocator>(memory_, std::move(backend), MemoryBlockSize);
     return true;
+}
+
+// A compute kernel from the embedded shader of the name: its descriptors are the bindings in order (set 0, binding 0, 1, ...)
+bool VulkanDevice::MakeKernel(KernelId id, const char* shader, std::initializer_list<VkDescriptorType> bindings)
+{
+    const Vk::ShaderBlob* blob = nullptr;
+    for (size_t i = 0; i < Vk::ShaderBlobCount; i++)
+    {
+        if (std::strcmp(Vk::ShaderBlobs[i].name, shader) == 0)
+        {
+            blob = &Vk::ShaderBlobs[i];
+        }
+    }
+    if (blob == nullptr)
+    {
+        std::fprintf(stderr, "graphics: Vulkan: the shader %s isn't in this build\n", shader);
+        return false;
+    }
+
+    std::vector<VkDescriptorSetLayoutBinding> layoutBindings;
+    for (const VkDescriptorType type : bindings)
+    {
+        VkDescriptorSetLayoutBinding binding{};
+        binding.binding = static_cast<u32>(layoutBindings.size());
+        binding.descriptorType = type;
+        binding.descriptorCount = 1;
+        binding.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+        layoutBindings.push_back(binding);
+    }
+    Kernel& kernel = kernels_[id];
+    VkDescriptorSetLayoutCreateInfo layoutInfo{};
+    layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+    layoutInfo.bindingCount = static_cast<u32>(layoutBindings.size());
+    layoutInfo.pBindings = layoutBindings.data();
+    VkPipelineLayoutCreateInfo pipelineLayoutInfo{};
+    pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    pipelineLayoutInfo.setLayoutCount = 1;
+    VkShaderModuleCreateInfo moduleInfo{};
+    moduleInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+    moduleInfo.codeSize = blob->count * sizeof(u32);
+    moduleInfo.pCode = blob->words;
+
+    VkShaderModule module = VK_NULL_HANDLE;
+    bool ok = Check(fn_.vkCreateDescriptorSetLayout(device_, &layoutInfo, nullptr, &kernel.layout), "vkCreateDescriptorSetLayout");
+    if (ok)
+    {
+        pipelineLayoutInfo.pSetLayouts = &kernel.layout;
+        ok = Check(fn_.vkCreatePipelineLayout(device_, &pipelineLayoutInfo, nullptr, &kernel.pipelineLayout), "vkCreatePipelineLayout") &&
+             Check(fn_.vkCreateShaderModule(device_, &moduleInfo, nullptr, &module), "vkCreateShaderModule");
+    }
+    if (ok)
+    {
+        VkComputePipelineCreateInfo pipeline{};
+        pipeline.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+        pipeline.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+        pipeline.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+        pipeline.stage.module = module;
+        pipeline.stage.pName = "main";
+        pipeline.layout = kernel.pipelineLayout;
+        ok = Check(fn_.vkCreateComputePipelines(device_, VK_NULL_HANDLE, 1, &pipeline, nullptr, &kernel.pipeline), shader);
+    }
+    if (module != VK_NULL_HANDLE)
+    {
+        fn_.vkDestroyShaderModule(device_, module, nullptr);
+    }
+    return ok;
+}
+
+bool VulkanDevice::MakeKernels()
+{
+    constexpr VkDescriptorType Storage = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    constexpr VkDescriptorType Uniform = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    constexpr VkDescriptorType Sampled = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+    constexpr VkDescriptorType StorageImage = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+    return MakeKernel(KernelMemoryFromTarget32, "memory_from_target_0", {Storage, Uniform, Storage, Sampled}) &&
+           MakeKernel(KernelMemoryFromTarget16, "memory_from_target_1", {Storage, Uniform, Storage, Sampled}) &&
+           MakeKernel(KernelMemoryFromTargetDepth, "memory_from_target_2", {Storage, Uniform, Storage, Sampled}) &&
+           MakeKernel(KernelTargetFromMemory32, "target_from_memory_0", {Storage, Uniform, Storage, StorageImage}) &&
+           MakeKernel(KernelTargetFromMemory16, "target_from_memory_1", {Storage, Uniform, Storage, StorageImage}) &&
+           MakeKernel(KernelTargetFromMemoryDepth, "target_from_memory_2", {Storage, Uniform, Storage, StorageImage}) &&
+           MakeKernel(KernelMergeWrites, "merge_writes", {Storage, Uniform, Storage, Storage}) &&
+           MakeKernel(KernelDecodeLevel, "decode_level", {Storage, Uniform, Storage, Storage, StorageImage}) &&
+           MakeKernel(KernelUpscale, "upscale", {Uniform, Sampled, StorageImage}) &&
+           MakeKernel(KernelMipDown, "mip_down", {Sampled, StorageImage});
 }
 
 bool VulkanDevice::Init()
@@ -514,7 +646,7 @@ bool VulkanDevice::Init()
     {
         return true;
     }
-    if (!LoadLibrary() || !MakeInstance() || !ChoosePhysicalDevice() || !MakeLogicalDevice() || !MakeCommands())
+    if (!LoadLibrary() || !MakeInstance() || !ChoosePhysicalDevice() || !MakeLogicalDevice() || !MakeCommands() || !MakeKernels())
     {
         const std::string why = skipReason_;
         Destroy();
@@ -529,19 +661,62 @@ void VulkanDevice::Destroy()
 {
     if (device_ != VK_NULL_HANDLE)
     {
+        // Everything given to the GPU done, then everything let go of destroyed and everything left held
         fn_.vkDeviceWaitIdle(device_);
+        recording_ = -1;
+        for (Slot& slot : slots_)
+        {
+            slot.inFlight = false;
+        }
+        completed_ = serial_;
+        Collect();
+        // (what waited for the commands that were being recorded when the device went)
+        for (Retired& retired : retired_)
+        {
+            retired.release();
+        }
+        retired_.clear();
+        copies_.clear();
         while (!images_.empty())
         {
             FreeImage(images_.begin()->first);
         }
-        if (fence_ != VK_NULL_HANDLE)
+        FreeMemoryObjects();
+        FreeBuffer(readback_, false, true);
+        for (Slot& slot : slots_)
         {
-            fn_.vkDestroyFence(device_, fence_, nullptr);
+            FreeBuffer(slot.staging, false, true);
+            for (const VkDescriptorPool pool : slot.pools)
+            {
+                fn_.vkDestroyDescriptorPool(device_, pool, nullptr);
+            }
+            if (slot.fence != VK_NULL_HANDLE)
+            {
+                fn_.vkDestroyFence(device_, slot.fence, nullptr);
+            }
+        }
+        for (Kernel& kernel : kernels_)
+        {
+            if (kernel.pipeline != VK_NULL_HANDLE)
+            {
+                fn_.vkDestroyPipeline(device_, kernel.pipeline, nullptr);
+            }
+            if (kernel.pipelineLayout != VK_NULL_HANDLE)
+            {
+                fn_.vkDestroyPipelineLayout(device_, kernel.pipelineLayout, nullptr);
+            }
+            if (kernel.layout != VK_NULL_HANDLE)
+            {
+                fn_.vkDestroyDescriptorSetLayout(device_, kernel.layout, nullptr);
+            }
+            kernel = Kernel{};
         }
         if (pool_ != VK_NULL_HANDLE)
         {
             fn_.vkDestroyCommandPool(device_, pool_, nullptr);
         }
+        // The memory blocks go with the device that made them
+        allocator_.reset();
         fn_.vkDestroyDevice(device_, nullptr);
     }
     if (messenger_ != VK_NULL_HANDLE)
@@ -561,8 +736,8 @@ void VulkanDevice::Destroy()
         SDL_UnloadObject(static_cast<SDL_SharedObject*>(library_));
     }
     barriers_.reset();
+    allocator_.reset();
     device_ = VK_NULL_HANDLE;
-    fence_ = VK_NULL_HANDLE;
     pool_ = VK_NULL_HANDLE;
     messenger_ = VK_NULL_HANDLE;
     instance_ = VK_NULL_HANDLE;
@@ -571,101 +746,314 @@ void VulkanDevice::Destroy()
     library_ = nullptr;
 }
 
-// ---- Memory, commands
+// ---- The ring of command buffers
 
-bool VulkanDevice::AllocateMemory(const VkMemoryRequirements& need, VkMemoryPropertyFlags wanted, VkMemoryPropertyFlags required,
-                                  VkDeviceMemory* memory)
+u32 VulkanDevice::InFlight() const
 {
-    // A type with all the flags wanted if there is one, else one with what is required
-    u32 chosen = memory_.memoryTypeCount;
-    for (u32 pass = 0; pass < 2 && chosen == memory_.memoryTypeCount; pass++)
+    u32 count = 0;
+    for (const Slot& slot : slots_)
     {
-        const VkMemoryPropertyFlags flags = pass == 0 ? (wanted | required) : required;
-        for (u32 i = 0; i < memory_.memoryTypeCount; i++)
+        count += slot.inFlight ? 1 : 0;
+    }
+    return count;
+}
+
+// What a destroy must wait for: the commands being recorded (they will be submission serial_ + 1) or, with none open, everything
+// submitted so far
+u64 VulkanDevice::RetireSerial() const { return recording_ >= 0 ? serial_ + 1 : serial_; }
+
+void VulkanDevice::Retire(std::function<void()> release)
+{
+    if (RetireSerial() <= completed_)
+    {
+        release();
+        return;
+    }
+    retired_.push_back({RetireSerial(), std::move(release)});
+}
+
+// Look at the fences without waiting: a slot whose fence has signalled is free again, and the submissions every earlier one of
+// which has finished let go of what was waiting for them
+void VulkanDevice::Collect()
+{
+    u64 done = serial_;
+    for (Slot& slot : slots_)
+    {
+        if (slot.inFlight && fn_.vkGetFenceStatus(device_, slot.fence) == VK_SUCCESS)
         {
-            if ((need.memoryTypeBits & (1u << i)) != 0 && (memory_.memoryTypes[i].propertyFlags & flags) == flags)
-            {
-                chosen = i;
-                break;
-            }
+            Check(fn_.vkResetFences(device_, 1, &slot.fence), "vkResetFences");
+            slot.inFlight = false;
+        }
+        if (slot.inFlight)
+        {
+            done = std::min(done, slot.serial - 1);
         }
     }
-    if (chosen == memory_.memoryTypeCount)
-    {
-        std::fprintf(stderr, "graphics: Vulkan: no memory type for %llu bytes\n", static_cast<unsigned long long>(need.size));
-        return false;
-    }
+    completed_ = std::max(completed_, done);
 
-    VkMemoryAllocateInfo info{};
-    info.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-    info.allocationSize = need.size;
-    info.memoryTypeIndex = chosen;
-    return Check(fn_.vkAllocateMemory(device_, &info, nullptr, memory), "vkAllocateMemory");
+    size_t kept = 0;
+    for (size_t i = 0; i < retired_.size(); i++)
+    {
+        if (retired_[i].serial <= completed_)
+        {
+            retired_[i].release();
+        }
+        else
+        {
+            retired_[kept++] = std::move(retired_[i]);
+        }
+    }
+    retired_.resize(kept);
 }
 
-bool VulkanDevice::MakeStaging(VkDeviceSize bytes, Staging& staging)
+bool VulkanDevice::WaitSlot(Slot& slot)
 {
-    VkBufferCreateInfo info{};
-    info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-    info.size = bytes;
-    info.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-    info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    if (!Check(fn_.vkCreateBuffer(device_, &info, nullptr, &staging.buffer), "vkCreateBuffer"))
-    {
-        return false;
-    }
-    VkMemoryRequirements need{};
-    fn_.vkGetBufferMemoryRequirements(device_, staging.buffer, &need);
-    if (!AllocateMemory(need, 0, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, &staging.memory) ||
-        !Check(fn_.vkBindBufferMemory(device_, staging.buffer, staging.memory, 0), "vkBindBufferMemory") ||
-        !Check(fn_.vkMapMemory(device_, staging.memory, 0, VK_WHOLE_SIZE, 0, &staging.mapped), "vkMapMemory"))
-    {
-        FreeStaging(staging);
-        return false;
-    }
-    return true;
+    const bool ok = Check(fn_.vkWaitForFences(device_, 1, &slot.fence, VK_TRUE, UINT64_MAX), "vkWaitForFences") &&
+                    Check(fn_.vkResetFences(device_, 1, &slot.fence), "vkResetFences");
+    slot.inFlight = false;
+    Collect();
+    return ok;
 }
 
-void VulkanDevice::FreeStaging(Staging& staging)
+// The open command buffer, opening the next of the ring when there is none (waiting for its fence first if the GPU still has it)
+VkCommandBuffer VulkanDevice::Commands()
 {
-    if (staging.mapped != nullptr)
+    if (recording_ >= 0)
     {
-        fn_.vkUnmapMemory(device_, staging.memory);
+        return slots_[recording_].commands;
     }
-    if (staging.buffer != VK_NULL_HANDLE)
-    {
-        fn_.vkDestroyBuffer(device_, staging.buffer, nullptr);
-    }
-    if (staging.memory != VK_NULL_HANDLE)
-    {
-        fn_.vkFreeMemory(device_, staging.memory, nullptr);
-    }
-    staging = Staging{};
-}
 
-bool VulkanDevice::BeginCommands()
-{
+    Collect();
+    Slot& slot = slots_[next_];
+    if (slot.inFlight && !WaitSlot(slot))
+    {
+        return VK_NULL_HANDLE;
+    }
+    // Its descriptor sets and staging are free again
+    for (const VkDescriptorPool pool : slot.pools)
+    {
+        fn_.vkResetDescriptorPool(device_, pool, 0);
+    }
+    slot.pool = 0;
+    slot.setsInPool = 0;
+    slot.stagingUsed = 0;
+    slot.operations = 0;
+
     VkCommandBufferBeginInfo begin{};
     begin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    return Check(fn_.vkResetCommandBuffer(commands_, 0), "vkResetCommandBuffer") &&
-           Check(fn_.vkBeginCommandBuffer(commands_, &begin), "vkBeginCommandBuffer");
+    if (!Check(fn_.vkResetCommandBuffer(slot.commands, 0), "vkResetCommandBuffer") ||
+        !Check(fn_.vkBeginCommandBuffer(slot.commands, &begin), "vkBeginCommandBuffer"))
+    {
+        return VK_NULL_HANDLE;
+    }
+    recording_ = static_cast<int>(next_);
+    next_ = (next_ + 1) % RingSize;
+    return slot.commands;
 }
 
-// V1 waits for every submission (nothing is in flight to track); the later steps' frames in flight replace this
-bool VulkanDevice::SubmitAndWait()
+// Send the open command buffer to the GPU (no wait)
+bool VulkanDevice::Submit()
 {
-    if (!Check(fn_.vkEndCommandBuffer(commands_), "vkEndCommandBuffer"))
+    if (recording_ < 0)
+    {
+        return true;
+    }
+
+    Slot& slot = slots_[recording_];
+    recording_ = -1;
+    if (!Check(fn_.vkEndCommandBuffer(slot.commands), "vkEndCommandBuffer"))
     {
         return false;
     }
     VkSubmitInfo submit{};
     submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
     submit.commandBufferCount = 1;
-    submit.pCommandBuffers = &commands_;
-    return Check(fn_.vkQueueSubmit(queue_, 1, &submit, fence_), "vkQueueSubmit") &&
-           Check(fn_.vkWaitForFences(device_, 1, &fence_, VK_TRUE, UINT64_MAX), "vkWaitForFences") &&
-           Check(fn_.vkResetFences(device_, 1, &fence_), "vkResetFences");
+    submit.pCommandBuffers = &slot.commands;
+    if (!Check(fn_.vkQueueSubmit(queue_, 1, &submit, slot.fence), "vkQueueSubmit"))
+    {
+        return false;
+    }
+    slot.inFlight = true;
+    slot.serial = ++serial_;
+    return true;
+}
+
+// The open command buffer sent if it is full (called when a public method's work is done, never in the middle of one: the
+// staging it uses belongs to its slot)
+void VulkanDevice::SubmitIfFull()
+{
+    if (recording_ >= 0 && (slots_[recording_].operations >= MaxOperations || slots_[recording_].stagingUsed >= MaxStagedBytes))
+    {
+        Submit();
+    }
+}
+
+// Everything given to the GPU done
+bool VulkanDevice::WaitIdle()
+{
+    bool ok = Submit();
+    for (Slot& slot : slots_)
+    {
+        if (slot.inFlight)
+        {
+            ok = WaitSlot(slot) && ok;
+        }
+    }
+    Collect();
+    return ok;
+}
+
+void VulkanDevice::Finish()
+{
+    if (device_ != VK_NULL_HANDLE)
+    {
+        WaitIdle();
+    }
+}
+
+// ---- Memory and objects
+
+bool VulkanDevice::MakeBuffer(VkDeviceSize size, VkBufferUsageFlags usage, Vk::MemoryUse use, bool tracked, Buffer& buffer)
+{
+    buffer = Buffer{};
+    VkBufferCreateInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+    info.size = size;
+    info.usage = usage;
+    info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    if (!Check(fn_.vkCreateBuffer(device_, &info, nullptr, &buffer.buffer), "vkCreateBuffer"))
+    {
+        return false;
+    }
+    VkMemoryRequirements need{};
+    fn_.vkGetBufferMemoryRequirements(device_, buffer.buffer, &need);
+    if (!allocator_->Allocate(need, use, false, &buffer.memory) ||
+        !Check(fn_.vkBindBufferMemory(device_, buffer.buffer, buffer.memory.memory, buffer.memory.offset), "vkBindBufferMemory"))
+    {
+        if (buffer.memory.memory != VK_NULL_HANDLE)
+        {
+            allocator_->Free(buffer.memory);
+        }
+        fn_.vkDestroyBuffer(device_, buffer.buffer, nullptr);
+        buffer = Buffer{};
+        return false;
+    }
+    buffer.size = size;
+    buffer.mapped = static_cast<u8*>(buffer.memory.mapped);
+    if (tracked)
+    {
+        barriers_->AddBuffer(buffer.buffer);
+    }
+    return true;
+}
+
+// Let go of a buffer: destroyed now (nothing can be using it) or once the GPU is done with the commands recorded so far
+void VulkanDevice::FreeBuffer(Buffer& buffer, bool tracked, bool now)
+{
+    if (buffer.buffer == VK_NULL_HANDLE)
+    {
+        return;
+    }
+    if (tracked)
+    {
+        barriers_->ForgetBuffer(buffer.buffer);
+    }
+    const Buffer gone = buffer;
+    buffer = Buffer{};
+    auto release = [this, gone] {
+        fn_.vkDestroyBuffer(device_, gone.buffer, nullptr);
+        allocator_->Free(gone.memory);
+    };
+    if (now)
+    {
+        release();
+    }
+    else
+    {
+        Retire(release);
+    }
+}
+
+bool VulkanDevice::MakeImageObject(u32 width, u32 height, u32 levels, VkFormat format, VkImageUsageFlags usage, bool storageViews,
+                                   bool depth, TextureId* id)
+{
+    *id = 0;
+    VkImageCreateInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+    info.imageType = VK_IMAGE_TYPE_2D;
+    info.format = format;
+    info.extent = {width, height, 1};
+    info.mipLevels = levels;
+    info.arrayLayers = 1;
+    info.samples = VK_SAMPLE_COUNT_1_BIT;
+    info.tiling = VK_IMAGE_TILING_OPTIMAL;
+    info.usage = usage;
+    info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+
+    Image image;
+    image.format = format;
+    image.width = width;
+    image.height = height;
+    image.levels = levels;
+    image.depth = depth;
+    auto undo = [&] {
+        for (const VkImageView view : image.levelViews)
+        {
+            fn_.vkDestroyImageView(device_, view, nullptr);
+        }
+        if (image.view != VK_NULL_HANDLE)
+        {
+            fn_.vkDestroyImageView(device_, image.view, nullptr);
+        }
+        if (image.memory.memory != VK_NULL_HANDLE)
+        {
+            allocator_->Free(image.memory);
+        }
+        if (image.image != VK_NULL_HANDLE)
+        {
+            fn_.vkDestroyImage(device_, image.image, nullptr);
+        }
+        return false;
+    };
+    if (!Check(fn_.vkCreateImage(device_, &info, nullptr, &image.image), "vkCreateImage"))
+    {
+        return false;
+    }
+    VkMemoryRequirements need{};
+    fn_.vkGetImageMemoryRequirements(device_, image.image, &need);
+    if (!allocator_->Allocate(need, Vk::MemoryUse::Device, true, &image.memory) ||
+        !Check(fn_.vkBindImageMemory(device_, image.image, image.memory.memory, image.memory.offset), "vkBindImageMemory"))
+    {
+        return undo();
+    }
+
+    VkImageViewCreateInfo view{};
+    view.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+    view.image = image.image;
+    view.viewType = VK_IMAGE_VIEW_TYPE_2D;
+    view.format = format;
+    view.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, levels, 0, 1};
+    if (!Check(fn_.vkCreateImageView(device_, &view, nullptr, &image.view), "vkCreateImageView"))
+    {
+        return undo();
+    }
+    for (u32 level = 0; storageViews && level < levels; level++)
+    {
+        view.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, level, 1, 0, 1};
+        VkImageView levelView = VK_NULL_HANDLE;
+        if (!Check(fn_.vkCreateImageView(device_, &view, nullptr, &levelView), "vkCreateImageView"))
+        {
+            return undo();
+        }
+        image.levelViews.push_back(levelView);
+    }
+
+    barriers_->Add(image.image, VK_IMAGE_ASPECT_COLOR_BIT);
+    *id = nextImage_++;
+    images_[*id] = std::move(image);
+    return true;
 }
 
 VulkanDevice::Image* VulkanDevice::ImageOf(TextureId id)
@@ -674,6 +1062,20 @@ VulkanDevice::Image* VulkanDevice::ImageOf(TextureId id)
     return found == images_.end() ? nullptr : &found->second;
 }
 
+const VulkanDevice::Image* VulkanDevice::ImageOf(TextureId id) const
+{
+    auto found = images_.find(id);
+    return found == images_.end() ? nullptr : &found->second;
+}
+
+u32 VulkanDevice::TextureLevels(TextureId texture) const
+{
+    const Image* image = ImageOf(texture);
+    return image != nullptr ? image->levels : 0;
+}
+
+// Let go of an image: gone from the device's list and the tracker now, destroyed once the GPU is done with the commands that may
+// use it
 void VulkanDevice::FreeImage(TextureId id)
 {
     auto found = images_.find(id);
@@ -681,11 +1083,207 @@ void VulkanDevice::FreeImage(TextureId id)
     {
         return;
     }
-    // Nothing is in flight (SubmitAndWait), so the image is free to destroy
-    barriers_->Forget(found->second.image);
-    fn_.vkDestroyImage(device_, found->second.image, nullptr);
-    fn_.vkFreeMemory(device_, found->second.memory, nullptr);
+    const Image gone = std::move(found->second);
     images_.erase(found);
+    barriers_->Forget(gone.image);
+    Retire([this, gone] {
+        for (const VkImageView view : gone.levelViews)
+        {
+            fn_.vkDestroyImageView(device_, view, nullptr);
+        }
+        fn_.vkDestroyImageView(device_, gone.view, nullptr);
+        fn_.vkDestroyImage(device_, gone.image, nullptr);
+        allocator_->Free(gone.memory);
+    });
+}
+
+bool VulkanDevice::UseImage(const Image& image, VkImageLayout layout, VkPipelineStageFlags2 stages, VkAccessFlags2 access)
+{
+    if (Commands() == VK_NULL_HANDLE)
+    {
+        return false;
+    }
+    slots_[recording_].operations++;
+    return barriers_->Use(slots_[recording_].commands, image.image, {layout, stages, access});
+}
+
+bool VulkanDevice::UseBuffer(const Buffer& buffer, VkPipelineStageFlags2 stages, VkAccessFlags2 access)
+{
+    if (Commands() == VK_NULL_HANDLE)
+    {
+        return false;
+    }
+    slots_[recording_].operations++;
+    return barriers_->UseBuffer(slots_[recording_].commands, buffer.buffer, stages, access);
+}
+
+// Room for bytes in the open slot's staging buffer (a bigger one is made when it is full: the old one is let go of once the
+// commands that use it are done)
+bool VulkanDevice::StageSpace(size_t bytes, u8** where, Staged* staged)
+{
+    if (Commands() == VK_NULL_HANDLE)
+    {
+        return false;
+    }
+    Slot& slot = slots_[recording_];
+    const VkDeviceSize align = stagingAlignment_;
+    VkDeviceSize start = (slot.stagingUsed + align - 1) & ~(align - 1);
+    if (slot.staging.buffer == VK_NULL_HANDLE || start + bytes > slot.staging.size)
+    {
+        VkDeviceSize size = std::max<VkDeviceSize>(FirstStagingSize, slot.staging.size * 2);
+        while (size < bytes)
+        {
+            size *= 2;
+        }
+        Buffer fresh;
+        if (!MakeBuffer(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+                        Vk::MemoryUse::Upload, false, fresh))
+        {
+            return false;
+        }
+        FreeBuffer(slot.staging, false, false);
+        slot.staging = fresh;
+        start = 0;
+    }
+    slot.stagingUsed = start + bytes;
+    *where = slot.staging.mapped + start;
+    staged->buffer = slot.staging.buffer;
+    staged->offset = start;
+    return true;
+}
+
+bool VulkanDevice::Stage(const void* data, size_t bytes, Staged* staged)
+{
+    u8* where = nullptr;
+    if (!StageSpace(bytes, &where, staged))
+    {
+        return false;
+    }
+    std::memcpy(where, data, bytes);
+    return true;
+}
+
+// The readback buffer at least this big (made when nothing is using it: the GPU is waited for)
+bool VulkanDevice::EnsureReadback(VkDeviceSize bytes)
+{
+    if (readback_.size >= bytes)
+    {
+        return true;
+    }
+    if (!WaitIdle())
+    {
+        return false;
+    }
+    FreeBuffer(readback_, false, true);
+    VkDeviceSize size = 1 << 20;
+    while (size < bytes)
+    {
+        size *= 2;
+    }
+    return MakeBuffer(size, VK_BUFFER_USAGE_TRANSFER_DST_BIT, Vk::MemoryUse::Readback, false, readback_);
+}
+
+VulkanDevice::Bind VulkanDevice::BufferBind(VkDescriptorType type, VkBuffer buffer, VkDeviceSize offset, VkDeviceSize range)
+{
+    Bind bind;
+    bind.type = type;
+    bind.buffer = buffer;
+    bind.offset = offset;
+    bind.range = range;
+    return bind;
+}
+
+VulkanDevice::Bind VulkanDevice::ImageBind(VkDescriptorType type, VkImageView view, VkImageLayout layout)
+{
+    Bind bind;
+    bind.type = type;
+    bind.view = view;
+    bind.layout = layout;
+    return bind;
+}
+
+bool VulkanDevice::StageUniform(const void* data, size_t bytes, Bind* bind)
+{
+    Staged staged;
+    if (!Stage(data, bytes, &staged))
+    {
+        return false;
+    }
+    *bind = BufferBind(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, staged.buffer, staged.offset, bytes);
+    return true;
+}
+
+// One dispatch of a kernel: a descriptor set made for the binds (in the kernel's binding order) from the open slot's pools, bound,
+// and the groups run
+bool VulkanDevice::Dispatch(KernelId id, const Bind* binds, u32 count, u32 groupsX, u32 groupsY)
+{
+    if (Commands() == VK_NULL_HANDLE)
+    {
+        return false;
+    }
+    Slot& slot = slots_[recording_];
+    const Kernel& kernel = kernels_[id];
+
+    if (slot.pools.empty() || slot.setsInPool == PoolSets)
+    {
+        if (!slot.pools.empty())
+        {
+            slot.pool++;
+        }
+        if (slot.pool >= slot.pools.size())
+        {
+            const VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, PoolSets * 4},
+                                                  {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, PoolSets},
+                                                  {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, PoolSets},
+                                                  {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, PoolSets}};
+            VkDescriptorPoolCreateInfo info{};
+            info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+            info.maxSets = PoolSets;
+            info.poolSizeCount = 4;
+            info.pPoolSizes = sizes;
+            VkDescriptorPool pool = VK_NULL_HANDLE;
+            if (!Check(fn_.vkCreateDescriptorPool(device_, &info, nullptr, &pool), "vkCreateDescriptorPool"))
+            {
+                return false;
+            }
+            slot.pools.push_back(pool);
+        }
+        slot.setsInPool = 0;
+    }
+
+    VkDescriptorSetAllocateInfo allocate{};
+    allocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+    allocate.descriptorPool = slot.pools[slot.pool];
+    allocate.descriptorSetCount = 1;
+    allocate.pSetLayouts = &kernel.layout;
+    VkDescriptorSet set = VK_NULL_HANDLE;
+    if (!Check(fn_.vkAllocateDescriptorSets(device_, &allocate, &set), "vkAllocateDescriptorSets"))
+    {
+        return false;
+    }
+    slot.setsInPool++;
+
+    VkWriteDescriptorSet writes[8] = {};
+    VkDescriptorBufferInfo buffers[8] = {};
+    VkDescriptorImageInfo images[8] = {};
+    for (u32 i = 0; i < count; i++)
+    {
+        buffers[i] = {binds[i].buffer, binds[i].offset, binds[i].range};
+        images[i] = {VK_NULL_HANDLE, binds[i].view, binds[i].layout};
+        writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        writes[i].dstSet = set;
+        writes[i].dstBinding = i;
+        writes[i].descriptorCount = 1;
+        writes[i].descriptorType = binds[i].type;
+        writes[i].pBufferInfo = &buffers[i];
+        writes[i].pImageInfo = &images[i];
+    }
+    fn_.vkUpdateDescriptorSets(device_, count, writes, 0, nullptr);
+
+    fn_.vkCmdBindPipeline(slot.commands, VK_PIPELINE_BIND_POINT_COMPUTE, kernel.pipeline);
+    fn_.vkCmdBindDescriptorSets(slot.commands, VK_PIPELINE_BIND_POINT_COMPUTE, kernel.pipelineLayout, 0, 1, &set, 0, nullptr);
+    fn_.vkCmdDispatch(slot.commands, groupsX, groupsY, 1);
+    return true;
 }
 
 void VulkanDevice::NotBuilt(const char* what, const char* step)
@@ -705,51 +1303,9 @@ bool VulkanDevice::MakeTarget(Target& t)
     {
         return false;
     }
-    if (t.depth)
-    {
-        NotBuilt("a depth target", "V3");
-        return false;
-    }
-
-    VkImageCreateInfo info{};
-    info.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-    info.imageType = VK_IMAGE_TYPE_2D;
-    info.format = TargetFormat;
-    info.extent = {width, height, 1};
-    info.mipLevels = 1;
-    info.arrayLayers = 1;
-    info.samples = VK_SAMPLE_COUNT_1_BIT;
-    info.tiling = VK_IMAGE_TILING_OPTIMAL;
-    info.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
-                 VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-    info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-
-    Image image;
-    image.width = width;
-    image.height = height;
-    if (!Check(fn_.vkCreateImage(device_, &info, nullptr, &image.image), "vkCreateImage"))
-    {
-        return false;
-    }
-    VkMemoryRequirements need{};
-    fn_.vkGetImageMemoryRequirements(device_, image.image, &need);
-    if (!AllocateMemory(need, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 0, &image.memory) ||
-        !Check(fn_.vkBindImageMemory(device_, image.image, image.memory, 0), "vkBindImageMemory"))
-    {
-        fn_.vkDestroyImage(device_, image.image, nullptr);
-        if (image.memory != VK_NULL_HANDLE)
-        {
-            fn_.vkFreeMemory(device_, image.memory, nullptr);
-        }
-        return false;
-    }
-
-    barriers_->Add(image.image, VK_IMAGE_ASPECT_COLOR_BIT);
-    const TextureId id = nextImage_++;
-    images_[id] = image;
-    t.texture = id;
-    return true;
+    // Colour as RGBA8 (16 bit frames as their 5 bits shifted up, the alpha bit as 0x80), depth as the GS's own value in R32 uint:
+    // both as the Metal device keeps them, so the conversions to and from GS memory are the same arithmetic
+    return MakeImageObject(width, height, 1, t.depth ? DepthFormat : TargetFormat, TargetUsage, true, t.depth, &t.texture);
 }
 
 void VulkanDevice::FreeTarget(Target& t)
@@ -758,68 +1314,103 @@ void VulkanDevice::FreeTarget(Target& t)
     t.texture = 0;
 }
 
+// A copy of a target as it is now, in a texture of its size and kind that the next copy of one that size writes over
+TextureId VulkanDevice::CopyTarget(Target& t)
+{
+    OperationScope scope(*this);
+    Image* source = ImageOf(t.texture);
+    if (source == nullptr)
+    {
+        std::fprintf(stderr, "graphics: Vulkan: a copy of a target the device doesn't have\n");
+        return 0;
+    }
+
+    const auto key = std::make_tuple(source->width, source->height, source->depth);
+    TextureId& copy = copies_[key];
+    if (copy == 0 && !MakeImageObject(source->width, source->height, 1, source->format,
+                                      VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+                                      false, source->depth, &copy))
+    {
+        copies_.erase(key);
+        return 0;
+    }
+    const Image* target = ImageOf(copy);
+    if (!UseImage(*source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT) ||
+        !UseImage(*target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT))
+    {
+        return 0;
+    }
+    VkImageCopy region{};
+    region.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.extent = {source->width, source->height, 1};
+    fn_.vkCmdCopyImage(slots_[recording_].commands, source->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target->image,
+                       VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+    stats_.copies++;
+    return copy;
+}
+
+void VulkanDevice::DropCopies()
+{
+    for (const auto& copy : copies_)
+    {
+        FreeImage(copy.second);
+    }
+    copies_.clear();
+}
+
+// V1's own: a colour target cleared (recorded, not waited for)
 bool VulkanDevice::ClearColour(Target& t, const f32 rgba[4])
 {
+    OperationScope scope(*this);
     Image* image = ImageOf(t.texture);
-    if (image == nullptr)
+    if (image == nullptr || image->depth)
     {
-        std::fprintf(stderr, "graphics: Vulkan: a clear of a target the device doesn't have\n");
-        return false;
-    }
-    if (!BeginCommands())
-    {
+        std::fprintf(stderr, "graphics: Vulkan: a clear of a colour target the device doesn't have\n");
         return false;
     }
     // vkCmdClearColorImage writes in the clear stage as a transfer write (synchronization2's stage for the clear commands)
-    if (!barriers_->Use(commands_, image->image,
-                        {VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT}))
+    if (!UseImage(*image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT))
     {
         return false;
     }
     VkClearColorValue colour;
     std::memcpy(colour.float32, rgba, sizeof(colour.float32));
     const VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-    fn_.vkCmdClearColorImage(commands_, image->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &colour, 1, &range);
-    return SubmitAndWait();
+    fn_.vkCmdClearColorImage(slots_[recording_].commands, image->image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &colour, 1, &range);
+    return true;
 }
 
-bool VulkanDevice::ReadRegion(Image& image, u32 x, u32 y, u32 width, u32 height, u32* pixels)
+// A rectangle of an image read back (4 bytes a pixel), the GPU waited for
+bool VulkanDevice::ReadRegion(Image& image, u32 level, u32 x, u32 y, u32 width, u32 height, u32* pixels)
 {
-    if (width == 0 || height == 0 || x + width > image.width || y + height > image.height)
+    const u32 levelWidth = std::max(image.width >> level, 1u);
+    const u32 levelHeight = std::max(image.height >> level, 1u);
+    if (level >= image.levels || width == 0 || height == 0 || x + width > levelWidth || y + height > levelHeight)
     {
-        std::fprintf(stderr, "graphics: Vulkan: a read of %ux%u at %u,%u is outside the %ux%u target\n", width, height, x, y,
-                     image.width, image.height);
+        std::fprintf(stderr, "graphics: Vulkan: a read of %ux%u at %u,%u is outside level %u (%ux%u)\n", width, height, x, y, level,
+                     levelWidth, levelHeight);
         return false;
     }
 
-    Staging staging;
     const VkDeviceSize bytes = static_cast<VkDeviceSize>(width) * height * 4;
-    if (!MakeStaging(bytes, staging))
+    if (!EnsureReadback(bytes) ||
+        !UseImage(image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT))
     {
         return false;
     }
-    bool ok = BeginCommands();
-    if (ok)
+    VkBufferImageCopy copy{};
+    copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1};
+    copy.imageOffset = {static_cast<s32>(x), static_cast<s32>(y), 0};
+    copy.imageExtent = {width, height, 1};
+    fn_.vkCmdCopyImageToBuffer(slots_[recording_].commands, image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readback_.buffer, 1, &copy);
+    barriers_->BufferToHost(slots_[recording_].commands, readback_.buffer);
+    if (!WaitIdle())
     {
-        ok = barriers_->Use(commands_, image.image,
-                            {VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT});
+        return false;
     }
-    if (ok)
-    {
-        VkBufferImageCopy copy{};
-        copy.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-        copy.imageOffset = {static_cast<s32>(x), static_cast<s32>(y), 0};
-        copy.imageExtent = {width, height, 1};
-        fn_.vkCmdCopyImageToBuffer(commands_, image.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, staging.buffer, 1, &copy);
-        barriers_->BufferToHost(commands_, staging.buffer);
-        ok = SubmitAndWait();
-    }
-    if (ok)
-    {
-        std::memcpy(pixels, staging.mapped, static_cast<size_t>(bytes));
-    }
-    FreeStaging(staging);
-    return ok;
+    std::memcpy(pixels, readback_.mapped, static_cast<size_t>(bytes));
+    return true;
 }
 
 bool VulkanDevice::ReadTargetPixel(Target& t, u32 x, u32 y, u32* value)
@@ -830,8 +1421,8 @@ bool VulkanDevice::ReadTargetPixel(Target& t, u32 x, u32 y, u32* value)
         std::fprintf(stderr, "graphics: Vulkan: a read of a target the device doesn't have\n");
         return false;
     }
-    // (R in the lowest byte, as OpenGL's and Metal's reads are)
-    return ReadRegion(*image, x * t.scale, y * t.scale, 1, 1, value);
+    // (colour with R in the lowest byte, as OpenGL's and Metal's reads are; depth as the GS's value)
+    return ReadRegion(*image, 0, x * t.scale, y * t.scale, 1, 1, value);
 }
 
 void VulkanDevice::ReadTargetScaled(Target& t, std::vector<u32>& pixels)
@@ -844,67 +1435,34 @@ void VulkanDevice::ReadTargetScaled(Target& t, std::vector<u32>& pixels)
         return;
     }
     pixels.resize(static_cast<size_t>(image->width) * image->height);
-    if (!ReadRegion(*image, 0, 0, image->width, image->height, pixels.data()))
+    if (!ReadRegion(*image, 0, 0, 0, image->width, image->height, pixels.data()))
     {
         pixels.clear();
     }
 }
 
-void VulkanDevice::Finish()
+// V2's own: a level of a texture (or of a copy of a target) read back as RGBA bytes (a depth copy's words), the GPU waited for
+bool VulkanDevice::ReadTexture(TextureId texture, u32 level, std::vector<u32>& pixels)
 {
-    if (device_ != VK_NULL_HANDLE)
+    pixels.clear();
+    Image* image = ImageOf(texture);
+    if (image == nullptr)
     {
-        Check(fn_.vkQueueWaitIdle(queue_), "vkQueueWaitIdle");
+        std::fprintf(stderr, "graphics: Vulkan: a read of a texture the device doesn't have\n");
+        return false;
     }
+    const u32 width = std::max(image->width >> level, 1u);
+    const u32 height = std::max(image->height >> level, 1u);
+    pixels.resize(static_cast<size_t>(width) * height);
+    if (!ReadRegion(*image, level, 0, 0, width, height, pixels.data()))
+    {
+        pixels.clear();
+        return false;
+    }
+    return true;
 }
 
 // ---- Not built yet (each says so)
-
-void VulkanDevice::ClearDepth(Target&) { NotBuilt("ClearDepth", "V3"); }
-
-TextureId VulkanDevice::CopyTarget(Target&)
-{
-    NotBuilt("CopyTarget", "V3");
-    return 0;
-}
-
-void VulkanDevice::InitMemory(const LayoutTables&) { NotBuilt("InitMemory", "V2"); }
-void VulkanDevice::UploadMemory(const Gs::PageSet&, const u8*) { NotBuilt("UploadMemory", "V2"); }
-void VulkanDevice::ReadMemory(const Gs::PageSet&, u8*) { NotBuilt("ReadMemory", "V2"); }
-void VulkanDevice::MemoryFromTarget(Target&, const Gs::PageSet&) { NotBuilt("MemoryFromTarget", "V2"); }
-void VulkanDevice::TargetFromMemory(Target&, const Gs::PageSet&, const Rect&) { NotBuilt("TargetFromMemory", "V2"); }
-void VulkanDevice::MergeWrites(const Gs::PageSet&, const u8*, const std::vector<MergeGroup>&) { NotBuilt("MergeWrites", "V2"); }
-
-TextureId VulkanDevice::MakeTexture(const u32*, const u32*, u32)
-{
-    NotBuilt("MakeTexture", "V2");
-    return 0;
-}
-
-void VulkanDevice::UploadTexture(TextureId, u32, const Rect&, const u32*, u32) { NotBuilt("UploadTexture", "V2"); }
-
-TextureId VulkanDevice::MakeImage(u32, u32, const u32*)
-{
-    NotBuilt("MakeImage", "V2");
-    return 0;
-}
-
-void VulkanDevice::FreeTexture(TextureId texture)
-{
-    // Texture 0 is no texture; a texture of this device's is only ever a target's, which FreeTarget lets go of
-    if (texture != 0)
-    {
-        NotBuilt("FreeTexture", "V2");
-    }
-}
-
-void VulkanDevice::DecodeLevels(TextureId, const DecodeJob&) { NotBuilt("DecodeLevels", "V2"); }
-
-TextureId VulkanDevice::MakeUpscaled(TextureId, u32, u32, u32)
-{
-    NotBuilt("MakeUpscaled", "V2");
-    return 0;
-}
 
 void VulkanDevice::DrawBatch(const BatchKey&, const std::vector<HwVertex>&, const std::vector<BatchShape>&)
 {

@@ -1,0 +1,52 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// GS memory's pixels written into a target: every sample of the rectangle, in the pages asked for only (a page mask).
+// STORAGE: 0 colour as 32 bit, 1 colour as 16 bit (its 5 bits shifted up, the alpha bit as 0x80), 2 depth (the GS's value).
+layout(local_size_x = 16, local_size_y = 16) in;
+
+#include "gslayout.glsl"
+
+layout(std430, set = 0, binding = 0) readonly buffer Memory { uint mem[]; };
+layout(std140, set = 0, binding = 1) uniform Params
+{
+    LAYOUT_PARAMS
+    uint targetScale;
+    uint firstWord;
+    uint words;
+    uvec4 pageMask[4];
+    ivec4 rect;
+};
+layout(std430, set = 0, binding = 2) readonly buffer Table { uint table[]; };
+#if STORAGE == 2
+layout(r32ui, set = 0, binding = 3) uniform writeonly uimage2D target;
+#else
+layout(rgba8, set = 0, binding = 3) uniform writeonly image2D target;
+#endif
+
+#include "gsmemory.glsl"
+
+void main()
+{
+    uvec2 sampleAt = uvec2(rect.xy) + gl_GlobalInvocationID.xy;
+    if (sampleAt.x >= uint(rect.z) || sampleAt.y >= uint(rect.w))
+    {
+        return;
+    }
+    ivec2 p = ivec2(sampleAt / targetScale);
+    uint address = UnitAddress(p);
+    uint page = (address >> uint(unitShift)) >> 11;
+    if ((pageMask[page >> 7][(page >> 5) & 3u] & (1u << (page & 31u))) == 0u)
+    {
+        return;
+    }
+    uint v = MemUnit(address);
+#if STORAGE == 2
+    imageStore(target, ivec2(sampleAt), uvec4(v, 0u, 0u, 0u));
+#elif STORAGE == 0
+    imageStore(target, ivec2(sampleAt), vec4(uvec4(v & 255u, (v >> 8) & 255u, (v >> 16) & 255u, v >> 24)) / 255.0);
+#else
+    imageStore(target, ivec2(sampleAt),
+               vec4(float((v & 31u) << 3), float(((v >> 5) & 31u) << 3), float(((v >> 10) & 31u) << 3),
+                    (v & 0x8000u) != 0u ? 128.0 : 0.0) / 255.0);
+#endif
+}

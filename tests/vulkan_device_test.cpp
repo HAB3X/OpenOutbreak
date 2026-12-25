@@ -1,5 +1,6 @@
 // The Vulkan device's first step (ps2-native-runtime/docs/vulkan.md): start, make colour targets, clear one, read pixels back,
-// let go, with the validation layer and synchronisation validation on and nothing said by them. Exit 77 (ctest's skip) when the
+// let go, with the validation layer and synchronisation validation on and nothing said by them. (The targets' own tests are
+// vulkan_target_test's; this one keeps the start-up, the first reads and what isn't built yet.) Exit 77 (ctest's skip) when the
 // machine has no usable Vulkan; any other failure is a failure.
 //
 //   PS2_VULKAN_VALIDATION=1 vulkan_device_test [--sdl-video]
@@ -66,7 +67,7 @@ int main(int argc, char** argv)
     const char* validation = std::getenv("PS2_VULKAN_VALIDATION");
     if (validation == nullptr || std::strcmp(validation, "1") != 0)
     {
-        std::fprintf(stderr, "FAIL: PS2_VULKAN_VALIDATION=1 isn't set: the test means nothing without the validation layer\n");
+        std::fprintf(stderr, "FAIL: PS2_VULKAN_VALIDATION=1 isn't set: the test proves nothing without the validation layer\n");
         return 1;
     }
 
@@ -119,29 +120,32 @@ int main(int argc, char** argv)
         // The first target is as it was left
         CHECK_PIXEL(target, 5, 5, 0x003300FFu);
 
-        // What can't be made: a size the device can't do, and a depth target (V3)
+        // What can't be made: a size the device can't do
         Target huge = ColourTarget(device.MaxTargetSize() + 1, 8, 1);
         CHECK(!device.MakeTarget(huge));
         CHECK(huge.texture == 0);
+
+        // A depth target (step V2) is made, and holds the GS's value itself: a new one's pixels can be read
         Target depth = ColourTarget(16, 16, 1);
         depth.depth = true;
         depth.cls = ClassDepth32;
-        const u32 before = device.NotBuiltCalls();
-        CHECK(!device.MakeTarget(depth));
-        CHECK(depth.texture == 0);
-        CHECK(device.NotBuiltCalls() == before + 1);
+        depth.psm = Gs::PSMZ32;
+        CHECK(device.MakeTarget(depth));
+        CHECK(depth.texture != 0);
+        u32 zero = 0;
+        CHECK(device.ReadTargetPixel(depth, 3, 4, &zero));
+        device.FreeTarget(depth);
 
-        // What isn't built says so and returns nothing: it neither crashes nor pretends
-        const u32 widths[1] = {8};
-        const u32 heights[1] = {8};
-        CHECK(device.MakeTexture(widths, heights, 1) == 0);
-        CHECK(device.MakeImage(8, 8, nullptr) == 0);
-        CHECK(device.CopyTarget(target) == 0);
+        // What isn't built yet (the draw and the picture, steps V3 and V4) says so and returns nothing: it neither crashes nor
+        // pretends
+        const u32 before = device.NotBuiltCalls();
+        device.DrawBatch(BatchKey{}, {}, {});
+        CHECK(device.MergeCircuits(nullptr, 8, 8, 0.0f, false, 0) == 0);
         std::vector<u32> nothing = {1, 2, 3};
         device.ReadPicture(Picture{}, nothing);
         CHECK(nothing.empty());
         CHECK(!device.CopyPicture(Picture{}, 0, nullptr, nullptr));
-        CHECK(device.NotBuiltCalls() == before + 6);
+        CHECK(device.NotBuiltCalls() == before + 4);
 
         // A target let go of is gone: its read fails, and does not crash
         device.FreeTarget(scaled);

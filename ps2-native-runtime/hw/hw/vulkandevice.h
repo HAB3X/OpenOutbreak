@@ -1,14 +1,26 @@
 #pragma once
 
-// The hardware renderer's Vulkan device (gpudevice.h), built when PS2_VULKAN is on (docs/vulkan.md). Step V1 of
-// docs/research/vulkan-renderer-plan.md: it starts, makes colour targets, clears one and reads a pixel back. What isn't built
-// yet fails where it is called, with a line saying so in the log: it returns false or nothing, never a made-up result.
+// The hardware renderer's Vulkan device (gpudevice.h), built when PS2_VULKAN is on (docs/vulkan.md). Step V2 of
+// docs/research/vulkan-renderer-plan.md: targets, GS memory and its conversions, textures. What isn't built yet (DrawBatch, the
+// picture and the window) fails where it is called, with a line saying so in the log: it returns false or nothing, never a
+// made-up result.
+//
+// The work is recorded into a ring of command buffers with a fence each: the render thread records without waiting, a read back
+// or Finish waits, and anything let go of is destroyed once the fence of the last command buffer that could use it has passed.
+// Device memory comes from vulkanalloc.h's blocks. Every barrier and layout change goes through the one tracker
+// (vulkanbarriers.h). The code is in three files: vulkandevice.cpp (start-up, the ring, memory, targets), vulkanmemory.cpp (GS
+// memory and its conversions), vulkantexture.cpp (textures).
 
 #include "gpudevice.h"
+#include "vulkanalloc.h"
 #include "vulkanapi.h"
 #include "vulkanbarriers.h"
 
+#include <functional>
+#include <map>
+#include <memory>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 
 namespace NativeGraphics
@@ -36,13 +48,15 @@ public:
 
     bool MakeTarget(Target& target) override;
     void FreeTarget(Target& target) override;
-    void ClearDepth(Target& target) override;
+    // Depth is kept as the GS's own value (R32 uint), never as a float: there is no encoding to reverse, so nothing to do
+    void ClearDepth(Target&) override {}
+    // This device keeps no sums aside for a target (colour wrap is the shader's, from V3): nothing is ever pending
     bool Pending(const Target&) override { return false; }
     void Resolve(Target&) override {}
     TextureId CopyTarget(Target& target) override;
     bool ReadTargetPixel(Target& target, u32 x, u32 y, u32* value) override;
     void ReadTargetScaled(Target& target, std::vector<u32>& pixels) override;
-    void DropCopies() override {}
+    void DropCopies() override;
 
     void InitMemory(const LayoutTables& tables) override;
     void UploadMemory(const Gs::PageSet& pages, const u8* memory) override;
@@ -64,11 +78,17 @@ public:
     void ReadPicture(const Picture& picture, std::vector<u32>& pixels) override;
     bool CopyPicture(const Picture& picture, u32 slot, void* drawnFence, ShownTexture* shown) override;
     void PictureDone() override {}
+    // Everything recorded so far done by the GPU (waited for)
     void Finish() override;
     double GpuSeconds() const override { return -1.0; }
 
     // V1's own: a colour target set to one colour (red, green, blue, alpha, 0 to 1)
     bool ClearColour(Target& target, const f32 rgba[4]);
+    // V2's own: the command buffer being recorded sent to the GPU without waiting for it (the ring's submit; a read back, Finish and
+    // a full buffer send it too)
+    bool Flush() { return Submit(); }
+    // V2's own: a level of a texture read back (GpuDevice has no read of a texture: the tests need one)
+    bool ReadTexture(TextureId texture, u32 level, std::vector<u32>& pixels);
 
     // Why Init failed when this machine has no usable Vulkan (no library, no driver, no device that can do it); empty for any
     // other failure, and when Init has worked
@@ -86,41 +106,174 @@ public:
     // The validation layer's warnings and errors since the process started (any device; each was also logged)
     static u32 ValidationMessages();
 
+    // What the ring and the memory have done (tests): command buffers submitted, how many are in flight now, the ring's size,
+    // destroys waiting for a fence, the device memory allocator's memory objects and pieces, and all it asked the device for
+    u32 Submits() const { return static_cast<u32>(serial_); }
+    u32 InFlight() const;
+    static constexpr u32 RingSize = 3;
+    u32 PendingDestroys() const { return static_cast<u32>(retired_.size()); }
+    u32 MemoryObjects() const { return allocator_ != nullptr ? allocator_->MemoryObjects() : 0; }
+    u32 MemoryPieces() const { return allocator_ != nullptr ? allocator_->Pieces() : 0; }
+    u32 MemoryAllocations() const { return allocator_ != nullptr ? allocator_->TotalAllocations() : 0; }
+    // The texture's number of levels (tests; 0 for a texture the device doesn't have), and the textures and targets held
+    u32 TextureLevels(TextureId texture) const;
+    u32 ImageCount() const { return static_cast<u32>(images_.size()); }
+
 private:
     struct Image
     {
         VkImage image = VK_NULL_HANDLE;
-        VkDeviceMemory memory = VK_NULL_HANDLE;
+        Vk::MemoryPiece memory;
+        // All the levels (sampling), and each level alone (a compute shader writing it)
+        VkImageView view = VK_NULL_HANDLE;
+        std::vector<VkImageView> levelViews;
+        VkFormat format = VK_FORMAT_UNDEFINED;
         u32 width = 0;
         u32 height = 0;
+        u32 levels = 1;
+        bool depth = false;
     };
 
-    struct Staging
+    struct Buffer
     {
         VkBuffer buffer = VK_NULL_HANDLE;
-        VkDeviceMemory memory = VK_NULL_HANDLE;
-        void* mapped = nullptr;
+        Vk::MemoryPiece memory;
+        VkDeviceSize size = 0;
+        // The CPU's address when it is host memory
+        u8* mapped = nullptr;
     };
 
+    // One command buffer of the ring, with what it owns until its fence has passed: the staging the CPU wrote for it and the
+    // descriptor sets it uses
+    struct Slot
+    {
+        VkCommandBuffer commands = VK_NULL_HANDLE;
+        VkFence fence = VK_NULL_HANDLE;
+        bool inFlight = false;
+        // The submission it holds (or last held)
+        u64 serial = 0;
+        Buffer staging;
+        VkDeviceSize stagingUsed = 0;
+        std::vector<VkDescriptorPool> pools;
+        u32 pool = 0;
+        u32 setsInPool = 0;
+        // What has been recorded into it since it was opened (barriers, dispatches): a full one is sent
+        u32 operations = 0;
+    };
+
+    // A public method's work in the open command buffer: when the outermost one ends and the buffer is full, it is sent
+    class OperationScope
+    {
+    public:
+        explicit OperationScope(VulkanDevice& device) : device_(device) { device_.scopes_++; }
+        ~OperationScope()
+        {
+            if (--device_.scopes_ == 0)
+            {
+                device_.SubmitIfFull();
+            }
+        }
+        OperationScope(const OperationScope&) = delete;
+        OperationScope& operator=(const OperationScope&) = delete;
+
+    private:
+        VulkanDevice& device_;
+    };
+
+    // A compute kernel: its pipeline and the layout of its descriptors
+    struct Kernel
+    {
+        VkDescriptorSetLayout layout = VK_NULL_HANDLE;
+        VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
+        VkPipeline pipeline = VK_NULL_HANDLE;
+    };
+
+    // One descriptor of a dispatch
+    struct Bind
+    {
+        VkDescriptorType type = VK_DESCRIPTOR_TYPE_MAX_ENUM;
+        VkBuffer buffer = VK_NULL_HANDLE;
+        VkDeviceSize offset = 0;
+        VkDeviceSize range = 0;
+        VkImageView view = VK_NULL_HANDLE;
+        VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
+    };
+
+    enum KernelId : u32
+    {
+        KernelMemoryFromTarget32,
+        KernelMemoryFromTarget16,
+        KernelMemoryFromTargetDepth,
+        KernelTargetFromMemory32,
+        KernelTargetFromMemory16,
+        KernelTargetFromMemoryDepth,
+        KernelMergeWrites,
+        KernelDecodeLevel,
+        KernelUpscale,
+        KernelMipDown,
+        KernelCount,
+    };
+
+    // Where staged bytes are (a buffer and the offset in it)
+    struct Staged
+    {
+        VkBuffer buffer = VK_NULL_HANDLE;
+        VkDeviceSize offset = 0;
+    };
+
+    // Start-up (vulkandevice.cpp)
     bool LoadLibrary();
     bool MakeInstance();
     bool ChoosePhysicalDevice();
     bool MakeLogicalDevice();
     void QueryBlending(const std::vector<std::string>& extensions);
     bool MakeCommands();
+    bool MakeKernels();
+    bool MakeKernel(KernelId id, const char* shader, std::initializer_list<VkDescriptorType> bindings);
     void Destroy();
-
     bool Check(VkResult result, const char* what);
-    bool AllocateMemory(const VkMemoryRequirements& need, VkMemoryPropertyFlags wanted, VkMemoryPropertyFlags required,
-                        VkDeviceMemory* memory);
-    bool MakeStaging(VkDeviceSize bytes, Staging& staging);
-    void FreeStaging(Staging& staging);
+
+    // The ring: commands are recorded into the open slot; Submit sends it; WaitIdle waits for everything sent
+    VkCommandBuffer Commands();
+    bool Submit();
+    bool WaitIdle();
+    void SubmitIfFull();
+    void Collect();
+    bool WaitSlot(Slot& slot);
+    // Destroy something once the commands recorded so far (and any in flight) have finished
+    void Retire(std::function<void()> release);
+    u64 RetireSerial() const;
+
+    // Memory and objects
+    bool MakeBuffer(VkDeviceSize size, VkBufferUsageFlags usage, Vk::MemoryUse use, bool tracked, Buffer& buffer);
+    void FreeBuffer(Buffer& buffer, bool tracked, bool now);
+    bool MakeImageObject(u32 width, u32 height, u32 levels, VkFormat format, VkImageUsageFlags usage, bool storageViews, bool depth,
+                         TextureId* id);
     void FreeImage(TextureId id);
     Image* ImageOf(TextureId id);
-    bool BeginCommands();
-    bool SubmitAndWait();
-    bool ReadRegion(Image& image, u32 x, u32 y, u32 width, u32 height, u32* pixels);
+    const Image* ImageOf(TextureId id) const;
+    bool Stage(const void* data, size_t bytes, Staged* staged);
+    bool StageSpace(size_t bytes, u8** where, Staged* staged);
+    bool EnsureReadback(VkDeviceSize bytes);
+
+    // Barriers through the tracker (vulkanbarriers.h), for the open command buffer
+    bool UseImage(const Image& image, VkImageLayout layout, VkPipelineStageFlags2 stages, VkAccessFlags2 access);
+    bool UseBuffer(const Buffer& buffer, VkPipelineStageFlags2 stages, VkAccessFlags2 access);
+
+    // A compute dispatch: its descriptors made and bound
+    bool Dispatch(KernelId kernel, const Bind* binds, u32 count, u32 groupsX, u32 groupsY);
+    static Bind BufferBind(VkDescriptorType type, VkBuffer buffer, VkDeviceSize offset, VkDeviceSize range);
+    static Bind ImageBind(VkDescriptorType type, VkImageView view, VkImageLayout layout);
+    // A block of uniform bytes staged and bound
+    bool StageUniform(const void* data, size_t bytes, Bind* bind);
+
+    bool ReadRegion(Image& image, u32 level, u32 x, u32 y, u32 width, u32 height, u32* pixels);
     void NotBuilt(const char* what, const char* step);
+
+    // GS memory's copy and tables let go of (vulkanmemory.cpp)
+    void FreeMemoryObjects();
+    // A texture's mipmap levels made from level 0 (vulkantexture.cpp)
+    bool MakeMipmaps(const Image& image);
 
     HardwareStats& stats_;
     Vk::Functions fn_;
@@ -137,9 +290,28 @@ private:
     u32 queueFamily_ = 0;
     VkQueue queue_ = VK_NULL_HANDLE;
     VkCommandPool pool_ = VK_NULL_HANDLE;
-    VkCommandBuffer commands_ = VK_NULL_HANDLE;
-    VkFence fence_ = VK_NULL_HANDLE;
     std::unique_ptr<Vk::BarrierTracker> barriers_;
+    std::unique_ptr<Vk::DeviceAllocator> allocator_;
+
+    // The ring. serial_ counts the submissions made; the open slot (recording_) will hold submission serial_ + 1; completed_ is
+    // the newest submission every earlier one of which has finished
+    Slot slots_[RingSize];
+    int recording_ = -1;
+    u32 scopes_ = 0;
+    u32 next_ = 0;
+    u64 serial_ = 0;
+    u64 completed_ = 0;
+    struct Retired
+    {
+        u64 serial;
+        std::function<void()> release;
+    };
+    std::vector<Retired> retired_;
+    // The alignment staged data is given (a uniform or storage buffer's offset must be a multiple of the device's)
+    VkDeviceSize stagingAlignment_ = 256;
+    Buffer readback_;
+
+    Kernel kernels_[KernelCount];
 
     u32 maxImageSize_ = 0;
     std::string deviceName_;
@@ -151,6 +323,14 @@ private:
 
     std::unordered_map<TextureId, Image> images_;
     TextureId nextImage_ = 1;
+    // CopyTarget's textures by size and kind: (width, height, depth) -> texture
+    std::map<std::tuple<u32, u32, bool>, TextureId> copies_;
     u32 notBuilt_ = 0;
+
+    // GS memory's copy and the layout tables (InitMemory)
+    Buffer gsMemory_;
+    Buffer forward_[5];
+    Buffer inverse_[5];
+    bool memoryReady_ = false;
 };
 }

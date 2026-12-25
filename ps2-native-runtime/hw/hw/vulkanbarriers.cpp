@@ -22,6 +22,39 @@ void BarrierTracker::Add(VkImage image, VkImageAspectFlags aspect)
 
 void BarrierTracker::Forget(VkImage image) { images_.erase(image); }
 
+// What the use after the ones before it must wait for. The hazard is updated to include the use, whether or not a barrier is
+// recorded for it
+bool BarrierTracker::Plan(Hazard& hazard, bool layoutChange, VkPipelineStageFlags2 stages, VkAccessFlags2 access,
+                          VkPipelineStageFlags2* srcStages, VkAccessFlags2* srcAccess)
+{
+    const bool writes = Writes(access);
+
+    // A read of what an earlier read has already made visible, in the same layout: nothing to wait for
+    if (!layoutChange && !writes && (stages & ~hazard.readStages) == 0 && (access & ~hazard.readAccess) == 0)
+    {
+        return false;
+    }
+
+    // Wait for the last write (made available), and for every read since it when this use changes the resource
+    *srcStages = hazard.writeStages | (writes || layoutChange ? hazard.readStages : 0);
+    *srcAccess = hazard.writeAccess & WriteAccesses;
+
+    if (writes || layoutChange)
+    {
+        // The next use waits for this one (a layout change is a write of the image); the reads start again from here
+        hazard.writeStages = stages;
+        hazard.writeAccess = access;
+        hazard.readStages = writes ? 0 : stages;
+        hazard.readAccess = writes ? 0 : access;
+    }
+    else
+    {
+        hazard.readStages |= stages;
+        hazard.readAccess |= access;
+    }
+    return true;
+}
+
 bool BarrierTracker::Use(VkCommandBuffer commands, VkImage image, const ImageUse& next)
 {
     auto found = images_.find(image);
@@ -32,20 +65,17 @@ bool BarrierTracker::Use(VkCommandBuffer commands, VkImage image, const ImageUse
     }
 
     State& state = found->second;
-    const bool layoutChange = state.layout != next.layout;
-    const bool writes = Writes(next.access);
-
-    // A read of what an earlier read has already made visible, in the same layout: nothing to wait for
-    if (!layoutChange && !writes && (next.stages & ~state.readStages) == 0 && (next.access & ~state.readAccess) == 0)
+    VkPipelineStageFlags2 srcStages = 0;
+    VkAccessFlags2 srcAccess = 0;
+    if (!Plan(state.hazard, state.layout != next.layout, next.stages, next.access, &srcStages, &srcAccess))
     {
         return true;
     }
 
     VkImageMemoryBarrier2 barrier{};
     barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
-    // Wait for the last write (made available), and for every read since it when this use changes the image
-    barrier.srcStageMask = state.writeStages | (writes || layoutChange ? state.readStages : 0);
-    barrier.srcAccessMask = state.writeAccess & WriteAccesses;
+    barrier.srcStageMask = srcStages;
+    barrier.srcAccessMask = srcAccess;
     barrier.dstStageMask = next.stages;
     barrier.dstAccessMask = next.access;
     barrier.oldLayout = state.layout;
@@ -63,19 +93,48 @@ bool BarrierTracker::Use(VkCommandBuffer commands, VkImage image, const ImageUse
     recorded_++;
 
     state.layout = next.layout;
-    if (writes || layoutChange)
+    return true;
+}
+
+void BarrierTracker::AddBuffer(VkBuffer buffer) { buffers_[buffer] = Hazard{}; }
+
+void BarrierTracker::ForgetBuffer(VkBuffer buffer) { buffers_.erase(buffer); }
+
+bool BarrierTracker::UseBuffer(VkCommandBuffer commands, VkBuffer buffer, VkPipelineStageFlags2 stages, VkAccessFlags2 access)
+{
+    auto found = buffers_.find(buffer);
+    if (found == buffers_.end())
     {
-        // The next use waits for this one (a layout change is a write of the image); the reads start again from here
-        state.writeStages = next.stages;
-        state.writeAccess = next.access;
-        state.readStages = writes ? 0 : next.stages;
-        state.readAccess = writes ? 0 : next.access;
+        std::fprintf(stderr, "graphics: Vulkan: a barrier for a buffer the tracker doesn't know\n");
+        return false;
     }
-    else
+
+    VkPipelineStageFlags2 srcStages = 0;
+    VkAccessFlags2 srcAccess = 0;
+    if (!Plan(found->second, false, stages, access, &srcStages, &srcAccess) || srcStages == 0)
     {
-        state.readStages |= next.stages;
-        state.readAccess |= next.access;
+        // Nothing before this use that it has to wait for (a buffer has no layout to change)
+        return true;
     }
+
+    VkBufferMemoryBarrier2 barrier{};
+    barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
+    barrier.srcStageMask = srcStages;
+    barrier.srcAccessMask = srcAccess;
+    barrier.dstStageMask = stages;
+    barrier.dstAccessMask = access;
+    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.buffer = buffer;
+    barrier.offset = 0;
+    barrier.size = VK_WHOLE_SIZE;
+
+    VkDependencyInfo dependency{};
+    dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+    dependency.bufferMemoryBarrierCount = 1;
+    dependency.pBufferMemoryBarriers = &barrier;
+    record_(commands, &dependency);
+    recorded_++;
     return true;
 }
 

@@ -47,10 +47,13 @@ namespace NativeGraphics::Vk
     X(vkDestroyFence)                     \
     X(vkWaitForFences)                    \
     X(vkResetFences)                      \
+    X(vkGetFenceStatus)                   \
     X(vkCreateImage)                      \
     X(vkDestroyImage)                     \
     X(vkGetImageMemoryRequirements)       \
     X(vkBindImageMemory)                  \
+    X(vkCreateImageView)                  \
+    X(vkDestroyImageView)                 \
     X(vkCreateBuffer)                     \
     X(vkDestroyBuffer)                    \
     X(vkGetBufferMemoryRequirements)      \
@@ -59,8 +62,28 @@ namespace NativeGraphics::Vk
     X(vkFreeMemory)                       \
     X(vkMapMemory)                        \
     X(vkUnmapMemory)                      \
+    X(vkCreateShaderModule)               \
+    X(vkDestroyShaderModule)              \
+    X(vkCreateDescriptorSetLayout)        \
+    X(vkDestroyDescriptorSetLayout)       \
+    X(vkCreatePipelineLayout)             \
+    X(vkDestroyPipelineLayout)            \
+    X(vkCreateComputePipelines)           \
+    X(vkDestroyPipeline)                  \
+    X(vkCreateDescriptorPool)             \
+    X(vkDestroyDescriptorPool)            \
+    X(vkResetDescriptorPool)              \
+    X(vkAllocateDescriptorSets)           \
+    X(vkUpdateDescriptorSets)             \
     X(vkCmdClearColorImage)               \
     X(vkCmdCopyImageToBuffer)             \
+    X(vkCmdCopyBufferToImage)             \
+    X(vkCmdCopyImage)                     \
+    X(vkCmdCopyBuffer)                    \
+    X(vkCmdFillBuffer)                    \
+    X(vkCmdBindPipeline)                  \
+    X(vkCmdBindDescriptorSets)            \
+    X(vkCmdDispatch)                      \
     X(vkCmdPipelineBarrier2)
 
 struct Functions

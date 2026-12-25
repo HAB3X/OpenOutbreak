@@ -1,6 +1,6 @@
 // The Vulkan barrier tracker's decisions (ps2-native-runtime/hw/hw/vulkanbarriers.h) against a recorder that keeps what it is
 // given: no GPU needed. The first use of an image waits for nothing; a read after a write waits for it; a second read inside
-// what the first made visible waits for nothing; a write after reads waits for them.
+// what the first made visible waits for nothing; a write after reads waits for them. Buffers go the same way, with no layout.
 #include "hw/vulkanbarriers.h"
 
 #include <cstdio>
@@ -47,6 +47,9 @@ int g_failures = 0;
 
 constexpr ImageUse Clear{VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT};
 constexpr ImageUse Copy{VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT};
+constexpr VkPipelineStageFlags2 Compute = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+constexpr VkAccessFlags2 StorageWrite = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT;
+constexpr VkAccessFlags2 StorageRead = VK_ACCESS_2_SHADER_STORAGE_READ_BIT;
 constexpr ImageUse Blit{VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_BLIT_BIT, VK_ACCESS_2_TRANSFER_READ_BIT};
 }
 
@@ -119,10 +122,48 @@ int main()
     CHECK(g_recorded[5].buffer.dstAccessMask == VK_ACCESS_2_HOST_READ_BIT);
     CHECK(tracker.Recorded() == 6);
 
+    // A buffer: unknown until added, and its first use (a write) waits for nothing, so records nothing
+    const VkBuffer memory = reinterpret_cast<VkBuffer>(static_cast<uintptr_t>(0x30));
+    CHECK(!tracker.UseBuffer(commands, memory, Compute, StorageWrite));
+    tracker.AddBuffer(memory);
+    CHECK(tracker.UseBuffer(commands, memory, Compute, StorageWrite));
+    CHECK(g_recorded.size() == 6);
+    // A write after a write: waits for it
+    CHECK(tracker.UseBuffer(commands, memory, Compute, StorageRead | StorageWrite));
+    CHECK(g_recorded.size() == 7);
+    CHECK(g_recorded[6].isBuffer);
+    CHECK(g_recorded[6].buffer.buffer == memory);
+    CHECK(g_recorded[6].buffer.srcStageMask == Compute);
+    CHECK(g_recorded[6].buffer.srcAccessMask == StorageWrite);
+    CHECK(g_recorded[6].buffer.dstStageMask == Compute);
+    CHECK(g_recorded[6].buffer.dstAccessMask == (StorageRead | StorageWrite));
+    // A copy reading what the shader wrote: a barrier; the same read again: none; a read in another stage: one more
+    CHECK(tracker.UseBuffer(commands, memory, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT));
+    CHECK(g_recorded.size() == 8);
+    CHECK(g_recorded[7].buffer.srcStageMask == Compute);
+    CHECK(g_recorded[7].buffer.dstStageMask == VK_PIPELINE_STAGE_2_COPY_BIT);
+    CHECK(tracker.UseBuffer(commands, memory, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT));
+    CHECK(g_recorded.size() == 8);
+    CHECK(tracker.UseBuffer(commands, memory, Compute, StorageRead));
+    CHECK(g_recorded.size() == 9);
+    // A write after those reads waits for both stages
+    CHECK(tracker.UseBuffer(commands, memory, Compute, StorageWrite));
+    CHECK(g_recorded.size() == 10);
+    CHECK((g_recorded[9].buffer.srcStageMask & VK_PIPELINE_STAGE_2_COPY_BIT) != 0);
+    CHECK((g_recorded[9].buffer.srcStageMask & Compute) != 0);
+    // A fresh buffer whose first use is a read waits for nothing
+    const VkBuffer fresh = reinterpret_cast<VkBuffer>(static_cast<uintptr_t>(0x40));
+    tracker.AddBuffer(fresh);
+    CHECK(tracker.UseBuffer(commands, fresh, Compute, StorageRead));
+    CHECK(g_recorded.size() == 10);
+    tracker.ForgetBuffer(memory);
+    CHECK(!tracker.UseBuffer(commands, memory, Compute, StorageRead));
+    CHECK(tracker.Recorded() == 10);
+
     // Let go of: unknown again
     tracker.Forget(image);
     CHECK(!tracker.Use(commands, image, Copy));
-    CHECK(g_recorded.size() == 6);
+    CHECK(g_recorded.size() == 10);
 
     CHECK(BarrierTracker::Writes(VK_ACCESS_2_TRANSFER_WRITE_BIT));
     CHECK(BarrierTracker::Writes(VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_TRANSFER_READ_BIT));

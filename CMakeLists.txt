@@ -81,10 +81,21 @@ if(PS2_VULKAN)
     # The same through SDL's own Vulkan loading (SDL's offscreen video driver: no display needed)
     add_test(NAME vulkan_device_sdl COMMAND vulkan_device_test --sdl-video)
     set_tests_properties(vulkan_device_sdl PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "PS2_VULKAN_VALIDATION=1;SDL_VIDEODRIVER=offscreen")
-    # The barrier tracker's decisions, no GPU needed
+    # The barrier tracker's decisions and the memory sub-allocator, no GPU needed
     add_executable(vulkan_barriers_test tests/vulkan_barriers_test.cpp)
     target_link_libraries(vulkan_barriers_test PRIVATE ps2hw)
     add_test(NAME vulkan_barriers COMMAND vulkan_barriers_test)
+    add_executable(vulkan_allocator_test tests/vulkan_allocator_test.cpp)
+    target_link_libraries(vulkan_allocator_test PRIVATE ps2hw)
+    add_test(NAME vulkan_allocator COMMAND vulkan_allocator_test)
+    # Step V2: targets, copies, the command buffer ring and memory; GS memory against the CPU's layouts; textures against the CPU's
+    # decode. Each on the machine's Vulkan with the validation layer on (exit code 77 is a skip)
+    foreach(name vulkan_target vulkan_memory vulkan_texture)
+        add_executable(${name}_test tests/${name}_test.cpp)
+        target_link_libraries(${name}_test PRIVATE ps2hw)
+        add_test(NAME ${name} COMMAND ${name}_test)
+        set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "PS2_VULKAN_VALIDATION=1")
+    endforeach()
 endif()
 # The native screens drawn without a game (tests/ui_preview.cpp, tools/ui_render.py): the screens' drawing code against a settings model read from a file
 # (a development tool for the Mac: it uses setenv, which MinGW lacks)

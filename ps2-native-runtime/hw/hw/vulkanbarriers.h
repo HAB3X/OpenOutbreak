@@ -4,7 +4,9 @@
 // known here; the device says how it is about to use it (a layout, the pipeline stages, the memory access) and the tracker
 // records the barrier that use needs after the last one, or none. Nothing else calls vkCmdPipelineBarrier2.
 //
-// An image is tracked whole (all its levels and layers move together): enough while targets have one level and one layer.
+// An image is tracked whole (all its levels and layers move together): the device keeps a mipmapped texture in one layout for
+// all its levels (a compute pass writes any level in GENERAL, a draw reads every level in SHADER_READ_ONLY), so one state is
+// enough. A buffer is tracked the same way without a layout.
 
 #include "common.h"
 #include "vulkanapi.h"
@@ -34,6 +36,11 @@ public:
     // image the tracker doesn't know
     bool Use(VkCommandBuffer commands, VkImage image, const ImageUse& next);
 
+    // The same for a buffer (a new one has nothing before it; a use after nothing at all records no barrier)
+    void AddBuffer(VkBuffer buffer);
+    void ForgetBuffer(VkBuffer buffer);
+    bool UseBuffer(VkCommandBuffer commands, VkBuffer buffer, VkPipelineStageFlags2 stages, VkAccessFlags2 access);
+
     // A buffer the GPU's copy wrote, for the CPU to read once the queue's fence has been waited for
     void BufferToHost(VkCommandBuffer commands, VkBuffer buffer);
 
@@ -43,10 +50,9 @@ public:
     static bool Writes(VkAccessFlags2 access);
 
 private:
-    struct State
+    // What the uses of one resource so far leave for the next to wait for
+    struct Hazard
     {
-        VkImageAspectFlags aspect = 0;
-        VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
         // The last write (or layout change) and what it is made visible to since: later uses wait for it
         VkPipelineStageFlags2 writeStages = 0;
         VkAccessFlags2 writeAccess = 0;
@@ -56,8 +62,20 @@ private:
         VkAccessFlags2 readAccess = 0;
     };
 
+    struct State
+    {
+        VkImageAspectFlags aspect = 0;
+        VkImageLayout layout = VK_IMAGE_LAYOUT_UNDEFINED;
+        Hazard hazard;
+    };
+
+    // The wait a use needs (false: none) and the hazard as it stands after the use
+    static bool Plan(Hazard& hazard, bool layoutChange, VkPipelineStageFlags2 stages, VkAccessFlags2 access,
+                     VkPipelineStageFlags2* srcStages, VkAccessFlags2* srcAccess);
+
     PFN_vkCmdPipelineBarrier2 record_;
     std::unordered_map<VkImage, State> images_;
+    std::unordered_map<VkBuffer, Hazard> buffers_;
     u32 recorded_ = 0;
 };
 }
