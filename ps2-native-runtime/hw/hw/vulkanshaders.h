@@ -18,4 +18,6 @@ struct ShaderBlob
 
 extern const ShaderBlob ShaderBlobs[];
 extern const size_t ShaderBlobCount;
+// The blob of a name (the CMake shader's: draw_frag, present_vert), null when this build has none
+const ShaderBlob* FindShader(const char* name);
 }

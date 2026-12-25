@@ -78,6 +78,14 @@ if(PS2_VULKAN)
         add_test(NAME ${name} COMMAND ${name}_test)
         set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "PS2_VULKAN_VALIDATION=1")
     endforeach()
+    # Step V4: the window's presenter drawn offscreen against a CPU reference (the presenter's own files, with a few stand-ins for what
+    # the program around them is: its log and its menus)
+    add_executable(vulkan_present_test tests/vulkan_present_test.cpp ${PS2_RUNTIME_DIR}/runtime/src/presentvk.cpp
+                   ${PS2_RUNTIME_DIR}/runtime/src/ui/overlayvk.cpp)
+    target_include_directories(vulkan_present_test PRIVATE ${PS2_RUNTIME_DIR}/runtime/src ${PS2_RUNTIME_DIR}/runtime/include)
+    target_link_libraries(vulkan_present_test PRIVATE ps2hw)
+    add_test(NAME vulkan_present COMMAND vulkan_present_test)
+    set_tests_properties(vulkan_present PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "PS2_VULKAN_VALIDATION=1")
 endif()
 # The native screens drawn without a game (tests/ui_preview.cpp, tools/ui_render.py): the screens' drawing code against a settings model read from a file
 # (a development tool for the Mac: it uses setenv, which MinGW lacks)

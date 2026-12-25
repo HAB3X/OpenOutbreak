@@ -120,18 +120,6 @@ struct CircuitParams
 static_assert(sizeof(CircuitParams) == 80);
 
 u32 GroupsOf(u32 count, u32 groupSize) { return (count + groupSize - 1) / groupSize; }
-
-const Vk::ShaderBlob* FindShader(const char* name)
-{
-    for (size_t i = 0; i < Vk::ShaderBlobCount; i++)
-    {
-        if (std::strcmp(Vk::ShaderBlobs[i].name, name) == 0)
-        {
-            return &Vk::ShaderBlobs[i];
-        }
-    }
-    return nullptr;
-}
 }
 
 // ---- Start and end
@@ -189,7 +177,7 @@ bool VulkanDevice::MakeDraw()
     VkShaderModule* modules[2] = {&drawVertex_, &drawFragment_};
     for (u32 i = 0; i < 2; i++)
     {
-        const Vk::ShaderBlob* blob = FindShader(names[i]);
+        const Vk::ShaderBlob* blob = Vk::FindShader(names[i]);
         if (blob == nullptr)
         {
             std::fprintf(stderr, "graphics: Vulkan: the shader %s isn't in this build\n", names[i]);

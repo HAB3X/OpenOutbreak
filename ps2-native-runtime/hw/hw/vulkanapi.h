@@ -62,6 +62,7 @@ namespace NativeGraphics::Vk
     X(vkDestroyCommandPool)               \
     X(vkAllocateCommandBuffers)           \
     X(vkResetCommandBuffer)               \
+    X(vkFreeCommandBuffers)               \
     X(vkBeginCommandBuffer)               \
     X(vkEndCommandBuffer)                 \
     X(vkCreateFence)                      \
