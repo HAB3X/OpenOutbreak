@@ -38,12 +38,17 @@ VulkanDevice::~VulkanDevice() { Destroy(); }
 
 bool VulkanDevice::Check(VkResult result, const char* what)
 {
-    if (result != VK_SUCCESS)
+    if (result == VK_ERROR_DEVICE_LOST && gpu_ != nullptr)
+    {
+        gpu_->MarkLost(what);
+    }
+    // (once the card is lost every call after it fails too: the one line said why)
+    if (result != VK_SUCCESS && !Lost())
     {
         std::fprintf(stderr, "graphics: Vulkan: %s failed (VkResult %d)\n", what, static_cast<int>(result));
         return false;
     }
-    return true;
+    return result == VK_SUCCESS;
 }
 
 // ---- Start-up
@@ -457,6 +462,10 @@ VkCommandBuffer VulkanDevice::Commands()
         return slots_[recording_].commands;
     }
 
+    if (Lost())
+    {
+        return VK_NULL_HANDLE;
+    }
     Collect();
     Slot& slot = slots_[next_];
     if (slot.inFlight && !WaitSlot(slot))
@@ -524,6 +533,12 @@ bool VulkanDevice::Submit()
     signal.semaphore = timeline_;
     signal.value = serial_ + 1;
     signal.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    if (loseAfter_ != 0 && serial_ >= loseAfter_)
+    {
+        // The test of the loss (PS2_VULKAN_LOSE_AFTER): this and every later command buffer is not sent, as if the card had gone
+        gpu_->MarkLost("PS2_VULKAN_LOSE_AFTER");
+        return false;
+    }
     VkSubmitInfo2 submit{};
     submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
     submit.waitSemaphoreInfoCount = static_cast<u32>(waits_.size());
@@ -987,7 +1002,10 @@ bool VulkanDevice::Dispatch(KernelId id, const Bind* binds, u32 count, u32 group
 void VulkanDevice::Refused(const char* what)
 {
     refused_++;
-    std::fprintf(stderr, "graphics: Vulkan: %s: refused\n", what);
+    if (!Lost())
+    {
+        std::fprintf(stderr, "graphics: Vulkan: %s: refused\n", what);
+    }
 }
 
 // ---- Targets
@@ -1165,6 +1183,11 @@ bool VulkanDevice::ReadTexture(TextureId texture, u32 level, std::vector<u32>& p
 // ---- The factory and the probe
 
 std::unique_ptr<GpuDevice> MakeVulkanDevice(HardwareStats& stats, const Gs::Gs&) { return std::make_unique<VulkanDevice>(stats, true); }
+
+bool VulkanBuilt() { return true; }
+void VulkanSetSettingsFolder(const std::string& folder) { VulkanGpu::SetSettingsFolder(folder); }
+bool VulkanLostLastTime(const std::string& folder, std::string* what) { return VulkanGpu::LostLastTime(folder, what); }
+void VulkanForgetLost(const std::string& folder) { VulkanGpu::ForgetLost(folder); }
 
 bool VulkanProbe(std::string* summary)
 {

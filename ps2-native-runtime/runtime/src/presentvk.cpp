@@ -563,7 +563,12 @@ Frame& VulkanPresenter::NextFrame(u32* index)
 bool VulkanPresenter::Submit(const VkSubmitInfo2& submit, VkFence fence)
 {
     std::lock_guard<std::mutex> lock(gpu_->queueLock);
-    return gpu_->fn.vkQueueSubmit2(gpu_->queue, 1, &submit, fence) == VK_SUCCESS;
+    const VkResult result = gpu_->fn.vkQueueSubmit2(gpu_->queue, 1, &submit, fence);
+    if (result == VK_ERROR_DEVICE_LOST)
+    {
+        gpu_->MarkLost("the presenter's vkQueueSubmit2");
+    }
+    return result == VK_SUCCESS;
 }
 
 // ---- The swapchain
@@ -1148,9 +1153,9 @@ static bool BeginCommands(Functions& fn, VkCommandBuffer commands)
 
 void* VulkanPresenter::Present(const WindowFrame& wf, bool picture)
 {
-    if (gpu_ == nullptr || !EnsureSwapchain(static_cast<u32>(wf.width), static_cast<u32>(wf.height)))
+    if (gpu_ == nullptr || gpu_->lost.load() || !EnsureSwapchain(static_cast<u32>(wf.width), static_cast<u32>(wf.height)))
     {
-        // (nothing to show to: the window is hidden, has no surface or has no size)
+        // (nothing to show to: the window is hidden, has no surface or has no size, or the graphics card is lost)
         return nullptr;
     }
     Functions& fn = gpu_->fn;
@@ -1167,6 +1172,11 @@ void* VulkanPresenter::Present(const WindowFrame& wf, bool picture)
             return nullptr;
         }
         result = fn.vkAcquireNextImageKHR(gpu_->device, swapchain_, UINT64_MAX, frame.acquired, VK_NULL_HANDLE, &imageIndex);
+    }
+    if (result == VK_ERROR_DEVICE_LOST)
+    {
+        gpu_->MarkLost("vkAcquireNextImageKHR");
+        return nullptr;
     }
     if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
     {
@@ -1241,6 +1251,10 @@ void* VulkanPresenter::Present(const WindowFrame& wf, bool picture)
     {
         // (shown, or about to be not: the next frame makes a swapchain of the window as it is)
         swapchainStale_ = true;
+    }
+    else if (result == VK_ERROR_DEVICE_LOST)
+    {
+        gpu_->MarkLost("vkQueuePresentKHR");
     }
     else if (result != VK_SUCCESS)
     {

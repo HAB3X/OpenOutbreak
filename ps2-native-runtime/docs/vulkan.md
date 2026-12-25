@@ -304,6 +304,33 @@ How it is checked (watch each fail first):
 - Replays of both recordings in every mode (`off`, `sync`, the default; reuse on and off) against the tip before this part: all
   `replay.txt` the same, validation and synchronisation validation clean.
 
+### V5, part c: choosing it
+
+The Display tab's **Renderer** row (`DisplaySetting::Renderer`) lists OpenGL, Vulkan (only where the build has it: `VulkanBuilt()`;
+never on a Mac, which stays on Metal) and Software; on Apple silicon it is OpenGL, Metal and Software as before. `graphics.txt`
+says `renderer = vulkan`, `--gs vulkan` and `$PS2_GS=vulkan` name it for a run, and a game's own default can be `"vulkan"`.
+**The default is not changed**: Metal on Apple silicon, OpenGL elsewhere; Vulkan is chosen by the player.
+
+Every way it can fail logs why, and the game draws with OpenGL:
+
+| Failure | What happens | How it is tested |
+|---|---|---|
+| a build without Vulkan | the row is not offered; `renderer = vulkan` in the file logs `this build has no Vulkan` and OpenGL draws | the Mac build (`PS2_VULKAN=OFF`) |
+| no loader (`libvulkan`, `vulkan-1.dll`) | `no Vulkan loader (libvulkan) on this machine` | `vulkan_unavailable_loader` (`PS2_VULKAN_LIBRARY` names a loader that is not there); replay with the same |
+| a loader with no driver | `no Vulkan driver (VK_ERROR_INCOMPATIBLE_DRIVER)` | `vulkan_unavailable_driver` (`VK_ICD_FILENAMES` and `VK_DRIVER_FILES` point nowhere); replay with the same |
+| a GPU with no blending path | the reason from part a | `vulkan_refusal`, `vulkan_refusal_forced` |
+| the window has no Vulkan surface | `this window has no Vulkan surface`, then `the Vulkan window couldn't be made ...: OpenGL draws` | a run on the dummy video driver (below) |
+| the graphics card stops answering during a run | `VK_ERROR_DEVICE_LOST` from any call marks the GPU lost: one line on the log, `vulkan_lost.txt` written in the settings folder, and from then on the renderer's device and the presenter send and wait for nothing. The program goes on with a frozen picture. | `vulkan_lost` (`PS2_VULKAN_LOSE_AFTER=3` stops sending command buffers after the third, as if the card had gone: later calls fail at once, no hang, validation clean) and a replay with `PS2_VULKAN_LOSE_AFTER=12` |
+| the start after a loss | with Vulkan coming from `graphics.txt`, the start logs why, draws with OpenGL, writes `renderer = hardware` into `graphics.txt` and takes `vulkan_lost.txt` away; choosing Vulkan in the Display tab is how it comes back. With `--gs vulkan` or `$PS2_GS` it is tried again and the note stays. | run in the VM: the four starts in the report |
+
+What is not proved: the loss is simulated (a real driver's `VK_ERROR_DEVICE_LOST` can arrive from any call, and the code treats every
+`Check` and the presenter's acquire, present and submit alike, but only a real GPU reset shows that no driver call after it
+crashes); and a window with no Vulkan surface ends the run on the dummy video driver in the VM, because that driver has no OpenGL
+either (OpenGL alone ends the same way: `no window to draw in`).
+
+Other switches added by this part: `PS2_VULKAN_LIBRARY=name` (the loader to open when SDL's video driver has none of its own),
+`PS2_VULKAN_LOSE_AFTER=n`.
+
 ## Building and running
 
 ```sh

@@ -152,6 +152,8 @@ public:
     // a background thread while the general pipeline draws (the default), or not at all (=off)
     bool SpecialisesInBackground() const { return specialise_ == Specialise::Background; }
     bool Specialises() const { return specialise_ != Specialise::Off; }
+    // Whether the graphics card was lost (the log says when and where)
+    bool GpuLost() const { return Lost(); }
     // Whether a draw reuses the descriptor set and the constants of the draw before it when they are the same (on; PS2_VULKAN_REUSE=off
     // turns it off, to measure what it saves and to test the pools with a set for each draw)
     void SetReuse(bool on) { reuse_ = on; }
@@ -296,6 +298,8 @@ private:
     void DestroyDraw();
     void Destroy();
     bool Check(VkResult result, const char* what);
+    // The graphics card stopped answering (VulkanGpu::MarkLost)
+    bool Lost() const { return gpu_ != nullptr && gpu_->lost.load(); }
 
     // The ring: commands are recorded into the open slot; Submit sends it; WaitIdle waits for everything sent
     VkCommandBuffer Commands();
@@ -380,6 +384,8 @@ private:
     };
     Specialise specialise_ = Specialise::Background;
     bool reuse_ = true;
+    // Command buffers sent before PS2_VULKAN_LOSE_AFTER stops them (0: never)
+    u64 loseAfter_ = 0;
     int recording_ = -1;
     u32 scopes_ = 0;
     u32 next_ = 0;

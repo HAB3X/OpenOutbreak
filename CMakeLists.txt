@@ -101,6 +101,16 @@ if(PS2_VULKAN)
         set_tests_properties(vulkan_draw_specialise_${mode} PROPERTIES SKIP_RETURN_CODE 77
                              ENVIRONMENT "PS2_VULKAN_VALIDATION=1;PS2_VULKAN_SPECIALISE=${mode}")
     endforeach()
+    # Step V5, part c: the ways Vulkan can be missing or can stop (nothing may crash; each says why and OpenGL draws): no loader, no
+    # driver, and the graphics card lost in the middle of a run
+    add_test(NAME vulkan_unavailable_loader COMMAND vulkan_device_test --unavailable "no Vulkan loader")
+    set_tests_properties(vulkan_unavailable_loader PROPERTIES ENVIRONMENT "PS2_VULKAN_LIBRARY=libvulkan_that_is_not_there.so.9")
+    add_test(NAME vulkan_unavailable_driver COMMAND vulkan_device_test --unavailable "no Vulkan driver")
+    set_tests_properties(vulkan_unavailable_driver PROPERTIES ENVIRONMENT "VK_ICD_FILENAMES=/nonexistent/no_icd.json;VK_DRIVER_FILES=/nonexistent/no_icd.json")
+    add_executable(vulkan_lost_test tests/vulkan_lost_test.cpp)
+    target_link_libraries(vulkan_lost_test PRIVATE ps2hw)
+    add_test(NAME vulkan_lost COMMAND vulkan_lost_test)
+    set_tests_properties(vulkan_lost PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 ENVIRONMENT "PS2_VULKAN_VALIDATION=1")
     # Step V5: the draw on each blending path in turn (PS2_VULKAN_BLEND forces it; the test fails if the device took another)
     foreach(path attachment feedback copy)
         add_test(NAME vulkan_draw_${path} COMMAND vulkan_draw_test)

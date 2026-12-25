@@ -17,6 +17,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <atomic>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -55,8 +56,17 @@ public:
     // The validation layer's warnings and errors since the process started (any device; each was also logged)
     static u32 ValidationMessages();
     static const char* BlendPathName(BlendPath path) { return NativeGraphics::BlendPathName(path); }
-    // Where the pipeline cache is kept (the settings folder's vulkan_pipelines.cache), before the gpu is made; $PS2_VULKAN_CACHE wins
-    static void SetPipelineCacheFile(const std::string& path);
+    // The settings folder, given before the gpu is made: the pipeline cache is kept in it (vulkan_pipelines.cache; $PS2_VULKAN_CACHE
+    // names another file) and so is the note that the GPU was lost (vulkan_lost.txt)
+    static void SetSettingsFolder(const std::string& folder);
+    // Whether the note is there, and what it says (when and where the GPU stopped answering); the note is taken away
+    static bool LostLastTime(const std::string& folder, std::string* what);
+    static void ForgetLost(const std::string& folder);
+    // The GPU stopped answering (VK_ERROR_DEVICE_LOST, in `where`): said once on the log with what happens next, the note written, and
+    // from then on the renderer's device and the presenter do nothing and wait for nothing. The program goes on (no picture) and the
+    // next start uses OpenGL. The tests can cause it: PS2_VULKAN_LOSE_AFTER=n sends no more command buffers after the n-th
+    void MarkLost(const char* where);
+    std::atomic<bool> lost{false};
 
     // The pipeline cache the draw's and the kernels' pipelines are made with: filled from the cache file when this GPU and driver wrote
     // it (SetPipelineCacheFile, or $PS2_VULKAN_CACHE), written back when the program's Vulkan is let go of and now and then in

@@ -309,6 +309,56 @@ Row DisplayChoice(const std::string& label, const std::string& description, Disp
     return row;
 }
 
+// The Renderer row: the renderers this machine and this build have, each by the number DisplaySetting::Renderer gives it (0 OpenGL,
+// 1 Metal, 2 software, 3 Vulkan). Metal needs an Apple GPU; Vulkan needs a build with it, is not the default and is never offered on a
+// Mac (it stays on Metal)
+Row RendererRow()
+{
+    struct Option
+    {
+        const char* text;
+        int value;
+    };
+    std::vector<Option> options = {{"OpenGL", 0}};
+#if defined(__APPLE__) && defined(__aarch64__)
+    options.push_back({"Metal", 1});
+    const char* description =
+        "How the graphics are drawn: OpenGL or Metal on the graphics card, or software (slow). Applies at the next start";
+#else
+    const bool vulkan = DisplayVulkanOffered();
+    if (vulkan)
+    {
+        options.push_back({"Vulkan", 3});
+    }
+    const char* description = vulkan ? "How the graphics are drawn: OpenGL or Vulkan on the graphics card, or software (slow). OpenGL is the "
+                                       "default; if Vulkan can't start, OpenGL draws. Applies at the next start"
+                                     : "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start";
+#endif
+    options.push_back({"Software", 2});
+    std::vector<std::string> texts;
+    for (const Option& option : options)
+    {
+        texts.push_back(option.text);
+    }
+    // (a setting this build doesn't offer shows as the first, OpenGL, which draws instead)
+    auto indexOf = [options](int value) {
+        for (size_t i = 0; i < options.size(); i++)
+        {
+            if (options[i].value == value)
+            {
+                return static_cast<int>(i);
+            }
+        }
+        return 0;
+    };
+    Row row = Choice(
+        "Renderer", description, [indexOf] { return indexOf(DisplayGet(DisplaySetting::Renderer)); },
+        [options](int index) { DisplaySet(DisplaySetting::Renderer, options[static_cast<size_t>(std::clamp(index, 0, static_cast<int>(options.size()) - 1))].value); },
+        texts);
+    row.initial = indexOf(DisplayDefault(DisplaySetting::Renderer));
+    return row;
+}
+
 Row Action(const std::string& label, const std::string& description, std::function<void()> activate)
 {
     Row row;
@@ -959,17 +1009,8 @@ Page OutbreakDisplay()
                                          DisplaySetting::InBetween, {"Off", "On"}));
     display.rows.push_back(DisplayChoice("CRT filter", "Scanlines, as a television showed the picture", DisplaySetting::Crt,
                                          {"Off", "On"}));
-    // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
-#if defined(__APPLE__) && defined(__aarch64__)
-    display.rows.push_back(DisplayChoice("Renderer",
-                                         "How the graphics are drawn: OpenGL or Metal on the graphics card, or software (slow). Applies at the next start",
-                                         DisplaySetting::Renderer, {"OpenGL", "Metal", "Software"}));
-#else
-    display.rows.push_back(Choice(
-        "Renderer", "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start",
-        [] { return DisplayGet(DisplaySetting::Renderer) == 2 ? 1 : 0; },
-        [](int v) { DisplaySet(DisplaySetting::Renderer, v == 1 ? 2 : 0); }, {"OpenGL", "Software"}));
-#endif
+    // The renderer is read when the game starts: the choice here is for the next start
+    display.rows.push_back(RendererRow());
     display.rows.push_back(Heading("Picture"));
     Row brightness = DisplayChoice("Brightness", "The whole picture lighter or darker", DisplaySetting::Brightness, {});
     brightness.maximum = 10;
@@ -1053,21 +1094,8 @@ void BuildOptions()
     display.rows.push_back(DisplayChoice("In-between frames",
                                          "Extra frames on a 120 or 144 Hz display; adds one picture of delay",
                                          DisplaySetting::InBetween, {"Off", "On"}));
-    // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
-#if defined(__APPLE__) && defined(__aarch64__)
-    display.rows.push_back(DisplayChoice("Renderer",
-                                         "How the graphics are drawn: OpenGL or Metal on the graphics card, or software (slow). Applies at the next start",
-                                         DisplaySetting::Renderer, {"OpenGL", "Metal", "Software"}));
-#else
-    {
-        Row renderer = Choice(
-            "Renderer",
-            "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start",
-            [] { return DisplayGet(DisplaySetting::Renderer) == 2 ? 1 : 0; },
-            [](int v) { DisplaySet(DisplaySetting::Renderer, v == 1 ? 2 : 0); }, {"OpenGL", "Software"});
-        display.rows.push_back(renderer);
-    }
-#endif
+    // The renderer is read when the game starts: the choice here is for the next start
+    display.rows.push_back(RendererRow());
     display.rows.push_back(Heading("Accessibility"));
     Row brightness = DisplayChoice("Brightness", "The whole picture lighter or darker", DisplaySetting::Brightness, {});
     brightness.maximum = 10;

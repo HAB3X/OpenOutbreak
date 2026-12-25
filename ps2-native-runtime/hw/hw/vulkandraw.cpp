@@ -279,6 +279,8 @@ bool VulkanDevice::MakeDraw()
     // The general pipelines now (from the pipeline cache when the last run left one), so no draw ever waits for one; and the thread
     // that makes the specialised ones (PS2_VULKAN_SPECIALISE: off, sync, or the default background)
     pipelineCache_ = gpu_->pipelineCache;
+    const char* lose = std::getenv("PS2_VULKAN_LOSE_AFTER");
+    loseAfter_ = lose != nullptr ? std::strtoull(lose, nullptr, 10) : 0;
     const char* every = std::getenv("PS2_VULKAN_COUNTS");
     countsEvery_ = every != nullptr ? static_cast<u32>(std::strtoul(every, nullptr, 10)) : 0;
     const char* reuse = std::getenv("PS2_VULKAN_REUSE");

@@ -79,11 +79,13 @@ bool Has(const std::vector<std::string>& names, const char* name)
     return std::find(names.begin(), names.end(), name) != names.end();
 }
 
-std::string& CacheFileSetting()
+std::string& SettingsFolder()
 {
-    static std::string path;
-    return path;
+    static std::string folder;
+    return folder;
 }
+
+std::string LostFileIn(const std::string& folder) { return folder.empty() ? std::string() : folder + "/vulkan_lost.txt"; }
 
 bool ValidationWanted()
 {
@@ -94,7 +96,48 @@ bool ValidationWanted()
 
 u32 VulkanGpu::ValidationMessages() { return g_validationMessages.load(); }
 
-void VulkanGpu::SetPipelineCacheFile(const std::string& path) { CacheFileSetting() = path; }
+void VulkanGpu::SetSettingsFolder(const std::string& folder) { SettingsFolder() = folder; }
+
+bool VulkanGpu::LostLastTime(const std::string& folder, std::string* what)
+{
+    std::ifstream in(LostFileIn(folder));
+    if (!in)
+    {
+        return false;
+    }
+    if (what != nullptr)
+    {
+        std::getline(in, *what);
+    }
+    return true;
+}
+
+void VulkanGpu::ForgetLost(const std::string& folder)
+{
+    std::error_code ec;
+    std::filesystem::remove(LostFileIn(folder), ec);
+}
+
+void VulkanGpu::MarkLost(const char* where)
+{
+    if (lost.exchange(true))
+    {
+        return;
+    }
+    std::fprintf(stderr,
+                 "graphics: Vulkan: the graphics card stopped answering (%s): Vulkan draws no more in this run and the picture stays as it "
+                 "was; the next start draws with OpenGL until Vulkan is chosen again in the Display tab (or named with --gs vulkan)\n",
+                 where);
+    const std::string note = LostFileIn(SettingsFolder());
+    if (!note.empty())
+    {
+        std::error_code ec;
+        std::filesystem::create_directories(SettingsFolder(), ec);
+        std::ofstream out(note);
+        out << "the graphics card stopped answering Vulkan (" << where << ")\n"
+            << "The next start draws with OpenGL. Choosing Vulkan again in the Display tab takes this note away.\n";
+    }
+}
 
 // The pipeline cache's file starts with the Vulkan header (VkPipelineCacheHeaderVersionOne: 16 bytes and the cache UUID); the driver
 // also checks it, but a file for another GPU is not even offered to it
@@ -123,7 +166,9 @@ void VulkanGpu::MakePipelineCache()
     deviceForCache_ = properties.deviceID;
     std::memcpy(cacheUuid_, properties.pipelineCacheUUID, sizeof(cacheUuid_));
     const char* env = std::getenv("PS2_VULKAN_CACHE");
-    cacheFile_ = env != nullptr && env[0] != '\0' ? env : CacheFileSetting();
+    cacheFile_ = env != nullptr && env[0] != '\0' ? std::string(env)
+                 : SettingsFolder().empty()        ? std::string()
+                                                   : SettingsFolder() + "/vulkan_pipelines.cache";
 
     std::vector<char> data;
     if (!cacheFile_.empty())
@@ -265,8 +310,15 @@ bool VulkanGpu::LoadLibrary()
 #else
         const char* names[] = {"libvulkan.so.1", "libvulkan.so"};
 #endif
+        // $PS2_VULKAN_LIBRARY names the loader to open instead (for a machine whose loader has another name or place, and for the
+        // test of a machine with none)
+        const char* chosen = std::getenv("PS2_VULKAN_LIBRARY");
         for (const char* name : names)
         {
+            if (chosen != nullptr && chosen[0] != '\0')
+            {
+                name = chosen;
+            }
             SDL_SharedObject* library = SDL_LoadObject(name);
             if (library == nullptr)
             {

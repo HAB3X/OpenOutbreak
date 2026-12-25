@@ -148,9 +148,9 @@ std::string DefaultRenderer()
         return "hardware";
     }
     const std::string renderer = g_game->gsRenderer;
-    if (renderer != "hardware" && renderer != "metal" && renderer != "software")
+    if (renderer != "hardware" && renderer != "metal" && renderer != "vulkan" && renderer != "software")
     {
-        Fatal("Ps2GameInfo::gsRenderer is \"%s\": hardware, metal or software", renderer.c_str());
+        Fatal("Ps2GameInfo::gsRenderer is \"%s\": hardware, metal, vulkan or software", renderer.c_str());
     }
     return renderer;
 }
@@ -177,8 +177,8 @@ void WriteGraphicsSettings()
     std::filesystem::create_directories(g_options.settingsDir, ec);
     std::ofstream out(g_options.settingsDir + "/graphics.txt");
     out << "# The picture (the PC menus' Display tab changes these). renderer: metal (the GPU draws the PS2's graphics through\n"
-           "# Metal), vulkan (through Vulkan: a build with it only; OpenGL draws where there is none), hardware (the same\n"
-           "# through OpenGL) or software (the PS2's own rules, at its resolution; slower). This game's\n"
+           "# Metal), vulkan (through Vulkan: a build with it only; it is not the default, and OpenGL draws where there is no\n"
+           "# Vulkan, the card stops answering or the Vulkan device can't start), hardware (the same through OpenGL) or software (the PS2's own rules, at its resolution; slower). This game's\n"
            "# own: " << DefaultRenderer() << ". --gs, $PS2_GS override it\n"
            "renderer = " << g_fileRenderer << "\n"
            "# The GPU's resolution, 1-8 times the PS2's, or 0: Auto, matched to the picture's size in the window (this game's own: "
@@ -678,10 +678,14 @@ void DisplayReadSettings()
     g_aspect = DefaultWidescreen() ? 1 : 0;
     g_windowWidth = DefaultWindowWidth;
     g_windowHeight = DefaultWindowHeight();
+    // Vulkan keeps its pipeline cache and its note about a lost graphics card in the settings folder
+    NativeGraphics::VulkanSetSettingsFolder(g_options.settingsDir);
     std::map<std::string, std::string> file = ReadGraphicsSettings();
     const bool old = !file.empty() && file.find("version") == file.end();
     ForgetOldDefaults(file);
     const std::string scaleText = std::to_string(DefaultScale());
+    // Vulkan came from the settings (graphics.txt or the game's own), not from --gs or $PS2_GS
+    const bool rendererFromSettings = g_options.gs < 0 && std::getenv("PS2_GS") == nullptr;
     if (g_options.gs < 0)
     {
         const std::string renderer = Setting("PS2_GS", file, "renderer", DefaultRenderer().c_str());
@@ -732,8 +736,29 @@ void DisplayReadSettings()
     {
         g_windowHeight = g_windowWidth * 9 / 16;
     }
+    // The last run's Vulkan lost the graphics card: when Vulkan comes from the settings, this start draws with OpenGL and the settings
+    // say so (Vulkan is then chosen again in the Display tab); the note is taken away. Named with --gs vulkan or $PS2_GS, it is tried
+    // again and the note stays
+    bool lostLastTime = false;
+    std::string lostWhat;
+    if (NativeGraphics::VulkanLostLastTime(g_options.settingsDir, &lostWhat))
+    {
+        if (rendererFromSettings && g_options.gs == 3)
+        {
+            Log("graphics: Vulkan lost the graphics card last time (%s): OpenGL draws; choose Vulkan again in the Display tab to try it", lostWhat.c_str());
+            g_options.gs = 1;
+            g_fileRenderer = "hardware";
+            NativeGraphics::VulkanForgetLost(g_options.settingsDir);
+            lostLastTime = true;
+        }
+        else if (g_options.gs == 3)
+        {
+            Log("graphics: Vulkan lost the graphics card last time (%s): tried again as asked", lostWhat.c_str());
+        }
+    }
     // Settings added since the file was written are written in with their defaults
-    if (old || widescreenAdded || (!file.empty() && (file.find("vsync") == file.end() || file.find("reduce_flashing") == file.end())))
+    if (old || widescreenAdded || lostLastTime ||
+        (!file.empty() && (file.find("vsync") == file.end() || file.find("reduce_flashing") == file.end())))
     {
         WriteGraphicsSettings();
     }
@@ -1020,6 +1045,8 @@ bool DisplayShot(const std::string& path, const Gs::DisplayImage* image)
     return true;
 }
 
+bool DisplayVulkanOffered() { return NativeGraphics::VulkanBuilt(); }
+
 int DisplayGet(DisplaySetting setting)
 {
     switch (setting)
@@ -1059,7 +1086,7 @@ int DisplayGet(DisplaySetting setting)
     case DisplaySetting::Gamma: return g_gamma;
     case DisplaySetting::ColourFilter: return g_colourFilter;
     case DisplaySetting::ReduceFlashing: return g_reduceFlashing ? 1 : 0;
-    case DisplaySetting::Renderer: return g_fileRenderer == "metal" ? 1 : g_fileRenderer == "software" ? 2 : 0;
+    case DisplaySetting::Renderer: return g_fileRenderer == "metal" ? 1 : g_fileRenderer == "software" ? 2 : g_fileRenderer == "vulkan" ? 3 : 0;
     }
     return 0;
 }
@@ -1169,7 +1196,12 @@ void DisplaySet(DisplaySetting setting, int value)
     case DisplaySetting::ColourFilter: g_colourFilter = std::clamp(value, 0, 3); break;
     case DisplaySetting::ReduceFlashing: g_reduceFlashing = value != 0; break;
     case DisplaySetting::Renderer:
-        g_fileRenderer = value == 1 ? "metal" : value == 2 ? "software" : "hardware";
+        g_fileRenderer = value == 1 ? "metal" : value == 2 ? "software" : value == 3 ? "vulkan" : "hardware";
+        // (choosing Vulkan again after the graphics card was lost: the note goes)
+        if (value == 3)
+        {
+            NativeGraphics::VulkanForgetLost(g_options.settingsDir);
+        }
         break;
     case DisplaySetting::OnGpu:
     case DisplaySetting::WidescreenOffered: return;

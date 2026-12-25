@@ -3,7 +3,7 @@
 // vulkan_target_test's; this one keeps the start-up, the first reads and what isn't built yet.) Exit 77 (ctest's skip) when the
 // machine has no usable Vulkan; any other failure is a failure.
 //
-//   PS2_VULKAN_VALIDATION=1 vulkan_device_test [--sdl-video] [--refusal TEXT]
+//   PS2_VULKAN_VALIDATION=1 vulkan_device_test [--sdl-video] [--refusal TEXT] [--unavailable TEXT]
 //
 // --sdl-video starts SDL's video first (SDL_VIDEODRIVER chooses the driver), so the device loads Vulkan through SDL.
 // --refusal TEXT is for a run whose environment leaves the GPU with no blending path (PS2_VULKAN_HIDE, or a forced path the GPU
@@ -72,6 +72,31 @@ int main(int argc, char** argv)
     {
         std::fprintf(stderr, "FAIL: PS2_VULKAN_VALIDATION=1 isn't set: the test proves nothing without the validation layer\n");
         return 1;
+    }
+
+    // --unavailable TEXT: the environment leaves no Vulkan to start (no loader, no driver: ctest sets it): the device and the renderer's
+    // device don't start and don't crash, and say why (TEXT is in the reason), the probe says the same, and the game draws with OpenGL
+    if (argc > 2 && std::strcmp(argv[1], "--unavailable") == 0)
+    {
+        const std::string expected = argv[2];
+        HardwareStats stats{};
+        VulkanDevice device(stats);
+        CHECK(!device.Init());
+        CHECK(device.SkipReason().find(expected) != std::string::npos);
+        Gs::Gs gs;
+        std::unique_ptr<GpuDevice> made = MakeVulkanDevice(stats, gs);
+        CHECK(made == nullptr || !made->Init());
+        std::string summary;
+        CHECK(!VulkanProbe(&summary));
+        std::printf("unavailable: %s\n", summary.c_str());
+        CHECK(summary.find(expected) != std::string::npos);
+        if (g_failures != 0)
+        {
+            std::fprintf(stderr, "vulkan_device_test --unavailable: %d failed\n", g_failures);
+            return 1;
+        }
+        std::printf("vulkan_device_test --unavailable: passed (nothing to start, the game would draw with OpenGL)\n");
+        return 0;
     }
 
     if (argc > 2 && std::strcmp(argv[1], "--refusal") == 0)
