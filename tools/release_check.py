@@ -47,7 +47,7 @@ def private_names():
         if not base.exists():
             continue
         for path in base.rglob("*.c"):
-            if "/lib/" in str(path):
+            if "/lib/" in str(path) or "/libraries/" in str(path):
                 continue  # the vendors' libraries (Sony, CRI, SN Systems, zlib...): their names are public, not the game's
             try:
                 text = path.read_text(errors="replace")
@@ -55,7 +55,7 @@ def private_names():
                 continue
             for m in DEFINE.finditer(text):
                 name = m.group(1)
-                if len(name) >= 14 and "_" in name and not name.startswith(("ps2_", "SDL_", "std_")):
+                if len(name) >= 14 and "_" in name and not name.startswith(("ps2_", "SDL_", "std_", "png_", "_png_")):  # png_: libpng's public names (the game links libpng; Pillow bundles it)
                     names.add(name.encode())
     return names
 
