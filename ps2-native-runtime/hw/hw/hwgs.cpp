@@ -3361,6 +3361,19 @@ bool HwGs::CopyDisplay(u32 slot, void* drawnFence, NativeGraphics::ShownTexture*
 }
 }
 
+std::unique_ptr<Gs::Backend> MakeHardwareBackend(Gs::Gs& gs, u32 scale, std::unique_ptr<GpuDevice> (*makeDevice)(HardwareStats&, const Gs::Gs&),
+                                                 const HardwareStats** stats)
+{
+    auto hw = std::make_unique<HwGs>(gs, std::clamp<u32>(scale, 1, 8), makeDevice);
+    if (!hw->Init())
+    {
+        return nullptr;
+    }
+
+    *stats = &hw->stats;
+    return hw;
+}
+
 bool StartHardwareRenderer(u32 scale, GpuApi api)
 {
     if (g_Hw != nullptr)

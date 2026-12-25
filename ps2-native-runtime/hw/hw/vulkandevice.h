@@ -1,21 +1,23 @@
 #pragma once
 
-// The hardware renderer's Vulkan device (gpudevice.h), built when PS2_VULKAN is on (docs/vulkan.md). Step V2 of
-// docs/research/vulkan-renderer-plan.md: targets, GS memory and its conversions, textures. What isn't built yet (DrawBatch, the
-// picture and the window) fails where it is called, with a line saying so in the log: it returns false or nothing, never a
-// made-up result.
+// The hardware renderer's Vulkan device (gpudevice.h), built when PS2_VULKAN is on (docs/vulkan.md). Steps V2 and V3 of
+// docs/research/vulkan-renderer-plan.md: targets, GS memory and its conversions, textures, and the draw (through the fragment
+// shader pixel interlock) with the picture read back. What isn't built yet (the window: CopyPicture) fails where it is called,
+// with a line saying so in the log: it returns false or nothing, never a made-up result.
 //
 // The work is recorded into a ring of command buffers with a fence each: the render thread records without waiting, a read back
 // or Finish waits, and anything let go of is destroyed once the fence of the last command buffer that could use it has passed.
 // Device memory comes from vulkanalloc.h's blocks. Every barrier and layout change goes through the one tracker
-// (vulkanbarriers.h). The code is in three files: vulkandevice.cpp (start-up, the ring, memory, targets), vulkanmemory.cpp (GS
-// memory and its conversions), vulkantexture.cpp (textures).
+// (vulkanbarriers.h). The code is in four files: vulkandevice.cpp (start-up, the ring, memory, targets), vulkanmemory.cpp (GS
+// memory and its conversions), vulkantexture.cpp (textures), vulkandraw.cpp (the draw, the circuits, the picture).
 
 #include "gpudevice.h"
 #include "vulkanalloc.h"
 #include "vulkanapi.h"
 #include "vulkanbarriers.h"
 
+#include <algorithm>
+#include <atomic>
 #include <functional>
 #include <map>
 #include <memory>
@@ -36,21 +38,25 @@ enum class BlendPath : u32
 class VulkanDevice : public GpuDevice
 {
 public:
-    explicit VulkanDevice(HardwareStats& stats) : stats_(stats) {}
+    // renderer: this device is for the hardware renderer, which draws with it: Init then fails (and says why) where the GPU has no
+    // fragment shader pixel interlock, the one blending path built (the others are step V5). The tests make it without, to run
+    // the rest of the device on any GPU
+    explicit VulkanDevice(HardwareStats& stats, bool renderer = false) : stats_(stats), renderer_(renderer) {}
     ~VulkanDevice() override;
 
     // PS2_VULKAN_VALIDATION=1: the validation layer (with synchronisation validation) on, and Init fails where it isn't there
     bool Init() override;
     void MakeCurrent() override {}
-    // False until V3's shader reads the destination
-    bool ReadsDestination() const override { return false; }
+    // Whether the draw shader reads the pixel it draws: through the pixel interlock, where the GPU has it (and the features the
+    // draw needs). The renderer's Init refuses a GPU without it, so a renderer's device always says yes
+    bool ReadsDestination() const override { return drawReady_; }
     u32 MaxTargetSize() const override { return maxImageSize_; }
 
     bool MakeTarget(Target& target) override;
     void FreeTarget(Target& target) override;
     // Depth is kept as the GS's own value (R32 uint), never as a float: there is no encoding to reverse, so nothing to do
     void ClearDepth(Target&) override {}
-    // This device keeps no sums aside for a target (colour wrap is the shader's, from V3): nothing is ever pending
+    // This device keeps no sums aside for a target (colour wrap is the shader's): nothing is ever pending
     bool Pending(const Target&) override { return false; }
     void Resolve(Target&) override {}
     TextureId CopyTarget(Target& target) override;
@@ -77,10 +83,12 @@ public:
     TextureId MergeCircuits(const CircuitPicture* circuits, u32 width, u32 height, f32 alp, bool ownAlpha, u32 background) override;
     void ReadPicture(const Picture& picture, std::vector<u32>& pixels) override;
     bool CopyPicture(const Picture& picture, u32 slot, void* drawnFence, ShownTexture* shown) override;
-    void PictureDone() override {}
+    // A picture's end: the work of its vblank sent to the GPU (nothing waits for it)
+    void PictureDone() override;
     // Everything recorded so far done by the GPU (waited for)
     void Finish() override;
-    double GpuSeconds() const override { return -1.0; }
+    // The GPU's busy time on the command buffers sent, from timestamps (negative where the queue has none)
+    double GpuSeconds() const override;
 
     // V1's own: a colour target set to one colour (red, green, blue, alpha, 0 to 1)
     bool ClearColour(Target& target, const f32 rgba[4]);
@@ -100,9 +108,17 @@ public:
     bool HasPixelInterlock() const { return pixelInterlock_; }
     bool HasRasterizationOrder() const { return rasterizationOrder_; }
     bool HasDualSource() const { return dualSource_; }
-    // Barriers the tracker has recorded, and calls of methods that aren't built yet (each also logged)
+    // Barriers the tracker has recorded, calls of methods that aren't built yet, and calls refused for what they were given
+    // (each also logged)
     u32 BarriersRecorded() const { return barriers_ != nullptr ? barriers_->Recorded() : 0; }
     u32 NotBuiltCalls() const { return notBuilt_; }
+    u32 RefusedCalls() const { return refused_; }
+    // The descriptor pools the open slots hold in all (tests: a draw-heavy run makes more), and the sets a pool holds (tests make
+    // it small to see the pools grow; the default is PoolSets)
+    u32 DescriptorPools() const;
+    void SetPoolSets(u32 sets) { poolSets_ = std::max(sets, 1u); }
+    // Draws recorded (tests)
+    u32 DrawsRecorded() const { return draws_; }
     // The validation layer's warnings and errors since the process started (any device; each was also logged)
     static u32 ValidationMessages();
 
@@ -159,6 +175,9 @@ private:
         u32 setsInPool = 0;
         // What has been recorded into it since it was opened (barriers, dispatches): a full one is sent
         u32 operations = 0;
+        // Its two timestamps (the start and the end of the buffer), and whether this submission wrote them
+        VkQueryPool timestamps = VK_NULL_HANDLE;
+        bool timed = false;
     };
 
     // A public method's work in the open command buffer: when the outermost one ends and the buffer is full, it is sent
@@ -211,6 +230,7 @@ private:
         KernelDecodeLevel,
         KernelUpscale,
         KernelMipDown,
+        KernelMergeCircuits,
         KernelCount,
     };
 
@@ -230,6 +250,9 @@ private:
     bool MakeCommands();
     bool MakeKernels();
     bool MakeKernel(KernelId id, const char* shader, std::initializer_list<VkDescriptorType> bindings);
+    // The draw's parts (vulkandraw.cpp): its descriptor layout, shaders, blank images and timestamps
+    bool MakeDraw();
+    void DestroyDraw();
     void Destroy();
     bool Check(VkResult result, const char* what);
 
@@ -269,11 +292,19 @@ private:
 
     bool ReadRegion(Image& image, u32 level, u32 x, u32 y, u32 width, u32 height, u32* pixels);
     void NotBuilt(const char* what, const char* step);
+    void Refused(const char* what);
+    // A descriptor set of a layout from the open slot's pools (a new pool when the pool is full)
+    bool AllocateSet(VkDescriptorSetLayout layout, VkDescriptorSet* set);
 
     // GS memory's copy and tables let go of (vulkanmemory.cpp)
     void FreeMemoryObjects();
     // A texture's mipmap levels made from level 0 (vulkantexture.cpp)
     bool MakeMipmaps(const Image& image);
+    // A sampler for a batch's filters and wrap modes (made once), and the draw's pipeline for a topology (made when first drawn)
+    VkSampler SamplerFor(const BatchKey& key);
+    VkPipeline PipelineFor(Topology topology);
+    // The timestamps of a slot's command buffer read once its fence has passed
+    void ReadTimestamps(Slot& slot);
 
     HardwareStats& stats_;
     Vk::Functions fn_;
@@ -316,6 +347,9 @@ private:
     u32 maxImageSize_ = 0;
     std::string deviceName_;
     std::string skipReason_;
+    bool renderer_ = false;
+    bool drawReady_ = false;
+    bool fragmentStores_ = false;
     bool pixelInterlock_ = false;
     bool rasterizationOrder_ = false;
     bool dualSource_ = false;
@@ -326,6 +360,27 @@ private:
     // CopyTarget's textures by size and kind: (width, height, depth) -> texture
     std::map<std::tuple<u32, u32, bool>, TextureId> copies_;
     u32 notBuilt_ = 0;
+    u32 refused_ = 0;
+    u32 draws_ = 0;
+    u32 poolSets_ = 256;
+    // Timestamps: the queue's valid bits (0: none), the tick's length in nanoseconds, and the busy time added up
+    u32 timestampBits_ = 0;
+    f32 timestampPeriod_ = 0.0f;
+    std::atomic<u64> busyNanoseconds_{0};
+
+    // The draw (vulkandraw.cpp): one descriptor layout and pipeline layout, the shaders, a pipeline for each topology, the
+    // samplers made, and the images a draw binds when it has no texture, no depth target or no depth copy
+    VkDescriptorSetLayout drawLayout_ = VK_NULL_HANDLE;
+    VkPipelineLayout drawPipelineLayout_ = VK_NULL_HANDLE;
+    VkShaderModule drawVertex_ = VK_NULL_HANDLE;
+    VkShaderModule drawFragment_ = VK_NULL_HANDLE;
+    VkPipeline drawPipelines_[3] = {};
+    std::map<u32, VkSampler> samplers_;
+    TextureId blank_ = 0;
+    TextureId blankWords_ = 0;
+    TextureId blankDepth_ = 0;
+    // The merged picture of MergeCircuits
+    TextureId merged_ = 0;
 
     // GS memory's copy and the layout tables (InitMemory)
     Buffer gsMemory_;

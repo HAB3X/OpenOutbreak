@@ -762,20 +762,34 @@ SDL_Window* DisplayOpen()
         g_options.gs = 0;
         return nullptr;
     }
-    // Vulkan (docs/vulkan.md) has no window or presenter yet (step V4), so OpenGL draws; the probe tells the log whether Vulkan
-    // would have started here
+    // Vulkan (docs/vulkan.md) draws a --gs-replay (step V3): the renderer reads its pictures back, so a headless replay needs no
+    // window. It has no window or presenter of its own yet (step V4), so any other run has OpenGL draw; the probe tells the log
+    // whether Vulkan would have started here
     if (g_options.gs == 3)
     {
         std::string summary;
-        if (NativeGraphics::VulkanProbe(&summary))
+        const bool starts = NativeGraphics::VulkanProbe(&summary);
+        if (starts && !g_options.gsReplayFile.empty())
         {
-            Log("graphics: Vulkan starts here (%s), but its window and presenter aren't built yet: OpenGL draws", summary.c_str());
+            Log("graphics: Vulkan draws this replay (%s)", summary.c_str());
         }
         else
         {
-            Log("graphics: no Vulkan (%s): OpenGL draws", summary.c_str());
+            if (starts)
+            {
+                Log("graphics: Vulkan starts here (%s), but its window and presenter aren't built yet: OpenGL draws", summary.c_str());
+            }
+            else
+            {
+                Log("graphics: no Vulkan (%s): OpenGL draws", summary.c_str());
+            }
+            g_options.gs = 1;
         }
-        g_options.gs = 1;
+    }
+    if (g_options.gs == 3 && g_options.headless && !hiddenWindow)
+    {
+        g_presenter = MakeNullPresenter(NativeGraphics::GpuApi::Vulkan);
+        g_presenter->Open(nullptr, false);
     }
     // Metal's presenter for the Metal renderer, OpenGL's for the rest; OpenGL's in Metal's place when there's no Apple GPU or
     // Metal's can't draw the window
@@ -829,16 +843,18 @@ void DisplayRenderThreadStart()
         return;
     }
     // The presenter's own interface's renderer (Metal's for --gs metal, else OpenGL's)
-    const NativeGraphics::GpuApi api = g_presenter->RendererApi();
+    // (Vulkan's, in a replay, with whichever presenter the run has)
+    const NativeGraphics::GpuApi api = g_options.gs == 3 ? NativeGraphics::GpuApi::Vulkan : g_presenter->RendererApi();
+    const char* apiName = api == NativeGraphics::GpuApi::Metal ? "Metal" : api == NativeGraphics::GpuApi::Vulkan ? "Vulkan" : "OpenGL";
     if (!NativeGraphics::StartHardwareRenderer(static_cast<u32>(EffectiveScale()), api))
     {
-        Log("graphics: no %s renderer: the software GS draws", api == NativeGraphics::GpuApi::Metal ? "Metal" : "OpenGL");
+        Log("graphics: no %s renderer: the software GS draws", apiName);
         g_options.gs = 0;
         return;
     }
     NativeGraphics::HardwareSetUpscale(g_options.textureUpscale == 4 ? 2 : g_options.textureUpscale == 2 ? 1 : 0);
     NativeGraphics::HardwareSetFiltering(g_filtering);
-    Log("graphics: the GS draws on the GPU (%s) at %dx the PS2's resolution%s", g_options.gs == 2 ? "Metal" : "OpenGL", g_options.gsScale,
+    Log("graphics: the GS draws on the GPU (%s) at %dx the PS2's resolution%s", apiName, g_options.gsScale,
         g_options.textureUpscale != 0 ? (", textures upscaled " + std::to_string(g_options.textureUpscale) + "x").c_str() : "");
 }
 

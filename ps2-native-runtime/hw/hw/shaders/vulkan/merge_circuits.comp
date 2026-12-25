@@ -1,0 +1,76 @@
+#version 450
+#extension GL_EXT_samplerless_texture_functions : require
+// The PCRTC's two circuits merged (Metal's MergeCircuits): circuit 1 over circuit 2 by ALP or its own alpha, over the background
+// colour, at the target's scale. A circuit's place is a rectangle of the picture (pixels at the scale) and its corner the pixel of
+// its target that is at the rectangle's top left.
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(set = 0, binding = 0) uniform texture2D circuit1;
+layout(set = 0, binding = 1) uniform texture2D circuit2;
+layout(rgba8, set = 0, binding = 2) uniform writeonly image2D merged;
+layout(std140, set = 0, binding = 3) uniform Params
+{
+    // The circuits' places: whether it is on, then x, y, width and height of the place, the corner's x and y (a circuit is 8
+    // scalars; the two are 16)
+    uint enabled1;
+    float placeX1;
+    float placeY1;
+    float placeWidth1;
+    float placeHeight1;
+    float cornerX1;
+    float cornerY1;
+    uint enabled2;
+    float placeX2;
+    float placeY2;
+    float placeWidth2;
+    float placeHeight2;
+    float cornerX2;
+    float cornerY2;
+    // The blend of circuit 1 over circuit 2 (ALP, or the circuit's own alpha doubled) and the background colour
+    float alp;
+    uint ownAlpha;
+    float backgroundR;
+    float backgroundG;
+    float backgroundB;
+};
+
+bool ReadCircuit(bool first, vec2 at, out vec4 colour)
+{
+    const uint enabled = first ? enabled1 : enabled2;
+    const vec4 place = first ? vec4(placeX1, placeY1, placeWidth1, placeHeight1) : vec4(placeX2, placeY2, placeWidth2, placeHeight2);
+    const vec2 corner = first ? vec2(cornerX1, cornerY1) : vec2(cornerX2, cornerY2);
+    const vec2 local = at - place.xy;
+    colour = vec4(0.0);
+    if (enabled == 0u || local.x < 0.0 || local.y < 0.0 || local.x >= place.z || local.y >= place.w)
+    {
+        return false;
+    }
+    const ivec2 p = ivec2(corner + local);
+    const ivec2 size = first ? textureSize(circuit1, 0) : textureSize(circuit2, 0);
+    if (p.x < 0 || p.y < 0 || p.x >= size.x || p.y >= size.y)
+    {
+        return true;
+    }
+    colour = first ? texelFetch(circuit1, p, 0) : texelFetch(circuit2, p, 0);
+    return true;
+}
+
+void main()
+{
+    const ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= imageSize(merged).x || at.y >= imageSize(merged).y)
+    {
+        return;
+    }
+    vec4 c1;
+    vec4 c2;
+    const bool has1 = ReadCircuit(true, vec2(at), c1);
+    const bool has2 = ReadCircuit(false, vec2(at), c2);
+    vec3 result = has2 ? c2.rgb : vec3(backgroundR, backgroundG, backgroundB);
+    if (has1)
+    {
+        const float a = ownAlpha != 0u ? min(c1.a * 2.0, 1.0) : alp;
+        result = c1.rgb * a + result * (1.0 - a);
+    }
+    imageStore(merged, at, vec4(result, 1.0));
+}

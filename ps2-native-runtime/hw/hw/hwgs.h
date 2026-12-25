@@ -9,17 +9,21 @@
 
 #include "common.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace Gs
 {
+class Backend;
 class Gs;
 struct DisplayImage;
 }
 
 namespace NativeGraphics
 {
+struct HardwareStats;
+class GpuDevice;
 // The GPU interface it draws with: OpenGL 3.3 (with the GPU's context current, or one of its own made in a hidden window), or
 // Metal (docs/metal.md), or Vulkan (docs/vulkan.md)
 enum class GpuApi
@@ -33,6 +37,11 @@ enum class GpuApi
 bool VulkanProbe(std::string* summary);
 // Switched on at an internal scale (1-8). False when the GPU interface isn't there: the software rasteriser stays
 bool StartHardwareRenderer(u32 scale, GpuApi api);
+// For the tests (tests/vulkan_draw_test.cpp): a hardware renderer on a GS with a device of the caller's making, no render thread,
+// window or presenter. Null when the device doesn't start. It is the GS's backend until it is destroyed; the pointer it gives is
+// its statistics (draws it made and primitives it left to the software rasteriser: fallbacks)
+std::unique_ptr<Gs::Backend> MakeHardwareBackend(Gs::Gs& gs, u32 scale, std::unique_ptr<GpuDevice> (*makeDevice)(HardwareStats&, const Gs::Gs&),
+                                                 const HardwareStats** stats);
 void StopHardwareRenderer();
 bool HardwareRendererActive();
 void HardwareSetScale(u32 scale);

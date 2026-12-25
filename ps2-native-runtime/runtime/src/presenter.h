@@ -109,4 +109,6 @@ public:
 // OpenGL's (always there: a missing OpenGL 3.3 shows as Open or OpenRenderer failing), Metal's (null without an Apple GPU)
 std::unique_ptr<Presenter> MakeGlPresenter();
 std::unique_ptr<Presenter> MakeMetalPresenter();
+// One that shows nothing, for a headless run drawing with this interface's renderer (a replay reads its pictures back)
+std::unique_ptr<Presenter> MakeNullPresenter(NativeGraphics::GpuApi api);
 }
