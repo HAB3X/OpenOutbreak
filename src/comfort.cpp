@@ -2,6 +2,7 @@
 #include "comfort.h"
 
 #include "comfort_features.h"
+#include "hud.h"
 #include "mod_settings.h"
 #include "ps2/recomp.h"
 
@@ -73,6 +74,7 @@ void AddSettings()
     EnemiesAddSettings();
     AimAddSettings();
     SubtitleAddSettings();
+    Hud::AddSettings(); // (Interface size and High contrast text: the subtitles follow them too)
     // Controls (each a key as well, in the Controls tab)
     QuickTurnAddSettings();
     PartnersAddSettings();

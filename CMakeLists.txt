@@ -29,7 +29,7 @@ add_subdirectory(${PS2_RUNTIME_DIR} ps2-native-runtime)
 # The partners' AI (src/partner_ai.h), both games'
 set(PARTNER_AI_SOURCES src/partner_ai.cpp src/partner_ai_brain.cpp src/partner_ai_world.cpp src/partner_ai_telemetry.cpp src/partner_ai_options.cpp src/inventory_size.cpp)
 # The community mods (src/mods.h): the Modern and first-person cameras and the cheats
-set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/rules.cpp src/saves.cpp src/stats.cpp src/report.cpp src/run_timer.cpp src/controller.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp src/sound_mix.cpp src/narrator.cpp src/audio_cues.cpp src/jukebox.cpp src/first_person_aim.cpp src/rules_hooks.cpp src/classic_controls.cpp src/comfort.cpp src/comfort_readout.cpp src/comfort_pause.cpp src/comfort_skip.cpp src/comfort_remember.cpp src/comfort_unlock.cpp src/comfort_quickturn.cpp src/comfort_door.cpp src/comfort_enemies.cpp src/comfort_fast.cpp src/comfort_recording.cpp src/comfort_screenshot.cpp src/comfort_bindings.cpp src/comfort_subtitle.cpp src/native_online.cpp src/online_preview.cpp src/hints.cpp src/rule_sets.cpp src/whats_new.cpp src/comfort_world.cpp src/comfort_aim.cpp src/comfort_partners.cpp src/comfort_rooms.cpp src/saving_time.cpp
+set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/rules.cpp src/saves.cpp src/stats.cpp src/report.cpp src/run_timer.cpp src/controller.cpp src/hud.cpp src/hud_layout.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp src/sound_mix.cpp src/narrator.cpp src/audio_cues.cpp src/jukebox.cpp src/first_person_aim.cpp src/rules_hooks.cpp src/classic_controls.cpp src/comfort.cpp src/comfort_readout.cpp src/comfort_pause.cpp src/comfort_skip.cpp src/comfort_remember.cpp src/comfort_unlock.cpp src/comfort_quickturn.cpp src/comfort_door.cpp src/comfort_enemies.cpp src/comfort_fast.cpp src/comfort_recording.cpp src/comfort_screenshot.cpp src/comfort_bindings.cpp src/comfort_subtitle.cpp src/native_online.cpp src/online_preview.cpp src/hints.cpp src/rule_sets.cpp src/whats_new.cpp src/comfort_world.cpp src/comfort_aim.cpp src/comfort_partners.cpp src/comfort_rooms.cpp src/saving_time.cpp
                  src/modern_camera_rig.cpp)
 
 # The partners' AI decisions' tests (no disc needed): ctest, or build/partner_ai_brain_test
@@ -37,6 +37,17 @@ enable_testing()
 add_executable(partner_ai_brain_test tests/partner_ai_brain_test.cpp src/partner_ai_brain.cpp)
 target_include_directories(partner_ai_brain_test PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
 add_test(NAME partner_ai_brain COMMAND partner_ai_brain_test)
+# The gamepad's controls and what the PS2's are put on, against SDL's virtual joysticks (no gamepad needed)
+find_package(SDL3 REQUIRED CONFIG)
+add_executable(pad_map_test tests/pad_map_test.cpp ${PS2_RUNTIME_DIR}/runtime/src/padmap.cpp)
+target_include_directories(pad_map_test PRIVATE ${PS2_RUNTIME_DIR}/runtime/src)
+target_link_libraries(pad_map_test PRIVATE SDL3::SDL3)
+add_test(NAME pad_map COMMAND pad_map_test)
+set_tests_properties(pad_map PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
+# Interface size and High contrast text's arithmetic (src/hud_layout.h)
+add_executable(hud_layout_test tests/hud_layout_test.cpp src/hud_layout.cpp)
+target_include_directories(hud_layout_test PRIVATE src)
+add_test(NAME hud_layout COMMAND hud_layout_test)
 # The Modern camera's rig (no disc needed)
 add_executable(modern_camera_rig_test tests/modern_camera_rig_test.cpp src/modern_camera_rig.cpp)
 target_include_directories(modern_camera_rig_test PRIVATE src)

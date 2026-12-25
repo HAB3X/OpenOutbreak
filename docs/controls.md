@@ -137,9 +137,42 @@ screen (its member slots and buttons) is File 2's only: File 1's step for it was
 - **Compensate game deadzone**: the game moves her only past 0.41 of a stick's push (measured with --control's stick: still at
   0.40, walking at 0.42, in both games); with it on, a gamepad stick's push past its own rest starts there. Not checked with a
   real gamepad.
-- **Controller**: each PS2 button's gamepad button (bindings.txt's pad_ lines); Reset the controller puts them back. A
-  DualShock 4's or DualSense's touchpad click, or an Xbox Series pad's Share, opens these Options (Back is the game's SELECT).
-  Not checked with a real gamepad.
+- **Gamepad controls**: each of the PS2 controller's 24 controls (its twelve buttons, the four D-pad directions and the four
+  directions of each stick) is put on one of the gamepad's controls: its buttons, triggers, D-pad, paddles (the back buttons of a
+  Steam Deck, an Xbox Elite or a DualSense Edge) or a direction of either stick; or on None. The rows name the controls as
+  the connected pad does (a PlayStation pad's Cross, a Switch pad's B). A control already on another changes places with it, so no
+  two PS2 controls share one (None can be on any number). A DualShock 4's or DualSense's touchpad click, or an Xbox Series pad's
+  Share, opens these Options (Back is the game's SELECT).
+  - **Kept per controller**: the choices of the pad connected are written in `controllers/<vendor>_<product>.txt` in the settings
+    folder ("054c_0ce6" for a DualSense); a controller with no file of its own starts from the pad_ lines of `bindings.txt`,
+    which the rows edit while no pad is connected. Delete a controller's file to give it the shared set. Reset the controller puts
+    every control back on its own place on a DualShock.
+  - **Any pad**: a joystick SDL has no gamepad mapping for (a cheap USB pad, an old adapter) gets a generic one from its counts of
+    buttons, axes and hats: the first four buttons the face buttons, a hat the D-pad, axes 0 to 3 the sticks, and axes 4 and 5 the
+    triggers when they rest at their minimum (else buttons 6 and 7 are the triggers on a pad of twelve buttons). The Gamepad
+    controls rows then correct whatever is wrong. A mapping for the pad from SDL's database, the SDL_GAMECONTROLLERCONFIG
+    variable or a `gamecontrollerdb.txt` in the settings folder (SDL's mapping lines) is used instead of the generic one. One pad
+    is used at a time; when it is unplugged another connected one takes over.
+  - Checked with SDL's virtual joysticks (tests/pad_map_test.cpp) and in headless runs of both games with a test joystick
+    (`--joy`); not with a real DualSense, Switch Pro Controller or Steam Deck.
+
+## Interface size and High contrast text
+
+Both are in the settings' Comfort tab (Seeing things) and are off by default (100% and Off). They change only what OpenOutbreak
+adds to the picture, never the game's own screens, menus or messages.
+
+- **Interface size** (100%, 125%, 150%, 175%, 200%): the performance counter, run timer, readout, partner notice, screenshot
+  notice, skip hint, controls panel and hints are drawn larger. Each grows from the corner or edge of the picture it sits nearest,
+  and only as far as it still fits on the picture (the controls panel, which is tall, stops sooner than the small counters).
+  The subtitles are drawn by the game; at a size above 100% they are drawn by OpenOutbreak instead, larger, broken into lines
+  that fit, and on a box (Dark box behind subtitles sets how dark; with it Off they get a black edge instead).
+- **High contrast text**: the extras' backing boxes become solid black and their text its brightest (near-white becomes white, a
+  colour keeps its hue), the same for the subtitles.
+- The crosshair and the aim dot, the enemy bars and the PC settings screens are not changed.
+
+Checked in headless runs of both games with the performance counter at 200% and high contrast on, and by tests/hud_layout_test.cpp
+(where a drawing grows from, how far, the colours and the subtitles' line breaks). The subtitles at a larger size were not seen in
+a game run.
 
 ## Title, movies and cutscenes
 

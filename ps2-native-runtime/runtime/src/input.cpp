@@ -15,6 +15,7 @@
 // Backspace and Return, go to the game (ps2_take_typed) and none of them presses a button.
 #include "runtime.h"
 
+#include "padmap.h"
 #include "ps2/runtime.h"
 #include "ui/menus.h"
 #include "ui/menusinternal.h"
@@ -104,70 +105,70 @@ constexpr int PortControl = -4;
 std::map<std::string, int> g_portPresses;    // by the control's name, under g_typedLock
 std::map<std::string, bool> g_portHeld;      // last update's (the presenter's thread)
 
-// The gamepad's buttons a PS2 button can be put on (the Controls tab's Controller rows, bindings.txt's pad_ lines): SDL's
-// button, or a trigger (its axis past half), with its name in bindings.txt and the PC menus, and its control for the prompts
-struct PadSource
-{
-    const char* name;
-    const char* label;
-    SDL_GamepadButton button;
-    int trigger; // 0 none, 1 the left, 2 the right
-    Ui::PadControl pad;
-};
-const PadSource g_padSources[] = {
-    {"South", "A / Cross", SDL_GAMEPAD_BUTTON_SOUTH, 0, Ui::PadControl::South},
-    {"East", "B / Circle", SDL_GAMEPAD_BUTTON_EAST, 0, Ui::PadControl::East},
-    {"West", "X / Square", SDL_GAMEPAD_BUTTON_WEST, 0, Ui::PadControl::West},
-    {"North", "Y / Triangle", SDL_GAMEPAD_BUTTON_NORTH, 0, Ui::PadControl::North},
-    {"Left Shoulder", "LB / L1", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, 0, Ui::PadControl::LeftShoulder},
-    {"Right Shoulder", "RB / R1", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, 0, Ui::PadControl::RightShoulder},
-    {"Left Trigger", "LT / L2", SDL_GAMEPAD_BUTTON_INVALID, 1, Ui::PadControl::LeftTrigger},
-    {"Right Trigger", "RT / R2", SDL_GAMEPAD_BUTTON_INVALID, 2, Ui::PadControl::RightTrigger},
-    {"Left Stick", "L3", SDL_GAMEPAD_BUTTON_LEFT_STICK, 0, Ui::PadControl::LeftStick},
-    {"Right Stick", "R3", SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0, Ui::PadControl::RightStick},
-    {"Start", "Menu / Start", SDL_GAMEPAD_BUTTON_START, 0, Ui::PadControl::Start},
-    {"Back", "View / Select", SDL_GAMEPAD_BUTTON_BACK, 0, Ui::PadControl::BackAsSelect},
-};
-constexpr int PadSourceCount = static_cast<int>(sizeof(g_padSources) / sizeof(g_padSources[0]));
+// What each of the gamepad's targets (padmap.h: the PS2's buttons, then the D-pad) presses
+constexpr u32 g_padTargetBits[PadMap::DpadRight + 1] = {Cross, Circle, Square, Triangle, L1, R1, L2, R2, L3, R3, Start, Select,
+                                                       Up, Down, Left, Right};
 
-// The PS2's buttons a gamepad's can be put on, each on its default (its place on a DualShock: g_padSources' order). The d-pad
-// stays the d-pad
-const struct
+// The controls the gamepad's are put on: the connected controller's own (controllers/<its id>.txt in the settings folder), else the
+// shared set bindings.txt's pad_ lines hold, which every controller without a file of its own starts from and which is edited
+// while none is connected
+PadMap::Bindings g_padShared;
+PadMap::Bindings g_padBindings;
+
+// The gamepad's control for a gamepad control, as the Controls table shows it (the prompts' pictures follow it)
+Ui::PadControl ControlOfSource(int index)
 {
-    const char* name; // bindings.txt's pad_<name>
-    const char* label;
-    u32 bit;
-} g_padButtons[] = {{"cross", "Cross", Cross}, {"circle", "Circle", Circle}, {"square", "Square", Square},
-                    {"triangle", "Triangle", Triangle}, {"l1", "L1", L1}, {"r1", "R1", R1}, {"l2", "L2", L2},
-                    {"r2", "R2", R2}, {"l3", "L3", L3}, {"r3", "R3", R3}, {"start", "Start", Start},
-                    {"select", "Select", Select}};
-constexpr int PadButtonCount = static_cast<int>(sizeof(g_padButtons) / sizeof(g_padButtons[0]));
-int g_padBinding[PadButtonCount] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+    using P = Ui::PadControl;
+    const PadMap::Source& s = PadMap::SourceAt(index);
+    switch (s.kind)
+    {
+    case PadMap::Kind::None: return P::None;
+    case PadMap::Kind::Trigger: return s.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? P::LeftTrigger : P::RightTrigger;
+    case PadMap::Kind::StickDirection:
+    {
+        static const P Directions[2][4] = {{P::LeftStickUp, P::LeftStickDown, P::LeftStickLeft, P::LeftStickRight},
+                                           {P::RightStickUp, P::RightStickDown, P::RightStickLeft, P::RightStickRight}};
+        const bool left = s.axis == SDL_GAMEPAD_AXIS_LEFTX || s.axis == SDL_GAMEPAD_AXIS_LEFTY;
+        const bool vertical = s.axis == SDL_GAMEPAD_AXIS_LEFTY || s.axis == SDL_GAMEPAD_AXIS_RIGHTY;
+        return Directions[left ? 0 : 1][(vertical ? 0 : 2) + (s.sign < 0 ? 0 : 1)];
+    }
+    case PadMap::Kind::Button: break;
+    }
+    switch (s.button)
+    {
+    case SDL_GAMEPAD_BUTTON_SOUTH: return P::South;
+    case SDL_GAMEPAD_BUTTON_EAST: return P::East;
+    case SDL_GAMEPAD_BUTTON_WEST: return P::West;
+    case SDL_GAMEPAD_BUTTON_NORTH: return P::North;
+    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return P::LeftShoulder;
+    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return P::RightShoulder;
+    case SDL_GAMEPAD_BUTTON_LEFT_STICK: return P::LeftStick;
+    case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return P::RightStick;
+    case SDL_GAMEPAD_BUTTON_START: return P::Start;
+    case SDL_GAMEPAD_BUTTON_BACK: return P::BackAsSelect;
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: return P::DpadUp;
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return P::DpadDown;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return P::DpadLeft;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return P::DpadRight;
+    case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1: return P::PaddleRight1;
+    case SDL_GAMEPAD_BUTTON_LEFT_PADDLE1: return P::PaddleLeft1;
+    case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2: return P::PaddleRight2;
+    case SDL_GAMEPAD_BUTTON_LEFT_PADDLE2: return P::PaddleLeft2;
+    default: return P::None;
+    }
+}
 
 // The gamepad's control for a PS2 button (the first of several): where it's put
 Ui::PadControl PadFor(u32 buttons)
 {
-    using P = Ui::PadControl;
-    for (int i = 0; i < PadButtonCount; i++)
+    for (int t = 0; t <= PadMap::DpadRight; t++)
     {
-        if (buttons & g_padButtons[i].bit)
+        if (buttons & g_padTargetBits[t])
         {
-            return g_padSources[g_padBinding[i]].pad;
+            return ControlOfSource(g_padBindings.source[static_cast<size_t>(t)]);
         }
     }
-    const struct
-    {
-        u32 bit;
-        P pad;
-    } dpad[] = {{Up, P::DpadUp}, {Down, P::DpadDown}, {Left, P::DpadLeft}, {Right, P::DpadRight}};
-    for (const auto& p : dpad)
-    {
-        if (buttons & p.bit)
-        {
-            return p.pad;
-        }
-    }
-    return P::None;
+    return Ui::PadControl::None;
 }
 
 // A game's control as an action: what it presses (a stick's direction, walking or buttons) and its default keys
@@ -285,7 +286,7 @@ SDL_Gamepad* g_gamepad = nullptr;
 // gamepad's buttons (bits by SDL's numbers; 30 and 31 the triggers)
 std::vector<bool> g_ignoredKeys(SDL_SCANCODE_COUNT, false);
 SDL_MouseButtonFlags g_ignoredMouse = 0;
-u32 g_ignoredPad = 0;
+uint64_t g_ignoredPad = 0; // a bit for each of the gamepad's controls (padmap.h's sources)
 bool g_ignoreAll = false;
 // A game's own screen has the pad (ps2_capture_pad): the game gets a still pad, and the buttons held are kept for the screen to read
 std::atomic<bool> g_capturePad{false};
@@ -398,42 +399,11 @@ void WriteBindings()
         }
         out << "\n";
     }
-    out << "# The controller: each PS2 button's gamepad button (South, East, West, North, Left Shoulder, Right Shoulder,\n"
-           "# Left Trigger, Right Trigger, Left Stick, Right Stick, Start, Back)\n";
-    for (int i = 0; i < PadButtonCount; i++)
-    {
-        out << "pad_" << g_padButtons[i].name << " = " << g_padSources[g_padBinding[i]].name << "\n";
-    }
-}
-
-// A pad_ line of bindings.txt: true when it was one
-bool LoadPadBinding(const std::string& name, std::string value)
-{
-    if (name.rfind("pad_", 0) != 0)
-    {
-        return false;
-    }
-    value.erase(0, value.find_first_not_of(" \t\r"));
-    value.erase(value.find_last_not_of(" \t\r") + 1);
-    for (int i = 0; i < PadButtonCount; i++)
-    {
-        if (name.substr(4) != g_padButtons[i].name)
-        {
-            continue;
-        }
-        for (int s = 0; s < PadSourceCount; s++)
-        {
-            if (value == g_padSources[s].name)
-            {
-                g_padBinding[i] = s;
-                return true;
-            }
-        }
-        Log("bindings.txt: no gamepad button \"%s\" (%s)", value.c_str(), name.c_str());
-        return true;
-    }
-    Log("bindings.txt: no PS2 button \"%s\"", name.c_str());
-    return true;
+    out << "# The controller (the shared set: a controller with its own file in controllers/ uses that). Each of the PS2 controller's controls,\n"
+           "# its buttons, the D-pad and the sticks' directions, is put on one of the gamepad's: South, East, West, North, Left Shoulder,\n"
+           "# Right Shoulder, Left Trigger, Right Trigger, Left Stick, Right Stick, Start, Back, Dpad Up/Down/Left/Right, Right\n"
+           "# Paddle 1, Left Paddle 1, Right Paddle 2, Left Paddle 2, Left Stick Up/Down/Left/Right, Right Stick Up/Down/Left/Right, None\n";
+    PadMap::Write(g_padShared, out);
 }
 
 // Whether keys are exactly the ones a list of names (bindings.txt's) says
@@ -455,6 +425,8 @@ void LoadBindings()
     {
         a.keys = a.defaults;
     }
+    g_padShared.Reset();
+    g_padBindings.Reset();
     std::error_code ec;
     std::filesystem::create_directories(g_options.settingsDir, ec);
     std::ifstream in(BindingsPath());
@@ -477,8 +449,13 @@ void LoadBindings()
         }
         std::string name = line.substr(0, eq);
         name.erase(std::remove_if(name.begin(), name.end(), [](unsigned char c) { return std::isspace(c); }), name.end());
-        if (LoadPadBinding(name, line.substr(eq + 1)))
+        std::string problem;
+        if (PadMap::ParseLine(g_padShared, name, line.substr(eq + 1), &problem))
         {
+            if (!problem.empty())
+            {
+                Log("bindings.txt: %s", problem.c_str());
+            }
             continue;
         }
         for (Action& a : g_actions)
@@ -513,6 +490,83 @@ void LoadBindings()
             a.keys = a.defaults;
         }
     }
+    g_padBindings = g_padShared;
+}
+
+// The connected controller's own file of gamepad controls (the settings folder's controllers/)
+std::string PadFilePath() { return g_options.settingsDir + "/controllers/" + PadMap::ControllerKey(g_gamepad) + ".txt"; }
+
+// The gamepad's controls for the controller now connected: its own file when it has one, else the shared set
+void UsePadProfile()
+{
+    g_padBindings = g_padShared;
+    if (g_gamepad == nullptr)
+    {
+        return;
+    }
+    std::ifstream in(PadFilePath());
+    std::string line;
+    while (std::getline(in, line))
+    {
+        const size_t eq = line.find('=');
+        if (line.empty() || line[0] == '#' || eq == std::string::npos)
+        {
+            continue;
+        }
+        std::string name = line.substr(0, eq);
+        name.erase(std::remove_if(name.begin(), name.end(), [](unsigned char c) { return std::isspace(c); }), name.end());
+        std::string problem;
+        if (PadMap::ParseLine(g_padBindings, name, line.substr(eq + 1), &problem) && !problem.empty())
+        {
+            Log("%s: %s", PadFilePath().c_str(), problem.c_str());
+        }
+    }
+}
+
+// What the Controls tab changed: kept in the connected controller's file, or in the shared set while none is connected
+void SavePadBindings()
+{
+    if (g_gamepad == nullptr)
+    {
+        g_padShared = g_padBindings;
+        WriteBindings();
+        return;
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(g_options.settingsDir + "/controllers", ec);
+    std::ofstream out(PadFilePath());
+    const char* name = SDL_GetGamepadName(g_gamepad);
+    out << "# The gamepad controls of " << (name != nullptr ? name : "this controller") << " (the Controls tab's Controller rows write this).\n"
+           "# Each PS2 control is put on one of the gamepad's, as bindings.txt's pad_ lines name them. Delete this file and the\n"
+           "# controller takes the shared set from bindings.txt.\n";
+    PadMap::Write(g_padBindings, out);
+    if (!out)
+    {
+        Log("can't write %s", PadFilePath().c_str());
+    }
+}
+
+// A gamepad connected (or the one in use went): taken up with its own controls. A joystick SDL has no mapping for is given a generic
+// one (padmap.h), after the settings folder's gamecontrollerdb.txt, when there is one, has been read
+void OpenGamepad(SDL_JoystickID id)
+{
+    std::string why;
+    if (!PadMap::PrepareJoystick(id, g_options.settingsDir + "/gamecontrollerdb.txt", &why))
+    {
+        Log("joystick %s isn't used: %s", SDL_GetJoystickNameForID(id) != nullptr ? SDL_GetJoystickNameForID(id) : "?", why.c_str());
+        return;
+    }
+    g_gamepad = SDL_OpenGamepad(id);
+    if (g_gamepad == nullptr)
+    {
+        Log("gamepad %u can't be opened: %s", id, SDL_GetError());
+        return;
+    }
+    g_ignoredPad = 0;
+    UsePadProfile();
+    std::error_code ec;
+    Log("gamepad: %s (%s, controls from %s)", SDL_GetGamepadName(g_gamepad), PadMap::ControllerKey(g_gamepad).c_str(),
+        std::filesystem::exists(PadFilePath(), ec) ? PadFilePath().c_str() : "bindings.txt");
 }
 
 // Keys and mouse buttons pressed since the last update, by their events: one pressed and let go between two updates is no
@@ -734,31 +788,7 @@ void ForgetReleased(const bool* keyboard)
         }
     }
     g_ignoredMouse &= g_mouse | g_scriptedMouse;
-    if (g_gamepad == nullptr)
-    {
-        g_ignoredPad = 0;
-        return;
-    }
-    for (int b = 0; b < 30; b++)
-    {
-        if ((g_ignoredPad & (1u << b)) && !SDL_GetGamepadButton(g_gamepad, static_cast<SDL_GamepadButton>(b)))
-        {
-            g_ignoredPad &= ~(1u << b);
-        }
-    }
-    if ((g_ignoredPad & (1u << 30)) && SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) <= 16000)
-    {
-        g_ignoredPad &= ~(1u << 30);
-    }
-    if ((g_ignoredPad & (1u << 31)) && SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) <= 16000)
-    {
-        g_ignoredPad &= ~(1u << 31);
-    }
-}
-
-bool PadHeld(SDL_GamepadButton button)
-{
-    return SDL_GetGamepadButton(g_gamepad, button) && !(g_ignoredPad & (1u << button));
+    g_ignoredPad = g_gamepad != nullptr ? PadMap::ForgetReleased(g_gamepad, g_ignoredPad) : 0;
 }
 
 u8 Axis(Sint16 v) { return static_cast<u8>(std::clamp((static_cast<int>(v) + 32768) >> 8, 0, 255)); }
@@ -1021,19 +1051,25 @@ void InputEvent(const SDL_Event& e)
         std::lock_guard<std::mutex> lock(g_typedLock);
         g_mouseWheel += e.wheel.y;
     }
-    if (e.type == SDL_EVENT_GAMEPAD_ADDED && g_gamepad == nullptr)
+    if ((e.type == SDL_EVENT_GAMEPAD_ADDED || e.type == SDL_EVENT_JOYSTICK_ADDED) && g_gamepad == nullptr)
     {
-        g_gamepad = SDL_OpenGamepad(e.gdevice.which);
-        if (g_gamepad != nullptr)
-        {
-            Log("gamepad: %s", SDL_GetGamepadName(g_gamepad));
-        }
+        OpenGamepad(e.type == SDL_EVENT_GAMEPAD_ADDED ? e.gdevice.which : e.jdevice.which);
     }
     else if (e.type == SDL_EVENT_GAMEPAD_REMOVED && g_gamepad != nullptr &&
              SDL_GetGamepadID(g_gamepad) == e.gdevice.which)
     {
         SDL_CloseGamepad(g_gamepad);
         g_gamepad = nullptr;
+        g_ignoredPad = 0;
+        UsePadProfile();
+        // Another one connected takes over
+        int count = 0;
+        SDL_JoystickID* others = SDL_GetGamepads(&count);
+        if (others != nullptr && count > 0)
+        {
+            OpenGamepad(others[0]);
+        }
+        SDL_free(others);
     }
     else if (e.type == SDL_EVENT_TEXT_INPUT && g_typing)
     {
@@ -1154,6 +1190,7 @@ void InputUpdate(double t, SDL_Window* window)
         pressed |= g_synthButtons;
     }
     ScriptedKeys(t);
+    TestPadUpdate(t, window == nullptr);
     static size_t clickNext = 0;
     while (clickNext < g_options.clicks.size() && t >= g_options.clicks[clickNext].at)
     {
@@ -1358,52 +1395,23 @@ void InputUpdate(double t, SDL_Window* window)
         out[at] = static_cast<u8>(std::clamp(static_cast<int>(std::lround(128.0f + x * 127.5f)), 0, 255));
         out[at + 1] = static_cast<u8>(std::clamp(static_cast<int>(std::lround(128.0f + y * 127.5f)), 0, 255));
     }
-    if (window != nullptr && g_gamepad != nullptr && !menus)
+    if ((window != nullptr || !g_options.joy.empty()) && g_gamepad != nullptr && !menus)
     {
-        // The Back button is the PC menus' (its press opens them: ui/menus.cpp) unless it's set to be Select
-        bool backIsSelect = Ui::PadBackIsSelect();
-        const struct
+        // Each PS2 control from the gamepad's it's put on (the Back button only while it's Select, else it's the PC menus')
+        const PadMap::Reading pad = PadMap::Read(g_gamepad, g_padBindings, g_ignoredPad, Ui::PadBackIsSelect());
+        for (int t = 0; t <= PadMap::DpadRight; t++)
         {
-            SDL_GamepadButton button;
-            u32 bit;
-        } dpad[] = {{SDL_GAMEPAD_BUTTON_DPAD_UP, Up}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, Down},
-                    {SDL_GAMEPAD_BUTTON_DPAD_LEFT, Left}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, Right}};
-        for (const auto& b : dpad)
-        {
-            if (PadHeld(b.button))
+            if (pad.held & (1u << t))
             {
-                pressed |= b.bit;
-            }
-        }
-        // Each PS2 button from the gamepad's it's put on (the Back button only while it's Select)
-        for (int i = 0; i < PadButtonCount; i++)
-        {
-            const PadSource& from = g_padSources[g_padBinding[i]];
-            bool held = false;
-            if (from.trigger != 0)
-            {
-                int ignored = from.trigger == 1 ? 30 : 31;
-                SDL_GamepadAxis axis = from.trigger == 1 ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
-                held = !(g_ignoredPad & (1u << ignored)) && SDL_GetGamepadAxis(g_gamepad, axis) > 16000;
-            }
-            else if (from.button != SDL_GAMEPAD_BUTTON_BACK || backIsSelect)
-            {
-                held = PadHeld(from.button);
-            }
-            if (held)
-            {
-                pressed |= g_padButtons[i].bit;
+                pressed |= g_padTargetBits[t];
             }
         }
         // The gamepad's sticks unless the keys moved them
-        const SDL_GamepadAxis axes[4] = {SDL_GAMEPAD_AXIS_RIGHTX, SDL_GAMEPAD_AXIS_RIGHTY, SDL_GAMEPAD_AXIS_LEFTX,
-                                         SDL_GAMEPAD_AXIS_LEFTY};
         for (int s = 0; s < 4; s += 2)
         {
             if (out[s] == 0x80 && out[s + 1] == 0x80)
             {
-                CompensatedStick(SDL_GetGamepadAxis(g_gamepad, axes[s]), SDL_GetGamepadAxis(g_gamepad, axes[s + 1]), &out[s],
-                                 &out[s + 1]);
+                CompensatedStick(pad.sticks[s], pad.sticks[s + 1], &out[s], &out[s + 1]);
             }
         }
     }
@@ -1447,21 +1455,7 @@ void InputIgnoreHeld()
     g_ignoredMouse |= SDL_GetMouseState(nullptr, nullptr);
     if (g_gamepad != nullptr)
     {
-        for (int b = 0; b < 30 && b < SDL_GAMEPAD_BUTTON_COUNT; b++)
-        {
-            if (SDL_GetGamepadButton(g_gamepad, static_cast<SDL_GamepadButton>(b)))
-            {
-                g_ignoredPad |= 1u << b;
-            }
-        }
-        if (SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16000)
-        {
-            g_ignoredPad |= 1u << 30;
-        }
-        if (SDL_GetGamepadAxis(g_gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16000)
-        {
-            g_ignoredPad |= 1u << 31;
-        }
+        g_ignoredPad |= PadMap::HeldNow(g_gamepad);
     }
 }
 
@@ -1508,38 +1502,53 @@ std::string InputActionLabel(int action)
 Ui::PadControl InputActionPad(int action)
 {
     const Action& a = g_actions[static_cast<size_t>(action)];
-    return a.button != 0 ? PadFor(a.button) : a.pad;
+    if (a.button != 0)
+    {
+        return PadFor(a.button);
+    }
+    if (a.stick == 0 || a.stick == 1)
+    {
+        // A stick's direction: up, down, left, right of the left stick's targets, then the right's
+        const int direction = a.axis == 1 ? (a.sign < 0 ? 0 : 1) : (a.sign < 0 ? 2 : 3);
+        return ControlOfSource(g_padBindings.source[static_cast<size_t>(PadMap::LeftStickUp + 4 * a.stick + direction)]);
+    }
+    return a.pad;
 }
 
-int InputPadButtonCount() { return PadButtonCount; }
+int InputPadButtonCount() { return PadMap::TargetCount; }
 
-std::string InputPadButtonLabel(int button) { return g_padButtons[button].label; }
+std::string InputPadButtonLabel(int button) { return PadMap::TargetLabel(button); }
 
+// The gamepad's controls as the connected controller calls them (a PlayStation pad's Cross, a Switch pad's B)
 std::vector<std::string> InputPadSourceLabels()
 {
+    const PadMap::Family family = PadMap::FamilyOf(g_gamepad);
     std::vector<std::string> labels;
-    for (const PadSource& s : g_padSources)
+    for (int s = 0; s < PadMap::SourceCount(); s++)
     {
-        labels.push_back(s.label);
+        labels.push_back(PadMap::SourceLabel(s, family));
     }
     return labels;
 }
 
-int InputPadBinding(int button) { return g_padBinding[button]; }
+int InputPadBinding(int button) { return g_padBindings.source[static_cast<size_t>(button)]; }
 
 void InputSetPadBinding(int button, int source)
 {
-    g_padBinding[button] = std::clamp(source, 0, PadSourceCount - 1);
-    WriteBindings();
+    PadMap::Bind(g_padBindings, button, source);
+    SavePadBindings();
 }
 
 void InputResetPad()
 {
-    for (int i = 0; i < PadButtonCount; i++)
-    {
-        g_padBinding[i] = i;
-    }
-    WriteBindings();
+    g_padBindings.Reset();
+    SavePadBindings();
+}
+
+std::string InputPadName()
+{
+    const char* name = g_gamepad != nullptr ? SDL_GetGamepadName(g_gamepad) : nullptr;
+    return name != nullptr ? name : "";
 }
 
 std::string InputActionGroup(int action)

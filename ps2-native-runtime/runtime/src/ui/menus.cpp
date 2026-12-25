@@ -8,6 +8,7 @@
 #include "menusinternal.h"
 #include "overlayinternal.h"
 
+#include "../padmap.h"
 #include "../runtime.h"
 #include "ps2/runtime.h"
 
@@ -1217,15 +1218,18 @@ void BuildOptions()
     controls.rows.push_back(Action("Reset the keyboard controls", "Every key and mouse button back to the defaults", InputResetKeys));
     Row padHeading;
     padHeading.kind = RowHeading;
-    padHeading.label = "Controller";
+    padHeading.label = "Gamepad controls";
     controls.rows.push_back(padHeading);
+    const std::string padDescription = InputPadName().empty()
+        ? "The gamepad control that does this on the PS2's controller; no gamepad is connected, so this is the set every one starts from. One already on it changes places with this one"
+        : "The control of the " + InputPadName() + " that does this (kept for this controller). One already on it changes places with this one";
     for (int b = 0; b < InputPadButtonCount(); b++)
     {
         controls.rows.push_back(Choice(
-            InputPadButtonLabel(b), "The gamepad's button that is this PS2 button",
-            [b] { return InputPadBinding(b); }, [b](int v) { InputSetPadBinding(b, v); }, InputPadSourceLabels()));
+            InputPadButtonLabel(b), padDescription, [b] { return InputPadBinding(b); }, [b](int v) { InputSetPadBinding(b, v); },
+            InputPadSourceLabels()));
     }
-    controls.rows.push_back(Action("Reset the controller", "Every PS2 button back on its own gamepad button", InputResetPad));
+    controls.rows.push_back(Action("Reset the controller", "Every PS2 control back on its own place on a DualShock", InputResetPad));
     g_pages.push_back(controls);
 
     // The game's other tabs
@@ -2038,17 +2042,13 @@ PromptStyle PadStyleOf(SDL_Gamepad* gamepad)
     {
         return PromptStyle::PlayStation;
     }
-    switch (SDL_GetGamepadType(gamepad))
+    switch (PadMap::FamilyOf(gamepad))
     {
-    case SDL_GAMEPAD_TYPE_PS3:
-    case SDL_GAMEPAD_TYPE_PS4:
-    case SDL_GAMEPAD_TYPE_PS5: return PromptStyle::PlayStation;
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return PromptStyle::Switch;
-    default: return PromptStyle::Xbox;
+    case PadMap::Family::PlayStation: return PromptStyle::PlayStation;
+    case PadMap::Family::Nintendo: return PromptStyle::Switch;
+    case PadMap::Family::Generic: break;
     }
+    return PromptStyle::Xbox;
 }
 
 PromptStyle CurrentPrompts()
@@ -2542,6 +2542,10 @@ std::string PadControlText(PadControl control, PromptStyle style)
     case PadControl::RightStickDown: return "Right stick down";
     case PadControl::RightStickLeft: return "Right stick left";
     case PadControl::RightStickRight: return "Right stick right";
+    case PadControl::PaddleRight1: return "R paddle 1";
+    case PadControl::PaddleLeft1: return "L paddle 1";
+    case PadControl::PaddleRight2: return "R paddle 2";
+    case PadControl::PaddleLeft2: return "L paddle 2";
     }
     return "-";
 }

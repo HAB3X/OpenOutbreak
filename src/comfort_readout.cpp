@@ -84,6 +84,6 @@ void ReadoutAddSettings()
                                   "Shows the time played, top left", OffOn, 0});
     g_gaugeRow = ModSettings::Add({"Comfort", "Seeing things", "Virus gauge as a percent",
                                    "Shows your virus gauge as a percent", OffOn, 0});
-    Hud::Add(Draw);
+    Hud::Add(Draw, Hud::Place::Screen);
 }
 }

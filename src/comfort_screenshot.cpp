@@ -70,7 +70,7 @@ void ScreenshotAddSettings()
     g_row = ModSettings::Add({"Comfort", "Controls", "Screenshot key",
                               "P saves a picture to Pictures",
                               Choices, 0, nullptr, nullptr, AdvancedShown});
-    Hud::Add(Draw);
+    Hud::Add(Draw, Hud::Place::Screen);
 }
 
 void ScreenshotControls(std::vector<Ps2GameControl>& controls, int playMode)

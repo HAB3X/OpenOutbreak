@@ -72,7 +72,7 @@ void PartnersAddSettings()
 {
     g_row = ModSettings::Add({"Comfort", "Controls", "Partner command keys", "T and Y: Follow, Stay or Hold a partner",
                               OffOn, 0});
-    Hud::Add(Draw);
+    Hud::Add(Draw, Hud::Place::Screen);
 }
 
 void PartnersControls(std::vector<Ps2GameControl>& controls, int playMode)
