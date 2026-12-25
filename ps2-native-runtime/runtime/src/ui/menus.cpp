@@ -325,16 +325,15 @@ Row RendererRow()
 #if defined(__APPLE__) && defined(__aarch64__)
     options.push_back({"Metal", 1});
     const char* description =
-        "How the graphics are drawn: OpenGL or Metal on the graphics card, or software (slow). Applies at the next start";
+        "OpenGL or Metal on the graphics card, or software (slow). Next start";
 #else
     const bool vulkan = DisplayVulkanOffered();
     if (vulkan)
     {
         options.push_back({"Vulkan", 3});
     }
-    const char* description = vulkan ? "How the graphics are drawn: OpenGL or Vulkan on the graphics card, or software (slow). OpenGL is the "
-                                       "default; if Vulkan can't start, OpenGL draws. Applies at the next start"
-                                     : "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start";
+    const char* description = vulkan ? "OpenGL or Vulkan, or software (slow). OpenGL draws if Vulkan can't start. Next start"
+                                     : "OpenGL on the graphics card, or software (slow). Next start";
 #endif
     options.push_back({"Software", 2});
     std::vector<std::string> texts;
@@ -1320,8 +1319,8 @@ void BuildOptions()
     padHeading.label = "Gamepad controls";
     controls.rows.push_back(padHeading);
     const std::string padDescription = InputPadName().empty()
-        ? "The gamepad control that does this on the PS2's controller; no gamepad is connected, so this is the set every one starts from. One already on it changes places with this one"
-        : "The control of the " + InputPadName() + " that does this (kept for this controller). One already on it changes places with this one";
+        ? "The gamepad control that does this; one already on it swaps places"
+        : "The " + InputPadName() + " control that does this (kept per controller). One already on it swaps with this one";
     for (int b = 0; b < InputPadButtonCount(); b++)
     {
         controls.rows.push_back(Choice(
@@ -2633,14 +2632,14 @@ std::string PadControlText(PadControl control, PromptStyle style)
     case PadControl::DpadDown: return "D-pad down";
     case PadControl::DpadLeft: return "D-pad left";
     case PadControl::DpadRight: return "D-pad right";
-    case PadControl::LeftStickUp: return "Left stick up";
-    case PadControl::LeftStickDown: return "Left stick down";
-    case PadControl::LeftStickLeft: return "Left stick left";
-    case PadControl::LeftStickRight: return "Left stick right";
-    case PadControl::RightStickUp: return "Right stick up";
-    case PadControl::RightStickDown: return "Right stick down";
-    case PadControl::RightStickLeft: return "Right stick left";
-    case PadControl::RightStickRight: return "Right stick right";
+    case PadControl::LeftStickUp: return "L stick up";
+    case PadControl::LeftStickDown: return "L stick down";
+    case PadControl::LeftStickLeft: return "L stick left";
+    case PadControl::LeftStickRight: return "L stick right";
+    case PadControl::RightStickUp: return "R stick up";
+    case PadControl::RightStickDown: return "R stick down";
+    case PadControl::RightStickLeft: return "R stick left";
+    case PadControl::RightStickRight: return "R stick right";
     case PadControl::PaddleRight1: return "R paddle 1";
     case PadControl::PaddleLeft1: return "L paddle 1";
     case PadControl::PaddleRight2: return "R paddle 2";

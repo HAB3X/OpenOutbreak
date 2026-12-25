@@ -61,9 +61,9 @@ const TargetInfo g_targets[TargetCount] = {
     {"cross", "Cross"}, {"circle", "Circle"}, {"square", "Square"}, {"triangle", "Triangle"}, {"l1", "L1"}, {"r1", "R1"},
     {"l2", "L2"}, {"r2", "R2"}, {"l3", "L3"}, {"r3", "R3"}, {"start", "Start"}, {"select", "Select"},
     {"dpad_up", "D-pad up"}, {"dpad_down", "D-pad down"}, {"dpad_left", "D-pad left"}, {"dpad_right", "D-pad right"},
-    {"left_stick_up", "Left stick up"}, {"left_stick_down", "Left stick down"}, {"left_stick_left", "Left stick left"},
-    {"left_stick_right", "Left stick right"}, {"right_stick_up", "Right stick up"}, {"right_stick_down", "Right stick down"},
-    {"right_stick_left", "Right stick left"}, {"right_stick_right", "Right stick right"},
+    {"left_stick_up", "L stick up"}, {"left_stick_down", "L stick down"}, {"left_stick_left", "L stick left"},
+    {"left_stick_right", "L stick right"}, {"right_stick_up", "R stick up"}, {"right_stick_down", "R stick down"},
+    {"right_stick_left", "R stick left"}, {"right_stick_right", "R stick right"},
 };
 
 // Whether a control is down now, whatever the menus ignore
@@ -181,9 +181,9 @@ std::string SourceLabel(int source, Family family)
         {"B", "A", "Y", "X", "L", "R", "ZL", "ZR", "L stick", "R stick", "Plus", "Minus"},
     };
     static const char* const Others[] = {"D-pad up", "D-pad down", "D-pad left", "D-pad right", "Right paddle 1", "Left paddle 1",
-                                         "Right paddle 2", "Left paddle 2", "Left stick up", "Left stick down", "Left stick left",
-                                         "Left stick right", "Right stick up", "Right stick down", "Right stick left",
-                                         "Right stick right", "None"};
+                                         "Right paddle 2", "Left paddle 2", "L stick up", "L stick down", "L stick left",
+                                         "L stick right", "R stick up", "R stick down", "R stick left",
+                                         "R stick right", "None"};
     source = std::clamp(source, 0, Sources - 1);
     return source < 12 ? Names[static_cast<int>(family)][source] : Others[source - 12];
 }

@@ -200,7 +200,6 @@ void SubtitleDraw(Ps2Cpu* c, Ps2Function original)
     original(c);
     // The game's function has run: it showed the lines this frame if a message is still up with time left (it returns without
     // drawing once the time is out or the message was closed, and leaves the time at 0 then)
-    const uint32_t window = Game().subtitles;
     if (window == 0 || rd32(window + Active) == 0)
     {
         return;

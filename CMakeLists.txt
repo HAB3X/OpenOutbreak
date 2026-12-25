@@ -263,7 +263,7 @@ add_executable(comfort_saving_time_test tests/comfort_saving_time_test.cpp src/c
 target_include_directories(comfort_saving_time_test PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
 add_test(NAME comfort_saving_time COMMAND comfort_saving_time_test)
 # The dark box behind the subtitles (src/comfort_subtitle.cpp): drawn at the HUD's frame, under the row and the Original gate
-add_executable(comfort_subtitle_test tests/comfort_subtitle_test.cpp src/comfort_subtitle.cpp src/mod_settings.cpp src/original.cpp)
+add_executable(comfort_subtitle_test tests/comfort_subtitle_test.cpp src/comfort_subtitle.cpp src/hud_layout.cpp src/mod_settings.cpp src/original.cpp)
 target_include_directories(comfort_subtitle_test PRIVATE src ${PS2_RUNTIME_DIR}/runtime/include)
 add_test(NAME comfort_subtitle COMMAND comfort_subtitle_test)
 # Photo mode's free camera (src/photo_camera.h): pure geometry, no disc needed

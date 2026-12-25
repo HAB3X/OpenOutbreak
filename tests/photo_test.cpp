@@ -73,7 +73,7 @@ static std::vector<Hud::Draw> g_draws;
 static std::vector<std::string> g_texts;
 namespace Hud
 {
-void Add(Draw draw) { g_draws.push_back(draw); }
+void Add(Draw draw, Place) { g_draws.push_back(draw); }
 void SetHidden(bool hidden) { g_hudHidden = hidden; }
 bool Hidden() { return g_hudHidden; }
 void Box(Ps2Cpu*, int, int, int, int, uint32_t) {}

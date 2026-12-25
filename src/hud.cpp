@@ -120,9 +120,9 @@ void LobbyDraw(Ps2Cpu* c, Ps2Function original)
 void AddSettings()
 {
     g_sizeRow = ModSettings::Add({"Comfort", "Seeing things", "Interface size",
-                                  "The extras this port adds (the timer, counters, notices, hints, subtitles) drawn larger, as large as fits", SizeLabels, 0});
+                                  "The extras this port adds, such as the timer and subtitles, drawn larger", SizeLabels, 0});
     g_contrastRow = ModSettings::Add({"Comfort", "Seeing things", "High contrast text",
-                                      "A solid black box behind the extras' and the subtitles' text, and brighter letters", ContrastLabels, 0});
+                                      "A black box behind the extras' and subtitles' text, and brighter letters", ContrastLabels, 0});
 }
 
 int Scale()

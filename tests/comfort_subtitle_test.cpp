@@ -11,6 +11,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <vector>
 
 // --- the game's side, stood in for ---------------------------------------------------------------------------------------------
@@ -40,9 +41,15 @@ struct Box
 static std::vector<Hud::Draw> g_draws;
 static std::vector<Box> g_boxes;
 static bool g_inSubtitleFunction = false, g_boxInsideFunction = false;
+static int g_scale = 100;
+static bool g_contrast = false;
+static int g_textsDrawn = 0;
 namespace Hud
 {
-void Add(Draw draw) { g_draws.push_back(draw); }
+void Add(Draw draw, Place) { g_draws.push_back(draw); }
+int Scale() { return g_scale; }
+bool HighContrast() { return g_contrast; }
+void Text(Ps2Cpu*, int, int, uint32_t, const std::string&, int) { g_textsDrawn++; }
 void Box(Ps2Cpu*, int x0, int y0, int x1, int y1, uint32_t rgba)
 {
     g_boxes.push_back({x0, y0, x1, y1, rgba});
@@ -126,7 +133,7 @@ int main()
 
     Comfort::SubtitleAddSettings();
     const int row = ModSettings::Find("Comfort", "Dark box behind subtitles");
-    CHECK(row >= 0 && g_draws.size() == 1);
+    CHECK(row >= 0 && g_draws.size() == 2); // the box's and the larger words' (the second is drawn only when asked for)
 
     // The row Off (the PS2 game): the game's lines, no box
     Show("12345678901234567890", 100);
@@ -172,6 +179,29 @@ int main()
     Mods::SetOriginal(false);
     Frame();
     CHECK(g_boxes.size() == 1);
+
+    // Interface size above 100%: the game's own lines are left undrawn (its message is emptied while its function runs and put back
+    // after), the words are drawn by the HUD's frame, larger, in both HUD frames a game frame can have (60 fps), and the box is not
+    // the plain one
+    {
+        g_scale = 150;
+        Show("Hello there", 100);
+        g_textsDrawn = 0;
+        Frame();
+        CHECK(g_gameDraws > 0 && std::memcmp(g_memory + Window + 0x28, "Hello there", 11) == 0);
+        CHECK(g_textsDrawn > 0);
+        const int firstFrame = g_textsDrawn;
+        Ps2Cpu cpu = {};
+        g_draws[1](&cpu);
+        CHECK(g_textsDrawn > firstFrame);
+        // Back to 100%: the words go with the next game frame
+        g_scale = 100;
+        Frame();
+        const int before = g_textsDrawn;
+        Ps2Cpu cpu2 = {};
+        g_draws[1](&cpu2);
+        CHECK(g_textsDrawn == before);
+    }
 
     // Photo mode with its text hidden: the game's lines are not drawn and the message's time stands still
     const int drawsBefore = g_gameDraws;
