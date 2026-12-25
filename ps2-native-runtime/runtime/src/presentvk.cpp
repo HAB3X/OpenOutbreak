@@ -599,6 +599,13 @@ void VulkanPresenter::DestroySwapchain()
 {
     Functions& fn = gpu_->fn;
     VkDevice device = gpu_->device;
+    if (swapchain_ != VK_NULL_HANDLE)
+    {
+        // The queue idle first: a frame's present waits on its image's semaphore, and that has to be done before the semaphore goes
+        // (the renderer's thread submits to the same queue, so the wait is made under its lock)
+        std::lock_guard<std::mutex> lock(gpu_->queueLock);
+        fn.vkQueueWaitIdle(gpu_->queue);
+    }
     for (const VkImageView view : swapViews_)
     {
         fn.vkDestroyImageView(device, view, nullptr);

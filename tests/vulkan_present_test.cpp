@@ -11,7 +11,14 @@
 // exception, with its reason where it is set. The validation layer and its synchronisation validation are on, and any message
 // from them fails the test. Exit 77 (ctest's skip) when the machine has no usable Vulkan.
 //
-//   PS2_VULKAN_VALIDATION=1 vulkan_present_test [--only NAME]
+//   PS2_VULKAN_VALIDATION=1 vulkan_present_test [--only NAME] [--picture GAME.png]
+//
+// With --picture the filters, scalings and looks are also run on a picture of the game's (a PNG from a replay's --snapshots folder).
+//   PS2_VULKAN_VALIDATION=1 vulkan_present_test --swapchain WIDTHxHEIGHT [--expected FILE] [--hold MS]
+//
+// With --swapchain the presenter has a window of Vulkan's own and shows frames in it (SDL's offscreen video driver: a headless
+// surface, nothing on show; the X11 one under Xvfb: a real window). --expected writes the last frame's reference, --hold keeps it
+// up, for a screenshot to be compared with it (tools in docs/vulkan.md).
 #include "hw/vulkandevice.h"
 #include "ui/menus.h"
 #include "ui/overlaydevice.h"
@@ -22,21 +29,27 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdarg>
 #include <functional>
+#include <string>
 #include <memory>
 
 // What the presenter's files ask of the program they are in. This test has no game and no menus: the log goes to the error stream,
 // the menus' drawing is whatever the test sets (a few boxes and images), and the overlay's base class has no resources
 namespace Ps2
 {
+// Everything logged, so a test can say what the presenter did (a swapchain made again, the present mode chosen)
+std::vector<std::string> g_logged;
+
 void Log(const char* format, ...)
 {
+    char text[512];
     va_list arguments;
     va_start(arguments, format);
-    std::fprintf(stderr, "  log: ");
-    std::vfprintf(stderr, format, arguments);
-    std::fprintf(stderr, "\n");
+    std::vsnprintf(text, sizeof(text), format, arguments);
     va_end(arguments);
+    std::fprintf(stderr, "  log: %s\n", text);
+    g_logged.push_back(text);
 }
 
 namespace Ui
@@ -657,7 +670,7 @@ constexpr double MeanLimit = 0.1;
 // The largest difference in any byte of any pixel, the number of bytes over the tolerance, and where the first is. False when any
 // byte is over
 bool Compare(const char* what, const std::vector<uint32_t>& got, const std::vector<uint32_t>& expected, int width, int tolerance,
-             const std::vector<uint32_t>& alternate = {})
+             const std::vector<uint32_t>& alternate = {}, double meanLimit = MeanLimit)
 {
     if (got.size() != expected.size())
     {
@@ -704,9 +717,9 @@ bool Compare(const char* what, const std::vector<uint32_t>& got, const std::vect
     {
         std::printf(", %zu pixels where FXAA's choice was too close to call\n", tied);
     }
-    if (mean > MeanLimit)
+    if (mean > meanLimit)
     {
-        std::fprintf(stderr, "FAIL %s: the mean difference %.4f is over %.2f\n", what, mean, MeanLimit);
+        std::fprintf(stderr, "FAIL %s: the mean difference %.4f is over %.2f\n", what, mean, meanLimit);
         VkTest::g_failures++;
         return false;
     }
@@ -774,13 +787,13 @@ struct Context
 };
 
 // One frame drawn by the presenter and by the reference, compared
-void Case(Context& context, const char* name, const Image& picture, const WindowFrame& frame, int tolerance)
+void Case(Context& context, const char* name, const Image& picture, const WindowFrame& frame, int tolerance, double meanLimit = MeanLimit)
 {
     context.presenter->UsePixels(ImageOf(picture));
     std::vector<uint32_t> got;
     CHECK(context.presenter->Capture(frame, true, got));
     const std::vector<uint32_t> expected = context.reference.Frame(&picture, frame);
-    Compare(name, got, expected, frame.width, tolerance, context.reference.alternate);
+    Compare(name, got, expected, frame.width, tolerance, context.reference.alternate, meanLimit);
 }
 
 void TestPlainScalings(Context& context)
@@ -1096,6 +1109,243 @@ void TestCopyPicture(Context& context)
     device.FreeTexture(source.texture);
     device.FreeTexture(other.texture);
 }
+
+// ---- A picture of the game's (--picture FILE.png)
+
+// The filters, scalings and looks on a picture taken from the game (a replay's snapshot): the same reference, real edges, real
+// colours, a window of another shape and a place that isn't a whole number of times the picture
+void TestGamePicture(Context& context, const Image& picture)
+{
+    const float lines0 = static_cast<float>(picture.width), lines1 = static_cast<float>(picture.height);
+    const PictureLook plain;
+    // Twice the picture's size (no texel's middle is on the edge between two, where a nearest sampler could go either way), and
+    // a place that isn't a whole number of times it
+    const int width = picture.width * 2 + 76, height = picture.height * 2 + 54;
+    const SDL_FRect twice = {38, 27, static_cast<float>(picture.width * 2), static_cast<float>(picture.height * 2)};
+    const auto draw = [&](const char* name, PictureFilter filter, PictureScaling scaling, PictureLook look, int tolerance,
+                          double meanLimit = MeanLimit) {
+        Case(context, name, picture, FrameOf(width, height, twice, filter, scaling, look, lines0, lines1), tolerance, meanLimit);
+    };
+    draw("game picture 2x: plain pixelated", PictureFilter::Plain, PictureScaling::Pixelated, plain, 0);
+    // (at exactly twice, the sampler's weights are a quarter and three quarters, so a fourth of the mixed values fall on a half step,
+    // which a float and the sampler's fixed point round differently: the mean is above the synthetic pictures', the largest is 1)
+    draw("game picture 2x: plain smooth", PictureFilter::Plain, PictureScaling::Smooth, plain, 2, 0.15);
+    draw("game picture 2x: plain sharp", PictureFilter::Plain, PictureScaling::Sharp, plain, 2);
+    // (FXAA's samples fall between texels at any place: one on the edge of two goes to either, a few bytes in millions)
+    draw("game picture 2x: FXAA pixelated", PictureFilter::Fxaa, PictureScaling::Pixelated, plain, 6);
+    // (FXAA's smooth case: see TestFilters)
+    draw("game picture 2x: FXAA smooth", PictureFilter::Fxaa, PictureScaling::Smooth, plain, 12);
+    draw("game picture 2x: CRT pixelated", PictureFilter::Crt, PictureScaling::Pixelated, plain, 1);
+    // (many bytes a float rounds the other way at: the mean is a little over the synthetic pictures')
+    draw("game picture 2x: CRT smooth", PictureFilter::Crt, PictureScaling::Smooth, plain, 2, 0.15);
+    draw("game picture 2x: SMAA pixelated", PictureFilter::Smaa, PictureScaling::Pixelated, plain, 1);
+    draw("game picture 2x: SMAA smooth", PictureFilter::Smaa, PictureScaling::Smooth, plain, 2, 0.15);
+    draw("game picture 2x: look 1.3, 1.2, filter 2", PictureFilter::Plain, PictureScaling::Pixelated, Look(1.3f, 1.2f, 2, 1.0f), 1);
+    draw("game picture 2x: flashing, frame 1", PictureFilter::Plain, PictureScaling::Smooth, Look(1.0f, 1.0f, 0, 0.2f), 2, 0.15);
+    draw("game picture 2x: flashing, frame 2", PictureFilter::Plain, PictureScaling::Smooth, Look(1.0f, 1.0f, 0, 0.2f), 2, 0.15);
+    // Not a whole number of times (smooth and sharp mix texels at any size)
+    const SDL_FRect odd = {20, 15, 960, 720};
+    Case(context, "game picture 1.875x: plain smooth", picture, FrameOf(1000, 750, odd, PictureFilter::Plain, PictureScaling::Smooth, plain, lines0, lines1), 2);
+    Case(context, "game picture 1.875x: plain sharp", picture, FrameOf(1000, 750, odd, PictureFilter::Plain, PictureScaling::Sharp, plain, lines0, lines1), 2);
+    Case(context, "game picture 1.875x: SMAA smooth", picture, FrameOf(1000, 750, odd, PictureFilter::Smaa, PictureScaling::Smooth, plain, lines0, lines1), 2);
+}
+
+// ---- The swapchain: frames shown in a window, made again when the window changes
+
+size_t Logged(const char* part)
+{
+    size_t count = 0;
+    for (const std::string& line : g_logged)
+    {
+        count += line.find(part) != std::string::npos ? 1 : 0;
+    }
+    return count;
+}
+
+// A window of Vulkan's own with the presenter's swapchain: pictures copied by the device into the three slots and drawn with
+// the presenter's fences passed back (frames in flight), the window made bigger, v-sync turned off, on, adaptive; then a last
+// frame, which with --expected is also written (RGBA bytes) for the caller to compare with the screen, and held up for --hold
+// milliseconds. Where the video driver is SDL's offscreen one the window is no more than a headless surface: the swapchain and
+// its present calls run, nothing is on show.
+int TestSwapchain(int width, int height, const char* expectedPath, int holdMilliseconds)
+{
+    if (!SDL_Init(SDL_INIT_VIDEO))
+    {
+        std::fprintf(stderr, "SKIP: SDL_Init: %s\n", SDL_GetError());
+        return 77;
+    }
+    std::unique_ptr<Presenter> presenter = MakeVulkanPresenter();
+    const SDL_WindowFlags flags = presenter->PrepareWindow();
+    if ((flags & SDL_WINDOW_VULKAN) == 0)
+    {
+        std::fprintf(stderr, "SKIP: SDL's video driver (%s) has no Vulkan\n", SDL_GetCurrentVideoDriver());
+        return 77;
+    }
+    SDL_Window* window = SDL_CreateWindow("vulkan_present_test", width, height, flags | SDL_WINDOW_RESIZABLE);
+    if (window == nullptr || !presenter->Open(window, true))
+    {
+        std::fprintf(stderr, "FAIL: no window with a presenter on it: %s\n", SDL_GetError());
+        return 1;
+    }
+    std::printf("swapchain, video driver %s\n", SDL_GetCurrentVideoDriver());
+    HardwareStats stats{};
+    auto device = std::make_unique<VulkanDevice>(stats, true);
+    CHECK(device->Init());
+    const Image pictures[2] = {MakePicture(64, 48, 0), MakePicture(64, 48, 1)};
+    Target sources[2];
+    for (int i = 0; i < 2; i++)
+    {
+        sources[i].width = 64;
+        sources[i].height = 48;
+        sources[i].scale = 1;
+        sources[i].texture = device->MakeImage(64, 48, pictures[i].pixels.data());
+        CHECK(sources[i].texture != 0);
+    }
+    void* drawn[3] = {nullptr, nullptr, nullptr};
+    int frameNumber = 0;
+    const auto windowFrame = [&](PictureFilter filter) {
+        int w = 0, h = 0;
+        SDL_GetWindowSizeInPixels(window, &w, &h);
+        // 4:3, as large as fits, in the middle
+        float pw = static_cast<float>(w), ph = pw * 0.75f;
+        if (ph > h)
+        {
+            ph = static_cast<float>(h);
+            pw = ph * 4.0f / 3.0f;
+        }
+        return FrameOf(w, h, {std::floor((w - pw) / 2), std::floor((h - ph) / 2), std::floor(pw), std::floor(ph)}, filter,
+                       PictureScaling::Smooth, PictureLook{}, 64, 48);
+    };
+    // Frames from the device's slots: each copy waits for the drawing that last used its slot (the fence Present gave)
+    const auto frames = [&](int count, PictureFilter filter) {
+        for (int i = 0; i < count; i++, frameNumber++)
+        {
+            const u32 slot = static_cast<u32>(frameNumber % 3);
+            ShownTexture shown{};
+            CHECK(device->CopyPicture(Picture{&sources[frameNumber & 1], 0, 0, 64, 48}, slot, drawn[slot], &shown));
+            presenter->UseShown(shown);
+            drawn[slot] = presenter->Present(windowFrame(filter), true);
+            CHECK(drawn[slot] != nullptr);
+            SDL_PumpEvents();
+        }
+    };
+
+    frames(12, PictureFilter::Plain);
+    CHECK(Logged("swapchain of") == 1);
+    // Every filter through the swapchain's images (their format and the pipelines made for them)
+    frames(3, PictureFilter::Fxaa);
+    frames(3, PictureFilter::Crt);
+    frames(3, PictureFilter::Smaa);
+    CHECK(Logged("swapchain of") == 1);
+
+    // The window made bigger: the next frames are drawn into a swapchain of the new size
+    SDL_SetWindowSize(window, width + 40, height + 30);
+    SDL_SyncWindow(window);
+    SDL_PumpEvents();
+    frames(6, PictureFilter::Plain);
+    CHECK(Logged("swapchain of") == 2);
+
+    // V-sync off (mailbox or immediate, whichever there is; FIFO and a line in the log where neither is), then adaptive where the
+    // surface has it, then v-sync on: each a swapchain of its own present mode
+    presenter->SetVsync(false);
+    frames(6, PictureFilter::Plain);
+    CHECK(Logged("swapchain of") == 3);
+    const bool adaptive = presenter->SetNativeAdaptiveVsync();
+    std::printf("  adaptive v-sync (FIFO relaxed): %s\n", adaptive ? "set" : "not on this surface");
+    frames(6, PictureFilter::Plain);
+    CHECK(Logged("swapchain of") == (adaptive ? 4u : 3u) + 0);
+    presenter->SetVsync(true);
+    frames(6, PictureFilter::Plain);
+    // A window of no size (minimised): nothing is drawn, nothing breaks, and no fence is given
+    SDL_SetWindowSize(window, width, height);
+    SDL_SyncWindow(window);
+
+    // A capture with the swapchain alive, as a frame's reference
+    {
+        const WindowFrame frame = windowFrame(PictureFilter::Plain);
+        presenter->UsePixels(ImageOf(pictures[0]));
+        std::vector<uint32_t> got;
+        CHECK(presenter->Capture(frame, true, got));
+        Reference reference;
+        Compare("capture beside a swapchain", got, reference.Frame(&pictures[0], frame), frame.width, 2);
+    }
+
+    // The last frame: the same pixels (not a slot's copy) so the caller can compare it
+    const WindowFrame last = windowFrame(PictureFilter::Plain);
+    presenter->UsePixels(ImageOf(pictures[1]));
+    void* fence = presenter->Present(last, true);
+    CHECK(fence == nullptr);
+    if (expectedPath != nullptr)
+    {
+        Reference reference;
+        const std::vector<uint32_t> expected = reference.Frame(&pictures[1], last);
+        FILE* file = std::fopen(expectedPath, "wb");
+        CHECK(file != nullptr);
+        if (file != nullptr)
+        {
+            std::fprintf(file, "%d %d\n", last.width, last.height);
+            std::fwrite(expected.data(), sizeof(uint32_t), expected.size(), file);
+            std::fclose(file);
+        }
+    }
+    for (int waited = 0; waited < holdMilliseconds; waited += 50)
+    {
+        SDL_Delay(50);
+        SDL_PumpEvents();
+        presenter->Present(last, true);
+    }
+    int windowX = 0, windowY = 0;
+    SDL_GetWindowPosition(window, &windowX, &windowY);
+    std::printf("  frames shown: %d, swapchains made: %zu, the window is at %d,%d\n", frameNumber, Logged("swapchain of"), windowX, windowY);
+
+    // The end, in the order display.cpp has: the device, the presenter (which gives the surface back), then the window
+    for (Target& source : sources)
+    {
+        device->FreeTexture(source.texture);
+    }
+    device.reset();
+    presenter.reset();
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    CHECK(VulkanDevice::ValidationMessages() == 0);
+    if (VkTest::g_failures != 0)
+    {
+        std::fprintf(stderr, "vulkan_present_test --swapchain: %d failed\n", VkTest::g_failures);
+        return 1;
+    }
+    std::printf("vulkan_present_test --swapchain: passed, validation clean\n");
+    return 0;
+}
+}
+
+// A PNG as an Image (RGBA bytes); empty when it can't be read
+Image LoadPicture(const char* path)
+{
+    Image image;
+    SDL_Surface* loaded = SDL_LoadPNG(path);
+    if (loaded == nullptr)
+    {
+        return image;
+    }
+    SDL_Surface* converted = SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32);
+    SDL_DestroySurface(loaded);
+    if (converted == nullptr)
+    {
+        return image;
+    }
+    image.width = converted->w;
+    image.height = converted->h;
+    image.pixels.resize(static_cast<size_t>(image.width) * image.height);
+    for (int y = 0; y < image.height; y++)
+    {
+        const uint8_t* row = static_cast<const uint8_t*>(converted->pixels) + static_cast<size_t>(y) * converted->pitch;
+        for (int x = 0; x < image.width; x++)
+        {
+            image.pixels[static_cast<size_t>(y) * image.width + x] = row[x * 4] | row[x * 4 + 1] << 8 | row[x * 4 + 2] << 16 | 0xFF000000u;
+        }
+    }
+    SDL_DestroySurface(converted);
+    return image;
 }
 
 int main(int argc, char** argv)
@@ -1105,6 +1355,28 @@ int main(int argc, char** argv)
         if (std::strcmp(argv[i], "--only") == 0 && i + 1 < argc)
         {
             g_only = argv[++i];
+        }
+    }
+    int swapchainWidth = 0, swapchainHeight = 0, hold = 0;
+    const char* expectedPath = nullptr;
+    const char* picturePath = nullptr;
+    for (int i = 1; i < argc; i++)
+    {
+        if (std::strcmp(argv[i], "--picture") == 0 && i + 1 < argc)
+        {
+            picturePath = argv[++i];
+        }
+        if (std::strcmp(argv[i], "--swapchain") == 0 && i + 1 < argc && std::sscanf(argv[i + 1], "%dx%d", &swapchainWidth, &swapchainHeight) == 2)
+        {
+            i++;
+        }
+        else if (std::strcmp(argv[i], "--hold") == 0 && i + 1 < argc)
+        {
+            hold = std::atoi(argv[++i]);
+        }
+        else if (std::strcmp(argv[i], "--expected") == 0 && i + 1 < argc)
+        {
+            expectedPath = argv[++i];
         }
     }
     const char* validation = std::getenv("PS2_VULKAN_VALIDATION");
@@ -1120,6 +1392,22 @@ int main(int argc, char** argv)
         return 77;
     }
     std::printf("Vulkan: %s\n", summary.c_str());
+    if (swapchainWidth != 0)
+    {
+        return TestSwapchain(swapchainWidth, swapchainHeight, expectedPath, hold);
+    }
+
+    Image gamePicture;
+    if (picturePath != nullptr)
+    {
+        gamePicture = LoadPicture(picturePath);
+        if (gamePicture.width == 0)
+        {
+            std::fprintf(stderr, "FAIL: can't read %s as a PNG\n", picturePath);
+            return 1;
+        }
+        std::printf("the game's picture %s: %dx%d\n", picturePath, gamePicture.width, gamePicture.height);
+    }
 
     Context context;
     context.presenter = MakeVulkanPresenter();
@@ -1137,6 +1425,12 @@ int main(int argc, char** argv)
     } tests[] = {{"scalings", TestPlainScalings}, {"filters", TestFilters},   {"looks", TestLooks},
                  {"flashing", TestReduceFlashing}, {"sizes", TestSizes},       {"overlay", TestOverlay},
                  {"copy", TestCopyPicture}};
+    if (picturePath != nullptr)
+    {
+        std::printf("game picture\n");
+        TestGamePicture(context, gamePicture);
+        g_only = "";
+    }
     for (const auto& test : tests)
     {
         if (Wanted(test.name))
