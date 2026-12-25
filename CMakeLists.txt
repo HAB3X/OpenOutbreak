@@ -29,7 +29,7 @@ add_subdirectory(${PS2_RUNTIME_DIR} ps2-native-runtime)
 # The partners' AI (src/partner_ai.h), both games'
 set(PARTNER_AI_SOURCES src/partner_ai.cpp src/partner_ai_brain.cpp src/partner_ai_world.cpp src/partner_ai_telemetry.cpp src/partner_ai_options.cpp src/inventory_size.cpp)
 # The community mods (src/mods.h): the Modern and first-person cameras and the cheats
-set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/rules.cpp src/saves.cpp src/stats.cpp src/report.cpp src/run_timer.cpp src/controller.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp src/sound_mix.cpp src/narrator.cpp src/audio_cues.cpp src/jukebox.cpp src/first_person_aim.cpp src/rules_hooks.cpp src/classic_controls.cpp src/comfort.cpp src/comfort_readout.cpp src/comfort_pause.cpp src/comfort_skip.cpp src/comfort_remember.cpp src/comfort_unlock.cpp src/comfort_quickturn.cpp src/comfort_door.cpp src/comfort_enemies.cpp src/comfort_fast.cpp src/comfort_recording.cpp src/comfort_screenshot.cpp src/comfort_bindings.cpp src/comfort_subtitle.cpp src/native_online.cpp src/online_preview.cpp src/hints.cpp src/rule_sets.cpp src/whats_new.cpp src/comfort_world.cpp src/comfort_aim.cpp src/comfort_partners.cpp
+set(MODS_SOURCES src/mods.cpp src/mod_settings.cpp src/packs.cpp src/language.cpp src/native_settings.cpp src/rules.cpp src/saves.cpp src/stats.cpp src/report.cpp src/run_timer.cpp src/controller.cpp src/hud.cpp src/perf_counter.cpp src/game_pad.cpp src/cheats.cpp src/first_person.cpp src/modern_camera.cpp src/modern_camera_config.cpp src/modern_camera_game.cpp src/restroom_mirrors.cpp src/sound_mix.cpp src/narrator.cpp src/audio_cues.cpp src/jukebox.cpp src/first_person_aim.cpp src/rules_hooks.cpp src/classic_controls.cpp src/comfort.cpp src/comfort_readout.cpp src/comfort_pause.cpp src/comfort_skip.cpp src/comfort_remember.cpp src/comfort_unlock.cpp src/comfort_quickturn.cpp src/comfort_door.cpp src/comfort_enemies.cpp src/comfort_fast.cpp src/comfort_recording.cpp src/comfort_screenshot.cpp src/comfort_bindings.cpp src/comfort_subtitle.cpp src/native_online.cpp src/online_preview.cpp src/hints.cpp src/rule_sets.cpp src/whats_new.cpp src/comfort_world.cpp src/comfort_aim.cpp src/comfort_partners.cpp src/comfort_rooms.cpp src/saving_time.cpp
                  src/modern_camera_rig.cpp)
 
 # The partners' AI decisions' tests (no disc needed): ctest, or build/partner_ai_brain_test
@@ -41,6 +41,10 @@ add_test(NAME partner_ai_brain COMMAND partner_ai_brain_test)
 add_executable(modern_camera_rig_test tests/modern_camera_rig_test.cpp src/modern_camera_rig.cpp)
 target_include_directories(modern_camera_rig_test PRIVATE src)
 add_test(NAME modern_camera_rig COMMAND modern_camera_rig_test)
+# What the saving-time options decide (no disc needed)
+add_executable(saving_time_test tests/saving_time_test.cpp src/saving_time.cpp)
+target_include_directories(saving_time_test PRIVATE src)
+add_test(NAME saving_time COMMAND saving_time_test)
 # 60 fps animation's halfway placements (no disc needed)
 add_executable(sixty_fps_blend_test tests/sixty_fps_blend_test.cpp src/sixty_fps_blend.cpp)
 target_include_directories(sixty_fps_blend_test PRIVATE src)

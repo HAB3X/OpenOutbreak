@@ -7,6 +7,9 @@
 #include "controls.h"
 #include "hud.h"
 #include "mod_settings.h"
+#include "saving_time.h"
+
+#include "ps2/iop.h"
 
 #include <chrono>
 
@@ -31,7 +34,7 @@ float g_progress = 0.0f;        // 0 to 1 along the hold
 
 void Draw(Ps2Cpu* c)
 {
-    if (!g_inScene || g_row < 0 || ModSettings::Choice(g_row) == 0)
+    if (!g_inScene || g_row < 0 || ModSettings::Choice(g_row) == 0 || !SinglePlay())
     {
         return;
     }
@@ -51,6 +54,23 @@ void Draw(Ps2Cpu* c)
         Hud::Box(c, left + 8, top + 26, left + 8 + static_cast<int>((width - 16) * g_progress), top + 30, Hud::Rgb(110, 235, 130));
     }
 }
+
+// A line in the log when a scene begins and ends, whether the option is on or not, so a run shows how long each one took
+void LogScene(bool inScene, const Clock::time_point& now)
+{
+    static bool logged = false;
+    static Clock::time_point began;
+    if (inScene && !logged)
+    {
+        began = now;
+        Ps2::Log("scene: begins");
+    }
+    else if (!inScene && logged)
+    {
+        Ps2::Log("scene: ends after %.1f s", std::chrono::duration<double>(now - began).count());
+    }
+    logged = inScene;
+}
 }
 
 void SkipAddSettings()
@@ -63,8 +83,10 @@ void SkipAddSettings()
 
 void SkipTick()
 {
+    LogScene(BiohazardControls::InCutscene(), Clock::now());
     const bool on = g_row >= 0 && ModSettings::Choice(g_row) != 0;
-    const bool scene = on && BiohazardControls::InCutscene();
+    // Offline only: online, a player who skipped a scene the others watch would be out of step with them (src/saving_time.h)
+    const bool scene = SavingTime::SkipAllowed(on, SinglePlay(), BiohazardControls::InCutscene());
     if (!scene)
     {
         g_inScene = false;
@@ -98,6 +120,7 @@ void SkipTick()
     g_progress = static_cast<float>(std::chrono::duration<double>(now - g_holdStart).count() / HoldSeconds);
     if (g_progress >= 1.0f)
     {
+        Ps2::Log("scene: held %.1f s, START sent to it", HoldSeconds);
         ps2_press_buttons(PadStart, 0.05);
         g_holding = false;
         g_progress = 0.0f;
