@@ -147,6 +147,10 @@ def main():
         p = Path(art)
         targets = [x for x in p.rglob("*") if x.is_file()] if p.is_dir() else [p]
         for f in targets:
+            # A shared library that a Python wheel (Pillow, NumPy) carries is the upstream project's own, built by it and untouched here. Its
+            # names can match the decompilation only because the game linked the same open-source library (libpng's png_read_finish_row)
+            if "/site-packages/" in str(f) and "/.dylibs/" in str(f):
+                continue
             hits = scan_file(f, names, own)
             if hits:
                 bad += 1
