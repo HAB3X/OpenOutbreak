@@ -30,7 +30,7 @@ def vendor_names():
         if not base.exists():
             continue
         for path in base.rglob("*.c"):
-            if "/lib/" not in str(path):
+            if "/lib/" not in str(path) and "/libraries/" not in str(path):  # the decomp keeps them in libraries/ since Dec 2026
                 continue
             try:
                 text = path.read_text(errors="replace")

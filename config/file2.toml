@@ -79,7 +79,7 @@ name = "submain"
 file = "BIN/0.DAT"
 base = "0x343000"
 text = ["0x343040", "0x353200"]
-# Converted movies (src/converted_movies.cpp): update_movie, Movie_Destroy, Movie_StopPlayback and Movie_StopAndSilence
+# Converted movies (src/converted_movies.cpp): the movie update, destroy and two stop routines (hooked below)
 overrides = { "0x34d600" = "converted_movie_update", "0x34d560" = "converted_movie_destroy", "0x34d520" = "converted_movie_stop", "0x34da60" = "converted_movie_silence" }
 
 [[overlays]]
