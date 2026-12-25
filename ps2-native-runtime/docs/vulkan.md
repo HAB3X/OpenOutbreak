@@ -59,7 +59,7 @@ Vulkan window or presenter until V4).
 
 ```sh
 cmake -S . -B build -G Ninja -DPS2_VULKAN=ON ...   # the usual options, FILE1_DISC and the rest
-ninja -C build vulkan_device_test vulkan_barriers_test vulkan_allocator_test vulkan_target_test vulkan_memory_test
+ninja -C build vulkan_device_test vulkan_barriers_test vulkan_allocator_test vulkan_target_test vulkan_memory_test vulkan_texture_test
 PS2_VULKAN_VALIDATION=1 ctest --test-dir build -R vulkan
 ```
 
@@ -82,6 +82,9 @@ The tests:
 - `vulkan_memory`: random pages uploaded, turned into every kind of target and back (CT32/24/16/16S, Z32/24/16/16S, the Z frames),
   at scale 1 and 2, and with a base that wraps; merges of every format. Each compared word for word with the software GS's own
   layout (`Gs::ReadPixel`, `Gs::WritePixel`).
+- `vulkan_texture`: every texture format with every CLUT form (CSM1 and CSM2, all four CLUT pixel formats, any CSA, TEXA with and
+  without AEM), three levels and a part decode, against `Gs::BackendTexel`; uploads, mipmaps of odd sizes, the upscale (the one
+  check with a tolerance, one step of a colour: it is floating point).
 
 They use fixed seeds and `PS2_VULKAN_VALIDATION=1`, which ctest sets for them.
 
