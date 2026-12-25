@@ -283,6 +283,17 @@ line in either game. Those lines are written `{drop}` and taken out of the dialo
 number with them; the NET file screens' header reads "NET File". With the one save location the games never ask which slot
 (seen in play: saving, loading, autosave, Network Play's NET file). docs/translation.md "Save dialogs".
 
+## Separate volumes and the 120 frame note, 2026-12-25
+
+The Sound tab has a row for each class: **Music level**, **Voice volume** and **Effects level** (0 to 10; 10 is the game's mix, and the
+defaults leave the WAV sample for sample as it was), beside the finer buses' rows and the game's own Music and Effects volumes
+(which are not clean classes: File 1's Effects volume also lowers the voices, File 2's Music volume also lowers the effects).
+docs/sound-mix.md has what each bus carries, with the decompiled calls that show it; `tools/sound_mix_check.py` measures each row on
+both games (headless, lockstep, `--audio-dump`); `ctest -R sound_mix`. Weapon and enemy sounds were not heard in either replay, so
+those two buses are checked by the class table only. docs/research/sixty-fps-120.md says how the 60 mode works, why more halfway
+pictures are not a small extension (a step has two blanks and pictures are shown at blanks), what assumes 30 steps, and the order to
+do 120 in; File 2's 60 mode shows 0.97 pictures a blank, and its step-for-step sameness with 30 is not yet established.
+
 ## 60 fps animation (File 1, experimental), 2026-10-27
 
 The PC menus' Display tab, "60 fps animation", off by default (HANDOFF_TODO item 8). The game keeps its 30 steps a second;
