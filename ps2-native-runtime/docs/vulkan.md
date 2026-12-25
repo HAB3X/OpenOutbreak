@@ -2,7 +2,7 @@
 
 A third `GpuDevice` (`hw/hw/gpudevice.h`), after OpenGL and Metal, so that Windows, Linux and the Steam Deck can read the
 destination pixel in the shader as Metal does. The design, the blending ladder and the six steps are in
-`docs/research/vulkan-renderer-plan.md` at the top of the repository. This page says what exists now: **steps V1, V2 and V3**.
+`docs/research/vulkan-renderer-plan.md` at the top of the repository. This page says what exists now: **steps V1 to V4**.
 
 ## What exists
 
@@ -134,11 +134,72 @@ destination pixel in the shader as Metal does. The design, the blending ladder a
   the software GS at 7,506 of them and llvmpipe's at 470. To make the draw independent of the driver's interpolator, interpolate
   from the primitive's corners in the shader (V5/V6 follow-up); real GPUs' pictures are V6.
 
+### V4: the window
+
+`--gs vulkan` shows the game in a window of Vulkan's own (a build with `PS2_VULKAN=ON`), so the whole game runs on Vulkan on
+Windows and Linux. Where there is no Vulkan, no surface for the window, or the swapchain can't be made, the log says why and
+OpenGL draws (it never stops the game).
+
+- **One instance, one device.** `hw/hw/vulkangpu.{h,cpp}` (`VulkanGpu`): the instance, device, queue, surface and the single
+  barrier tracker, made once and shared (`VulkanGpu::Shared`). The renderer (the render thread) and the presenter (the main
+  thread) use the one queue, each submit under `queueLock`.
+- **The hand-over.** The renderer copies the shown picture into a slot's image (`VulkanDevice::CopyPicture`, the third slot of
+  display.cpp's three) and signals its own timeline semaphore. The presenter waits for that value before it samples the
+  image, and signals `VulkanGpu::presented` with the frame's number, which `Present` returns as the fence (`DropFence` does
+  nothing). The renderer waits for that number before it reuses the slot. No fences cross the two threads.
+- **The presenter** (`runtime/src/presentvk.cpp`, the `Presenter` seam of `presenter.h`): swapchain made at the first
+  `Present` and made again when the window changes size or the surface says it is out of date or suboptimal; two frames in flight
+  (a fence, an acquire semaphore and descriptor pool for each frame; a render-done semaphore for each swapchain image; the queue
+  is idle before a swapchain's semaphores are destroyed); present modes: FIFO (v-sync), mailbox else immediate (v-sync off), FIFO
+  relaxed for adaptive v-sync. `SetVsync` and `SetNativeAdaptiveVsync` return false where the surface has no such mode (nothing is
+  pretended). In-between frames (`SetInBetween`) are not done: the picture is shown plain.
+- **The picture.** All the OpenGL presenter's looks, in GLSL 450 shaders (`hw/hw/shaders/vulkan/present*.frag`, `smaa_*.frag`)
+  that follow `presentgl.cpp`: Plain, FXAA, CRT and SMAA (three passes), the scalings Smooth, Sharp and Pixelated, brightness,
+  gamma, colour filter (Daltonize) and Reduce Flashing (two history images). The letterbox uses the same whole-number
+  truncation of the place as the OpenGL viewport. `glslc` and `spirv-val` check each shader at build time.
+- **The PC menus' overlay** (`runtime/src/ui/overlayvk.{h,cpp}`): the `OverlayDevice` on Vulkan (boxes with alpha, glyphs, images,
+  a scissor from each clip), drawn into the swapchain after the picture (and into `Capture`'s image).
+- **`Capture`** (the `--ui` window shots and `--control window`) renders into an image of the window's size and reads it back.
+  A presenter with no window (a hidden or test run) has images only: `Present` returns null and `Capture` works.
+- **Resources.** `hw/hw/vulkanresources.{h,cpp}` (`Vk::Resources`): images, buffers, textures from pixels and shaders for the
+  presenter and the overlay, with their own sub-allocator.
+
+#### How V4 is checked
+
+- `vulkan_present` (`tests/vulkan_present_test.cpp`): the presenter on its own, offscreen (no window), against a CPU reference
+  written in the test from the shaders' arithmetic (sampler weights, FXAA, CRT, Daltonize, SMAA's three passes, Reduce
+  Flashing's history, the letterbox): 45 cases (8 scalings, 9 filters, 8 looks, 9 of Reduce Flashing, 5 window shapes, the
+  overlay, `CopyPicture`). Every byte is compared; the tolerance of each case is in the test, with its reason. The largest
+  difference is 0 or 1 in nearly all (smooth sampling and floats round differently by one step); CRT 1 or 2; FXAA smooth 7
+  (tolerance 8: FXAA divides by a small number that makes the sampler's fixed-point weights larger). At pixels where FXAA's
+  choice sits within a hair of its threshold, either choice is accepted (counted and printed, a few hundred a case). A mean
+  difference over 0.1 also fails (a wrong constant on a small share of pixels would pass a per-byte tolerance).
+  `--picture GAME.png` runs the filters, scalings and looks on a picture from the game (a PNG from `--snapshots`): the largest
+  difference 0 or 1, FXAA 9, mean under 0.15 (it is a bit higher at exactly twice the picture's size: weights of a quarter and
+  three quarters round on a half step).
+- Fail first: each of eight shader constants (CRT depth, colour filter, SMAA's corner, FXAA's reduce, the sharp range, the
+  overlay image's alpha, Reduce Flashing's step, CRT's grille) was changed, the test failed, and was changed back.
+- `vulkan_present_swapchain` (`vulkan_present_test --swapchain 160x120`, ctest, SDL's `offscreen` driver, whose surface is a
+  headless one): five swapchains (FIFO, bigger window, mailbox, FIFO again, back), 45 frames, validation clean.
+- A real window under Xvfb (the same test, `--swapchain 320x240 --expected FILE --hold 8000`, then `xwd -root`):
+  `tools/xwd_compare.py` compares the screen with the reference: the largest difference 1, mean 0.014, no byte over 2. The
+  swapchain was made again after a real resize (X window), with FIFO relaxed too.
+- The game in a window (`biohazard-file1 --gs vulkan` under Xvfb, SDL's x11 driver): the title screen at 1024x768, the log "swapchain
+  of 4 images, 1024x768, FIFO (v-sync)", no validation message.
+
+#### Not done in V4
+
+- In-between frames (`SetInBetween`): not supported, the picture is shown plain.
+- A `--gs-replay` does not draw the window's picture (its replay loop runs ahead of the window), so `--ui shot` in a replay is a
+  black window with and without Vulkan, and `compare_replays.py` on those pictures proves nothing about the presenter. The
+  presenter is judged by the offscreen test and the window runs above.
+- Real GPUs and drivers (mailbox and FIFO relaxed on real surfaces, other formats, Windows): V6.
+
 ## Building and running
 
 ```sh
 cmake -S . -B build -G Ninja -DPS2_VULKAN=ON ...   # the usual options, FILE1_DISC and the rest
-ninja -C build vulkan_device_test vulkan_barriers_test vulkan_allocator_test vulkan_target_test vulkan_memory_test vulkan_texture_test vulkan_draw_test
+ninja -C build vulkan_device_test vulkan_barriers_test vulkan_allocator_test vulkan_target_test vulkan_memory_test vulkan_texture_test vulkan_draw_test vulkan_present_test
 PS2_VULKAN_VALIDATION=1 ctest --test-dir build -R vulkan
 ```
 
@@ -146,8 +207,8 @@ PS2_VULKAN_VALIDATION=1 ctest --test-dir build -R vulkan
 On: the Vulkan headers (`vulkan/vulkan.h`; `libvulkan-dev`, or the Vulkan SDK's `VULKAN_SDK`) are needed. `glslc` and
 `spirv-val` (the Vulkan SDK, or `glslc` and `spirv-tools` packages) are required: the shaders are built with them.
 
-`--gs vulkan`, `$PS2_GS=vulkan` or `renderer = vulkan` in graphics.txt asks for it. It draws a `--gs-replay` (V3). When Vulkan is
-missing, fails to start, has no pixel interlock, or (outside a replay, for now) has no presenter, the log says why and OpenGL draws.
+`--gs vulkan`, `$PS2_GS=vulkan` or `renderer = vulkan` in graphics.txt asks for it. It draws a `--gs-replay` (V3) and the game in a window (V4). When Vulkan is
+missing, fails to start, has no pixel interlock, has no surface for the window or no swapchain, the log says why and OpenGL draws.
 A replay with the Vulkan device: `biohazard-file1 --disc ISO --headless --mute --gs vulkan --scale 1 --gs-replay FILE.gsrec
 --snapshots DIR` (`SDL_VIDEODRIVER=dummy`, and `PS2_VULKAN_VALIDATION=1` for the layer).
 
@@ -164,6 +225,7 @@ The tests:
   at scale 1 and 2, and with a base that wraps; merges of every format. Each compared word for word with the software GS's own
   layout (`Gs::ReadPixel`, `Gs::WritePixel`).
 - `vulkan_draw`: the draw against the software GS (above).
+- `vulkan_present`, `vulkan_present_swapchain`: the presenter, the overlay and the hand-over (V4, above).
 - `vulkan_texture`: every texture format with every CLUT form (CSM1 and CSM2, all four CLUT pixel formats, any CSA, TEXA with and
   without AEM), three levels and a part decode, against `Gs::BackendTexel`; uploads, mipmaps of odd sizes, the upscale (the one
   check with a tolerance, one step of a colour: it is floating point).
@@ -187,7 +249,7 @@ are also tested alone (`vulkan_barriers_test`, no GPU).
 
 ## Not done
 
-V4: the window (swapchain from SDL's Vulkan surface), `CopyPicture`, the presenter and the PC menus' overlay. V5: the other two
+V4's own gaps are listed under "Not done in V4" above. V5: the other two
 blending paths (rasterization order attachment access, a copy of the target), speed (pipeline cache and specialisation,
 background compile, fewer barriers, a descriptor pool sized to need), and an interpolation that does not depend on the driver. V6: real GPUs (V2 ran on lavapipe only: its tests pass there, a real driver may differ in what it wants
 from a barrier or a buffer). Also not done: Vulkan older than 1.3 (OpenGL draws there), MoltenVK on the Mac (it needs

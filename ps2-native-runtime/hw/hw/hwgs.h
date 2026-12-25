@@ -65,10 +65,13 @@ void HardwareFinish();
 // The shown picture read back at the internal resolution (RGBA, top row first)
 bool HardwareReadDisplay(Gs::DisplayImage& image);
 // The render thread's hand-over (display.cpp's three slots): the shown picture copied into a texture of its own (one of three, by
-// slot) for the window to draw while the renderer goes on drawing. OpenGL's: a texture of the window's shared context, the
-// window's fence from its last drawing of the slot's copy waited for first (null: none), and a fence the window's context waits
-// for made. Metal's: a texture (id<MTLTexture>) the Metal presenter draws, its copy committed to the queue they share (no
-// fences). Vulkan's: a VulkanShown (a texture and the semaphore values that order its copy and its drawing). False when the shown buffer isn't a render target (the picture is read from local memory)
+// slot) for the window to draw while the renderer goes on drawing.
+// - OpenGL's: a texture of the window's shared context. The window's fence from its last drawing of the slot's copy is waited
+//   for first (null: none), and a fence the window's context waits for is made.
+// - Metal's: a texture (id<MTLTexture>) the Metal presenter draws, its copy committed to the queue they share (no fences).
+// - Vulkan's: a VulkanShown (a texture and the semaphore values that order its copy and its drawing). Its drawnFence is the
+//   presenter's frame number, a value of the shared timeline semaphore `presented`, not a fence object.
+// False when the shown buffer isn't a render target (the picture is read from local memory)
 struct ShownTexture
 {
     u32 texture;
