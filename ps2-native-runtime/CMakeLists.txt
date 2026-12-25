@@ -23,6 +23,11 @@ set(PS2_CLANG_ONLY $<$<OR:$<CXX_COMPILER_ID:Clang>,$<CXX_COMPILER_ID:AppleClang>
 set(PS2_RUNTIME_ROOT ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
 set(PS2_PYTHON ${Python3_EXECUTABLE} CACHE INTERNAL "")
 
+# The Vulkan renderer (docs/vulkan.md), off by default: with it off nothing of Vulkan is built and the games draw as before.
+# Only the Vulkan headers are needed to build it; the loader is opened at run time through SDL, so nothing links Vulkan and a
+# machine without it runs the games on OpenGL
+option(PS2_VULKAN "Build the Vulkan renderer (--gs vulkan)" OFF)
+
 # The hardware layer (hw/README.md)
 add_library(ps2hw STATIC
     hw/ee/gif.cpp
@@ -48,6 +53,21 @@ if(APPLE)
     target_link_libraries(ps2hw PUBLIC "-framework Metal" "-framework Foundation")
 else()
     target_sources(ps2hw PRIVATE hw/hw/nometal.cpp)
+endif()
+if(PS2_VULKAN)
+    find_path(PS2_VULKAN_INCLUDE_DIR vulkan/vulkan.h HINTS ENV VULKAN_SDK PATH_SUFFIXES include)
+    if(NOT PS2_VULKAN_INCLUDE_DIR)
+        message(FATAL_ERROR "PS2_VULKAN is on but the Vulkan headers (vulkan/vulkan.h) weren't found: install them (libvulkan-dev, "
+                            "the Vulkan SDK) or set VULKAN_SDK")
+    endif()
+    # The shader compiler and checker: no shader is built until step V3, but they are looked for now so a missing tool shows
+    find_program(PS2_GLSLC glslc HINTS ENV VULKAN_SDK PATH_SUFFIXES bin)
+    find_program(PS2_SPIRV_VAL spirv-val HINTS ENV VULKAN_SDK PATH_SUFFIXES bin)
+    message(STATUS "Vulkan: headers ${PS2_VULKAN_INCLUDE_DIR}, glslc ${PS2_GLSLC}, spirv-val ${PS2_SPIRV_VAL}")
+    target_sources(ps2hw PRIVATE hw/hw/vulkandevice.cpp hw/hw/vulkanbarriers.cpp)
+    target_include_directories(ps2hw PUBLIC ${PS2_VULKAN_INCLUDE_DIR})
+else()
+    target_sources(ps2hw PRIVATE hw/hw/novulkan.cpp)
 endif()
 target_include_directories(ps2hw PUBLIC hw)
 target_link_libraries(ps2hw PUBLIC SDL3::SDL3)

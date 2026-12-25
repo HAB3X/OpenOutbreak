@@ -9,6 +9,7 @@
 
 #include "common.h"
 
+#include <string>
 #include <vector>
 
 namespace Gs
@@ -20,12 +21,16 @@ struct DisplayImage;
 namespace NativeGraphics
 {
 // The GPU interface it draws with: OpenGL 3.3 (with the GPU's context current, or one of its own made in a hidden window), or
-// Metal (docs/metal.md)
+// Metal (docs/metal.md), or Vulkan (docs/vulkan.md)
 enum class GpuApi
 {
     OpenGl,
     Metal,
+    Vulkan,
 };
+// Whether a Vulkan device can start here (one made and let go of): true with its name and the blending path it has, else false
+// with why (always false in a build without PS2_VULKAN)
+bool VulkanProbe(std::string* summary);
 // Switched on at an internal scale (1-8). False when the GPU interface isn't there: the software rasteriser stays
 bool StartHardwareRenderer(u32 scale, GpuApi api);
 void StopHardwareRenderer();

@@ -1,0 +1,76 @@
+#pragma once
+
+// The Vulkan entry points the renderer uses, loaded at run time (nothing links the Vulkan loader: the games start the same
+// where there's no Vulkan, and a Windows or Mac build needs no Vulkan SDK). The names are the Vulkan headers' own.
+
+#define VK_NO_PROTOTYPES
+#include <vulkan/vulkan.h>
+
+namespace NativeGraphics::Vk
+{
+#define PS2_VK_GLOBAL_FUNCTIONS(X)        \
+    X(vkEnumerateInstanceVersion)         \
+    X(vkEnumerateInstanceExtensionProperties) \
+    X(vkEnumerateInstanceLayerProperties) \
+    X(vkCreateInstance)
+
+#define PS2_VK_INSTANCE_FUNCTIONS(X)      \
+    X(vkDestroyInstance)                  \
+    X(vkEnumeratePhysicalDevices)         \
+    X(vkGetPhysicalDeviceProperties)      \
+    X(vkGetPhysicalDeviceFeatures2)       \
+    X(vkGetPhysicalDeviceFormatProperties) \
+    X(vkGetPhysicalDeviceQueueFamilyProperties) \
+    X(vkGetPhysicalDeviceMemoryProperties) \
+    X(vkEnumerateDeviceExtensionProperties) \
+    X(vkCreateDevice)                     \
+    X(vkGetDeviceProcAddr)
+
+// Only with the validation layer (VK_EXT_debug_utils)
+#define PS2_VK_DEBUG_FUNCTIONS(X)         \
+    X(vkCreateDebugUtilsMessengerEXT)     \
+    X(vkDestroyDebugUtilsMessengerEXT)
+
+#define PS2_VK_DEVICE_FUNCTIONS(X)        \
+    X(vkDestroyDevice)                    \
+    X(vkGetDeviceQueue)                   \
+    X(vkQueueSubmit)                      \
+    X(vkQueueWaitIdle)                    \
+    X(vkDeviceWaitIdle)                   \
+    X(vkCreateCommandPool)                \
+    X(vkDestroyCommandPool)               \
+    X(vkAllocateCommandBuffers)           \
+    X(vkResetCommandBuffer)               \
+    X(vkBeginCommandBuffer)               \
+    X(vkEndCommandBuffer)                 \
+    X(vkCreateFence)                      \
+    X(vkDestroyFence)                     \
+    X(vkWaitForFences)                    \
+    X(vkResetFences)                      \
+    X(vkCreateImage)                      \
+    X(vkDestroyImage)                     \
+    X(vkGetImageMemoryRequirements)       \
+    X(vkBindImageMemory)                  \
+    X(vkCreateBuffer)                     \
+    X(vkDestroyBuffer)                    \
+    X(vkGetBufferMemoryRequirements)      \
+    X(vkBindBufferMemory)                 \
+    X(vkAllocateMemory)                   \
+    X(vkFreeMemory)                       \
+    X(vkMapMemory)                        \
+    X(vkUnmapMemory)                      \
+    X(vkCmdClearColorImage)               \
+    X(vkCmdCopyImageToBuffer)             \
+    X(vkCmdPipelineBarrier2)
+
+struct Functions
+{
+    PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr = nullptr;
+#define X(name) PFN_##name name = nullptr;
+    PS2_VK_GLOBAL_FUNCTIONS(X)
+    PS2_VK_INSTANCE_FUNCTIONS(X)
+    PS2_VK_DEBUG_FUNCTIONS(X)
+    PS2_VK_DEVICE_FUNCTIONS(X)
+#undef X
+};
+}

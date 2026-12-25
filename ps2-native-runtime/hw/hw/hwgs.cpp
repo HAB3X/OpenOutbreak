@@ -3453,7 +3453,7 @@ bool StartHardwareRenderer(u32 scale, GpuApi api)
         return true;
     }
 
-    auto* hw = new HwGs(*GetHardware().gs, std::clamp<u32>(scale, 1, 8), api == GpuApi::Metal ? MakeMetalDevice : MakeGlDevice);
+    auto* hw = new HwGs(*GetHardware().gs, std::clamp<u32>(scale, 1, 8), api == GpuApi::Metal ? MakeMetalDevice : api == GpuApi::Vulkan ? MakeVulkanDevice : MakeGlDevice);
     if (!hw->Init())
     {
         delete hw;

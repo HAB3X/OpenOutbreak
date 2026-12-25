@@ -1,0 +1,185 @@
+// The Vulkan device's first step (ps2-native-runtime/docs/vulkan.md): start, make colour targets, clear one, read pixels back,
+// let go, with the validation layer and synchronisation validation on and nothing said by them. Exit 77 (ctest's skip) when the
+// machine has no usable Vulkan; any other failure is a failure.
+//
+//   PS2_VULKAN_VALIDATION=1 vulkan_device_test [--sdl-video]
+//
+// --sdl-video starts SDL's video first (SDL_VIDEODRIVER chooses the driver), so the device loads Vulkan through SDL
+#include "hw/vulkandevice.h"
+
+#include <SDL3/SDL.h>
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+
+namespace
+{
+int g_failures = 0;
+
+#define CHECK(condition)                                                                      \
+    do                                                                                        \
+    {                                                                                         \
+        if (!(condition))                                                                     \
+        {                                                                                     \
+            std::fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition);         \
+            g_failures++;                                                                     \
+        }                                                                                     \
+    } while (0)
+
+#define CHECK_PIXEL(target, x, y, expected)                                                                          \
+    do                                                                                                               \
+    {                                                                                                                \
+        u32 got = 0;                                                                                                 \
+        const bool read = device.ReadTargetPixel(target, x, y, &got);                                                \
+        CHECK(read);                                                                                                 \
+        if (read && got != (expected))                                                                               \
+        {                                                                                                            \
+            std::fprintf(stderr, "FAIL %s:%d: pixel %d,%d is %08x, expected %08x\n", __FILE__, __LINE__, x, y, got, \
+                         static_cast<u32>(expected));                                                                \
+            g_failures++;                                                                                            \
+        }                                                                                                            \
+    } while (0)
+
+NativeGraphics::Target ColourTarget(u32 width, u32 height, u32 scale)
+{
+    NativeGraphics::Target target;
+    target.width = width;
+    target.height = height;
+    target.scale = scale;
+    target.cls = NativeGraphics::ClassColour32;
+    target.psm = Gs::PSMCT32;
+    return target;
+}
+}
+
+int main(int argc, char** argv)
+{
+    using namespace NativeGraphics;
+
+    if (argc > 1 && std::strcmp(argv[1], "--sdl-video") == 0 && !SDL_Init(SDL_INIT_VIDEO))
+    {
+        std::fprintf(stderr, "SKIP: SDL's video didn't start: %s\n", SDL_GetError());
+        return 77;
+    }
+    const char* validation = std::getenv("PS2_VULKAN_VALIDATION");
+    if (validation == nullptr || std::strcmp(validation, "1") != 0)
+    {
+        std::fprintf(stderr, "FAIL: PS2_VULKAN_VALIDATION=1 isn't set: the test means nothing without the validation layer\n");
+        return 1;
+    }
+
+    {
+        HardwareStats stats{};
+        VulkanDevice device(stats);
+        if (!device.Init())
+        {
+            if (!device.SkipReason().empty())
+            {
+                std::fprintf(stderr, "SKIP: %s\n", device.SkipReason().c_str());
+                return 77;
+            }
+            std::fprintf(stderr, "FAIL: the Vulkan device didn't start\n");
+            return 1;
+        }
+        std::printf("device: %s, blending by %s\n", device.DeviceName().c_str(), VulkanDevice::BlendPathName(device.Blending()));
+
+        CHECK(!device.ReadsDestination());
+        CHECK(device.MaxTargetSize() >= 4096);
+
+        // A colour target, cleared, read; cleared again (the read's layout to the clear's) and read again
+        Target target = ColourTarget(64, 32, 1);
+        CHECK(device.MakeTarget(target));
+        CHECK(target.texture != 0);
+        const f32 first[4] = {51.0f / 255.0f, 102.0f / 255.0f, 204.0f / 255.0f, 1.0f};
+        CHECK(device.ClearColour(target, first));
+        CHECK_PIXEL(target, 0, 0, 0xFFCC6633u);
+        CHECK_PIXEL(target, 63, 31, 0xFFCC6633u);
+        CHECK_PIXEL(target, 17, 9, 0xFFCC6633u);
+        const f32 second[4] = {1.0f, 0.0f, 51.0f / 255.0f, 0.0f};
+        CHECK(device.ClearColour(target, second));
+        CHECK_PIXEL(target, 0, 0, 0x003300FFu);
+        CHECK_PIXEL(target, 40, 20, 0x003300FFu);
+
+        // A target at the scale 2: the PS2's pixels are 2x2 here, and the whole picture reads back
+        Target scaled = ColourTarget(16, 8, 2);
+        CHECK(device.MakeTarget(scaled));
+        CHECK(device.ClearColour(scaled, first));
+        CHECK_PIXEL(scaled, 15, 7, 0xFFCC6633u);
+        std::vector<u32> picture;
+        device.ReadTargetScaled(scaled, picture);
+        CHECK(picture.size() == 32 * 16);
+        bool same = !picture.empty();
+        for (u32 pixel : picture)
+        {
+            same = same && pixel == 0xFFCC6633u;
+        }
+        CHECK(same);
+        // The first target is as it was left
+        CHECK_PIXEL(target, 5, 5, 0x003300FFu);
+
+        // What can't be made: a size the device can't do, and a depth target (V3)
+        Target huge = ColourTarget(device.MaxTargetSize() + 1, 8, 1);
+        CHECK(!device.MakeTarget(huge));
+        CHECK(huge.texture == 0);
+        Target depth = ColourTarget(16, 16, 1);
+        depth.depth = true;
+        depth.cls = ClassDepth32;
+        const u32 before = device.NotBuiltCalls();
+        CHECK(!device.MakeTarget(depth));
+        CHECK(depth.texture == 0);
+        CHECK(device.NotBuiltCalls() == before + 1);
+
+        // What isn't built says so and returns nothing: it neither crashes nor pretends
+        const u32 widths[1] = {8};
+        const u32 heights[1] = {8};
+        CHECK(device.MakeTexture(widths, heights, 1) == 0);
+        CHECK(device.MakeImage(8, 8, nullptr) == 0);
+        CHECK(device.CopyTarget(target) == 0);
+        std::vector<u32> nothing = {1, 2, 3};
+        device.ReadPicture(Picture{}, nothing);
+        CHECK(nothing.empty());
+        CHECK(!device.CopyPicture(Picture{}, 0, nullptr, nullptr));
+        CHECK(device.NotBuiltCalls() == before + 6);
+
+        // A target let go of is gone: its read fails, and does not crash
+        device.FreeTarget(scaled);
+        CHECK(scaled.texture == 0);
+        u32 value = 0;
+        CHECK(!device.ReadTargetPixel(scaled, 0, 0, &value));
+        CHECK(device.BarriersRecorded() > 0);
+
+        device.FreeTarget(target);
+        device.Finish();
+    }
+
+    // The factory the hardware renderer calls makes the same device
+    {
+        HardwareStats stats{};
+        Gs::Gs gs;
+        std::unique_ptr<GpuDevice> made = MakeVulkanDevice(stats, gs);
+        CHECK(made != nullptr);
+        CHECK(made != nullptr && made->Init());
+        CHECK(made != nullptr && !made->ReadsDestination());
+    }
+
+    // The probe the game's start-up uses says what would draw
+    {
+        std::string summary;
+        CHECK(VulkanProbe(&summary));
+        CHECK(summary.find("blending by") != std::string::npos);
+        std::printf("probe: %s\n", summary.c_str());
+    }
+
+    // The device is gone: whatever the layer found while it was let go of is counted too
+    CHECK(VulkanDevice::ValidationMessages() == 0);
+
+    if (g_failures != 0)
+    {
+        std::fprintf(stderr, "vulkan_device_test: %d failed\n", g_failures);
+        return 1;
+    }
+    std::printf("vulkan_device_test: passed, validation clean\n");
+    return 0;
+}

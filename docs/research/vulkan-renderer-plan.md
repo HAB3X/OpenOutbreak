@@ -1,6 +1,6 @@
 # A Vulkan renderer: design and steps
 
-Status: plan only. No Vulkan code exists yet. Sources for the choices below: `reports/vulkan-research.md` (kept outside the repository), `ps2-native-runtime/docs/metal.md` and `ps2-native-runtime/hw/hw/gpudevice.h`.
+Status: step V1 is built (`ps2-native-runtime/docs/vulkan.md`: an optional `PS2_VULKAN` build whose device starts, makes and clears a colour target and reads a pixel; nothing draws with it yet). V2 onward is the plan below. Sources for the choices below: `reports/vulkan-research.md` (kept outside the repository), `ps2-native-runtime/docs/metal.md` and `ps2-native-runtime/hw/hw/gpudevice.h`.
 
 ## Why
 
