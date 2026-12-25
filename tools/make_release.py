@@ -310,7 +310,7 @@ def make_linux(r, d, version, work, a):
     made, folders = [], []
     for arch, sdl in LINUX_SDL.items():
         build, launcher, out = f"build-linux-{arch}", f"build-launcher-linux-{arch}", work / f"linux-{arch}"
-        toolchain = " -DCMAKE_TOOLCHAIN_FILE=tools/linux-x86_64-clang.cmake" if arch == "x86_64" else ""
+        toolchain = " -DCMAKE_TOOLCHAIN_FILE=$PWD/tools/linux-x86_64-clang.cmake" if arch == "x86_64" else ""
         script = (f"set -e; cd {shlex.quote(str(ROOT))}; "
                   f"cmake -S . -B {build} -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_PREFIX_PATH={sdl}{toolchain} "
                   f"-DFILE1_DISC={shlex.quote(d['file1'])} -DFILE2_DISC={shlex.quote(d['file2'])} -DDECOMP_PORT_DIR= -DPS2_MOVIE_DAV1D=OFF; cmake --build {build}; "
