@@ -757,7 +757,6 @@ int main(int argc, char** argv)
         CHECK(drawn > 0);
         CHECK(fallbacks == 0);
         CHECK(g_device->RefusedCalls() == 0);
-        CHECK(g_device->NotBuiltCalls() == 0);
     }
     g_device = nullptr;
     CHECK(VulkanDevice::ValidationMessages() == 0);

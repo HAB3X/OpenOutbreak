@@ -15,6 +15,7 @@
 #include "vulkanalloc.h"
 #include "vulkanapi.h"
 #include "vulkanbarriers.h"
+#include "vulkangpu.h"
 
 #include <algorithm>
 #include <atomic>
@@ -27,21 +28,17 @@
 
 namespace NativeGraphics
 {
-// How a batch's blend could be read from the destination on this GPU (the plan's ladder, best first)
-enum class BlendPath : u32
-{
-    PixelInterlock,
-    RasterizationOrder,
-    CopyOfTarget,
-};
-
 class VulkanDevice : public GpuDevice
 {
 public:
     // renderer: this device is for the hardware renderer, which draws with it: Init then fails (and says why) where the GPU has no
     // fragment shader pixel interlock, the one blending path built (the others are step V5). The tests make it without, to run
     // the rest of the device on any GPU
-    explicit VulkanDevice(HardwareStats& stats, bool renderer = false) : stats_(stats), renderer_(renderer) {}
+    // gpu: the instance and device to use (the window's presenter shares them: vulkangpu.h); none: the device makes its own
+    explicit VulkanDevice(HardwareStats& stats, bool renderer = false, std::shared_ptr<VulkanGpu> gpu = nullptr)
+        : stats_(stats), renderer_(renderer), gpu_(std::move(gpu))
+    {
+    }
     ~VulkanDevice() override;
 
     // PS2_VULKAN_VALIDATION=1: the validation layer (with synchronisation validation) on, and Init fails where it isn't there
@@ -103,15 +100,14 @@ public:
     const std::string& SkipReason() const { return skipReason_; }
     const std::string& DeviceName() const { return deviceName_; }
     BlendPath Blending() const { return blendPath_; }
-    static const char* BlendPathName(BlendPath path);
+    static const char* BlendPathName(BlendPath path) { return VulkanGpu::BlendPathName(path); }
     // What the device found about blending (logged by Init too)
     bool HasPixelInterlock() const { return pixelInterlock_; }
     bool HasRasterizationOrder() const { return rasterizationOrder_; }
     bool HasDualSource() const { return dualSource_; }
-    // Barriers the tracker has recorded, calls of methods that aren't built yet, and calls refused for what they were given
+    // Barriers the tracker has recorded, calls refused for what they were given
     // (each also logged)
     u32 BarriersRecorded() const { return barriers_ != nullptr ? barriers_->Recorded() : 0; }
-    u32 NotBuiltCalls() const { return notBuilt_; }
     u32 RefusedCalls() const { return refused_; }
     // The descriptor pools the open slots hold in all (tests: a draw-heavy run makes more), and the sets a pool holds (tests make
     // it small to see the pools grow; the default is PoolSets)
@@ -120,7 +116,7 @@ public:
     // Draws recorded (tests)
     u32 DrawsRecorded() const { return draws_; }
     // The validation layer's warnings and errors since the process started (any device; each was also logged)
-    static u32 ValidationMessages();
+    static u32 ValidationMessages() { return VulkanGpu::ValidationMessages(); }
 
     // What the ring and the memory have done (tests): command buffers submitted, how many are in flight now, the ring's size,
     // destroys waiting for a fence, the device memory allocator's memory objects and pieces, and all it asked the device for
@@ -242,11 +238,6 @@ private:
     };
 
     // Start-up (vulkandevice.cpp)
-    bool LoadLibrary();
-    bool MakeInstance();
-    bool ChoosePhysicalDevice();
-    bool MakeLogicalDevice();
-    void QueryBlending(const std::vector<std::string>& extensions);
     bool MakeCommands();
     bool MakeKernels();
     bool MakeKernel(KernelId id, const char* shader, std::initializer_list<VkDescriptorType> bindings);
@@ -291,7 +282,6 @@ private:
     bool StageUniform(const void* data, size_t bytes, Bind* bind);
 
     bool ReadRegion(Image& image, u32 level, u32 x, u32 y, u32 width, u32 height, u32* pixels);
-    void NotBuilt(const char* what, const char* step);
     void Refused(const char* what);
     // A descriptor set of a layout from the open slot's pools (a new pool when the pool is full)
     bool AllocateSet(VkDescriptorSetLayout layout, VkDescriptorSet* set);
@@ -308,20 +298,16 @@ private:
 
     HardwareStats& stats_;
     Vk::Functions fn_;
-    // The Vulkan library: SDL's (SDL_Vulkan_LoadLibrary, when SDL's video is up) or one this opened itself
-    bool sdlLibrary_ = false;
-    void* library_ = nullptr;
-
-    VkInstance instance_ = VK_NULL_HANDLE;
-    VkDebugUtilsMessengerEXT messenger_ = VK_NULL_HANDLE;
-    bool validation_ = false;
+    // The instance and device (shared with the window's presenter); what follows is its handles and limits, copied at Init
+    std::shared_ptr<VulkanGpu> gpu_;
     VkPhysicalDevice physical_ = VK_NULL_HANDLE;
     VkPhysicalDeviceMemoryProperties memory_{};
     VkDevice device_ = VK_NULL_HANDLE;
     u32 queueFamily_ = 0;
     VkQueue queue_ = VK_NULL_HANDLE;
     VkCommandPool pool_ = VK_NULL_HANDLE;
-    std::unique_ptr<Vk::BarrierTracker> barriers_;
+    // The one tracker (the gpu's: the presenter's images are in it too)
+    Vk::BarrierTracker* barriers_ = nullptr;
     std::unique_ptr<Vk::DeviceAllocator> allocator_;
 
     // The ring. serial_ counts the submissions made; the open slot (recording_) will hold submission serial_ + 1; completed_ is
@@ -342,6 +328,18 @@ private:
     VkDeviceSize stagingAlignment_ = 256;
     Buffer readback_;
 
+    // The timeline semaphore each submission signals with its serial: the presenter waits for a copy's value before it draws it
+    VkSemaphore timeline_ = VK_NULL_HANDLE;
+    // What the next submission waits for first (the presenter's drawing of a slot a copy is about to overwrite)
+    std::vector<VkSemaphoreSubmitInfo> waits_;
+    // The hand-over's three slots (CopyPicture): a texture each and what the presenter is given of it
+    struct ShownSlot
+    {
+        TextureId image = 0;
+        VulkanShown shown;
+    };
+    ShownSlot shownSlots_[3];
+
     Kernel kernels_[KernelCount];
 
     u32 maxImageSize_ = 0;
@@ -359,7 +357,6 @@ private:
     TextureId nextImage_ = 1;
     // CopyTarget's textures by size and kind: (width, height, depth) -> texture
     std::map<std::tuple<u32, u32, bool>, TextureId> copies_;
-    u32 notBuilt_ = 0;
     u32 refused_ = 0;
     u32 draws_ = 0;
     u32 poolSets_ = 256;

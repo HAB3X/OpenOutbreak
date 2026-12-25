@@ -120,18 +120,6 @@ struct CircuitParams
 static_assert(sizeof(CircuitParams) == 80);
 
 u32 GroupsOf(u32 count, u32 groupSize) { return (count + groupSize - 1) / groupSize; }
-
-const Vk::ShaderBlob* FindShader(const char* name)
-{
-    for (size_t i = 0; i < Vk::ShaderBlobCount; i++)
-    {
-        if (std::strcmp(Vk::ShaderBlobs[i].name, name) == 0)
-        {
-            return &Vk::ShaderBlobs[i];
-        }
-    }
-    return nullptr;
-}
 }
 
 // ---- Start and end
@@ -189,7 +177,7 @@ bool VulkanDevice::MakeDraw()
     VkShaderModule* modules[2] = {&drawVertex_, &drawFragment_};
     for (u32 i = 0; i < 2; i++)
     {
-        const Vk::ShaderBlob* blob = FindShader(names[i]);
+        const Vk::ShaderBlob* blob = Vk::FindShader(names[i]);
         if (blob == nullptr)
         {
             std::fprintf(stderr, "graphics: Vulkan: the shader %s isn't in this build\n", names[i]);
@@ -675,6 +663,87 @@ void VulkanDevice::ReadPicture(const Picture& picture, std::vector<u32>& pixels)
     {
         pixels.clear();
     }
+}
+
+// The picture copied into one of the hand-over's three textures for the window's presenter (presentvk.cpp), sent to the GPU and
+// not waited for. The copy's number on the timeline is what the presenter waits for before it samples the texture; drawnFence is the
+// presenter's number (VulkanGpu::presented) from its last drawing of this slot, which the copy waits for on the GPU first
+bool VulkanDevice::CopyPicture(const Picture& picture, u32 slot, void* drawnFence, ShownTexture* shown)
+{
+    OperationScope scope(*this);
+    Image* source = picture.target != nullptr ? ImageOf(picture.target->texture) : ImageOf(merged_);
+    if (source == nullptr || picture.width == 0 || picture.height == 0 || picture.left < 0 || picture.top < 0 ||
+        static_cast<u64>(picture.left) + picture.width > source->width || static_cast<u64>(picture.top) + picture.height > source->height)
+    {
+        Refused("CopyPicture of a picture the device doesn't have");
+        return false;
+    }
+
+    ShownSlot& copy = shownSlots_[slot % 3];
+    const u64 drawn = reinterpret_cast<uintptr_t>(drawnFence);
+    const Image* old = ImageOf(copy.image);
+    if (old != nullptr && (old->width != picture.width || old->height != picture.height))
+    {
+        // A new size: the old texture goes, once the presenter is done with it (the one wait on the CPU: the size changes rarely)
+        if (drawn != 0)
+        {
+            const VkSemaphoreWaitInfo wait = {VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO, nullptr, 0, 1, &gpu_->presented, &drawn};
+            if (!Check(fn_.vkWaitSemaphores(device_, &wait, UINT64_MAX), "vkWaitSemaphores"))
+            {
+                return false;
+            }
+        }
+        FreeImage(copy.image);
+        copy.image = 0;
+        old = nullptr;
+    }
+    else if (drawn != 0)
+    {
+        VkSemaphoreSubmitInfo wait{};
+        wait.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+        wait.semaphore = gpu_->presented;
+        wait.value = drawn;
+        wait.stageMask = VK_PIPELINE_STAGE_2_COPY_BIT;
+        waits_.push_back(wait);
+    }
+    if (old == nullptr && !MakeImageObject(picture.width, picture.height, 1, VK_FORMAT_R8G8B8A8_UNORM,
+                                           VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, false, false, &copy.image))
+    {
+        return false;
+    }
+    const Image* target = ImageOf(copy.image);
+    if (!UseImage(*source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT) ||
+        !UseImage(*target, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT))
+    {
+        return false;
+    }
+    VkImageCopy region{};
+    region.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.srcOffset = {picture.left, picture.top, 0};
+    region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    region.extent = {picture.width, picture.height, 1};
+    fn_.vkCmdCopyImage(slots_[recording_].commands, source->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, target->image,
+                       VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+    // Left ready to be sampled: the presenter's drawing needs no barrier of its own for it, only the wait for this copy
+    if (!UseImage(*target, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+                  VK_ACCESS_2_SHADER_SAMPLED_READ_BIT) ||
+        !Submit())
+    {
+        return false;
+    }
+    stats_.copies++;
+
+    copy.shown.image = target->image;
+    copy.shown.view = target->view;
+    copy.shown.width = picture.width;
+    copy.shown.height = picture.height;
+    copy.shown.copied = timeline_;
+    copy.shown.copiedValue = serial_;
+    *shown = {};
+    shown->width = picture.width;
+    shown->height = picture.height;
+    shown->vulkan = &copy.shown;
+    return true;
 }
 
 void VulkanDevice::PictureDone()

@@ -15,12 +15,17 @@ bool BarrierTracker::Writes(VkAccessFlags2 access) { return (access & WriteAcces
 
 void BarrierTracker::Add(VkImage image, VkImageAspectFlags aspect)
 {
+    std::lock_guard<std::mutex> lock(lock_);
     State state;
     state.aspect = aspect;
     images_[image] = state;
 }
 
-void BarrierTracker::Forget(VkImage image) { images_.erase(image); }
+void BarrierTracker::Forget(VkImage image)
+{
+    std::lock_guard<std::mutex> lock(lock_);
+    images_.erase(image);
+}
 
 // What the use after the ones before it must wait for. The hazard is updated to include the use, whether or not a barrier is
 // recorded for it
@@ -57,6 +62,7 @@ bool BarrierTracker::Plan(Hazard& hazard, bool layoutChange, VkPipelineStageFlag
 
 bool BarrierTracker::Use(VkCommandBuffer commands, VkImage image, const ImageUse& next)
 {
+    std::lock_guard<std::mutex> lock(lock_);
     auto found = images_.find(image);
     if (found == images_.end())
     {
@@ -96,12 +102,21 @@ bool BarrierTracker::Use(VkCommandBuffer commands, VkImage image, const ImageUse
     return true;
 }
 
-void BarrierTracker::AddBuffer(VkBuffer buffer) { buffers_[buffer] = Hazard{}; }
+void BarrierTracker::AddBuffer(VkBuffer buffer)
+{
+    std::lock_guard<std::mutex> lock(lock_);
+    buffers_[buffer] = Hazard{};
+}
 
-void BarrierTracker::ForgetBuffer(VkBuffer buffer) { buffers_.erase(buffer); }
+void BarrierTracker::ForgetBuffer(VkBuffer buffer)
+{
+    std::lock_guard<std::mutex> lock(lock_);
+    buffers_.erase(buffer);
+}
 
 bool BarrierTracker::UseBuffer(VkCommandBuffer commands, VkBuffer buffer, VkPipelineStageFlags2 stages, VkAccessFlags2 access)
 {
+    std::lock_guard<std::mutex> lock(lock_);
     auto found = buffers_.find(buffer);
     if (found == buffers_.end())
     {
@@ -140,6 +155,7 @@ bool BarrierTracker::UseBuffer(VkCommandBuffer commands, VkBuffer buffer, VkPipe
 
 void BarrierTracker::BufferToHost(VkCommandBuffer commands, VkBuffer buffer)
 {
+    std::lock_guard<std::mutex> lock(lock_);
     VkBufferMemoryBarrier2 barrier{};
     barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER_2;
     barrier.srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT;

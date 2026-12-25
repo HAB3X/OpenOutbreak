@@ -4,6 +4,10 @@
 // known here; the device says how it is about to use it (a layout, the pipeline stages, the memory access) and the tracker
 // records the barrier that use needs after the last one, or none. Nothing else calls vkCmdPipelineBarrier2.
 //
+// The renderer's thread and the window's presenter (the render thread's and the main thread's command buffers) use the one tracker:
+// each call is locked, so the tables are never touched by two at once. Which order the two threads' command buffers run in is
+// the queue's, set by the timeline semaphores between them (vulkangpu.h), not this class's.
+//
 // An image is tracked whole (all its levels and layers move together): the device keeps a mipmapped texture in one layout for
 // all its levels (a compute pass writes any level in GENERAL, a draw reads every level in SHADER_READ_ONLY), so one state is
 // enough. A buffer is tracked the same way without a layout.
@@ -11,6 +15,7 @@
 #include "common.h"
 #include "vulkanapi.h"
 
+#include <mutex>
 #include <unordered_map>
 
 namespace NativeGraphics::Vk
@@ -45,7 +50,11 @@ public:
     void BufferToHost(VkCommandBuffer commands, VkBuffer buffer);
 
     // Barriers recorded so far (tests)
-    u32 Recorded() const { return recorded_; }
+    u32 Recorded() const
+    {
+        std::lock_guard<std::mutex> lock(lock_);
+        return recorded_;
+    }
     // Whether an access mask has any write in it
     static bool Writes(VkAccessFlags2 access);
 
@@ -74,6 +83,7 @@ private:
                      VkPipelineStageFlags2* srcStages, VkAccessFlags2* srcAccess);
 
     PFN_vkCmdPipelineBarrier2 record_;
+    mutable std::mutex lock_;
     std::unordered_map<VkImage, State> images_;
     std::unordered_map<VkBuffer, Hazard> buffers_;
     u32 recorded_ = 0;

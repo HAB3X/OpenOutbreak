@@ -177,7 +177,7 @@ void WriteGraphicsSettings()
     std::filesystem::create_directories(g_options.settingsDir, ec);
     std::ofstream out(g_options.settingsDir + "/graphics.txt");
     out << "# The picture (the PC menus' Display tab changes these). renderer: metal (the GPU draws the PS2's graphics through\n"
-           "# Metal), vulkan (through Vulkan: a build with it only, and OpenGL draws until its window is built), hardware (the same\n"
+           "# Metal), vulkan (through Vulkan: a build with it only; OpenGL draws where there is none), hardware (the same\n"
            "# through OpenGL) or software (the PS2's own rules, at its resolution; slower). This game's\n"
            "# own: " << DefaultRenderer() << ". --gs, $PS2_GS override it\n"
            "renderer = " << g_fileRenderer << "\n"
@@ -762,34 +762,39 @@ SDL_Window* DisplayOpen()
         g_options.gs = 0;
         return nullptr;
     }
-    // Vulkan (docs/vulkan.md) draws a --gs-replay (step V3): the renderer reads its pictures back, so a headless replay needs no
-    // window. It has no window or presenter of its own yet (step V4), so any other run has OpenGL draw; the probe tells the log
-    // whether Vulkan would have started here
+    // Vulkan (docs/vulkan.md): its renderer and its own presenter draw the window. A headless run with no hidden window has no
+    // window to show (a replay reads its pictures back), so a presenter that shows nothing stands in. Where there is no Vulkan
+    // here (the probe says why), or its window can't be made, OpenGL draws
     if (g_options.gs == 3)
     {
         std::string summary;
-        const bool starts = NativeGraphics::VulkanProbe(&summary);
-        if (starts && !g_options.gsReplayFile.empty())
+        if (!NativeGraphics::VulkanProbe(&summary))
         {
-            Log("graphics: Vulkan draws this replay (%s)", summary.c_str());
+            Log("graphics: no Vulkan (%s): OpenGL draws", summary.c_str());
+            g_options.gs = 1;
+        }
+        else if (g_options.headless && !hiddenWindow)
+        {
+            Log("graphics: Vulkan draws this headless run (%s)", summary.c_str());
+            g_presenter = MakeNullPresenter(NativeGraphics::GpuApi::Vulkan);
+            g_presenter->Open(nullptr, false);
         }
         else
         {
-            if (starts)
+            g_presenter = MakeVulkanPresenter();
+            if (g_presenter == nullptr || !OpenWindow(hiddenWindow))
             {
-                Log("graphics: Vulkan starts here (%s), but its window and presenter aren't built yet: OpenGL draws", summary.c_str());
+                Log("graphics: the Vulkan window couldn't be made (%s): OpenGL draws", summary.c_str());
+                g_options.gs = 1;
+                // (the presenter first: it gives its surface back before the window goes)
+                g_presenter.reset();
+                if (g_window != nullptr)
+                {
+                    SDL_DestroyWindow(g_window);
+                    g_window = nullptr;
+                }
             }
-            else
-            {
-                Log("graphics: no Vulkan (%s): OpenGL draws", summary.c_str());
-            }
-            g_options.gs = 1;
         }
-    }
-    if (g_options.gs == 3 && g_options.headless && !hiddenWindow)
-    {
-        g_presenter = MakeNullPresenter(NativeGraphics::GpuApi::Vulkan);
-        g_presenter->Open(nullptr, false);
     }
     // Metal's presenter for the Metal renderer, OpenGL's for the rest; OpenGL's in Metal's place when there's no Apple GPU or
     // Metal's can't draw the window

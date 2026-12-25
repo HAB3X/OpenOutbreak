@@ -137,9 +137,8 @@ int main(int argc, char** argv)
         CHECK(device.ReadTargetPixel(depth, 3, 4, &zero));
         device.FreeTarget(depth);
 
-        // What the draw is given that it can't use is refused, said and counted (it neither crashes nor pretends); what isn't built
-        // yet (the window's copy, step V4) says so
-        const u32 before = device.NotBuiltCalls();
+        // What the draw is given that it can't use is refused, said and counted (it neither crashes nor pretends), the window's
+        // copy of a picture it doesn't have too
         const u32 refusedBefore = device.RefusedCalls();
         device.DrawBatch(BatchKey{}, {}, {});
         CHECK(device.MergeCircuits(nullptr, 8, 8, 0.0f, false, 0) == 0);
@@ -147,8 +146,9 @@ int main(int argc, char** argv)
         device.ReadPicture(Picture{}, nothing);
         CHECK(nothing.empty());
         CHECK(device.RefusedCalls() == refusedBefore + 3);
-        CHECK(!device.CopyPicture(Picture{}, 0, nullptr, nullptr));
-        CHECK(device.NotBuiltCalls() == before + 1);
+        ShownTexture noShown = {};
+        CHECK(!device.CopyPicture(Picture{}, 0, nullptr, &noShown));
+        CHECK(device.RefusedCalls() == refusedBefore + 4);
 
         // A target let go of is gone: its read fails, and does not crash
         device.FreeTarget(scaled);

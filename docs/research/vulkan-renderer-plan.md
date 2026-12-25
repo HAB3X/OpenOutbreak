@@ -1,6 +1,6 @@
 # A Vulkan renderer: design and steps
 
-Status: steps V1, V2 and V3 are built (`ps2-native-runtime/docs/vulkan.md`: an optional `PS2_VULKAN` build whose device starts, makes targets, holds GS memory and decodes textures on the GPU, with a command buffer ring and a sub-allocator; it draws through the pixel interlock, a `--gs-replay` only). V4 onward is the plan below. Sources for the choices below: `reports/vulkan-research.md` (kept outside the repository), `ps2-native-runtime/docs/metal.md` and `ps2-native-runtime/hw/hw/gpudevice.h`.
+Status: steps V1, V2, V3 and V4 are built (`ps2-native-runtime/docs/vulkan.md`: an optional `PS2_VULKAN` build whose device starts, makes targets, holds GS memory and decodes textures on the GPU, with a command buffer ring and a sub-allocator; it draws through the pixel interlock, and shows the picture in a window with the PC menus' overlay). V5 onward is the plan below. Sources for the choices below: `reports/vulkan-research.md` (kept outside the repository), `ps2-native-runtime/docs/metal.md` and `ps2-native-runtime/hw/hw/gpudevice.h`.
 
 ## Why
 

@@ -109,6 +109,16 @@ if(PS2_VULKAN)
     ps2_vulkan_shader(merge_circuits merge_circuits.comp)
     ps2_vulkan_shader(draw_vert draw.vert)
     ps2_vulkan_shader(draw_frag draw.frag "" vulkan1.1)
+    # The window's drawing (step V4): the picture's three programs and SMAA's three passes, and the PC menus' overlay
+    ps2_vulkan_shader(present_vert present.vert)
+    ps2_vulkan_shader(present_frag present.frag)
+    ps2_vulkan_shader(present_fxaa_frag present_fxaa.frag)
+    ps2_vulkan_shader(present_crt_frag present_crt.frag)
+    ps2_vulkan_shader(smaa_edges_frag smaa_edges.frag)
+    ps2_vulkan_shader(smaa_weights_frag smaa_weights.frag)
+    ps2_vulkan_shader(smaa_blend_frag smaa_blend.frag)
+    ps2_vulkan_shader(overlay_vert overlay.vert)
+    ps2_vulkan_shader(overlay_frag overlay.frag)
     string(REPLACE ";" "|" PS2_VK_SPIRV_ARGUMENT "${PS2_VK_SPIRV}")
     add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp
         COMMAND ${CMAKE_COMMAND} -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp "-DSHADERS=${PS2_VK_SPIRV_ARGUMENT}"
@@ -116,7 +126,7 @@ if(PS2_VULKAN)
         DEPENDS ${PS2_VK_SPIRV_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake
         COMMENT "Embedding the Vulkan shaders"
         VERBATIM)
-    target_sources(ps2hw PRIVATE hw/hw/vulkandevice.cpp hw/hw/vulkanmemory.cpp hw/hw/vulkantexture.cpp hw/hw/vulkandraw.cpp hw/hw/vulkanbarriers.cpp
+    target_sources(ps2hw PRIVATE hw/hw/vulkangpu.cpp hw/hw/vulkanresources.cpp hw/hw/vulkandevice.cpp hw/hw/vulkanmemory.cpp hw/hw/vulkantexture.cpp hw/hw/vulkandraw.cpp hw/hw/vulkanbarriers.cpp
                                  hw/hw/vulkanalloc.cpp ${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp)
     target_include_directories(ps2hw PUBLIC ${PS2_VULKAN_INCLUDE_DIR})
 else()
@@ -188,6 +198,12 @@ set(ps2_fonts ${CMAKE_CURRENT_SOURCE_DIR}/runtime/fonts)
 set_source_files_properties(runtime/src/ui/overlay.cpp PROPERTIES
     COMPILE_DEFINITIONS "PS2_FONTS_DIR=\"${ps2_fonts}\""
     OBJECT_DEPENDS "${ps2_fonts}/LuckiestGuy-Regular.ttf;${ps2_fonts}/Fredoka-SemiBold.ttf;${ps2_fonts}/Fredoka-Bold.ttf")
+# The window drawn by Vulkan (step V4), where the Vulkan renderer is built; else a presenter that isn't there
+if(PS2_VULKAN)
+    target_sources(ps2runtime PRIVATE runtime/src/presentvk.cpp runtime/src/ui/overlayvk.cpp)
+else()
+    target_sources(ps2runtime PRIVATE runtime/src/presentnovulkan.cpp)
+endif()
 # What differs between the hosts: platform.h's interface, one file for each
 if(WIN32)
     target_sources(ps2runtime PRIVATE runtime/src/platform_win32.cpp runtime/src/iop/hostnet_win32.cpp
