@@ -1,0 +1,18 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Resident Evil Outbreak",
+  "wikidata": "Q2088616",
+  "project": "OpenOutbreak",
+  "system": "PS2",
+  "type": "recomp",
+  "status": "in-progress",
+  "targets": ["Windows", "Linux", "macOS"],
+  "approach": "Static recompilation of the PS2 programs to native code on a shared PS2 runtime, with online play on the revived servers.",
+  "original": [
+    {"region": "Japan", "serial": "SLPM-65428"},
+    {"region": "Japan", "serial": "SLPM-65692"}
+  ],
+  "maintainers": [
+    {"name": "HAB3X", "link": "https://github.com/HAB3X"}
+  ]
+}
