@@ -156,8 +156,11 @@ add_library(ps2movie STATIC
     runtime/src/movie/schedule.cpp
 )
 target_include_directories(ps2movie PUBLIC runtime/include PRIVATE runtime/src)
+# PS2_MOVIE_DAV1D=OFF leaves dav1d out even when it is installed. The release builds do that until a dav1d is
+# bundled for every system (Homebrew's is arm64 only, so an Intel or Windows build cannot link it).
+option(PS2_MOVIE_DAV1D "Decode converted AV1 movies with dav1d when pkg-config finds it" ON)
 find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
+if(PkgConfig_FOUND AND PS2_MOVIE_DAV1D)
     pkg_check_modules(DAV1D IMPORTED_TARGET dav1d)
 endif()
 if(TARGET PkgConfig::DAV1D)

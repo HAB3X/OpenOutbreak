@@ -261,7 +261,7 @@ def missing_for(system):
 # The systems. Each returns the download(s) it made and the folders to check for private names.
 
 def game_configure(build, d, more=()):
-    return ["cmake", "-S", ".", "-B", build, "-G", "Ninja", f"-DFILE1_DISC={d['file1']}", f"-DFILE2_DISC={d['file2']}", "-DDECOMP_PORT_DIR=", *more]
+    return ["cmake", "-S", ".", "-B", build, "-G", "Ninja", f"-DFILE1_DISC={d['file1']}", f"-DFILE2_DISC={d['file2']}", "-DDECOMP_PORT_DIR=", "-DPS2_MOVIE_DAV1D=OFF", *more]
 
 
 def make_mac(r, d, version, work, a):
@@ -313,7 +313,7 @@ def make_linux(r, d, version, work, a):
         toolchain = " -DCMAKE_TOOLCHAIN_FILE=tools/linux-x86_64-clang.cmake" if arch == "x86_64" else ""
         script = (f"set -e; cd {shlex.quote(str(ROOT))}; "
                   f"cmake -S . -B {build} -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_PREFIX_PATH={sdl}{toolchain} "
-                  f"-DFILE1_DISC={shlex.quote(d['file1'])} -DFILE2_DISC={shlex.quote(d['file2'])} -DDECOMP_PORT_DIR=; cmake --build {build}; "
+                  f"-DFILE1_DISC={shlex.quote(d['file1'])} -DFILE2_DISC={shlex.quote(d['file2'])} -DDECOMP_PORT_DIR= -DPS2_MOVIE_DAV1D=OFF; cmake --build {build}; "
                   + (f"ctest --test-dir {build} --output-on-failure{' -E ' + shlex.quote(GAME_START_TESTS) if a.no_game_starts else ''}; " if arch == "arm64" else "")
                   + f"cmake -S launcher-qt -B {launcher} -G Ninja -DCMAKE_BUILD_TYPE=Release{toolchain}; cmake --build {launcher}; "
                   f"PS2_RUNTIME_DIR=$PWD/ps2-native-runtime python3 tools/make_linux.py --arch {arch} --build {build} --launcher-build {launcher} "
