@@ -56,41 +56,61 @@ else()
     target_sources(ps2hw PRIVATE hw/hw/nometal.cpp)
 endif()
 if(PS2_VULKAN)
+    # The Vulkan headers: the machine's (libvulkan-dev, the Vulkan SDK's VULKAN_SDK) when it has them, else the copy in
+    # third_party/vulkan-headers (the exact files of one release, with their licence: docs/vulkan.md says why)
     find_path(PS2_VULKAN_INCLUDE_DIR vulkan/vulkan.h HINTS ENV VULKAN_SDK PATH_SUFFIXES include)
     if(NOT PS2_VULKAN_INCLUDE_DIR)
-        message(FATAL_ERROR "PS2_VULKAN is on but the Vulkan headers (vulkan/vulkan.h) weren't found: install them (libvulkan-dev, "
-                            "the Vulkan SDK) or set VULKAN_SDK")
+        set(PS2_VULKAN_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/vulkan-headers/include CACHE PATH "" FORCE)
+        message(STATUS "Vulkan: no Vulkan headers on this machine: the copy in third_party/vulkan-headers is used")
     endif()
-    # The shader compiler and checker: each compute shader is compiled to SPIR-V by glslc, checked by spirv-val and embedded in the
-    # library (cmake/embed_spirv.cmake), so a missing tool stops the configure and nothing is read from disk at run time
+    if(NOT EXISTS ${PS2_VULKAN_INCLUDE_DIR}/vulkan/vulkan.h)
+        message(FATAL_ERROR "PS2_VULKAN is on but ${PS2_VULKAN_INCLUDE_DIR}/vulkan/vulkan.h isn't there")
+    endif()
+    # The shaders are SPIR-V, embedded in the library (cmake/embed_spirv.cmake): nothing is read from disk at run time. With glslc and
+    # spirv-val (the Vulkan SDK, or the glslc and spirv-tools packages) each is compiled and checked as the build runs. Without them the
+    # build uses the files committed in hw/hw/shaders/vulkan/generated (tools/make_vulkan_shaders.sh makes them), after checking that
+    # they are made from the sources as they are now. A downloader without the SDK can then build a release
     find_program(PS2_GLSLC glslc HINTS ENV VULKAN_SDK PATH_SUFFIXES bin)
     find_program(PS2_SPIRV_VAL spirv-val HINTS ENV VULKAN_SDK PATH_SUFFIXES bin)
-    message(STATUS "Vulkan: headers ${PS2_VULKAN_INCLUDE_DIR}, glslc ${PS2_GLSLC}, spirv-val ${PS2_SPIRV_VAL}")
-    if(NOT PS2_GLSLC OR NOT PS2_SPIRV_VAL)
-        message(FATAL_ERROR "PS2_VULKAN is on but glslc and spirv-val weren't both found (the Vulkan SDK or the shader tools' package; "
-                            "VULKAN_SDK helps)")
-    endif()
     set(PS2_VK_SHADER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/hw/hw/shaders/vulkan)
+    set(PS2_VK_COMMITTED ${PS2_VK_SHADER_DIR}/generated/vulkanshaders.cpp)
+    set(PS2_VK_EMBED_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake)
+    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/vulkan_shaders_hash.cmake)
+    ps2_vulkan_shaders_hash(PS2_VK_SOURCE_HASH ${PS2_VK_SHADER_DIR} ${PS2_VK_EMBED_SCRIPT})
+    if(PS2_GLSLC AND PS2_SPIRV_VAL)
+        set(PS2_VK_COMPILE ON)
+        execute_process(COMMAND ${PS2_GLSLC} --version OUTPUT_VARIABLE glslcVersion ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+        string(REGEX MATCH "^[^\n]*" PS2_GLSLC_VERSION "${glslcVersion}")
+        message(STATUS "Vulkan: headers ${PS2_VULKAN_INCLUDE_DIR}, glslc ${PS2_GLSLC} (${PS2_GLSLC_VERSION}), spirv-val ${PS2_SPIRV_VAL}: the shaders are compiled")
+    else()
+        set(PS2_VK_COMPILE OFF)
+        message(STATUS "Vulkan: headers ${PS2_VULKAN_INCLUDE_DIR}, no glslc and spirv-val: the shaders committed in hw/hw/shaders/vulkan/generated are used")
+        if(NOT EXISTS ${PS2_VK_COMMITTED})
+            message(FATAL_ERROR "PS2_VULKAN is on, glslc and spirv-val weren't both found, and ${PS2_VK_COMMITTED} isn't there: install the "
+                                "Vulkan SDK (VULKAN_SDK helps) or the shader tools' package")
+        endif()
+        file(STRINGS ${PS2_VK_COMMITTED} committedHead LIMIT_COUNT 3)
+        string(REGEX MATCH "source-hash: ([0-9a-f]+)" matched "${committedHead}")
+        if(NOT CMAKE_MATCH_1 STREQUAL PS2_VK_SOURCE_HASH)
+            message(FATAL_ERROR "The committed Vulkan shaders are stale: the shader sources changed since tools/make_vulkan_shaders.sh made "
+                                "them, and without glslc they can't be made again here. Install glslc and spirv-val (the Vulkan SDK), or run "
+                                "tools/make_vulkan_shaders.sh where they are and commit hw/hw/shaders/vulkan/generated/.")
+        endif()
+    endif()
     file(GLOB PS2_VK_SHADER_INCLUDES ${PS2_VK_SHADER_DIR}/*.glsl)
     set(PS2_VK_SPIRV "")
-    # name, source file, the define that picks the variant (STORAGE: 0 colour as 32 bit, 1 colour as 16 bit, 2 depth; the draw's
-    # BLEND and HAS_DEPTH, joined by ;; none: ""), and
-    # the Vulkan version the SPIR-V is made for (default 1.3). The draw's fragment shader is made for 1.1: from 1.3 on a GLSL
-    # discard becomes a "demote" (the invocation goes on as a helper), and the draw's discards must end the invocation
-    macro(ps2_vulkan_shader name source)
+    set(PS2_VK_SPIRV_FILES "")
+    # One shader of hw/hw/shaders/vulkan/shaders.txt: its name, source, defines (a,b,c: - for none) and the Vulkan version the SPIR-V is
+    # made for
+    macro(ps2_vulkan_shader name source defines shaderEnv)
         set(spv ${CMAKE_CURRENT_BINARY_DIR}/shaders/${name}.spv)
-        set(defines "")
-        if(${ARGC} GREATER 2 AND NOT "${ARGV2}" STREQUAL "")
-            # (one define, or several joined by ;)
-            string(REPLACE ";" ";-D" defines "-D${ARGV2}")
-        endif()
-        set(shaderEnv vulkan1.3)
-        if(${ARGC} GREATER 3)
-            set(shaderEnv ${ARGV3})
+        set(defineArguments "")
+        if(NOT "${defines}" STREQUAL "-")
+            string(REPLACE "," ";-D" defineArguments "-D${defines}")
         endif()
         add_custom_command(OUTPUT ${spv}
             COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/shaders
-            COMMAND ${PS2_GLSLC} --target-env=${shaderEnv} -O -I ${PS2_VK_SHADER_DIR} ${defines} ${PS2_VK_SHADER_DIR}/${source} -o ${spv}
+            COMMAND ${PS2_GLSLC} --target-env=${shaderEnv} -O -I ${PS2_VK_SHADER_DIR} ${defineArguments} ${PS2_VK_SHADER_DIR}/${source} -o ${spv}
             COMMAND ${PS2_SPIRV_VAL} --target-env ${shaderEnv} ${spv}
             DEPENDS ${PS2_VK_SHADER_DIR}/${source} ${PS2_VK_SHADER_INCLUDES}
             COMMENT "Compiling and checking Vulkan shader ${name}"
@@ -98,44 +118,38 @@ if(PS2_VULKAN)
         list(APPEND PS2_VK_SPIRV "${name}=${spv}")
         list(APPEND PS2_VK_SPIRV_FILES ${spv})
     endmacro()
-    ps2_vulkan_shader(memory_from_target_0 memory_from_target.comp STORAGE=0)
-    ps2_vulkan_shader(memory_from_target_1 memory_from_target.comp STORAGE=1)
-    ps2_vulkan_shader(memory_from_target_2 memory_from_target.comp STORAGE=2)
-    ps2_vulkan_shader(target_from_memory_0 target_from_memory.comp STORAGE=0)
-    ps2_vulkan_shader(target_from_memory_1 target_from_memory.comp STORAGE=1)
-    ps2_vulkan_shader(target_from_memory_2 target_from_memory.comp STORAGE=2)
-    ps2_vulkan_shader(merge_writes merge_writes.comp)
-    ps2_vulkan_shader(decode_level decode_level.comp)
-    ps2_vulkan_shader(upscale upscale.comp)
-    ps2_vulkan_shader(mip_down mip_down.comp)
-    ps2_vulkan_shader(merge_circuits merge_circuits.comp)
-    ps2_vulkan_shader(draw_vert draw.vert)
-    # One fragment shader for each blending path (vulkanblend.h; BLEND in draw.frag): 0 interlock, 1 feedback (storage), 2 copy, 3
-    # attachment (with and without the depth target)
-    ps2_vulkan_shader(draw_frag_interlock draw.frag "BLEND=0" vulkan1.1)
-    ps2_vulkan_shader(draw_frag_storage draw.frag "BLEND=1" vulkan1.1)
-    ps2_vulkan_shader(draw_frag_copy draw.frag "BLEND=2" vulkan1.1)
-    ps2_vulkan_shader(draw_frag_attach draw.frag "BLEND=3;HAS_DEPTH=0" vulkan1.1)
-    ps2_vulkan_shader(draw_frag_attach_depth draw.frag "BLEND=3;HAS_DEPTH=1" vulkan1.1)
-    # The window's drawing (step V4): the picture's three programs and SMAA's three passes, and the PC menus' overlay
-    ps2_vulkan_shader(present_vert present.vert)
-    ps2_vulkan_shader(present_frag present.frag)
-    ps2_vulkan_shader(present_fxaa_frag present_fxaa.frag)
-    ps2_vulkan_shader(present_crt_frag present_crt.frag)
-    ps2_vulkan_shader(smaa_edges_frag smaa_edges.frag)
-    ps2_vulkan_shader(smaa_weights_frag smaa_weights.frag)
-    ps2_vulkan_shader(smaa_blend_frag smaa_blend.frag)
-    ps2_vulkan_shader(overlay_vert overlay.vert)
-    ps2_vulkan_shader(overlay_frag overlay.frag)
-    string(REPLACE ";" "|" PS2_VK_SPIRV_ARGUMENT "${PS2_VK_SPIRV}")
-    add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp
-        COMMAND ${CMAKE_COMMAND} -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp "-DSHADERS=${PS2_VK_SPIRV_ARGUMENT}"
-                -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake
-        DEPENDS ${PS2_VK_SPIRV_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake
-        COMMENT "Embedding the Vulkan shaders"
-        VERBATIM)
+    if(PS2_VK_COMPILE)
+        file(STRINGS ${PS2_VK_SHADER_DIR}/shaders.txt shaderLines REGEX "^[^#]")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PS2_VK_SHADER_DIR}/shaders.txt)
+        foreach(line IN LISTS shaderLines)
+            string(REGEX REPLACE "[ \t]+" ";" fields "${line}")
+            list(GET fields 0 shaderName)
+            list(GET fields 1 shaderSource)
+            list(GET fields 2 shaderDefines)
+            list(GET fields 3 shaderTarget)
+            ps2_vulkan_shader(${shaderName} ${shaderSource} ${shaderDefines} ${shaderTarget})
+        endforeach()
+        string(REPLACE ";" "|" PS2_VK_SPIRV_ARGUMENT "${PS2_VK_SPIRV}")
+        set(PS2_VK_EMBEDDED ${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp)
+        add_custom_command(OUTPUT ${PS2_VK_EMBEDDED}
+            COMMAND ${CMAKE_COMMAND} -DOUTPUT=${PS2_VK_EMBEDDED} "-DSHADERS=${PS2_VK_SPIRV_ARGUMENT}" -DSOURCE_HASH=${PS2_VK_SOURCE_HASH}
+                    "-DTOOL=${PS2_GLSLC_VERSION}" -P ${PS2_VK_EMBED_SCRIPT}
+            DEPENDS ${PS2_VK_SPIRV_FILES} ${PS2_VK_EMBED_SCRIPT}
+            COMMENT "Embedding the Vulkan shaders"
+            VERBATIM)
+        # tools/make_vulkan_shaders.sh builds this: the compiled shaders copied over the committed ones
+        add_custom_target(update_vulkan_shaders
+            COMMAND ${CMAKE_COMMAND} -E copy ${PS2_VK_EMBEDDED} ${PS2_VK_COMMITTED}
+            DEPENDS ${PS2_VK_EMBEDDED}
+            COMMENT "Copying the compiled Vulkan shaders to ${PS2_VK_COMMITTED}"
+            VERBATIM)
+        set(PS2_VK_BUILT ${PS2_VK_EMBEDDED})
+    else()
+        set(PS2_VK_EMBEDDED ${PS2_VK_COMMITTED})
+        set(PS2_VK_BUILT "")
+    endif()
     target_sources(ps2hw PRIVATE hw/hw/vulkangpu.cpp hw/hw/vulkanresources.cpp hw/hw/vulkandevice.cpp hw/hw/vulkanmemory.cpp hw/hw/vulkantexture.cpp hw/hw/vulkandraw.cpp hw/hw/vulkanbarriers.cpp
-                                 hw/hw/vulkanblend.cpp hw/hw/vulkanalloc.cpp ${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp)
+                                 hw/hw/vulkanblend.cpp hw/hw/vulkanalloc.cpp ${PS2_VK_EMBEDDED})
     target_include_directories(ps2hw PUBLIC ${PS2_VULKAN_INCLUDE_DIR})
 else()
     target_sources(ps2hw PRIVATE hw/hw/novulkan.cpp)

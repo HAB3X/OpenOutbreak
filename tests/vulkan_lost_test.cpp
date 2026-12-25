@@ -6,7 +6,6 @@
 #include "vulkan_test_support.h"
 
 #include <filesystem>
-#include <unistd.h>
 
 namespace
 {
@@ -32,13 +31,13 @@ int main()
         std::fprintf(stderr, "FAIL: PS2_VULKAN_VALIDATION=1 isn't set: the test proves nothing without the validation layer\n");
         return 1;
     }
-    const std::string folder = (std::filesystem::temp_directory_path() / ("ps2_vulkan_lost_test_" + std::to_string(getpid()))).string();
+    const std::string folder = (std::filesystem::temp_directory_path() / ("ps2_vulkan_lost_test_" + std::to_string(VkTest::ProcessId()))).string();
     std::filesystem::create_directories(folder);
     VulkanGpu::SetSettingsFolder(folder);
     VulkanGpu::ForgetLost(folder);
     std::string what;
     CHECK(!VulkanGpu::LostLastTime(folder, &what));
-    setenv("PS2_VULKAN_LOSE_AFTER", "3", 1);
+    VkTest::SetEnv("PS2_VULKAN_LOSE_AFTER", "3");
 
     HardwareStats stats{};
     // (the renderer's kind of device: the one that reads the variable)

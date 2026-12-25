@@ -45,6 +45,11 @@ cmake --build build
 ./run.sh file1
 ```
 
+Add `-DPS2_VULKAN=ON` for a build that can draw with Vulkan (a choice in the Display tab; OpenGL stays the default). It needs no
+Vulkan package: the headers are in `third_party/vulkan-headers`, and where `glslc` is missing the shaders committed in
+`ps2-native-runtime/hw/hw/shaders/vulkan/generated` are used. The program opens `libvulkan.so.1` at run time and draws with OpenGL
+where it is not there. `ps2-native-runtime/docs/vulkan.md` has the rest.
+
 The build recompiles each game's code from your disc (a few minutes with 8 cores). The programs find SDL through the build's
 own library path, so `build/biohazard-file1` and `build/biohazard-file2` run from where they are.
 

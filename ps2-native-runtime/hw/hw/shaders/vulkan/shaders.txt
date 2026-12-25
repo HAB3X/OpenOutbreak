@@ -1,0 +1,35 @@
+# The Vulkan shaders: one per line, in the order they are embedded (cmake/embed_spirv.cmake). The build compiles them with glslc when
+# it has it, and otherwise uses the files committed in generated/ (tools/make_vulkan_shaders.sh makes those).
+#
+#   name  source file  defines (a,b,c; - for none)  the Vulkan version the SPIR-V is made for
+#
+# Compute shaders are made for 1.3. The draw's fragment shader is made for 1.1: from 1.3 on a GLSL discard becomes a "demote" (the
+# invocation goes on as a helper), and the draw's discards must end the invocation. STORAGE picks the layout of the colour (0 as 32
+# bit, 1 as 16 bit, 2 depth); BLEND and HAS_DEPTH pick the blending path (vulkanblend.h, draw.frag: 0 interlock, 1 feedback, 2 copy,
+# 3 attachment, with and without the depth target).
+memory_from_target_0 memory_from_target.comp STORAGE=0 vulkan1.3
+memory_from_target_1 memory_from_target.comp STORAGE=1 vulkan1.3
+memory_from_target_2 memory_from_target.comp STORAGE=2 vulkan1.3
+target_from_memory_0 target_from_memory.comp STORAGE=0 vulkan1.3
+target_from_memory_1 target_from_memory.comp STORAGE=1 vulkan1.3
+target_from_memory_2 target_from_memory.comp STORAGE=2 vulkan1.3
+merge_writes merge_writes.comp - vulkan1.3
+decode_level decode_level.comp - vulkan1.3
+upscale upscale.comp - vulkan1.3
+mip_down mip_down.comp - vulkan1.3
+merge_circuits merge_circuits.comp - vulkan1.3
+draw_vert draw.vert - vulkan1.3
+draw_frag_interlock draw.frag BLEND=0 vulkan1.1
+draw_frag_storage draw.frag BLEND=1 vulkan1.1
+draw_frag_copy draw.frag BLEND=2 vulkan1.1
+draw_frag_attach draw.frag BLEND=3,HAS_DEPTH=0 vulkan1.1
+draw_frag_attach_depth draw.frag BLEND=3,HAS_DEPTH=1 vulkan1.1
+present_vert present.vert - vulkan1.3
+present_frag present.frag - vulkan1.3
+present_fxaa_frag present_fxaa.frag - vulkan1.3
+present_crt_frag present_crt.frag - vulkan1.3
+smaa_edges_frag smaa_edges.frag - vulkan1.3
+smaa_weights_frag smaa_weights.frag - vulkan1.3
+smaa_blend_frag smaa_blend.frag - vulkan1.3
+overlay_vert overlay.vert - vulkan1.3
+overlay_frag overlay.frag - vulkan1.3

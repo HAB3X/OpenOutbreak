@@ -2,7 +2,7 @@
 
 A third `GpuDevice` (`hw/hw/gpudevice.h`), after OpenGL and Metal, so that Windows, Linux and the Steam Deck can read the
 destination pixel in the shader as Metal does. The design, the blending ladder and the six steps are in
-`docs/research/vulkan-renderer-plan.md` at the top of the repository. This page says what exists now: **steps V1 to V4, and V5's parts so far**.
+`docs/research/vulkan-renderer-plan.md` at the top of the repository. This page says what exists now: **steps V1 to V5**.
 
 ## What exists
 
@@ -20,7 +20,7 @@ destination pixel in the shader as Metal does. The design, the blending ladder a
   family.
 - **Blending paths.** The device lists what it could do and logs it: fragment shader pixel interlock, rasterization order
   attachment access, dual-source blending, and the path that would be taken (interlock, else rasterization order, else a copy
-  of the target). Only the first, the pixel interlock, is turned on (V3); `ReadsDestination()` is true exactly when it is.
+  of the target). V3 had only the first, the pixel interlock; V5 part a has all of them (below), and `ReadsDestination()` is true when any is on.
 - **One barrier tracker** (`hw/hw/vulkanbarriers.cpp`). Every image layout change and barrier, and every buffer barrier, goes
   through it; nothing else calls `vkCmdPipelineBarrier2`. The device says how it is about to use an image or a buffer (layout,
   pipeline stages, access) and the tracker records the barrier that needs, or none. It follows a whole image or buffer at a time.
@@ -331,6 +331,34 @@ either (OpenGL alone ends the same way: `no window to draw in`).
 Other switches added by this part: `PS2_VULKAN_LIBRARY=name` (the loader to open when SDL's video driver has none of its own),
 `PS2_VULKAN_LOSE_AFTER=n`.
 
+### V5, part d: building it for Windows and Linux downloads
+
+- **Headers.** `third_party/vulkan-headers/` has the Khronos C headers (release 1.4.341: the files of Ubuntu's `libvulkan-dev`, unchanged,
+  with the Apache-2.0 licence text, a README and checksums). CMake uses a system's `vulkan/vulkan.h` (a package, `VULKAN_SDK`) when
+  there is one and these when not, so the Mac that cross-builds the Windows download needs nothing installed. They are only read by the
+  compiler: nothing is linked.
+- **No link dependency.** The program opens the Vulkan library at run time through SDL (`SDL_Vulkan_LoadLibrary`, else
+  `libvulkan.so.1` / `vulkan-1.dll` by name). Checked: the Linux program's `readelf -d` lists no `libvulkan`, and the MinGW tests' import
+  tables (`objdump -p`) list no `vulkan-1.dll`. A machine without the library draws with OpenGL.
+- **The shaders are committed as SPIR-V.** `hw/hw/shaders/vulkan/shaders.txt` lists them; `hw/hw/shaders/vulkan/generated/vulkanshaders.cpp`
+  (2.5 MB: the SPIR-V as arrays of numbers) is what `glslc` makes from them. The reason: the Windows download is built on a Mac, which has no
+  `glslc` (it comes with the Vulkan SDK or a Linux package), and a person who builds the game should not need the SDK. So the build
+  compiles the shaders when it finds `glslc` and `spirv-val`, and otherwise uses the committed file; the build stops with a message when
+  the sources have changed and the committed file has not. The file starts with a fingerprint of the sources
+  (`cmake/vulkan_shaders_hash.cmake`: every shader, include, the list and the embedding script) and the `glslc` that made it.
+- **Making them again.** After any change to a shader: `tools/make_vulkan_shaders.sh`, then commit `generated/`. It runs `glslc` and
+  `spirv-val` itself, or in the Linux VM (`limactl shell bh-linux`) where the machine has none.
+- **The test.** `vulkan_shaders_fresh` (no GPU): the fingerprint in the committed file is the sources' fingerprint; and, in a build with
+  `glslc` of the same version as the one that made the file, what this build's `glslc` made is the committed file byte for byte (another
+  version's SPIR-V differs, so then only the fingerprint is compared, and the test says so). Edit a shader without making the file again
+  and it fails; so does a build without `glslc`, at configure time.
+- **Checked.** In the Linux VM: a build with no `glslc` and no system Vulkan headers (both hidden from CMake) used the headers in
+  `third_party` and the committed shaders, and its draw test passed on lavapipe with validation clean. On the Mac (which has neither):
+  the Windows cross-build with MinGW-w64, `-DPS2_VULKAN=ON`, compiled and linked `ps2hw`, `ps2runtime` and the Vulkan tests as `.exe`.
+  **Nothing built for Windows has been run:** that is compile and link only.
+- **Release packages.** `tools/make_windows.py` and `tools/make_linux.py` package whatever build they are given, so they need no change:
+  a build configured with `-DPS2_VULKAN=ON` is packaged like any other, and the default build is the same as before.
+
 ## Building and running
 
 ```sh
@@ -340,8 +368,9 @@ PS2_VULKAN_VALIDATION=1 ctest --test-dir build -R vulkan
 ```
 
 `PS2_VULKAN` is off by default: then `hw/hw/novulkan.cpp` stands in, `MakeVulkanDevice` returns null and nothing else changes.
-On: the Vulkan headers (`vulkan/vulkan.h`; `libvulkan-dev`, or the Vulkan SDK's `VULKAN_SDK`) are needed. `glslc` and
-`spirv-val` (the Vulkan SDK, or `glslc` and `spirv-tools` packages) are required: the shaders are built with them.
+On: the Vulkan headers are those of the machine (`libvulkan-dev`, or the Vulkan SDK's `VULKAN_SDK`) or, with none, `third_party/vulkan-headers`.
+`glslc` and `spirv-val` (the Vulkan SDK, or the `glslc` and `spirv-tools` packages) are used when found, and the shaders committed in
+`hw/hw/shaders/vulkan/generated` otherwise (part d, above).
 
 `--gs vulkan`, `$PS2_GS=vulkan` or `renderer = vulkan` in graphics.txt asks for it. It draws a `--gs-replay` (V3) and the game in a window (V4). When Vulkan is
 missing, fails to start, has no pixel interlock, has no surface for the window or no swapchain, the log says why and OpenGL draws.
@@ -368,6 +397,30 @@ The tests:
 
 They use fixed seeds and `PS2_VULKAN_VALIDATION=1`, which ctest sets for them.
 
+## For testers (V6)
+
+`tools/vulkan_selftest.sh BUILD_DIR [--disc FILE.iso --replay FILE.gsrec] [--blend PATH]` is the one command. It prints the GPU and its
+driver, the blending path chosen, the results of the Vulkan tests with the validation layer on, and (with a disc and a recording) a
+hash of a replay and the run's counts. Build first with `-DPS2_VULKAN=ON` (the Vulkan SDK or the `vulkan-validationlayers` package for
+the layer; nothing else).
+
+What to send back, and what it tells:
+
+- **The log lines** `blending: ...` and `the path is ...`. Whether a card with the interlock takes it (NVIDIA, AMD, Intel), and
+  whether the table's rows (NVIDIA any system, Intel on Windows: `feedback` replaced by `copy`) are right. Run again with
+  `--blend feedback` and `--blend copy` on a card that has `interlock` and see which pass.
+- **Any test failure or validation message.** The first is a bug; the second is the layer's complaint (`SYNC-HAZARD-*` is a barrier too
+  narrow for this driver).
+- **The replay hash.** `replay.txt` has one hash per picture; two runs of the same recording agree when the pictures are the same, bit
+  for bit. On lavapipe (the interlock path, and the other three paths) `bar.gsrec` gives `ddd35354a3bc1cd6fa2a9ea069389b927b6a60b1b1585175565141e89db51e1a`
+  and `wild.gsrec` `4efb49f6fc0c5e086717f317f653183be4c69367c9c1d088a1e376484e2bdbab`. A real card may differ in a few pixels of the
+  edges (the test allows up to 112 words in `vulkan_draw`); a picture that differs a lot, or on a path that passed on lavapipe, is the
+  finding to report with the images (`--snapshots DIR`).
+- **Things only a real card can show:** that the `feedback` and `copy` cuts keep overlapping primitives in order (lavapipe is ordered
+  anyway), whether `VK_ERROR_DEVICE_LOST` ever happens and whether the next start falls back as described in part c, whether a driver's
+  pipeline cache makes the second start quicker (`vulkan_pipelines.cache` grows past its few bytes), whether the specialised pipelines
+  help (`PS2_VULKAN_SPECIALISE=off` against the default, `counts:` lines and a frame timer), and Windows, which has never been run.
+
 ## Reading the validation output
 
 `PS2_VULKAN_VALIDATION=1` turns on `VK_LAYER_KHRONOS_validation` with synchronisation validation. If the layer is not
@@ -385,11 +438,15 @@ are also tested alone (`vulkan_barriers_test`, no GPU).
 
 ## Not done
 
-V4's own gaps are listed under "Not done in V4" above. V5: the other two
-blending paths (rasterization order attachment access, a copy of the target), speed (pipeline cache and specialisation,
-background compile, fewer barriers, a descriptor pool sized to need), and an interpolation that does not depend on the driver. V6: real GPUs (V2 ran on lavapipe only: its tests pass there, a real driver may differ in what it wants
-from a barrier or a buffer). Also not done: Vulkan older than 1.3 (OpenGL draws there), MoltenVK on the Mac (it needs
-`VK_KHR_portability_enumeration`; the Mac stays on Metal), a Renderer row in the PC menus (the file and the options only), more
-than one level or layer in the barrier tracker (levels are made single-level views by the mipmap and decode shaders), a texture
-or target larger than the device's image limit, more than 8 rectangles in one merge group, and an upscale that matches Metal bit
-for bit (both are Catmull-Rom, floating point).
+- **Real GPUs (V6).** Everything above ran on lavapipe, Mesa's CPU driver: it draws one fragment at a time in order, so it cannot show
+  that the interlock, the attachment ordering or the cuts of the `feedback` and `copy` paths are enough on a real GPU; its pipeline
+  cache holds nothing; its timings say nothing about a GPU. The per-vendor table (NVIDIA, Intel on Windows) is from reports. The
+  tester's one-command check is `tools/vulkan_selftest.sh` (below).
+- **Windows.** The Windows build is compiled and linked, never run.
+- **Counted, not timed.** Part b measures counts; no frame time on a GPU has been measured.
+- **Older Vulkan and the Mac.** Vulkan older than 1.3 (OpenGL draws there); MoltenVK on the Mac (it needs
+  `VK_KHR_portability_enumeration`; the Mac stays on Metal).
+- **Smaller things.** More than one level or layer in the barrier tracker (levels are made single-level views by the mipmap and decode
+  shaders), a texture or target larger than the device's image limit, more than 8 rectangles in one merge group, an upscale that
+  matches Metal bit for bit (both are Catmull-Rom, floating point), and an interpolation that does not depend on the driver. The
+  descriptor-set reuse key's texture is covered by the replay comparison, not by a unit test (the draw test draws untextured).

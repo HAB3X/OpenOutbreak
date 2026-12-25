@@ -101,12 +101,19 @@ if(PS2_VULKAN)
         set_tests_properties(vulkan_draw_specialise_${mode} PROPERTIES SKIP_RETURN_CODE 77
                              ENVIRONMENT "PS2_VULKAN_VALIDATION=1;PS2_VULKAN_SPECIALISE=${mode}")
     endforeach()
+    # Step V5, part d: the committed SPIR-V (hw/hw/shaders/vulkan/generated) is made from the shader sources as they are, and, where this
+    # build has glslc and the same version made the committed file, is what glslc makes. No GPU needed
+    add_test(NAME vulkan_shaders_fresh COMMAND ${CMAKE_COMMAND}
+        -DCOMMITTED=${PS2_RUNTIME_DIR}/hw/hw/shaders/vulkan/generated/vulkanshaders.cpp
+        -DSHADER_DIR=${PS2_RUNTIME_DIR}/hw/hw/shaders/vulkan -DEMBED_SCRIPT=${PS2_RUNTIME_DIR}/cmake/embed_spirv.cmake
+        -DBUILT=${CMAKE_BINARY_DIR}/ps2-native-runtime/vulkanshaders.cpp
+        -P ${PS2_RUNTIME_DIR}/cmake/check_vulkan_shaders.cmake)
     # Step V5, part c: the ways Vulkan can be missing or can stop (nothing may crash; each says why and OpenGL draws): no loader, no
     # driver, and the graphics card lost in the middle of a run
     add_test(NAME vulkan_unavailable_loader COMMAND vulkan_device_test --unavailable "no Vulkan loader")
     set_tests_properties(vulkan_unavailable_loader PROPERTIES ENVIRONMENT "PS2_VULKAN_LIBRARY=libvulkan_that_is_not_there.so.9")
     add_test(NAME vulkan_unavailable_driver COMMAND vulkan_device_test --unavailable "no Vulkan driver")
-    set_tests_properties(vulkan_unavailable_driver PROPERTIES ENVIRONMENT "VK_ICD_FILENAMES=/nonexistent/no_icd.json;VK_DRIVER_FILES=/nonexistent/no_icd.json")
+    set_tests_properties(vulkan_unavailable_driver PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "VK_ICD_FILENAMES=/nonexistent/no_icd.json;VK_DRIVER_FILES=/nonexistent/no_icd.json")
     add_executable(vulkan_lost_test tests/vulkan_lost_test.cpp)
     target_link_libraries(vulkan_lost_test PRIVATE ps2hw)
     add_test(NAME vulkan_lost COMMAND vulkan_lost_test)

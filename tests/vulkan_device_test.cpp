@@ -82,6 +82,12 @@ int main(int argc, char** argv)
         HardwareStats stats{};
         VulkanDevice device(stats);
         CHECK(!device.Init());
+        if (device.SkipReason().find("no Vulkan loader") != std::string::npos && expected.find("loader") == std::string::npos)
+        {
+            // (a machine with no loader at all can't show what a loader with no driver does)
+            std::fprintf(stderr, "SKIP: %s\n", device.SkipReason().c_str());
+            return 77;
+        }
         CHECK(device.SkipReason().find(expected) != std::string::npos);
         Gs::Gs gs;
         std::unique_ptr<GpuDevice> made = MakeVulkanDevice(stats, gs);

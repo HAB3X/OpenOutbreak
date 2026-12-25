@@ -6,7 +6,6 @@
 
 #include <filesystem>
 #include <fstream>
-#include <unistd.h>
 
 namespace
 {
@@ -61,9 +60,9 @@ int main()
         std::fprintf(stderr, "FAIL: PS2_VULKAN_VALIDATION=1 isn't set: the test proves nothing without the validation layer\n");
         return 1;
     }
-    const std::string path = (std::filesystem::temp_directory_path() / ("ps2_vulkan_cache_test_" + std::to_string(getpid()) + ".bin")).string();
+    const std::string path = (std::filesystem::temp_directory_path() / ("ps2_vulkan_cache_test_" + std::to_string(VkTest::ProcessId()) + ".bin")).string();
     std::filesystem::remove(path);
-    setenv("PS2_VULKAN_CACHE", path.c_str(), 1);
+    VkTest::SetEnv("PS2_VULKAN_CACHE", path.c_str());
 
     // No file yet: nothing read; the file is written when the GPU is let go of
     long loaded = Round();
@@ -110,7 +109,7 @@ int main()
 
     // No file named: the cache lives in memory only, and nothing is written
     std::filesystem::remove(path);
-    unsetenv("PS2_VULKAN_CACHE");
+    VkTest::UnsetEnv("PS2_VULKAN_CACHE");
     loaded = Round();
     CHECK(loaded == 0);
     CHECK(!std::filesystem::exists(path));

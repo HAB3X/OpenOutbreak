@@ -2,7 +2,8 @@
 
 The games build for Windows x64 with MinGW-w64, cross-compiled from a Mac. The disc's recompile (Python: the runtime's
 `recomp/`, this repository's `tools/`, File 1's transplant with both discs) runs on the Mac; only the generated C, the runtime
-and the game layer are compiled for Windows. Graphics on Windows use the runtime's OpenGL device (Metal is Apple's only).
+and the game layer are compiled for Windows. Graphics on Windows use the runtime's OpenGL device (Metal is Apple's only), or Vulkan when
+the build has it (below).
 
 What has and hasn't been checked is at the end: **no build has been run on real Windows hardware yet.**
 
@@ -52,6 +53,14 @@ winpthreads are inside them, so SDL3.dll is the only DLL they need besides Windo
 
 On Windows the game's settings, keys and saves are in `%APPDATA%\PS2 Native Runtime\<the disc's executable>` (the
 runtime's choice; `ps2-native-runtime/docs/windows.md` has the runtime's side of the port).
+
+### With Vulkan
+
+Add `-DPS2_VULKAN=ON` to the configure line for a download that can draw with Vulkan (a choice in the game's Display tab; OpenGL stays
+the default). Nothing else is needed on the Mac: the Vulkan headers are in `third_party/vulkan-headers`, and without `glslc` the
+build uses the shaders committed in `ps2-native-runtime/hw/hw/shaders/vulkan/generated`. The program does not link Vulkan: it opens
+`vulkan-1.dll` (the graphics card's driver installs it) when the player chooses Vulkan, and draws with OpenGL if it is not there.
+`ps2-native-runtime/docs/vulkan.md` has the rest. `tools/make_windows.py` packages the build as it is; it needs no option for Vulkan.
 
 GNU ld reads static libraries once, left to right, and the runtime's VU1 translator reads tables in the game's recompiled
 code, so on MinGW each game links its code and the runtime as one group (`$<LINK_GROUP:RESCAN,...>`, in `CMakeLists.txt`).
