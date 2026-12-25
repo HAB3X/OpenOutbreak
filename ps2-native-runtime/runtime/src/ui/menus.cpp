@@ -1036,7 +1036,7 @@ Page OutbreakDisplay()
                                          DisplaySetting::Renderer, {"OpenGL", "Metal", "Software"}));
 #else
     display.rows.push_back(Choice(
-        "Renderer", "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start",
+        "Renderer", "OpenGL on the graphics card, or software (slow). Next start",
         [] { return DisplayGet(DisplaySetting::Renderer) == 2 ? 1 : 0; },
         [](int v) { DisplaySet(DisplaySetting::Renderer, v == 1 ? 2 : 0); }, {"OpenGL", "Software"}));
 #endif
@@ -1132,7 +1132,7 @@ void BuildOptions()
     {
         Row renderer = Choice(
             "Renderer",
-            "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start",
+            "OpenGL on the graphics card, or software (slow). Next start",
             [] { return DisplayGet(DisplaySetting::Renderer) == 2 ? 1 : 0; },
             [](int v) { DisplaySet(DisplaySetting::Renderer, v == 1 ? 2 : 0); }, {"OpenGL", "Software"});
         display.rows.push_back(renderer);
