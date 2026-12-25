@@ -1,13 +1,29 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_samplerless_texture_functions : require
+#ifndef BLEND
+#error "BLEND (0 interlock, 1 feedback, 2 copy, 3 attachment) is not defined"
+#endif
+#ifndef HAS_DEPTH
+#define HAS_DEPTH 1
+#endif
+#if BLEND == 0
 #extension GL_ARB_fragment_shader_interlock : require
+#endif
 // The draw's fragment shader: the software GS's pixel pipeline (ShadePixel in gs/gsdraw.cpp) as the Metal device's fragment shader
-// has it (metalshaders.h, DrawFragment), on the target's own pixel. Metal reads the pixel it draws as a colour attachment input;
-// here the colour and the depth target are storage images, read and written inside the pixel interlock's critical section
-// (fragmentShaderPixelInterlock, ordered): the pixels' reads and writes happen in primitive order, one invocation at a time for
-// each pixel. Everything that doesn't depend on the target's pixel (the texture, the alpha test, fog) is worked out before the
-// critical section, the depth test, the destination alpha test and the blend inside it.
+// has it (metalshaders.h, DrawFragment), on the target's own pixel. Metal reads the pixel it draws as a colour attachment input.
+// Here it is made in four ways, one for each blending path (vulkanblend.h), the one the build's name says (CMake compiles each):
+//   BLEND 0 (interlock): the colour and the depth target are storage images, read and written inside the pixel interlock's critical
+//           section (fragmentShaderPixelInterlock, ordered): the pixels' reads and writes happen in primitive order, one invocation
+//           at a time for each pixel
+//   BLEND 1 (feedback): the same storage images with no interlock: HwGs cuts the batch where two primitives overlap, so no two
+//           fragments of one draw touch a pixel
+//   BLEND 2 (copy): the same cut, and the destination is read from a copy of the targets taken before the draw (a sampled image);
+//           the targets are written as storage images
+//   BLEND 3 (attachment): the targets are colour attachments (location 0 colour, 1 depth, which HAS_DEPTH 0 leaves out) that the
+//           shader reads as input attachments; the pipeline asks for the accesses in rasterization order
+// Everything that doesn't depend on the target's pixel (the texture, the alpha test, fog) is worked out before the part that reads
+// and writes it (Resolve): the depth test, the destination alpha test and the blend.
 //
 // The texture function, TCC, the alpha test with AFAIL, fog, the depth test on the GS's 32 bit integer depth (in an R32 uint
 // target), the destination alpha test, the blend, dithering, the clamp or wrap, FBA and the frame mask. A discard, or a return
@@ -15,13 +31,50 @@
 
 #include "draw.glsl"
 
+#if BLEND == 0
 layout(pixel_interlock_ordered) in;
+#endif
 
 layout(set = 0, binding = 2) uniform texture2D tex;
 layout(set = 0, binding = 3) uniform sampler smp;
 layout(set = 0, binding = 4) uniform utexture2D depthCopy;
+#if BLEND == 3
+layout(input_attachment_index = 0, set = 0, binding = 5) uniform subpassInput colourIn;
+layout(location = 0) out vec4 outColour;
+#if HAS_DEPTH
+layout(input_attachment_index = 1, set = 0, binding = 6) uniform usubpassInput depthIn;
+layout(location = 1) out uint outDepth;
+#endif
+#else
 layout(set = 0, binding = 5, rgba8) uniform coherent image2D colourTarget;
 layout(set = 0, binding = 6, r32ui) uniform coherent uimage2D depthTarget;
+#endif
+#if BLEND == 2
+layout(set = 0, binding = 7) uniform texture2D colourCopy;
+#endif
+
+// The destination pixel's colour and depth, and the writes (one place for the four ways)
+#if BLEND == 3
+vec4 LoadColour(ivec2 at) { return subpassLoad(colourIn); }
+void StoreColour(ivec2 at, vec4 value) { outColour = value; }
+#if HAS_DEPTH
+uint LoadDepth(ivec2 at) { return subpassLoad(depthIn).r; }
+void StoreDepth(ivec2 at, uint value) { outDepth = value; }
+#else
+uint LoadDepth(ivec2 at) { return 0u; }
+void StoreDepth(ivec2 at, uint value) {}
+#endif
+#elif BLEND == 2
+vec4 LoadColour(ivec2 at) { return texelFetch(colourCopy, at, 0); }
+uint LoadDepth(ivec2 at) { return texelFetch(depthCopy, at, 0).r; }
+void StoreColour(ivec2 at, vec4 value) { imageStore(colourTarget, at, value); }
+void StoreDepth(ivec2 at, uint value) { imageStore(depthTarget, at, uvec4(value, 0u, 0u, 0u)); }
+#else
+vec4 LoadColour(ivec2 at) { return imageLoad(colourTarget, at); }
+uint LoadDepth(ivec2 at) { return imageLoad(depthTarget, at).r; }
+void StoreColour(ivec2 at, vec4 value) { imageStore(colourTarget, at, value); }
+void StoreDepth(ivec2 at, uint value) { imageStore(depthTarget, at, uvec4(value, 0u, 0u, 0u)); }
+#endif
 
 layout(location = 0) noperspective in vec4 inColour;
 layout(location = 1) noperspective in vec3 inStq;
@@ -191,11 +244,19 @@ void Resolve()
 {
     const ivec2 at = ivec2(gl_FragCoord.xy);
 
+#if BLEND == 3
+    // An attachment the shader doesn't write is undefined: every way out of here leaves the pixel as it was unless it writes it
+    outColour = LoadColour(at);
+#if HAS_DEPTH
+    outDepth = LoadDepth(at);
+#endif
+#endif
+
     // The depth test
     uint storedDepth = 0u;
     if (u.depthKind != 0u)
     {
-        storedDepth = imageLoad(depthTarget, at).r;
+        storedDepth = LoadDepth(at);
         const uint zd = u.depthKind == 2u ? storedDepth & 0xFFFFFFu : u.depthKind == 3u ? storedDepth & 0xFFFFu : storedDepth;
         if (u.nativeZtst == 0u && ((u.ztst == 2u && gZ < zd) || (u.ztst == 3u && gZ <= zd)))
         {
@@ -204,7 +265,7 @@ void Resolve()
     }
 
     // The destination: the target's bytes (a 16 bit frame's channels as their 5 bits shifted up, its alpha bit 0x80)
-    const vec4 destination = imageLoad(colourTarget, at);
+    const vec4 destination = LoadColour(at);
     const uvec4 d = uvec4(destination * 255.0 + 0.5);
     const uint fd = d.r | d.g << 8 | d.b << 16 | d.a << 24;
     const uint fd16 = (d.r >> 3) | (d.g >> 3) << 5 | (d.b >> 3) << 10 | (d.a >= 0x80u ? 0x8000u : 0u);
@@ -220,7 +281,7 @@ void Resolve()
     if (gWriteDepth && u.depthKind != 0u)
     {
         const uint z = u.depthKind == 2u ? (storedDepth & 0xFF000000u) | (gZ & 0xFFFFFFu) : u.depthKind == 3u ? (gZ & 0xFFFFu) : gZ;
-        imageStore(depthTarget, at, uvec4(z, 0u, 0u, 0u));
+        StoreDepth(at, z);
     }
     if (!gWriteFrame)
     {
@@ -272,7 +333,7 @@ void Resolve()
         const uint colour = fr | fg << 8 | fb << 16 | fa << 24;
         written = (colour & ~mask) | (fd & mask);
     }
-    imageStore(colourTarget, at, vec4(uvec4(written & 0xFFu, (written >> 8) & 0xFFu, (written >> 16) & 0xFFu, written >> 24)) / 255.0);
+    StoreColour(at, vec4(uvec4(written & 0xFFu, (written >> 8) & 0xFFu, (written >> 16) & 0xFFu, written >> 24)) / 255.0);
 }
 
 void main()
@@ -425,7 +486,11 @@ void main()
         discard;
     }
 
+#if BLEND == 0
     beginInvocationInterlockARB();
+#endif
     Resolve();
+#if BLEND == 0
     endInvocationInterlockARB();
+#endif
 }

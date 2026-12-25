@@ -32,8 +32,7 @@ class VulkanDevice : public GpuDevice
 {
 public:
     // renderer: this device is for the hardware renderer, which draws with it: Init then fails (and says why) where the GPU has no
-    // fragment shader pixel interlock, the one blending path built (the others are step V5). The tests make it without, to run
-    // the rest of the device on any GPU
+    // blending path (vulkanblend.h). The tests make it without, to run the rest of the device on any GPU
     // gpu: the instance and device to use (the window's presenter shares them: vulkangpu.h); none: the device makes its own
     explicit VulkanDevice(HardwareStats& stats, bool renderer = false, std::shared_ptr<VulkanGpu> gpu = nullptr)
         : stats_(stats), renderer_(renderer), gpu_(std::move(gpu))
@@ -44,9 +43,11 @@ public:
     // PS2_VULKAN_VALIDATION=1: the validation layer (with synchronisation validation) on, and Init fails where it isn't there
     bool Init() override;
     void MakeCurrent() override {}
-    // Whether the draw shader reads the pixel it draws: through the pixel interlock, where the GPU has it (and the features the
-    // draw needs). The renderer's Init refuses a GPU without it, so a renderer's device always says yes
+    // Whether the draw shader reads the pixel it draws: by whichever blending path the GPU has (vulkanblend.h). The renderer's Init
+    // refuses a GPU with none, so a renderer's device always says yes
     bool ReadsDestination() const override { return drawReady_; }
+    // The feedback and copy paths don't order two fragments of one pixel: HwGs cuts a batch where two primitives can overlap
+    bool SplitsAtOverlap() const override { return blendPath_ == BlendPath::Feedback || blendPath_ == BlendPath::CopyOfTarget; }
     u32 MaxTargetSize() const override { return maxImageSize_; }
 
     bool MakeTarget(Target& target) override;
@@ -292,7 +293,8 @@ private:
     bool MakeMipmaps(const Image& image);
     // A sampler for a batch's filters and wrap modes (made once), and the draw's pipeline for a topology (made when first drawn)
     VkSampler SamplerFor(const BatchKey& key);
-    VkPipeline PipelineFor(Topology topology);
+    // (an attachment path's pipeline has a depth attachment or not)
+    VkPipeline PipelineFor(Topology topology, bool withDepth);
     // The timestamps of a slot's command buffer read once its fence has passed
     void ReadTimestamps(Slot& slot);
 
@@ -351,7 +353,7 @@ private:
     bool pixelInterlock_ = false;
     bool rasterizationOrder_ = false;
     bool dualSource_ = false;
-    BlendPath blendPath_ = BlendPath::CopyOfTarget;
+    BlendPath blendPath_ = BlendPath::None;
 
     std::unordered_map<TextureId, Image> images_;
     TextureId nextImage_ = 1;
@@ -370,8 +372,10 @@ private:
     VkDescriptorSetLayout drawLayout_ = VK_NULL_HANDLE;
     VkPipelineLayout drawPipelineLayout_ = VK_NULL_HANDLE;
     VkShaderModule drawVertex_ = VK_NULL_HANDLE;
-    VkShaderModule drawFragment_ = VK_NULL_HANDLE;
-    VkPipeline drawPipelines_[3] = {};
+    // The fragment shader of the path (the attachment path has one with the depth target and one without)
+    VkShaderModule drawFragment_[2] = {};
+    // A pipeline for each topology (triangles, lines) and, for the attachment path, with and without the depth target
+    VkPipeline drawPipelines_[2][2] = {};
     std::map<u32, VkSampler> samplers_;
     TextureId blank_ = 0;
     TextureId blankWords_ = 0;

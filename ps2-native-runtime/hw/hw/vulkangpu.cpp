@@ -86,16 +86,6 @@ bool ValidationWanted()
 
 u32 VulkanGpu::ValidationMessages() { return g_validationMessages.load(); }
 
-const char* VulkanGpu::BlendPathName(BlendPath path)
-{
-    switch (path)
-    {
-    case BlendPath::PixelInterlock: return "fragment shader pixel interlock";
-    case BlendPath::RasterizationOrder: return "rasterization order attachment access";
-    default: return "a copy of the target";
-    }
-}
-
 bool VulkanGpu::Check(VkResult result, const char* what)
 {
     if (result != VK_SUCCESS)
@@ -467,6 +457,7 @@ bool VulkanGpu::ChoosePhysicalDevice(bool renderer)
             physical = devices[i];
             queueFamily = graphics;
             deviceName = properties.deviceName;
+            vendorId = properties.vendorID;
             // A target is drawn into with no attachments, so the framebuffer's limits apply too
             maxImageSize = std::min({properties.limits.maxImageDimension2D, properties.limits.maxFramebufferWidth,
                                       properties.limits.maxFramebufferHeight});
@@ -489,17 +480,21 @@ bool VulkanGpu::ChoosePhysicalDevice(bool renderer)
     return true;
 }
 
-// Which of the blending paths the device could take (docs/vulkan.md); the pixel interlock's is the one turned on, in
+// Which blending paths the GPU offers and the one taken (vulkanblend.h; PS2_VULKAN_BLEND forces one and PS2_VULKAN_HIDE takes
+// capabilities out of the list, for the tests and the testers). Every step is logged
 void VulkanGpu::QueryBlending(const std::vector<std::string>& extensions)
 {
     const bool interlockExtension = Has(extensions, VK_EXT_FRAGMENT_SHADER_INTERLOCK_EXTENSION_NAME);
     const bool orderExtension = Has(extensions, VK_EXT_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME) ||
                                 Has(extensions, VK_ARM_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME);
+    const bool localReadExtension = Has(extensions, VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
 
     VkPhysicalDeviceFragmentShaderInterlockFeaturesEXT interlock{};
     interlock.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADER_INTERLOCK_FEATURES_EXT;
     VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesEXT order{};
     order.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_FEATURES_EXT;
+    VkPhysicalDeviceDynamicRenderingLocalReadFeatures localRead{};
+    localRead.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_LOCAL_READ_FEATURES;
     // Only the structures of extensions the device lists go in the chain
     void* chain = nullptr;
     if (interlockExtension)
@@ -512,6 +507,11 @@ void VulkanGpu::QueryBlending(const std::vector<std::string>& extensions)
         order.pNext = chain;
         chain = &order;
     }
+    if (localReadExtension)
+    {
+        localRead.pNext = chain;
+        chain = &localRead;
+    }
     VkPhysicalDeviceFeatures2 features{};
     features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
     features.pNext = chain;
@@ -519,14 +519,33 @@ void VulkanGpu::QueryBlending(const std::vector<std::string>& extensions)
 
     pixelInterlock = interlockExtension && interlock.fragmentShaderPixelInterlock == VK_TRUE;
     rasterizationOrder = orderExtension && order.rasterizationOrderColorAttachmentAccess == VK_TRUE;
+    this->localRead = localReadExtension && localRead.dynamicRenderingLocalRead == VK_TRUE;
     dualSource = features.features.dualSrcBlend == VK_TRUE;
-    blendPath = pixelInterlock ? BlendPath::PixelInterlock
-                                 : rasterizationOrder ? BlendPath::RasterizationOrder : BlendPath::CopyOfTarget;
+
+    BlendCaps caps;
+    caps.interlock = pixelInterlock;
+    caps.attachment = rasterizationOrder && this->localRead;
+    caps.stores = fragmentStores;
+    caps.vendor = vendorId;
+#ifdef _WIN32
+    caps.windows = true;
+#endif
     std::fprintf(stderr,
-                 "graphics: Vulkan: blending: pixel interlock %s, rasterization order attachment access %s, dual-source %s: "
-                 "the path is %s\n",
-                 pixelInterlock ? "yes" : "no", rasterizationOrder ? "yes" : "no", dualSource ? "yes" : "no",
-                 BlendPathName(blendPath));
+                 "graphics: Vulkan: blending: pixel interlock %s, rasterization order attachment access %s, local read of attachments %s, "
+                 "fragment shader stores %s, dual-source %s\n",
+                 pixelInterlock ? "yes" : "no", rasterizationOrder ? "yes" : "no", this->localRead ? "yes" : "no",
+                 fragmentStores ? "yes" : "no", dualSource ? "yes" : "no");
+    std::vector<std::string> reasons;
+    blendPath = ChooseBlendPath(caps, std::getenv("PS2_VULKAN_BLEND"), std::getenv("PS2_VULKAN_HIDE"), BlendOverrides(), &reasons);
+    for (const std::string& line : reasons)
+    {
+        std::fprintf(stderr, "graphics: Vulkan: blending: %s\n", line.c_str());
+    }
+    if (blendPath == BlendPath::None)
+    {
+        blendReason = reasons.empty() ? "the GPU has no way to read the pixel it draws" : reasons.back();
+    }
+    std::fprintf(stderr, "graphics: Vulkan: blending: the path is %s\n", BlendPathName(blendPath));
 }
 
 bool VulkanGpu::MakeLogicalDevice(bool renderer)
@@ -541,15 +560,17 @@ bool VulkanGpu::MakeLogicalDevice(bool renderer)
         extensions.push_back(extension.extensionName);
     }
     QueryBlending(extensions);
-    // The draw goes through the pixel interlock: the one blending path built (the others are step V5)
-    drawReady = pixelInterlock && fragmentStores;
+    drawReady = blendPath != BlendPath::None;
     if (renderer && !drawReady)
     {
-        skipReason_ = !pixelInterlock ? "the GPU has no fragment shader pixel interlock, the one blending path built (the fallback paths are step V5)"
-                                       : "the GPU can't write its targets from a fragment shader";
+        skipReason_ = blendReason;
         std::fprintf(stderr, "graphics: Vulkan: %s: not used for drawing\n", skipReason_.c_str());
         return false;
     }
+    // What the path turns on in the device: the interlock feature, or the attachment access and the local read, and the stores
+    const bool useInterlock = blendPath == BlendPath::PixelInterlock;
+    const bool useAttachment = blendPath == BlendPath::RasterizationOrder;
+    const bool useStores = blendPath == BlendPath::PixelInterlock || blendPath == BlendPath::Feedback || blendPath == BlendPath::CopyOfTarget;
 
     const f32 priority = 1.0f;
     VkDeviceQueueCreateInfo queueInfo{};
@@ -561,23 +582,50 @@ bool VulkanGpu::MakeLogicalDevice(bool renderer)
     VkPhysicalDeviceFragmentShaderInterlockFeaturesEXT interlock{};
     interlock.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADER_INTERLOCK_FEATURES_EXT;
     interlock.fragmentShaderPixelInterlock = VK_TRUE;
+    VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesEXT order{};
+    order.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_FEATURES_EXT;
+    order.rasterizationOrderColorAttachmentAccess = VK_TRUE;
+    VkPhysicalDeviceDynamicRenderingLocalReadFeatures localReadFeature{};
+    localReadFeature.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_LOCAL_READ_FEATURES;
+    localReadFeature.dynamicRenderingLocalRead = VK_TRUE;
     VkPhysicalDeviceVulkan13Features features13{};
     features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
     features13.synchronization2 = VK_TRUE;
     features13.dynamicRendering = VK_TRUE;
-    features13.pNext = drawReady ? static_cast<void*>(&interlock) : nullptr;
+    // Only the structures of what the path uses go in the chain
+    void* chain = nullptr;
+    if (useInterlock)
+    {
+        interlock.pNext = chain;
+        chain = &interlock;
+    }
+    if (useAttachment)
+    {
+        order.pNext = chain;
+        chain = &order;
+        localReadFeature.pNext = chain;
+        chain = &localReadFeature;
+    }
+    features13.pNext = chain;
     VkPhysicalDeviceVulkan12Features features12{};
     features12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
     features12.timelineSemaphore = VK_TRUE;
     features12.pNext = &features13;
     VkPhysicalDeviceFeatures2 features2{};
     features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-    features2.features.fragmentStoresAndAtomics = drawReady ? VK_TRUE : VK_FALSE;
+    features2.features.fragmentStoresAndAtomics = useStores ? VK_TRUE : VK_FALSE;
     features2.pNext = &features12;
     std::vector<const char*> enabledExtensions;
-    if (drawReady)
+    if (useInterlock)
     {
         enabledExtensions.push_back(VK_EXT_FRAGMENT_SHADER_INTERLOCK_EXTENSION_NAME);
+    }
+    if (useAttachment)
+    {
+        enabledExtensions.push_back(Has(extensions, VK_EXT_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME)
+                                        ? VK_EXT_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME
+                                        : VK_ARM_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME);
+        enabledExtensions.push_back(VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
     }
     if (surface != VK_NULL_HANDLE)
     {

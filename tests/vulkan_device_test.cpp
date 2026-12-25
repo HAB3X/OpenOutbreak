@@ -3,9 +3,12 @@
 // vulkan_target_test's; this one keeps the start-up, the first reads and what isn't built yet.) Exit 77 (ctest's skip) when the
 // machine has no usable Vulkan; any other failure is a failure.
 //
-//   PS2_VULKAN_VALIDATION=1 vulkan_device_test [--sdl-video]
+//   PS2_VULKAN_VALIDATION=1 vulkan_device_test [--sdl-video] [--refusal TEXT]
 //
-// --sdl-video starts SDL's video first (SDL_VIDEODRIVER chooses the driver), so the device loads Vulkan through SDL
+// --sdl-video starts SDL's video first (SDL_VIDEODRIVER chooses the driver), so the device loads Vulkan through SDL.
+// --refusal TEXT is for a run whose environment leaves the GPU with no blending path (PS2_VULKAN_HIDE, or a forced path the GPU
+// has not: ctest sets them): the renderer's device must refuse to start and say why (TEXT is in the reason), the game must be left
+// to draw with OpenGL, and the device the other tests use still starts and refuses what it is given to draw
 #include "hw/vulkandevice.h"
 
 #include <SDL3/SDL.h>
@@ -71,6 +74,50 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    if (argc > 2 && std::strcmp(argv[1], "--refusal") == 0)
+    {
+        const std::string expected = argv[2];
+        HardwareStats stats{};
+        // The device the tests use first: it starts whatever the GPU's paths are (a machine with no Vulkan at all skips)
+        VulkanDevice device(stats);
+        if (!device.Init())
+        {
+            std::fprintf(stderr, "%s: %s\n", device.SkipReason().empty() ? "FAIL" : "SKIP", device.SkipReason().c_str());
+            return device.SkipReason().empty() ? 1 : 77;
+        }
+        // The renderer's device: it must not start, and the reason is in the log and in SkipReason
+        Gs::Gs gs;
+        std::unique_ptr<GpuDevice> made = MakeVulkanDevice(stats, gs);
+        CHECK(made != nullptr);
+        CHECK(made == nullptr || !made->Init());
+        std::string summary;
+        CHECK(!VulkanProbe(&summary));
+        std::printf("refused: %s\n", summary.c_str());
+        CHECK(summary.find(expected) != std::string::npos);
+        // Asked again, it says the same and still does not crash (the game asks once for the renderer and once for the probe)
+        CHECK(made == nullptr || !made->Init());
+        made.reset();
+
+        // The device the tests use started all the same, has no path, and refuses a draw (said, counted)
+        CHECK(device.Blending() == BlendPath::None);
+        CHECK(!device.ReadsDestination());
+        CHECK(!device.SplitsAtOverlap());
+        const u32 refusedBefore = device.RefusedCalls();
+        device.DrawBatch(BatchKey{}, {}, {});
+        CHECK(device.RefusedCalls() == refusedBefore + 1);
+        Target target = ColourTarget(16, 16, 1);
+        CHECK(device.MakeTarget(target));
+        device.FreeTarget(target);
+        device.Finish();
+        CHECK(VulkanDevice::ValidationMessages() == 0);
+        if (g_failures != 0)
+        {
+            std::fprintf(stderr, "vulkan_device_test --refusal: %d failed\n", g_failures);
+            return 1;
+        }
+        std::printf("vulkan_device_test --refusal: passed (the renderer's device refuses, the game would draw with OpenGL)\n");
+        return 0;
+    }
     {
         HardwareStats stats{};
         VulkanDevice device(stats);
@@ -86,8 +133,8 @@ int main(int argc, char** argv)
         }
         std::printf("device: %s, blending by %s\n", device.DeviceName().c_str(), VulkanDevice::BlendPathName(device.Blending()));
 
-        // The draw is built (step V3): the device reads the destination exactly when the GPU has the pixel interlock
-        CHECK(device.ReadsDestination() == (device.Blending() == BlendPath::PixelInterlock));
+        // The device reads the destination exactly when the GPU has a blending path
+        CHECK(device.ReadsDestination() == (device.Blending() != BlendPath::None));
         CHECK(device.MaxTargetSize() >= 4096);
 
         // A colour target, cleared, read; cleared again (the read's layout to the clear's) and read again
@@ -167,8 +214,8 @@ int main(int argc, char** argv)
         Gs::Gs gs;
         std::unique_ptr<GpuDevice> made = MakeVulkanDevice(stats, gs);
         CHECK(made != nullptr);
-        // The factory's device is the renderer's: it starts only where it can draw (a GPU without the pixel interlock is
-        // refused, and says why, until step V5 builds the fallbacks)
+        // The factory's device is the renderer's: it starts only where it can draw (a GPU with no blending path is refused, and says
+        // why)
         const bool starts = made != nullptr && made->Init();
         CHECK(starts == VulkanProbe(nullptr));
         CHECK(!starts || made->ReadsDestination());

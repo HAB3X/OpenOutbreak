@@ -73,14 +73,16 @@ if(PS2_VULKAN)
     set(PS2_VK_SHADER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/hw/hw/shaders/vulkan)
     file(GLOB PS2_VK_SHADER_INCLUDES ${PS2_VK_SHADER_DIR}/*.glsl)
     set(PS2_VK_SPIRV "")
-    # name, source file, the define that picks the variant (STORAGE: 0 colour as 32 bit, 1 colour as 16 bit, 2 depth; none: ""), and
+    # name, source file, the define that picks the variant (STORAGE: 0 colour as 32 bit, 1 colour as 16 bit, 2 depth; the draw's
+    # BLEND and HAS_DEPTH, joined by ;; none: ""), and
     # the Vulkan version the SPIR-V is made for (default 1.3). The draw's fragment shader is made for 1.1: from 1.3 on a GLSL
     # discard becomes a "demote" (the invocation goes on as a helper), and the draw's discards must end the invocation
     macro(ps2_vulkan_shader name source)
         set(spv ${CMAKE_CURRENT_BINARY_DIR}/shaders/${name}.spv)
         set(defines "")
         if(${ARGC} GREATER 2 AND NOT "${ARGV2}" STREQUAL "")
-            set(defines "-D${ARGV2}")
+            # (one define, or several joined by ;)
+            string(REPLACE ";" ";-D" defines "-D${ARGV2}")
         endif()
         set(shaderEnv vulkan1.3)
         if(${ARGC} GREATER 3)
@@ -108,7 +110,13 @@ if(PS2_VULKAN)
     ps2_vulkan_shader(mip_down mip_down.comp)
     ps2_vulkan_shader(merge_circuits merge_circuits.comp)
     ps2_vulkan_shader(draw_vert draw.vert)
-    ps2_vulkan_shader(draw_frag draw.frag "" vulkan1.1)
+    # One fragment shader for each blending path (vulkanblend.h; BLEND in draw.frag): 0 interlock, 1 feedback (storage), 2 copy, 3
+    # attachment (with and without the depth target)
+    ps2_vulkan_shader(draw_frag_interlock draw.frag "BLEND=0" vulkan1.1)
+    ps2_vulkan_shader(draw_frag_storage draw.frag "BLEND=1" vulkan1.1)
+    ps2_vulkan_shader(draw_frag_copy draw.frag "BLEND=2" vulkan1.1)
+    ps2_vulkan_shader(draw_frag_attach draw.frag "BLEND=3;HAS_DEPTH=0" vulkan1.1)
+    ps2_vulkan_shader(draw_frag_attach_depth draw.frag "BLEND=3;HAS_DEPTH=1" vulkan1.1)
     # The window's drawing (step V4): the picture's three programs and SMAA's three passes, and the PC menus' overlay
     ps2_vulkan_shader(present_vert present.vert)
     ps2_vulkan_shader(present_frag present.frag)
@@ -127,7 +135,7 @@ if(PS2_VULKAN)
         COMMENT "Embedding the Vulkan shaders"
         VERBATIM)
     target_sources(ps2hw PRIVATE hw/hw/vulkangpu.cpp hw/hw/vulkanresources.cpp hw/hw/vulkandevice.cpp hw/hw/vulkanmemory.cpp hw/hw/vulkantexture.cpp hw/hw/vulkandraw.cpp hw/hw/vulkanbarriers.cpp
-                                 hw/hw/vulkanalloc.cpp ${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp)
+                                 hw/hw/vulkanblend.cpp hw/hw/vulkanalloc.cpp ${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp)
     target_include_directories(ps2hw PUBLIC ${PS2_VULKAN_INCLUDE_DIR})
 else()
     target_sources(ps2hw PRIVATE hw/hw/novulkan.cpp)

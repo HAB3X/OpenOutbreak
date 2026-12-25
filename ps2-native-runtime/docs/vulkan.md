@@ -2,7 +2,7 @@
 
 A third `GpuDevice` (`hw/hw/gpudevice.h`), after OpenGL and Metal, so that Windows, Linux and the Steam Deck can read the
 destination pixel in the shader as Metal does. The design, the blending ladder and the six steps are in
-`docs/research/vulkan-renderer-plan.md` at the top of the repository. This page says what exists now: **steps V1 to V4**.
+`docs/research/vulkan-renderer-plan.md` at the top of the repository. This page says what exists now: **steps V1 to V4, and V5's parts so far**.
 
 ## What exists
 
@@ -86,9 +86,8 @@ destination pixel in the shader as Metal does. The design, the blending ladder a
   colour into a texture of the picture's size; `ReadPicture` reads a target's rectangle or that texture back; `PictureDone`
   sends the work. `GpuSeconds` is the GPU's busy time between the two timestamps written at the start and the end of each
   command buffer (negative when the queue has no timestamps).
-- **Without the interlock.** `ReadsDestination()` is false and the device made for the renderer does not start: it logs why
-  ("the GPU has no fragment shader pixel interlock") and the game draws with OpenGL. The other two paths of the plan are V5. A
-  device made for the tests starts anyway (so the V2 tests run on any GPU) and its `DrawBatch` is refused, counted and logged.
+- **Without the interlock.** V3 refused a GPU with no pixel interlock. V5 has three more blending paths ("V5, part a: the blending paths"
+  below); the renderer's device is refused only where none of them can be taken.
 - **Selection.** `--gs vulkan` with `--gs-replay` runs the renderer on this device: with `--headless` there is no window and
   no presenter (a small presenter that shows nothing, `runtime/src/presentnull.cpp`, stands in), otherwise OpenGL's window. Any
   other run with `--gs vulkan` still logs what Vulkan would do and draws with OpenGL, until V4.
@@ -194,6 +193,58 @@ OpenGL draws (it never stops the game).
   black window with and without Vulkan, and `compare_replays.py` on those pictures proves nothing about the presenter. The
   presenter is judged by the offscreen test and the window runs above.
 - Real GPUs and drivers (mailbox and FIFO relaxed on real surfaces, other formats, Windows): V6.
+
+### V5, part a: the blending paths
+
+The draw reads the pixel it writes (the GS's blend, depth test and masks), in the order of the primitives. There are four ways to
+give that, chosen at start-up by `hw/hw/vulkanblend.cpp` (a function of lists, tested with no GPU) and logged line by line:
+
+| Path | How the draw reads the destination | Overlapping primitives in one batch |
+|---|---|---|
+| `interlock` (`VK_EXT_fragment_shader_interlock`, `fragmentShaderPixelInterlock`) | storage images, read and written in the shader's interlock section (`pixel_interlock_ordered`) | ordered by the interlock |
+| `attachment` (`VK_EXT_rasterization_order_attachment_access` or the ARM one, `rasterizationOrderColorAttachmentAccess`, with `VK_KHR_dynamic_rendering_local_read`, `dynamicRenderingLocalRead`) | the colour and the depth target are colour attachments (RGBA8 and R32 uint, locations 0 and 1) that the shader also reads as input attachments (`VkRenderingInputAttachmentIndexInfo`, layout `VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ`); the pipeline's `VkPipelineColorBlendStateCreateInfo::flags` has `VK_PIPELINE_COLOR_BLEND_STATE_CREATE_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_BIT_EXT` | ordered by the access order |
+| `feedback` (needs `fragmentStoresAndAtomics` only) | the same storage images with no interlock | none: HwGs cuts the batch where two primitives can touch the same pixel, and the barrier tracker puts a barrier between the draws |
+| `copy` (the same) | a sampled copy of each target taken just before the draw (`CopyTarget`); the shader reads the copy and writes the target | none: the same cut |
+
+The shader is one file, `draw.frag`, compiled four ways (`BLEND` 0 to 3; the attachment path also with and without the depth
+target, `HAS_DEPTH`): the GS's rules are the same lines in all of them, and only `LoadColour`, `LoadDepth`, `StoreColour` and
+`StoreDepth` differ. The descriptor layout and the pipelines follow the path (the attachment path's targets are input
+attachment descriptors; the copy path has a seventh image, the colour copy).
+
+- **The cut.** `GpuDevice::SplitsAtOverlap()` (false except for `feedback` and `copy`) makes HwGs keep each primitive's shape
+  and flush the batch before a primitive that can overlap an earlier one of it: the plan HwGs already uses for OpenGL's shader
+  blend (`ShapesOverlap`: bounding boxes, then the triangles' edges with a quarter pixel of room). It is the same code; no second
+  scheme. Metal and OpenGL never ask for it, so their batches and pictures are as they were.
+- **The ladder.** Automatic: `interlock`, then `attachment`, then `feedback`. `copy` is never chosen by itself except through the
+  per-vendor table (`BlendOverrides()`): the table now says that where the feedback path would be taken on NVIDIA (any system) or Intel
+  (Windows), the copy path is taken. Both rows are from reports about those drivers' sampled feedback loops, not from a test here
+  (the only GPU is Mesa's software driver): a tester's result confirms or removes them (V6). The table's reason is logged when a row
+  applies.
+- **Switches** (environment variables, for the tests and for a tester): `PS2_VULKAN_BLEND=interlock|attachment|feedback|copy` forces a path
+  (and the device does not start, saying why, if the GPU can't do it: no other path stands in); `PS2_VULKAN_BLEND=barriers` is "the
+  paths ordered by barriers": `feedback` (or `copy` where the table says so, or where there is no feedback); `PS2_VULKAN_HIDE=interlock,
+  attachment,stores` takes capabilities out of what the GPU says it has, so the paths below can be run on a GPU that has the better
+  ones (lavapipe has `interlock` and `attachment`; `feedback` and `copy` need no extension).
+- **Start-up log.** `graphics: Vulkan: blending: pixel interlock yes, rasterization order attachment access yes, local read of
+  attachments yes, fragment shader stores yes, dual-source yes`, then a line for each override, hidden capability or forced choice,
+  then `the path is ...`.
+- **Refusal.** With no path (no stores and no attachment path; or a forced path the GPU doesn't have) the renderer's device does not
+  start, the log says why (`no Vulkan (the GPU can't write its targets from a fragment shader and has no attachment path): OpenGL draws`)
+  and the game draws with OpenGL. The device the tests use starts anyway and refuses every draw (counted, logged).
+
+How it is checked (`ctest -R vulkan`, validation and synchronisation validation on, 16 tests):
+
+- `vulkan_blend`: the choice on lists (the ladder, the table, forced, hidden, forced-and-hidden, bad words), no GPU.
+- `vulkan_draw`, `vulkan_draw_attachment`, `vulkan_draw_feedback`, `vulkan_draw_copy`: the V3 draw test on each path (the test fails if the
+  device took another path than the one forced). On `feedback` and `copy` its 301 overlapping triangles must reach the GPU as many
+  batches (cut by HwGs; 266 of them), where the interlock and the attachment path take them in one.
+- `vulkan_refusal`, `vulkan_refusal_forced`: every capability hidden, and a hidden interlock that is forced: the renderer's device refuses
+  and says why, `VulkanProbe` agrees, the test device still starts and refuses a draw.
+- Replays of `bar.gsrec` and `wild.gsrec` through each path against the V4 tip (the interlock path): see the V5 report; the `replay.txt`
+  (a hash of every vblank's picture) is byte for byte the same on all four paths.
+- **What lavapipe can't show.** It draws one fragment at a time in primitive order, so it cannot show that the `feedback` and `copy`
+  cuts, or the `attachment` and `interlock` orderings, are enough on a real GPU. The cut is tested by counting batches and the picture
+  by comparison; the ordering by a real GPU (V6).
 
 ## Building and running
 

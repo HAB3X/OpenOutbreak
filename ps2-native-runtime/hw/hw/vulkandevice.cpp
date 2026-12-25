@@ -21,9 +21,10 @@ constexpr VkFormat TargetFormat = VK_FORMAT_R8G8B8A8_UNORM;
 // A depth target holds the GS's depth value itself (up to 32 bits), as Metal's does
 constexpr VkFormat DepthFormat = VK_FORMAT_R32_UINT;
 // What a target is used for: drawn into (V3), sampled, written and read by the conversions' shaders, copied and read back
-constexpr VkImageUsageFlags TargetUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
-                                          VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
-                                          VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+// (also read as an input attachment: the attachment path)
+constexpr VkImageUsageFlags TargetUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT |
+                                          VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT |
+                                          VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 // The device memory blocks the allocator cuts up
 constexpr VkDeviceSize MemoryBlockSize = 32ull * 1024 * 1024;
 // The staging buffer's first size
@@ -210,7 +211,7 @@ bool VulkanDevice::Init()
     }
     else if (renderer_ && !gpu_->drawReady)
     {
-        skipReason_ = "the GPU has no fragment shader pixel interlock, the one blending path built (the fallback paths are step V5)";
+        skipReason_ = gpu_->blendReason;
     }
     if (gpu_ != nullptr && skipReason_.empty())
     {
@@ -869,13 +870,14 @@ bool VulkanDevice::AllocateSet(VkDescriptorSetLayout layout, VkDescriptorSet* se
             // storage images) or a kernel's (up to four storage buffers)
             const VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, poolSets_ * 4},
                                                   {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, poolSets_},
-                                                  {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, poolSets_ * 2},
+                                                  {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, poolSets_ * 3},
                                                   {VK_DESCRIPTOR_TYPE_SAMPLER, poolSets_},
-                                                  {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, poolSets_ * 2}};
+                                                  {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, poolSets_ * 2},
+                                                  {VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, poolSets_ * 2}};
             VkDescriptorPoolCreateInfo info{};
             info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
             info.maxSets = poolSets_;
-            info.poolSizeCount = 5;
+            info.poolSizeCount = 6;
             info.pPoolSizes = sizes;
             VkDescriptorPool pool = VK_NULL_HANDLE;
             if (!Check(fn_.vkCreateDescriptorPool(device_, &info, nullptr, &pool), "vkCreateDescriptorPool"))

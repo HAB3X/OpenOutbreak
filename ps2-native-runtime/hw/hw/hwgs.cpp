@@ -2872,7 +2872,10 @@ bool HwGs::Draw(Gs::Gs::DrawState& state, const Gs::Vertex* vertexes, u32 count)
         }
     }
 
-    if (batching_ && shaderBlend)
+    // A batch where primitives overlap is cut there: for the shader blend of the fixed-function plan, and for a device that reads the
+    // destination without ordering the pixels of one draw (SplitsAtOverlap)
+    const bool cutAtOverlap = shaderBlend || (exact && device_->SplitsAtOverlap());
+    if (batching_ && cutAtOverlap)
     {
         for (const BatchShape& earlier : batchShapes_)
         {
@@ -2912,7 +2915,7 @@ bool HwGs::Draw(Gs::Gs::DrawState& state, const Gs::Vertex* vertexes, u32 count)
 
     key_ = key;
     batching_ = true;
-    if (shaderBlend)
+    if (cutAtOverlap)
     {
         batchShapes_.push_back(shape);
     }

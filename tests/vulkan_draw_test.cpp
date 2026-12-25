@@ -645,11 +645,20 @@ void OrderCase(Pair& pair, Random& random)
         }
     }
     pair.Compare("order of overlapping blended triangles");
-    // They went to the GPU as a batch or two that held them all, not a draw each
+    // Where the device orders the pixels itself (the interlock, the attachment path) they went to the GPU as a batch or two that held
+    // them all, not a draw each. Where it doesn't (the feedback and copy paths) HwGs cut the batch wherever two triangles overlap:
+    // many batches, but not more than a batch for each triangle, and the cut must have happened (the triangles do overlap)
     const u64 batches = pair.stats->batches - batchesBefore;
     std::printf("order: %u overlapping blended triangles (%u more chosen and left out: a sample point on an edge) in %llu batch(es)\n",
                 Triangles + 1, rejected, static_cast<unsigned long long>(batches));
-    CHECK(batches >= 1 && batches < 20);
+    if (g_device->SplitsAtOverlap())
+    {
+        CHECK(batches > 20 && batches <= Triangles + 1);
+    }
+    else
+    {
+        CHECK(batches >= 1 && batches < 20);
+    }
 }
 
 // A tiny descriptor pool and many batches before anything is read: the pools grow
@@ -719,10 +728,24 @@ int main(int argc, char** argv)
     {
         return started;
     }
+    // PS2_VULKAN_BLEND forces a path (the ctest entries do): the test must run on that path, not on another one or none
+    const char* forced = std::getenv("PS2_VULKAN_BLEND");
+    const bool forcedOne = forced != nullptr && forced[0] != '\0' && std::strcmp(forced, "barriers") != 0;
+    std::printf("blending path: %s\n", BlendPathName(context.device->Blending()));
     if (!context.device->ReadsDestination())
     {
-        std::fprintf(stderr, "SKIP: this GPU can't read the destination in a shader (no pixel interlock): nothing to draw with\n");
+        if (forcedOne)
+        {
+            std::fprintf(stderr, "FAIL: PS2_VULKAN_BLEND=%s but the device has no such path\n", forced);
+            return 1;
+        }
+        std::fprintf(stderr, "SKIP: this GPU has no way to read the destination in a shader: nothing to draw with\n");
         return 77;
+    }
+    if (forcedOne && std::strcmp(BlendPathWord(context.device->Blending()), forced) != 0)
+    {
+        std::fprintf(stderr, "FAIL: PS2_VULKAN_BLEND=%s but the device took the %s path\n", forced, BlendPathWord(context.device->Blending()));
+        return 1;
     }
     // (HwGs makes its own devices)
     context.device.reset();

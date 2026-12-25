@@ -1,16 +1,18 @@
 // The Vulkan device's draw and picture (vulkandevice.h, docs/vulkan.md, step V3): a batch of primitives drawn through the fragment
 // shader pixel interlock, the PCRTC's circuits merged, and the picture read back.
 //
-// A batch is one draw. The colour and the depth target are storage images the fragment shader reads and writes inside the
-// interlock's critical section (shaders/vulkan/draw.frag, the software GS's ShadePixel as Metal's fragment shader has it), so the
-// draw has no render pass attachments (dynamic rendering with none). The vertexes are a storage buffer the vertex shader reads
-// (draw.vert). Every draw's features are branches on its constants: one pipeline for each topology draws anything, made when the
-// topology is first drawn; the plan's pipeline cache and specialisation are step V5.
+// A batch is one draw. The fragment shader (shaders/vulkan/draw.frag, the software GS's ShadePixel as Metal's fragment shader has
+// it) reads the pixel it draws and writes it back, and the blending path says how (vulkanblend.h): in the pixel interlock's
+// critical section on storage images, or as colour attachments read as input attachments in rasterization order, or on storage
+// images with no ordering (the feedback path: HwGs cuts the batch where primitives overlap), or reading a copy of the target
+// (the copy path, the same cut). The vertexes are a storage buffer the vertex shader reads (draw.vert). Every draw's features are
+// branches on its constants: one pipeline for each topology draws anything, made when the topology is first drawn.
 //
 // Barriers: every one goes through the barrier tracker (UseImage). A batch's target is in the GENERAL layout for the storage
-// reads and writes; the tracker puts a barrier between one batch's writes and the next batch's reads and writes of the same target
-// (a write after a write is a hazard to it). HwGs doesn't split a batch where its primitives overlap on a device that reads the
-// destination (the interlock orders them), and there is nothing else to add inside one.
+// reads and writes (RENDERING_LOCAL_READ for the attachment path); the tracker puts a barrier between one batch's writes and the
+// next batch's reads and writes of the same target (a write after a write is a hazard to it). The interlock and the attachment
+// order overlapping primitives inside a batch; for the other two paths HwGs cuts the batch there (SplitsAtOverlap), so no two
+// fragments of one draw touch a pixel and nothing else is needed inside one.
 #include "vulkandevice.h"
 
 #include "vulkanshaders.h"
@@ -29,6 +31,10 @@ constexpr VkFormat BlankColourFormat = VK_FORMAT_R8G8B8A8_UNORM;
 constexpr VkFormat BlankWordFormat = VK_FORMAT_R32_UINT;
 constexpr VkPipelineStageFlags2 FragmentStage = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
 constexpr VkPipelineStageFlags2 ComputeStage = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+// A target used as colour attachment and input attachment by one draw (the attachment path)
+constexpr VkPipelineStageFlags2 AttachmentStages = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
+constexpr VkAccessFlags2 AttachmentAccess = VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT |
+                                            VK_ACCESS_2_INPUT_ATTACHMENT_READ_BIT;
 
 // The draw's constants (shaders/vulkan/draw.glsl, the same fields in the same order: std140, scalars one after another)
 struct DrawUniforms
@@ -133,23 +139,28 @@ bool VulkanDevice::MakeDraw()
     }
 
     // Set 0: the draw's constants (both stages), the vertexes (vertex), the texture, its sampler, a copy of the depth target
-    // and the colour and depth targets (fragment)
+    // and the colour and depth targets (fragment): storage images, or input attachments for the attachment path. The copy path
+    // adds a copy of the colour target as binding 7
     struct Entry
     {
         VkDescriptorType type;
         VkShaderStageFlags stages;
     };
+    const VkDescriptorType targetType = blendPath_ == BlendPath::RasterizationOrder ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT
+                                                                                   : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
     const Entry entries[] = {
         {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT},
         {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_VERTEX_BIT},
         {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_SHADER_STAGE_FRAGMENT_BIT},
         {VK_DESCRIPTOR_TYPE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT},
         {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_SHADER_STAGE_FRAGMENT_BIT},
-        {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_SHADER_STAGE_FRAGMENT_BIT},
-        {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_SHADER_STAGE_FRAGMENT_BIT},
+        {targetType, VK_SHADER_STAGE_FRAGMENT_BIT},
+        {targetType, VK_SHADER_STAGE_FRAGMENT_BIT},
+        {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_SHADER_STAGE_FRAGMENT_BIT},
     };
+    const u32 bindingCount = blendPath_ == BlendPath::CopyOfTarget ? 8 : 7;
     VkDescriptorSetLayoutBinding bindings[std::size(entries)] = {};
-    for (u32 i = 0; i < std::size(entries); i++)
+    for (u32 i = 0; i < bindingCount; i++)
     {
         bindings[i].binding = i;
         bindings[i].descriptorType = entries[i].type;
@@ -158,7 +169,7 @@ bool VulkanDevice::MakeDraw()
     }
     VkDescriptorSetLayoutCreateInfo layoutInfo{};
     layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    layoutInfo.bindingCount = static_cast<u32>(std::size(entries));
+    layoutInfo.bindingCount = bindingCount;
     layoutInfo.pBindings = bindings;
     if (!Check(fn_.vkCreateDescriptorSetLayout(device_, &layoutInfo, nullptr, &drawLayout_), "vkCreateDescriptorSetLayout"))
     {
@@ -173,9 +184,14 @@ bool VulkanDevice::MakeDraw()
         return false;
     }
 
-    const char* names[2] = {"draw_vert", "draw_frag"};
-    VkShaderModule* modules[2] = {&drawVertex_, &drawFragment_};
-    for (u32 i = 0; i < 2; i++)
+    // The fragment shader of the path; the attachment path's has two (with the depth target and without)
+    const char* fragmentName = blendPath_ == BlendPath::PixelInterlock ? "draw_frag_interlock"
+                               : blendPath_ == BlendPath::RasterizationOrder ? "draw_frag_attach"
+                               : blendPath_ == BlendPath::Feedback ? "draw_frag_storage"
+                                                                   : "draw_frag_copy";
+    const char* names[3] = {"draw_vert", fragmentName, "draw_frag_attach_depth"};
+    VkShaderModule* modules[3] = {&drawVertex_, &drawFragment_[0], &drawFragment_[1]};
+    for (u32 i = 0; i < (blendPath_ == BlendPath::RasterizationOrder ? 3u : 2u); i++)
     {
         const Vk::ShaderBlob* blob = Vk::FindShader(names[i]);
         if (blob == nullptr)
@@ -230,15 +246,18 @@ void VulkanDevice::DestroyDraw()
         fn_.vkDestroySampler(device_, sampler.second, nullptr);
     }
     samplers_.clear();
-    for (VkPipeline& pipeline : drawPipelines_)
+    for (auto& row : drawPipelines_)
     {
-        if (pipeline != VK_NULL_HANDLE)
+        for (VkPipeline& pipeline : row)
         {
-            fn_.vkDestroyPipeline(device_, pipeline, nullptr);
-            pipeline = VK_NULL_HANDLE;
+            if (pipeline != VK_NULL_HANDLE)
+            {
+                fn_.vkDestroyPipeline(device_, pipeline, nullptr);
+                pipeline = VK_NULL_HANDLE;
+            }
         }
     }
-    for (VkShaderModule* module : {&drawVertex_, &drawFragment_})
+    for (VkShaderModule* module : {&drawVertex_, &drawFragment_[0], &drawFragment_[1]})
     {
         if (*module != VK_NULL_HANDLE)
         {
@@ -301,12 +320,14 @@ VkSampler VulkanDevice::SamplerFor(const BatchKey& key)
 }
 
 // The pipeline that draws a topology (a point is drawn as two triangles): one general pipeline, its features the shader's branches
-VkPipeline VulkanDevice::PipelineFor(Topology topology)
+VkPipeline VulkanDevice::PipelineFor(Topology topology, bool withDepth)
 {
     const u32 index = topology == Topology::Lines ? 1 : 0;
-    if (drawPipelines_[index] != VK_NULL_HANDLE)
+    const bool attachment = blendPath_ == BlendPath::RasterizationOrder;
+    const u32 depthIndex = attachment && withDepth ? 1 : 0;
+    if (drawPipelines_[index][depthIndex] != VK_NULL_HANDLE)
     {
-        return drawPipelines_[index];
+        return drawPipelines_[index][depthIndex];
     }
 
     VkPipelineShaderStageCreateInfo stages[2] = {};
@@ -316,7 +337,7 @@ VkPipeline VulkanDevice::PipelineFor(Topology topology)
     stages[0].pName = "main";
     stages[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     stages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
-    stages[1].module = drawFragment_;
+    stages[1].module = drawFragment_[depthIndex];
     stages[1].pName = "main";
 
     VkPipelineVertexInputStateCreateInfo vertexInput{};
@@ -339,14 +360,44 @@ VkPipeline VulkanDevice::PipelineFor(Topology topology)
     multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
     VkPipelineColorBlendStateCreateInfo blend{};
     blend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+    // The attachment path: the colour (and depth) target are attachments the shader also reads as input attachments (locations and
+    // input indexes 0 and 1), and the pipeline asks for the attachment accesses in rasterization order. Blending is the
+    // shader's: the fixed function writes the outputs as they are
+    VkPipelineColorBlendAttachmentState attachmentStates[2] = {};
+    attachmentStates[0].colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+    attachmentStates[1] = attachmentStates[0];
+    const u32 attachmentCount = withDepth ? 2 : 1;
+    const VkFormat attachmentFormats[2] = {VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_R32_UINT};
+    const u32 attachmentIndexes[2] = {0, 1};
+    if (attachment)
+    {
+        blend.flags = VK_PIPELINE_COLOR_BLEND_STATE_CREATE_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_BIT_EXT;
+        blend.attachmentCount = attachmentCount;
+        blend.pAttachments = attachmentStates;
+    }
     const VkDynamicState dynamic[] = {VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR};
     VkPipelineDynamicStateCreateInfo dynamicState{};
     dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
     dynamicState.dynamicStateCount = 2;
     dynamicState.pDynamicStates = dynamic;
-    // No attachments: the targets are written as storage images
+    // No attachments: the targets are written as storage images (the attachment path: one or two colour attachments)
+    VkRenderingInputAttachmentIndexInfo inputIndexes{};
+    inputIndexes.sType = VK_STRUCTURE_TYPE_RENDERING_INPUT_ATTACHMENT_INDEX_INFO;
+    inputIndexes.colorAttachmentCount = attachmentCount;
+    inputIndexes.pColorAttachmentInputIndices = attachmentIndexes;
+    VkRenderingAttachmentLocationInfo locations{};
+    locations.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_LOCATION_INFO;
+    locations.colorAttachmentCount = attachmentCount;
+    locations.pColorAttachmentLocations = attachmentIndexes;
+    inputIndexes.pNext = &locations;
     VkPipelineRenderingCreateInfo rendering{};
     rendering.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
+    if (attachment)
+    {
+        rendering.pNext = &inputIndexes;
+        rendering.colorAttachmentCount = attachmentCount;
+        rendering.pColorAttachmentFormats = attachmentFormats;
+    }
 
     VkGraphicsPipelineCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -366,7 +417,7 @@ VkPipeline VulkanDevice::PipelineFor(Topology topology)
     {
         return VK_NULL_HANDLE;
     }
-    drawPipelines_[index] = pipeline;
+    drawPipelines_[index][depthIndex] = pipeline;
     return pipeline;
 }
 
@@ -377,7 +428,7 @@ void VulkanDevice::DrawBatch(const BatchKey& k, const std::vector<HwVertex>& ver
     OperationScope scope(*this);
     if (!drawReady_)
     {
-        Refused("DrawBatch on a GPU that can't read the destination in the shader");
+        Refused("DrawBatch on a GPU that has no way to read the destination in the shader");
         return;
     }
     if (k.colour == nullptr)
@@ -417,16 +468,29 @@ void VulkanDevice::DrawBatch(const BatchKey& k, const std::vector<HwVertex>& ver
         return;
     }
 
-    // The depth as the batch begins, for the test at the GS's sample point
+    // The depth as the batch begins, for the test at the GS's sample point (the copy path reads the destination's depth from it
+    // too), and the colour as the batch begins (the copy path's destination)
     const Image* depthCopy = ImageOf(blankWords_);
+    const Image* colourCopy = nullptr;
+    const bool copyPath = blendPath_ == BlendPath::CopyOfTarget;
+    const bool attachmentPath = blendPath_ == BlendPath::RasterizationOrder;
     const bool nativeDepth = (k.program & BitNativeDepth) && k.depth != nullptr;
-    if (nativeDepth)
+    if (nativeDepth || (copyPath && k.depth != nullptr))
     {
         const TextureId copy = CopyTarget(*k.depth);
         depthCopy = ImageOf(copy);
         if (depthCopy == nullptr)
         {
             Refused("DrawBatch's copy of the depth target");
+            return;
+        }
+    }
+    if (copyPath)
+    {
+        colourCopy = ImageOf(CopyTarget(*k.colour));
+        if (colourCopy == nullptr)
+        {
+            Refused("DrawBatch's copy of the colour target");
             return;
         }
     }
@@ -505,7 +569,7 @@ void VulkanDevice::DrawBatch(const BatchKey& k, const std::vector<HwVertex>& ver
     }
 
     const VkSampler sampler = SamplerFor(k);
-    const VkPipeline pipeline = PipelineFor(k.primitive);
+    const VkPipeline pipeline = PipelineFor(k.primitive, k.depth != nullptr);
     if (sampler == VK_NULL_HANDLE || pipeline == VK_NULL_HANDLE)
     {
         Refused("DrawBatch's sampler or pipeline couldn't be made");
@@ -517,12 +581,22 @@ void VulkanDevice::DrawBatch(const BatchKey& k, const std::vector<HwVertex>& ver
     Bind uniform;
     const Image* blankDepth = ImageOf(blankDepth_);
     constexpr VkAccessFlags2 StorageAccess = VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT;
+    // The targets' layout and access: storage images, or (the attachment path) attachments that are also input attachments
+    const VkImageLayout targetLayout = attachmentPath ? VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ : VK_IMAGE_LAYOUT_GENERAL;
+    const VkPipelineStageFlags2 targetStages = attachmentPath ? AttachmentStages : FragmentStage;
+    const VkAccessFlags2 targetAccess = attachmentPath ? AttachmentAccess : StorageAccess;
     if (!Stage(vertexes.data(), vertexes.size() * sizeof(HwVertex), &vertexData) || !StageUniform(&u, sizeof(u), &uniform) ||
         !UseImage(*texture, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, FragmentStage, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT) ||
         !UseImage(*depthCopy, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, FragmentStage, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT) ||
-        !UseImage(*colour, VK_IMAGE_LAYOUT_GENERAL, FragmentStage, StorageAccess) ||
-        !UseImage(depth != nullptr ? *depth : *blankDepth, VK_IMAGE_LAYOUT_GENERAL, FragmentStage,
-                  depth != nullptr ? StorageAccess : VK_ACCESS_2_SHADER_STORAGE_READ_BIT))
+        (colourCopy != nullptr &&
+         !UseImage(*colourCopy, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, FragmentStage, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT)) ||
+        !UseImage(*colour, targetLayout, targetStages, targetAccess))
+    {
+        return;
+    }
+    // The depth target, or the blank one the storage paths bind where the batch has none (the attachment path binds nothing)
+    if (depth != nullptr ? !UseImage(*depth, targetLayout, targetStages, targetAccess)
+                         : (!attachmentPath && !UseImage(*blankDepth, targetLayout, targetStages, VK_ACCESS_2_SHADER_STORAGE_READ_BIT)))
     {
         return;
     }
@@ -537,12 +611,17 @@ void VulkanDevice::DrawBatch(const BatchKey& k, const std::vector<HwVertex>& ver
     const VkDescriptorImageInfo textureInfo = {VK_NULL_HANDLE, texture->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
     const VkDescriptorImageInfo samplerInfo = {sampler, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED};
     const VkDescriptorImageInfo depthCopyInfo = {VK_NULL_HANDLE, depthCopy->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-    const VkDescriptorImageInfo colourInfo = {VK_NULL_HANDLE, colour->levelViews[0], VK_IMAGE_LAYOUT_GENERAL};
+    const VkDescriptorImageInfo colourInfo = {VK_NULL_HANDLE, colour->levelViews[0], targetLayout};
     const Image* depthBound = depth != nullptr ? depth : blankDepth;
     const VkDescriptorImageInfo depthInfo = {VK_NULL_HANDLE, depthBound->levelViews.empty() ? depthBound->view : depthBound->levelViews[0],
-                                             VK_IMAGE_LAYOUT_GENERAL};
-    VkWriteDescriptorSet writes[7] = {};
-    for (u32 i = 0; i < 7; i++)
+                                             targetLayout};
+    const VkDescriptorImageInfo colourCopyInfo = {VK_NULL_HANDLE, colourCopy != nullptr ? colourCopy->view : VK_NULL_HANDLE,
+                                                  VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+    // The attachment path has no depth input where the batch has no depth target (its shader has no binding 6)
+    const u32 writeCount = copyPath ? 8 : (attachmentPath && depth == nullptr) ? 6 : 7;
+    const VkDescriptorType targetType = attachmentPath ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+    VkWriteDescriptorSet writes[8] = {};
+    for (u32 i = 0; i < 8; i++)
     {
         writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
         writes[i].dstSet = set;
@@ -559,11 +638,13 @@ void VulkanDevice::DrawBatch(const BatchKey& k, const std::vector<HwVertex>& ver
     writes[3].pImageInfo = &samplerInfo;
     writes[4].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
     writes[4].pImageInfo = &depthCopyInfo;
-    writes[5].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+    writes[5].descriptorType = targetType;
     writes[5].pImageInfo = &colourInfo;
-    writes[6].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+    writes[6].descriptorType = targetType;
     writes[6].pImageInfo = &depthInfo;
-    fn_.vkUpdateDescriptorSets(device_, 7, writes, 0, nullptr);
+    writes[7].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+    writes[7].pImageInfo = &colourCopyInfo;
+    fn_.vkUpdateDescriptorSets(device_, writeCount, writes, 0, nullptr);
 
     // One draw with no attachments: its area is the scissor
     VkCommandBuffer commands = slots_[recording_].commands;
@@ -571,6 +652,23 @@ void VulkanDevice::DrawBatch(const BatchKey& k, const std::vector<HwVertex>& ver
     rendering.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
     rendering.renderArea = {{left, top}, {static_cast<u32>(right - left), static_cast<u32>(bottom - top)}};
     rendering.layerCount = 1;
+    // The attachment path: the colour target and the depth target (when the batch has one) are the colour attachments, loaded
+    // and stored as they are
+    VkRenderingAttachmentInfo attachments[2] = {};
+    if (attachmentPath)
+    {
+        const Image* bound[2] = {colour, depth};
+        for (u32 i = 0; i < (depth != nullptr ? 2u : 1u); i++)
+        {
+            attachments[i].sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+            attachments[i].imageView = bound[i]->levelViews[0];
+            attachments[i].imageLayout = VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ;
+            attachments[i].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+            attachments[i].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        }
+        rendering.colorAttachmentCount = depth != nullptr ? 2 : 1;
+        rendering.pColorAttachments = attachments;
+    }
     fn_.vkCmdBeginRendering(commands, &rendering);
     fn_.vkCmdBindPipeline(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
     fn_.vkCmdBindDescriptorSets(commands, VK_PIPELINE_BIND_POINT_GRAPHICS, drawPipelineLayout_, 0, 1, &set, 0, nullptr);

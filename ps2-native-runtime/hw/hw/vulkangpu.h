@@ -13,6 +13,7 @@
 #include "common.h"
 #include "vulkanapi.h"
 #include "vulkanbarriers.h"
+#include "vulkanblend.h"
 
 #include <SDL3/SDL.h>
 
@@ -23,14 +24,6 @@
 
 namespace NativeGraphics
 {
-// How a batch's blend could be read from the destination on this GPU (the plan's ladder, best first)
-enum class BlendPath : u32
-{
-    PixelInterlock,
-    RasterizationOrder,
-    CopyOfTarget,
-};
-
 // What a ShownTexture's `vulkan` points at (hwgs.h): a copy of the shown picture the renderer made for the window. The presenter
 // samples it in the layout SHADER_READ_ONLY_OPTIMAL once `copied` (the renderer's timeline semaphore) has reached `copiedValue`,
 // and the renderer leaves it alone until the presenter's own semaphore (VulkanGpu::presented) has reached the value Present gave
@@ -48,8 +41,8 @@ class VulkanGpu
 {
 public:
     // The instance, the device and its queue. renderer: it is for the hardware renderer, which draws with it, so it isn't made
-    // (and says why) where the GPU has no fragment shader pixel interlock, the one blending path built (the others are step V5);
-    // the tests make it without, to run the rest of the device on any GPU. window: the window whose surface the queue must be
+    // (and says why) where the GPU has no blending path (vulkanblend.h); the tests make it without, to run the rest of the device
+    // on any GPU. window: the window whose surface the queue must be
     // able to present to (null: no window, no swapchain). Null when it can't be made; skipReason says why when this machine has no
     // usable Vulkan
     static std::shared_ptr<VulkanGpu> Make(bool renderer, SDL_Window* window, std::string* skipReason);
@@ -61,7 +54,7 @@ public:
 
     // The validation layer's warnings and errors since the process started (any device; each was also logged)
     static u32 ValidationMessages();
-    static const char* BlendPathName(BlendPath path);
+    static const char* BlendPathName(BlendPath path) { return NativeGraphics::BlendPathName(path); }
 
     // The window's surface, destroyed now (the presenter does it before its window goes: SDL's rule); no-op when there is none
     void DestroySurface();
@@ -86,8 +79,14 @@ public:
     bool drawReady = false;
     bool pixelInterlock = false;
     bool rasterizationOrder = false;
+    // VK_KHR_dynamic_rendering_local_read: input attachments inside dynamic rendering (the attachment path needs it)
+    bool localRead = false;
     bool dualSource = false;
-    BlendPath blendPath = BlendPath::CopyOfTarget;
+    // The path chosen (vulkanblend.h): None when the GPU has none, and then drawReady is false
+    BlendPath blendPath = BlendPath::None;
+    u32 vendorId = 0;
+    // Why there is no path (when blendPath is None)
+    std::string blendReason;
     u32 timestampBits = 0;
     f32 timestampPeriod = 0.0f;
     VkDeviceSize stagingAlignment = 256;
