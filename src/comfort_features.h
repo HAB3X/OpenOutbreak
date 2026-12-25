@@ -15,6 +15,9 @@ void PauseAddSettings();
 // 39: hold any button to skip a cutscene (comfort_skip.cpp)
 void SkipAddSettings();
 void SkipTick(); // each vertical blank (the movies' frames never reach the frame end)
+// The fades between rooms made shorter (comfort_rooms.cpp)
+void RoomsAddSettings();
+void RoomsFrame();
 // 40: the scenario and the character chosen last are the ones the selects start on (comfort_remember.cpp)
 void RememberAddSettings();
 void RememberFrame();

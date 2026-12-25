@@ -51,7 +51,13 @@ void SetShippedDefaults(Layout& layout)
     layout.pythonEnvironment = QProcessEnvironment::systemEnvironment();
 #endif
     const QString portable = PortableRoot(here.path());
-    if (portable.isEmpty())
+    if (const QString data = RecompLauncherData(); !data.isEmpty())
+    {
+        // Started by RecompLauncher: everything goes in the folder it gives, over portable mode
+        layout.launcherFolder = DefaultLauncherFolder();
+        layout.gameSettingsRoot = data;
+    }
+    else if (portable.isEmpty())
     {
         layout.launcherFolder = DefaultLauncherFolder();
     }
@@ -77,9 +83,21 @@ QString PortableRoot(const QString& applicationDir)
     return QFileInfo::exists(QDir(folder).filePath(QStringLiteral("portable.txt"))) ? folder : QString();
 }
 
+bool UnderRecompLauncher() { return qEnvironmentVariable("RECOMPLAUNCHER") == QLatin1String("1"); }
+
+QString RecompLauncherData()
+{
+    const QString data = qEnvironmentVariable("RECOMPLAUNCHER_DATA");
+    return data.isEmpty() ? QString() : QDir::cleanPath(QDir(data).absolutePath());
+}
+
 // The launcher's settings folder: beside the games' own (the runtime's settings root), in a folder of its own
 QString DefaultLauncherFolder()
 {
+    if (const QString data = RecompLauncherData(); !data.isEmpty())
+    {
+        return QDir(data).filePath(QStringLiteral("Biohazard Outbreak Launcher"));
+    }
 #if defined(Q_OS_WIN)
     const QString root = qEnvironmentVariable("APPDATA");
 #elif defined(Q_OS_MACOS)
@@ -95,12 +113,15 @@ QString Usage()
     return QStringLiteral(
         "usage: biohazard-launcher [--games DIR] [--builder DIR] [--python PROGRAM] [--config DIR]\n"
         "                          [--game-settings DIR] [-- GAME OPTIONS...]\n"
+        "       biohazard-launcher --prepare|--play [--file1=DISC] [--file2=DISC] [the options above]\n"
         "  --games DIR          the folder with the games' programs (default: the launcher's own)\n"
         "  --builder DIR        the English patch builder's root: the repository, or the app's english-patch folder\n"
         "  --python PROGRAM     the Python that runs the builder (needs Pillow and NumPy)\n"
         "  --config DIR         the launcher's own settings folder\n"
         "  --game-settings DIR  each game's settings in DIR/file1 and DIR/file2 (tests)\n"
-        "  -- OPTIONS...        passed on to the game when Play starts it\n");
+        "  -- OPTIONS...        passed on to the game when Play starts it\n"
+        "  --prepare            makes the English patch of each disc given, with no window, if it's due\n"
+        "  --play               starts the game of the one disc given, without the launcher's window\n");
 }
 
 bool LayoutFromArguments(const QStringList& arguments, Layout& layout, QString& error)

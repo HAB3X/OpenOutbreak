@@ -1,0 +1,60 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// The CPU's writes of rectangles of a buffer (one layout) put into memory's copy: each unit (pixel) of the pages' words in a
+// rectangle is the CPU's (`fresh`: local memory's pages, from the run's first word), every other unit memory's copy's as it was.
+// The bits of a unit a write sets: unitMask (24 bit and the 8 and 4 bit formats in 32 bit words set part of each).
+layout(local_size_x = 256) in;
+
+#include "gslayout.glsl"
+
+layout(std430, set = 0, binding = 0) buffer Memory { uint mem[]; };
+layout(std140, set = 0, binding = 1) uniform Params
+{
+    LAYOUT_PARAMS
+    uint firstWord;
+    uint words;
+    uint rectCount;
+    uint unitMask;
+    uvec4 pageMask[4];
+    ivec4 rects[8];
+};
+layout(std430, set = 0, binding = 2) readonly buffer Table { uint table[]; };
+layout(std430, set = 0, binding = 3) readonly buffer Fresh { uint fresh[]; };
+
+#include "gsmemory.glsl"
+
+void main()
+{
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= words)
+    {
+        return;
+    }
+    uint w = firstWord + index;
+    uint page = w >> 11;
+    if ((pageMask[page >> 7][(page >> 5) & 3u] & (1u << (page & 31u))) == 0u)
+    {
+        return;
+    }
+    uint units = 1u << uint(unitShift);
+    uint unitAll = UnitMask();
+    uint take = 0u;
+    for (uint k = 0u; k < units; k++)
+    {
+        ivec2 p;
+        if (!UnitPixel((w << uint(unitShift)) | k, p))
+        {
+            continue;
+        }
+        for (uint r = 0u; r < rectCount; r++)
+        {
+            if (p.x >= rects[r].x && p.y >= rects[r].y && p.x <= rects[r].z && p.y <= rects[r].w)
+            {
+                take |= unitAll << (k * uint(unitBits));
+                break;
+            }
+        }
+    }
+    take &= unitMask;
+    mem[w] = (mem[w] & ~take) | (fresh[index] & take);
+}

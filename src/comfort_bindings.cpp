@@ -60,7 +60,7 @@ void BindingsAddSettings()
 {
     g_row = ModSettings::Add({"Comfort", "Controls", "Hold a key for the controls",
                               "Hold H to list the controls", OffOn, 0});
-    Hud::Add(Draw);
+    Hud::Add(Draw, Hud::Place::Screen);
 }
 
 void BindingsControls(std::vector<Ps2GameControl>& controls, int playMode)

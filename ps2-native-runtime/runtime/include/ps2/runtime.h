@@ -481,7 +481,7 @@ void ps2_settings_reset_row(int page, int row);
 #endif
 
 // The folder the games' settings folders are in, ending in a separator (UTF-8): ~/Library/Application Support/ on macOS,
-// %APPDATA%\ on Windows, $XDG_DATA_HOME/ (~/.local/share/) on Linux. Other programs' folders beside them (a launcher's) are
+// %APPDATA%\ on Windows, $XDG_DATA_HOME/ (~/.local/share/) on Linux; $RECOMPLAUNCHER_DATA/ when that's set. Other programs' folders beside them (a launcher's) are
 // found from it too. Any thread
 #ifdef __cplusplus
 extern "C"

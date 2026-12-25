@@ -316,6 +316,8 @@ const Layout File1 = {.taskCount = 0x23bb30,
 
 bool InCutscene() { return SceneNow(); }
 
+bool GameTaskUp() { return HasTask(g_layout.gameTask); }
+
 int StatusScreen() { return HasTask(g_layout.gameTask) && HasTask(g_layout.statusTask) ? static_cast<int>(Word(g_layout.statusKind) & 0xFF) : 0; }
 
 void Apply(Ps2GameInfo& game, const Layout& layout)

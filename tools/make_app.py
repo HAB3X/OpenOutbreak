@@ -630,7 +630,11 @@ def make_qt_launcher(out, release, arch, launcher_build, disc, wheels=None):
         check_qt_launcher(app, "file1", disc)
         archive = out / QT_APP["zip"]
         archive.unlink(missing_ok=True)
-        run("ditto", "-c", "-k", "--keepParent", str(app), str(archive))
+        # (recomplauncher.json, for RecompLauncher, beside the app: in it, it would be under the signature)
+        with tempfile.TemporaryDirectory(prefix="bh-qt-release-zip-") as tmp:
+            run("ditto", str(app), str(Path(tmp) / app.name))
+            shutil.copy2(ROOT / "recomplauncher.json", tmp)
+            run("ditto", "-c", "-k", tmp, str(archive))
         print(f"{archive}: {archive.stat().st_size / 1e6:.1f} MB (the app {app_python.size(app) / 1e6:.0f} MB)")
 
 

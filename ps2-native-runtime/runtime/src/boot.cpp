@@ -28,6 +28,17 @@ std::string WindowTitle()
     return bracket == std::string::npos ? title : title.substr(0, bracket);
 }
 
+// The folder the games' settings folders are in: the one RecompLauncher gives (RECOMPLAUNCHER_DATA) when it started the
+// game, else the system's
+std::string SettingsRoot()
+{
+    if (const char* data = getenv("RECOMPLAUNCHER_DATA"); data != nullptr && *data != '\0')
+    {
+        return std::string(data) + "/";
+    }
+    return Platform::SettingsRoot();
+}
+
 namespace
 {
 void Usage(const char* program)
@@ -39,8 +50,8 @@ void Usage(const char* program)
             "          [--replay FILE] [--hash NAME=ADDR:LEN,...] [--hash-all N] [--hash-file FILE] [--run-vblanks N]\n"
             "          [--press S:BUTTON[+BUTTON][:HOLD],...] [--key S:KEY[+KEY][:HOLD],...]\n"
             "          [--control FIFO] [--patch FILE]... [--dns ADDRESS] [--online-preview] [--disc-check]\n"
-            "          [--type S:TEXT] [--click S:X,Y] [--ui S:KEY,KEY,...]\n"
-            "          [--fps] [--gs hardware|software] [--scale 1-8] [--texture-upscale 0|2|4] [--mute] [--audio-dump FILE.wav]\n"
+            "          [--type S:TEXT] [--click S:X,Y] [--ui S:KEY,KEY,...] [--joy S:b0+h1+a0=20000[:HOLD],...]\n"
+            "          [--fps] [--gs hardware|metal|vulkan|software] [--scale 1-8] [--texture-upscale 0|2|4] [--mute] [--audio-dump FILE.wav]\n"
             "          [--gs-record S:VBLANKS:FILE] [--gs-replay FILE[:PASSES]] [--vu1-replay FILE[:PASSES]]\n",
             program);
 }
@@ -299,7 +310,7 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
         else if (a == "--gs")
         {
             std::string which = next();
-            g_options.gs = which == "software" ? 0 : which == "metal" ? 2 : 1;
+            g_options.gs = which == "software" ? 0 : which == "metal" ? 2 : which == "vulkan" ? 3 : 1;
         }
         else if (a == "--scale")
         {
@@ -421,6 +432,42 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
                 start = comma + 1;
             }
         }
+        else if (a == "--joy")
+        {
+            // 30:b0, 31.5:b1+a0=20000:0.5 (held 0.15 s unless said): the test joystick's controls (Options::JoyPress)
+            std::string list = next();
+            size_t start = 0;
+            while (start < list.size())
+            {
+                size_t comma = list.find(',', start);
+                std::string item = list.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+                size_t c1 = item.find(':');
+                size_t c2 = c1 == std::string::npos ? std::string::npos : item.find(':', c1 + 1);
+                if (c1 != std::string::npos)
+                {
+                    Options::JoyPress p;
+                    p.at = atof(item.substr(0, c1).c_str());
+                    std::string names = item.substr(c1 + 1, c2 == std::string::npos ? std::string::npos : c2 - c1 - 1);
+                    for (size_t from = 0; from <= names.size();)
+                    {
+                        size_t plus = names.find('+', from);
+                        p.controls.push_back(names.substr(from, plus == std::string::npos ? std::string::npos : plus - from));
+                        if (plus == std::string::npos)
+                        {
+                            break;
+                        }
+                        from = plus + 1;
+                    }
+                    p.hold = c2 == std::string::npos ? 0.15 : atof(item.c_str() + c2 + 1);
+                    g_options.joy.push_back(p);
+                }
+                if (comma == std::string::npos)
+                {
+                    break;
+                }
+                start = comma + 1;
+            }
+        }
         else if (a == "--press")
         {
             // 30:start, 31.5:cross+up:0.5 (held 0.15 s unless said)
@@ -527,7 +574,7 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
     }
     // ~/Library/Application Support/<the game's folder>/: the settings, the disc's path, and the memory cards in memcards/.
     // A game that names its folder takes over the runtime's default one (PS2 Native Runtime/<executable>) if it's there
-    std::string support = Platform::SettingsRoot();
+    std::string support = SettingsRoot();
     std::string fallback = support + "PS2 Native Runtime/" + game->executable;
     bool chosen = !g_options.settingsDir.empty(); // --settings
     if (!chosen)
@@ -781,7 +828,7 @@ extern "C" const char* ps2_memcard_dir(void) { return g_options.memcardDir.c_str
 
 extern "C" const char* ps2_settings_root(void)
 {
-    static const std::string root = Ps2::Platform::SettingsRoot();
+    static const std::string root = Ps2::SettingsRoot();
     return root.c_str();
 }
 

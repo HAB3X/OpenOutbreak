@@ -1,0 +1,62 @@
+#version 450
+#extension GL_EXT_samplerless_texture_functions : require
+#extension GL_GOOGLE_include_directive : require
+// A target's pixels written into GS memory's copy: each word of the pages asked for, each unit its pixel's (the target's sample at
+// the GS's sample point); a unit of no pixel of the target keeps memory's. STORAGE: 0 colour as 32 bit, 1 colour as 16 bit, 2 depth.
+layout(local_size_x = 256) in;
+
+#include "gslayout.glsl"
+
+layout(std430, set = 0, binding = 0) buffer Memory { uint mem[]; };
+layout(std140, set = 0, binding = 1) uniform Params
+{
+    LAYOUT_PARAMS
+    uint targetScale;
+    uint firstWord;
+    uint words;
+};
+layout(std430, set = 0, binding = 2) readonly buffer Table { uint table[]; };
+#if STORAGE == 2
+layout(set = 0, binding = 3) uniform utexture2D target;
+#else
+layout(set = 0, binding = 3) uniform texture2D target;
+#endif
+
+#include "gsmemory.glsl"
+
+void main()
+{
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= words)
+    {
+        return;
+    }
+    uint w = firstWord + index;
+    uint units = 1u << uint(unitShift);
+    uint unitAll = UnitMask();
+    uint value = mem[w];
+    for (uint k = 0u; k < units; k++)
+    {
+        ivec2 p;
+        if (!UnitPixel((w << uint(unitShift)) | k, p))
+        {
+            continue;
+        }
+        ivec2 at = p * int(targetScale);
+        uint unit;
+#if STORAGE == 2
+        uint v = texelFetch(target, at, 0).r;
+        unit = unitBits == 32 ? v : v & 0xFFFFu;
+#else
+        uvec4 b = uvec4(texelFetch(target, at, 0) * 255.0 + 0.5);
+#if STORAGE == 0
+        unit = b.r | b.g << 8 | b.b << 16 | b.a << 24;
+#else
+        unit = (b.r >> 3) | (b.g >> 3) << 5 | (b.b >> 3) << 10 | (b.a >= 128u ? 0x8000u : 0u);
+#endif
+#endif
+        uint shift = k * uint(unitBits);
+        value = (value & ~(unitAll << shift)) | ((unit & unitAll) << shift);
+    }
+    mem[w] = value;
+}

@@ -1,8 +1,8 @@
 #pragma once
 
 // The GPU's side of the hardware renderer (hwgs.cpp): HwGs decides what is drawn where (targets by GS page, which copy of a
-// page is newest, the texture caches, batching), and a GpuDevice does it on one GPU interface: OpenGL (gldevice.cpp) or Metal
-// (metaldevice.mm). docs/metal.md has why the line is here.
+// page is newest, the texture caches, batching), and a GpuDevice does it on one GPU interface: OpenGL (gldevice.cpp), Metal
+// (metaldevice.mm) or Vulkan (vulkandevice.cpp). docs/metal.md has why the line is here.
 //
 // What both sides share: the targets' records, the vertexes a batch draws, the batch's key (everything a draw depends on),
 // GS memory's layouts, and what a texture decode or a merge of the CPU's writes needs.
@@ -363,6 +363,9 @@ struct LayoutTables
     std::vector<u32> inverse[5];
 };
 
+// The tables of every family, made from the software GS's layouts (hwgs.cpp); what InitMemory is given
+LayoutTables MakeLayoutTables();
+
 // The CPU's rectangles of one buffer (a layout) put into memory's copy in one pass: the bits of each unit they set (24 bit
 // and the 8 and 4 bit formats in 32 bit words set part of each), the pages the pass touches, the buffer's pages down
 struct MergeGroup
@@ -427,6 +430,10 @@ public:
     // Whether the fragment shader reads the pixel it's drawing (programmable blending): HwGs then plans each draw for the
     // shader to make every GS rule itself (docs/metal.md)
     virtual bool ReadsDestination() const = 0;
+    // Whether HwGs must cut a batch where two of its primitives can touch the same pixel, although the shader reads the
+    // destination: a device whose reads of a pixel are not ordered between the fragments of one draw (Vulkan without the interlock)
+    // says yes, and gets the batch's shapes to cut by. The other devices order the pixels themselves
+    virtual bool SplitsAtOverlap() const { return false; }
     // The biggest side (pixels) a target can be at the scale
     virtual u32 MaxTargetSize() const = 0;
 
@@ -489,7 +496,10 @@ public:
 // Where a vertex goes past x / 16 * scale + 0.5, in pixels (TWIN_HW_VERTEX_OFFSET, 256ths)
 f32 VertexNudge();
 
-// The devices: OpenGL (with the render thread's context current, or one of its own), Metal (null where there's none)
+// The devices: OpenGL (with the render thread's context current, or one of its own), Metal (null where there's none), Vulkan
+// (null in a build without it: PS2_VULKAN, docs/vulkan.md)
 std::unique_ptr<GpuDevice> MakeGlDevice(HardwareStats& stats, const Gs::Gs& gs);
 std::unique_ptr<GpuDevice> MakeMetalDevice(HardwareStats& stats, const Gs::Gs& gs);
+std::unique_ptr<GpuDevice> MakeVulkanDevice(HardwareStats& stats, const Gs::Gs& gs);
+
 }

@@ -3,6 +3,7 @@
 #include "layout.h"
 #include "programs.h"
 #include "store.h"
+#include "windowless.h"
 #include "wizard.h"
 
 #include <QApplication>
@@ -13,6 +14,12 @@
 
 int main(int argc, char** argv)
 {
+    switch (WindowlessModeOf(argc, argv))
+    {
+    case WindowlessMode::Prepare: return RunPrepare(argc, argv);
+    case WindowlessMode::Play: return RunPlay(argc, argv);
+    case WindowlessMode::None: break;
+    }
     QApplication application(argc, argv);
     QApplication::setApplicationName(QStringLiteral("OpenOutbreak"));
     Layout layout;

@@ -148,9 +148,9 @@ std::string DefaultRenderer()
         return "hardware";
     }
     const std::string renderer = g_game->gsRenderer;
-    if (renderer != "hardware" && renderer != "metal" && renderer != "software")
+    if (renderer != "hardware" && renderer != "metal" && renderer != "vulkan" && renderer != "software")
     {
-        Fatal("Ps2GameInfo::gsRenderer is \"%s\": hardware, metal or software", renderer.c_str());
+        Fatal("Ps2GameInfo::gsRenderer is \"%s\": hardware, metal, vulkan or software", renderer.c_str());
     }
     return renderer;
 }
@@ -177,7 +177,8 @@ void WriteGraphicsSettings()
     std::filesystem::create_directories(g_options.settingsDir, ec);
     std::ofstream out(g_options.settingsDir + "/graphics.txt");
     out << "# The picture (the PC menus' Display tab changes these). renderer: metal (the GPU draws the PS2's graphics through\n"
-           "# Metal), hardware (the same through OpenGL) or software (the PS2's own rules, at its resolution; slower). This game's\n"
+           "# Metal), vulkan (through Vulkan: a build with it only; it is not the default, and OpenGL draws where there is no\n"
+           "# Vulkan, the card stops answering or the Vulkan device can't start), hardware (the same through OpenGL) or software (the PS2's own rules, at its resolution; slower). This game's\n"
            "# own: " << DefaultRenderer() << ". --gs, $PS2_GS override it\n"
            "renderer = " << g_fileRenderer << "\n"
            "# The GPU's resolution, 1-8 times the PS2's, or 0: Auto, matched to the picture's size in the window (this game's own: "
@@ -561,7 +562,9 @@ void ApplyFullscreenMode()
     }
 }
 
-void ApplyWindow()
+// The window's mode, size and place made as the settings say. Only the main thread may do this: macOS stops the game
+// with a failed assertion when another thread resizes a window (the game's own Options screens ask from the game's thread)
+void ApplyWindowOnMainThread()
 {
     if (g_window == nullptr || g_options.headless)
     {
@@ -577,6 +580,21 @@ void ApplyWindow()
     else
     {
         SDL_SetWindowFullscreen(g_window, true);
+    }
+}
+
+// From any thread: on the main thread at once, from another thread when the main thread next handles events (the caller
+// needs no answer and the main thread may be waiting on it, so nothing here waits)
+void ApplyWindow()
+{
+    if (SDL_IsMainThread())
+    {
+        ApplyWindowOnMainThread();
+        return;
+    }
+    if (!SDL_RunOnMainThread([](void*) { ApplyWindowOnMainThread(); }, nullptr, false))
+    {
+        Log("display: the window's change could not be handed to the main thread: %s", SDL_GetError());
     }
 }
 
@@ -677,14 +695,18 @@ void DisplayReadSettings()
     g_aspect = DefaultWidescreen() ? 1 : 0;
     g_windowWidth = DefaultWindowWidth;
     g_windowHeight = DefaultWindowHeight();
+    // Vulkan keeps its pipeline cache and its note about a lost graphics card in the settings folder
+    NativeGraphics::VulkanSetSettingsFolder(g_options.settingsDir);
     std::map<std::string, std::string> file = ReadGraphicsSettings();
     const bool old = !file.empty() && file.find("version") == file.end();
     ForgetOldDefaults(file);
     const std::string scaleText = std::to_string(DefaultScale());
+    // Vulkan came from the settings (graphics.txt or the game's own), not from --gs or $PS2_GS
+    const bool rendererFromSettings = g_options.gs < 0 && std::getenv("PS2_GS") == nullptr;
     if (g_options.gs < 0)
     {
         const std::string renderer = Setting("PS2_GS", file, "renderer", DefaultRenderer().c_str());
-        g_options.gs = renderer == "software" ? 0 : renderer == "metal" ? 2 : 1;
+        g_options.gs = renderer == "software" ? 0 : renderer == "metal" ? 2 : renderer == "vulkan" ? 3 : 1;
     }
     if (g_options.gsScale < 0)
     {
@@ -699,7 +721,7 @@ void DisplayReadSettings()
     }
     g_options.textureUpscale = g_options.textureUpscale >= 4 ? 4 : g_options.textureUpscale >= 2 ? 2 : 0;
     const std::string fileRenderer = Setting("", file, "renderer", DefaultRenderer().c_str());
-    g_fileRenderer = fileRenderer == "software" || fileRenderer == "metal" ? fileRenderer : "hardware";
+    g_fileRenderer = fileRenderer == "software" || fileRenderer == "metal" || fileRenderer == "vulkan" ? fileRenderer : "hardware";
     const int fileScale = atoi(Setting("", file, "scale", scaleText.c_str()).c_str());
     g_fileScale = fileScale == 0 ? DefaultScale() : std::clamp(fileScale, 1, 8);
     g_fileUpscale = atoi(Setting("", file, "texture_upscale", "0").c_str());
@@ -731,8 +753,29 @@ void DisplayReadSettings()
     {
         g_windowHeight = g_windowWidth * 9 / 16;
     }
+    // The last run's Vulkan lost the graphics card: when Vulkan comes from the settings, this start draws with OpenGL and the settings
+    // say so (Vulkan is then chosen again in the Display tab); the note is taken away. Named with --gs vulkan or $PS2_GS, it is tried
+    // again and the note stays
+    bool lostLastTime = false;
+    std::string lostWhat;
+    if (NativeGraphics::VulkanLostLastTime(g_options.settingsDir, &lostWhat))
+    {
+        if (rendererFromSettings && g_options.gs == 3)
+        {
+            Log("graphics: Vulkan lost the graphics card last time (%s): OpenGL draws; choose Vulkan again in the Display tab to try it", lostWhat.c_str());
+            g_options.gs = 1;
+            g_fileRenderer = "hardware";
+            NativeGraphics::VulkanForgetLost(g_options.settingsDir);
+            lostLastTime = true;
+        }
+        else if (g_options.gs == 3)
+        {
+            Log("graphics: Vulkan lost the graphics card last time (%s): tried again as asked", lostWhat.c_str());
+        }
+    }
     // Settings added since the file was written are written in with their defaults
-    if (old || widescreenAdded || (!file.empty() && (file.find("vsync") == file.end() || file.find("reduce_flashing") == file.end())))
+    if (old || widescreenAdded || lostLastTime ||
+        (!file.empty() && (file.find("vsync") == file.end() || file.find("reduce_flashing") == file.end())))
     {
         WriteGraphicsSettings();
     }
@@ -760,6 +803,40 @@ SDL_Window* DisplayOpen()
         g_options.headless = true;
         g_options.gs = 0;
         return nullptr;
+    }
+    // Vulkan (docs/vulkan.md): its renderer and its own presenter draw the window. A headless run with no hidden window has no
+    // window to show (a replay reads its pictures back), so a presenter that shows nothing stands in. Where there is no Vulkan
+    // here (the probe says why), or its window can't be made, OpenGL draws
+    if (g_options.gs == 3)
+    {
+        std::string summary;
+        if (!NativeGraphics::VulkanProbe(&summary))
+        {
+            Log("graphics: no Vulkan (%s): OpenGL draws", summary.c_str());
+            g_options.gs = 1;
+        }
+        else if (g_options.headless && !hiddenWindow)
+        {
+            Log("graphics: Vulkan draws this headless run (%s)", summary.c_str());
+            g_presenter = MakeNullPresenter(NativeGraphics::GpuApi::Vulkan);
+            g_presenter->Open(nullptr, false);
+        }
+        else
+        {
+            g_presenter = MakeVulkanPresenter();
+            if (g_presenter == nullptr || !OpenWindow(hiddenWindow))
+            {
+                Log("graphics: the Vulkan window couldn't be made (%s): OpenGL draws", summary.c_str());
+                g_options.gs = 1;
+                // (the presenter first: it gives its surface back before the window goes)
+                g_presenter.reset();
+                if (g_window != nullptr)
+                {
+                    SDL_DestroyWindow(g_window);
+                    g_window = nullptr;
+                }
+            }
+        }
     }
     // Metal's presenter for the Metal renderer, OpenGL's for the rest; OpenGL's in Metal's place when there's no Apple GPU or
     // Metal's can't draw the window
@@ -813,16 +890,18 @@ void DisplayRenderThreadStart()
         return;
     }
     // The presenter's own interface's renderer (Metal's for --gs metal, else OpenGL's)
-    const NativeGraphics::GpuApi api = g_presenter->RendererApi();
+    // (Vulkan's, in a replay, with whichever presenter the run has)
+    const NativeGraphics::GpuApi api = g_options.gs == 3 ? NativeGraphics::GpuApi::Vulkan : g_presenter->RendererApi();
+    const char* apiName = api == NativeGraphics::GpuApi::Metal ? "Metal" : api == NativeGraphics::GpuApi::Vulkan ? "Vulkan" : "OpenGL";
     if (!NativeGraphics::StartHardwareRenderer(static_cast<u32>(EffectiveScale()), api))
     {
-        Log("graphics: no %s renderer: the software GS draws", api == NativeGraphics::GpuApi::Metal ? "Metal" : "OpenGL");
+        Log("graphics: no %s renderer: the software GS draws", apiName);
         g_options.gs = 0;
         return;
     }
     NativeGraphics::HardwareSetUpscale(g_options.textureUpscale == 4 ? 2 : g_options.textureUpscale == 2 ? 1 : 0);
     NativeGraphics::HardwareSetFiltering(g_filtering);
-    Log("graphics: the GS draws on the GPU (%s) at %dx the PS2's resolution%s", g_options.gs == 2 ? "Metal" : "OpenGL", g_options.gsScale,
+    Log("graphics: the GS draws on the GPU (%s) at %dx the PS2's resolution%s", apiName, g_options.gsScale,
         g_options.textureUpscale != 0 ? (", textures upscaled " + std::to_string(g_options.textureUpscale) + "x").c_str() : "");
 }
 
@@ -983,6 +1062,8 @@ bool DisplayShot(const std::string& path, const Gs::DisplayImage* image)
     return true;
 }
 
+bool DisplayVulkanOffered() { return NativeGraphics::VulkanBuilt(); }
+
 int DisplayGet(DisplaySetting setting)
 {
     switch (setting)
@@ -1022,7 +1103,7 @@ int DisplayGet(DisplaySetting setting)
     case DisplaySetting::Gamma: return g_gamma;
     case DisplaySetting::ColourFilter: return g_colourFilter;
     case DisplaySetting::ReduceFlashing: return g_reduceFlashing ? 1 : 0;
-    case DisplaySetting::Renderer: return g_fileRenderer == "metal" ? 1 : g_fileRenderer == "software" ? 2 : 0;
+    case DisplaySetting::Renderer: return g_fileRenderer == "metal" ? 1 : g_fileRenderer == "software" ? 2 : g_fileRenderer == "vulkan" ? 3 : 0;
     }
     return 0;
 }
@@ -1132,7 +1213,12 @@ void DisplaySet(DisplaySetting setting, int value)
     case DisplaySetting::ColourFilter: g_colourFilter = std::clamp(value, 0, 3); break;
     case DisplaySetting::ReduceFlashing: g_reduceFlashing = value != 0; break;
     case DisplaySetting::Renderer:
-        g_fileRenderer = value == 1 ? "metal" : value == 2 ? "software" : "hardware";
+        g_fileRenderer = value == 1 ? "metal" : value == 2 ? "software" : value == 3 ? "vulkan" : "hardware";
+        // (choosing Vulkan again after the graphics card was lost: the note goes)
+        if (value == 3)
+        {
+            NativeGraphics::VulkanForgetLost(g_options.settingsDir);
+        }
         break;
     case DisplaySetting::OnGpu:
     case DisplaySetting::WidescreenOffered: return;

@@ -81,4 +81,8 @@ here unchanged except for:
   its texture: as the GS's coordinates say, at 4x the shadow is up to two pixels out and the buffer's edge texels show as a
   line along the picture's top and left. `runtime/tests/shadow/main.cpp` draws the pass both ways with no game
 
+- `hw/vulkandevice.cpp`, `hw/vulkanmemory.cpp`, `hw/vulkantexture.cpp`, `hw/vulkandraw.cpp`, `hw/vulkanalloc.cpp`, `hw/vulkanbarriers.cpp`, `hw/vulkanblend.cpp`, `hw/shaders/vulkan/` (ps2-native-runtime's, built only with `-DPS2_VULKAN=ON`): a third device, Vulkan,
+  loaded at run time. Steps V1 to V5: it starts, makes targets, holds GS memory on the GPU, decodes textures, draws (through the pixel interlock, or by another blending path where the card has none), keeps a pipeline cache and specialised pipelines, can be chosen in the Display tab, and shows the picture in a window (`vulkangpu.cpp`, `vulkanresources.cpp`, `runtime/src/presentvk.cpp`);
+  docs/vulkan.md
+
 Fixes made in either place should be copied to the other.

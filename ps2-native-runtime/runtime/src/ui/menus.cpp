@@ -9,6 +9,7 @@
 #include "menusinternal.h"
 #include "overlayinternal.h"
 
+#include "../padmap.h"
 #include "../runtime.h"
 #include "ps2/runtime.h"
 
@@ -307,6 +308,56 @@ Row DisplayChoice(const std::string& label, const std::string& description, Disp
         label, description, [setting] { return DisplayGet(setting); }, [setting](int v) { DisplaySet(setting, v); },
         std::move(texts));
     row.initial = DisplayDefault(setting);
+    return row;
+}
+
+// The Renderer row: the renderers this machine and this build have, each by the number DisplaySetting::Renderer gives it (0 OpenGL,
+// 1 Metal, 2 software, 3 Vulkan). Metal needs an Apple GPU; Vulkan needs a build with it, is not the default and is never offered on a
+// Mac (it stays on Metal)
+Row RendererRow()
+{
+    struct Option
+    {
+        const char* text;
+        int value;
+    };
+    std::vector<Option> options = {{"OpenGL", 0}};
+#if defined(__APPLE__) && defined(__aarch64__)
+    options.push_back({"Metal", 1});
+    const char* description =
+        "How the graphics are drawn: OpenGL or Metal on the graphics card, or software (slow). Applies at the next start";
+#else
+    const bool vulkan = DisplayVulkanOffered();
+    if (vulkan)
+    {
+        options.push_back({"Vulkan", 3});
+    }
+    const char* description = vulkan ? "How the graphics are drawn: OpenGL or Vulkan on the graphics card, or software (slow). OpenGL is the "
+                                       "default; if Vulkan can't start, OpenGL draws. Applies at the next start"
+                                     : "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start";
+#endif
+    options.push_back({"Software", 2});
+    std::vector<std::string> texts;
+    for (const Option& option : options)
+    {
+        texts.push_back(option.text);
+    }
+    // (a setting this build doesn't offer shows as the first, OpenGL, which draws instead)
+    auto indexOf = [options](int value) {
+        for (size_t i = 0; i < options.size(); i++)
+        {
+            if (options[i].value == value)
+            {
+                return static_cast<int>(i);
+            }
+        }
+        return 0;
+    };
+    Row row = Choice(
+        "Renderer", description, [indexOf] { return indexOf(DisplayGet(DisplaySetting::Renderer)); },
+        [options](int index) { DisplaySet(DisplaySetting::Renderer, options[static_cast<size_t>(std::clamp(index, 0, static_cast<int>(options.size()) - 1))].value); },
+        texts);
+    row.initial = indexOf(DisplayDefault(DisplaySetting::Renderer));
     return row;
 }
 
@@ -1029,17 +1080,8 @@ Page OutbreakDisplay()
                                          DisplaySetting::InBetween, {"Off", "On"}));
     display.rows.push_back(DisplayChoice("CRT filter", "Scanlines, as a television showed the picture", DisplaySetting::Crt,
                                          {"Off", "On"}));
-    // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
-#if defined(__APPLE__) && defined(__aarch64__)
-    display.rows.push_back(DisplayChoice("Renderer",
-                                         "OpenGL or Metal on the graphics card, or software (slow). Next start",
-                                         DisplaySetting::Renderer, {"OpenGL", "Metal", "Software"}));
-#else
-    display.rows.push_back(Choice(
-        "Renderer", "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start",
-        [] { return DisplayGet(DisplaySetting::Renderer) == 2 ? 1 : 0; },
-        [](int v) { DisplaySet(DisplaySetting::Renderer, v == 1 ? 2 : 0); }, {"OpenGL", "Software"}));
-#endif
+    // The renderer is read when the game starts: the choice here is for the next start
+    display.rows.push_back(RendererRow());
     display.rows.push_back(Heading("Picture"));
     Row brightness = DisplayChoice("Brightness", "The whole picture lighter or darker", DisplaySetting::Brightness, {});
     brightness.maximum = 10;
@@ -1123,21 +1165,8 @@ void BuildOptions()
     display.rows.push_back(DisplayChoice("In-between frames",
                                          "Extra frames on a 120 or 144 Hz display; adds one picture of delay",
                                          DisplaySetting::InBetween, {"Off", "On"}));
-    // The renderer is read when the game starts: the choice here is for the next start. Metal needs an Apple GPU
-#if defined(__APPLE__) && defined(__aarch64__)
-    display.rows.push_back(DisplayChoice("Renderer",
-                                         "OpenGL or Metal on the graphics card, or software (slow). Next start",
-                                         DisplaySetting::Renderer, {"OpenGL", "Metal", "Software"}));
-#else
-    {
-        Row renderer = Choice(
-            "Renderer",
-            "How the graphics are drawn: OpenGL on the graphics card, or software (slow). Applies at the next start",
-            [] { return DisplayGet(DisplaySetting::Renderer) == 2 ? 1 : 0; },
-            [](int v) { DisplaySet(DisplaySetting::Renderer, v == 1 ? 2 : 0); }, {"OpenGL", "Software"});
-        display.rows.push_back(renderer);
-    }
-#endif
+    // The renderer is read when the game starts: the choice here is for the next start
+    display.rows.push_back(RendererRow());
     display.rows.push_back(Heading("Accessibility"));
     Row brightness = DisplayChoice("Brightness", "The whole picture lighter or darker", DisplaySetting::Brightness, {});
     brightness.maximum = 10;
@@ -1288,15 +1317,18 @@ void BuildOptions()
     controls.rows.push_back(Action("Reset the keyboard controls", "Every key and mouse button back to the defaults", InputResetKeys));
     Row padHeading;
     padHeading.kind = RowHeading;
-    padHeading.label = "Controller";
+    padHeading.label = "Gamepad controls";
     controls.rows.push_back(padHeading);
+    const std::string padDescription = InputPadName().empty()
+        ? "The gamepad control that does this on the PS2's controller; no gamepad is connected, so this is the set every one starts from. One already on it changes places with this one"
+        : "The control of the " + InputPadName() + " that does this (kept for this controller). One already on it changes places with this one";
     for (int b = 0; b < InputPadButtonCount(); b++)
     {
         controls.rows.push_back(Choice(
-            InputPadButtonLabel(b), "The gamepad's button that is this PS2 button",
-            [b] { return InputPadBinding(b); }, [b](int v) { InputSetPadBinding(b, v); }, InputPadSourceLabels()));
+            InputPadButtonLabel(b), padDescription, [b] { return InputPadBinding(b); }, [b](int v) { InputSetPadBinding(b, v); },
+            InputPadSourceLabels()));
     }
-    controls.rows.push_back(Action("Reset the controller", "Every PS2 button back on its own gamepad button", InputResetPad));
+    controls.rows.push_back(Action("Reset the controller", "Every PS2 control back on its own place on a DualShock", InputResetPad));
     g_pages.push_back(controls);
 
     // The game's other tabs
@@ -2109,17 +2141,13 @@ PromptStyle PadStyleOf(SDL_Gamepad* gamepad)
     {
         return PromptStyle::PlayStation;
     }
-    switch (SDL_GetGamepadType(gamepad))
+    switch (PadMap::FamilyOf(gamepad))
     {
-    case SDL_GAMEPAD_TYPE_PS3:
-    case SDL_GAMEPAD_TYPE_PS4:
-    case SDL_GAMEPAD_TYPE_PS5: return PromptStyle::PlayStation;
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
-    case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR: return PromptStyle::Switch;
-    default: return PromptStyle::Xbox;
+    case PadMap::Family::PlayStation: return PromptStyle::PlayStation;
+    case PadMap::Family::Nintendo: return PromptStyle::Switch;
+    case PadMap::Family::Generic: break;
     }
+    return PromptStyle::Xbox;
 }
 
 PromptStyle CurrentPrompts()
@@ -2613,6 +2641,10 @@ std::string PadControlText(PadControl control, PromptStyle style)
     case PadControl::RightStickDown: return "Right stick down";
     case PadControl::RightStickLeft: return "Right stick left";
     case PadControl::RightStickRight: return "Right stick right";
+    case PadControl::PaddleRight1: return "R paddle 1";
+    case PadControl::PaddleLeft1: return "L paddle 1";
+    case PadControl::PaddleRight2: return "R paddle 2";
+    case PadControl::PaddleLeft2: return "L paddle 2";
     }
     return "-";
 }

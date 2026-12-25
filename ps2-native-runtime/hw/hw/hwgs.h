@@ -9,25 +9,47 @@
 
 #include "common.h"
 
+#include <memory>
+#include <string>
 #include <vector>
 
 namespace Gs
 {
+class Backend;
 class Gs;
 struct DisplayImage;
 }
 
 namespace NativeGraphics
 {
+struct HardwareStats;
+class GpuDevice;
 // The GPU interface it draws with: OpenGL 3.3 (with the GPU's context current, or one of its own made in a hidden window), or
-// Metal (docs/metal.md)
+// Metal (docs/metal.md), or Vulkan (docs/vulkan.md)
 enum class GpuApi
 {
     OpenGl,
     Metal,
+    Vulkan,
 };
+// Whether a Vulkan device can start here (one made and let go of): true with its name and the blending path it has, else false
+// with why (always false in a build without PS2_VULKAN)
+bool VulkanProbe(std::string* summary);
+// Whether this build has Vulkan at all (PS2_VULKAN: the Display tab offers it only then)
+bool VulkanBuilt();
+// The folder Vulkan keeps its pipeline cache and its "the graphics card stopped answering" note in (the settings folder), given before
+// the first device is made
+void VulkanSetSettingsFolder(const std::string& folder);
+// Whether the last run's Vulkan lost the graphics card (what it says in `what`), and taking that note away
+bool VulkanLostLastTime(const std::string& folder, std::string* what);
+void VulkanForgetLost(const std::string& folder);
 // Switched on at an internal scale (1-8). False when the GPU interface isn't there: the software rasteriser stays
 bool StartHardwareRenderer(u32 scale, GpuApi api);
+// For the tests (tests/vulkan_draw_test.cpp): a hardware renderer on a GS with a device of the caller's making, no render thread,
+// window or presenter. Null when the device doesn't start. It is the GS's backend until it is destroyed; the pointer it gives is
+// its statistics (draws it made and primitives it left to the software rasteriser: fallbacks)
+std::unique_ptr<Gs::Backend> MakeHardwareBackend(Gs::Gs& gs, u32 scale, std::unique_ptr<GpuDevice> (*makeDevice)(HardwareStats&, const Gs::Gs&),
+                                                 const HardwareStats** stats);
 void StopHardwareRenderer();
 bool HardwareRendererActive();
 void HardwareSetScale(u32 scale);
@@ -51,10 +73,13 @@ void HardwareFinish();
 // The shown picture read back at the internal resolution (RGBA, top row first)
 bool HardwareReadDisplay(Gs::DisplayImage& image);
 // The render thread's hand-over (display.cpp's three slots): the shown picture copied into a texture of its own (one of three, by
-// slot) for the window to draw while the renderer goes on drawing. OpenGL's: a texture of the window's shared context, the
-// window's fence from its last drawing of the slot's copy waited for first (null: none), and a fence the window's context waits
-// for made. Metal's: a texture (id<MTLTexture>) the Metal presenter draws, its copy committed to the queue they share (no
-// fences). False when the shown buffer isn't a render target (the picture is read from local memory)
+// slot) for the window to draw while the renderer goes on drawing.
+// - OpenGL's: a texture of the window's shared context. The window's fence from its last drawing of the slot's copy is waited
+//   for first (null: none), and a fence the window's context waits for is made.
+// - Metal's: a texture (id<MTLTexture>) the Metal presenter draws, its copy committed to the queue they share (no fences).
+// - Vulkan's: a VulkanShown (a texture and the semaphore values that order its copy and its drawing). Its drawnFence is the
+//   presenter's frame number, a value of the shared timeline semaphore `presented`, not a fence object.
+// False when the shown buffer isn't a render target (the picture is read from local memory)
 struct ShownTexture
 {
     u32 texture;
@@ -62,6 +87,8 @@ struct ShownTexture
     u32 width;
     u32 height;
     void* fence;
+    // Vulkan's: a VulkanShown (vulkangpu.h) the Vulkan device owns, its copy ordered by timeline semaphores (no fences)
+    void* vulkan;
 };
 bool HardwareCopyDisplay(u32 slot, void* drawnFence, ShownTexture* shown);
 

@@ -106,7 +106,11 @@ public:
     virtual Ui::OverlayDevice* Overlay() = 0;
 };
 
-// OpenGL's (always there: a missing OpenGL 3.3 shows as Open or OpenRenderer failing), Metal's (null without an Apple GPU)
+// OpenGL's (always there: a missing OpenGL 3.3 shows as Open or OpenRenderer failing), Metal's (null without an Apple GPU),
+// Vulkan's (null in a build without the Vulkan renderer, PS2_VULKAN off)
 std::unique_ptr<Presenter> MakeGlPresenter();
 std::unique_ptr<Presenter> MakeMetalPresenter();
+std::unique_ptr<Presenter> MakeVulkanPresenter();
+// One that shows nothing, for a headless run drawing with this interface's renderer (a replay reads its pictures back)
+std::unique_ptr<Presenter> MakeNullPresenter(NativeGraphics::GpuApi api);
 }

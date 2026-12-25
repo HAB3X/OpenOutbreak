@@ -305,6 +305,17 @@ line in either game. Those lines are written `{drop}` and taken out of the dialo
 number with them; the NET file screens' header reads "NET File". With the one save location the games never ask which slot
 (seen in play: saving, loading, autosave, Network Play's NET file). docs/translation.md "Save dialogs".
 
+## Separate volumes and the 120 frame note, 2026-12-25
+
+The Sound tab has a row for each class: **Music level**, **Voice volume** and **Effects level** (0 to 10; 10 is the game's mix, and the
+defaults leave the WAV sample for sample as it was), beside the finer buses' rows and the game's own Music and Effects volumes
+(which are not clean classes: File 1's Effects volume also lowers the voices, File 2's Music volume also lowers the effects).
+docs/sound-mix.md has what each bus carries, with the decompiled calls that show it; `tools/sound_mix_check.py` measures each row on
+both games (headless, lockstep, `--audio-dump`); `ctest -R sound_mix`. Weapon and enemy sounds were not heard in either replay, so
+those two buses are checked by the class table only. docs/research/sixty-fps-120.md says how the 60 mode works, why more halfway
+pictures are not a small extension (a step has two blanks and pictures are shown at blanks), what assumes 30 steps, and the order to
+do 120 in; File 2's 60 mode shows 0.97 pictures a blank, and its step-for-step sameness with 30 is not yet established.
+
 ## 60 fps animation (File 1, experimental), 2026-10-27
 
 The PC menus' Display tab, "60 fps animation", off by default (HANDOFF_TODO item 8). The game keeps its 30 steps a second;
@@ -507,6 +518,24 @@ Both games build for Linux on x86_64 and arm64 with clang (docs/building-linux.m
 ps2-native-runtime/docs/linux.md). In a Lima VM on an M4 (Ubuntu 26.04, Mesa's llvmpipe drawing on the CPU, headless), each
 game on each architecture reached a scenario in play with sound at 26-29 frames a second. Not tried: a real Linux PC or GPU,
 a window, sound through a device, controllers, online. The English patch builds on Linux since the free fonts (0.2.0).
+
+## Saving time: scenes and room changes (branch `oo-skip`), 2026-12-25
+
+- Already there: START (Escape, Return, Space, E, Tab) skips movies and cutscenes; Gameplay > "Skip intro movies" (src/intro.cpp);
+  Comfort > Saving time > "Hold any button to skip" (src/comfort_skip.cpp: hold any button or key for a second, a "Hold any button
+  to skip" box with a bar drawn in the game's own style); "Door animation speed"; "Fast-forward key" (G, offline play).
+- Checked: the hold-to-skip works in File 1's scenario opening (credits, then the scene) and File 2's opening scene: a scripted
+  hold sends START, and the scene ends sooner (File 2: 9.8 s with two holds against 18.8 s; File 1: 16.7 s after the scene began
+  with two holds, still running 158 s in without them).
+- New: Comfort > Saving time > "Quicker room changes" (src/comfort_rooms.cpp). A door's fades (the decompilation's
+  `GamePhase_ChangeRoom`: the fade out of `LevelFade_ToColour(0x20)` that step 1 waits for, and the fade in of
+  `LevelFade_FromColour(0x78)` that runs on while the game plays) are made four times as fast, by raising the fade's step after
+  the game has started it. File 1 and File 2: the door to play takes 12 frames instead of 24 (30 frames a second).
+- Hold to skip is now off online (it was not checked before); both options act in single play only (`SinglePlay()`, the play mode
+  byte), because online each player's game has to take the same time over each scene. The decisions are in src/saving_time.cpp,
+  tested by tests/saving_time_test.cpp.
+- Not done: the scenario end's 80 frame countdown (`ScenarioEnd_Countdown`), the 16 frame message fades and the title's 160 frame
+  logo are left as they were (a game over wait, a cutscene's own fade and a START-driven screen: no loading screen in them).
 
 ## In progress
 

@@ -23,9 +23,14 @@ struct Layout
 };
 void Use(const Layout& layout);
 
+// Where a function's drawing is on the picture, for Interface size and High contrast. Screen: its boxes and text sit at a place on the
+// picture (a corner readout, a notice, a panel), so both apply to it: it is drawn larger about the corner or edge of the picture it is
+// nearest to, as large as fits on the picture. World: it follows things in the picture (bars over enemies, the aim dot), so it is drawn as it is
+enum class Place { World, Screen };
+
 // A function drawn each frame (at most 16)
 using Draw = void (*)(Ps2Cpu* c);
-void Add(Draw draw);
+void Add(Draw draw, Place place = Place::World);
 
 // A function drawn on the game's own lobby screens (at most 8), inside the lobby's own 2D pass, after its last piece: the game's solid boxes drawn at any other time of its
 // frame are lost on these screens (the lobby draws its pieces in a pass of its own and flushes it when the pass ends: a box asked for later is never drawn; the font's text is
@@ -34,6 +39,12 @@ void AddLobby(Draw draw);
 // The lobby's last piece (the game's own function, which `original` is) run in its place, the lobby's draws after it
 void LobbyDraw(Ps2Cpu* c, Ps2Function original);
 
+// The Comfort tab's two rows: Interface size (what the extras and subtitles are scaled by) and High contrast (solid backing, bright text).
+// Added once, before the game starts. With both on their first choices nothing here changes a pixel
+void AddSettings();
+// Interface size in percent (100: as drawn) and whether High contrast is on, as the rows say now
+int Scale();
+bool HighContrast();
 // Everything drawn here left out while hidden (a screenshot without the extras, a recording)
 void SetHidden(bool hidden);
 bool Hidden();

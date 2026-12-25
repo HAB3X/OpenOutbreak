@@ -51,6 +51,6 @@ void AddSettings()
 {
     g_row = ModSettings::Add({"Display", "Performance", "Performance counter",
                               "Pictures a second, game updates a second, and the time per picture", OffOn, 0});
-    Hud::Add(Draw);
+    Hud::Add(Draw, Hud::Place::Screen);
 }
 }

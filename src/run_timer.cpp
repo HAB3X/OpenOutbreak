@@ -52,6 +52,6 @@ void AddSettings()
 {
     g_row = ModSettings::Add({"Gameplay", "Tools", "Run timer",
                               "The scenario's time in a corner; it stops while paused", Places, 0});
-    Hud::Add(Draw);
+    Hud::Add(Draw, Hud::Place::Screen);
 }
 }

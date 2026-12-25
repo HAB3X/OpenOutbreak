@@ -2148,7 +2148,20 @@ void TitleTick(Ps2Cpu* c, Ps2Function original)
     g_cpu = c;
     static const bool off = std::getenv("BH_NATIVE_SETTINGS_OFF") != nullptr;
     const uint32_t state = g_title != nullptr && !off ? (rd32(g_title->stateWord) & 0x1FFFFFFFu) : 0;
-    // The list is ours only while it is choosing (its step 3); before and after, the title's own steps run
+    // The list is ours only while it is choosing (its step 3); before and after, the title's own steps run. Its opening steps (1 and 2)
+    // only count frames while the old Options list fades in and draws itself, which showed for a moment before ours: they are
+    // skipped, the list goes to step 3 at once and ours is painted from that frame
+    const bool opening = state != 0 && state < 0x1FFFFF0u && (rd8(state + 1) == 1 || rd8(state + 1) == 2);
+    if (opening)
+    {
+        wr8(state + 1, 3);
+        if (!g.open || !g.title)
+        {
+            Begin(true);
+        }
+        Paint(c);
+        return;
+    }
     if (state == 0 || state >= 0x1FFFFF0u || rd8(state + 1) != 3)
     {
         if (g.open && g.title)

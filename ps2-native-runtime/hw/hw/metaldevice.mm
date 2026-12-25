@@ -12,6 +12,7 @@
 
 #include "metalshaders.h"
 #include "metalshared.h"
+#include "pageruns.h"
 #include "../native.h"
 
 #import <Foundation/Foundation.h>
@@ -238,42 +239,6 @@ static_assert(sizeof(VertexUniforms) == 24 && sizeof(DrawUniforms) == 320 && siz
 
 constexpr u32 MetalMaxTargetSize = 16384;
 constexpr size_t ArenaChunk = 8 * 1024 * 1024;
-
-// The runs of pages in a set (first, last)
-std::vector<std::pair<u32, u32>> PageRuns(const Gs::PageSet& pages)
-{
-    std::vector<std::pair<u32, u32>> runs;
-    for (u32 page = 0; page < Gs::PageCount; page++)
-    {
-        if (!pages.test(page))
-        {
-            continue;
-        }
-
-        u32 end = page;
-        while (end + 1 < Gs::PageCount && pages.test(end + 1))
-        {
-            end++;
-        }
-
-        runs.emplace_back(page, end);
-        page = end;
-    }
-
-    return runs;
-}
-
-void PageMask(const Gs::PageSet& pages, u32* mask)
-{
-    std::memset(mask, 0, 16 * sizeof(u32));
-    for (u32 page = 0; page < Gs::PageCount; page++)
-    {
-        if (pages.test(page))
-        {
-            mask[page >> 5] |= 1u << (page & 31);
-        }
-    }
-}
 
 LayoutUniforms LayoutFor(u32 psm, u32 bp, u32 bw, u32 pagesDown, u32* family)
 {

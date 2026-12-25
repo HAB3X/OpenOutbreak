@@ -321,6 +321,16 @@ struct Options
         std::vector<std::string> keys;
     };
     std::vector<KeyPress> keys;
+    // --joy: a test joystick (SDL's virtual one, with no mapping of its own: the generic one is used) pressed at given times, so a
+    // headless run plays through the gamepad's own path. Its controls are named b0-b11 (buttons), h1 h2 h4 h8 (the hat: up, right,
+    // down, left) and a0=VALUE to a3=VALUE (axes: the left stick's x and y, the right's)
+    struct JoyPress
+    {
+        double at;
+        double hold;
+        std::vector<std::string> controls;
+    };
+    std::vector<JoyPress> joy;
     // Text typed at given times (seconds of game time), as the keyboard types it while the game takes text
     std::vector<std::pair<double, std::string>> typed;
     // Mouse clicks at given times (seconds of game time), at places in the picture (0-1 across and down)
@@ -332,7 +342,7 @@ struct Options
     };
     std::vector<Click> clicks;
     // What draws the GS's primitives: 1 the GPU (the hardware layer's renderer through OpenGL), 2 the same through Metal
-    // (docs/metal.md), 0 the software GS; the GPU's internal
+    // (docs/metal.md), 3 Vulkan (docs/vulkan.md: OpenGL draws until its window is built), 0 the software GS; the GPU's internal
     // resolution (1-8 times the PS2's) and its textures' upscale (0, 2 or 4 times). -1: $PS2_GS, $PS2_GS_SCALE,
     // $PS2_TEXTURE_UPSCALE, or the defaults (the GPU at 3x, no upscale)
     int gs = -1;
@@ -467,6 +477,8 @@ void DisplayForcePhase(double phase);
 // The window made this size (points) whatever the run: for a test's window pictures of a hidden window
 void DisplayTestWindowSize(int width, int height);
 int DisplayGet(DisplaySetting setting);
+// Whether this build has Vulkan, for the Display tab's Renderer row to offer it
+bool DisplayVulkanOffered();
 void DisplaySet(DisplaySetting setting, int value);
 // A setting's default (the game's own where it has one: Ps2GameInfo::gsScale)
 int DisplayDefault(DisplaySetting setting);
@@ -485,6 +497,8 @@ void InputInit();
 void InputPicture(float x, float y, float w, float h);
 void InputEvent(const ::SDL_Event& e);
 void InputUpdate(double seconds, ::SDL_Window* window);
+// --joy's test joystick, attached at the first call and set as the script says for the game time (testpad.cpp)
+void TestPadUpdate(double seconds, bool pumpEvents);
 // For the PC menus: what's held now counted only once it's let go; the device used last (for the prompts); the gamepad
 void InputIgnoreHeld();
 void InputNoteDevice(const ::SDL_Event& e);
@@ -516,6 +530,8 @@ std::vector<std::string> InputPadSourceLabels();
 int InputPadBinding(int button);
 void InputSetPadBinding(int button, int source);
 void InputResetPad();
+// The connected controller's name ("" none): its controls are kept in a file of its own
+std::string InputPadName();
 // The game's prompt (ps2_show_prompt; empty: none)
 std::string InputPrompt();
 

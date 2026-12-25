@@ -51,6 +51,11 @@ enum class PadControl : int
     RightStickDown,
     RightStickLeft,
     RightStickRight,
+    // The buttons on the back of a Steam Deck, an Xbox Elite or a DualSense Edge
+    PaddleRight1,
+    PaddleLeft1,
+    PaddleRight2,
+    PaddleLeft2,
 };
 
 // The settings (options.txt in the settings folder) read and applied (the master volume); the game's own saved choices are set

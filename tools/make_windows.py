@@ -287,6 +287,7 @@ def make_launcher_folder(build, launcher_build, out, python_source):
                      "              platforms\\ and styles\\: replace them with your own compatible Qt 6 build for MinGW-w64 x64\r\n"
                      "              to use it instead. The launcher's source is launcher-qt/ in the game's repository (MIT).\r\n")
     (folder / "README.txt").write_bytes(launcher_readme(python_source is not None).encode())
+    shutil.copy2(ROOT / "recomplauncher.json", folder / "recomplauncher.json")
     archive = out / f"OpenOutbreak-{make_app.VERSION}-Windows-x64.zip"
     archive.unlink(missing_ok=True)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
