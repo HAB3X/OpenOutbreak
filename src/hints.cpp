@@ -153,6 +153,6 @@ void AddSettings()
 {
     g_row = ModSettings::Add({"Help", "Hints", "First-time hints",
                               "Short tips the game never gave: the status screen, the virus gauge, bites and low health. Each shown once", OffOn, 0});
-    Hud::Add(Draw);
+    Hud::Add(Draw, Hud::Place::Screen);
 }
 }

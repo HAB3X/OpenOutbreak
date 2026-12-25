@@ -156,6 +156,24 @@ screen (its member slots and buttons) is File 2's only: File 1's step for it was
   - Checked with SDL's virtual joysticks (tests/pad_map_test.cpp) and in headless runs of both games with a test joystick
     (`--joy`); not with a real DualSense, Switch Pro Controller or Steam Deck.
 
+## Interface size and High contrast text
+
+Both are in the settings' Comfort tab (Seeing things) and are off by default (100% and Off). They change only what OpenOutbreak
+adds to the picture, never the game's own screens, menus or messages.
+
+- **Interface size** (100%, 125%, 150%, 175%, 200%): the performance counter, run timer, readout, partner notice, screenshot
+  notice, skip hint, controls panel and hints are drawn larger. Each grows from the corner or edge of the picture it sits nearest,
+  and only as far as it still fits on the picture (the controls panel, which is tall, stops sooner than the small counters).
+  The subtitles are drawn by the game; at a size above 100% they are drawn by OpenOutbreak instead, larger, broken into lines
+  that fit, and on a box (Dark box behind subtitles sets how dark; with it Off they get a black edge instead).
+- **High contrast text**: the extras' backing boxes become solid black and their text its brightest (near-white becomes white, a
+  colour keeps its hue), the same for the subtitles.
+- The crosshair and the aim dot, the enemy bars and the PC settings screens are not changed.
+
+Checked in headless runs of both games with the performance counter at 200% and high contrast on, and by tests/hud_layout_test.cpp
+(where a drawing grows from, how far, the colours and the subtitles' line breaks). The subtitles at a larger size were not seen in
+a game run.
+
 ## Title, movies and cutscenes
 
 Escape, Return, Space, E or Tab is START: it skips movies and cutscenes (File 2's cutscene task 0x344C10, File 1's

@@ -39,10 +39,10 @@ More help: [docs/PLAYING.md](docs/PLAYING.md). Bugs: [KNOWN BUGS.md](KNOWN%20BUG
 - Both games in one launcher, in English
 - Widescreen, 4x resolution; Metal on Apple silicon, OpenGL elsewhere
 - 60 fps animation (File 1, experimental)
-- Keyboard and mouse like RE4/RE5 on PC, fully rebindable; PlayStation or Xbox controllers
+- Keyboard and mouse like RE4/RE5 on PC, fully rebindable; PlayStation, Xbox, Switch or any other controller, every control rebindable
 - Snippy's ModernCam (over the shoulder), first person and cheats
 - HD texture packs and character mods
-- Brightness, gamma, colour-blind filters, reduce flashing
+- Brightness, gamma, colour-blind filters, reduce flashing, bigger extras (Interface size) and high contrast text
 - Skip intro movies, save backups, save profiles
 - Optional smarter partner AI
 - Online: login, lobby and rooms

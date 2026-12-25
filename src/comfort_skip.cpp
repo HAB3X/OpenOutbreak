@@ -58,7 +58,7 @@ void SkipAddSettings()
     g_row = ModSettings::Add({"Comfort", "Saving time", "Hold any button to skip",
                               "Hold any button 1 s to skip scenes",
                               OffOn, 0});
-    Hud::Add(Draw);
+    Hud::Add(Draw, Hud::Place::Screen);
 }
 
 void SkipTick()
