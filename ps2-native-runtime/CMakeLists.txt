@@ -65,6 +65,8 @@ add_library(ps2runtime STATIC
     runtime/src/replay.cpp
     runtime/src/gsrecord.cpp
     runtime/src/input.cpp
+    runtime/src/padmap.cpp
+    runtime/src/testpad.cpp
     runtime/src/control.cpp
     runtime/src/io.cpp
     runtime/src/kernel.cpp

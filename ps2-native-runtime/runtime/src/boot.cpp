@@ -50,7 +50,7 @@ void Usage(const char* program)
             "          [--replay FILE] [--hash NAME=ADDR:LEN,...] [--hash-all N] [--hash-file FILE] [--run-vblanks N]\n"
             "          [--press S:BUTTON[+BUTTON][:HOLD],...] [--key S:KEY[+KEY][:HOLD],...]\n"
             "          [--control FIFO] [--patch FILE]... [--dns ADDRESS] [--online-preview] [--disc-check]\n"
-            "          [--type S:TEXT] [--click S:X,Y] [--ui S:KEY,KEY,...]\n"
+            "          [--type S:TEXT] [--click S:X,Y] [--ui S:KEY,KEY,...] [--joy S:b0+h1+a0=20000[:HOLD],...]\n"
             "          [--fps] [--gs hardware|software] [--scale 1-8] [--texture-upscale 0|2|4] [--mute] [--audio-dump FILE.wav]\n"
             "          [--gs-record S:VBLANKS:FILE] [--gs-replay FILE[:PASSES]] [--vu1-replay FILE[:PASSES]]\n",
             program);
@@ -424,6 +424,42 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
                     }
                     k.hold = c2 == std::string::npos ? 0.15 : atof(item.c_str() + c2 + 1);
                     g_options.keys.push_back(k);
+                }
+                if (comma == std::string::npos)
+                {
+                    break;
+                }
+                start = comma + 1;
+            }
+        }
+        else if (a == "--joy")
+        {
+            // 30:b0, 31.5:b1+a0=20000:0.5 (held 0.15 s unless said): the test joystick's controls (Options::JoyPress)
+            std::string list = next();
+            size_t start = 0;
+            while (start < list.size())
+            {
+                size_t comma = list.find(',', start);
+                std::string item = list.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+                size_t c1 = item.find(':');
+                size_t c2 = c1 == std::string::npos ? std::string::npos : item.find(':', c1 + 1);
+                if (c1 != std::string::npos)
+                {
+                    Options::JoyPress p;
+                    p.at = atof(item.substr(0, c1).c_str());
+                    std::string names = item.substr(c1 + 1, c2 == std::string::npos ? std::string::npos : c2 - c1 - 1);
+                    for (size_t from = 0; from <= names.size();)
+                    {
+                        size_t plus = names.find('+', from);
+                        p.controls.push_back(names.substr(from, plus == std::string::npos ? std::string::npos : plus - from));
+                        if (plus == std::string::npos)
+                        {
+                            break;
+                        }
+                        from = plus + 1;
+                    }
+                    p.hold = c2 == std::string::npos ? 0.15 : atof(item.c_str() + c2 + 1);
+                    g_options.joy.push_back(p);
                 }
                 if (comma == std::string::npos)
                 {
