@@ -28,12 +28,38 @@
 
 namespace NativeGraphics
 {
+// What the device has done, for the whole run (docs/vulkan.md, "V5, part b"): what carries over from a CPU driver to a real GPU,
+// since milliseconds on lavapipe say nothing about one. Logged when the device is let go of; the tests read it
+struct VulkanCounts
+{
+    // Pictures finished (PictureDone), draws recorded, and how many used a specialised pipeline
+    u64 frames = 0;
+    u64 draws = 0;
+    u64 drawsSpecialised = 0;
+    // Command buffers sent to the queue
+    u64 submits = 0;
+    // Barrier commands recorded (vkCmdPipelineBarrier2) and the image and buffer barriers they held
+    u64 barrierCommands = 0;
+    u64 barriers = 0;
+    // Pipelines made: all the draw's, and of those the specialised ones; the time they took (all threads added up), and the
+    // specialised ones asked for that were not ready when their draw came (it used the general pipeline)
+    u64 pipelinesBuilt = 0;
+    u64 pipelinesSpecialised = 0;
+    u64 pipelineMicroseconds = 0;
+    u64 drawsWaitingForPipeline = 0;
+    // Descriptor sets allocated, and draws that used one a draw before them had made
+    u64 descriptorSets = 0;
+    u64 descriptorSetsReused = 0;
+    // Bytes the CPU wrote into staging, and the uniform bytes a draw didn't write because the draw before it had the same
+    u64 bytesStaged = 0;
+    u64 bytesNotStaged = 0;
+};
+
 class VulkanDevice : public GpuDevice
 {
 public:
     // renderer: this device is for the hardware renderer, which draws with it: Init then fails (and says why) where the GPU has no
-    // fragment shader pixel interlock, the one blending path built (the others are step V5). The tests make it without, to run
-    // the rest of the device on any GPU
+    // blending path (vulkanblend.h). The tests make it without, to run the rest of the device on any GPU
     // gpu: the instance and device to use (the window's presenter shares them: vulkangpu.h); none: the device makes its own
     explicit VulkanDevice(HardwareStats& stats, bool renderer = false, std::shared_ptr<VulkanGpu> gpu = nullptr)
         : stats_(stats), renderer_(renderer), gpu_(std::move(gpu))
@@ -44,9 +70,11 @@ public:
     // PS2_VULKAN_VALIDATION=1: the validation layer (with synchronisation validation) on, and Init fails where it isn't there
     bool Init() override;
     void MakeCurrent() override {}
-    // Whether the draw shader reads the pixel it draws: through the pixel interlock, where the GPU has it (and the features the
-    // draw needs). The renderer's Init refuses a GPU without it, so a renderer's device always says yes
+    // Whether the draw shader reads the pixel it draws: by whichever blending path the GPU has (vulkanblend.h). The renderer's Init
+    // refuses a GPU with none, so a renderer's device always says yes
     bool ReadsDestination() const override { return drawReady_; }
+    // The feedback and copy paths don't order two fragments of one pixel: HwGs cuts a batch where two primitives can overlap
+    bool SplitsAtOverlap() const override { return blendPath_ == BlendPath::Feedback || blendPath_ == BlendPath::CopyOfTarget; }
     u32 MaxTargetSize() const override { return maxImageSize_; }
 
     bool MakeTarget(Target& target) override;
@@ -115,6 +143,22 @@ public:
     void SetPoolSets(u32 sets) { poolSets_ = std::max(sets, 1u); }
     // Draws recorded (tests)
     u32 DrawsRecorded() const { return draws_; }
+    // The counts so far (the pipelines made on the background thread are included as far as they have finished)
+    VulkanCounts Counts() const;
+    // The counts on the log (at the end, and every PS2_VULKAN_COUNTS pictures when that is set: the program leaves without letting the
+    // device go, so a run's counts are read from the last of these)
+    void LogCounts() const;
+    // Whether the specialised pipelines are made as a draw first needs them and waited for (PS2_VULKAN_SPECIALISE=sync: the tests), made on
+    // a background thread while the general pipeline draws (the default), or not at all (=off)
+    bool SpecialisesInBackground() const { return specialise_ == Specialise::Background; }
+    bool Specialises() const { return specialise_ != Specialise::Off; }
+    // Whether the graphics card was lost (the log says when and where)
+    bool GpuLost() const { return Lost(); }
+    // Whether a draw reuses the descriptor set and the constants of the draw before it when they are the same (on; PS2_VULKAN_REUSE=off
+    // turns it off, to measure what it saves and to test the pools with a set for each draw)
+    void SetReuse(bool on) { reuse_ = on; }
+    // Waits until every specialised pipeline asked for has been made (tests: so the next draws use them)
+    void WaitForPipelines();
     // The validation layer's warnings and errors since the process started (any device; each was also logged)
     static u32 ValidationMessages() { return VulkanGpu::ValidationMessages(); }
 
@@ -164,6 +208,12 @@ private:
         bool inFlight = false;
         // The submission it holds (or last held)
         u64 serial = 0;
+        // The descriptor sets this recording has made for draws, by what they bind (the pools are reset with the slot), and the
+        // uniforms the last draw staged (the next draw's are the same often)
+        std::unordered_map<std::string, VkDescriptorSet> drawSets;
+        VkBuffer lastUniformBuffer = VK_NULL_HANDLE;
+        VkDeviceSize lastUniformOffset = 0;
+        std::string lastUniform;
         Buffer staging;
         VkDeviceSize stagingUsed = 0;
         std::vector<VkDescriptorPool> pools;
@@ -235,6 +285,8 @@ private:
     {
         VkBuffer buffer = VK_NULL_HANDLE;
         VkDeviceSize offset = 0;
+        // The buffer's size
+        VkDeviceSize bufferSize = 0;
     };
 
     // Start-up (vulkandevice.cpp)
@@ -246,6 +298,8 @@ private:
     void DestroyDraw();
     void Destroy();
     bool Check(VkResult result, const char* what);
+    // The graphics card stopped answering (VulkanGpu::MarkLost)
+    bool Lost() const { return gpu_ != nullptr && gpu_->lost.load(); }
 
     // The ring: commands are recorded into the open slot; Submit sends it; WaitIdle waits for everything sent
     VkCommandBuffer Commands();
@@ -266,8 +320,9 @@ private:
     void FreeImage(TextureId id);
     Image* ImageOf(TextureId id);
     const Image* ImageOf(TextureId id) const;
-    bool Stage(const void* data, size_t bytes, Staged* staged);
-    bool StageSpace(size_t bytes, u8** where, Staged* staged);
+    // The staging offset is a multiple of the alignment (0: the staging alignment, which is a power of two)
+    bool Stage(const void* data, size_t bytes, Staged* staged, VkDeviceSize alignment = 0);
+    bool StageSpace(size_t bytes, u8** where, Staged* staged, VkDeviceSize alignment = 0);
     bool EnsureReadback(VkDeviceSize bytes);
 
     // Barriers through the tracker (vulkanbarriers.h), for the open command buffer
@@ -292,7 +347,13 @@ private:
     bool MakeMipmaps(const Image& image);
     // A sampler for a batch's filters and wrap modes (made once), and the draw's pipeline for a topology (made when first drawn)
     VkSampler SamplerFor(const BatchKey& key);
-    VkPipeline PipelineFor(Topology topology);
+    // The general pipeline for a topology (an attachment path's has a depth attachment or not): made when the draw is made, so no
+    // draw waits for it. A specialised one (the draw's features compiled in) when it is ready, else the general one, which is
+    // asked for in the background (vulkandraw.cpp)
+    VkPipeline PipelineFor(Topology topology, bool withDepth);
+    VkPipeline BuildDrawPipeline(u32 topologyIndex, bool withDepth, const u32* specialisation);
+    VkPipeline SpecialisedPipeline(u32 topologyIndex, bool withDepth, const u32* specialisation, VkPipeline general);
+    void StopPipelineThread();
     // The timestamps of a slot's command buffer read once its fence has passed
     void ReadTimestamps(Slot& slot);
 
@@ -313,6 +374,18 @@ private:
     // The ring. serial_ counts the submissions made; the open slot (recording_) will hold submission serial_ + 1; completed_ is
     // the newest submission every earlier one of which has finished
     Slot slots_[RingSize];
+    struct DrawPipelines;
+    std::shared_ptr<DrawPipelines> pipelines_;
+    enum class Specialise : u32
+    {
+        Off,
+        Sync,
+        Background,
+    };
+    Specialise specialise_ = Specialise::Background;
+    bool reuse_ = true;
+    // Command buffers sent before PS2_VULKAN_LOSE_AFTER stops them (0: never)
+    u64 loseAfter_ = 0;
     int recording_ = -1;
     u32 scopes_ = 0;
     u32 next_ = 0;
@@ -326,6 +399,7 @@ private:
     std::vector<Retired> retired_;
     // The alignment staged data is given (a uniform or storage buffer's offset must be a multiple of the device's)
     VkDeviceSize stagingAlignment_ = 256;
+    VkDeviceSize maxStorageRange_ = 0;
     Buffer readback_;
 
     // The timeline semaphore each submission signals with its serial: the presenter waits for a copy's value before it draws it
@@ -351,7 +425,7 @@ private:
     bool pixelInterlock_ = false;
     bool rasterizationOrder_ = false;
     bool dualSource_ = false;
-    BlendPath blendPath_ = BlendPath::CopyOfTarget;
+    BlendPath blendPath_ = BlendPath::None;
 
     std::unordered_map<TextureId, Image> images_;
     TextureId nextImage_ = 1;
@@ -359,6 +433,15 @@ private:
     std::map<std::tuple<u32, u32, bool>, TextureId> copies_;
     u32 refused_ = 0;
     u32 draws_ = 0;
+    // Log the counts every this many pictures (0: not)
+    u32 countsEvery_ = 0;
+    // The pictures between saves of the pipeline cache
+    static constexpr u64 SaveCacheEvery = 600;
+    // The counts (VulkanCounts), the ones the compile thread adds to atomic
+    VulkanCounts counts_;
+    std::atomic<u64> pipelinesBuilt_{0};
+    std::atomic<u64> pipelinesSpecialised_{0};
+    std::atomic<u64> pipelineMicroseconds_{0};
     u32 poolSets_ = 256;
     // Timestamps: the queue's valid bits (0: none), the tick's length in nanoseconds, and the busy time added up
     u32 timestampBits_ = 0;
@@ -370,8 +453,12 @@ private:
     VkDescriptorSetLayout drawLayout_ = VK_NULL_HANDLE;
     VkPipelineLayout drawPipelineLayout_ = VK_NULL_HANDLE;
     VkShaderModule drawVertex_ = VK_NULL_HANDLE;
-    VkShaderModule drawFragment_ = VK_NULL_HANDLE;
-    VkPipeline drawPipelines_[3] = {};
+    // The fragment shader of the path (the attachment path has one with the depth target and one without)
+    VkShaderModule drawFragment_[2] = {};
+    // A pipeline for each topology (triangles, lines) and, for the attachment path, with and without the depth target
+    VkPipeline drawPipelines_[2][2] = {};
+    // The compute kernels' and the draw's pipelines are made with the gpu's cache
+    VkPipelineCache pipelineCache_ = VK_NULL_HANDLE;
     std::map<u32, VkSampler> samplers_;
     TextureId blank_ = 0;
     TextureId blankWords_ = 0;

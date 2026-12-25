@@ -41,6 +41,16 @@ public:
     // image the tracker doesn't know
     bool Use(VkCommandBuffer commands, VkImage image, const ImageUse& next);
 
+    // Several images' next uses at once (a draw's texture, targets and copies): each image's barrier is worked out as Use does, and
+    // all of them are recorded in one vkCmdPipelineBarrier2, which is the same dependency as one call each and costs the driver
+    // one. A request names an image once. False (and nothing recorded) when an image isn't known
+    struct Request
+    {
+        VkImage image;
+        ImageUse use;
+    };
+    bool UseMany(VkCommandBuffer commands, const Request* requests, u32 count);
+
     // The same for a buffer (a new one has nothing before it; a use after nothing at all records no barrier)
     void AddBuffer(VkBuffer buffer);
     void ForgetBuffer(VkBuffer buffer);
@@ -49,11 +59,16 @@ public:
     // A buffer the GPU's copy wrote, for the CPU to read once the queue's fence has been waited for
     void BufferToHost(VkCommandBuffer commands, VkBuffer buffer);
 
-    // Barriers recorded so far (tests)
+    // Barrier commands recorded so far (tests), and the image and buffer barriers they held (a UseMany's one command has several)
     u32 Recorded() const
     {
         std::lock_guard<std::mutex> lock(lock_);
         return recorded_;
+    }
+    u32 RecordedBarriers() const
+    {
+        std::lock_guard<std::mutex> lock(lock_);
+        return recordedBarriers_;
     }
     // Whether an access mask has any write in it
     static bool Writes(VkAccessFlags2 access);
@@ -87,5 +102,6 @@ private:
     std::unordered_map<VkImage, State> images_;
     std::unordered_map<VkBuffer, Hazard> buffers_;
     u32 recorded_ = 0;
+    u32 recordedBarriers_ = 0;
 };
 }

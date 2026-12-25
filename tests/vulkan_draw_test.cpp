@@ -645,16 +645,29 @@ void OrderCase(Pair& pair, Random& random)
         }
     }
     pair.Compare("order of overlapping blended triangles");
-    // They went to the GPU as a batch or two that held them all, not a draw each
+    // Where the device orders the pixels itself (the interlock, the attachment path) they went to the GPU as a batch or two that held
+    // them all, not a draw each. Where it doesn't (the feedback and copy paths) HwGs cut the batch wherever two triangles overlap:
+    // many batches, but not more than a batch for each triangle, and the cut must have happened (the triangles do overlap)
     const u64 batches = pair.stats->batches - batchesBefore;
     std::printf("order: %u overlapping blended triangles (%u more chosen and left out: a sample point on an edge) in %llu batch(es)\n",
                 Triangles + 1, rejected, static_cast<unsigned long long>(batches));
-    CHECK(batches >= 1 && batches < 20);
+    // (decided by the path, not by what the device says it needs: the test is what checks that the device says it)
+    if (g_device->Blending() == BlendPath::Feedback || g_device->Blending() == BlendPath::CopyOfTarget)
+    {
+        CHECK(g_device->SplitsAtOverlap());
+        CHECK(batches > 20 && batches <= Triangles + 1);
+    }
+    else
+    {
+        CHECK(batches >= 1 && batches < 20);
+    }
 }
 
-// A tiny descriptor pool and many batches before anything is read: the pools grow
+// A tiny descriptor pool and many batches before anything is read: the pools grow (with reuse off, a set for each batch)
 void PoolCase(Pair& pair, Random& random)
 {
+    // (a set for each draw: with sets reused these draws, which bind the same images, would share one)
+    g_device->SetReuse(false);
     pair.Fill();
     const u32 poolsBefore = g_device->DescriptorPools();
     for (Gs::Gs* gs : {&pair.Reference(), &pair.Hardware()})
@@ -680,6 +693,87 @@ void PoolCase(Pair& pair, Random& random)
     CHECK(g_device->DescriptorPools() > poolsBefore);
 }
 
+// Draws that bind the same images and have the same constants share one descriptor set and one staged copy of the constants
+void ReuseCase(Pair& pair, Random& random)
+{
+    pair.Fill();
+    const VulkanCounts before = g_device->Counts();
+    for (Gs::Gs* gs : {&pair.Reference(), &pair.Hardware()})
+    {
+        Random again(91);
+        for (u32 i = 0; i < 40; i++)
+        {
+            Case t;
+            t.abe = 1;
+            // A different blend each time: a batch each (the constants differ in the blend fields, the images are the same)
+            t.a = i % 3;
+            t.b = (i / 3) % 3;
+            t.c = (i / 9) % 3;
+            t.d = 1;
+            t.fix = i * 6;
+            t.colour = again.Next();
+            Send(*gs, t);
+        }
+    }
+    (void)random;
+    pair.Compare("40 batches that bind the same images");
+    const VulkanCounts after = g_device->Counts();
+    const u64 draws = after.draws - before.draws;
+    const u64 made = after.descriptorSets - before.descriptorSets;
+    const u64 reused = after.descriptorSetsReused - before.descriptorSetsReused;
+    std::printf("reuse: %llu draws, %llu descriptor sets made, %llu reused\n", static_cast<unsigned long long>(draws),
+                static_cast<unsigned long long>(made), static_cast<unsigned long long>(reused));
+    CHECK(draws >= 40);
+    CHECK(made < draws / 2);
+    CHECK(reused > draws / 2);
+}
+
+// A scene's draws a second time after the specialised pipelines for the first have been made: the pictures are those of the general
+// pipeline (the compare against the software renderer), and the draws used the specialised pipelines
+void SpecialiseCase(Pair& pair, Random& random)
+{
+    pair.Fill();
+    const VulkanCounts before = g_device->Counts();
+    for (u32 round = 0; round < 2; round++)
+    {
+        for (Gs::Gs* gs : {&pair.Reference(), &pair.Hardware()})
+        {
+            Random again(33);
+            for (u32 i = 0; i < 30; i++)
+            {
+                Case t;
+                t.abe = 1;
+                t.a = i % 3;
+                t.b = (i / 3) % 3;
+                t.c = (i / 9) % 3;
+                t.d = (i / 27) % 3;
+                t.fix = i * 7;
+                t.colour = again.Next();
+                Send(*gs, t);
+            }
+        }
+        pair.Compare("30 batches with specialised pipelines");
+        // (the first round asked for them; they are ready before the second)
+        g_device->WaitForPipelines();
+    }
+    (void)random;
+    const VulkanCounts after = g_device->Counts();
+    const u64 specialised = after.drawsSpecialised - before.drawsSpecialised;
+    const u64 general = after.drawsWaitingForPipeline - before.drawsWaitingForPipeline;
+    std::printf("specialise: %llu draws used a specialised pipeline, %llu the general one; %llu specialised pipelines made\n",
+                static_cast<unsigned long long>(specialised), static_cast<unsigned long long>(general),
+                static_cast<unsigned long long>(after.pipelinesSpecialised - before.pipelinesSpecialised));
+    if (g_device->Specialises())
+    {
+        CHECK(specialised >= 30);
+        CHECK(after.pipelinesSpecialised > before.pipelinesSpecialised);
+    }
+    else
+    {
+        CHECK(specialised == 0 && after.pipelinesSpecialised == before.pipelinesSpecialised);
+    }
+}
+
 struct Test
 {
     const char* name;
@@ -699,6 +793,8 @@ const Test Tests[] = {
     {"shapes", ShapeCases, 0},
     {"order", OrderCase, 0},
     {"pools", PoolCase, 4},
+    {"reuse", ReuseCase, 0},
+    {"specialise", SpecialiseCase, 0},
 };
 }
 
@@ -719,10 +815,24 @@ int main(int argc, char** argv)
     {
         return started;
     }
+    // PS2_VULKAN_BLEND forces a path (the ctest entries do): the test must run on that path, not on another one or none
+    const char* forced = std::getenv("PS2_VULKAN_BLEND");
+    const bool forcedOne = forced != nullptr && forced[0] != '\0' && std::strcmp(forced, "barriers") != 0;
+    std::printf("blending path: %s\n", BlendPathName(context.device->Blending()));
     if (!context.device->ReadsDestination())
     {
-        std::fprintf(stderr, "SKIP: this GPU can't read the destination in a shader (no pixel interlock): nothing to draw with\n");
+        if (forcedOne)
+        {
+            std::fprintf(stderr, "FAIL: PS2_VULKAN_BLEND=%s but the device has no such path\n", forced);
+            return 1;
+        }
+        std::fprintf(stderr, "SKIP: this GPU has no way to read the destination in a shader: nothing to draw with\n");
         return 77;
+    }
+    if (forcedOne && std::strcmp(BlendPathWord(context.device->Blending()), forced) != 0)
+    {
+        std::fprintf(stderr, "FAIL: PS2_VULKAN_BLEND=%s but the device took the %s path\n", forced, BlendPathWord(context.device->Blending()));
+        return 1;
     }
     // (HwGs makes its own devices)
     context.device.reset();

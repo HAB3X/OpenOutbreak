@@ -1,13 +1,29 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #extension GL_EXT_samplerless_texture_functions : require
+#ifndef BLEND
+#error "BLEND (0 interlock, 1 feedback, 2 copy, 3 attachment) is not defined"
+#endif
+#ifndef HAS_DEPTH
+#define HAS_DEPTH 1
+#endif
+#if BLEND == 0
 #extension GL_ARB_fragment_shader_interlock : require
+#endif
 // The draw's fragment shader: the software GS's pixel pipeline (ShadePixel in gs/gsdraw.cpp) as the Metal device's fragment shader
-// has it (metalshaders.h, DrawFragment), on the target's own pixel. Metal reads the pixel it draws as a colour attachment input;
-// here the colour and the depth target are storage images, read and written inside the pixel interlock's critical section
-// (fragmentShaderPixelInterlock, ordered): the pixels' reads and writes happen in primitive order, one invocation at a time for
-// each pixel. Everything that doesn't depend on the target's pixel (the texture, the alpha test, fog) is worked out before the
-// critical section, the depth test, the destination alpha test and the blend inside it.
+// has it (metalshaders.h, DrawFragment), on the target's own pixel. Metal reads the pixel it draws as a colour attachment input.
+// Here it is made in four ways, one for each blending path (vulkanblend.h), the one the build's name says (CMake compiles each):
+//   BLEND 0 (interlock): the colour and the depth target are storage images, read and written inside the pixel interlock's critical
+//           section (fragmentShaderPixelInterlock, ordered): the pixels' reads and writes happen in primitive order, one invocation
+//           at a time for each pixel
+//   BLEND 1 (feedback): the same storage images with no interlock: HwGs cuts the batch where two primitives overlap, so no two
+//           fragments of one draw touch a pixel
+//   BLEND 2 (copy): the same cut, and the destination is read from a copy of the targets taken before the draw (a sampled image);
+//           the targets are written as storage images
+//   BLEND 3 (attachment): the targets are colour attachments (location 0 colour, 1 depth, which HAS_DEPTH 0 leaves out) that the
+//           shader reads as input attachments; the pipeline asks for the accesses in rasterization order
+// Everything that doesn't depend on the target's pixel (the texture, the alpha test, fog) is worked out before the part that reads
+// and writes it (Resolve): the depth test, the destination alpha test and the blend.
 //
 // The texture function, TCC, the alpha test with AFAIL, fog, the depth test on the GS's 32 bit integer depth (in an R32 uint
 // target), the destination alpha test, the blend, dithering, the clamp or wrap, FBA and the frame mask. A discard, or a return
@@ -15,13 +31,50 @@
 
 #include "draw.glsl"
 
+#if BLEND == 0
 layout(pixel_interlock_ordered) in;
+#endif
 
 layout(set = 0, binding = 2) uniform texture2D tex;
 layout(set = 0, binding = 3) uniform sampler smp;
 layout(set = 0, binding = 4) uniform utexture2D depthCopy;
+#if BLEND == 3
+layout(input_attachment_index = 0, set = 0, binding = 5) uniform subpassInput colourIn;
+layout(location = 0) out vec4 outColour;
+#if HAS_DEPTH
+layout(input_attachment_index = 1, set = 0, binding = 6) uniform usubpassInput depthIn;
+layout(location = 1) out uint outDepth;
+#endif
+#else
 layout(set = 0, binding = 5, rgba8) uniform coherent image2D colourTarget;
 layout(set = 0, binding = 6, r32ui) uniform coherent uimage2D depthTarget;
+#endif
+#if BLEND == 2
+layout(set = 0, binding = 7) uniform texture2D colourCopy;
+#endif
+
+// The destination pixel's colour and depth, and the writes (one place for the four ways)
+#if BLEND == 3
+vec4 LoadColour(ivec2 at) { return subpassLoad(colourIn); }
+void StoreColour(ivec2 at, vec4 value) { outColour = value; }
+#if HAS_DEPTH
+uint LoadDepth(ivec2 at) { return subpassLoad(depthIn).r; }
+void StoreDepth(ivec2 at, uint value) { outDepth = value; }
+#else
+uint LoadDepth(ivec2 at) { return 0u; }
+void StoreDepth(ivec2 at, uint value) {}
+#endif
+#elif BLEND == 2
+vec4 LoadColour(ivec2 at) { return texelFetch(colourCopy, at, 0); }
+uint LoadDepth(ivec2 at) { return texelFetch(depthCopy, at, 0).r; }
+void StoreColour(ivec2 at, vec4 value) { imageStore(colourTarget, at, value); }
+void StoreDepth(ivec2 at, uint value) { imageStore(depthTarget, at, uvec4(value, 0u, 0u, 0u)); }
+#else
+vec4 LoadColour(ivec2 at) { return imageLoad(colourTarget, at); }
+uint LoadDepth(ivec2 at) { return imageLoad(depthTarget, at).r; }
+void StoreColour(ivec2 at, vec4 value) { imageStore(colourTarget, at, value); }
+void StoreDepth(ivec2 at, uint value) { imageStore(depthTarget, at, uvec4(value, 0u, 0u, 0u)); }
+#endif
 
 layout(location = 0) noperspective in vec4 inColour;
 layout(location = 1) noperspective in vec3 inStq;
@@ -155,18 +208,18 @@ vec4 GsLevel(vec2 uv, int level, bool linear)
 // MMIN's, and with mipmaps the level (rounded, or the two round it blended by the fraction)
 vec4 GsSample(vec2 uv, float q)
 {
-    if (u.mxl == 0u)
+    if (S_mxl == 0u)
     {
-        return GsLevel(uv, 0, u.magLinear != 0u);
+        return GsLevel(uv, 0, S_magLinear != 0u);
     }
-    const float lod = u.lodConst != 0u ? u.lodK : -log2(abs(q)) * u.lodL + u.lodK;
-    if (lod <= 0.0 || u.levelCount == 1u)
+    const float lod = S_lodConst != 0u ? u.lodK : -log2(abs(q)) * u.lodL + u.lodK;
+    if (lod <= 0.0 || S_levelCount == 1u)
     {
-        return GsLevel(uv, 0, lod <= 0.0 ? u.magLinear != 0u : (u.mmin & 1u) != 0u);
+        return GsLevel(uv, 0, lod <= 0.0 ? S_magLinear != 0u : (S_mmin & 1u) != 0u);
     }
-    const bool linear = u.mmin >= 4u;
-    const float maxLevel = float(u.levelCount - 1u);
-    if ((u.mmin & 1u) == 0u)
+    const bool linear = S_mmin >= 4u;
+    const float maxLevel = float(S_levelCount - 1u);
+    if ((S_mmin & 1u) == 0u)
     {
         return GsLevel(uv, int(min(floor(lod + 0.5), maxLevel)), linear);
     }
@@ -174,7 +227,7 @@ vec4 GsSample(vec2 uv, float q)
     const int level = int(floor(clamped));
     const float fraction = float(uint((clamped - float(level)) * 16.0) & 15u);
     const vec4 c0 = GsLevel(uv, level, linear);
-    if (uint(level) + 1u >= u.levelCount || fraction == 0.0)
+    if (uint(level) + 1u >= S_levelCount || fraction == 0.0)
     {
         return c0;
     }
@@ -191,36 +244,44 @@ void Resolve()
 {
     const ivec2 at = ivec2(gl_FragCoord.xy);
 
+#if BLEND == 3
+    // An attachment the shader doesn't write is undefined: every way out of here leaves the pixel as it was unless it writes it
+    outColour = LoadColour(at);
+#if HAS_DEPTH
+    outDepth = LoadDepth(at);
+#endif
+#endif
+
     // The depth test
     uint storedDepth = 0u;
-    if (u.depthKind != 0u)
+    if (S_depthKind != 0u)
     {
-        storedDepth = imageLoad(depthTarget, at).r;
-        const uint zd = u.depthKind == 2u ? storedDepth & 0xFFFFFFu : u.depthKind == 3u ? storedDepth & 0xFFFFu : storedDepth;
-        if (u.nativeZtst == 0u && ((u.ztst == 2u && gZ < zd) || (u.ztst == 3u && gZ <= zd)))
+        storedDepth = LoadDepth(at);
+        const uint zd = S_depthKind == 2u ? storedDepth & 0xFFFFFFu : S_depthKind == 3u ? storedDepth & 0xFFFFu : storedDepth;
+        if (S_nativeZtst == 0u && ((S_ztst == 2u && gZ < zd) || (S_ztst == 3u && gZ <= zd)))
         {
             return;
         }
     }
 
     // The destination: the target's bytes (a 16 bit frame's channels as their 5 bits shifted up, its alpha bit 0x80)
-    const vec4 destination = imageLoad(colourTarget, at);
+    const vec4 destination = LoadColour(at);
     const uvec4 d = uvec4(destination * 255.0 + 0.5);
     const uint fd = d.r | d.g << 8 | d.b << 16 | d.a << 24;
     const uint fd16 = (d.r >> 3) | (d.g >> 3) << 5 | (d.b >> 3) << 10 | (d.a >= 0x80u ? 0x8000u : 0u);
-    if (u.date != 0u)
+    if (S_date != 0u)
     {
-        const uint bit = u.frameKind == 2u ? (fd16 >> 15) & 1u : fd >> 31;
-        if (bit != u.datm)
+        const uint bit = S_frameKind == 2u ? (fd16 >> 15) & 1u : fd >> 31;
+        if (bit != S_datm)
         {
             return;
         }
     }
 
-    if (gWriteDepth && u.depthKind != 0u)
+    if (gWriteDepth && S_depthKind != 0u)
     {
-        const uint z = u.depthKind == 2u ? (storedDepth & 0xFF000000u) | (gZ & 0xFFFFFFu) : u.depthKind == 3u ? (gZ & 0xFFFFu) : gZ;
-        imageStore(depthTarget, at, uvec4(z, 0u, 0u, 0u));
+        const uint z = S_depthKind == 2u ? (storedDepth & 0xFF000000u) | (gZ & 0xFFFFFFu) : S_depthKind == 3u ? (gZ & 0xFFFFu) : gZ;
+        StoreDepth(at, z);
     }
     if (!gWriteFrame)
     {
@@ -230,22 +291,22 @@ void Resolve()
     const uint dr = d.r;
     const uint dg = d.g;
     const uint db = d.b;
-    const uint da = u.frameKind == 1u ? 0x80u : d.a;
+    const uint da = S_frameKind == 1u ? 0x80u : d.a;
 
     // The blend: ((A - B) * C >> 7) + D on each colour channel; PABE blends only pixels whose alpha's top bit is set
     int sr = int(gR);
     int sg = int(gG);
     int sb = int(gB);
-    if (u.blend != 0u && !(u.pabe != 0u && (gA & 0x80u) == 0u))
+    if (S_blend != 0u && !(S_pabe != 0u && (gA & 0x80u) == 0u))
     {
-        const int cf = int(u.blendC == 0u ? gA : u.blendC == 1u ? da : u.blendFix);
-        sr = ((int(Pick(u.blendA, gR, dr)) - int(Pick(u.blendB, gR, dr))) * cf >> 7) + int(Pick(u.blendD, gR, dr));
-        sg = ((int(Pick(u.blendA, gG, dg)) - int(Pick(u.blendB, gG, dg))) * cf >> 7) + int(Pick(u.blendD, gG, dg));
-        sb = ((int(Pick(u.blendA, gB, db)) - int(Pick(u.blendB, gB, db))) * cf >> 7) + int(Pick(u.blendD, gB, db));
+        const int cf = int(S_blendC == 0u ? gA : S_blendC == 1u ? da : u.blendFix);
+        sr = ((int(Pick(S_blendA, gR, dr)) - int(Pick(S_blendB, gR, dr))) * cf >> 7) + int(Pick(S_blendD, gR, dr));
+        sg = ((int(Pick(S_blendA, gG, dg)) - int(Pick(S_blendB, gG, dg))) * cf >> 7) + int(Pick(S_blendD, gG, dg));
+        sb = ((int(Pick(S_blendA, gB, db)) - int(Pick(S_blendB, gB, db))) * cf >> 7) + int(Pick(S_blendD, gB, db));
     }
 
     // Dithering of 16 bit frames (the matrix's place the PS2's pixel, or the screen's), then the clamp (or the low byte kept)
-    if (u.dither != 0u)
+    if (S_dither != 0u)
     {
         const uvec2 p = uvec2(gl_FragCoord.xy) / max(u.ditherScale, 1u);
         const uint cell = (p.y & 3u) * 4u + (p.x & 3u);
@@ -254,13 +315,13 @@ void Resolve()
         sg += dm;
         sb += dm;
     }
-    const uint fr = u.colclamp != 0u ? uint(clamp(sr, 0, 255)) : uint(sr) & 0xFFu;
-    const uint fg = u.colclamp != 0u ? uint(clamp(sg, 0, 255)) : uint(sg) & 0xFFu;
-    const uint fb = u.colclamp != 0u ? uint(clamp(sb, 0, 255)) : uint(sb) & 0xFFu;
-    const uint fa = gA | (u.fba != 0u ? 0x80u : 0u);
+    const uint fr = S_colclamp != 0u ? uint(clamp(sr, 0, 255)) : uint(sr) & 0xFFu;
+    const uint fg = S_colclamp != 0u ? uint(clamp(sg, 0, 255)) : uint(sg) & 0xFFu;
+    const uint fb = S_colclamp != 0u ? uint(clamp(sb, 0, 255)) : uint(sb) & 0xFFu;
+    const uint fa = gA | (S_fba != 0u ? 0x80u : 0u);
     const uint mask = u.fbmsk | gAlphaMask;
     uint written;
-    if (u.frameKind == 2u)
+    if (S_frameKind == 2u)
     {
         uint c16 = (fr >> 3) | (fg >> 3) << 5 | (fb >> 3) << 10 | (fa & 0x80u) << 8;
         const uint m16 = ((mask >> 3) & 0x1Fu) | ((mask >> 6) & 0x3E0u) | ((mask >> 9) & 0x7C00u) | ((mask >> 16) & 0x8000u);
@@ -272,18 +333,18 @@ void Resolve()
         const uint colour = fr | fg << 8 | fb << 16 | fa << 24;
         written = (colour & ~mask) | (fd & mask);
     }
-    imageStore(colourTarget, at, vec4(uvec4(written & 0xFFu, (written >> 8) & 0xFFu, (written >> 16) & 0xFFu, written >> 24)) / 255.0);
+    StoreColour(at, vec4(uvec4(written & 0xFFu, (written >> 8) & 0xFFu, (written >> 16) & 0xFFu, written >> 24)) / 255.0);
 }
 
 void main()
 {
     // The texture's coordinates in texels (derivatives taken before anything diverges)
-    vec2 uv = u.uvMode != 0u ? inStq.xy : inStq.xy / inStq.z * vec2(u.texSizeX, u.texSizeY);
+    vec2 uv = S_uvMode != 0u ? inStq.xy : inStq.xy / inStq.z * vec2(u.texSizeX, u.texSizeY);
     const vec2 uvAcross = dFdx(uv);
     const vec2 uvDown = dFdy(uv);
     const float depthAcross = dFdx(inDepth);
     const float depthDown = dFdy(inDepth);
-    if (u.nativeTexel != 0u)
+    if (S_nativeTexel != 0u)
     {
         // The texture read where the GS reads it: the block's first sample's coordinates
         const vec2 block = floor(gl_FragCoord.xy / float(u.targetScale)) * float(u.targetScale);
@@ -302,7 +363,7 @@ void main()
     z = min(z, u.zmax);
     gZ = z;
 
-    if (u.nativeZtst != 0u)
+    if (S_nativeZtst != 0u)
     {
         // A texture at the PS2's resolution made from upscaled buffers tested where the GS tests it: at the block's first sample,
         // against the depth there as the batch found it (else the samples near where the test changes pass with the texel of
@@ -311,9 +372,9 @@ void main()
         const vec2 back = gl_FragCoord.xy - (block + 0.5);
         const float here = inZIsFlat != 0u ? float(inZFlat) : inDepth - depthAcross * back.x - depthDown * back.y;
         uint there = texelFetch(depthCopy, ivec2(block), 0).r;
-        there = u.depthKind == 2u ? there & 0xFFFFFFu : u.depthKind == 3u ? there & 0xFFFFu : there;
+        there = S_depthKind == 2u ? there & 0xFFFFFFu : S_depthKind == 3u ? there & 0xFFFFu : there;
         const uint atBlock = min(uint(clamp(here, 0.0, 4294967040.0)), u.zmax);
-        if ((u.nativeZtst == 2u && atBlock < there) || (u.nativeZtst == 3u && atBlock <= there))
+        if ((S_nativeZtst == 2u && atBlock < there) || (S_nativeZtst == 3u && atBlock <= there))
         {
             discard;
         }
@@ -327,26 +388,26 @@ void main()
     uint g = c7.g >> 7;
     uint b = c7.b >> 7;
     uint a = va;
-    if (u.textured != 0u)
+    if (S_textured != 0u)
     {
         // The GS's texel coordinates are exact (S/Q times the size, on its sixteenth of a texel grid); the GPU's interpolation can
         // land a hair under a texel's edge where the GS lands on it: a 256th of a texel puts it back on the GS's side
         uv += 1.0 / 256.0;
         vec4 t;
-        if (u.gsSample != 0u)
+        if (S_gsSample != 0u)
         {
             t = GsSample(uv, inStq.z);
         }
-        else if (u.region != 0u)
+        else if (S_region != 0u)
         {
             t = RegionSample(uv);
         }
         else
         {
             float lod = 0.0;
-            if (u.mipmap != 0u)
+            if (S_mipmap != 0u)
             {
-                lod = min(u.lodConst != 0u ? u.lodK : log2(1.0 / abs(inStq.z)) * u.lodL + u.lodK, u.lodMax);
+                lod = min(S_lodConst != 0u ? u.lodK : log2(1.0 / abs(inStq.z)) * u.lodL + u.lodK, u.lodMax);
             }
             if (u.texSnap > 0.0)
             {
@@ -354,56 +415,56 @@ void main()
             }
             t = floor(textureLod(sampler2D(tex, smp), uv / vec2(u.texActualX, u.texActualY), lod) * 255.0 + 0.5);
         }
-        if (u.texAlpha == 1u)
+        if (S_texAlpha == 1u)
         {
             t.a = (u.aem != 0u && t.r + t.g + t.b == 0.0) ? 0.0 : float(u.ta0);
         }
-        else if (u.texAlpha == 2u)
+        else if (S_texAlpha == 2u)
         {
             t.rgb = floor(t.rgb / 8.0) * 8.0;
             t.a = t.a >= 128.0 ? float(u.ta1) : ((u.aem != 0u && t.r + t.g + t.b == 0.0) ? 0.0 : float(u.ta0));
         }
         const uvec4 tx = uvec4(t);
-        if (u.tfx == 1u)
+        if (S_tfx == 1u)
         {
             r = tx.r;
             g = tx.g;
             b = tx.b;
-            a = u.tcc != 0u ? tx.a : va;
+            a = S_tcc != 0u ? tx.a : va;
         }
         else
         {
             // Modulate, and the highlights with the vertex's alpha added
-            const uint add = u.tfx == 0u ? 0u : va;
+            const uint add = S_tfx == 0u ? 0u : va;
             r = min(((tx.r * c7.r) >> 14) + add, 255u);
             g = min(((tx.g * c7.g) >> 14) + add, 255u);
             b = min(((tx.b * c7.b) >> 14) + add, 255u);
-            a = u.tcc == 0u ? va : u.tfx == 0u ? min((tx.a * c7.a) >> 14, 255u) : u.tfx == 2u ? min(tx.a + va, 255u) : tx.a;
+            a = S_tcc == 0u ? va : S_tfx == 0u ? min((tx.a * c7.a) >> 14, 255u) : S_tfx == 2u ? min(tx.a + va, 255u) : tx.a;
         }
     }
 
     // The alpha test: a failure keeps nothing, or keeps the frame, the depth or the frame's colour
-    bool writeFrame = u.frameWrite != 0u;
-    bool writeDepth = u.zWrite != 0u;
+    bool writeFrame = S_frameWrite != 0u;
+    bool writeDepth = S_zWrite != 0u;
     uint alphaMask = 0u;
-    if (u.alphaTest != 0u)
+    if (S_alphaTest != 0u)
     {
-        const bool pass = u.atst == 0u ? false : u.atst == 1u ? true : u.atst == 2u ? a < u.aref : u.atst == 3u ? a <= u.aref
-                        : u.atst == 4u ? a == u.aref : u.atst == 5u ? a >= u.aref : u.atst == 6u ? a > u.aref : a != u.aref;
+        const bool pass = S_atst == 0u ? false : S_atst == 1u ? true : S_atst == 2u ? a < u.aref : S_atst == 3u ? a <= u.aref
+                        : S_atst == 4u ? a == u.aref : S_atst == 5u ? a >= u.aref : S_atst == 6u ? a > u.aref : a != u.aref;
         if (!pass)
         {
-            if (u.afail == 0u)
+            if (S_afail == 0u)
             {
                 discard;
             }
-            writeDepth = writeDepth && u.afail == 2u;
-            writeFrame = writeFrame && u.afail != 2u;
-            alphaMask = u.afail == 3u ? 0xFF000000u : 0u;
+            writeDepth = writeDepth && S_afail == 2u;
+            writeFrame = writeFrame && S_afail != 2u;
+            alphaMask = S_afail == 3u ? 0xFF000000u : 0u;
         }
     }
 
     // Fog
-    if (u.fog != 0u)
+    if (S_fog != 0u)
     {
         const uint f = uint(max(floor(inFog + 1.0 / 4096.0), 0.0));
         r = (f * r + (255u - f) * u.fogR) >> 8;
@@ -420,12 +481,16 @@ void main()
     gAlphaMask = alphaMask;
 
     // A pixel that writes nothing needn't wait for the others
-    if (!writeFrame && !(writeDepth && u.depthKind != 0u))
+    if (!writeFrame && !(writeDepth && S_depthKind != 0u))
     {
         discard;
     }
 
+#if BLEND == 0
     beginInvocationInterlockARB();
+#endif
     Resolve();
+#if BLEND == 0
     endInvocationInterlockARB();
+#endif
 }

@@ -81,6 +81,14 @@ if(PS2_VULKAN)
     # The same through SDL's own Vulkan loading (SDL's offscreen video driver: no display needed)
     add_test(NAME vulkan_device_sdl COMMAND vulkan_device_test --sdl-video)
     set_tests_properties(vulkan_device_sdl PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "PS2_VULKAN_VALIDATION=1;SDL_VIDEODRIVER=offscreen")
+    # The refusals, run for real: no path left (every capability hidden), and a forced path the GPU has not (the pixel interlock
+    # hidden, then asked for): the renderer's device refuses and says why, the one the tests use starts and refuses a draw
+    add_test(NAME vulkan_refusal COMMAND vulkan_device_test --refusal "can't write its targets")
+    set_tests_properties(vulkan_refusal PROPERTIES SKIP_RETURN_CODE 77
+                         ENVIRONMENT "PS2_VULKAN_VALIDATION=1;PS2_VULKAN_HIDE=interlock,attachment,stores")
+    add_test(NAME vulkan_refusal_forced COMMAND vulkan_device_test --refusal "can't do that path")
+    set_tests_properties(vulkan_refusal_forced PROPERTIES SKIP_RETURN_CODE 77
+                         ENVIRONMENT "PS2_VULKAN_VALIDATION=1;PS2_VULKAN_HIDE=interlock;PS2_VULKAN_BLEND=interlock")
     # The barrier tracker's decisions and the memory sub-allocator, no GPU needed
     add_executable(vulkan_barriers_test tests/vulkan_barriers_test.cpp)
     target_link_libraries(vulkan_barriers_test PRIVATE ps2hw)
@@ -88,6 +96,10 @@ if(PS2_VULKAN)
     add_executable(vulkan_allocator_test tests/vulkan_allocator_test.cpp)
     target_link_libraries(vulkan_allocator_test PRIVATE ps2hw)
     add_test(NAME vulkan_allocator COMMAND vulkan_allocator_test)
+    # The choice of the blending path (which path for which GPU, the vendor table, the forced and hidden lists): lists in, a path out
+    add_executable(vulkan_blend_test tests/vulkan_blend_test.cpp)
+    target_link_libraries(vulkan_blend_test PRIVATE ps2hw)
+    add_test(NAME vulkan_blend COMMAND vulkan_blend_test)
     # Step V2: targets, copies, the command buffer ring and memory; GS memory against the CPU's layouts; textures against the CPU's
     # decode. Step V3: drawing against the software GS. Each on the machine's Vulkan with the validation layer on (exit code 77 is
     # a skip)
@@ -96,6 +108,39 @@ if(PS2_VULKAN)
         target_link_libraries(${name}_test PRIVATE ps2hw)
         add_test(NAME ${name} COMMAND ${name}_test)
         set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "PS2_VULKAN_VALIDATION=1")
+    endforeach()
+    # Step V5, part b: the pipeline cache file written, read back, and refused when it is not this GPU's; the draw with specialised
+    # pipelines made as the draws need them
+    add_executable(vulkan_pipeline_cache_test tests/vulkan_pipeline_cache_test.cpp)
+    target_link_libraries(vulkan_pipeline_cache_test PRIVATE ps2hw)
+    add_test(NAME vulkan_pipeline_cache COMMAND vulkan_pipeline_cache_test)
+    set_tests_properties(vulkan_pipeline_cache PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "PS2_VULKAN_VALIDATION=1")
+    foreach(mode sync off)
+        add_test(NAME vulkan_draw_specialise_${mode} COMMAND vulkan_draw_test --only specialise)
+        set_tests_properties(vulkan_draw_specialise_${mode} PROPERTIES SKIP_RETURN_CODE 77
+                             ENVIRONMENT "PS2_VULKAN_VALIDATION=1;PS2_VULKAN_SPECIALISE=${mode}")
+    endforeach()
+    # Step V5, part d: the committed SPIR-V (hw/hw/shaders/vulkan/generated) is made from the shader sources as they are, and, where this
+    # build has glslc and the same version made the committed file, is what glslc makes. No GPU needed
+    add_test(NAME vulkan_shaders_fresh COMMAND ${CMAKE_COMMAND}
+        -DCOMMITTED=${PS2_RUNTIME_DIR}/hw/hw/shaders/vulkan/generated/vulkanshaders.cpp
+        -DSHADER_DIR=${PS2_RUNTIME_DIR}/hw/hw/shaders/vulkan -DEMBED_SCRIPT=${PS2_RUNTIME_DIR}/cmake/embed_spirv.cmake
+        -DBUILT=${CMAKE_BINARY_DIR}/ps2-native-runtime/vulkanshaders.cpp
+        -P ${PS2_RUNTIME_DIR}/cmake/check_vulkan_shaders.cmake)
+    # Step V5, part c: the ways Vulkan can be missing or can stop (nothing may crash; each says why and OpenGL draws): no loader, no
+    # driver, and the graphics card lost in the middle of a run
+    add_test(NAME vulkan_unavailable_loader COMMAND vulkan_device_test --unavailable "no Vulkan loader")
+    set_tests_properties(vulkan_unavailable_loader PROPERTIES ENVIRONMENT "PS2_VULKAN_LIBRARY=libvulkan_that_is_not_there.so.9")
+    add_test(NAME vulkan_unavailable_driver COMMAND vulkan_device_test --unavailable "no Vulkan driver")
+    set_tests_properties(vulkan_unavailable_driver PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "VK_ICD_FILENAMES=/nonexistent/no_icd.json;VK_DRIVER_FILES=/nonexistent/no_icd.json")
+    add_executable(vulkan_lost_test tests/vulkan_lost_test.cpp)
+    target_link_libraries(vulkan_lost_test PRIVATE ps2hw)
+    add_test(NAME vulkan_lost COMMAND vulkan_lost_test)
+    set_tests_properties(vulkan_lost PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 ENVIRONMENT "PS2_VULKAN_VALIDATION=1")
+    # Step V5: the draw on each blending path in turn (PS2_VULKAN_BLEND forces it; the test fails if the device took another)
+    foreach(path attachment feedback copy)
+        add_test(NAME vulkan_draw_${path} COMMAND vulkan_draw_test)
+        set_tests_properties(vulkan_draw_${path} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "PS2_VULKAN_VALIDATION=1;PS2_VULKAN_BLEND=${path}")
     endforeach()
     # Step V4: the window's presenter drawn offscreen against a CPU reference (the presenter's own files, with a few stand-ins for what
     # the program around them is: its log and its menus)

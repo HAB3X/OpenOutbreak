@@ -57,6 +57,23 @@ Everything can be rebound in the settings' Controls page (OPTIONS › Controller
 Make an account on [obsrv.org](https://obsrv.org) first. In the game: NETWORK PLAY, let it make a NET file, then log in with
 your forum ID and password. Details: [network.md](network.md).
 
+## Drawing the graphics
+
+OPTIONS › Display › Renderer picks how the picture is drawn. It takes effect the next time you start the game.
+
+- **OpenGL** is what Windows and Linux use unless you choose otherwise. On a Mac with Apple silicon the default is Metal.
+- **Vulkan** is new and is never chosen for you. It appears in the list only where the program was built with it. If your
+  graphics card has no Vulkan driver, or can't do what the game needs, or the window can't use it, the game says why in
+  `logs/latest.log` and draws with OpenGL instead.
+- **Software** draws on the processor. It is slow, and it is there for testing.
+
+If the graphics card stops answering while you play on Vulkan, the game does not crash: the picture stops updating, the log says why,
+and the next start uses OpenGL. Choose Vulkan again in the list to try it once more. (The same switch for a single run is
+`--gs vulkan`, `--gs hardware` for OpenGL.)
+
+Vulkan keeps what it has learned about your card in `vulkan_pipelines.cache` in the settings folder, so the second start is
+quicker. Delete it any time; it is made again.
+
 ## Where your files are
 
 Each game has its own settings folder, `SLPM_654.28` (File 1) or `SLPM_656.92` (File 2), in:
@@ -71,6 +88,7 @@ The launcher's Advanced page shows the folder it uses.
 |---|---|
 | Saves | `memcards/port0.ps2` (backups in `memcards/backups`) |
 | Settings | `options.txt`, `graphics.txt`, `bindings.txt` |
+| Vulkan's cache and its "card stopped" note | `vulkan_pipelines.cache`, `vulkan_lost.txt` |
 | Logs | `logs/latest.log`, `logs/previous.log` |
 
 ## If something goes wrong

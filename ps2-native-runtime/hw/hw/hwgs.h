@@ -35,6 +35,14 @@ enum class GpuApi
 // Whether a Vulkan device can start here (one made and let go of): true with its name and the blending path it has, else false
 // with why (always false in a build without PS2_VULKAN)
 bool VulkanProbe(std::string* summary);
+// Whether this build has Vulkan at all (PS2_VULKAN: the Display tab offers it only then)
+bool VulkanBuilt();
+// The folder Vulkan keeps its pipeline cache and its "the graphics card stopped answering" note in (the settings folder), given before
+// the first device is made
+void VulkanSetSettingsFolder(const std::string& folder);
+// Whether the last run's Vulkan lost the graphics card (what it says in `what`), and taking that note away
+bool VulkanLostLastTime(const std::string& folder, std::string* what);
+void VulkanForgetLost(const std::string& folder);
 // Switched on at an internal scale (1-8). False when the GPU interface isn't there: the software rasteriser stays
 bool StartHardwareRenderer(u32 scale, GpuApi api);
 // For the tests (tests/vulkan_draw_test.cpp): a hardware renderer on a GS with a device of the caller's making, no render thread,

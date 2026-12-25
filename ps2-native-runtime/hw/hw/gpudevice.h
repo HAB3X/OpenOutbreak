@@ -430,6 +430,10 @@ public:
     // Whether the fragment shader reads the pixel it's drawing (programmable blending): HwGs then plans each draw for the
     // shader to make every GS rule itself (docs/metal.md)
     virtual bool ReadsDestination() const = 0;
+    // Whether HwGs must cut a batch where two of its primitives can touch the same pixel, although the shader reads the
+    // destination: a device whose reads of a pixel are not ordered between the fragments of one draw (Vulkan without the interlock)
+    // says yes, and gets the batch's shapes to cut by. The other devices order the pixels themselves
+    virtual bool SplitsAtOverlap() const { return false; }
     // The biggest side (pixels) a target can be at the scale
     virtual u32 MaxTargetSize() const = 0;
 

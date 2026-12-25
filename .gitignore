@@ -10,6 +10,8 @@ local.json
 # code recompiled from them (generated into build/ or work/ on your own machine)
 work/
 generated/
+# (except the Vulkan shaders compiled to SPIR-V: they are committed so a build without glslc can use them; docs/vulkan.md)
+!ps2-native-runtime/hw/hw/shaders/vulkan/generated/
 *.iso
 *.bin
 *.BIN

@@ -21,9 +21,10 @@ constexpr VkFormat TargetFormat = VK_FORMAT_R8G8B8A8_UNORM;
 // A depth target holds the GS's depth value itself (up to 32 bits), as Metal's does
 constexpr VkFormat DepthFormat = VK_FORMAT_R32_UINT;
 // What a target is used for: drawn into (V3), sampled, written and read by the conversions' shaders, copied and read back
-constexpr VkImageUsageFlags TargetUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
-                                          VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
-                                          VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+// (also read as an input attachment: the attachment path)
+constexpr VkImageUsageFlags TargetUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT |
+                                          VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT |
+                                          VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 // The device memory blocks the allocator cuts up
 constexpr VkDeviceSize MemoryBlockSize = 32ull * 1024 * 1024;
 // The staging buffer's first size
@@ -37,12 +38,17 @@ VulkanDevice::~VulkanDevice() { Destroy(); }
 
 bool VulkanDevice::Check(VkResult result, const char* what)
 {
-    if (result != VK_SUCCESS)
+    if (result == VK_ERROR_DEVICE_LOST && gpu_ != nullptr)
+    {
+        gpu_->MarkLost(what);
+    }
+    // (once the card is lost every call after it fails too: the one line said why)
+    if (result != VK_SUCCESS && !Lost())
     {
         std::fprintf(stderr, "graphics: Vulkan: %s failed (VkResult %d)\n", what, static_cast<int>(result));
         return false;
     }
-    return true;
+    return result == VK_SUCCESS;
 }
 
 // ---- Start-up
@@ -169,7 +175,7 @@ bool VulkanDevice::MakeKernel(KernelId id, const char* shader, std::initializer_
         pipeline.stage.module = module;
         pipeline.stage.pName = "main";
         pipeline.layout = kernel.pipelineLayout;
-        ok = Check(fn_.vkCreateComputePipelines(device_, VK_NULL_HANDLE, 1, &pipeline, nullptr, &kernel.pipeline), shader);
+        ok = Check(fn_.vkCreateComputePipelines(device_, pipelineCache_, 1, &pipeline, nullptr, &kernel.pipeline), shader);
     }
     if (module != VK_NULL_HANDLE)
     {
@@ -210,7 +216,7 @@ bool VulkanDevice::Init()
     }
     else if (renderer_ && !gpu_->drawReady)
     {
-        skipReason_ = "the GPU has no fragment shader pixel interlock, the one blending path built (the fallback paths are step V5)";
+        skipReason_ = gpu_->blendReason;
     }
     if (gpu_ != nullptr && skipReason_.empty())
     {
@@ -232,6 +238,8 @@ bool VulkanDevice::Init()
         timestampBits_ = gpu_->timestampBits;
         timestampPeriod_ = gpu_->timestampPeriod;
         stagingAlignment_ = gpu_->stagingAlignment;
+        maxStorageRange_ = gpu_->maxStorageRange;
+        pipelineCache_ = gpu_->pipelineCache;
     }
     if (device_ == VK_NULL_HANDLE || !MakeCommands() || !MakeKernels() || !MakeDraw())
     {
@@ -242,6 +250,24 @@ bool VulkanDevice::Init()
         return false;
     }
     return true;
+}
+
+// The counts (VulkanCounts) on the log, the form docs/vulkan.md's measurements are read from
+void VulkanDevice::LogCounts() const
+{
+    const VulkanCounts c = Counts();
+    std::fprintf(stderr,
+                 "graphics: Vulkan: counts: frames %llu, draws %llu (%llu with a specialised pipeline, %llu with the general one while "
+                 "the specialised one was made), command buffers sent %llu, barrier commands %llu holding %llu barriers, pipelines made "
+                 "%llu (%llu specialised, %llu ms in all), descriptor sets made %llu and reused %llu, bytes staged %llu (%llu bytes of "
+                 "constants not written again)\n",
+                 static_cast<unsigned long long>(c.frames), static_cast<unsigned long long>(c.draws),
+                 static_cast<unsigned long long>(c.drawsSpecialised), static_cast<unsigned long long>(c.drawsWaitingForPipeline),
+                 static_cast<unsigned long long>(c.submits), static_cast<unsigned long long>(c.barrierCommands),
+                 static_cast<unsigned long long>(c.barriers), static_cast<unsigned long long>(c.pipelinesBuilt),
+                 static_cast<unsigned long long>(c.pipelinesSpecialised), static_cast<unsigned long long>(c.pipelineMicroseconds / 1000),
+                 static_cast<unsigned long long>(c.descriptorSets), static_cast<unsigned long long>(c.descriptorSetsReused),
+                 static_cast<unsigned long long>(c.bytesStaged), static_cast<unsigned long long>(c.bytesNotStaged));
 }
 
 void VulkanDevice::Destroy()
@@ -257,6 +283,10 @@ void VulkanDevice::Destroy()
         }
         completed_ = serial_;
         Collect();
+        if (draws_ != 0)
+        {
+            LogCounts();
+        }
         // (what waited for the commands that were being recorded when the device went)
         for (Retired& retired : retired_)
         {
@@ -432,6 +462,10 @@ VkCommandBuffer VulkanDevice::Commands()
         return slots_[recording_].commands;
     }
 
+    if (Lost())
+    {
+        return VK_NULL_HANDLE;
+    }
     Collect();
     Slot& slot = slots_[next_];
     if (slot.inFlight && !WaitSlot(slot))
@@ -445,6 +479,9 @@ VkCommandBuffer VulkanDevice::Commands()
     }
     slot.pool = 0;
     slot.setsInPool = 0;
+    slot.drawSets.clear();
+    slot.lastUniformBuffer = VK_NULL_HANDLE;
+    slot.lastUniform.clear();
     slot.stagingUsed = 0;
     slot.operations = 0;
 
@@ -496,6 +533,12 @@ bool VulkanDevice::Submit()
     signal.semaphore = timeline_;
     signal.value = serial_ + 1;
     signal.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    if (loseAfter_ != 0 && serial_ >= loseAfter_)
+    {
+        // The test of the loss (PS2_VULKAN_LOSE_AFTER): this and every later command buffer is not sent, as if the card had gone
+        gpu_->MarkLost("PS2_VULKAN_LOSE_AFTER");
+        return false;
+    }
     VkSubmitInfo2 submit{};
     submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
     submit.waitSemaphoreInfoCount = static_cast<u32>(waits_.size());
@@ -757,15 +800,15 @@ bool VulkanDevice::UseBuffer(const Buffer& buffer, VkPipelineStageFlags2 stages,
 
 // Room for bytes in the open slot's staging buffer (a bigger one is made when it is full: the old one is let go of once the
 // commands that use it are done)
-bool VulkanDevice::StageSpace(size_t bytes, u8** where, Staged* staged)
+bool VulkanDevice::StageSpace(size_t bytes, u8** where, Staged* staged, VkDeviceSize alignment)
 {
     if (Commands() == VK_NULL_HANDLE)
     {
         return false;
     }
     Slot& slot = slots_[recording_];
-    const VkDeviceSize align = stagingAlignment_;
-    VkDeviceSize start = (slot.stagingUsed + align - 1) & ~(align - 1);
+    const VkDeviceSize align = alignment != 0 ? alignment : stagingAlignment_;
+    VkDeviceSize start = (slot.stagingUsed + align - 1) / align * align;
     if (slot.staging.buffer == VK_NULL_HANDLE || start + bytes > slot.staging.size)
     {
         VkDeviceSize size = std::max<VkDeviceSize>(FirstStagingSize, slot.staging.size * 2);
@@ -784,16 +827,18 @@ bool VulkanDevice::StageSpace(size_t bytes, u8** where, Staged* staged)
         start = 0;
     }
     slot.stagingUsed = start + bytes;
+    counts_.bytesStaged += bytes;
     *where = slot.staging.mapped + start;
     staged->buffer = slot.staging.buffer;
     staged->offset = start;
+    staged->bufferSize = slot.staging.size;
     return true;
 }
 
-bool VulkanDevice::Stage(const void* data, size_t bytes, Staged* staged)
+bool VulkanDevice::Stage(const void* data, size_t bytes, Staged* staged, VkDeviceSize alignment)
 {
     u8* where = nullptr;
-    if (!StageSpace(bytes, &where, staged))
+    if (!StageSpace(bytes, &where, staged, alignment))
     {
         return false;
     }
@@ -869,13 +914,15 @@ bool VulkanDevice::AllocateSet(VkDescriptorSetLayout layout, VkDescriptorSet* se
             // storage images) or a kernel's (up to four storage buffers)
             const VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, poolSets_ * 4},
                                                   {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, poolSets_},
-                                                  {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, poolSets_ * 2},
+                                                  {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, poolSets_},
+                                                  {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, poolSets_ * 3},
                                                   {VK_DESCRIPTOR_TYPE_SAMPLER, poolSets_},
-                                                  {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, poolSets_ * 2}};
+                                                  {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, poolSets_ * 2},
+                                                  {VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT, poolSets_ * 2}};
             VkDescriptorPoolCreateInfo info{};
             info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
             info.maxSets = poolSets_;
-            info.poolSizeCount = 5;
+            info.poolSizeCount = 7;
             info.pPoolSizes = sizes;
             VkDescriptorPool pool = VK_NULL_HANDLE;
             if (!Check(fn_.vkCreateDescriptorPool(device_, &info, nullptr, &pool), "vkCreateDescriptorPool"))
@@ -897,6 +944,7 @@ bool VulkanDevice::AllocateSet(VkDescriptorSetLayout layout, VkDescriptorSet* se
         return false;
     }
     slot.setsInPool++;
+    counts_.descriptorSets++;
     return true;
 }
 
@@ -954,7 +1002,10 @@ bool VulkanDevice::Dispatch(KernelId id, const Bind* binds, u32 count, u32 group
 void VulkanDevice::Refused(const char* what)
 {
     refused_++;
-    std::fprintf(stderr, "graphics: Vulkan: %s: refused\n", what);
+    if (!Lost())
+    {
+        std::fprintf(stderr, "graphics: Vulkan: %s: refused\n", what);
+    }
 }
 
 // ---- Targets
@@ -1132,6 +1183,11 @@ bool VulkanDevice::ReadTexture(TextureId texture, u32 level, std::vector<u32>& p
 // ---- The factory and the probe
 
 std::unique_ptr<GpuDevice> MakeVulkanDevice(HardwareStats& stats, const Gs::Gs&) { return std::make_unique<VulkanDevice>(stats, true); }
+
+bool VulkanBuilt() { return true; }
+void VulkanSetSettingsFolder(const std::string& folder) { VulkanGpu::SetSettingsFolder(folder); }
+bool VulkanLostLastTime(const std::string& folder, std::string* what) { return VulkanGpu::LostLastTime(folder, what); }
+void VulkanForgetLost(const std::string& folder) { VulkanGpu::ForgetLost(folder); }
 
 bool VulkanProbe(std::string* summary)
 {

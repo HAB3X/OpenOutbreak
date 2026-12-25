@@ -92,6 +92,9 @@ namespace NativeGraphics::Vk
     X(vkDestroyPipelineLayout)            \
     X(vkCreateComputePipelines)           \
     X(vkCreateGraphicsPipelines)          \
+    X(vkCreatePipelineCache)              \
+    X(vkDestroyPipelineCache)             \
+    X(vkGetPipelineCacheData)             \
     X(vkCreateSampler)                    \
     X(vkDestroySampler)                   \
     X(vkCreateQueryPool)                  \

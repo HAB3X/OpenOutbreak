@@ -472,6 +472,8 @@ void DisplayForcePhase(double phase);
 // The window made this size (points) whatever the run: for a test's window pictures of a hidden window
 void DisplayTestWindowSize(int width, int height);
 int DisplayGet(DisplaySetting setting);
+// Whether this build has Vulkan, for the Display tab's Renderer row to offer it
+bool DisplayVulkanOffered();
 void DisplaySet(DisplaySetting setting, int value);
 // A setting's default (the game's own where it has one: Ps2GameInfo::gsScale)
 int DisplayDefault(DisplaySetting setting);

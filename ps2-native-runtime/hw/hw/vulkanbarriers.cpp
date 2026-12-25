@@ -1,6 +1,7 @@
 #include "vulkanbarriers.h"
 
 #include <cstdio>
+#include <iterator>
 
 namespace NativeGraphics::Vk
 {
@@ -97,8 +98,75 @@ bool BarrierTracker::Use(VkCommandBuffer commands, VkImage image, const ImageUse
     dependency.pImageMemoryBarriers = &barrier;
     record_(commands, &dependency);
     recorded_++;
+    recordedBarriers_++;
 
     state.layout = next.layout;
+    return true;
+}
+
+bool BarrierTracker::UseMany(VkCommandBuffer commands, const Request* requests, u32 count)
+{
+    if (count > 8)
+    {
+        std::fprintf(stderr, "graphics: Vulkan: more than eight images in a set of barriers\n");
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(lock_);
+    // Checked first, so a request for an image the tracker doesn't know leaves every hazard as it was
+    for (u32 i = 0; i < count; i++)
+    {
+        if (images_.find(requests[i].image) == images_.end())
+        {
+            std::fprintf(stderr, "graphics: Vulkan: a barrier for an image the tracker doesn't know\n");
+            return false;
+        }
+        for (u32 j = 0; j < i; j++)
+        {
+            if (requests[j].image == requests[i].image)
+            {
+                std::fprintf(stderr, "graphics: Vulkan: one image twice in a set of barriers\n");
+                return false;
+            }
+        }
+    }
+
+    VkImageMemoryBarrier2 barriers[8];
+    u32 made = 0;
+    for (u32 i = 0; i < count && made < std::size(barriers); i++)
+    {
+        State& state = images_.find(requests[i].image)->second;
+        const ImageUse& next = requests[i].use;
+        VkPipelineStageFlags2 srcStages = 0;
+        VkAccessFlags2 srcAccess = 0;
+        if (!Plan(state.hazard, state.layout != next.layout, next.stages, next.access, &srcStages, &srcAccess))
+        {
+            continue;
+        }
+        VkImageMemoryBarrier2& barrier = barriers[made++];
+        barrier = {};
+        barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
+        barrier.srcStageMask = srcStages;
+        barrier.srcAccessMask = srcAccess;
+        barrier.dstStageMask = next.stages;
+        barrier.dstAccessMask = next.access;
+        barrier.oldLayout = state.layout;
+        barrier.newLayout = next.layout;
+        barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.image = requests[i].image;
+        barrier.subresourceRange = {state.aspect, 0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS};
+        state.layout = next.layout;
+    }
+    if (made != 0)
+    {
+        VkDependencyInfo dependency{};
+        dependency.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+        dependency.imageMemoryBarrierCount = made;
+        dependency.pImageMemoryBarriers = barriers;
+        record_(commands, &dependency);
+        recorded_++;
+        recordedBarriers_ += made;
+    }
     return true;
 }
 
@@ -150,6 +218,7 @@ bool BarrierTracker::UseBuffer(VkCommandBuffer commands, VkBuffer buffer, VkPipe
     dependency.pBufferMemoryBarriers = &barrier;
     record_(commands, &dependency);
     recorded_++;
+    recordedBarriers_++;
     return true;
 }
 
@@ -174,5 +243,6 @@ void BarrierTracker::BufferToHost(VkCommandBuffer commands, VkBuffer buffer)
     dependency.pBufferMemoryBarriers = &barrier;
     record_(commands, &dependency);
     recorded_++;
+    recordedBarriers_++;
 }
 }
