@@ -84,6 +84,7 @@ void AddSettings()
     // Saving time
     PauseAddSettings();
     DoorAddSettings();
+    RoomsAddSettings();
     SkipAddSettings();
     RememberAddSettings();
     UnlockAddSettings();
@@ -112,5 +113,6 @@ void Frame()
     ScreenshotFrame();
     RecordingFrame();
     FastFrame();
+    RoomsFrame();
 }
 }

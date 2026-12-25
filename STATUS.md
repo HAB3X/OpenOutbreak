@@ -486,6 +486,24 @@ ps2-native-runtime/docs/linux.md). In a Lima VM on an M4 (Ubuntu 26.04, Mesa's l
 game on each architecture reached a scenario in play with sound at 26-29 frames a second. Not tried: a real Linux PC or GPU,
 a window, sound through a device, controllers, online. The English patch builds on Linux since the free fonts (0.2.0).
 
+## Saving time: scenes and room changes (branch `oo-skip`), 2026-12-25
+
+- Already there: START (Escape, Return, Space, E, Tab) skips movies and cutscenes; Gameplay > "Skip intro movies" (src/intro.cpp);
+  Comfort > Saving time > "Hold any button to skip" (src/comfort_skip.cpp: hold any button or key for a second, a "Hold any button
+  to skip" box with a bar drawn in the game's own style); "Door animation speed"; "Fast-forward key" (G, offline play).
+- Checked: the hold-to-skip works in File 1's scenario opening (credits, then the scene) and File 2's opening scene: a scripted
+  hold sends START, and the scene ends sooner (File 2: 9.8 s with two holds against 18.8 s; File 1: 16.7 s after the scene began
+  with two holds, still running 158 s in without them).
+- New: Comfort > Saving time > "Quicker room changes" (src/comfort_rooms.cpp). A door's fades (the decompilation's
+  `GamePhase_ChangeRoom`: the fade out of `LevelFade_ToColour(0x20)` that step 1 waits for, and the fade in of
+  `LevelFade_FromColour(0x78)` that runs on while the game plays) are made four times as fast, by raising the fade's step after
+  the game has started it. File 1 and File 2: the door to play takes 12 frames instead of 24 (30 frames a second).
+- Hold to skip is now off online (it was not checked before); both options act in single play only (`SinglePlay()`, the play mode
+  byte), because online each player's game has to take the same time over each scene. The decisions are in src/saving_time.cpp,
+  tested by tests/saving_time_test.cpp.
+- Not done: the scenario end's 80 frame countdown (`ScenarioEnd_Countdown`), the 16 frame message fades and the title's 160 frame
+  logo are left as they were (a game over wait, a cutscene's own fade and a START-driven screen: no loading screen in them).
+
 ## In progress
 
 - Speed (2026-10-17): zoo 6 to 15 fps, Training Ground 24-26, loads 3 to 14+; fixes in the runtime (EFU in the VU1 translation, pixel-overlap batching); details in docs/TEST_REPORT.md. 30 in the 3D scenes still needs fewer destination copies (Metal renderer).

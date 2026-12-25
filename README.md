@@ -43,7 +43,7 @@ More help: [docs/PLAYING.md](docs/PLAYING.md). Bugs: [KNOWN BUGS.md](KNOWN%20BUG
 - Snippy's ModernCam (over the shoulder), first person and cheats
 - HD texture packs and character mods
 - Brightness, gamma, colour-blind filters, reduce flashing
-- Skip intro movies, save backups, save profiles
+- Skip intro movies, hold to skip scenes, quicker room changes, save backups, save profiles
 - Optional smarter partner AI
 - Online: login, lobby and rooms
 
