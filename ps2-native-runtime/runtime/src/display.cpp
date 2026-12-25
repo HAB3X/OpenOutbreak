@@ -177,7 +177,8 @@ void WriteGraphicsSettings()
     std::filesystem::create_directories(g_options.settingsDir, ec);
     std::ofstream out(g_options.settingsDir + "/graphics.txt");
     out << "# The picture (the PC menus' Display tab changes these). renderer: metal (the GPU draws the PS2's graphics through\n"
-           "# Metal), hardware (the same through OpenGL) or software (the PS2's own rules, at its resolution; slower). This game's\n"
+           "# Metal), vulkan (through Vulkan: a build with it only, and OpenGL draws until its window is built), hardware (the same\n"
+           "# through OpenGL) or software (the PS2's own rules, at its resolution; slower). This game's\n"
            "# own: " << DefaultRenderer() << ". --gs, $PS2_GS override it\n"
            "renderer = " << g_fileRenderer << "\n"
            "# The GPU's resolution, 1-8 times the PS2's, or 0: Auto, matched to the picture's size in the window (this game's own: "
@@ -684,7 +685,7 @@ void DisplayReadSettings()
     if (g_options.gs < 0)
     {
         const std::string renderer = Setting("PS2_GS", file, "renderer", DefaultRenderer().c_str());
-        g_options.gs = renderer == "software" ? 0 : renderer == "metal" ? 2 : 1;
+        g_options.gs = renderer == "software" ? 0 : renderer == "metal" ? 2 : renderer == "vulkan" ? 3 : 1;
     }
     if (g_options.gsScale < 0)
     {
@@ -699,7 +700,7 @@ void DisplayReadSettings()
     }
     g_options.textureUpscale = g_options.textureUpscale >= 4 ? 4 : g_options.textureUpscale >= 2 ? 2 : 0;
     const std::string fileRenderer = Setting("", file, "renderer", DefaultRenderer().c_str());
-    g_fileRenderer = fileRenderer == "software" || fileRenderer == "metal" ? fileRenderer : "hardware";
+    g_fileRenderer = fileRenderer == "software" || fileRenderer == "metal" || fileRenderer == "vulkan" ? fileRenderer : "hardware";
     const int fileScale = atoi(Setting("", file, "scale", scaleText.c_str()).c_str());
     g_fileScale = fileScale == 0 ? DefaultScale() : std::clamp(fileScale, 1, 8);
     g_fileUpscale = atoi(Setting("", file, "texture_upscale", "0").c_str());
@@ -760,6 +761,21 @@ SDL_Window* DisplayOpen()
         g_options.headless = true;
         g_options.gs = 0;
         return nullptr;
+    }
+    // Vulkan (docs/vulkan.md) has no window or presenter yet (step V4), so OpenGL draws; the probe tells the log whether Vulkan
+    // would have started here
+    if (g_options.gs == 3)
+    {
+        std::string summary;
+        if (NativeGraphics::VulkanProbe(&summary))
+        {
+            Log("graphics: Vulkan starts here (%s), but its window and presenter aren't built yet: OpenGL draws", summary.c_str());
+        }
+        else
+        {
+            Log("graphics: no Vulkan (%s): OpenGL draws", summary.c_str());
+        }
+        g_options.gs = 1;
     }
     // Metal's presenter for the Metal renderer, OpenGL's for the rest; OpenGL's in Metal's place when there's no Apple GPU or
     // Metal's can't draw the window

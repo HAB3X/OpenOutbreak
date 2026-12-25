@@ -76,4 +76,7 @@ here unchanged except for:
   same targets, page tracking and texture caches; every recording's picture the same. The unused CPU read back and upload of
   whole targets (`Download`, `Upload`, `Staging`: memory's copy on the GPU replaced them) left out
 
+- `hw/vulkandevice.cpp`, `hw/vulkanbarriers.cpp` (ps2-native-runtime's, built only with `-DPS2_VULKAN=ON`): a third device, Vulkan,
+  loaded at run time. Step V1 only: it starts, makes colour targets, clears one and reads a pixel; docs/vulkan.md
+
 Fixes made in either place should be copied to the other.

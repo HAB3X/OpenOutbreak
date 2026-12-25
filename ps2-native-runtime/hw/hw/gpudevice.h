@@ -1,8 +1,8 @@
 #pragma once
 
 // The GPU's side of the hardware renderer (hwgs.cpp): HwGs decides what is drawn where (targets by GS page, which copy of a
-// page is newest, the texture caches, batching), and a GpuDevice does it on one GPU interface: OpenGL (gldevice.cpp) or Metal
-// (metaldevice.mm). docs/metal.md has why the line is here.
+// page is newest, the texture caches, batching), and a GpuDevice does it on one GPU interface: OpenGL (gldevice.cpp), Metal
+// (metaldevice.mm) or Vulkan (vulkandevice.cpp). docs/metal.md has why the line is here.
 //
 // What both sides share: the targets' records, the vertexes a batch draws, the batch's key (everything a draw depends on),
 // GS memory's layouts, and what a texture decode or a merge of the CPU's writes needs.
@@ -489,7 +489,10 @@ public:
 // Where a vertex goes past x / 16 * scale + 0.5, in pixels (TWIN_HW_VERTEX_OFFSET, 256ths)
 f32 VertexNudge();
 
-// The devices: OpenGL (with the render thread's context current, or one of its own), Metal (null where there's none)
+// The devices: OpenGL (with the render thread's context current, or one of its own), Metal (null where there's none), Vulkan
+// (null in a build without it: PS2_VULKAN, docs/vulkan.md)
 std::unique_ptr<GpuDevice> MakeGlDevice(HardwareStats& stats, const Gs::Gs& gs);
 std::unique_ptr<GpuDevice> MakeMetalDevice(HardwareStats& stats, const Gs::Gs& gs);
+std::unique_ptr<GpuDevice> MakeVulkanDevice(HardwareStats& stats, const Gs::Gs& gs);
+
 }

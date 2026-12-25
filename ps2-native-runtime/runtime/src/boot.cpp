@@ -51,7 +51,7 @@ void Usage(const char* program)
             "          [--press S:BUTTON[+BUTTON][:HOLD],...] [--key S:KEY[+KEY][:HOLD],...]\n"
             "          [--control FIFO] [--patch FILE]... [--dns ADDRESS] [--online-preview] [--disc-check]\n"
             "          [--type S:TEXT] [--click S:X,Y] [--ui S:KEY,KEY,...] [--joy S:b0+h1+a0=20000[:HOLD],...]\n"
-            "          [--fps] [--gs hardware|software] [--scale 1-8] [--texture-upscale 0|2|4] [--mute] [--audio-dump FILE.wav]\n"
+            "          [--fps] [--gs hardware|metal|vulkan|software] [--scale 1-8] [--texture-upscale 0|2|4] [--mute] [--audio-dump FILE.wav]\n"
             "          [--gs-record S:VBLANKS:FILE] [--gs-replay FILE[:PASSES]] [--vu1-replay FILE[:PASSES]]\n",
             program);
 }
@@ -310,7 +310,7 @@ int ps2_main(int argc, char** argv, const Ps2GameInfo* game)
         else if (a == "--gs")
         {
             std::string which = next();
-            g_options.gs = which == "software" ? 0 : which == "metal" ? 2 : 1;
+            g_options.gs = which == "software" ? 0 : which == "metal" ? 2 : which == "vulkan" ? 3 : 1;
         }
         else if (a == "--scale")
         {
