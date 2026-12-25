@@ -116,7 +116,7 @@ if(PS2_VULKAN)
         DEPENDS ${PS2_VK_SPIRV_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake
         COMMENT "Embedding the Vulkan shaders"
         VERBATIM)
-    target_sources(ps2hw PRIVATE hw/hw/vulkandevice.cpp hw/hw/vulkanmemory.cpp hw/hw/vulkantexture.cpp hw/hw/vulkandraw.cpp hw/hw/vulkanbarriers.cpp
+    target_sources(ps2hw PRIVATE hw/hw/vulkangpu.cpp hw/hw/vulkandevice.cpp hw/hw/vulkanmemory.cpp hw/hw/vulkantexture.cpp hw/hw/vulkandraw.cpp hw/hw/vulkanbarriers.cpp
                                  hw/hw/vulkanalloc.cpp ${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp)
     target_include_directories(ps2hw PUBLIC ${PS2_VULKAN_INCLUDE_DIR})
 else()

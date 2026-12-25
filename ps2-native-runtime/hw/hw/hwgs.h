@@ -68,7 +68,7 @@ bool HardwareReadDisplay(Gs::DisplayImage& image);
 // slot) for the window to draw while the renderer goes on drawing. OpenGL's: a texture of the window's shared context, the
 // window's fence from its last drawing of the slot's copy waited for first (null: none), and a fence the window's context waits
 // for made. Metal's: a texture (id<MTLTexture>) the Metal presenter draws, its copy committed to the queue they share (no
-// fences). False when the shown buffer isn't a render target (the picture is read from local memory)
+// fences). Vulkan's: a VulkanShown (a texture and the semaphore values that order its copy and its drawing). False when the shown buffer isn't a render target (the picture is read from local memory)
 struct ShownTexture
 {
     u32 texture;
@@ -76,6 +76,8 @@ struct ShownTexture
     u32 width;
     u32 height;
     void* fence;
+    // Vulkan's: a VulkanShown (vulkangpu.h) the Vulkan device owns, its copy ordered by timeline semaphores (no fences)
+    void* vulkan;
 };
 bool HardwareCopyDisplay(u32 slot, void* drawnFence, ShownTexture* shown);
 

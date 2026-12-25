@@ -31,10 +31,31 @@ namespace NativeGraphics::Vk
     X(vkCreateDebugUtilsMessengerEXT)     \
     X(vkDestroyDebugUtilsMessengerEXT)
 
+// Only with a window's surface (VK_KHR_surface, the window system's extension)
+#define PS2_VK_SURFACE_FUNCTIONS(X)       \
+    X(vkGetPhysicalDeviceSurfaceSupportKHR) \
+    X(vkGetPhysicalDeviceSurfaceCapabilitiesKHR) \
+    X(vkGetPhysicalDeviceSurfaceFormatsKHR) \
+    X(vkGetPhysicalDeviceSurfacePresentModesKHR)
+
+// Only on a device made with VK_KHR_swapchain
+#define PS2_VK_SWAPCHAIN_FUNCTIONS(X)     \
+    X(vkCreateSwapchainKHR)               \
+    X(vkDestroySwapchainKHR)              \
+    X(vkGetSwapchainImagesKHR)            \
+    X(vkAcquireNextImageKHR)              \
+    X(vkQueuePresentKHR)
+
 #define PS2_VK_DEVICE_FUNCTIONS(X)        \
     X(vkDestroyDevice)                    \
     X(vkGetDeviceQueue)                   \
     X(vkQueueSubmit)                      \
+    X(vkQueueSubmit2)                     \
+    X(vkCreateSemaphore)                  \
+    X(vkDestroySemaphore)                 \
+    X(vkWaitSemaphores)                   \
+    X(vkCmdPushConstants)                 \
+    X(vkCmdBindVertexBuffers)             \
     X(vkQueueWaitIdle)                    \
     X(vkDeviceWaitIdle)                   \
     X(vkCreateCommandPool)                \
@@ -106,7 +127,9 @@ struct Functions
     PS2_VK_GLOBAL_FUNCTIONS(X)
     PS2_VK_INSTANCE_FUNCTIONS(X)
     PS2_VK_DEBUG_FUNCTIONS(X)
+    PS2_VK_SURFACE_FUNCTIONS(X)
     PS2_VK_DEVICE_FUNCTIONS(X)
+    PS2_VK_SWAPCHAIN_FUNCTIONS(X)
 #undef X
 };
 }

@@ -17,7 +17,6 @@ namespace NativeGraphics
 {
 namespace
 {
-constexpr const char* ValidationLayer = "VK_LAYER_KHRONOS_validation";
 constexpr VkFormat TargetFormat = VK_FORMAT_R8G8B8A8_UNORM;
 // A depth target holds the GS's depth value itself (up to 32 bits), as Metal's does
 constexpr VkFormat DepthFormat = VK_FORMAT_R32_UINT;
@@ -32,79 +31,7 @@ constexpr VkDeviceSize FirstStagingSize = 2ull * 1024 * 1024;
 // A command buffer is sent to the GPU when this much has been recorded into it (operations: barriers and dispatches) or staged
 constexpr u32 MaxOperations = 128;
 constexpr VkDeviceSize MaxStagedBytes = 32ull * 1024 * 1024;
-
-std::atomic<u32> g_validationMessages{0};
-
-// The layer's own messages (types VALIDATION and PERFORMANCE) are counted, and the test fails on any. GENERAL ones come from the
-// loader and the drivers (this VM's Imagination ICD can't find a device and says so on every start): they are printed, and
-// not counted, because they say nothing about this code's use of Vulkan
-VKAPI_ATTR VkBool32 VKAPI_CALL ValidationMessage(VkDebugUtilsMessageSeverityFlagBitsEXT severity, VkDebugUtilsMessageTypeFlagsEXT type,
-                                                 const VkDebugUtilsMessengerCallbackDataEXT* data, void*)
-{
-    if ((severity & (VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)) != 0)
-    {
-        const bool counted =
-            (type & (VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT)) != 0;
-        if (counted)
-        {
-            g_validationMessages++;
-        }
-        std::fprintf(stderr, "graphics: Vulkan %s %s%s: [%s] %s\n", counted ? "validation" : "loader or driver",
-                     (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0 ? "error" : "warning",
-                     counted ? "" : " (not counted)", data->pMessageIdName != nullptr ? data->pMessageIdName : "",
-                     data->pMessage != nullptr ? data->pMessage : "");
-    }
-    return VK_FALSE;
 }
-
-const char* DeviceTypeName(VkPhysicalDeviceType type)
-{
-    switch (type)
-    {
-    case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU: return "discrete GPU";
-    case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU: return "integrated GPU";
-    case VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU: return "virtual GPU";
-    case VK_PHYSICAL_DEVICE_TYPE_CPU: return "software (CPU)";
-    default: return "other";
-    }
-}
-
-// Discrete first, then integrated, virtual, software (llvmpipe: accepted when it is all there is)
-int DeviceRank(VkPhysicalDeviceType type)
-{
-    switch (type)
-    {
-    case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU: return 4;
-    case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU: return 3;
-    case VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU: return 2;
-    case VK_PHYSICAL_DEVICE_TYPE_CPU: return 1;
-    default: return 0;
-    }
-}
-
-bool Has(const std::vector<std::string>& names, const char* name)
-{
-    return std::find(names.begin(), names.end(), name) != names.end();
-}
-
-bool ValidationWanted()
-{
-    const char* value = std::getenv("PS2_VULKAN_VALIDATION");
-    return value != nullptr && std::strcmp(value, "1") == 0;
-}
-}
-
-const char* VulkanDevice::BlendPathName(BlendPath path)
-{
-    switch (path)
-    {
-    case BlendPath::PixelInterlock: return "fragment shader pixel interlock";
-    case BlendPath::RasterizationOrder: return "rasterization order attachment access";
-    default: return "a copy of the target";
-    }
-}
-
-u32 VulkanDevice::ValidationMessages() { return g_validationMessages.load(); }
 
 VulkanDevice::~VulkanDevice() { Destroy(); }
 
@@ -119,429 +46,6 @@ bool VulkanDevice::Check(VkResult result, const char* what)
 }
 
 // ---- Start-up
-
-bool VulkanDevice::LoadLibrary()
-{
-    PFN_vkGetInstanceProcAddr get = nullptr;
-    // SDL's own load when its video is up (the window's surface in step V4 is made with the same library); else the loader
-    // is opened by name, which needs no video (the tests, the probe before a window)
-    if (SDL_WasInit(SDL_INIT_VIDEO) != 0)
-    {
-        if (SDL_Vulkan_LoadLibrary(nullptr))
-        {
-            sdlLibrary_ = true;
-            get = reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_Vulkan_GetVkGetInstanceProcAddr());
-        }
-        else
-        {
-            std::fprintf(stderr, "graphics: Vulkan: SDL's video driver has no Vulkan (%s): opening the loader by name\n",
-                         SDL_GetError());
-        }
-    }
-    if (get == nullptr)
-    {
-#if defined(_WIN32)
-        const char* names[] = {"vulkan-1.dll"};
-#elif defined(__APPLE__)
-        const char* names[] = {"libvulkan.1.dylib", "libvulkan.dylib", "libMoltenVK.dylib"};
-#else
-        const char* names[] = {"libvulkan.so.1", "libvulkan.so"};
-#endif
-        for (const char* name : names)
-        {
-            SDL_SharedObject* library = SDL_LoadObject(name);
-            if (library == nullptr)
-            {
-                continue;
-            }
-            get = reinterpret_cast<PFN_vkGetInstanceProcAddr>(SDL_LoadFunction(library, "vkGetInstanceProcAddr"));
-            if (get != nullptr)
-            {
-                library_ = library;
-                break;
-            }
-            SDL_UnloadObject(library);
-        }
-    }
-    if (get == nullptr)
-    {
-        skipReason_ = "no Vulkan loader (libvulkan) on this machine";
-        return false;
-    }
-
-    fn_.vkGetInstanceProcAddr = get;
-#define X(name) fn_.name = reinterpret_cast<PFN_##name>(get(VK_NULL_HANDLE, #name));
-    PS2_VK_GLOBAL_FUNCTIONS(X)
-#undef X
-    // vkEnumerateInstanceVersion is there from Vulkan 1.1's loader; without it the loader is 1.0 (and too old)
-    if (fn_.vkEnumerateInstanceVersion == nullptr || fn_.vkCreateInstance == nullptr ||
-        fn_.vkEnumerateInstanceExtensionProperties == nullptr || fn_.vkEnumerateInstanceLayerProperties == nullptr)
-    {
-        skipReason_ = "the Vulkan loader is older than 1.1";
-        return false;
-    }
-    return true;
-}
-
-bool VulkanDevice::MakeInstance()
-{
-    u32 version = 0;
-    if (!Check(fn_.vkEnumerateInstanceVersion(&version), "vkEnumerateInstanceVersion"))
-    {
-        return false;
-    }
-    if (version < VK_API_VERSION_1_3)
-    {
-        skipReason_ = "the Vulkan loader is older than 1.3";
-        return false;
-    }
-
-    std::vector<const char*> layers;
-    std::vector<const char*> extensions;
-    validation_ = ValidationWanted();
-    VkValidationFeatureEnableEXT enables[] = {VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT};
-    VkValidationFeaturesEXT features{};
-    features.sType = VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT;
-    features.enabledValidationFeatureCount = 1;
-    features.pEnabledValidationFeatures = enables;
-    VkDebugUtilsMessengerCreateInfoEXT messenger{};
-    messenger.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
-    messenger.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-    messenger.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
-                            VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
-    messenger.pfnUserCallback = ValidationMessage;
-
-    if (validation_)
-    {
-        // Asked for, so missing is a failure and not a quiet run without it: the tests' "clean" counts for something
-        u32 count = 0;
-        std::vector<VkLayerProperties> available;
-        if (fn_.vkEnumerateInstanceLayerProperties(&count, nullptr) == VK_SUCCESS)
-        {
-            available.resize(count);
-            fn_.vkEnumerateInstanceLayerProperties(&count, available.data());
-        }
-        std::vector<std::string> layerNames;
-        for (const auto& layer : available)
-        {
-            layerNames.push_back(layer.layerName);
-        }
-        // VK_EXT_debug_utils is the loader's own; VK_EXT_validation_features is the validation layer's, listed only when that
-        // layer is asked for it by name
-        std::vector<std::string> extensionNames;
-        if (Has(layerNames, ValidationLayer))
-        {
-            for (const char* layerName : {static_cast<const char*>(nullptr), ValidationLayer})
-            {
-                count = 0;
-                std::vector<VkExtensionProperties> list;
-                if (fn_.vkEnumerateInstanceExtensionProperties(layerName, &count, nullptr) == VK_SUCCESS)
-                {
-                    list.resize(count);
-                    fn_.vkEnumerateInstanceExtensionProperties(layerName, &count, list.data());
-                }
-                for (const auto& extension : list)
-                {
-                    extensionNames.push_back(extension.extensionName);
-                }
-            }
-        }
-        if (!Has(layerNames, ValidationLayer) || !Has(extensionNames, VK_EXT_DEBUG_UTILS_EXTENSION_NAME) ||
-            !Has(extensionNames, VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME))
-        {
-            std::fprintf(stderr,
-                         "graphics: Vulkan: PS2_VULKAN_VALIDATION=1 but %s (with %s and %s) isn't installed: not starting\n",
-                         ValidationLayer, VK_EXT_DEBUG_UTILS_EXTENSION_NAME, VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
-            return false;
-        }
-        layers.push_back(ValidationLayer);
-        extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-        extensions.push_back(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
-        // The messenger and the features are in the instance's own create info too, so what the layer says while the instance
-        // is made and let go of is heard
-        messenger.pNext = &features;
-    }
-
-    VkApplicationInfo app{};
-    app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    app.pApplicationName = "OpenOutbreak";
-    app.pEngineName = "ps2-native-runtime";
-    app.apiVersion = VK_API_VERSION_1_3;
-
-    VkInstanceCreateInfo info{};
-    info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
-    info.pNext = validation_ ? &messenger : nullptr;
-    info.pApplicationInfo = &app;
-    info.enabledLayerCount = static_cast<u32>(layers.size());
-    info.ppEnabledLayerNames = layers.data();
-    info.enabledExtensionCount = static_cast<u32>(extensions.size());
-    info.ppEnabledExtensionNames = extensions.data();
-    const VkResult made = fn_.vkCreateInstance(&info, nullptr, &instance_);
-    if (made == VK_ERROR_INCOMPATIBLE_DRIVER)
-    {
-        skipReason_ = "no Vulkan driver (VK_ERROR_INCOMPATIBLE_DRIVER)";
-        return false;
-    }
-    if (!Check(made, "vkCreateInstance"))
-    {
-        return false;
-    }
-
-#define X(name) fn_.name = reinterpret_cast<PFN_##name>(fn_.vkGetInstanceProcAddr(instance_, #name));
-    PS2_VK_INSTANCE_FUNCTIONS(X)
-    if (validation_)
-    {
-        PS2_VK_DEBUG_FUNCTIONS(X)
-    }
-#undef X
-    if (validation_)
-    {
-        messenger.pNext = nullptr;
-        if (!Check(fn_.vkCreateDebugUtilsMessengerEXT(instance_, &messenger, nullptr, &messenger_), "vkCreateDebugUtilsMessengerEXT"))
-        {
-            return false;
-        }
-        std::fprintf(stderr, "graphics: Vulkan: validation layer and synchronisation validation on\n");
-    }
-    return true;
-}
-
-bool VulkanDevice::ChoosePhysicalDevice()
-{
-    u32 count = 0;
-    if (!Check(fn_.vkEnumeratePhysicalDevices(instance_, &count, nullptr), "vkEnumeratePhysicalDevices"))
-    {
-        return false;
-    }
-    std::vector<VkPhysicalDevice> devices(count);
-    if (count != 0 && !Check(fn_.vkEnumeratePhysicalDevices(instance_, &count, devices.data()), "vkEnumeratePhysicalDevices"))
-    {
-        return false;
-    }
-    if (count == 0)
-    {
-        skipReason_ = "Vulkan has no device here";
-        return false;
-    }
-
-    int bestRank = -1;
-    for (u32 i = 0; i < count; i++)
-    {
-        VkPhysicalDeviceProperties properties{};
-        fn_.vkGetPhysicalDeviceProperties(devices[i], &properties);
-        const char* why = nullptr;
-
-        VkPhysicalDeviceVulkan13Features features13{};
-        features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
-        VkPhysicalDeviceFeatures2 features{};
-        features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-        if (properties.apiVersion >= VK_API_VERSION_1_3)
-        {
-            features.pNext = &features13;
-            fn_.vkGetPhysicalDeviceFeatures2(devices[i], &features);
-        }
-        // The draw writes the targets from the fragment shader (storage images) with no render pass attachments (dynamic
-        // rendering); without them the device still does everything else, but ReadsDestination() says no
-        const bool drawFeatures = features13.dynamicRendering == VK_TRUE && features.features.fragmentStoresAndAtomics == VK_TRUE;
-
-        u32 families = 0;
-        fn_.vkGetPhysicalDeviceQueueFamilyProperties(devices[i], &families, nullptr);
-        std::vector<VkQueueFamilyProperties> family(families);
-        fn_.vkGetPhysicalDeviceQueueFamilyProperties(devices[i], &families, family.data());
-        u32 graphics = families;
-        for (u32 f = 0; f < families; f++)
-        {
-            if ((family[f].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0)
-            {
-                graphics = f;
-                break;
-            }
-        }
-        const u32 timestampBits = graphics < families ? family[graphics].timestampValidBits : 0;
-
-        // Both target formats are drawn into, sampled, written by compute shaders and copied
-        constexpr VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
-                                                VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT | VK_FORMAT_FEATURE_TRANSFER_SRC_BIT |
-                                                VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
-        bool formatsOk = true;
-        for (const VkFormat wanted : {TargetFormat, DepthFormat})
-        {
-            VkFormatProperties format{};
-            fn_.vkGetPhysicalDeviceFormatProperties(devices[i], wanted, &format);
-            formatsOk = formatsOk && (format.optimalTilingFeatures & needed) == needed;
-        }
-        // The compute shaders work in groups of 256, and GS memory's copy is one 4 MB storage buffer
-        const VkPhysicalDeviceLimits& limits = properties.limits;
-        const bool computeOk = limits.maxComputeWorkGroupInvocations >= 256 && limits.maxComputeWorkGroupSize[0] >= 256 &&
-                               limits.maxStorageBufferRange >= Gs::LocalMemoryBytes && limits.maxUniformBufferRange >= 256 &&
-                               limits.maxComputeWorkGroupCount[0] >= 4096;
-
-        if (properties.apiVersion < VK_API_VERSION_1_3)
-        {
-            why = "Vulkan older than 1.3";
-        }
-        else if (features13.synchronization2 != VK_TRUE)
-        {
-            why = "no synchronization2";
-        }
-        else if (graphics == families)
-        {
-            why = "no graphics queue";
-        }
-        else if (!formatsOk)
-        {
-            why = "RGBA8 and R32 uint targets not supported";
-        }
-        else if (!computeOk)
-        {
-            why = "compute limits too small";
-        }
-
-        std::fprintf(stderr, "graphics: Vulkan: device %u: %s (%s, Vulkan %u.%u.%u): %s\n", i, properties.deviceName,
-                     DeviceTypeName(properties.deviceType), VK_API_VERSION_MAJOR(properties.apiVersion),
-                     VK_API_VERSION_MINOR(properties.apiVersion), VK_API_VERSION_PATCH(properties.apiVersion),
-                     why != nullptr ? why : "usable");
-        if (why == nullptr && DeviceRank(properties.deviceType) > bestRank)
-        {
-            bestRank = DeviceRank(properties.deviceType);
-            physical_ = devices[i];
-            queueFamily_ = graphics;
-            deviceName_ = properties.deviceName;
-            // A target is drawn into with no attachments, so the framebuffer's limits apply too
-            maxImageSize_ = std::min({properties.limits.maxImageDimension2D, properties.limits.maxFramebufferWidth,
-                                      properties.limits.maxFramebufferHeight});
-            fragmentStores_ = drawFeatures;
-            timestampBits_ = timestampBits;
-            timestampPeriod_ = properties.limits.timestampPeriod;
-            // Staged data goes at offsets the device accepts for a uniform and a storage buffer
-            stagingAlignment_ = std::max<VkDeviceSize>({256, limits.minUniformBufferOffsetAlignment, limits.minStorageBufferOffsetAlignment});
-        }
-    }
-
-    if (physical_ == VK_NULL_HANDLE)
-    {
-        skipReason_ = "no Vulkan device can do it (needs Vulkan 1.3 with synchronization2 and a graphics queue)";
-        return false;
-    }
-    fn_.vkGetPhysicalDeviceMemoryProperties(physical_, &memory_);
-    std::fprintf(stderr, "graphics: Vulkan: using %s\n", deviceName_.c_str());
-    return true;
-}
-
-// Which of the blending paths the device could take (docs/vulkan.md); the pixel interlock's is the one turned on, in
-// MakeLogicalDevice
-void VulkanDevice::QueryBlending(const std::vector<std::string>& extensions)
-{
-    const bool interlockExtension = Has(extensions, VK_EXT_FRAGMENT_SHADER_INTERLOCK_EXTENSION_NAME);
-    const bool orderExtension = Has(extensions, VK_EXT_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME) ||
-                                Has(extensions, VK_ARM_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME);
-
-    VkPhysicalDeviceFragmentShaderInterlockFeaturesEXT interlock{};
-    interlock.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADER_INTERLOCK_FEATURES_EXT;
-    VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesEXT order{};
-    order.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_FEATURES_EXT;
-    // Only the structures of extensions the device lists go in the chain
-    void* chain = nullptr;
-    if (interlockExtension)
-    {
-        interlock.pNext = chain;
-        chain = &interlock;
-    }
-    if (orderExtension)
-    {
-        order.pNext = chain;
-        chain = &order;
-    }
-    VkPhysicalDeviceFeatures2 features{};
-    features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-    features.pNext = chain;
-    fn_.vkGetPhysicalDeviceFeatures2(physical_, &features);
-
-    pixelInterlock_ = interlockExtension && interlock.fragmentShaderPixelInterlock == VK_TRUE;
-    rasterizationOrder_ = orderExtension && order.rasterizationOrderColorAttachmentAccess == VK_TRUE;
-    dualSource_ = features.features.dualSrcBlend == VK_TRUE;
-    blendPath_ = pixelInterlock_ ? BlendPath::PixelInterlock
-                                 : rasterizationOrder_ ? BlendPath::RasterizationOrder : BlendPath::CopyOfTarget;
-    std::fprintf(stderr,
-                 "graphics: Vulkan: blending: pixel interlock %s, rasterization order attachment access %s, dual-source %s: "
-                 "the path is %s\n",
-                 pixelInterlock_ ? "yes" : "no", rasterizationOrder_ ? "yes" : "no", dualSource_ ? "yes" : "no",
-                 BlendPathName(blendPath_));
-}
-
-bool VulkanDevice::MakeLogicalDevice()
-{
-    u32 count = 0;
-    fn_.vkEnumerateDeviceExtensionProperties(physical_, nullptr, &count, nullptr);
-    std::vector<VkExtensionProperties> list(count);
-    fn_.vkEnumerateDeviceExtensionProperties(physical_, nullptr, &count, list.data());
-    std::vector<std::string> extensions;
-    for (const auto& extension : list)
-    {
-        extensions.push_back(extension.extensionName);
-    }
-    QueryBlending(extensions);
-    // The draw goes through the pixel interlock: the one blending path built (the others are step V5)
-    drawReady_ = pixelInterlock_ && fragmentStores_;
-    if (renderer_ && !drawReady_)
-    {
-        skipReason_ = !pixelInterlock_ ? "the GPU has no fragment shader pixel interlock, the one blending path built (the fallback paths are step V5)"
-                                       : "the GPU can't write its targets from a fragment shader";
-        std::fprintf(stderr, "graphics: Vulkan: %s: not used for drawing\n", skipReason_.c_str());
-        return false;
-    }
-
-    const f32 priority = 1.0f;
-    VkDeviceQueueCreateInfo queue{};
-    queue.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
-    queue.queueFamilyIndex = queueFamily_;
-    queue.queueCount = 1;
-    queue.pQueuePriorities = &priority;
-
-    VkPhysicalDeviceFragmentShaderInterlockFeaturesEXT interlock{};
-    interlock.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADER_INTERLOCK_FEATURES_EXT;
-    interlock.fragmentShaderPixelInterlock = VK_TRUE;
-    VkPhysicalDeviceVulkan13Features features13{};
-    features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
-    features13.synchronization2 = VK_TRUE;
-    features13.dynamicRendering = drawReady_ ? VK_TRUE : VK_FALSE;
-    features13.pNext = drawReady_ ? static_cast<void*>(&interlock) : nullptr;
-    VkPhysicalDeviceFeatures2 features2{};
-    features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-    features2.features.fragmentStoresAndAtomics = drawReady_ ? VK_TRUE : VK_FALSE;
-    features2.pNext = &features13;
-    const char* enabledExtensions[] = {VK_EXT_FRAGMENT_SHADER_INTERLOCK_EXTENSION_NAME};
-    VkDeviceCreateInfo info{};
-    info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-    info.pNext = &features2;
-    info.queueCreateInfoCount = 1;
-    info.pQueueCreateInfos = &queue;
-    info.enabledExtensionCount = drawReady_ ? 1 : 0;
-    info.ppEnabledExtensionNames = enabledExtensions;
-    if (!Check(fn_.vkCreateDevice(physical_, &info, nullptr, &device_), "vkCreateDevice"))
-    {
-        return false;
-    }
-
-    const bool loaded = [&] {
-#define X(name)                                                                              \
-    fn_.name = reinterpret_cast<PFN_##name>(fn_.vkGetDeviceProcAddr(device_, #name));        \
-    if (fn_.name == nullptr)                                                                 \
-    {                                                                                        \
-        std::fprintf(stderr, "graphics: Vulkan: the driver has no %s\n", #name);             \
-        return false;                                                                        \
-    }
-        PS2_VK_DEVICE_FUNCTIONS(X)
-#undef X
-        return true;
-    }();
-    if (!loaded)
-    {
-        return false;
-    }
-    fn_.vkGetDeviceQueue(device_, queueFamily_, 0, &queue_);
-    return true;
-}
 
 bool VulkanDevice::MakeCommands()
 {
@@ -579,7 +83,18 @@ bool VulkanDevice::MakeCommands()
             }
         }
     }
-    barriers_ = std::make_unique<Vk::BarrierTracker>(fn_.vkCmdPipelineBarrier2);
+    barriers_ = &gpu_->Barriers();
+    // The timeline semaphore every submission signals with its number (a copy for the window is ready when it reaches the copy's)
+    VkSemaphoreTypeCreateInfo timeline{};
+    timeline.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
+    timeline.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
+    VkSemaphoreCreateInfo semaphore{};
+    semaphore.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+    semaphore.pNext = &timeline;
+    if (!Check(fn_.vkCreateSemaphore(device_, &semaphore, nullptr, &timeline_), "vkCreateSemaphore"))
+    {
+        return false;
+    }
 
     Vk::MemoryBackend backend;
     backend.allocate = [this](u32 type, VkDeviceSize size, VkDeviceMemory* memory) {
@@ -688,8 +203,37 @@ bool VulkanDevice::Init()
     {
         return true;
     }
-    if (!LoadLibrary() || !MakeInstance() || !ChoosePhysicalDevice() || !MakeLogicalDevice() || !MakeCommands() || !MakeKernels() ||
-        !MakeDraw())
+    if (gpu_ == nullptr)
+    {
+        // The renderer's device uses the program's one (the window's presenter made it if there is a window); a test's own is its own
+        gpu_ = renderer_ ? VulkanGpu::Shared(nullptr, &skipReason_) : VulkanGpu::Make(false, nullptr, &skipReason_);
+    }
+    else if (renderer_ && !gpu_->drawReady)
+    {
+        skipReason_ = "the GPU has no fragment shader pixel interlock, the one blending path built (the fallback paths are step V5)";
+    }
+    if (gpu_ != nullptr && skipReason_.empty())
+    {
+        // (the instance's and the device's, made by the gpu: this device keeps its handles and limits)
+        fn_ = gpu_->fn;
+        physical_ = gpu_->physical;
+        memory_ = gpu_->memory;
+        device_ = gpu_->device;
+        queueFamily_ = gpu_->queueFamily;
+        queue_ = gpu_->queue;
+        deviceName_ = gpu_->deviceName;
+        maxImageSize_ = gpu_->maxImageSize;
+        fragmentStores_ = gpu_->fragmentStores;
+        drawReady_ = gpu_->drawReady;
+        pixelInterlock_ = gpu_->pixelInterlock;
+        rasterizationOrder_ = gpu_->rasterizationOrder;
+        dualSource_ = gpu_->dualSource;
+        blendPath_ = gpu_->blendPath;
+        timestampBits_ = gpu_->timestampBits;
+        timestampPeriod_ = gpu_->timestampPeriod;
+        stagingAlignment_ = gpu_->stagingAlignment;
+    }
+    if (device_ == VK_NULL_HANDLE || !MakeCommands() || !MakeKernels() || !MakeDraw())
     {
         const std::string why = skipReason_;
         Destroy();
@@ -763,35 +307,20 @@ void VulkanDevice::Destroy()
         {
             fn_.vkDestroyCommandPool(device_, pool_, nullptr);
         }
-        // The memory blocks go with the device that made them
+        if (timeline_ != VK_NULL_HANDLE)
+        {
+            fn_.vkDestroySemaphore(device_, timeline_, nullptr);
+            timeline_ = VK_NULL_HANDLE;
+        }
+        // The memory blocks go with the device that made them (the gpu's device goes with the last that holds it)
         allocator_.reset();
-        fn_.vkDestroyDevice(device_, nullptr);
     }
-    if (messenger_ != VK_NULL_HANDLE)
-    {
-        fn_.vkDestroyDebugUtilsMessengerEXT(instance_, messenger_, nullptr);
-    }
-    if (instance_ != VK_NULL_HANDLE)
-    {
-        fn_.vkDestroyInstance(instance_, nullptr);
-    }
-    if (sdlLibrary_)
-    {
-        SDL_Vulkan_UnloadLibrary();
-    }
-    if (library_ != nullptr)
-    {
-        SDL_UnloadObject(static_cast<SDL_SharedObject*>(library_));
-    }
-    barriers_.reset();
+    barriers_ = nullptr;
     allocator_.reset();
     device_ = VK_NULL_HANDLE;
     pool_ = VK_NULL_HANDLE;
-    messenger_ = VK_NULL_HANDLE;
-    instance_ = VK_NULL_HANDLE;
     physical_ = VK_NULL_HANDLE;
-    sdlLibrary_ = false;
-    library_ = nullptr;
+    gpu_.reset();
 }
 
 // ---- The ring of command buffers
@@ -957,14 +486,32 @@ bool VulkanDevice::Submit()
     {
         return false;
     }
-    VkSubmitInfo submit{};
-    submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submit.commandBufferCount = 1;
-    submit.pCommandBuffers = &slot.commands;
-    if (!Check(fn_.vkQueueSubmit(queue_, 1, &submit, slot.fence), "vkQueueSubmit"))
+    // Signals the timeline with this submission's number, and waits first for what a copy into a slot the window drew is to
+    // follow (the presenter's drawing)
+    VkCommandBufferSubmitInfo commands{};
+    commands.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
+    commands.commandBuffer = slot.commands;
+    VkSemaphoreSubmitInfo signal{};
+    signal.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+    signal.semaphore = timeline_;
+    signal.value = serial_ + 1;
+    signal.stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+    VkSubmitInfo2 submit{};
+    submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
+    submit.waitSemaphoreInfoCount = static_cast<u32>(waits_.size());
+    submit.pWaitSemaphoreInfos = waits_.data();
+    submit.commandBufferInfoCount = 1;
+    submit.pCommandBufferInfos = &commands;
+    submit.signalSemaphoreInfoCount = 1;
+    submit.pSignalSemaphoreInfos = &signal;
     {
-        return false;
+        std::lock_guard<std::mutex> lock(gpu_->queueLock);
+        if (!Check(fn_.vkQueueSubmit2(queue_, 1, &submit, slot.fence), "vkQueueSubmit2"))
+        {
+            return false;
+        }
     }
+    waits_.clear();
     slot.inFlight = true;
     slot.serial = ++serial_;
     return true;
@@ -1402,12 +949,6 @@ bool VulkanDevice::Dispatch(KernelId id, const Bind* binds, u32 count, u32 group
     return true;
 }
 
-void VulkanDevice::NotBuilt(const char* what, const char* step)
-{
-    notBuilt_++;
-    std::fprintf(stderr, "graphics: Vulkan: %s isn't built yet (step %s of docs/research/vulkan-renderer-plan.md)\n", what, step);
-}
-
 // A call given what it can't use (a draw with no target, a picture of a target the device doesn't have): logged, counted, and
 // nothing done
 void VulkanDevice::Refused(const char* what)
@@ -1586,13 +1127,7 @@ bool VulkanDevice::ReadTexture(TextureId texture, u32 level, std::vector<u32>& p
     return true;
 }
 
-// ---- Not built yet (the window's: step V4) and calls that are refused
-
-bool VulkanDevice::CopyPicture(const Picture&, u32, void*, ShownTexture*)
-{
-    NotBuilt("CopyPicture", "V4");
-    return false;
-}
+// ---- Calls that are refused
 
 // ---- The factory and the probe
 
