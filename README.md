@@ -14,12 +14,12 @@ Get the files from the [latest release](https://github.com/HAB3X/OpenOutbreak/re
 
 | System | File | Needs | Tested on |
 |---|---|---|---|
-| macOS, Apple silicon and Intel | [OpenOutbreak-0.3.0-test1-macOS.zip](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/OpenOutbreak-0.3.0-test1-macOS.zip) | macOS 26 or later | An Apple-silicon Mac (M4), with the English patch. Intel only through Rosetta 2 on that Mac |
-| Windows 10 and 11, x64 | [OpenOutbreak-0.3.0-test1-Windows-x64.zip](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/OpenOutbreak-0.3.0-test1-Windows-x64.zip) | 64-bit Windows 10 or 11 | Wine on a Mac only. The English patch step has not been tried on Windows |
-| Linux, x86_64 | [OpenOutbreak-0.3.0-test1-Linux-x86_64.tar.gz](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/OpenOutbreak-0.3.0-test1-Linux-x86_64.tar.gz) | glibc 2.43 or later (Ubuntu 26.04), Qt 6, Python 3 with Pillow and NumPy | A virtual machine running Ubuntu 26.04, drawn in software, under Rosetta 2 |
-| Linux, arm64 | [OpenOutbreak-0.3.0-test1-Linux-arm64.tar.gz](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/OpenOutbreak-0.3.0-test1-Linux-arm64.tar.gz) | The same as x86_64 | A virtual machine running Ubuntu 26.04, drawn in software |
+| macOS, Apple silicon and Intel | [OpenOutbreak-0.3.0-macOS.zip](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/OpenOutbreak-0.3.0-macOS.zip) | macOS 26 or later | An Apple-silicon Mac (M4), with the English patch. Intel only through Rosetta 2 on that Mac |
+| Windows 10 and 11, x64 | [OpenOutbreak-0.3.0-Windows-x64.zip](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/OpenOutbreak-0.3.0-Windows-x64.zip) | 64-bit Windows 10 or 11 | Wine on a Mac only. The English patch step has not been tried on Windows |
+| Linux, x86_64 | [OpenOutbreak-0.3.0-Linux-x86_64.tar.gz](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/OpenOutbreak-0.3.0-Linux-x86_64.tar.gz) | glibc 2.43 or later (Ubuntu 26.04), Qt 6, Python 3 with Pillow and NumPy | A virtual machine running Ubuntu 26.04, drawn in software, under Rosetta 2 |
+| Linux, arm64 | [OpenOutbreak-0.3.0-Linux-arm64.tar.gz](https://github.com/HAB3X/OpenOutbreak/releases/latest/download/OpenOutbreak-0.3.0-Linux-arm64.tar.gz) | The same as x86_64 | A virtual machine running Ubuntu 26.04, drawn in software |
 
-This is 0.3.0 test build 1. Only the Apple-silicon Mac build has been played. The Windows, Linux and Intel Mac downloads
+This is 0.3.0. Only the Apple-silicon Mac build has been played. The Windows, Linux and Intel Mac downloads
 were built and checked by tools, but nobody has played them on those systems yet. Many features have been seen only in
 pictures and tests. The release notes list them.
 
