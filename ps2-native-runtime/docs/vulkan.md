@@ -2,15 +2,13 @@
 
 A third `GpuDevice` (`hw/hw/gpudevice.h`), after OpenGL and Metal, so that Windows, Linux and the Steam Deck can read the
 destination pixel in the shader as Metal does. The design, the blending ladder and the six steps are in
-`docs/research/vulkan-renderer-plan.md` at the top of the repository. This page says what exists now: **steps V1 and V2**.
+`docs/research/vulkan-renderer-plan.md` at the top of the repository. This page says what exists now: **steps V1, V2 and V3**.
 
 ## What exists
 
 ### V1: the start
 
-`VulkanDevice` (`hw/hw/vulkandevice.cpp`) starts, makes targets and reads pixels back. `DrawBatch` is not written, so nothing
-draws and the games do not use it: `--gs vulkan` checks that Vulkan would start, says so in the log, and OpenGL draws (there is no
-Vulkan window or presenter until V4).
+`VulkanDevice` (`hw/hw/vulkandevice.cpp`) starts, makes targets and reads pixels back. (V1 stopped there; V3 below added the draw.)
 
 - **Loading.** Nothing links the Vulkan loader. The device opens it at run time: through SDL (`SDL_Vulkan_LoadLibrary`) when
   SDL's video is up, which is the library the window's surface will need in V4; else by name with `SDL_LoadObject`
@@ -22,7 +20,7 @@ Vulkan window or presenter until V4).
   family.
 - **Blending paths.** The device lists what it could do and logs it: fragment shader pixel interlock, rasterization order
   attachment access, dual-source blending, and the path that would be taken (interlock, else rasterization order, else a copy
-  of the target). None of these extensions is turned on yet. `ReadsDestination()` is false until V3.
+  of the target). Only the first, the pixel interlock, is turned on (V3); `ReadsDestination()` is true exactly when it is.
 - **One barrier tracker** (`hw/hw/vulkanbarriers.cpp`). Every image layout change and barrier, and every buffer barrier, goes
   through it; nothing else calls `vkCmdPipelineBarrier2`. The device says how it is about to use an image or a buffer (layout,
   pipeline stages, access) and the tracker records the barrier that needs, or none. It follows a whole image or buffer at a time.
@@ -52,14 +50,95 @@ Vulkan window or presenter until V4).
   barrier tracker can keep following whole images.
 - **Shaders.** `glslc` compiles each `.comp` to SPIR-V and `spirv-val` checks it, in the build; `cmake/embed_spirv.cmake` turns the
   result into the generated `vulkanshaders.cpp`. Without `glslc` and `spirv-val` a `PS2_VULKAN=ON` configure stops with a message.
-- **Not built yet** (`DrawBatch`: V3. `MergeCircuits`, `CopyPicture`, `ReadPicture`, the presenter: V4): each says so in the log,
-  and returns false, 0 or nothing. None crashes or pretends.
+- **Not built yet** (`CopyPicture` and the presenter: V4): says so in the log and returns false. It does not crash or pretend.
+
+### V3: drawing
+
+`DrawBatch`, `MergeCircuits`, `ReadPicture`, `PictureDone` and `GpuSeconds` (`hw/hw/vulkandraw.cpp`), and the shaders
+`draw.vert`, `draw.frag` and `merge_circuits.comp` (with `draw.glsl`, the constants they share). A `--gs-replay` run with
+`--gs vulkan` is drawn by this device; the window is V4.
+
+- **The draw.** One batch is one draw. The colour and the depth target are storage images that the fragment shader reads and
+  writes inside the pixel interlock's critical section (`GL_ARB_fragment_shader_interlock`, `pixel_interlock_ordered`: the
+  fragments of one pixel run it one at a time, in the order of the primitives). It is the same shader as Metal's
+  (`metalshaders.h`) in the same order of steps: depth test at the GS's sample point, texture function (with the GS's own filter,
+  level of detail and region modes), colour combine with the GS's 7 bit fractions, alpha test and its failure modes, fog, the
+  destination alpha test (DATE), the blend `((A - B) * C >> 7) + D` with PABE, the colour clamp or wrap, dither, FBA, the frame
+  mask and the depth write, on the GS's integers. The depth target is R32_UINT, so the depth test and write are on the GS's 32
+  bit value. The draw has no render pass attachments (dynamic rendering with none): every output is a storage image write.
+  Anything that can drop a fragment (the early depth test, a failed alpha test with KEEP) drops it before the critical section;
+  `draw.frag` is compiled for Vulkan 1.1, where GLSL's `discard` ends the invocation (from 1.3 it only demotes it).
+- **Vertexes** are one storage buffer the vertex shader reads (the 32 byte `HwVertex`); a point is drawn as two triangles, so
+  nothing depends on large points. Positions are not flipped (Vulkan's y goes down as the GS's does); colours, texture
+  coordinates, fog and depth are `noperspective`, as the GS steps them.
+- **Pipelines.** One general pipeline for triangles and one for lines, made the first time they are needed, on the render thread.
+  Every feature is a branch on the draw's constants. No specialisation, background compile or disk cache (V5).
+- **Barriers.** All through the tracker. A batch tells it the colour and depth target (storage read and write, fragment shader),
+  its texture and the copy of the depth it tests against (sampled), and the tracker puts the barrier between one batch's writes and
+  the next use of the same target. No barrier is needed inside a batch: the interlock orders the pixels. HwGs already splits
+  batches wherever the batch's key changes, a texture or copy has to be made from a target, or a read back is asked for; it does
+  not split for overlap when the device reads the destination (`PlanExact` and the fixed plan switch that off), so the
+  interlock does that job. No second scheme was added.
+- **Descriptors.** Every draw makes one descriptor set (a uniform buffer, the vertexes, the texture and its sampler, the depth
+  copy, the two targets). Pools are 256 sets each; when one is full the slot uses its next, and makes one when it has none, so
+  a command buffer holds any number of draws. Samplers are made once for each filter, wrap and level count.
+- **The merge and the picture.** `MergeCircuits` is a compute shader that puts the PCRTC's two circuits over the background
+  colour into a texture of the picture's size; `ReadPicture` reads a target's rectangle or that texture back; `PictureDone`
+  sends the work. `GpuSeconds` is the GPU's busy time between the two timestamps written at the start and the end of each
+  command buffer (negative when the queue has no timestamps).
+- **Without the interlock.** `ReadsDestination()` is false and the device made for the renderer does not start: it logs why
+  ("the GPU has no fragment shader pixel interlock") and the game draws with OpenGL. The other two paths of the plan are V5. A
+  device made for the tests starts anyway (so the V2 tests run on any GPU) and its `DrawBatch` is refused, counted and logged.
+- **Selection.** `--gs vulkan` with `--gs-replay` runs the renderer on this device: with `--headless` there is no window and
+  no presenter (a small presenter that shows nothing, `runtime/src/presentnull.cpp`, stands in), otherwise OpenGL's window. Any
+  other run with `--gs vulkan` still logs what Vulkan would do and draws with OpenGL, until V4.
+
+#### How it is checked
+
+- `vulkan_draw` (`tests/vulkan_draw_test.cpp`): hand-made one-primitive batches. Two GSs get the same register writes and the same
+  random local memory; one draws with the CPU code, the other has HwGs on this device as its backend. Then every byte of the 128 KB
+  of frame and depth memory is compared. The cases: every blend factor combination (81) in each of CT32, CT24, CT16 and CT16S,
+  clamped and wrapped, as triangles and sprites; every depth test with each depth format, with and without the write, in three
+  colour formats; every alpha test with every failure mode and four reference values in two formats; frame masks in every
+  format; DATE with both DATM, FBA and the depth write; PABE; dither with random matrices; frames in Z32 and Z24 formats; the four
+  primitive shapes. A case where HwGs left a draw to the software GS fails the test (it would prove nothing about the GPU).
+  There is no textured case in it: textures are drawn by the replays below.
+- A batch of 301 blended triangles over the same pixels (the order of drawing matters to the result), compared with the software
+  GS. And 40 batches in a pool of four sets, which has to grow.
+- Validation: the layer and synchronisation validation are on and any message fails the test.
+- **What this proves and what it does not.** lavapipe runs one fragment at a time, so it implements the interlock as nothing: the
+  ordering test shows the draw's results are right, not that a GPU keeps the order. The shader enters the interlock once, around
+  the whole read-modify-write of both targets, and leaves it after the writes; a real GPU has to confirm the order (step V6).
+  Synchronisation validation did not flag a barrier left out before a draw (tried: the colour target's barrier removed, and its
+  access narrowed to a read; both stayed clean; the layer did flag a wrong image layout). So a pass is no proof of the barriers'
+  sufficiency for fragment shader storage accesses; they follow the tracker's rules (tested with no GPU) and V6's real drivers
+  will say more.
+- **Known differences from the software GS.** (1) Lines: the software GS puts one pixel for each step along the longer side, the
+  GPU draws by its own line rule, as Metal does; 30 of about 112 pixels of the test line differ by a pixel across. (2) A colour
+  drawn into a Z16 or Z16S frame is packed as a 16 bit colour by both GPU devices and written as its low 16 bits by the software
+  GS (no game draws such a frame). (3) Interpolation: see the replays.
+- The replays (`--gs-replay FILE --snapshots DIR --snapshot-every 0.1`, 1x, compared with `tools/compare_replays.py`):
+
+| Recording (vblanks) | Vulkan (lavapipe) vs software | Metal vs software | Vulkan vs Metal |
+|---|---|---|---|
+| `bar.gsrec` (60) | 34 of 60 vblanks' hashes the same; 1.703% of pixels differ in the 10 pictures, by 10 at most | 34 the same; 1.699%, by 10 at most | 0.018% (424 pixels in 4 pictures), by 4 at most |
+| `wild.gsrec` (120) | 4 of 120 the same; 5.596%, by 24 at most | 4 the same; 5.442%, by 24 at most | 0.227% (10,416 pixels in 19 pictures), by 6 at most |
+
+  The same vblanks are identical in the three. No draw was left to the software GS in either recording. The software GS gave the
+  same hashes on the Mac and in the Linux VM for both. What differs from the software GS is what the Metal document describes: the
+  GPU steps colours and texture coordinates in floating point where the GS steps its own fixed point, which lands a step either
+  way on some pixels (mostly by 1 or 2). Vulkan against Metal: the differing pixels are not on the pictures' edges (12 of 424 and 167 of 2,314), and where they differ
+  the software GS's value is Metal's for 256 of the bar's 424 and Vulkan's for 164, and for 1,062 and 1,063 of the wild's 2,314
+  (leaving out the picture below): the look of a rounding difference between two interpolators, not of one of them being wrong.
+  One picture (`wild.gsrec`'s 0.211 s, 8,102 pixels, a smooth gradient at the top right) is Metal's rounding matching
+  the software GS at 7,506 of them and llvmpipe's at 470. To make the draw independent of the driver's interpolator, interpolate
+  from the primitive's corners in the shader (V5/V6 follow-up); real GPUs' pictures are V6.
 
 ## Building and running
 
 ```sh
 cmake -S . -B build -G Ninja -DPS2_VULKAN=ON ...   # the usual options, FILE1_DISC and the rest
-ninja -C build vulkan_device_test vulkan_barriers_test vulkan_allocator_test vulkan_target_test vulkan_memory_test vulkan_texture_test
+ninja -C build vulkan_device_test vulkan_barriers_test vulkan_allocator_test vulkan_target_test vulkan_memory_test vulkan_texture_test vulkan_draw_test
 PS2_VULKAN_VALIDATION=1 ctest --test-dir build -R vulkan
 ```
 
@@ -67,8 +146,10 @@ PS2_VULKAN_VALIDATION=1 ctest --test-dir build -R vulkan
 On: the Vulkan headers (`vulkan/vulkan.h`; `libvulkan-dev`, or the Vulkan SDK's `VULKAN_SDK`) are needed. `glslc` and
 `spirv-val` (the Vulkan SDK, or `glslc` and `spirv-tools` packages) are required: the shaders are built with them.
 
-`--gs vulkan`, `$PS2_GS=vulkan` or `renderer = vulkan` in graphics.txt asks for it. When Vulkan is missing, fails to start, or
-(for now) has no presenter, the log says why and OpenGL draws.
+`--gs vulkan`, `$PS2_GS=vulkan` or `renderer = vulkan` in graphics.txt asks for it. It draws a `--gs-replay` (V3). When Vulkan is
+missing, fails to start, has no pixel interlock, or (outside a replay, for now) has no presenter, the log says why and OpenGL draws.
+A replay with the Vulkan device: `biohazard-file1 --disc ISO --headless --mute --gs vulkan --scale 1 --gs-replay FILE.gsrec
+--snapshots DIR` (`SDL_VIDEODRIVER=dummy`, and `PS2_VULKAN_VALIDATION=1` for the layer).
 
 In the Linux VM (Ubuntu 26.04 arm64, Mesa's lavapipe) all the Vulkan tests pass with the layer clean. A machine with no Vulkan
 driver skips the ones that need a GPU: exit code 77, which ctest reports as skipped.
@@ -82,6 +163,7 @@ The tests:
 - `vulkan_memory`: random pages uploaded, turned into every kind of target and back (CT32/24/16/16S, Z32/24/16/16S, the Z frames),
   at scale 1 and 2, and with a base that wraps; merges of every format. Each compared word for word with the software GS's own
   layout (`Gs::ReadPixel`, `Gs::WritePixel`).
+- `vulkan_draw`: the draw against the software GS (above).
 - `vulkan_texture`: every texture format with every CLUT form (CSM1 and CSM2, all four CLUT pixel formats, any CSA, TEXA with and
   without AEM), three levels and a part decode, against `Gs::BackendTexel`; uploads, mipmaps of odd sizes, the upscale (the one
   check with a tolerance, one step of a colour: it is floating point).
@@ -105,9 +187,9 @@ are also tested alone (`vulkan_barriers_test`, no GPU).
 
 ## Not done
 
-V3: `DrawBatch`, the draw shaders, the three blending paths. V4: the window (swapchain from SDL's Vulkan surface), `MergeCircuits`,
-`CopyPicture`, `ReadPicture`, the presenter and the PC menus' overlay. V5: speed (pipeline cache, fewer barriers, a descriptor
-pool sized to need). V6: real GPUs (V2 ran on lavapipe only: its tests pass there, a real driver may differ in what it wants
+V4: the window (swapchain from SDL's Vulkan surface), `CopyPicture`, the presenter and the PC menus' overlay. V5: the other two
+blending paths (rasterization order attachment access, a copy of the target), speed (pipeline cache and specialisation,
+background compile, fewer barriers, a descriptor pool sized to need), and an interpolation that does not depend on the driver. V6: real GPUs (V2 ran on lavapipe only: its tests pass there, a real driver may differ in what it wants
 from a barrier or a buffer). Also not done: Vulkan older than 1.3 (OpenGL draws there), MoltenVK on the Mac (it needs
 `VK_KHR_portability_enumeration`; the Mac stays on Metal), a Renderer row in the PC menus (the file and the options only), more
 than one level or layer in the barrier tracker (levels are made single-level views by the mipmap and decode shaders), a texture

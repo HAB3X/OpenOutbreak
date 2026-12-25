@@ -89,8 +89,9 @@ if(PS2_VULKAN)
     target_link_libraries(vulkan_allocator_test PRIVATE ps2hw)
     add_test(NAME vulkan_allocator COMMAND vulkan_allocator_test)
     # Step V2: targets, copies, the command buffer ring and memory; GS memory against the CPU's layouts; textures against the CPU's
-    # decode. Each on the machine's Vulkan with the validation layer on (exit code 77 is a skip)
-    foreach(name vulkan_target vulkan_memory vulkan_texture)
+    # decode. Step V3: drawing against the software GS. Each on the machine's Vulkan with the validation layer on (exit code 77 is
+    # a skip)
+    foreach(name vulkan_target vulkan_memory vulkan_texture vulkan_draw)
         add_executable(${name}_test tests/${name}_test.cpp)
         target_link_libraries(${name}_test PRIVATE ps2hw)
         add_test(NAME ${name} COMMAND ${name}_test)

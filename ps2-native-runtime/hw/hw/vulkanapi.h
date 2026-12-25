@@ -69,6 +69,19 @@ namespace NativeGraphics::Vk
     X(vkCreatePipelineLayout)             \
     X(vkDestroyPipelineLayout)            \
     X(vkCreateComputePipelines)           \
+    X(vkCreateGraphicsPipelines)          \
+    X(vkCreateSampler)                    \
+    X(vkDestroySampler)                   \
+    X(vkCreateQueryPool)                  \
+    X(vkDestroyQueryPool)                 \
+    X(vkGetQueryPoolResults)              \
+    X(vkCmdResetQueryPool)                \
+    X(vkCmdWriteTimestamp2)               \
+    X(vkCmdBeginRendering)                \
+    X(vkCmdEndRendering)                  \
+    X(vkCmdSetViewport)                   \
+    X(vkCmdSetScissor)                    \
+    X(vkCmdDraw)                          \
     X(vkDestroyPipeline)                  \
     X(vkCreateDescriptorPool)             \
     X(vkDestroyDescriptorPool)            \

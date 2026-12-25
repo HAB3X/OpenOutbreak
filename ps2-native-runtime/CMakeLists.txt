@@ -73,17 +73,23 @@ if(PS2_VULKAN)
     set(PS2_VK_SHADER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/hw/hw/shaders/vulkan)
     file(GLOB PS2_VK_SHADER_INCLUDES ${PS2_VK_SHADER_DIR}/*.glsl)
     set(PS2_VK_SPIRV "")
-    # name, source file, the define that picks the variant (STORAGE: 0 colour as 32 bit, 1 colour as 16 bit, 2 depth)
+    # name, source file, the define that picks the variant (STORAGE: 0 colour as 32 bit, 1 colour as 16 bit, 2 depth; none: ""), and
+    # the Vulkan version the SPIR-V is made for (default 1.3). The draw's fragment shader is made for 1.1: from 1.3 on a GLSL
+    # discard becomes a "demote" (the invocation goes on as a helper), and the draw's discards must end the invocation
     macro(ps2_vulkan_shader name source)
         set(spv ${CMAKE_CURRENT_BINARY_DIR}/shaders/${name}.spv)
         set(defines "")
-        if(${ARGC} GREATER 2)
+        if(${ARGC} GREATER 2 AND NOT "${ARGV2}" STREQUAL "")
             set(defines "-D${ARGV2}")
+        endif()
+        set(shaderEnv vulkan1.3)
+        if(${ARGC} GREATER 3)
+            set(shaderEnv ${ARGV3})
         endif()
         add_custom_command(OUTPUT ${spv}
             COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/shaders
-            COMMAND ${PS2_GLSLC} --target-env=vulkan1.3 -O -I ${PS2_VK_SHADER_DIR} ${defines} ${PS2_VK_SHADER_DIR}/${source} -o ${spv}
-            COMMAND ${PS2_SPIRV_VAL} --target-env vulkan1.3 ${spv}
+            COMMAND ${PS2_GLSLC} --target-env=${shaderEnv} -O -I ${PS2_VK_SHADER_DIR} ${defines} ${PS2_VK_SHADER_DIR}/${source} -o ${spv}
+            COMMAND ${PS2_SPIRV_VAL} --target-env ${shaderEnv} ${spv}
             DEPENDS ${PS2_VK_SHADER_DIR}/${source} ${PS2_VK_SHADER_INCLUDES}
             COMMENT "Compiling and checking Vulkan shader ${name}"
             VERBATIM)
@@ -100,6 +106,9 @@ if(PS2_VULKAN)
     ps2_vulkan_shader(decode_level decode_level.comp)
     ps2_vulkan_shader(upscale upscale.comp)
     ps2_vulkan_shader(mip_down mip_down.comp)
+    ps2_vulkan_shader(merge_circuits merge_circuits.comp)
+    ps2_vulkan_shader(draw_vert draw.vert)
+    ps2_vulkan_shader(draw_frag draw.frag "" vulkan1.1)
     string(REPLACE ";" "|" PS2_VK_SPIRV_ARGUMENT "${PS2_VK_SPIRV}")
     add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp
         COMMAND ${CMAKE_COMMAND} -DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp "-DSHADERS=${PS2_VK_SPIRV_ARGUMENT}"
@@ -107,7 +116,7 @@ if(PS2_VULKAN)
         DEPENDS ${PS2_VK_SPIRV_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_spirv.cmake
         COMMENT "Embedding the Vulkan shaders"
         VERBATIM)
-    target_sources(ps2hw PRIVATE hw/hw/vulkandevice.cpp hw/hw/vulkanmemory.cpp hw/hw/vulkantexture.cpp hw/hw/vulkanbarriers.cpp
+    target_sources(ps2hw PRIVATE hw/hw/vulkandevice.cpp hw/hw/vulkanmemory.cpp hw/hw/vulkantexture.cpp hw/hw/vulkandraw.cpp hw/hw/vulkanbarriers.cpp
                                  hw/hw/vulkanalloc.cpp ${CMAKE_CURRENT_BINARY_DIR}/vulkanshaders.cpp)
     target_include_directories(ps2hw PUBLIC ${PS2_VULKAN_INCLUDE_DIR})
 else()
@@ -124,6 +133,7 @@ add_library(ps2runtime STATIC
     runtime/src/disc.cpp
     runtime/src/display.cpp
     runtime/src/presentgl.cpp
+    runtime/src/presentnull.cpp
     runtime/src/dmac.cpp
     runtime/src/gs.cpp
     runtime/src/replay.cpp

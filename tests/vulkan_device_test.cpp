@@ -86,7 +86,8 @@ int main(int argc, char** argv)
         }
         std::printf("device: %s, blending by %s\n", device.DeviceName().c_str(), VulkanDevice::BlendPathName(device.Blending()));
 
-        CHECK(!device.ReadsDestination());
+        // The draw is built (step V3): the device reads the destination exactly when the GPU has the pixel interlock
+        CHECK(device.ReadsDestination() == (device.Blending() == BlendPath::PixelInterlock));
         CHECK(device.MaxTargetSize() >= 4096);
 
         // A colour target, cleared, read; cleared again (the read's layout to the clear's) and read again
@@ -136,16 +137,18 @@ int main(int argc, char** argv)
         CHECK(device.ReadTargetPixel(depth, 3, 4, &zero));
         device.FreeTarget(depth);
 
-        // What isn't built yet (the draw and the picture, steps V3 and V4) says so and returns nothing: it neither crashes nor
-        // pretends
+        // What the draw is given that it can't use is refused, said and counted (it neither crashes nor pretends); what isn't built
+        // yet (the window's copy, step V4) says so
         const u32 before = device.NotBuiltCalls();
+        const u32 refusedBefore = device.RefusedCalls();
         device.DrawBatch(BatchKey{}, {}, {});
         CHECK(device.MergeCircuits(nullptr, 8, 8, 0.0f, false, 0) == 0);
         std::vector<u32> nothing = {1, 2, 3};
         device.ReadPicture(Picture{}, nothing);
         CHECK(nothing.empty());
+        CHECK(device.RefusedCalls() == refusedBefore + 3);
         CHECK(!device.CopyPicture(Picture{}, 0, nullptr, nullptr));
-        CHECK(device.NotBuiltCalls() == before + 4);
+        CHECK(device.NotBuiltCalls() == before + 1);
 
         // A target let go of is gone: its read fails, and does not crash
         device.FreeTarget(scaled);
@@ -164,8 +167,11 @@ int main(int argc, char** argv)
         Gs::Gs gs;
         std::unique_ptr<GpuDevice> made = MakeVulkanDevice(stats, gs);
         CHECK(made != nullptr);
-        CHECK(made != nullptr && made->Init());
-        CHECK(made != nullptr && !made->ReadsDestination());
+        // The factory's device is the renderer's: it starts only where it can draw (a GPU without the pixel interlock is
+        // refused, and says why, until step V5 builds the fallbacks)
+        const bool starts = made != nullptr && made->Init();
+        CHECK(starts == VulkanProbe(nullptr));
+        CHECK(!starts || made->ReadsDestination());
     }
 
     // The probe the game's start-up uses says what would draw

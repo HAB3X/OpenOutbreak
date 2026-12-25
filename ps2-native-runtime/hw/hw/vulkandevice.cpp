@@ -1,5 +1,5 @@
-// The hardware renderer's Vulkan device, step V2 (vulkandevice.h, docs/vulkan.md): start-up, the command buffer ring, device
-// memory, targets and the V1 reads. Everything here is written from the Vulkan specification and headers.
+// The hardware renderer's Vulkan device, steps V2 and V3 (vulkandevice.h, docs/vulkan.md): start-up, the command buffer ring,
+// device memory, targets and the V1 reads. Everything here is written from the Vulkan specification and headers.
 #include "vulkandevice.h"
 
 #include "vulkanshaders.h"
@@ -27,8 +27,7 @@ constexpr VkImageUsageFlags TargetUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | 
                                           VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 // The device memory blocks the allocator cuts up
 constexpr VkDeviceSize MemoryBlockSize = 32ull * 1024 * 1024;
-// Descriptor sets in one descriptor pool, and the staging buffer's first size
-constexpr u32 PoolSets = 256;
+// The staging buffer's first size
 constexpr VkDeviceSize FirstStagingSize = 2ull * 1024 * 1024;
 // A command buffer is sent to the GPU when this much has been recorded into it (operations: barriers and dispatches) or staged
 constexpr u32 MaxOperations = 128;
@@ -341,6 +340,9 @@ bool VulkanDevice::ChoosePhysicalDevice()
             features.pNext = &features13;
             fn_.vkGetPhysicalDeviceFeatures2(devices[i], &features);
         }
+        // The draw writes the targets from the fragment shader (storage images) with no render pass attachments (dynamic
+        // rendering); without them the device still does everything else, but ReadsDestination() says no
+        const bool drawFeatures = features13.dynamicRendering == VK_TRUE && features.features.fragmentStoresAndAtomics == VK_TRUE;
 
         u32 families = 0;
         fn_.vkGetPhysicalDeviceQueueFamilyProperties(devices[i], &families, nullptr);
@@ -355,6 +357,7 @@ bool VulkanDevice::ChoosePhysicalDevice()
                 break;
             }
         }
+        const u32 timestampBits = graphics < families ? family[graphics].timestampValidBits : 0;
 
         // Both target formats are drawn into, sampled, written by compute shaders and copied
         constexpr VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
@@ -404,7 +407,12 @@ bool VulkanDevice::ChoosePhysicalDevice()
             physical_ = devices[i];
             queueFamily_ = graphics;
             deviceName_ = properties.deviceName;
-            maxImageSize_ = properties.limits.maxImageDimension2D;
+            // A target is drawn into with no attachments, so the framebuffer's limits apply too
+            maxImageSize_ = std::min({properties.limits.maxImageDimension2D, properties.limits.maxFramebufferWidth,
+                                      properties.limits.maxFramebufferHeight});
+            fragmentStores_ = drawFeatures;
+            timestampBits_ = timestampBits;
+            timestampPeriod_ = properties.limits.timestampPeriod;
             // Staged data goes at offsets the device accepts for a uniform and a storage buffer
             stagingAlignment_ = std::max<VkDeviceSize>({256, limits.minUniformBufferOffsetAlignment, limits.minStorageBufferOffsetAlignment});
         }
@@ -420,7 +428,8 @@ bool VulkanDevice::ChoosePhysicalDevice()
     return true;
 }
 
-// Which of the blending paths the device could take (docs/vulkan.md); none of their extensions is turned on yet
+// Which of the blending paths the device could take (docs/vulkan.md); the pixel interlock's is the one turned on, in
+// MakeLogicalDevice
 void VulkanDevice::QueryBlending(const std::vector<std::string>& extensions)
 {
     const bool interlockExtension = Has(extensions, VK_EXT_FRAGMENT_SHADER_INTERLOCK_EXTENSION_NAME);
@@ -455,7 +464,7 @@ void VulkanDevice::QueryBlending(const std::vector<std::string>& extensions)
                                  : rasterizationOrder_ ? BlendPath::RasterizationOrder : BlendPath::CopyOfTarget;
     std::fprintf(stderr,
                  "graphics: Vulkan: blending: pixel interlock %s, rasterization order attachment access %s, dual-source %s: "
-                 "the path would be %s\n",
+                 "the path is %s\n",
                  pixelInterlock_ ? "yes" : "no", rasterizationOrder_ ? "yes" : "no", dualSource_ ? "yes" : "no",
                  BlendPathName(blendPath_));
 }
@@ -472,6 +481,15 @@ bool VulkanDevice::MakeLogicalDevice()
         extensions.push_back(extension.extensionName);
     }
     QueryBlending(extensions);
+    // The draw goes through the pixel interlock: the one blending path built (the others are step V5)
+    drawReady_ = pixelInterlock_ && fragmentStores_;
+    if (renderer_ && !drawReady_)
+    {
+        skipReason_ = !pixelInterlock_ ? "the GPU has no fragment shader pixel interlock, the one blending path built (the fallback paths are step V5)"
+                                       : "the GPU can't write its targets from a fragment shader";
+        std::fprintf(stderr, "graphics: Vulkan: %s: not used for drawing\n", skipReason_.c_str());
+        return false;
+    }
 
     const f32 priority = 1.0f;
     VkDeviceQueueCreateInfo queue{};
@@ -480,14 +498,26 @@ bool VulkanDevice::MakeLogicalDevice()
     queue.queueCount = 1;
     queue.pQueuePriorities = &priority;
 
+    VkPhysicalDeviceFragmentShaderInterlockFeaturesEXT interlock{};
+    interlock.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADER_INTERLOCK_FEATURES_EXT;
+    interlock.fragmentShaderPixelInterlock = VK_TRUE;
     VkPhysicalDeviceVulkan13Features features13{};
     features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
     features13.synchronization2 = VK_TRUE;
+    features13.dynamicRendering = drawReady_ ? VK_TRUE : VK_FALSE;
+    features13.pNext = drawReady_ ? static_cast<void*>(&interlock) : nullptr;
+    VkPhysicalDeviceFeatures2 features2{};
+    features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+    features2.features.fragmentStoresAndAtomics = drawReady_ ? VK_TRUE : VK_FALSE;
+    features2.pNext = &features13;
+    const char* enabledExtensions[] = {VK_EXT_FRAGMENT_SHADER_INTERLOCK_EXTENSION_NAME};
     VkDeviceCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-    info.pNext = &features13;
+    info.pNext = &features2;
     info.queueCreateInfoCount = 1;
     info.pQueueCreateInfos = &queue;
+    info.enabledExtensionCount = drawReady_ ? 1 : 0;
+    info.ppEnabledExtensionNames = enabledExtensions;
     if (!Check(fn_.vkCreateDevice(physical_, &info, nullptr, &device_), "vkCreateDevice"))
     {
         return false;
@@ -536,6 +566,17 @@ bool VulkanDevice::MakeCommands()
             !Check(fn_.vkCreateFence(device_, &fence, nullptr, &slot.fence), "vkCreateFence"))
         {
             return false;
+        }
+        if (timestampBits_ != 0 && timestampPeriod_ > 0.0f)
+        {
+            VkQueryPoolCreateInfo query{};
+            query.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+            query.queryType = VK_QUERY_TYPE_TIMESTAMP;
+            query.queryCount = 2;
+            if (!Check(fn_.vkCreateQueryPool(device_, &query, nullptr, &slot.timestamps), "vkCreateQueryPool"))
+            {
+                return false;
+            }
         }
     }
     barriers_ = std::make_unique<Vk::BarrierTracker>(fn_.vkCmdPipelineBarrier2);
@@ -637,7 +678,8 @@ bool VulkanDevice::MakeKernels()
            MakeKernel(KernelMergeWrites, "merge_writes", {Storage, Uniform, Storage, Storage}) &&
            MakeKernel(KernelDecodeLevel, "decode_level", {Storage, Uniform, Storage, Storage, StorageImage}) &&
            MakeKernel(KernelUpscale, "upscale", {Uniform, Sampled, StorageImage}) &&
-           MakeKernel(KernelMipDown, "mip_down", {Sampled, StorageImage});
+           MakeKernel(KernelMipDown, "mip_down", {Sampled, StorageImage}) &&
+           MakeKernel(KernelMergeCircuits, "merge_circuits", {Sampled, Sampled, StorageImage, Uniform});
 }
 
 bool VulkanDevice::Init()
@@ -646,7 +688,8 @@ bool VulkanDevice::Init()
     {
         return true;
     }
-    if (!LoadLibrary() || !MakeInstance() || !ChoosePhysicalDevice() || !MakeLogicalDevice() || !MakeCommands() || !MakeKernels())
+    if (!LoadLibrary() || !MakeInstance() || !ChoosePhysicalDevice() || !MakeLogicalDevice() || !MakeCommands() || !MakeKernels() ||
+        !MakeDraw())
     {
         const std::string why = skipReason_;
         Destroy();
@@ -677,6 +720,7 @@ void VulkanDevice::Destroy()
         }
         retired_.clear();
         copies_.clear();
+        DestroyDraw();
         while (!images_.empty())
         {
             FreeImage(images_.begin()->first);
@@ -693,6 +737,10 @@ void VulkanDevice::Destroy()
             if (slot.fence != VK_NULL_HANDLE)
             {
                 fn_.vkDestroyFence(device_, slot.fence, nullptr);
+            }
+            if (slot.timestamps != VK_NULL_HANDLE)
+            {
+                fn_.vkDestroyQueryPool(device_, slot.timestamps, nullptr);
             }
         }
         for (Kernel& kernel : kernels_)
@@ -781,6 +829,7 @@ void VulkanDevice::Collect()
     {
         if (slot.inFlight && fn_.vkGetFenceStatus(device_, slot.fence) == VK_SUCCESS)
         {
+            ReadTimestamps(slot);
             Check(fn_.vkResetFences(device_, 1, &slot.fence), "vkResetFences");
             slot.inFlight = false;
         }
@@ -806,10 +855,41 @@ void VulkanDevice::Collect()
     retired_.resize(kept);
 }
 
+// The two timestamps a slot's buffer wrote, as busy time (its fence has passed)
+void VulkanDevice::ReadTimestamps(Slot& slot)
+{
+    if (!slot.timed)
+    {
+        return;
+    }
+    slot.timed = false;
+    u64 ticks[2] = {};
+    if (fn_.vkGetQueryPoolResults(device_, slot.timestamps, 0, 2, sizeof(ticks), ticks, sizeof(u64), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS)
+    {
+        // (only the valid bits count: a counter narrower than 64 bits wraps)
+        const u64 mask = timestampBits_ >= 64 ? ~0ull : ((1ull << timestampBits_) - 1);
+        const u64 busy = ((ticks[1] - ticks[0]) & mask);
+        busyNanoseconds_ += static_cast<u64>(static_cast<double>(busy) * static_cast<double>(timestampPeriod_));
+    }
+}
+
+double VulkanDevice::GpuSeconds() const
+{
+    if (timestampBits_ == 0 || timestampPeriod_ <= 0.0f)
+    {
+        return -1.0;
+    }
+    return static_cast<double>(busyNanoseconds_.load()) * 1e-9;
+}
+
 bool VulkanDevice::WaitSlot(Slot& slot)
 {
     const bool ok = Check(fn_.vkWaitForFences(device_, 1, &slot.fence, VK_TRUE, UINT64_MAX), "vkWaitForFences") &&
                     Check(fn_.vkResetFences(device_, 1, &slot.fence), "vkResetFences");
+    if (ok)
+    {
+        ReadTimestamps(slot);
+    }
     slot.inFlight = false;
     Collect();
     return ok;
@@ -847,6 +927,12 @@ VkCommandBuffer VulkanDevice::Commands()
     {
         return VK_NULL_HANDLE;
     }
+    if (slot.timestamps != VK_NULL_HANDLE)
+    {
+        // The buffer's busy time: a timestamp as it starts and one as it ends (GpuSeconds)
+        fn_.vkCmdResetQueryPool(slot.commands, slot.timestamps, 0, 2);
+        fn_.vkCmdWriteTimestamp2(slot.commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, slot.timestamps, 0);
+    }
     recording_ = static_cast<int>(next_);
     next_ = (next_ + 1) % RingSize;
     return slot.commands;
@@ -862,6 +948,11 @@ bool VulkanDevice::Submit()
 
     Slot& slot = slots_[recording_];
     recording_ = -1;
+    if (slot.timestamps != VK_NULL_HANDLE)
+    {
+        fn_.vkCmdWriteTimestamp2(slot.commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, slot.timestamps, 1);
+        slot.timed = true;
+    }
     if (!Check(fn_.vkEndCommandBuffer(slot.commands), "vkEndCommandBuffer"))
     {
         return false;
@@ -1213,18 +1304,13 @@ bool VulkanDevice::StageUniform(const void* data, size_t bytes, Bind* bind)
     return true;
 }
 
-// One dispatch of a kernel: a descriptor set made for the binds (in the kernel's binding order) from the open slot's pools, bound,
-// and the groups run
-bool VulkanDevice::Dispatch(KernelId id, const Bind* binds, u32 count, u32 groupsX, u32 groupsY)
+// A descriptor set of a layout from the open slot's pools. A pool holds poolSets_ sets; when it is full the next of the slot's pools
+// is used (made when the slot has no more), so a command buffer with any number of draws and dispatches finds its sets. The slot's
+// pools are reset together when its command buffer is opened again
+bool VulkanDevice::AllocateSet(VkDescriptorSetLayout layout, VkDescriptorSet* set)
 {
-    if (Commands() == VK_NULL_HANDLE)
-    {
-        return false;
-    }
     Slot& slot = slots_[recording_];
-    const Kernel& kernel = kernels_[id];
-
-    if (slot.pools.empty() || slot.setsInPool == PoolSets)
+    if (slot.pools.empty() || slot.setsInPool >= poolSets_)
     {
         if (!slot.pools.empty())
         {
@@ -1232,14 +1318,17 @@ bool VulkanDevice::Dispatch(KernelId id, const Bind* binds, u32 count, u32 group
         }
         if (slot.pool >= slot.pools.size())
         {
-            const VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, PoolSets * 4},
-                                                  {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, PoolSets},
-                                                  {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, PoolSets},
-                                                  {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, PoolSets}};
+            // Room for every set to be the biggest: a draw's (a uniform, a storage buffer, two sampled images, a sampler and two
+            // storage images) or a kernel's (up to four storage buffers)
+            const VkDescriptorPoolSize sizes[] = {{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, poolSets_ * 4},
+                                                  {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, poolSets_},
+                                                  {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, poolSets_ * 2},
+                                                  {VK_DESCRIPTOR_TYPE_SAMPLER, poolSets_},
+                                                  {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, poolSets_ * 2}};
             VkDescriptorPoolCreateInfo info{};
             info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-            info.maxSets = PoolSets;
-            info.poolSizeCount = 4;
+            info.maxSets = poolSets_;
+            info.poolSizeCount = 5;
             info.pPoolSizes = sizes;
             VkDescriptorPool pool = VK_NULL_HANDLE;
             if (!Check(fn_.vkCreateDescriptorPool(device_, &info, nullptr, &pool), "vkCreateDescriptorPool"))
@@ -1255,13 +1344,40 @@ bool VulkanDevice::Dispatch(KernelId id, const Bind* binds, u32 count, u32 group
     allocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
     allocate.descriptorPool = slot.pools[slot.pool];
     allocate.descriptorSetCount = 1;
-    allocate.pSetLayouts = &kernel.layout;
-    VkDescriptorSet set = VK_NULL_HANDLE;
-    if (!Check(fn_.vkAllocateDescriptorSets(device_, &allocate, &set), "vkAllocateDescriptorSets"))
+    allocate.pSetLayouts = &layout;
+    if (!Check(fn_.vkAllocateDescriptorSets(device_, &allocate, set), "vkAllocateDescriptorSets"))
     {
         return false;
     }
     slot.setsInPool++;
+    return true;
+}
+
+u32 VulkanDevice::DescriptorPools() const
+{
+    u32 count = 0;
+    for (const Slot& slot : slots_)
+    {
+        count += static_cast<u32>(slot.pools.size());
+    }
+    return count;
+}
+
+// One dispatch of a kernel: a descriptor set made for the binds (in the kernel's binding order) from the open slot's pools, bound,
+// and the groups run
+bool VulkanDevice::Dispatch(KernelId id, const Bind* binds, u32 count, u32 groupsX, u32 groupsY)
+{
+    if (Commands() == VK_NULL_HANDLE)
+    {
+        return false;
+    }
+    Slot& slot = slots_[recording_];
+    const Kernel& kernel = kernels_[id];
+    VkDescriptorSet set = VK_NULL_HANDLE;
+    if (!AllocateSet(kernel.layout, &set))
+    {
+        return false;
+    }
 
     VkWriteDescriptorSet writes[8] = {};
     VkDescriptorBufferInfo buffers[8] = {};
@@ -1290,6 +1406,14 @@ void VulkanDevice::NotBuilt(const char* what, const char* step)
 {
     notBuilt_++;
     std::fprintf(stderr, "graphics: Vulkan: %s isn't built yet (step %s of docs/research/vulkan-renderer-plan.md)\n", what, step);
+}
+
+// A call given what it can't use (a draw with no target, a picture of a target the device doesn't have): logged, counted, and
+// nothing done
+void VulkanDevice::Refused(const char* what)
+{
+    refused_++;
+    std::fprintf(stderr, "graphics: Vulkan: %s: refused\n", what);
 }
 
 // ---- Targets
@@ -1462,24 +1586,7 @@ bool VulkanDevice::ReadTexture(TextureId texture, u32 level, std::vector<u32>& p
     return true;
 }
 
-// ---- Not built yet (each says so)
-
-void VulkanDevice::DrawBatch(const BatchKey&, const std::vector<HwVertex>&, const std::vector<BatchShape>&)
-{
-    NotBuilt("DrawBatch", "V3");
-}
-
-TextureId VulkanDevice::MergeCircuits(const CircuitPicture*, u32, u32, f32, bool, u32)
-{
-    NotBuilt("MergeCircuits", "V4");
-    return 0;
-}
-
-void VulkanDevice::ReadPicture(const Picture&, std::vector<u32>& pixels)
-{
-    pixels.clear();
-    NotBuilt("ReadPicture", "V4");
-}
+// ---- Not built yet (the window's: step V4) and calls that are refused
 
 bool VulkanDevice::CopyPicture(const Picture&, u32, void*, ShownTexture*)
 {
@@ -1489,12 +1596,12 @@ bool VulkanDevice::CopyPicture(const Picture&, u32, void*, ShownTexture*)
 
 // ---- The factory and the probe
 
-std::unique_ptr<GpuDevice> MakeVulkanDevice(HardwareStats& stats, const Gs::Gs&) { return std::make_unique<VulkanDevice>(stats); }
+std::unique_ptr<GpuDevice> MakeVulkanDevice(HardwareStats& stats, const Gs::Gs&) { return std::make_unique<VulkanDevice>(stats, true); }
 
 bool VulkanProbe(std::string* summary)
 {
     HardwareStats stats{};
-    VulkanDevice device(stats);
+    VulkanDevice device(stats, true);
     const bool ok = device.Init();
     if (summary != nullptr)
     {

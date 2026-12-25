@@ -76,8 +76,8 @@ here unchanged except for:
   same targets, page tracking and texture caches; every recording's picture the same. The unused CPU read back and upload of
   whole targets (`Download`, `Upload`, `Staging`: memory's copy on the GPU replaced them) left out
 
-- `hw/vulkandevice.cpp`, `hw/vulkanmemory.cpp`, `hw/vulkantexture.cpp`, `hw/vulkanalloc.cpp`, `hw/vulkanbarriers.cpp`, `hw/shaders/vulkan/` (ps2-native-runtime's, built only with `-DPS2_VULKAN=ON`): a third device, Vulkan,
-  loaded at run time. Steps V1 and V2: it starts, makes targets, holds GS memory on the GPU, decodes textures; it draws nothing yet (V3);
+- `hw/vulkandevice.cpp`, `hw/vulkanmemory.cpp`, `hw/vulkantexture.cpp`, `hw/vulkandraw.cpp`, `hw/vulkanalloc.cpp`, `hw/vulkanbarriers.cpp`, `hw/shaders/vulkan/` (ps2-native-runtime's, built only with `-DPS2_VULKAN=ON`): a third device, Vulkan,
+  loaded at run time. Steps V1 to V3: it starts, makes targets, holds GS memory on the GPU, decodes textures, and draws through the fragment shader pixel interlock (a `--gs-replay` only: the window is V4);
   docs/vulkan.md
 
 Fixes made in either place should be copied to the other.
