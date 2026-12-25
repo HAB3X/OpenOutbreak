@@ -36,6 +36,7 @@
 #include "hwgs.h"
 
 #include "gpudevice.h"
+#include "partial_writes.h"
 #include "replace.h"
 
 #define XXH_INLINE_ALL
@@ -491,12 +492,7 @@ private:
         return true;
     }
     // The records of no use any more: merged, and local memory's rectangle no longer known right
-    void DropPartialWrites()
-    {
-        partialWrites_.erase(std::remove_if(partialWrites_.begin(), partialWrites_.end(),
-                                            [](const PartialWrite& w) { return w.pages.none() && w.valid.none(); }),
-                             partialWrites_.end());
-    }
+    void DropPartialWrites() { PartialWrites::Drop(partialWrites_); }
     // Each page's state: memory's copy out of date, local memory's (the CPU's) out of date, the shadow of what memory's copy
     // holds good (for re-uploads of the same bytes), and when its content last changed
     Gs::PageSet memStale_;
@@ -1632,6 +1628,8 @@ void HwGs::BeforeCpuWriteRect(u32 psm, u32 bp, u32 bw, s32 left, s32 top, s32 ri
         Gs::WholeBlocksOfRect(psm, bp, bw, left, top, right, bottom, write.blocks);
     }
 
+    // (the same picture uploaded again every frame: its new record takes the older ones' place, partial_writes.h)
+    PartialWrites::FoldCovered(partialWrites_, write);
     partialWrites_.push_back(write);
     mergePages_ |= newer;
 }
