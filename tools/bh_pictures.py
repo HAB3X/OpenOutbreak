@@ -79,7 +79,7 @@ def spec(game):
 # --- the keyboard's keys -------------------------------------------------------------------------------------------------
 
 # src/controls.cpp's modes as the key caps use them (its Mode enumerators)
-CONTROL_MODES = {"Play": "play", "MenuMode": "menus", "Title": "title", "Pause": "pause"}
+CONTROL_MODES = {"Play": "play", "MenuMode": "menus", "Title": "title", "Pause": "pause", "PhotoMode": "photo"}
 
 
 def _default_actions():
@@ -118,6 +118,8 @@ def key_names(game):
                     actions[name] = (actions[name][0], [k.strip() for k in keys.split(",") if k.strip()], actions[name][2])
     out = {}
     for name, (button, keys, mode) in actions.items():
+        if mode == "photo":  # photo mode's free camera has no key caps on the game's own pictures
+            continue
         mode = "play" if mode == "play" else "menus" if mode == "menus" else "title"
         if keys and (mode, button) not in out:
             out[(mode, button)] = KEY_LABELS.get(keys[0], keys[0])
