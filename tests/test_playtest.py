@@ -178,7 +178,7 @@ class Rooms(unittest.TestCase):
 
         def peek(address, count=1):
             reads.append(address)
-            if reads.count(M["game"]) == 5:
+            if reads.count(M["game"]) == 7:          # (each look and each door check reads the phase)
                 game.words[M["game"]] = P.PHASE_PLAYING          # (the scene ends)
             return kept(address, count)
         game.peek = peek
@@ -263,6 +263,23 @@ class Watching(unittest.TestCase):
         game.words[tasks["play_state"] & ~3] = tasks["playing"] << 8 * (tasks["play_state"] & 3)
         w.look()
         self.assertEqual(w.nudges, 0)
+
+    def test_a_scenario_the_game_ends_stops_the_run_and_says_why(self):
+        # (Decisions, Decisions' tour: the character collapsed in room 88 and the results screen waited for OK; play "did not come back")
+        game, clock = StandIn(room=88), Clock()
+        w = watch(game, clock, in_play=lambda g: False)
+        game.words[M["game"]] = P.PHASE_RESULTS
+        game.words[M["game"] + 0xA4] = 1 << 24          # (byte 0xA7: the character is out)
+        with self.assertRaises(P.Ended) as end:
+            w.look()
+        self.assertIn("the player's character collapsed in room 88", end.exception.reason)
+        game.words[M["game"] + 0xA4] = 0
+        game.words[M["game"]] = P.PHASE_SCENARIO_END
+        with self.assertRaises(P.Ended) as end:
+            w.look()
+        self.assertIn("the scenario was done", end.exception.reason)
+        game.words[M["game"]] = P.PHASE_PLAYING
+        self.assertIsNone(P.scenario_ended(game))
 
     def test_health_is_refilled_unless_mortal(self):
         game, clock = StandIn(), Clock()
@@ -497,11 +514,14 @@ fifo = a[a.index("--control") + 1]
 os.mkfifo(fifo)
 words, lines = {0x%x: 1 << 16}, 0
 fatal, deaf = int(os.environ.get("FAKE_FATAL_AFTER", 0)), os.environ.get("FAKE_DEAF")
+die = int(os.environ.get("FAKE_DIE_AFTER", 0))
 while True:
     with open(fifo) as f:
         for line in f:
             p = line.split()
             lines += 1
+            if die and lines == die:          # (the character collapses: the results phase, byte 0xA7 set)
+                words[0x%x], words[0x%x] = 13, 1 << 24
             if fatal and lines >= fatal:
                 print("[ps2] fatal: jump to 00000000", flush=True)
                 sys.exit(1)
@@ -513,7 +533,7 @@ while True:
                 print("[ps2] peek %%08x:" %% at + "".join(" %%08x" %% words.get(at + 4 * i, 0) for i in range(int(p[2]))), flush=True)
             if p[0] == "poke":
                 words[int(p[1], 16)] = int(p[2], 16)
-""" % (M["room"] - 4, M["frames"], M["frames"])
+""" % (M["room"] - 4, M["game"], M["game"] + 0xA4, M["frames"], M["frames"])
 
 
 class WholeRun(unittest.TestCase):
@@ -582,6 +602,39 @@ class WholeRun(unittest.TestCase):
         self.assertIn("2 runs: 1 PASS, 1 CRASH", report)
         self.assertNotIn("did not see", report)          # (the second part saw the rest)
         self.assertEqual(P.json.loads((out / "t" / "result.json").read_text())["continued_in"], "t-part2")
+
+    def test_a_death_ends_the_run_with_no_fault(self):
+        os.environ["FAKE_DIE_AFTER"] = "30"
+        r = self.run_it("--seconds", "60")
+        self.assertEqual((r["verdict"], r["problems"]), ("PASS", []))
+        self.assertIn("the player's character collapsed", r["ended"])
+        self.assertLess(r["seconds"], 60)
+
+    def test_all_goes_on_with_a_tour_the_player_died_in_and_enters_that_room_again(self):
+        asked = []
+
+        def one_run(a, folder):
+            asked.append((folder.name, list(a.skip_rooms)))
+            first = not a.skip_rooms
+            r = dict(name=folder.name, game=a.game, scenario=a.scenario, kind=a.kind, seconds=1.0, rooms=[], verdict="PASS", problems=[],
+                     rooms_seen=[1, 2] if first else [3, 4], rooms_missed=[3, 4] if first else [], tour_stopped_in=3 if first else None)
+            if first:
+                r["ended"] = "the player's character collapsed in room 2: ..."
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "result.json").write_text(P.json.dumps(r))
+            return r
+        runs = Path(self.folder.name) / "list.tsv"
+        runs.write_text("t\tfile1\t1\t--kind tour\n")
+        out = Path(self.folder.name) / "all"
+        P.one_run, kept = one_run, P.one_run
+        try:
+            P.run_all([str(runs), "--out", str(out), "--build", str(self.build)])
+        finally:
+            P.one_run = kept
+        self.assertEqual(asked, [("t", []), ("t-part2", [1, 2])])          # (room 3 not left out: the game ended the scenario)
+        report = (out / "report.md").read_text()
+        self.assertIn("2 runs: 2 PASS", report)
+        self.assertIn("- t: the player's character collapsed in room 2", report)
 
     def test_a_fatal_is_a_crash(self):
         os.environ["FAKE_FATAL_AFTER"] = "12"

@@ -78,6 +78,13 @@ OFFLINE_ROOM_SIZE, OFFLINE_ROOM_ROUTINES = 0xA4, 0x94
 # The game state's first byte is the phase of the game task (room_change/game_phases.h): only the playing phase answers a room change;
 # a scripted scene (phase 4) does not, and the tasks alone do not tell it from play in File 2
 PHASE_PLAYING = 2
+# The phases a scenario ends in (game_phases.h): 12 when the game ends it, 13 its results screen, which waits for the player's OK.
+# The game ends it when the player's character collapses (the game state's byte 0xA7, set as the character falls: ScenarioEnd_Countdown
+# fades out for 80 frames and ends the scenario) or when the scenario is done. Health refilled on each look does not stop every death:
+# a hit or a hold between two looks can take all of it. Seen in File 1's Decisions, Decisions tour (rooms 86 and 88, after 13 minutes):
+# the results said YOU DIED, the game showed no task of its own (the results run without the game's frame jobs) and waited for OK.
+PHASE_SCENARIO_END, PHASE_RESULTS = 12, 13
+CHARACTER_OUT = 0xA7
 # The longest the player's being free is waited for before a room change is asked for anyway (End of the Road's opening lasts 70 s)
 SCENE_WAIT = 120
 POSITION = 0x38          # three floats: x, y, z
@@ -112,6 +119,14 @@ class Stopped(Exception):
     def __init__(self, verdict, reason):
         super().__init__(reason)
         self.verdict, self.reason = verdict, reason
+
+
+class Ended(Exception):
+    """The game ended the scenario by itself (the player died, or the scenario was done): no fault, but play cannot go on (`reason`)"""
+
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------------
@@ -422,7 +437,8 @@ def do(game, action, sleep=time.sleep):
 # `clock` can be replaced (the tests run these against a stand-in game with no waiting).
 
 class Watch:
-    """Keeps an eye on the game between actions: the frame counter must move (HANG), play must come back (STUCK), health is refilled"""
+    """Keeps an eye on the game between actions: the frame counter must move (HANG), play must come back (STUCK), health is refilled.
+    A scenario the game ends by itself (scenario_ended) stops the run with Ended: its results screen is not play that fails to come back."""
 
     def __init__(self, game, in_play, nudge, note, mortal=False, hang=20.0, stuck=90.0, clock=time.time):
         self.game, self.in_play, self.nudge, self.note, self.mortal = game, in_play, nudge, note, mortal
@@ -437,6 +453,10 @@ class Watch:
             self.frames, self.moved = now["frames"], t
         elif t - self.moved > self.hang:
             raise Stopped("HANG", f"the game's frame counter stood at {now['frames']} for {self.hang:.0f} s (room {now['room']})")
+        ended = scenario_ended(self.game)
+        if ended:
+            raise Ended(f"{ended} in room {now['room']}: the game ended the scenario and showed its results, which wait for the player's OK, "
+                        "so the run ends there")
         self.playing = bool(self.in_play(self.game))
         if self.playing:
             self.played, self.nudges = t, 0
@@ -477,6 +497,16 @@ def wait_until(watch, done, seconds, sleep=time.sleep, clock=time.time, every=1.
         if done(now) or clock() - start >= seconds:
             return now
         sleep(every)
+
+
+def scenario_ended(game):
+    """What ended the scenario when the game is in its scenario-end or results phase: "the player's character collapsed" or "the scenario
+    was done"; None in any other phase"""
+    m = MEMORY[game.game]
+    if game.peek(m["game"])[0] & 0xFF not in (PHASE_SCENARIO_END, PHASE_RESULTS):
+        return None
+    out = game.peek(m["game"] + (CHARACTER_OUT & ~3))[0] >> 8 * (CHARACTER_OUT & 3) & 0xFF
+    return "the player's character collapsed" if out else "the scenario was done"
 
 
 def free_to_leave(game):
@@ -744,6 +774,9 @@ def one_run(a, folder):
         result["rooms"] = watch.rooms
     except Stopped as stop:
         problems.append((stop.verdict, stop.reason))
+    except Ended as end:
+        note(end.reason)
+        result["ended"] = end.reason
     finally:
         if game is not None:
             was_alive = game.alive()
@@ -764,7 +797,8 @@ def one_run(a, folder):
         if touring.get("at") is not None:
             # (the run ended in this room: `all` goes on with the rest in a run of its own)
             result["tour_stopped_in"] = touring["at"]
-            problems.append((problems[-1][0] if problems else "STUCK", f"the tour ended in room {touring['at']}"))
+            if "ended" not in result:          # (a scenario the game ended is no fault: `all` goes on with the rest all the same)
+                problems.append((problems[-1][0] if problems else "STUCK", f"the tour ended in room {touring['at']}"))
     log = read_log((folder / "game.log").read_text(errors="replace") if (folder / "game.log").exists() else "", known_lines())
     problems += [("CRASH", f"fatal: {line}") for line in log["fatal"]] + [("MISSING", line) for line in log["missing"]]
     verdict = verdict_of(problems)
@@ -835,6 +869,11 @@ def report(out, results, skipped=()):
         md += ["| Run | Verdict | Why | Pictures |", "|---|---|---|---|"]
         md += [f"| {r['name']} | {r['verdict']} | {'; '.join(p[1] for p in r['problems'])[:300].replace('|', '/')} | {r['name']}/sheet.png |" for r in failed]
         md.append("")
+    ended = [r for r in results if r.get("ended")]
+    if ended:
+        md += ["Runs the game ended by itself (no fault: a tour goes on in a further run):", ""]
+        md += [f"- {r['name']}: {r['ended']}" for r in ended]
+        md.append("")
     missed = [r for r in results if r.get("rooms_missed") and not r.get("continued_in")]
     if missed:
         md += ["Rooms the tours did not see (`playtest.py missed` makes a run that starts in each):", ""]
@@ -847,7 +886,7 @@ def report(out, results, skipped=()):
     (out / "report.md").write_text("\n".join(md))
     rows = ["name\tgame\tscenario\tkind\tverdict\tseconds\trooms\twhy"]
     rows += [f"{r['name']}\t{r['game']}\t{r['scenario']}\t{r['kind']}\t{r['verdict']}\t{r['seconds']}\t{','.join(map(str, r.get('rooms', [])))}\t"
-             f"{'; '.join(p[1] for p in r['problems'])}" for r in results]
+             f"{'; '.join([p[1] for p in r['problems']] + ([r['ended']] if r.get('ended') else []))}" for r in results]
     (out / "report.tsv").write_text("\n".join(rows) + "\n")
     return counts
 
@@ -961,12 +1000,14 @@ def run_all(argv):
             a = run_parser().parse_args(words + ["--build", o.build] + (["--skip-rooms", ",".join(map(str, skip))] if skip else []))
             print(f"{name} ...", end=" ", flush=True)
             r = one_run(a, out / name)                       # one game at a time: the next starts when this one has ended
-            print(f"{r['verdict']} ({r['seconds']:.0f} s)" + "".join(f"\n    {p[0]}: {p[1]}" for p in r["problems"]), flush=True)
+            print(f"{r['verdict']} ({r['seconds']:.0f} s)" + "".join(f"\n    {p[0]}: {p[1]}" for p in r["problems"])
+                  + (f"\n    ended: {r['ended']}" if r.get("ended") else ""), flush=True)
             results.append(r)
             report(out, results, skipped)
             if r.get("tour_stopped_in") is None or not r.get("rooms_missed") or part >= MOST_TOUR_PARTS:
                 break
-            skip = sorted(set(skip) | set(r["rooms_seen"]) | {r["tour_stopped_in"]})
+            # (the room it ended in is left out too, unless the game ended the scenario itself: that room was not at fault)
+            skip = sorted(set(skip) | set(r["rooms_seen"]) | (set() if r.get("ended") else {r["tour_stopped_in"]}))
             part += 1
             name = f"{name.split('-part')[0]}-part{part}"
             r["continued_in"] = name
@@ -1007,6 +1048,8 @@ def main(argv):
         print(f"{name}: {r['verdict']} in {r['seconds']:.0f} s; {r['pictures']} pictures: {Path(a.out) / name / 'sheet.png'}")
         for p in r["problems"]:
             print(f"  {p[0]}: {p[1]}")
+        if r.get("ended"):
+            print(f"  ended: {r['ended']}")
         return 0 if r["verdict"] in ("PASS", "FORCED") else 1
     if verb == "all":
         return run_all(rest)

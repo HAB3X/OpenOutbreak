@@ -46,6 +46,12 @@ Each run leaves a folder with `game.log`, `shots/`, `sheet.png` (its pictures on
 
 Lines the original game also causes can be listed in `tests/playtest/known_log_lines.txt` with the reason; they are then not counted.
 
+A run also stops when the game ends the scenario by itself: the player's character collapsed (health is refilled at each look, but a
+hit or a hold between two looks can take all of it), or the scenario was done. The game then shows its results screen, which waits
+for the player's OK. That is no fault, so it is not counted: the run's `ended` line says what happened and where, `report.md` lists
+it, and `all` goes on with the rest of a tour in a further run, the room it was going to included. Before this, a death showed up as
+STUCK, "play did not come back for 90 s" (File 1's Decisions, Decisions tour, 25 December 2026: `docs/notes/oo-test3.md`).
+
 ## How it works, and where the method comes from
 
 - **Into a scenario.** The presses go from the title menu to each game's scenario select and confirm the scenario a new memory card
