@@ -1,0 +1,25 @@
+#version 450
+#extension GL_EXT_samplerless_texture_functions : require
+// The next mipmap level: each texel the average of the 2 x 2 above it, rounded to nearest per channel (the edge's texels repeated
+// where a side is odd). Source and destination are single level views of two levels of one image.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0) uniform texture2D source;
+layout(rgba8, set = 0, binding = 1) uniform writeonly image2D destination;
+
+uvec4 Texel(ivec2 p)
+{
+    return uvec4(texelFetch(source, min(p, textureSize(source, 0) - 1), 0) * 255.0 + 0.5);
+}
+
+void main()
+{
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= imageSize(destination).x || at.y >= imageSize(destination).y)
+    {
+        return;
+    }
+    ivec2 p = at * 2;
+    uvec4 sum = Texel(p) + Texel(p + ivec2(1, 0)) + Texel(p + ivec2(0, 1)) + Texel(p + ivec2(1, 1)) + 2u;
+    imageStore(destination, at, vec4(sum >> 2) / 255.0);
+}

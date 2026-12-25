@@ -1,0 +1,97 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// A texture level decoded from memory's copy as the software GS decodes it (DecodeTexel in gs/gsdraw.cpp: TEXA, the CLUT): RGBA,
+// the PS2's alpha (0x80 = 1.0) in the bytes.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+#include "gslayout.glsl"
+
+layout(std430, set = 0, binding = 0) readonly buffer Memory { uint mem[]; };
+layout(std140, set = 0, binding = 1) uniform Params
+{
+    LAYOUT_PARAMS
+    int psm;
+    int cpsm;
+    int csa;
+    uint ta0;
+    uint ta1;
+    uint aem;
+    ivec4 rect;
+};
+layout(std430, set = 0, binding = 2) readonly buffer Table { uint table[]; };
+// The CLUT's 512 16 bit entries (two to a word)
+layout(std430, set = 0, binding = 3) readonly buffer Clut { uint clut[]; };
+layout(rgba8, set = 0, binding = 4) uniform writeonly image2D level;
+
+#include "gsmemory.glsl"
+
+uint ClutEntry(uint i)
+{
+    return (clut[i >> 1] >> ((i & 1u) * 16u)) & 0xFFFFu;
+}
+
+uint Expand16(uint c)
+{
+    uint alpha = (c & 0x8000u) != 0u ? ta1 : ((aem != 0u && (c & 0x7FFFu) == 0u) ? 0u : ta0);
+    return (c & 31u) << 3 | ((c >> 5) & 31u) << 11 | ((c >> 10) & 31u) << 19 | alpha << 24;
+}
+
+uint ClutColour(uint index)
+{
+    if (cpsm == 0 || cpsm == 1)
+    {
+        uint slot = (index + uint(csa & 15) * 16u) & 255u;
+        uint c = ClutEntry(slot) | ClutEntry(slot + 256u) << 16;
+        if (cpsm == 1)
+        {
+            uint alpha = (aem != 0u && (c & 0xFFFFFFu) == 0u) ? 0u : ta0;
+            c = (c & 0xFFFFFFu) | alpha << 24;
+        }
+        return c;
+    }
+    return Expand16(ClutEntry((index + uint(csa) * 16u) & 511u));
+}
+
+void main()
+{
+    ivec2 p = rect.xy + ivec2(gl_GlobalInvocationID.xy);
+    if (p.x > rect.z || p.y > rect.w)
+    {
+        return;
+    }
+    uint v = MemUnit(UnitAddress(p));
+    uint c;
+    // PSMCT32 0x00, CT24 0x01, CT16 0x02, CT16S 0x0A, T8 0x13, T4 0x14, T8H 0x1B, T4HL 0x24, T4HH 0x2C, Z32 0x30, Z24 0x31,
+    // Z16 0x32, Z16S 0x3A
+    if (psm == 0x00 || psm == 0x30)
+    {
+        c = v;
+    }
+    else if (psm == 0x01 || psm == 0x31)
+    {
+        c = v & 0xFFFFFFu;
+        uint alpha = (aem != 0u && c == 0u) ? 0u : ta0;
+        c = c | alpha << 24;
+    }
+    else if (psm == 0x02 || psm == 0x0A || psm == 0x32 || psm == 0x3A)
+    {
+        c = Expand16(v);
+    }
+    else if (psm == 0x1B)
+    {
+        c = ClutColour(v >> 24);
+    }
+    else if (psm == 0x24)
+    {
+        c = ClutColour((v >> 24) & 15u);
+    }
+    else if (psm == 0x2C)
+    {
+        c = ClutColour(v >> 28);
+    }
+    else
+    {
+        c = ClutColour(v);
+    }
+    imageStore(level, p, vec4(uvec4(c & 255u, (c >> 8) & 255u, (c >> 16) & 255u, c >> 24)) / 255.0);
+}

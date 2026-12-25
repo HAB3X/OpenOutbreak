@@ -363,6 +363,9 @@ struct LayoutTables
     std::vector<u32> inverse[5];
 };
 
+// The tables of every family, made from the software GS's layouts (hwgs.cpp); what InitMemory is given
+LayoutTables MakeLayoutTables();
+
 // The CPU's rectangles of one buffer (a layout) put into memory's copy in one pass: the bits of each unit they set (24 bit
 // and the 8 and 4 bit formats in 32 bit words set part of each), the pages the pass touches, the buffer's pages down
 struct MergeGroup

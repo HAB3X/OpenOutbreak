@@ -1,0 +1,42 @@
+#version 450
+#extension GL_EXT_samplerless_texture_functions : require
+// The texture upscale: a texture's texels read at S times the size with Catmull-Rom's cubic, the edges' texels repeated.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(std140, set = 0, binding = 0) uniform Params { float scale; };
+layout(set = 0, binding = 1) uniform texture2D source;
+layout(rgba8, set = 0, binding = 2) uniform writeonly image2D outImage;
+
+vec4 Fetch(ivec2 p)
+{
+    return texelFetch(source, clamp(p, ivec2(0), textureSize(source, 0) - 1), 0);
+}
+
+vec4 Weights(float t)
+{
+    float t2 = t * t;
+    float t3 = t2 * t;
+    return vec4(-0.5 * t3 + t2 - 0.5 * t, 1.5 * t3 - 2.5 * t2 + 1.0, -1.5 * t3 + 2.0 * t2 + 0.5 * t, 0.5 * t3 - 0.5 * t2);
+}
+
+void main()
+{
+    ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+    if (at.x >= imageSize(outImage).x || at.y >= imageSize(outImage).y)
+    {
+        return;
+    }
+    vec2 position = (vec2(at) + 0.5) / scale - 0.5;
+    vec2 floored = floor(position);
+    ivec2 base = ivec2(floored);
+    vec4 wx = Weights(position.x - floored.x);
+    vec4 wy = Weights(position.y - floored.y);
+    vec4 sum = vec4(0.0);
+    for (int y = 0; y < 4; y++)
+    {
+        vec4 row = Fetch(base + ivec2(-1, y - 1)) * wx.x + Fetch(base + ivec2(0, y - 1)) * wx.y +
+                   Fetch(base + ivec2(1, y - 1)) * wx.z + Fetch(base + ivec2(2, y - 1)) * wx.w;
+        sum += row * wy[y];
+    }
+    imageStore(outImage, at, clamp(sum, 0.0, 1.0));
+}
