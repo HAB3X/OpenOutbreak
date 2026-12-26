@@ -31,6 +31,7 @@
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QRadioButton>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -441,6 +442,54 @@ private slots:
             QVERIFY(refused.recognised);
             QCOMPARE(refused.game, Game::File2);
             QVERIFY2(refused.text.contains(QLatin1String("fan translation")), qPrintable(refused.text));
+        }
+    }
+
+    // The Content page offers the packs the game found, all but the RE4 content (held back from this release)
+    void ContentWithoutRe4()
+    {
+        if (Env("BH_TEST_GAMES").isEmpty())
+        {
+            QSKIP("BH_TEST_GAMES isn't set");
+        }
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        for (const char* pack : {"re4", "sharper"})
+        {
+            QVERIFY(QDir(work.path()).mkpath(QStringLiteral("Biohazard Outbreak Launcher/Packs/") + QLatin1String(pack)));
+        }
+        // (the folder everything is kept in, for the launcher and the games alike)
+        qputenv("RECOMPLAUNCHER_DATA", work.path().toUtf8());
+        const auto usual = qScopeGuard([] { qunsetenv("RECOMPLAUNCHER_DATA"); });
+        Layout layout;
+        QString error;
+        QVERIFY(LayoutFromArguments({QStringLiteral("launcher"), QStringLiteral("--games"), Env("BH_TEST_GAMES")}, layout, error));
+        Store store(layout.launcherFolder);
+        const GamePrograms programs(layout);
+        for (const GameInfo& info : AllGames())
+        {
+            store.SetInstalled(info.game, {QStringLiteral("disc.iso"), Language::English, work.path()});
+            store.SetLastGame(info.game);
+            GameMenu menu(programs, info.game);
+            QVERIFY2(menu.Load(error), qPrintable(error));
+            QStringList offered;
+            const MenuPage* page = menu.Page(QStringLiteral("Gameplay"));
+            QVERIFY(page);
+            for (const MenuRow& row : page->rows)
+            {
+                offered << row.label;
+            }
+            QVERIFY2(offered.contains(QStringLiteral("RE4 content")), qPrintable(offered.join(QStringLiteral(", "))));
+
+            LauncherWindow window(layout, store, programs);
+            window.ShowPage(QStringLiteral("Content"));
+            QStringList shown;
+            for (const QCheckBox* tick : window.findChild<QWidget*>(QStringLiteral("Content"))->findChildren<QCheckBox*>())
+            {
+                shown << tick->text();
+            }
+            Picture(&window, QStringLiteral("content-") + QLatin1String(info.id));
+            QCOMPARE(shown, QStringList{QStringLiteral("sharper")});
         }
     }
 

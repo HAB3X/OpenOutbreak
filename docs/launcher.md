@@ -40,6 +40,7 @@ app and folder; the old commands still make the old ones.
 | Page | What it has | Where it's kept |
 |---|---|---|
 | Play | File 1 and File 2: choose one, or "Add this game" for one not set up | the launcher's `launcher.ini` |
+| Content | the content packs in the launcher's `Packs` folder, each on or off (RE4 content is held back from this release and isn't shown) | the game's settings |
 | Online | how Network Play on obsrv.org works, and the DNS server (`--dns`) | `launcher.ini` |
 | Advanced | the disc, language and folders; open the settings and logs folders; run the wizard; make the English patch again; use a PCSX2 memory card (its saves become the game's, the card they replace kept in `memcards/backups`); look for a newer version | |
 

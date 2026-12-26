@@ -326,7 +326,7 @@ void LauncherWindow::ShowContent()
         m_contentBox->addWidget(Paragraph(problem, parent));
         return;
     }
-    const QString pageTitle = QStringLiteral("Game settings");
+    const QString pageTitle = QStringLiteral("Gameplay"); // (the game's tab, by its name in the runtime's menus.cpp)
     const MenuPage* settings = menu->Page(pageTitle);
     bool inPacks = false, any = false;
     for (const MenuRow& row : settings != nullptr ? settings->rows : QList<MenuRow>())
@@ -336,7 +336,8 @@ void LauncherWindow::ShowContent()
             inPacks = row.label == QLatin1String("Content packs");
             continue;
         }
-        if (!inPacks || row.kind != QLatin1String("choice"))
+        // (RE4 content is held back from this release, so it isn't offered: the name is src/packs.cpp's Label)
+        if (!inPacks || row.kind != QLatin1String("choice") || row.label == QLatin1String("RE4 content"))
         {
             continue;
         }
