@@ -135,6 +135,7 @@ void Install(Ps2GameInfo& game, const ModernCamera::Layout& camera, const Biohaz
     Saves::AddActions(actions);
     Report::AddActions(actions);
     Photo::AddActions(actions);
+    NativeSettings::AddActions(actions);
     game.actions = actions.data();
     game.actionCount = static_cast<int>(actions.size());
 

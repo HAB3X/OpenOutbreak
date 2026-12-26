@@ -5,6 +5,7 @@
 #pragma once
 
 #include "ps2/recomp.h"
+#include "ps2/runtime.h"
 
 #include <cstdint>
 #include <string>
@@ -69,6 +70,9 @@ struct SelectLayout
 
 // The layout, and the game's own options as rows of the tabs they belong to (before Mods::Install collects the rows)
 void Use(const Layout& layout);
+
+// The button that leaves the scenario for the main menu (the pause settings' Quit tab)
+void AddActions(std::vector<Ps2GameAction>& actions);
 
 // Drawing for other features in the game's own look (src/hud.h): a solid box and a line of text, in the picture's 640 x 448
 void DrawBox(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba);

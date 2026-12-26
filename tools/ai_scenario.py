@@ -125,7 +125,8 @@ def in_play(run):
 
 def on_title_menu(run):
     t = TASKS[run.game]
-    return (tasks(run) == [t["base"]] and run.peek(t["title"])[0] == t["title_menus"] and
+    # (after a game that was left or finished, the task list is empty here)
+    return (tasks(run) in ([], [t["base"]]) and run.peek(t["title"])[0] == t["title_menus"] and
             byte(run, t["cursor"] - 12) == 1)
 
 

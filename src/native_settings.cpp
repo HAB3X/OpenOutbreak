@@ -32,6 +32,7 @@ constexpr uint32_t Up = 1, Down = 2, Left = 4, Right = 8, Back = 0x10, Confirm =
 
 // Leaving the scenario was chosen: the frames the game waits before it lets go (0: not leaving)
 int g_quitFrames = 0;
+bool g_onlineGame = false; // the pause is over an online game: its quit goes back to the lobby, not to the main menu
 
 struct State
 {
@@ -576,6 +577,18 @@ void Use(const Layout& layout)
                           x.choices.data(), 10, ReadScreenX, WriteScreenX});
     ModSettings::AddKept({"Display", nullptr, "Screen position up and down", "Moves the picture up or down on the television",
                           y.choices.data(), 5, ReadScreenY, WriteScreenY});
+}
+
+void AddActions(std::vector<Ps2GameAction>& actions)
+{
+    // (the game's own question is followed by ten frames before it lets go: as many are waited here)
+    static const auto quit = [] { g_quitFrames = 10; };
+    actions.push_back({"Quit", nullptr, "Quit to main menu", nullptr, quit,
+                       "Ends this scenario as a loss. Results come first, then the main menu", [] { return g_onlineGame ? 0 : 1; },
+                       "Quit to the main menu?"});
+    actions.push_back({"Quit", nullptr, "Leave the online game", nullptr, quit,
+                       "Ends this scenario for you as a loss, then goes on to the lobby", [] { return g_onlineGame ? 1 : 0; },
+                       "Leave the online game?"});
 }
 
 // --- the screen's places, and what the mouse and the keyboard do ---------------------------------------------------------
@@ -1435,6 +1448,7 @@ void Tick(Ps2Cpu* c, Ps2Function original)
     }
     if (!g.open)
     {
+        g_onlineGame = OnlineGame(c);
         Begin(false);
     }
     Step(c);
