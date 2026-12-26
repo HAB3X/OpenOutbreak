@@ -109,7 +109,7 @@ machine), which takes a headless run through the menus.
 ## From a Windows machine (MSYS2)
 
 Not tried here (there is no Windows machine). The same steps should work in an MSYS2 **MINGW64** shell, configuring without a
-toolchain file; the 32-bit Outbreak-PC project (GalaxyNostalgia, public domain) builds its own port this way in MINGW32 and
+toolchain file; the 32-bit Outbreak-PC project (public domain) builds its own port this way in MINGW32 and
 on GitHub's Windows runners (`msys2/setup-msys2`), which is where this recipe's shape comes from:
 
 ```sh

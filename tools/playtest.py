@@ -89,7 +89,7 @@ CHARACTER_OUT = 0xA7
 SCENE_WAIT = 120
 POSITION = 0x38          # three floats: x, y, z
 ACTION = 0x08            # four bytes: what the record is doing (the class of routine, the action's number, two more)
-# src: github.com/GalaxyNostalgia/Outbreak-PC tools/dev/force_actions.py (CC0): an action of our own player is forced by storing
+# src: the upstream Outbreak-PC project's tools/dev/force_actions.py (CC0): an action of our own player is forced by storing
 # (1, number, 0, 0) there. Class 1 is the player's table of 226 routines (the decompilation's jtbl_006DED10, the same numbers in both
 # games; read from each game's memory in a run). An enemy's record reads tables of its own type, each of another length, so the
 # player's numbers are not forced on enemies: most would name no routine of theirs.
@@ -139,7 +139,7 @@ HOLDS = (0.3, 0.7, 1.0, 2.5, 5.0)
 def random_actions(seed):
     """An endless series of actions from a seed. The mix (mostly moving, often the action button, now and then the ad-lib, the pause, an
     attack with the weapon ready, the status screen) follows the upstream port's random runs.
-    src: github.com/GalaxyNostalgia/Outbreak-PC tools/dev/session/rnd.py (CC0); the keys are this port's default bindings (src/controls.cpp)"""
+    src: the upstream Outbreak-PC project's tools/dev/session/rnd.py (CC0); the keys are this port's default bindings (src/controls.cpp)"""
     r = random.Random(seed)
     while True:
         k = r.random()
@@ -535,7 +535,7 @@ def tour(game, watch, scenario, arrivals, actions, stay, wait, note, budget, pro
     A room the offline script has nothing for is not entered (playable_offline).
     `progress` is kept up to date for a tour that is stopped on the way: "seen" (rooms in it at the start are not visited again),
     "failed", "unscripted", and "at", the room being entered or played (None between rooms).
-    src: github.com/GalaxyNostalgia/Outbreak-PC tools/dev/session/rooms.py (CC0): the method (each room in turn, stay, seen and bad)"""
+    src: the upstream Outbreak-PC project's tools/dev/session/rooms.py (CC0): the method (each room in turn, stay, seen and bad)"""
     start = clock()
     progress = progress if progress is not None else {}
     seen, failed, unscripted = progress.setdefault("seen", set()), progress.setdefault("failed", []), progress.setdefault("unscripted", [])
@@ -834,7 +834,7 @@ def nudge(game, tries=0):
 
 def contact_sheet(shots, out, title, columns=5, size=(320, 224)):
     """The pictures of a folder on one page, each with its name under it. Returns how many.
-    src: github.com/GalaxyNostalgia/Outbreak-PC tools/dev/session/sheet.sh (CC0): the idea of one sheet a run"""
+    src: the upstream Outbreak-PC project's tools/dev/session/sheet.sh (CC0): the idea of one sheet a run"""
     from PIL import Image, ImageDraw
     pictures = sorted(Path(shots).glob("*.png"), key=lambda p: p.stat().st_mtime) if Path(shots).exists() else []
     if not pictures:
