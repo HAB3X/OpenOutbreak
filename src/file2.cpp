@@ -10,6 +10,7 @@
 #include "costumes.h"
 #include "guest_weapons.h"
 #include "intro.h"
+#include "menu_pictures.h"
 #include "menus.h"
 #include "modern_camera.h"
 #include "inventory_size.h"
@@ -111,6 +112,21 @@ extern "C" void single_partner_perceive(Ps2Cpu* c) { PartnerAi::Perceive(c, Part
 extern "C" void single_007e3aa0(Ps2Cpu* c);
 extern "C" void single_partner_pick_item(Ps2Cpu* c) { PartnerAi::PickItem(c, PartnerAi::File2, single_007e3aa0); }
 
+// The menus' pictures shown a step sooner (src/menu_pictures.h). Each address is the decompilation's: start_dma_send, Sound_SendRequests,
+// sceGsSyncV, mwPlySwitchToIdle, flPs2State's vcount and swapWait, gDiscLockOn
+extern "C" void f_001ac140(Ps2Cpu* c);
+extern "C" void f_00113098(Ps2Cpu* c);
+extern "C" void f_0015f710(Ps2Cpu* c);
+MOD_OVERRIDE(menu_wait_flip, MenuPictures::WaitFlip, f_001a8990)
+MOD_OVERRIDE(menu_send, MenuPictures::Send, f_0018d2f0)
+static const MenuPictures::Layout g_menuPictures = {.send = f_0018d2f0,
+                                                    .soundStep = f_001ac140,
+                                                    .waitBlank = f_00113098,
+                                                    .waitBlankInMovie = f_0015f710,
+                                                    .vblanksSinceFrame = 0x28FFCC,
+                                                    .flipInterval = 0x28FFC4,
+                                                    .movieOn = 0x24ACFC};
+
 // 60 fps animation (src/sixty_fps.h): File 2's pieces of the frame and where its state is. Each function is File 1's twin by name in
 // the decompilation's maps (flFlip, flPS2DmaWait, flmwFlip, start_dma_send, flPS2SystemTmpBuffFlush, flPS2DrawPreparation, the
 // frame's draw phase and the skeleton walk), and each variable File 1's by the shared symbol files; the play task is the one
@@ -118,15 +134,13 @@ extern "C" void single_partner_pick_item(Ps2Cpu* c) { PartnerAi::PickItem(c, Par
 extern "C" void f_001af3a0(Ps2Cpu* c);
 extern "C" void f_001ba360(Ps2Cpu* c);
 extern "C" void f_0018d4c0(Ps2Cpu* c);
-extern "C" void f_001a8990(Ps2Cpu* c);
-extern "C" void f_0018d2f0(Ps2Cpu* c);
 extern "C" void f_0018dba0(Ps2Cpu* c);
 extern "C" void f_001a05c0(Ps2Cpu* c);
 extern "C" void f_001930f0(Ps2Cpu* c);
 static const SixtyFps::Layout g_sixtyFps = {.drawTail = f_001ba360,
                                             .waitTransfer = f_0018d4c0,
-                                            .waitFlip = f_001a8990,
-                                            .kick = f_0018d2f0,
+                                            .waitFlip = menu_wait_flip,
+                                            .kick = menu_send,
                                             .packetSwap = f_0018dba0,
                                             .drawEnvironment = f_001a05c0,
                                             .vblanksSinceFrame = 0x28FFCC,
@@ -352,6 +366,7 @@ int main(int argc, char** argv)
     game.typing = Typing::Typing;
     Intro::AddSettings();
     SixtyFps::Use(g_sixtyFps);
+    MenuPictures::Use(g_menuPictures);
     NativeSettings::Use(g_nativeSettings);
     SoundMix::Use();
     // Main memory beyond the PS2's 32 MB (runtime.h's extraRamMb), which the game itself never sees

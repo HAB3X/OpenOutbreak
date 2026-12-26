@@ -21,7 +21,7 @@ void AddOriginalSetting();
 // Whether that row is On and offered: the scenario started from the rules screen is then played with the gate on
 bool ClassicChosen();
 
-// A character this port added (Leon, src/leon.h) cannot be played as the untouched game: the PS2 game has no such character.
+// A character this port added (Leon, src/leon.h: only in a build with OO_LEON on) cannot be played as the untouched game: the PS2 game has no such character.
 // `chosen` says whether the character picked on the select is one of ours. While it says so, the Classic (PS2) row is off the
 // rules page and ClassicChosen is false, whatever the row holds from an earlier scenario. Set once, before the game starts
 void ClassicNotOfferedWith(bool (*chosen)());

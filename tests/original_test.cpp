@@ -105,7 +105,7 @@ int main()
     CHECK(Near(Rules::VirusRate(), 2.0f));
     CHECK(settings[static_cast<size_t>(feature)].visible() != 0 && settings[static_cast<size_t>(view)].visible() != 0);
 
-    // A character this port added (Leon) is picked: the Classic (PS2) row is off its page and a start cannot set the gate, though the
+    // A character this port added is picked (none in this release: Leon comes with OO_LEON): the Classic (PS2) row is off its page and a start cannot set the gate, though the
     // row still holds On from the scenario before. Another character picked: the row is back as the player left it
     static bool oursPicked = false;
     Mods::ClassicNotOfferedWith([] { return oursPicked; });

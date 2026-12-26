@@ -503,6 +503,8 @@ void TestPadUpdate(double seconds, bool pumpEvents);
 void InputIgnoreHeld();
 void InputNoteDevice(const ::SDL_Event& e);
 bool InputLastKeyboard();
+// Whether the game had a menu up at the last InputUpdate (Ps2GameInfo::menu)
+bool InputMenuUp();
 ::SDL_Gamepad* InputGamepad();
 // The actions of bindings.txt (the Controls table's rows): a label, the gamepad's control, the keys in their slots (-1 none)
 int InputActionCount();

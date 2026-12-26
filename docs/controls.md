@@ -56,8 +56,7 @@ Every menu of both games is pointed at the same way (src/pointer.h; each area's 
 
 - **Nothing is steered.** The pointer over an item writes the menu's own cursor (the byte or word the game's up and down
   move, with whatever the game's own move writes with it), so the game draws the highlight, help text and sound from it the
-  next frame: the cursor follows the pointer within a frame or two (25-75 ms measured through the control FIFO, its own
-  polling included). A click sets the cursor and presses the menu's confirm (○); arrows, tabs and key hints press the
+  next frame. How soon it is seen is under [How soon the highlight follows](#how-soon-the-highlight-follows). A click sets the cursor and presses the menu's confirm (○); arrows, tabs and key hints press the
   button they show; the wheel presses the menu's up and down (or left and right, or the value's arrows over a setting).
 - **Nothing is remembered.** Each vertical blank the menus are found again from the game's memory (the first finder whose
   menu is up wins; dialogs come before the screens under them), so a menu left and come back to, or one that changes under
@@ -83,6 +82,28 @@ The menus' engines, and what reads them:
 | Software keyboard (File 2 0x24B314, File 1 0x23C050) | every text entry | its key table and places |
 | Lobby parts pool (File 2 0x6358A0, File 1 0x639AF0) | SELECT CAPCOM ID, SELECT SERVER, the area menu, room list, RULE, a room, their dialogs and hints | the parts' graphics, item numbers and cursors; the cursors the game's engines move each frame |
 
+### How soon the highlight follows
+
+From the mouse's move to the first picture with the new row lit, on the title menu (`tools/hover_delay.py`, 40 moves a game, no
+window: a screen adds its own delay to every number):
+
+| | Before: first lit | Before: steady | Now: first lit and steady |
+|---|---|---|---|
+| File 1 | 147 ms (135-167) | 282 ms | 71 ms (58-89) |
+| File 2 | 148 ms (worst 164) | 282 ms | 67 ms (55-88) |
+
+Three waits were taken out:
+
+- **The title menus' own blink.** When their cursor moves, the game greys every row for a step (a step is 33 ms), blinks the new
+  one for five more, and does not look at the cursor again until it has finished. A row the pointer moves to is now lit at once
+  (`ShowHighlight` in src/menus_title.cpp). The keys and the pad keep the blink.
+- **The PS2's queue of pictures.** A menu's picture is sent to be drawn when it is made, not a step later (src/menu_pictures.h).
+  Outside a scenario only: play, the status screen, the map and the pause keep the PS2's order, which the 3D scene behind them needs.
+- **The mouse looked at once a picture.** Over a menu it is looked at every 4 ms (gs.cpp), so a move makes the next vertical blank.
+
+What is left is the game's: it runs its menus 30 times a second, so a move waits up to 33 ms for the next step, then the picture is
+shown at that step's end. In a Classic (PS2) scenario the first two are left as the PS2 had them.
+
 ### Checklist
 
 Checked through `--control` in hidden-window runs (`mouse X Y`, `tap Mouse_Left`, `wheel N`), the cursor read back with
@@ -90,7 +111,7 @@ Checked through `--control` in hidden-window runs (`mouse X Y`, `tap Mouse_Left`
 
 | Screen | File 2 | File 1 |
 |---|---|---|
-| Title menu: hover, click | ✓ 24-71 ms | ✓ 32-72 ms |
+| Title menu: hover, click | ✓ 67 ms from the move to the picture | ✓ 71 ms |
 | Single play (NEW GAME / LOAD) | ✓ | ✓ |
 | Character log list; pages' tabs, scroll arrows, wheel, hints | ✓ (3 tabs) | ✓ (5 tabs) |
 | Options list | ✓ | ✓ 24-72 ms |

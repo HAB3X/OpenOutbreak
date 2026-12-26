@@ -548,7 +548,9 @@ void PresenterRun()
         bool overlay = Ui::MenusVisible();
         {
             std::unique_lock<std::mutex> lock(g_pictureLock);
-            g_pictureCv.wait_for(lock, std::chrono::milliseconds(overlay ? 4 : DisplayInBetweenWanted() ? 2 : 20),
+            // (over a game's menu the mouse's moves are taken as they come, not once a picture: one that came just after a
+            // picture would miss the vertical blank it could still make)
+            g_pictureCv.wait_for(lock, std::chrono::milliseconds(overlay || InputMenuUp() ? 4 : DisplayInBetweenWanted() ? 2 : 20),
                                  [&] { return g_stop || g_pictureSerial != shown; });
             if (g_stop)
             {

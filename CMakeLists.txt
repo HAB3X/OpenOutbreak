@@ -250,6 +250,10 @@ endif()
 add_executable(pointer_gesture_test tests/pointer_gesture_test.cpp src/item_drop.cpp)
 target_include_directories(pointer_gesture_test PRIVATE src tests ${PS2_RUNTIME_DIR}/runtime/include)
 add_test(NAME pointer_gesture COMMAND pointer_gesture_test)
+# The menus' pictures shown a step sooner, and the PS2's order in play and in a Classic scenario (no disc needed)
+add_executable(menu_pictures_test tests/menu_pictures_test.cpp src/menu_pictures.cpp)
+target_include_directories(menu_pictures_test PRIVATE src tests ${PS2_RUNTIME_DIR}/runtime/include)
+add_test(NAME menu_pictures COMMAND menu_pictures_test)
 add_executable(pointer_test tests/pointer_test.cpp src/pointer.cpp)
 target_include_directories(pointer_test PRIVATE src tests ${PS2_RUNTIME_DIR}/runtime/include)
 add_test(NAME pointer COMMAND pointer_test)
@@ -368,7 +372,7 @@ if(RE4_FIXTURE)
 endif()
 
 # The keyboard and mouse: the keys' modes and the pointer over the games' menus (src/controls.h, src/pointer.h, src/menus.h)
-set(CONTROL_SOURCES src/controls.cpp src/pointer.cpp src/text_map.cpp src/menus.cpp src/menus_title.cpp src/menus_save.cpp src/menus_net.cpp src/menus_lobby.cpp src/menus_play.cpp src/menus_select.cpp src/menus_collection.cpp src/menus_keyboard.cpp)
+set(CONTROL_SOURCES src/controls.cpp src/menu_pictures.cpp src/pointer.cpp src/text_map.cpp src/menus.cpp src/menus_title.cpp src/menus_save.cpp src/menus_net.cpp src/menus_lobby.cpp src/menus_play.cpp src/menus_select.cpp src/menus_collection.cpp src/menus_keyboard.cpp)
 
 # A game's recompiled code and the runtime: the runtime's VU1 translator reads the tables in the game's code (its
 # vu1programs.cpp), so each needs the other. Apple's linker finds symbols in any order; GNU ld (MinGW) reads static libraries
@@ -389,6 +393,10 @@ set(FILE2_DISC "" CACHE FILEPATH "Your Biohazard Outbreak File 2 (Japan, SLPM-65
 if(NOT FILE1_DISC AND NOT FILE2_DISC)
     message(FATAL_ERROR "Set FILE1_DISC and/or FILE2_DISC to your disc images: cmake -DFILE2_DISC=/path/to/game.iso ...")
 endif()
+
+# Leon S. Kennedy as File 1's ninth character (src/leon.h). Out of the game for now: turn this on to bring him back. It is the one
+# switch: File 1's hooks and the Studio's builds (tools/bh_studio.py reads it from build/CMakeCache.txt) both follow it
+option(OO_LEON "Leon as File 1's ninth character" OFF)
 
 # File 2's enemies in File 1 (src/transplant.h): with both discs, File 2's AI for the kinds File 1 has none of, carried into File 1's
 # memory (tools/bh_transplant.py) and recompiled with File 1 as its generated overlay "transplant"
@@ -425,9 +433,14 @@ if(FILE1_DISC)
                   FILES 64 ${FILE1_GENERATED} REPLACE ${DECOMP_FILE1_REPLACE})
     add_executable(biohazard-file1 src/file1.cpp ${CONTROL_SOURCES} src/tsnd.cpp src/network.cpp src/loadhigh.cpp src/usbsrch.cpp
                    src/avewrap.cpp src/lobbytrace.cpp src/typing.cpp ${PARTNER_AI_SOURCES} ${MODS_SOURCES} src/widescreen.cpp src/intro.cpp
-                   src/transplant.cpp src/guest_weapons.cpp src/guest_weapons_file1.cpp src/leon.cpp src/re4_objects.cpp src/collision_ray.cpp src/re4_ceilings.cpp src/re4_doors.cpp src/re4_windows.cpp src/re4_racks.cpp src/re4_cranks.cpp src/re4_levers.cpp src/re4_floor_switches.cpp src/re4_effects_game.cpp src/re4_enemies.cpp src/re4_random_item.cpp src/re4_enemy_packs.cpp src/re4_pack.cpp src/re4_sound.cpp src/sixty_fps.cpp src/sixty_fps_blend.cpp ${FILE1_TRANSPLANT})
+                   src/transplant.cpp src/guest_weapons.cpp src/guest_weapons_file1.cpp src/re4_objects.cpp src/collision_ray.cpp src/re4_ceilings.cpp src/re4_doors.cpp src/re4_windows.cpp src/re4_racks.cpp src/re4_cranks.cpp src/re4_levers.cpp src/re4_floor_switches.cpp src/re4_effects_game.cpp src/re4_enemies.cpp src/re4_random_item.cpp src/re4_enemy_packs.cpp src/re4_pack.cpp src/re4_sound.cpp src/sixty_fps.cpp src/sixty_fps_blend.cpp ${FILE1_TRANSPLANT})
     if(FILE1_TRANSPLANT)
         target_compile_definitions(biohazard-file1 PRIVATE TRANSPLANT=1)
+    endif()
+    # Leon as File 1's ninth character (src/leon.h)
+    target_compile_definitions(biohazard-file1 PRIVATE OO_LEON=$<BOOL:${OO_LEON}>)
+    if(OO_LEON)
+        target_sources(biohazard-file1 PRIVATE src/leon.cpp)
     endif()
     target_link_libraries(biohazard-file1 PRIVATE ${FILE1_CODE} re4_pack online_core)
     if(DECOMP_FILE1_SOURCES)

@@ -1490,6 +1490,8 @@ void InputNoteDevice(const SDL_Event& e)
     }
 }
 
+bool InputMenuUp() { return g_menu; }
+
 bool InputLastKeyboard() { return g_lastKeyboard || g_gamepad == nullptr; }
 
 SDL_Gamepad* InputGamepad() { return g_gamepad; }

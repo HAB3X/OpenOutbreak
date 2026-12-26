@@ -8,12 +8,22 @@
 // NPC number is left 0, so the game loads his model as a character's, not an NPC's. His model and his figure in the
 // carousel's ninth slot are on the disc through his patch (tools/guest/re4_leon.py: built from the player's RE4 disc into the
 // RE4 pack's folder). Off in the original game (MOD_OVERRIDE, and his patch isn't laid).
+//
+// HE IS OUT OF THE GAME FOR NOW. To bring him back, build with the CMake option OO_LEON on (cmake -DOO_LEON=ON): that is the one
+// switch. With it off src/leon.cpp is not compiled, and each hook below is the game's own function and nothing more: his patch is
+// never laid (a leon-file1.patch left in the RE4 pack's folder is not looked for) and he is never offered. File 1's hooks and
+// config/file1.toml are the same either way.
 #pragma once
 
 #include "ps2/recomp.h"
 
+#ifndef OO_LEON
+#error "OO_LEON is not defined: CMakeLists.txt gives it to every file that includes leon.h (1 with Leon, 0 without)"
+#endif
+
 namespace Leon
 {
+#if OO_LEON
 // His patch (Ps2GameInfo's patch): the RE4 pack's leon-file1.patch, when it's there and the game isn't the original. A
 // given patch that moves the disc's files (a Studio build) moves the one his patch moves too, so his isn't laid over it: he's
 // on when it carries his marker (the Studio's build made with him), off when it doesn't
@@ -40,4 +50,15 @@ bool Chosen();
 // A string drawn (the text function's a0 the string): while his entry is chosen, his card's lines for the special
 // characters' card's ("NPC", "Age: ?"...); then `next`
 void Text(Ps2Cpu* c, Ps2Function next);
+#else
+inline const char* Patch(const char* const*, int) { return nullptr; }
+inline void SelectStep(Ps2Cpu* c, Ps2Function original) { original(c); }
+inline void MotionStart(Ps2Cpu* c, Ps2Function original) { original(c); }
+inline void TexturesLoad(Ps2Cpu* c, Ps2Function original) { original(c); }
+inline void VoiceStart(Ps2Cpu* c, Ps2Function original) { original(c); }
+inline void NpcName(Ps2Cpu* c, Ps2Function original) { original(c); }
+inline void Frame() {}
+inline bool Chosen() { return false; }
+inline void Text(Ps2Cpu* c, Ps2Function next) { next(c); }
+#endif
 }

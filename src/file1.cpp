@@ -8,6 +8,7 @@
 #include "costumes.h"
 #include "guest_weapons.h"
 #include "intro.h"
+#include "menu_pictures.h"
 #include "menus.h"
 #include "modern_camera.h"
 #include "inventory_size.h"
@@ -120,7 +121,7 @@ extern "C" void single_partner_pick_item(Ps2Cpu* c) { PartnerAi::PickItem(c, Par
 extern "C" void f_001b43c0(Ps2Cpu* c);
 extern "C" void f_001b5fb0(Ps2Cpu* c);
 static void TextMapDraw(Ps2Cpu* c) { TextMap::Draw(c, f_001b43c0); }
-// a string drawn: Leon's card's lines in the special characters' card's (src/leon.h), then the pointer's map of it
+// a string drawn: Leon's card's lines in the special characters' card's (src/leon.h: he is off unless OO_LEON is on), then the pointer's map of it
 extern "C" void text_draw(Ps2Cpu* c) { Leon::Text(c, TextMapDraw); }
 extern "C" void text_draw_net(Ps2Cpu* c) { TextMap::Draw(c, f_001b5fb0); }
 
@@ -274,7 +275,8 @@ INVENTORY_OVERRIDE(inventory_status_draw, StatusPlayerArgument, Inventory::File1
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)
 MOD_OVERRIDE(cheat_available, Cheats::Available, demo_00554ec0)
 MOD_OVERRIDE(cheat_scenario_select_a, Cheats::ScenarioSelect, demo_00542640)
-// Leon on the character select, through the special characters' list (src/leon.h)
+// Leon on the character select, through the special characters' list. He is out of the game unless it is built with OO_LEON on:
+// without it every Leon hook here is the game's own function (src/leon.h)
 // (the select's tick, 0x545AB0: Leon's, then the costume picker drawn over its costume label)
 extern "C" void demo_00545ab0(Ps2Cpu* c);
 static void LeonSelectStep(Ps2Cpu* c) { Leon::SelectStep(c, demo_00545ab0); }
@@ -322,18 +324,32 @@ MOD_OVERRIDE(native_difficulty_step, NativeSettings::DifficultyStep, demo_005482
 MOD_OVERRIDE(native_options_tick, NativeSettings::Tick, game_006b9d20)
 MOD_OVERRIDE(native_options_draw, NativeSettings::Draw, game_006b89a0)
 
-// 60 fps animation (src/sixty_fps.h): the frame's pieces and where its state is, File 1's
+// The menus' pictures shown a step sooner (src/menu_pictures.h). Each address is the decompilation's: start_dma_send, flSndControll,
+// sceGsSyncV, mwPlySwitchToIdle, flPs2State's vcount and swapWait, gDiscLockOn
+extern "C" void f_001ab9c0(Ps2Cpu* c);
+extern "C" void f_00113130(Ps2Cpu* c);
+extern "C" void f_0015f790(Ps2Cpu* c);
+MOD_OVERRIDE(menu_wait_flip, MenuPictures::WaitFlip, f_001a84a0)
+MOD_OVERRIDE(menu_send, MenuPictures::Send, f_0018cf10)
+static const MenuPictures::Layout g_menuPictures = {.send = f_0018cf10,
+                                                    .soundStep = f_001ab9c0,
+                                                    .waitBlank = f_00113130,
+                                                    .waitBlankInMovie = f_0015f790,
+                                                    .vblanksSinceFrame = 0x281E0C,
+                                                    .flipInterval = 0x281E04,
+                                                    .movieOn = 0x23BAF4};
+
+// 60 fps animation (src/sixty_fps.h): the frame's pieces and where its state is, File 1's. The wait and the sending are the ones
+// above: they know whether the picture before was a menu's
 extern "C" void f_001aed60(Ps2Cpu* c);
 extern "C" void f_001b91f0(Ps2Cpu* c);
 extern "C" void f_0018d0e0(Ps2Cpu* c);
-extern "C" void f_001a84a0(Ps2Cpu* c);
-extern "C" void f_0018cf10(Ps2Cpu* c);
 extern "C" void f_0018d7c0(Ps2Cpu* c);
 extern "C" void f_0019fee0(Ps2Cpu* c);
 static const SixtyFps::Layout g_sixtyFps = {.drawTail = f_001b91f0,
                                             .waitTransfer = f_0018d0e0,
-                                            .waitFlip = f_001a84a0,
-                                            .kick = f_0018cf10,
+                                            .waitFlip = menu_wait_flip,
+                                            .kick = menu_send,
                                             .packetSwap = f_0018d7c0,
                                             .drawEnvironment = f_0019fee0,
                                             .vblanksSinceFrame = 0x281E0C,
@@ -402,6 +418,7 @@ int main(int argc, char** argv)
     game.typing = Typing::Typing;
     Intro::AddSettings();
     SixtyFps::Use(g_sixtyFps);
+    MenuPictures::Use(g_menuPictures);
     NativeSettings::Use(g_nativeSettings);
     SoundMix::Use();
     // Converted movies: the game's movie record, its debug frame number and "preparing" byte, and a megabyte of extra main

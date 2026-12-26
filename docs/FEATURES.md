@@ -58,7 +58,7 @@ This is a list of goals, not a promise of dates.
 These come after the items above.
 
 - **Bug fixes for the original game (Planned).** Many are already marked in the decompiled code, such as the float printer that always prints "0.0". Each fix gets a "Classic" switch that keeps the original behaviour.
-- **Play as any character (Early).** Including Leon.
+- **Play as any character (Early).** Leon: removed from this release, switch OO_LEON (`CMakeLists.txt`). He comes back later.
 - **All maps in one game (Planned).** File 1 and File 2 scenarios in one program, because both games build from the same code.
 - **New scenarios, rooms and enemy placements (Planned).** The room scripts and enemy tables are understood, and there is a room editor.
 - **Mods (Planned).** Rule changes, cheats, difficulty tweaks and new items, as packs you switch on or off.

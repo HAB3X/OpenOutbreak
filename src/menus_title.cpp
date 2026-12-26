@@ -9,6 +9,7 @@
 #include "menus.h"
 
 #include "guest_memory.h"
+#include "original.h"
 
 #include <cstring>
 
@@ -86,6 +87,12 @@ constexpr uint8_t MainChoosing = 5, TwoRowChoosing = 2, CharLogChoosing = 1, Opt
 constexpr uint32_t Cursor = 0xC, ChosenRow = 0x64, RowCount = 0x20C, Sprites = 0xC4, SpriteShown = 0x74;
 constexpr uint32_t SpriteBytes = 0x14;
 constexpr int FirstRowSprite = 4;
+// The rows' highlight: a row's sprite is white under the cursor and grey elsewhere (the colour at 8 of its record). When the cursor
+// moves the game greys every row for a step, then blinks the new one for five (step 4 of the byte at 2, in the two-row menus 1) and
+// leaves it white (the step after), and it looks at the cursor again only then. The row highlighted is the 16-bit word at 0x204
+constexpr uint32_t SpriteColour = 8, HighlightStep = 2, HighlightedRow = 0x204;
+constexpr uint32_t White = 0xFFFFFFFF, Grey = 0xFF555555;
+constexpr uint8_t MainHighlightStill = 5, TwoRowHighlightStill = 2;
 // The submenus' cursor (a 16-bit word of their own state)
 constexpr uint32_t SubCursor = 4;
 
@@ -104,6 +111,26 @@ Rect Sprite(uint32_t state, int n)
 {
     uint32_t at = state + Sprites + SpriteBytes * static_cast<uint32_t>(n);
     return Box(Short(at), Short(at + 2), Short(at + 4), Short(at + 6));
+}
+
+// The row under the pointer white at once and the others grey, as the game leaves them when its blink is over. (Through the game's
+// own blink the highlight came a step late, flickered for six, and stayed behind a pointer going down the list.) The keys' and the
+// pad's moves keep the blink
+void ShowHighlight(int32_t row)
+{
+    const uint32_t state = State();
+    if (state == 0)
+    {
+        return;
+    }
+    const bool main = Byte(state) == Main;
+    const int rows = main ? static_cast<int>(Word(state + RowCount)) : 2;
+    for (int n = 0; n < rows; n++)
+    {
+        wr32(state + Sprites + SpriteBytes * static_cast<uint32_t>(FirstRowSprite + n) + SpriteColour, n == row ? White : Grey);
+    }
+    wr16(state + HighlightedRow, static_cast<uint16_t>(row));
+    wr8(state + HighlightStep, main ? MainHighlightStill : TwoRowHighlightStill);
 }
 
 // `count` rows drawn as the sprites from FirstRowSprite, the cursor a byte of the block
@@ -127,6 +154,8 @@ bool SpriteRows(Pointer::Screen& screen, uint32_t state, int count)
     {
         screen.Item(rows[n], state + Cursor, 1, n);
     }
+    // (a Classic scenario has the PS2's menus, blink and all)
+    screen.showHighlight = Mods::Original() ? nullptr : ShowHighlight;
     screen.wheelUp = Pointer::Up;
     screen.wheelDown = Pointer::Down;
     return true;

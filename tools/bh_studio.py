@@ -10,6 +10,7 @@ docs/studio/PLAN.md says what the editor is for and what it can do so far.
 import io
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -817,12 +818,18 @@ def re4_effects_written(wanted):
     return [f"RE4 effects: {', '.join(re4_effects.PLAYED_PACKS)} written to {folder}/effects"]
 
 
+def leon_built():
+    """Whether the game this Studio plays (build/) has Leon in it: CMakeLists.txt's option OO_LEON"""
+    cache = ROOT / "build" / "CMakeCache.txt"
+    return cache.exists() and re.search(r"^OO_LEON:BOOL=(ON|1|TRUE|YES)$", cache.read_text(), re.M | re.I) is not None
+
+
 def re4_leon_members(game):
     """((re4_leon.members' members and bank motions), [a report line]) for a File 1 build: laid in this build's patch, File 1 doesn't lay his own over it
-    (src/leon.h's Patch)"""
+    (src/leon.h's Patch). Nothing unless the game is built with him (CMakeLists.txt's OO_LEON)"""
     import re4_leon
 
-    if game != "file1":
+    if game != "file1" or not leon_built():
         return ({}, {}), []
     try:
         disc = re4_disc()
