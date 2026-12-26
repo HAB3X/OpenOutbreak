@@ -31,7 +31,7 @@ driver runs from 8 December that the later online work replaced).
 ## 2. Conflicts and what was chosen
 
 - **Character select hook (File 1, 0x545AB0).** Leon's select step and the costume picker both wanted it. Both kept: one override,
-  `select_step`, runs the game's step through Leon's and then draws the picker. File 2 gains `select_step` at 0x553C30.
+  `select_step`, runs the game's step through Leon's and then draws the picker. (Leon: removed from this release, switch OO_LEON.) File 2 gains `select_step` at 0x553C30.
 - **Drawing helpers.** gallery had split the settings screen's box and text helpers into `src/native_ui.cpp`. The release line had since
   grown its own, better ones in `src/native_settings.cpp` (they can also record drawing for the previews). The release line's are kept;
   the picker now calls `NativeSettings::DrawBox` and `DrawText`; `native_ui.cpp` and `.h` are not carried. Same thing done twice, one kept.
@@ -82,7 +82,8 @@ group's own notes and the test build 2 release notes.
 | Port from the decomp | Translator, verify mode, replay scripts, hooked functions converted (File 1 441, File 2 689 at decomp2) | Works (verify runs) | File 1 engine part, poll counts, libraries |
 | Characters (parked) | Model inventory, Extra characters row, costume picker | In the build, rows hidden | Parked by the owner |
 | File 3 | `biohazard-file3` target: File 2's program with File 1's scenarios, scenario select, room browser, Game rules tab | Built; the build's own tests pass | Needs both discs (the owner's one-disc rule is not met yet); see docs/file3-build.md |
-| RE4 pack, Leon | As on the launcher line | Works | Needs the player's own RE4 disc; that disc image is missing on this Mac |
+| RE4 pack | As on the launcher line | Works | Needs the player's own RE4 disc; that disc image is missing on this Mac |
+| Leon (File 1's ninth character) | `src/leon.*`, `tools/guest/re4_leon*.py`, CMake option `OO_LEON` | Removed from this release, switch OO_LEON | Off by default (owner, 26 December 2026: he comes back later). `cmake -DOO_LEON=ON` builds him in again |
 
 ### The Original mode rule
 

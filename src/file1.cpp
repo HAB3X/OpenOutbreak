@@ -120,7 +120,7 @@ extern "C" void single_partner_pick_item(Ps2Cpu* c) { PartnerAi::PickItem(c, Par
 extern "C" void f_001b43c0(Ps2Cpu* c);
 extern "C" void f_001b5fb0(Ps2Cpu* c);
 static void TextMapDraw(Ps2Cpu* c) { TextMap::Draw(c, f_001b43c0); }
-// a string drawn: Leon's card's lines in the special characters' card's (src/leon.h), then the pointer's map of it
+// a string drawn: Leon's card's lines in the special characters' card's (src/leon.h: he is off unless OO_LEON is on), then the pointer's map of it
 extern "C" void text_draw(Ps2Cpu* c) { Leon::Text(c, TextMapDraw); }
 extern "C" void text_draw_net(Ps2Cpu* c) { TextMap::Draw(c, f_001b5fb0); }
 
@@ -274,7 +274,8 @@ INVENTORY_OVERRIDE(inventory_status_draw, StatusPlayerArgument, Inventory::File1
 MOD_OVERRIDE(game_enemy_stand_in, Transplant::StandIn, game_00601ed0)
 MOD_OVERRIDE(cheat_available, Cheats::Available, demo_00554ec0)
 MOD_OVERRIDE(cheat_scenario_select_a, Cheats::ScenarioSelect, demo_00542640)
-// Leon on the character select, through the special characters' list (src/leon.h)
+// Leon on the character select, through the special characters' list. He is out of the game unless it is built with OO_LEON on:
+// without it every Leon hook here is the game's own function (src/leon.h)
 // (the select's tick, 0x545AB0: Leon's, then the costume picker drawn over its costume label)
 extern "C" void demo_00545ab0(Ps2Cpu* c);
 static void LeonSelectStep(Ps2Cpu* c) { Leon::SelectStep(c, demo_00545ab0); }
