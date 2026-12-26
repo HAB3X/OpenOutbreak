@@ -564,12 +564,8 @@ void ApplyFullscreenMode()
 
 // The window's mode, size and place made as the settings say. Only the main thread may do this: macOS stops the game
 // with a failed assertion when another thread resizes a window (the game's own Options screens ask from the game's thread)
-void ApplyWindowOnMainThread()
+void ApplyWindowNow()
 {
-    if (g_window == nullptr || g_options.headless)
-    {
-        return;
-    }
     ApplyFullscreenMode();
     if (!g_fullscreen)
     {
@@ -581,6 +577,32 @@ void ApplyWindowOnMainThread()
     {
         SDL_SetWindowFullscreen(g_window, true);
     }
+}
+
+// One window change at a time. macOS takes about a second to enter or leave fullscreen, and SDL runs the main thread's
+// queued calls while it waits: a second change asked for meanwhile (another press of the arrow key) ran inside the first,
+// cleared the fullscreen flag in the middle of its animation, and AppKit stopped the game with an exception. A change
+// asked for during one waits and is made after it; any number of them make one more round, which reads the latest settings.
+void ApplyWindowOnMainThread()
+{
+    static bool applying = false;
+    static bool again = false;
+    if (g_window == nullptr || g_options.headless)
+    {
+        return;
+    }
+    if (applying)
+    {
+        again = true;
+        return;
+    }
+    applying = true;
+    do
+    {
+        again = false;
+        ApplyWindowNow();
+    } while (again);
+    applying = false;
 }
 
 // From any thread: on the main thread at once, from another thread when the main thread next handles events (the caller
