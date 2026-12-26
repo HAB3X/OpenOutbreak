@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Checks the default keys and mouse buttons of both games' Controls tab for the owner's rules (docs/input-checklist.md):
-no key or button does two things in one mode, every control is a visible, rebindable row in the Controls tab, and the mouse wheel
+"""Checks the default keys and mouse buttons of both games' Keys tab for the owner's rules (docs/input-checklist.md):
+no key or button does two things in one mode, every control is a visible, rebindable row in the Keys tab, and the mouse wheel
 (no button, so no row) is named on the Camera tab.
 
     controls_check.py [--build DIR] [--keep]
 
 Each game is started for a moment with BH_DUMP_SETTINGS (src/native_settings.cpp's DumpSettings: the settings model as text, written
-at the first frame, then the game ends), on a fresh settings folder, so the keys are the defaults, and the dump's Controls page is
-read: its "Keys: ..." headings (play, menus, title and movies, pause menu, photo mode; "camera" is the extras of play) and the key cells of
-each row. Needs the discs (local.json or FILE1_DISC / FILE2_DISC); exit 0 when both games pass, 1 on a conflict, 77 when a game
+at the first frame, then the game ends), on a fresh settings folder, so the keys are the defaults, and the dump's Keys page is
+read: its headings (in play, the camera and extra keys, menus, title and movies, pause menu, photo mode) and the key cells of each row. Needs the discs (local.json or FILE1_DISC / FILE2_DISC); exit 0 when both games pass, 1 on a conflict, 77 when a game
 or a disc is missing (ctest's skip)."""
 import argparse
 import json
@@ -20,9 +19,9 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# The Controls tab's headings (src/ui/menus.cpp) and the mode each belongs to: a key is a different control in each mode
-MODE_OF_HEADING = {"Keys: play": "play", "Keys: camera": "play", "Keys: menus": "menus", "Keys: title and movies": "title",
-                   "Keys: pause menu": "pause", "Keys: photo mode": "photo"}
+# The Keys tab's headings (the runtime's src/ui/menulayout.cpp) and the mode each belongs to: a key is a different control in each mode
+MODE_OF_HEADING = {"In play": "play", "Camera and extra keys": "play", "In menus": "menus", "Title and movies": "title",
+                   "Pause menu": "pause", "Photo mode": "photo"}
 
 
 def dump(game, build, folder, options=""):
@@ -42,8 +41,8 @@ def dump(game, build, folder, options=""):
 
 
 def control_rows(path):
-    """(mode, label, keys) of each key row of the first (title) context's Controls page"""
-    rows, mode, in_controls, seen = [], None, False, 0
+    """(mode, label, keys) of each key row of the first (title) context's Keys page"""
+    rows, mode, in_keys, seen = [], None, False, 0
     for line in path.read_text().splitlines():
         fields = line.split("\t")
         if fields[0] == "CONTEXT":
@@ -51,8 +50,8 @@ def control_rows(path):
             if seen > 1:
                 break
         elif fields[0] == "PAGE":
-            in_controls = fields[1] == "Controls"
-        elif fields[0] == "ROW" and in_controls:
+            in_keys = fields[1] == "Keys"
+        elif fields[0] == "ROW" and in_keys:
             kind, label = int(fields[1]), fields[2]
             if kind == 0:
                 mode = MODE_OF_HEADING.get(label)  # (any other heading ends the key rows)
@@ -94,14 +93,14 @@ def main():
     failed = skipped = 0
     with tempfile.TemporaryDirectory() as folder:
         for game in ("file1", "file2"):
-            path = dump(game, a.build, folder)
+            path = dump(game, a.build, folder, "Camera: View = Modern\n")  # (its rows are listed while it is chosen)
             if path is None:
                 print(f"{game}: no program or disc, or the dump was not written: skipped")
                 skipped += 1
                 continue
             rows = control_rows(path)
             if len(rows) < 40:
-                print(f"{game}: FAIL only {len(rows)} key rows found in the Controls tab")
+                print(f"{game}: FAIL only {len(rows)} key rows found in the Keys tab")
                 failed += 1
                 continue
             bad = conflicts(rows)

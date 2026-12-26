@@ -10,7 +10,7 @@ difficulty's Custom page, the online pages), play, and the default keys. A by-ha
 | `tools/input_audit.py GAME SECTION...` | Drives a game headless through the --control pipe and reads back where the cursor went. Sections: `title-screens`, `selects`, `difficulty`, `title-settings` (and `title-settings-short`), `pause-settings`, `pause-quit`, `pause`, `status`, `play`, `pictures` (the module's docstring says what each checks). Writes `audit.md` and `audit.json` (screen, check, ok / FAIL / blocked / n/a, what was seen) and pictures. Exit 1 on any FAIL. |
 | `tools/hud_edges_check.py PICTURE` | Reads a 21:9 picture with HUD placement Edges: the performance counter at the right edge, the run timer at the left. |
 | `tools/mouse_audit.py` | The session the audit uses: the pointer's finders log each menu's places (`BH_POINTER_LOG`); the native screens (src/native_settings.cpp) log theirs the same way (`region` lines and a `native:` line for the cursor). |
-| `tools/controls_check.py` | Starts each game for a moment with `BH_DUMP_SETTINGS` and reads the Controls tab: no key does two things in one mode; the mouse wheel is named on the Camera tab. A ctest. |
+| `tools/controls_check.py` | Starts each game for a moment with `BH_DUMP_SETTINGS` and reads the Keys tab: no key does two things in one mode; the mouse wheel is named on the Camera tab. A ctest. |
 | `tools/ui_text_check.py` | Draws every row of every tab (title options, pause, Custom page; with the Cheats tab on) with `ui_preview check` and fails on any label or description that is cut, and on any slider with no number. A ctest. |
 
 How a check works: point at the middle of every place the screen lists, and at its four corners (just inside), and read the cursor back;

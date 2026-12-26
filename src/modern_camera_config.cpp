@@ -97,9 +97,13 @@ float ValueOf(const float (&values)[N], int index)
     return values[index >= 0 && static_cast<size_t>(index) < N ? index : 0];
 }
 
-int Add(const char* group, const char* name, const char* description, const char* const* choices, int initial)
+// The settings of a view are on the page while that view is chosen: the Modern camera's, and the look's that First person shares
+bool ModernChosen() { return ModSettings::Choice(g_rows.view) == 1; }
+bool LookChosen() { return ModSettings::Choice(g_rows.view) != 0; }
+
+int Add(const char* group, const char* name, const char* description, const char* const* choices, int initial, bool (*visible)() = ModernChosen)
 {
-    return ModSettings::Add({Tab, group, name, description, choices, initial});
+    return ModSettings::Add({Tab, group, name, description, choices, initial, nullptr, nullptr, visible});
 }
 }
 
@@ -107,8 +111,8 @@ void AddSettings()
 {
     const Config d;
     g_rows.view = Add(GroupView, "View",
-                      "Original, Modern (over the shoulder) or First person",
-                      ViewLabels, 0);
+                      "Modern (over the shoulder) and First person add their settings below",
+                      ViewLabels, 0, nullptr);
     g_rows.distance = Add(GroupFraming, "Distance", "How far behind her the camera sits (in play the mouse wheel zooms it)", DistanceLabels,
                           IndexOf(DistanceValues, d.hip.distance));
     g_rows.side = Add(GroupFraming, "Shoulder", "The shoulder it looks over (play: middle mouse, B or R3 swaps)",
@@ -135,10 +139,10 @@ void AddSettings()
                             "Only the sideways follow is eased, so it stops and turns with her",
                             LagLabels, IndexOf(LagValues, d.crispStops));
     g_rows.mouse = Add(GroupLook, "Mouse sensitivity", "How far the camera turns with the mouse's motion",
-                       MouseLabels, IndexOf(MouseValues, d.mouseSensitivity));
+                       MouseLabels, IndexOf(MouseValues, d.mouseSensitivity), LookChosen);
     g_rows.stick = Add(GroupLook, "Stick sensitivity", "Degrees a second at the right stick's full push", StickLabels,
-                       IndexOf(StickValues, d.stickSpeed));
-    g_rows.invert = Add(GroupLook, "Invert up and down", "", OffOn, d.invertPitch ? 1 : 0);
+                       IndexOf(StickValues, d.stickSpeed), LookChosen);
+    g_rows.invert = Add(GroupLook, "Invert up and down", "Pushing up looks down", OffOn, d.invertPitch ? 1 : 0, LookChosen);
     g_rows.modernAim = Add(GroupAim, "Modern aim",
                            "While she aims she faces where the camera looks, and can walk",
                            OnOff, d.modernAim ? 0 : 1);
@@ -153,7 +157,7 @@ void AddSettings()
     g_rows.crosshair = Add(GroupAim, "Crosshair", "Shown while she aims, over the picture's middle", CrosshairLabels, 1);
     g_rows.crossSize = Add(GroupAim, "Crosshair size", "The dot's radius or the cross's arms", CrossSizeLabels,
                            IndexOf(CrossSizeValues, d.crosshairSize));
-    g_rows.crossColour = Add(GroupAim, "Crosshair colour", "", ColourLabels, 0);
+    g_rows.crossColour = Add(GroupAim, "Crosshair colour", "The colour of the dot or cross", ColourLabels, 0);
     g_rows.altDistance = Add(GroupAlt, "Alt distance", "How far behind her the Alt view sits (L3+R3 or V switches to it and back)",
                              AltDistanceLabels, 0);
     g_rows.altHeight = Add(GroupAlt, "Alt height", "The Alt view's height", AltHeightLabels, 0);
@@ -168,7 +172,7 @@ void AddSettings()
                           d.cutMatch ? 0 : 1);
     g_rows.showHidden = Add(GroupRoom, "Show hidden objects", "Objects the fixed cameras hide stay drawn", OffOn,
                             d.showHiddenObjects ? 1 : 0);
-    g_rows.charLight = Add(GroupRoom, "Character light", "A grey light on the characters (ModernCam's override)", OffOn,
+    g_rows.charLight = Add(GroupRoom, "Character light", "A grey light on the characters", OffOn,
                            d.charLight ? 1 : 0);
 }
 

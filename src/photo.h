@@ -1,6 +1,6 @@
 // Photo mode: the game stops, the camera comes off its rail and flies free, the text over the picture can be hidden, and the picture
 // is saved to the Pictures folder. It is started from the game's own pause menu (the pause settings' Comfort tab, "Start photo
-// mode"), never by a hidden key; its keys are rows of the Controls tab under "Photo mode" and can be rebound. Single play only (a
+// mode"), never by a hidden key; its keys are rows of the Keys tab under "Photo mode" and can be rebound. Single play only (a
 // shared online world cannot be stopped), and never in a scenario played as the untouched game (src/original.h).
 //
 // How it is put together, so nothing here is a second copy of something else:

@@ -24,7 +24,7 @@ Needs a run: pick Leon, open Custom: no Classic (PS2) row. Pick Kevin: the row i
 button *Start photo mode*. Both are on the page only in a single-play scenario's pause menu, and never in a Classic (PS2) scenario.
 
 **What it does:** the pause menu closes, the game stops, and the camera flies free from where the game's camera was. Keys, mouse
-and gamepad all work; the keys are rows of the Controls tab under "Keys: photo mode" (docs/controls.md has the table). Two short
+and gamepad all work; the keys are rows of the Keys tab under "Photo mode" (docs/controls.md has the table). Two short
 lines at the bottom, in the game's font, say which key does what, using the player's own bindings. Take picture hides everything
 drawn over the picture, saves a PNG to `Pictures/OpenOutbreak`, and says so. Hide text leaves the lines, this port's extras and
 the game's subtitles out until pressed again.

@@ -45,6 +45,10 @@ struct Row
     bool asksToKeep = false;
     // The value it starts with (what a reset puts back); -1 when not known: such a row shows no changed marker
     int initial = -1;
+    // Asked with a Yes and a No before the action is done ("": done at once); for what can't be taken back
+    std::string question;
+    // The description while the row can't be changed ("": the same one)
+    std::string disabledDescription;
 };
 
 struct Page

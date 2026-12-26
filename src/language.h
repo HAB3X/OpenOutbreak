@@ -1,6 +1,6 @@
 // The Language setting: English (the text and pictures translated, with this port's fixes to the game's data: the English patch the
 // launcher makes from the player's disc, kept in the settings folder as english.patch) or Japanese (the disc as it is). Chosen in
-// the Language tab; it takes effect the next time the game starts, which lays the patch over the disc when English is chosen.
+// the Gameplay tab; it takes effect the next time the game starts, which lays the patch over the disc when English is chosen.
 #pragma once
 
 namespace Language

@@ -108,7 +108,7 @@ Checked through `--control` in hidden-window runs (`mouse X Y`, `tap Mouse_Left`
 | Status screen: cells, weapon, actions, tabs, FILE | ✓ | ✓ cells, weapon |
 | Status screen: Combine's second choice (the grid's four cells and the weapon's panel: the cursor follows the pointer, a click acts on the cell under it); the partners' inventories (looked at, not chosen: a click opens nothing) | ✓ | ✓ |
 | Difficulty: the Custom box (the pointer or Down lights it, a click or Return opens its page, the four boxes keep their words) and the Custom page (rows, sliders, scroll bar by click, wheel and drag) | ✓ | ✓ |
-| Settings (the options and the pause): tabs, rows, arrows, values, sliders, scroll bar, key rebinding by click and by Return, Del and Square clear a cell, the quit question | ✓ | ✓ |
+| Settings (the options and the pause): tabs, rows, arrows, values, sliders, scroll bar, key rebinding by click and by Return, Del and Square clear a cell, the Quit tab and its question | ✓ | ✓ |
 | Pause menu: rows, settings' wheel, quit question | ✓ | ✓ |
 | Map: Cancel hint, Q and R floor tabs, wheel zoom, drag to scroll | ✓ wheel and drag checked (the Q/R tabs: a one-floor map, not seen to switch) | ✓ wheel and drag checked in J's Bar, a click on Cancel closes it (the Q/R tabs: a one-floor map, not seen to switch) |
 | Map, status screen, pause each opened and left 5 times by key and mouse | ✓ every time | ✓ (a map key lost once in the game's own event) |
@@ -128,6 +128,8 @@ RULE, a room and the hints (Sub-window, Soft keyboard, Chat log) shows whether e
 screen (its member slots and buttons) is File 2's only: File 1's step for it wasn't found.
 
 ## The Controls tab's options (the PC settings)
+
+The Controls tab holds how the mouse, keyboard and controller behave. Which key or button does what is on the Keys tab next to it.
 
 - **Button prompts**: the game's own prompts (its pictures and the font's button glyphs, from the English patch's variants) as
   the keyboard's keys, a PlayStation pad's symbols or an Xbox pad's buttons (A for cross, B circle, X square, Y triangle: where
@@ -200,7 +202,7 @@ and read 0 all through Decisions, Decisions' play, where the keys then didn't mo
 ## Photo mode
 
 Started from the pause settings (Comfort tab, "Start photo mode"); single play only, and not in a Classic (PS2) scenario. The game
-stops and the camera flies free. Every key is a row under "Keys: photo mode" in the Controls tab and can be rebound.
+stops and the camera flies free. Every key is a row under "Photo mode" in the Keys tab and can be rebound.
 
 | Key | Gamepad | What it does |
 |---|---|---|

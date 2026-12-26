@@ -30,8 +30,7 @@ Ps2Cpu* g_cpu = nullptr;
 // The game's pad record's bits (its menus read these): the four directions and back
 constexpr uint32_t Up = 1, Down = 2, Left = 4, Right = 8, Back = 0x10, Confirm = 0x20;
 
-// Quitting the scenario: asked (the row set to Quit, awaiting confirm), then the frames the game waits before it lets go
-bool g_quitAsked = false;
+// Leaving the scenario was chosen: the frames the game waits before it lets go (0: not leaving)
 int g_quitFrames = 0;
 
 struct State
@@ -49,6 +48,9 @@ struct State
     int mx = -1, my = -1;         // the mouse over the picture (640 x 448), -1 before it has moved
     int drag = -1;                // the row whose bar the mouse is dragging
     bool dragTrack = false;       // the mouse is dragging the scroll bar
+    int asking = -1;              // the row whose question is up (an action that can't be taken back), -1 for none
+    bool askingYes = false;       // the question's Yes has the cursor (it opens on No, so a second press of the same key does nothing)
+    std::string at;               // what the row under the cursor is called, to find it again when rows above it come or go
     int frames = 0;
     bool title = false;           // up over the main menu's options list, not the pause
     bool overlay = false;         // up over the scenario select (the Rules page alone), with the pad kept from the game
@@ -287,7 +289,7 @@ void Window(Ps2Cpu* c, int x0, int y0, int x1, int y1)
 
 Ps2SettingsRow RowOf(int page, int row)
 {
-    Ps2SettingsRow out = {"", "", "", 0, 0, 0, 0, 0, 0};
+    Ps2SettingsRow out = {"", "", "", 0, 0, 0, 0, 0, 0, ""};
     ps2_settings_row(page, row, &out);
     return out;
 }
@@ -368,6 +370,9 @@ void Begin(bool title, bool rules = false)
     g.overlay = rules;
     g.heading = rules ? "DIFFICULTY" : "OPTIONS";
     g.start = false;
+    g_quitFrames = 0;
+    g.asking = -1; // (the pause can be closed under a question: Escape there is SELECT, which ends the game's own pause)
+    g.at.clear();
     g.heldBefore = rules ? static_cast<uint32_t>(ps2_read_pad()) : 0;
     g.heldFrames = 0;
     g.pages = rules ? ps2_settings_open_rules() : title ? ps2_settings_open_title() : ps2_settings_open();
@@ -382,8 +387,18 @@ void Begin(bool title, bool rules = false)
     g.open = true;
 }
 
+// Whether an online game is played (the game's own answer; the registers are put back)
+bool OnlineGame(Ps2Cpu* c)
+{
+    const Ps2Cpu saved = *c;
+    ps2_call(c, g_layout->sessionMode);
+    const bool online = c->r[2].uw[0] != 0;
+    *c = saved;
+    return online;
+}
+
 // The scenario left as the game's own screen does it once its question is answered
-void Quit(Ps2Cpu* c)
+void LeaveScenario(Ps2Cpu* c)
 {
     const uint32_t record = g_layout->playerRecords + 0x10E0u * rd8(g_layout->playerNumber);
     Call(c, g_layout->releasePlayer, record);
@@ -394,11 +409,7 @@ void Quit(Ps2Cpu* c)
         wr8(g_layout->quitFlagC, 1);
     }
     Call(c, g_layout->leaveFirst);
-    const Ps2Cpu saved = *c;
-    ps2_call(c, g_layout->sessionMode);
-    const bool single = c->r[2].uw[0] == 0;
-    *c = saved;
-    if (single)
+    if (!OnlineGame(c))
     {
         wr8(g_layout->titleFlag, 1);
     }
@@ -542,11 +553,8 @@ void WriteScreenY(int v) { WriteScreen(ScreenY, 2, v); }
 const char* const TypeChoices[] = {"Type A", "Type B", "Type C", "Type D", "Type E", "Type F", nullptr};
 const char* const VibrationChoices[] = {"Off", "On", nullptr};
 const char* const SoundChoices[] = {"Stereo", "Monaural", nullptr};
-const char* const QuitChoices[] = {"Stay", "Quit", nullptr};
 const char* const StyleChoices[] = {"Classic", "Tactical", "Dossier", nullptr};
 int g_styleRow = -1; // the Display tab's Menu style (the look of this screen)
-int ReadQuit() { return g_quitAsked ? 1 : 0; }
-void WriteQuit(int v) { g_quitAsked = v == 1; }
 }
 
 void Use(const Layout& layout)
@@ -557,8 +565,6 @@ void Use(const Layout& layout)
     ModSettings::AddKept({"Controls", "Controller", "Controller type", "Which buttons do what on the controller", TypeChoices, 0, ReadType, WriteType});
     ModSettings::AddKept({"Controls", nullptr, "Vibration", "The controller's vibration", VibrationChoices, 1, ReadVibration,
                           WriteVibration});
-    ModSettings::AddKept({"Gameplay", "Scenario", "Quit the scenario", "Leaves the scenario for the title screen; Confirm then asks again",
-                          QuitChoices, 0, ReadQuit, WriteQuit});
     ModSettings::AddKept({"Sound", "Sound", "Sound", "Stereo or monaural", SoundChoices, 0, ReadSound, WriteSound});
     ModSettings::AddKept({"Sound", "Volume", "Music volume", "The music's level, 0 to 7", level.choices.data(), 7, ReadMusic, WriteMusic});
     ModSettings::AddKept({"Sound", nullptr, "Effects volume", "The sound effects' level, 0 to 7", level.choices.data(), 7, ReadEffects,
@@ -571,7 +577,6 @@ void Use(const Layout& layout)
     ModSettings::AddKept({"Display", nullptr, "Screen position up and down", "Moves the picture up or down on the television",
                           y.choices.data(), 5, ReadScreenY, WriteScreenY});
 }
-
 
 // --- the screen's places, and what the mouse and the keyboard do ---------------------------------------------------------
 
@@ -715,19 +720,58 @@ void ScrollToTrack(const Region& track, int y)
     }
 }
 
+// An action done, or its question put up first when it has one
+void DoAction(Ps2Cpu* c, int row)
+{
+    const Ps2SettingsRow info = RowOf(g.page, row);
+    if (info.enabled == 0)
+    {
+        return;
+    }
+    Play(c, g_layout->soundChoose);
+    if (info.question[0] != 0)
+    {
+        g.asking = row;
+        g.askingYes = false;
+        return;
+    }
+    ps2_settings_activate(g.page, row);
+}
+
+// The question answered
+void Answer(Ps2Cpu* c, bool yes)
+{
+    const int row = g.asking;
+    g.asking = -1;
+    Play(c, yes ? g_layout->soundChoose : g_layout->soundBack);
+    if (yes)
+    {
+        ps2_settings_activate(g.page, row);
+    }
+}
+
+// A tab opened from the list: into its rows, or straight to its action when that is all it has (Quit)
+void OpenTab(Ps2Cpu* c)
+{
+    if (ps2_settings_row_count(g.page) == 1 && RowOf(g.page, 0).kind == 2)
+    {
+        DoAction(c, 0);
+        return;
+    }
+    g.onTabs = false;
+    Play(c, g_layout->soundMove);
+}
+
 // A left click on the screen (x, y in the picture's pixels). The right button does nothing here, but binds a key's cell to it
 // while a key is waited for (Input)
 bool Click(Ps2Cpu* c, int x, int y)
 {
-    if (g_quitAsked)
+    if (g.asking >= 0)
     {
         const Region* hit = At(x, y);
         if (hit != nullptr && (hit->part == Part::Yes || hit->part == Part::No))
         {
-            const bool yes = hit->part == Part::Yes;
-            Play(c, yes ? g_layout->soundChoose : g_layout->soundBack);
-            g_quitAsked = false;
-            g_quitFrames = yes ? 10 : 0;
+            Answer(c, hit->part == Part::Yes);
         }
         return false;
     }
@@ -769,8 +813,7 @@ bool Click(Ps2Cpu* c, int x, int y)
         SelectRow(hit->index);
         if (RowOf(g.page, hit->index).kind == 2)
         {
-            ps2_settings_activate(g.page, hit->index);
-            Play(c, g_layout->soundChoose);
+            DoAction(c, hit->index);
         }
         break;
     case Part::Arrow:
@@ -806,7 +849,7 @@ bool Click(Ps2Cpu* c, int x, int y)
 void ClearOrReset(Ps2Cpu* c)
 {
     const int row = g.row[static_cast<size_t>(g.page)];
-    if (g.onTabs)
+    if (g.onTabs || g.asking >= 0)
     {
         return;
     }
@@ -856,7 +899,10 @@ bool Input(Ps2Cpu* c)
             }
             continue;
         }
-        const int row = g.row[static_cast<size_t>(g.page)];
+        if (g.asking >= 0)
+        {
+            continue; // (the question is answered with the game's own buttons and the mouse)
+        }
         switch (key)
         {
         case KeyDelete: ClearOrReset(c); break;
@@ -887,9 +933,13 @@ bool Input(Ps2Cpu* c)
     {
         g.mx = static_cast<int>(fx * 640);
         g.my = static_cast<int>(fy * 448);
-        if (!g_quitAsked && g.drag < 0)
+        const Region* hit = At(g.mx, g.my);
+        if (g.asking >= 0)
         {
-            const Region* hit = At(g.mx, g.my);
+            g.askingYes = hit != nullptr && (hit->part == Part::Yes || hit->part == Part::No) ? hit->part == Part::Yes : g.askingYes;
+        }
+        else if (g.drag < 0)
+        {
             if (hit != nullptr && (hit->part == Part::Row || hit->part == Part::Arrow || hit->part == Part::Value ||
                                    hit->part == Part::Bar || hit->part == Part::Cell))
             {
@@ -951,7 +1001,7 @@ bool Input(Ps2Cpu* c)
         if (kind == PS2_MOUSE_WHEEL_UP || kind == PS2_MOUSE_WHEEL_DOWN)
         {
             const int by = kind == PS2_MOUSE_WHEEL_UP ? -1 : 1;
-            if (g.capturing || g_quitAsked)
+            if (g.capturing || g.asking >= 0)
             {
                 continue;
             }
@@ -1123,7 +1173,46 @@ void Narrate()
     }
 }
 
+// The cursor kept on its row when rows above it have come or gone since the last frame (a switch that shows others, a tab put back),
+// and off a heading or a row that is no longer there
+void FollowRow()
+{
+    const int count = ps2_settings_row_count(g.page);
+    int& row = g.row[static_cast<size_t>(g.page)];
+    if (row < count && Rests(g.page, row) && (g.at.empty() || g.at == RowOf(g.page, row).label))
+    {
+        return;
+    }
+    for (int away = 1; !g.at.empty() && away < count + row; away++)
+    {
+        for (int r : {row - away, row + away})
+        {
+            if (r >= 0 && r < count && Rests(g.page, r) && g.at == RowOf(g.page, r).label)
+            {
+                g.scroll[static_cast<size_t>(g.page)] += r - row; // (the row stays where it was on the screen)
+                row = r;
+                return;
+            }
+        }
+    }
+    // The row itself is gone: the nearest one above it, or the first
+    const int above = Find(g.page, std::min(row, count - 1), -1);
+    row = above >= 0 ? above : std::max(0, Find(g.page, 0, 1));
+}
+
+void StepScreen(Ps2Cpu* c);
+
 void Step(Ps2Cpu* c)
+{
+    FollowRow();
+    StepScreen(c);
+    if (g.open)
+    {
+        g.at = RowOf(g.page, g.row[static_cast<size_t>(g.page)]).label;
+    }
+}
+
+void StepScreen(Ps2Cpu* c)
 {
     g.frames++;
     if (AskOpen())
@@ -1140,6 +1229,15 @@ void Step(Ps2Cpu* c)
             Leave(c);
             return;
         }
+    }
+    if (g_quitFrames > 0)
+    {
+        if (--g_quitFrames == 0)
+        {
+            LeaveScenario(c);
+        }
+        FrameEnd(c);
+        return;
     }
     const bool wasCapturing = g.capturing;
     Narrate();
@@ -1175,23 +1273,20 @@ void Step(Ps2Cpu* c)
         wr32(g_layout->actionWord, rd32(g_layout->actionWord) & ~Confirm);
     }
     int& row = g.row[static_cast<size_t>(g.page)];
-    if (g_quitFrames > 0)
+    if (g.asking >= 0)
     {
-        if (--g_quitFrames == 0)
+        // The question: Left and Right move between Yes and No, Confirm takes the one chosen, Back is No
+        if (buttons & (Left | Right))
         {
-            Quit(c);
+            g.askingYes = (buttons & Left) != 0;
+            Play(c, g_layout->soundMove);
         }
-        FrameEnd(c);
-        return;
-    }
-    if (g_quitAsked)
-    {
-        // The question: Confirm quits, Back stays
-        if (confirm || (buttons & Back))
+        else if (confirm || (buttons & Back))
         {
-            Call(c, confirm ? g_layout->soundChoose : g_layout->soundBack);
-            g_quitAsked = false;
-            g_quitFrames = confirm ? 10 : 0;
+            Answer(c, confirm && g.askingYes);
+        }
+        if (confirm && !g.title)
+        {
             wr32(g_layout->actionWord, rd32(g_layout->actionWord) & ~Confirm);
         }
         FrameEnd(c);
@@ -1219,8 +1314,7 @@ void Step(Ps2Cpu* c)
         }
         else if ((buttons & Right) || confirm)
         {
-            g.onTabs = false;
-            Play(c, g_layout->soundMove);
+            OpenTab(c);
         }
     }
     else
@@ -1286,8 +1380,7 @@ void Step(Ps2Cpu* c)
             const Ps2SettingsRow r = RowOf(g.page, row);
             if (r.kind == 2)
             {
-                ps2_settings_activate(g.page, row);
-                Play(c, g_layout->soundChoose);
+                DoAction(c, row);
             }
             else if (r.kind == 1 && r.enabled != 0)
             {
@@ -1658,24 +1751,22 @@ void Segments(Ps2Cpu* c, int x, int y, int total, int lit, int w, uint32_t on, u
     }
 }
 
-// What a tab is for, shown in the info panel while the tab list has the cursor
+// What a tab is for, shown where a row's description goes while the tab list has the cursor
 std::string Blurb(const char* title)
 {
     const std::string t = title;
-    if (t == "Controls") return "Keys, mouse and controller buttons. Choose a key slot and press the new key.";
-    if (t == "Camera") return "How the camera frames the action: original, modern or first person.";
-    if (t == "Gameplay") return "How the game plays: the partners' AI, inventory slots, intro movies and the scenario.";
-    if (t == "Comfort") return "Small things that make the game nicer to play. All off until you turn them on.";
-    if (t == "Cheats") return "Cheats for single play. Online they work only for the host.";
-    if (t == "Display") return "The window, the picture's quality and its look.";
-    if (t == "Audio") return "Volumes and the sound mode.";
-    if (t == "Language") return "The language of the game's text.";
-    if (t == "Default") return "Put a tab, or everything, back as it was at first.";
+    if (t == "Display") return "The window and the picture";
+    if (t == "Audio") return "Volumes, where the sound plays and the jukebox";
+    if (t == "Controls") return "How the mouse, keyboard and controller behave";
+    if (t == "Keys") return "Every key and button. Choose one and press the new key";
+    if (t == "Camera") return "The original cameras, over the shoulder or first person";
+    if (t == "Gameplay") return "Language, partners, item slots and saving time";
+    if (t == "Comfort") return "Easier to see and hear, and extra information on screen";
+    if (t == "Saves") return "Save profiles, backups and your statistics";
+    if (t == "Cheats") return "For single play. Online they work only for the host";
+    if (t == "Quit") return "Ends this scenario and goes back to the main menu";
     return "";
 }
-
-// A short name for the pill tabs
-std::string ShortName(const char* title) { return Upper(title); }
 
 // The picture beside the rows for what they change: a strip of greys for brightness and gamma, a crosshair for the crosshair rows
 void Preview(Ps2Cpu* c, int x0, int y0, int x1, int y1, const std::string& label, int place, int maximum)
@@ -1704,6 +1795,36 @@ void Preview(Ps2Cpu* c, int x0, int y0, int x1, int y1, const std::string& label
 }
 }
 
+// The question an action asks first, with what the action does under it, and Yes and No
+void PaintQuestion(Ps2Cpu* c)
+{
+    using namespace Lay;
+    constexpr int left = 110, right = 530, boxTop = 158, bottom = 306;
+    const Ps2SettingsRow info = RowOf(g.page, g.asking);
+    auto centred = [c](int y, uint32_t colour, const std::string& text) {
+        Text(c, (left + right - static_cast<int>(text.size()) * charWidth) / 2, y, colour, text);
+    };
+    Outline(c, left, boxTop, right, bottom, Accent, Rgb(14, 20, 40));
+    centred(boxTop + 16, Green, info.question);
+    const std::vector<std::string> lines = Wrap(info.description, (right - left - 40) / charWidth);
+    if (lines.size() > 2 && g_cuts != nullptr)
+    {
+        g_cuts->push_back(info.description);
+    }
+    for (size_t i = 0; i < lines.size() && i < 2; i++)
+    {
+        centred(boxTop + 46 + static_cast<int>(i) * 18, White, lines[i]);
+    }
+    auto button = [c](int x0, Part part, const char* name, bool here) {
+        const int x1 = x0 + 120, y0 = bottom - 44, y1 = bottom - 16;
+        g_regions.push_back({x0, y0, x1, y1, part, 0, 0});
+        Outline(c, x0, y0, x1, y1, here ? Rgb(255, 255, 255) : Rgb(80, 104, 160), here ? Rgb(150, 90, 30) : Pill);
+        Text(c, (x0 + x1 - static_cast<int>(std::strlen(name)) * charWidth) / 2, y0 + 5, White, name);
+    };
+    button(left + 60, Part::Yes, "Yes", g.askingYes);
+    button(right - 180, Part::No, "No", !g.askingYes);
+}
+
 void PaintFrame(Ps2Cpu* c)
 {
     using namespace Lay;
@@ -1726,6 +1847,11 @@ void PaintFrame(Ps2Cpu* c)
         AskPaint(c);
         return;
     }
+    if (g.asking >= 0)
+    {
+        PaintQuestion(c); // (alone on the frame, for the same reason)
+        return;
+    }
     const bool topTabs = style == Dossier;
     const int count = ps2_settings_row_count(g.page);
     const bool single = g.pages == 1; // one page (the Difficulty screen): no tab list
@@ -1739,16 +1865,28 @@ void PaintFrame(Ps2Cpu* c)
     // The tabs
     if (topTabs)
     {
+        // (the letters and the room round them get smaller until every tab is inside the frame)
+        int letters = 0;
+        for (int p = 0; p < g.pages; p++)
+        {
+            letters += static_cast<int>(std::strlen(ps2_settings_page_title(p)));
+        }
+        int size = 0x12, pad = 9;
+        while (size > 0x0C && letters * size / 2 + g.pages * (2 * pad + 4) > x1 - x0 - 36)
+        {
+            pad = pad > 4 ? pad - 5 : pad;
+            size -= pad > 4 ? 0 : 2;
+        }
         int x = x0 + 18;
         for (int p = 0; p < g.pages; p++)
         {
-            const std::string name = ShortName(ps2_settings_page_title(p));
-            const int w = static_cast<int>(name.size()) * 9 + 18;
+            const std::string name = Upper(ps2_settings_page_title(p));
+            const int w = static_cast<int>(name.size()) * size / 2 + 2 * pad;
             g_regions.push_back({x, 86, x + w, 108, Part::Tab, p, 0});
             const bool chosen = p == g.page;
             Outline(c, x, 86, x + w, 108, chosen ? Rgb(255, 255, 255) : Rgb(70, 96, 150),
                     chosen ? (g.onTabs ? Accent : AccentSoft) : (over != nullptr && over->part == Part::Tab && over->index == p ? Rgb(40, 56, 96) : Rgb(14, 22, 44)));
-            Text(c, x + 9, 89, chosen ? White : Dim, name, 0x12);
+            Text(c, x + pad, 89 + (0x12 - size) / 2, chosen ? White : Dim, name, size);
             x += w + 4;
         }
         Box(c, x0 + 18, 112, x1 - 18, 113, Rgb(70, 96, 150));
@@ -1813,7 +1951,7 @@ void PaintFrame(Ps2Cpu* c)
     first = std::clamp(first, 0, std::max(0, count - visible));
     const int columns = Columns();
     const int pr = rowsR - 6;
-    Ps2SettingsRow chosenInfo = {"", "", "", 0, 0, 0, 0, 0, 0};
+    Ps2SettingsRow chosenInfo = {"", "", "", 0, 0, 0, 0, 0, 0, ""};
     for (int i = 0; i < visible && first + i < count; i++)
     {
         const int r = first + i;
@@ -1888,7 +2026,7 @@ void PaintFrame(Ps2Cpu* c)
         {
             Outline(c, rowsL + 10, y - 2, pr, y + 20, here ? Rgb(255, 255, 255) : Rgb(80, 104, 160), here ? Rgb(150, 90, 30) : Rgb(24, 34, 66));
             const std::string label = Fit(info.label, (pr - rowsL - 24) / charWidth);
-            Text(c, rowsL + 10 + (pr - rowsL - 10 - static_cast<int>(label.size()) * charWidth) / 2, y, White, label);
+            Text(c, rowsL + 10 + (pr - rowsL - 10 - static_cast<int>(label.size()) * charWidth) / 2, y, info.enabled == 0 ? Dim : White, label);
         }
         else if (info.bar != 0)
         {
@@ -1986,8 +2124,9 @@ void PaintFrame(Ps2Cpu* c)
             }
         }
     }
-    else if (!g.onTabs)
+    else
     {
+        text = g.onTabs ? Blurb(ps2_settings_page_title(g.page)) : text;
         const std::vector<std::string> lines = Wrap(text, (rowsR - rowsL) / charWidth);
         if (lines.size() > 2 && g_cuts != nullptr)
         {
@@ -2010,7 +2149,8 @@ void PaintFrame(Ps2Cpu* c)
                        : g.onTabs ? "Up/Down: tab  Right: open"
                        : g.capturing ? "Press a key   Esc: cancel"
                        : chosenInfo.kind == 3 ? "Left/Right: cell  Enter  " + clear
-                       : g.overlay ? "Left/Right: change  START: play" : chosenInfo.changed != 0 ? "Left/Right: change  " + clear + ": reset"
+                       : g.overlay ? "Left/Right: change  START: play" : chosenInfo.kind == 2 ? "Enter: choose  Back: tabs"
+                       : chosenInfo.changed != 0 ? "< >: change  " + clear + ": reset"
                                               : "Left/Right: change  Back: tabs";
     Text(c, rowsL, 399, Dim, Fit(hint, (rowsR - rowsL - (g.overlay ? 210 : 70)) / charWidth));
     g_regions.push_back({rowsR - 62, 397, rowsR, 417, Part::Back, 0, 0});
@@ -2032,17 +2172,6 @@ void PaintFrame(Ps2Cpu* c)
     if (std::getenv("BH_NATIVE_GLYPHS") != nullptr && g.frames % 120 == 0)
     {
         std::fprintf(stderr, "[native] glyphs %u of %u (style %d)\n", rd32(g_layout->fontList + 0x64), rd32(g_layout->fontList + 0x60), style);
-    }
-    if (g_quitAsked)
-    {
-        Outline(c, 150, 170, 490, 282, Accent, Rgb(14, 20, 40));
-        Text(c, 232, 186, Green, "Quit the scenario?");
-        g_regions.push_back({180, 226, 300, 252, Part::Yes, 0, 0});
-        g_regions.push_back({340, 226, 460, 252, Part::No, 0, 0});
-        Outline(c, 180, 226, 300, 252, Rgb(255, 255, 255), Rgb(150, 90, 30));
-        Outline(c, 340, 226, 460, 252, Rgb(80, 104, 160), Pill);
-        Text(c, 224, 232, White, "Quit");
-        Text(c, 384, 232, White, "Stay");
     }
 }
 
@@ -2100,7 +2229,7 @@ void LogScreen()
         const int row = g.row[static_cast<size_t>(g.page)];
         const Ps2SettingsRow info = RowOf(g.page, row);
         std::snprintf(line, sizeof(line), "page %d %s %d col %d scroll %d capture %d quit %d '%s' = '%s'", g.page,
-                      g.onTabs ? "tab, row" : "row", row, g.column, g.scroll[static_cast<size_t>(g.page)], g.capturing ? 1 : 0, g_quitAsked ? 1 : 0,
+                      g.onTabs ? "tab, row" : "row", row, g.column, g.scroll[static_cast<size_t>(g.page)], g.capturing ? 1 : 0, g.asking >= 0 ? 1 : 0,
                       info.label != nullptr ? info.label : "", info.value != nullptr ? info.value : "");
     }
     if (g_lastLine != line)
@@ -2432,8 +2561,8 @@ void DumpSettings(const char* path)
                 {
                     continue;
                 }
-                std::fprintf(out, "ROW\t%d\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d", row.kind, clean(row.label).c_str(), clean(row.value).c_str(),
-                             clean(row.description).c_str(), row.place, row.maximum, row.bar, row.enabled, row.changed);
+                std::fprintf(out, "ROW\t%d\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\t%s", row.kind, clean(row.label).c_str(), clean(row.value).c_str(),
+                             clean(row.description).c_str(), row.place, row.maximum, row.bar, row.enabled, row.changed, clean(row.question).c_str());
                 if (row.kind == 3)
                 {
                     std::string cells;
@@ -2655,7 +2784,7 @@ void SelectFrame(Ps2Cpu* c)
 void RecordDrawing(std::vector<DrawOp>* out) { g_record = out; }
 void RecordCuts(std::vector<std::string>* out) { g_cuts = out; }
 
-void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mouseY)
+void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mouseY, bool asking)
 {
     static Ps2Cpu cpu{};
     g_cpu = &cpu;
@@ -2667,6 +2796,7 @@ void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mou
         g.row[static_cast<size_t>(g.page)] = row;
     }
     g.scroll[static_cast<size_t>(g.page)] = scroll;
+    g.asking = asking ? row : -1;
     g.mx = mouseX;
     g.my = mouseY;
     Paint(&cpu);

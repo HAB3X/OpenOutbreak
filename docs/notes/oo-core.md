@@ -29,8 +29,8 @@ change to how the game plays asks.
   nothing on it is not listed.
 
 **Kept rows** (`AddKept`): the game's own options (controller type, vibration, stereo, music and effects volume, brightness, screen
-position, quit the scenario), menu style, the six extra volume rows, language, save profile and last result, the Help tab's what's
-new, statistics and report rows, online preview mode, and the Classic (PS2) row itself. The runtime's own rows (window, resolution,
+position), menu style, the six extra volume rows, language, save profile and last result, the
+statistics and report rows (Saves tab), online preview mode, and the Classic (PS2) row itself. The runtime's own rows (window, resolution,
 widescreen, V-sync, master volume, key bindings) are not ModSettings rows and are untouched.
 
 ### Every hook and how it is gated

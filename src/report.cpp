@@ -59,6 +59,7 @@ void AddSettings()
 
 void AddActions(std::vector<Ps2GameAction>& actions)
 {
-    actions.push_back({"Help", nullptr, "Make a problem report", nullptr, MakeReport});
+    actions.push_back({"Help", nullptr, "Make a problem report", nullptr, MakeReport,
+                       "Writes a folder of files to send with a bug report"});
 }
 }
