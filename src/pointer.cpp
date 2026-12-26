@@ -105,6 +105,7 @@ void Screen::Reset()
     count = 0;
     wheelUp = wheelDown = clickElsewhere = 0;
     moveSound = Sound();
+    showHighlight = nullptr;
     follow = 0;
     mapSticks = false;
     drop = nullptr;
@@ -349,6 +350,10 @@ void Point(const Target& t)
     }
     Write(t.cursor, t.size, t.value);
     g_owed = g_screen.moveSound;
+    if (g_screen.showHighlight != nullptr)
+    {
+        g_screen.showHighlight(t.value);
+    }
 }
 }
 

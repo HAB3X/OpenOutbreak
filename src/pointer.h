@@ -99,6 +99,9 @@ struct Screen
     uint32_t clickElsewhere = 0;
     // Played when the pointer moves the cursor (the menu's own move sound; none: silent)
     Sound moveSound;
+    // Called when the pointer has moved the cursor, for a menu whose highlight follows its cursor late (its own animation): puts the
+    // highlight on the item (the cursor's value) at once. Null: the menu's highlight is drawn from its cursor
+    void (*showHighlight)(int32_t value) = nullptr;
     // A menu that takes its moves one at a time (an animation between them): a click's further presses wait until this byte
     // says it takes input again (0: they're spaced in time only)
     uint32_t readyAt = 0;

@@ -202,6 +202,7 @@ The frame's pacing and every address this mode uses, read from the decompilation
 | `flipWaiting` | `swapRequest` +0x60: set by `flmwFlip` (File 1) or `tick_sync_counter` (File 2), cleared by the v-blank handler when it flips | 0x281E10 | 0x28FFD0 |
 | `waitFlip` | `flmwFlip`: when `vcount <= swapWait` it asks for the flip and waits (`sceGsSyncV`) until it is made; when the frame was late (`vcount` already past) it asks and waits one blank | 0x1A84A0 | 0x1A8990 |
 | `waitTransfer`, `kick`, `packetSwap`, `drawEnvironment` | `flPS2DmaWait`, `start_dma_send`, `flPS2SystemTmpBuffFlush`, `flPS2DrawPreparation`, in the order `flFlip` calls them | 0x18D0E0, 0x18CF10, 0x18D7C0, 0x19FEE0 | 0x18D4C0, 0x18D2F0, 0x18DBA0, 0x1A05C0 |
+| `waitFlip` and `kick` in a menu | hooked by src/menu_pictures.h, which sends the picture before the wait there; this table's names go through those hooks | | |
 | the frame's end that `mods_frame_end` wraps | `flFlip` (`draw_frame`, `flPS2DmaWait`, `flmwFlip`, the timer and counters, `start_dma_send`, ...) | 0x19ECB0 | 0x19F390 |
 
 What this says about the mode:

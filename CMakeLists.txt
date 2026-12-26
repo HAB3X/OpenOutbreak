@@ -250,6 +250,10 @@ endif()
 add_executable(pointer_gesture_test tests/pointer_gesture_test.cpp src/item_drop.cpp)
 target_include_directories(pointer_gesture_test PRIVATE src tests ${PS2_RUNTIME_DIR}/runtime/include)
 add_test(NAME pointer_gesture COMMAND pointer_gesture_test)
+# The menus' pictures shown a step sooner, and the PS2's order in play and in a Classic scenario (no disc needed)
+add_executable(menu_pictures_test tests/menu_pictures_test.cpp src/menu_pictures.cpp)
+target_include_directories(menu_pictures_test PRIVATE src tests ${PS2_RUNTIME_DIR}/runtime/include)
+add_test(NAME menu_pictures COMMAND menu_pictures_test)
 add_executable(pointer_test tests/pointer_test.cpp src/pointer.cpp)
 target_include_directories(pointer_test PRIVATE src tests ${PS2_RUNTIME_DIR}/runtime/include)
 add_test(NAME pointer COMMAND pointer_test)
@@ -364,7 +368,7 @@ if(RE4_FIXTURE)
 endif()
 
 # The keyboard and mouse: the keys' modes and the pointer over the games' menus (src/controls.h, src/pointer.h, src/menus.h)
-set(CONTROL_SOURCES src/controls.cpp src/pointer.cpp src/text_map.cpp src/menus.cpp src/menus_title.cpp src/menus_save.cpp src/menus_net.cpp src/menus_lobby.cpp src/menus_play.cpp src/menus_select.cpp src/menus_collection.cpp src/menus_keyboard.cpp)
+set(CONTROL_SOURCES src/controls.cpp src/menu_pictures.cpp src/pointer.cpp src/text_map.cpp src/menus.cpp src/menus_title.cpp src/menus_save.cpp src/menus_net.cpp src/menus_lobby.cpp src/menus_play.cpp src/menus_select.cpp src/menus_collection.cpp src/menus_keyboard.cpp)
 
 # A game's recompiled code and the runtime: the runtime's VU1 translator reads the tables in the game's code (its
 # vu1programs.cpp), so each needs the other. Apple's linker finds symbols in any order; GNU ld (MinGW) reads static libraries
