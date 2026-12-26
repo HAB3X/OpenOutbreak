@@ -27,6 +27,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QRadioButton>
@@ -160,6 +161,79 @@ private slots:
             }
         }
         QVERIFY(!store.AnyInstalled());
+    }
+
+    // The disc images found: the first of each game is ticked, so both can be set up at once; a second image of the same game
+    // takes the tick from the first; one that can't be used has no tick at all
+    void FoundDiscsTicked()
+    {
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        Layout layout;
+        QString error;
+        QVERIFY(LayoutFromArguments({QStringLiteral("launcher"), QStringLiteral("--games"), work.path(),
+                                     QStringLiteral("--config"), work.path() + QStringLiteral("/launcher")},
+                                    layout, error));
+        Store store(layout.launcherFolder);
+        const GamePrograms programs(layout);
+        const auto fill = [](InstallWizard& wizard) {
+            auto* page = qobject_cast<FoundPage*>(wizard.page(InstallWizard::FoundPageId));
+            page->Add(QStringLiteral("/discs/fan.iso"), false, Game::File2, QStringLiteral("a fan translation"));
+            page->Add(QStringLiteral("/discs/one.iso"), true, Game::File1, QStringLiteral("✓ Biohazard Outbreak"));
+            page->Add(QStringLiteral("/discs/two.iso"), true, Game::File2, QStringLiteral("✓ Biohazard Outbreak File 2"));
+            page->Add(QStringLiteral("/discs/two-again.iso"), true, Game::File2, QStringLiteral("✓ Biohazard Outbreak File 2"));
+            page->Add(QStringLiteral("/discs/one.iso"), true, Game::File1, QStringLiteral("found twice"));
+            return page;
+        };
+        const auto ticks = [](FoundPage* page) {
+            QStringList ticked;
+            auto* list = page->findChild<QListWidget*>(QStringLiteral("foundDiscs"));
+            for (int i = 0; i < list->count(); i++)
+            {
+                if (list->item(i)->checkState() == Qt::Checked)
+                {
+                    ticked << list->item(i)->data(Qt::UserRole).toString();
+                }
+            }
+            return ticked;
+        };
+        {
+            InstallWizard wizard(layout, store, programs, std::nullopt);
+            FoundPage* page = fill(wizard);
+            auto* list = page->findChild<QListWidget*>(QStringLiteral("foundDiscs"));
+            QCOMPARE(list->count(), 4);
+            QCOMPARE(ticks(page), (QStringList{QStringLiteral("/discs/one.iso"), QStringLiteral("/discs/two.iso")}));
+            QVERIFY(page->isComplete());
+            // A click on a row's words ticks it, and the game's other image loses its tick
+            page->resize(600, 400);
+            page->show();
+            Picture(page, QStringLiteral("found-both"));
+            const auto click = [&](int row) {
+                const QRect box = list->visualItemRect(list->item(row));
+                QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, box.center());
+            };
+            click(3);
+            QCOMPARE(ticks(page), (QStringList{QStringLiteral("/discs/one.iso"), QStringLiteral("/discs/two-again.iso")}));
+            // A click on the small box itself ticks once, not twice
+            const QRect row = list->visualItemRect(list->item(3));
+            QTest::mouseClick(list->viewport(), Qt::LeftButton, {}, QPoint(row.left() + 10, row.center().y()));
+            QCOMPARE(ticks(page), QStringList{QStringLiteral("/discs/one.iso")});
+            click(0); // (can't be used)
+            QCOMPARE(ticks(page), QStringList{QStringLiteral("/discs/one.iso")});
+            click(1);
+            QVERIFY(ticks(page).isEmpty());
+            QVERIFY(!page->isComplete());
+        }
+        // Adding the other game later: only the one asked for is ticked, or, asked for none, only the one not set up
+        store.SetInstalled(Game::File1, {QStringLiteral("/discs/one.iso"), Language::English, work.path()});
+        {
+            InstallWizard wizard(layout, store, programs, std::nullopt);
+            QCOMPARE(ticks(fill(wizard)), QStringList{QStringLiteral("/discs/two.iso")});
+        }
+        {
+            InstallWizard wizard(layout, store, programs, Game::File1);
+            QCOMPARE(ticks(fill(wizard)), QStringList{QStringLiteral("/discs/one.iso")});
+        }
     }
 
     // Versions compare as numbers (0.10 is newer than 0.9), a test build is older than its release, and only a newer,
@@ -370,6 +444,106 @@ private slots:
         }
     }
 
+    // Both discs ticked or typed in at once: one run of the wizard sets both games up, each with its own English patch
+    void WizardSetsUpBothGames()
+    {
+        const QString file1 = Env("BH_TEST_FILE1_DISC"), file2 = Env("BH_TEST_FILE2_DISC");
+        if (file1.isEmpty() || file2.isEmpty() || Env("BH_TEST_GAMES").isEmpty())
+        {
+            QSKIP("BH_TEST_GAMES, BH_TEST_FILE1_DISC or BH_TEST_FILE2_DISC isn't set");
+        }
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const bool japanese = Env("BH_TEST_LANGUAGE") == QLatin1String("japanese");
+        QStringList arguments = {QStringLiteral("launcher"),        QStringLiteral("--games"), Env("BH_TEST_GAMES"),
+                                 QStringLiteral("--config"),        work.path() + QStringLiteral("/launcher"),
+                                 QStringLiteral("--game-settings"), work.path() + QStringLiteral("/games")};
+        if (!Env("BH_TEST_BUILDER").isEmpty())
+        {
+            arguments << QStringLiteral("--builder") << Env("BH_TEST_BUILDER");
+        }
+        if (!Env("BH_TEST_PYTHON").isEmpty())
+        {
+            arguments << QStringLiteral("--python") << Env("BH_TEST_PYTHON");
+        }
+        Layout layout;
+        QString error;
+        QVERIFY2(LayoutFromArguments(arguments, layout, error), qPrintable(error));
+        Store store(layout.launcherFolder);
+        const GamePrograms programs(layout);
+        InstallWizard wizard(layout, store, programs, std::nullopt);
+        wizard.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&wizard));
+        QAbstractButton* next = wizard.button(QWizard::NextButton);
+        QTest::mouseClick(next, Qt::LeftButton);
+        wizard.currentPage()->findChild<QRadioButton*>(QStringLiteral("methodChoose"))->setChecked(true);
+        QTest::mouseClick(next, Qt::LeftButton);
+        auto* path1 = wizard.currentPage()->findChild<QLineEdit*>(QStringLiteral("discPath-file1"));
+        auto* path2 = wizard.currentPage()->findChild<QLineEdit*>(QStringLiteral("discPath-file2"));
+        QVERIFY2(path1 && path2, "the disc page has no box for each game");
+
+        // Either box alone will do; a disc in the other game's box won't, and stops Next until it's put right
+        QVERIFY(!next->isEnabled());
+        path2->setText(QDir::toNativeSeparators(file2));
+        QVERIFY(next->isEnabled());
+        path1->setText(QDir::toNativeSeparators(file2));
+        QVERIFY(!next->isEnabled());
+        Picture(&wizard, QStringLiteral("both-1-disc-in-the-wrong-box"));
+        path1->setText(QDir::toNativeSeparators(file1));
+        QVERIFY(next->isEnabled());
+        Picture(&wizard, QStringLiteral("both-2-discs"));
+        QTest::mouseClick(next, Qt::LeftButton);
+        QCOMPARE(wizard.currentId(), int(InstallWizard::LanguagePageId));
+        wizard.currentPage()
+            ->findChild<QRadioButton*>(japanese ? QStringLiteral("japanese") : QStringLiteral("english"))
+            ->setChecked(true);
+        Picture(&wizard, QStringLiteral("both-3-language"));
+        QTest::mouseClick(next, Qt::LeftButton);
+        QCOMPARE(wizard.currentId(), int(InstallWizard::ImportPageId));
+        Picture(&wizard, QStringLiteral("both-4-import"));
+        QTest::mouseClick(next, Qt::LeftButton);
+        QCOMPARE(wizard.currentId(), int(InstallWizard::InstallPageId));
+        auto* bar = wizard.currentPage()->findChild<QProgressBar*>(QStringLiteral("installProgress"));
+        if (!japanese)
+        {
+            // The first game is kept as soon as it's done, while the second is still being made
+            QTRY_VERIFY_WITH_TIMEOUT(bar->value() > 60, 300000);
+            QVERIFY(store.Installed(Game::File1) && !store.Installed(Game::File2));
+            QVERIFY(!next->isEnabled());
+            Picture(&wizard, QStringLiteral("both-5-installing"));
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(wizard.currentPage()->isComplete(), 300000);
+        QCOMPARE(bar->value(), 100);
+        Picture(&wizard, QStringLiteral("both-6-installed"));
+        QTest::mouseClick(next, Qt::LeftButton);
+        Picture(&wizard, QStringLiteral("both-7-finish"));
+        QTest::mouseClick(wizard.button(QWizard::FinishButton), Qt::LeftButton);
+        QCOMPARE(wizard.result(), int(QDialog::Accepted));
+
+        QStringList folders;
+        for (const GameInfo& info : AllGames())
+        {
+            const std::optional<Installation> installed = store.Installed(info.game);
+            QVERIFY2(installed, info.id);
+            QCOMPARE(installed->disc, info.game == Game::File1 ? file1 : file2);
+            QCOMPARE(installed->language, japanese ? Language::Japanese : Language::English);
+            QCOMPARE(QFileInfo::exists(GameStarter::EnglishPatchPath(*installed)), !japanese);
+            QVERIFY(japanese || !GameStarter::EnglishPatchDue(layout, *installed));
+            folders << installed->settingsFolder;
+        }
+        QVERIFY(folders[0] != folders[1]);
+        QCOMPARE(store.LastGame(), Game::File1);
+
+        LauncherWindow window(layout, store, programs);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        for (const GameInfo& info : AllGames())
+        {
+            QVERIFY2(window.findChild<QRadioButton*>(QLatin1String(info.id))->isEnabled(), info.id);
+        }
+        Picture(&window, QStringLiteral("both-8-launcher"));
+    }
+
     void WizardThenLauncherThenPlay()
     {
         const QString work = Env("BH_TEST_WORK");
@@ -419,8 +593,9 @@ private slots:
         QVERIFY(choose->isChecked());
         QTest::mouseClick(next, Qt::LeftButton);
         QCOMPARE(wizard.currentId(), int(InstallWizard::DiscPageId));
-        auto* path = wizard.currentPage()->findChild<QLineEdit*>(QStringLiteral("discPath"));
-        auto* verdict = wizard.currentPage()->findChild<QLabel*>(QStringLiteral("discVerdict"));
+        auto* path = wizard.currentPage()->findChild<QLineEdit*>(QStringLiteral("discPath-") + QLatin1String(Info(game).id));
+        auto* verdict =
+            wizard.currentPage()->findChild<QLabel*>(QStringLiteral("discVerdict-") + QLatin1String(Info(game).id));
         QVERIFY(path && verdict);
         if (const QString fan = Env("BH_TEST_FAN_DISC"); !fan.isEmpty())
         {

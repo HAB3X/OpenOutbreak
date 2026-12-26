@@ -41,8 +41,10 @@ int main(int argc, char** argv)
     const GamePrograms programs(layout);
     if (!store.AnyInstalled())
     {
+        // (stopped while the second of two games was being set up, the first is still there to play)
         InstallWizard wizard(layout, store, programs, std::nullopt);
-        if (wizard.exec() != QDialog::Accepted || !store.AnyInstalled())
+        wizard.exec();
+        if (!store.AnyInstalled())
         {
             return 0;
         }

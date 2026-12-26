@@ -1,7 +1,8 @@
-// The install wizard, laid out as OpenMW's installation wizard is: a welcome; how to find the game (disc images found for you,
-// one you choose, or none yet); the disc image identified (File 1 or File 2, the supported Japanese disc only); English or
-// Japanese; what to bring in (saves from a PCSX2 memory card); the install, with a progress bar; and a last page that says
-// what was done. Run at the first start, and again from the launcher to add the other game or change the language.
+// The install wizard, laid out as OpenMW's installation wizard is: a welcome; how to find the games (disc images found for you,
+// ones you choose, or none yet); the disc images identified (File 1, File 2 or both, the supported Japanese discs only);
+// English or Japanese; what to bring in (saves from a PCSX2 memory card); the install, one game after the other, with a
+// progress bar; and a last page that says what was done. Run at the first start, and again from the launcher to add the other
+// game or change the language.
 #pragma once
 
 #include "layout.h"
@@ -9,6 +10,7 @@
 #include "starter.h"
 #include "store.h"
 
+#include <QMap>
 #include <QThread>
 #include <QWizard>
 #include <QWizardPage>
@@ -17,12 +19,15 @@ class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QListWidgetItem;
 class QPlainTextEdit;
 class QProgressBar;
 class QRadioButton;
+class QVBoxLayout;
 
 class InstallWizard;
 
+// The disc images chosen by hand: a box for each game, either or both filled in
 class DiscPage : public QWizardPage
 {
     Q_OBJECT
@@ -35,15 +40,22 @@ public:
     int nextId() const override;
 
 private:
-    void Identify();
+    struct Box
+    {
+        QLineEdit* path = nullptr;
+        QLabel* verdict = nullptr;
+        bool usable = false;
+    };
+
+    void AddBox(QVBoxLayout* layout, Game game);
+    void Identify(Game game);
 
     InstallWizard* m_wizard;
-    QLineEdit* m_path;
-    QLabel* m_verdict;
-    bool m_usable = false;
+    QMap<Game, Box> m_boxes;
+    QLabel* m_problem;
 };
 
-// How to find the game: disc images found for the player, a file they choose, or none to hand
+// How to find the games: disc images found for the player, files they choose, or none to hand
 class MethodPage : public QWizardPage
 {
     Q_OBJECT
@@ -58,7 +70,8 @@ private:
     QRadioButton* m_none;
 };
 
-// The disc images found in the usual folders, each named as the game it is (or why it can't be used)
+// The disc images found in the usual folders, each named as the game it is (or why it can't be used). The player ticks the ones
+// to set up: one for each game at most
 class FoundPage : public QWizardPage
 {
     Q_OBJECT
@@ -72,13 +85,22 @@ public:
     bool validatePage() override;
     int nextId() const override;
 
+    // A disc image put in the list (the search does this; so do the tests). The first one found of a game not set up yet is
+    // ticked for the player
+    void Add(const QString& path, bool usable, Game game, const QString& text);
+
 private:
-    void Add(const QString& path, bool supported, int game, const QString& text);
+    QListWidgetItem* Find(const QString& path) const;
+    // The disc image ticked for each game
+    QMap<Game, QString> Ticked() const;
+    void KeepOneTickPerGame(const QListWidgetItem* ticked);
 
     InstallWizard* m_wizard;
     QListWidget* m_list;
     QLabel* m_status;
     QThread* m_thread = nullptr;
+    // The row's tick before the click being made
+    Qt::CheckState m_pressed = Qt::Unchecked;
     // Bumped each time the page starts a search, so a search the player went Back from isn't added to the new list
     int m_search = 0;
 };
@@ -100,6 +122,7 @@ class ImportPage : public QWizardPage
 
 public:
     explicit ImportPage(InstallWizard* wizard);
+    void initializePage() override;
     bool isComplete() const override;
     bool validatePage() override;
 
@@ -108,6 +131,7 @@ private:
 
     InstallWizard* m_wizard;
     QCheckBox* m_import;
+    QLabel* m_about;
     QLineEdit* m_path;
     QLabel* m_problem;
 };
@@ -138,7 +162,11 @@ public:
     bool isComplete() const override;
 
 private:
-    void Done();
+    // The games chosen are installed one after the other: the next one started, or the end when none is left
+    void InstallNext();
+    void GameDone();
+    Game Installing() const { return m_games[m_current]; }
+    void ShowProgress(double fraction, const QString& step);
     void Log(const QString& line);
 
     InstallWizard* m_wizard;
@@ -146,6 +174,8 @@ private:
     QProgressBar* m_bar;
     QLabel* m_step;
     QPlainTextEdit* m_log;
+    QList<Game> m_games;
+    qsizetype m_current = 0;
     bool m_done = false;
 };
 
@@ -177,13 +207,13 @@ public:
     std::optional<Game> Wanted() const { return m_wanted; }
 
     // What the pages have chosen so far
-    Game ChosenGame() const { return m_game; }
-    Installation& Chosen() { return m_installation; }
-    void Choose(Game game) { m_game = game; }
-    // The disc `path` taken for `ChosenGame()`: the game checks it too and gives its settings folder, which goes in Chosen()
-    // along with the disc; false with `error` set when the game refuses it
-    bool UseDisc(const QString& path, QString& error);
-    // A PCSX2 memory card the player asked to bring in (empty for none): put in the game's saves once it is installed
+    QMap<Game, Installation>& Chosen() { return m_chosen; }
+    // The titles of the games chosen, for a sentence: "Biohazard Outbreak and Biohazard Outbreak File 2"
+    QString ChosenTitles() const;
+    // The disc images taken as the games to set up: each game checks its own too and gives its settings folder, which goes in
+    // Chosen() along with the disc; false with `error` set, and nothing chosen, when a game refuses its disc
+    bool UseDiscs(const QMap<Game, QString>& discs, QString& error);
+    // A PCSX2 memory card the player asked to bring in (empty for none): put in each chosen game's saves once it is installed
     QString& CardToImport() { return m_cardToImport; }
     // What was done to the saves, said on the last page
     QString& ImportResult() { return m_importResult; }
@@ -193,8 +223,7 @@ private:
     Store& m_store;
     const GamePrograms& m_programs;
     std::optional<Game> m_wanted;
-    Game m_game = Game::File1;
-    Installation m_installation;
+    QMap<Game, Installation> m_chosen;
     QString m_cardToImport;
     QString m_importResult;
 };
