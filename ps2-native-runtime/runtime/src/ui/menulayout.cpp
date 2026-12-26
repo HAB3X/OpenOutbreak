@@ -503,6 +503,7 @@ std::vector<Page> ArrangeOutbreakTabs(const std::vector<Page>& built, SettingsCo
         }
         std::vector<Row> buttons = {ResetButton("Reset this tab",
                                                 tab.title == "Display" ? "This tab back to how it was at first. The window stays as it is"
+                                                : tab.title == "Saves" ? "Back to profile 1 on a PS2 card. No save is deleted"
                                                                        : "Every setting on this tab back to how it was at first",
                                                 "Reset the " + tab.title + " tab?", [rows = tab.rows] { ResetRows(rows); })};
         if (tab.title == "Gameplay")
