@@ -13,7 +13,7 @@ what was seen), and pictures in DIR/shots. Sections:
                      and its Custom page (every check of `native_page`, S, Escape)
   title-settings     the OPTIONS screen from the title: every tab (hover, corners, flick, right button, wheel, scroll bar, drag, actions),
                      the keys, rebinding a key by click and by Return, Del and Square, BACK and Escape
-  title-settings-short  the same for the Audio and Default tabs only, and the keys, rebinding and ways out
+  title-settings-short  the same for the Audio and Saves tabs only, and the keys, rebinding and ways out
   pause-settings     the pause settings in play (the Camera tab's page) and the quit question (No, Escape)
   map                the map: right button, wheel zoom and drag (pictures change), Cancel, Escape
   pause-quit         the quit question answered Yes: the scenario is left
@@ -373,12 +373,12 @@ def section_title_settings(s, A, only=None):
     and the ways out are always checked"""
     open_title_options(s)
     tabs = native_screen(s, A, "title settings", only)
-    s.click(*centre(tabs[0]))  # (the Controls tab: the one long page, for the scrolling keys)
+    s.click(*centre(tabs[2]))  # (the check turns to the next tab, Keys: the longest page, for the scrolling keys)
     settle(s)
     native_keys(s, A, "title settings", tabs)
-    s.click(*centre(tabs[0]))
+    s.click(*centre(tabs[3]))
     settle(s)
-    native_rebind(s, A, "title settings / controls")
+    native_rebind(s, A, "title settings / keys")
     # the BACK button leaves
     back = next(r for r in s.regions() if r[4] == "back")
     s.click(*centre(back))
@@ -738,20 +738,20 @@ def section_play(s, A):
 
 
 def section_pictures(s, A):
-    """The pictures the menu fixes are shown with (run at --scale 4): the options' Controls rows with the long labels, the Audio tab, the Display tab's
+    """The pictures the menu fixes are shown with (run at --scale 4): the options' Keys rows with the long labels, the Audio tab, the Display tab's
     Aspect ratio row, the difficulty box with Custom marked, the Custom page as it opens and one step down"""
     open_title_options(s)
     tabs = sorted(r for r in s.regions() if r[4] == "tab")
-    names = ["controls", "camera", "gameplay", "comfort", "saves", "help", "display", "audio", "language", "default"]
-    s.click(*centre(tabs[0]))
+    names = ["display", "audio", "controls", "keys", "camera", "gameplay", "comfort", "saves"]
+    s.click(*centre(tabs[3]))
     s.key("Return", 0.2, wait=0.8)
     for n in range(7):
         s.key("PageDown", 0.2, wait=0.6)
-        s.snap(f"options-controls-{n + 1}")
+        s.snap(f"options-keys-{n + 1}")
     for n, key in enumerate(("End", "PageUp")):  # (the last rows hold the long labels: Partner 1 follow/stay, Show controls (hold) ...)
         s.key(key, 0.2, wait=0.8)
-        s.snap(f"options-controls-{'last' if n == 0 else 'last-but-ten'}")
-    for page in (6, 7):
+        s.snap(f"options-keys-{'last' if n == 0 else 'last-but-ten'}")
+    for page in (0, 1):
         s.click(*centre(tabs[page]))
         s.key("Return", 0.2, wait=0.8)
         for n in range(2):
@@ -774,53 +774,33 @@ def section_pictures(s, A):
     A.note("pictures", "taken", "n/a", f"in {s.folder}/shots")
 
 
-def find_row(s, label):
-    """The first row region named LABEL (any kind), with its window of the list left showing; None when the page has no such row"""
-    for _ in scroll_windows(s):
-        for r in rows_of(s):
-            s.at(*centre(r))
-            f = settle(s, 0.25)
-            if f and f["label"] == label:
-                return r
-    return None
-
-
-def quit_arrows(s):
-    """The Quit row's two arrows on the pause settings' Gameplay tab (the pause is opened first when it is closed); None when not found"""
+def ask_quit(s):
+    """The Quit tab clicked (the pause is opened first when it is closed): its question comes up. Whether it did"""
     if not on_native(s):
         s.key("Escape", 0.3, wait=3.0)
         time.sleep(1.5)
     tabs = sorted(r for r in s.regions() if r[4] == "tab")
-    s.click(*centre(tabs[2]))
-    settle(s)
-    row = find_row(s, "Quit the scenario")
-    if row is None:
-        return None
-    return tuple(next(r for r in rows_of(s, part="arrow") if r[5] == row[5] and r[6] == side) for side in (-1, 1))
-
-
-def ask_quit(s, arrows):
-    """Sets the Quit row to Quit (Stay first: the question is asked when the value becomes Quit)"""
-    if settle(s)["value"] != "Stay":
-        s.click(*centre(arrows[0]))
-        time.sleep(0.6)
-    s.click(*centre(arrows[1]))
+    s.click(*centre(tabs[-1]))  # (the last tab)
     time.sleep(0.8)
+    if not s.focus()["quit"]:
+        action = next((r for r in s.regions() if r[4] == "row"), None)
+        if action is not None:
+            s.click(*centre(action))
+            time.sleep(0.8)
+    return bool(s.focus()["quit"])
 
 
 def section_pause_settings(s, A):
-    """The pause settings in play (the Camera tab's page as a sample of the checks the title's screen gets in full), then the quit question
-    (Gameplay's 'Quit the scenario': set to Quit, which asks; answered with a click on No and with Escape)"""
+    """The pause settings in play (the Audio tab's page as a sample of the checks the title's screen gets in full), then the quit question
+    (the Quit tab's; answered with a click on No and with Escape)"""
     to_play(s)
     s.key("Escape", 0.3, wait=2.0)
     native_screen(s, A, "pause settings", only=(1,))
     title = "pause settings / quit question"
-    arrows = quit_arrows(s)
-    if arrows is None:
-        A.note(title, "found", "blocked", "no 'Quit the scenario' row on the Gameplay tab")
+    asked = ask_quit(s)
+    A.note(title, "the Quit tab's button asks the question", asked, f"{s.focus()}")
+    if not asked:
         return
-    ask_quit(s, arrows)
-    A.note(title, "the right arrow sets Quit and asks the question", settle(s)["value"] == "Quit" and s.focus()["quit"], f"{s.focus()}")
     s.snap("quit_question")
     yes = next((r for r in s.regions() if r[4] == "yes"), None)
     no = next((r for r in s.regions() if r[4] == "no"), None)
@@ -831,33 +811,33 @@ def section_pause_settings(s, A):
     s.click(*centre(no))
     time.sleep(0.8)
     A.note(title, "click on No stays in the scenario", not s.focus()["quit"] and on_native(s), f"{s.focus()}")
-    ask_quit(s, arrows)
+    ask_quit(s)
     s.key("Escape", 0.3, wait=2.5)
     A.note(title, "Escape cancels the question (and closes the pause, as SELECT does)", not on_native(s) or not s.focus()["quit"], f"screen '{s.screen()}'")
 
 
 def section_pause_quit(s, A):
-    """Quit the scenario through the pause settings: set to Quit, click Yes: the scenario is left for the title"""
+    """Quit the scenario through the pause settings' Quit tab, click Yes: the scenario is left, and after its results the main menu comes"""
     to_play(s)
     s.key("Escape", 0.3, wait=2.5)
     title = "pause settings / quit question"
-    arrows = quit_arrows(s)
-    if arrows is None:
-        A.note(title, "found", "blocked", "no 'Quit the scenario' row on the Gameplay tab")
+    if not ask_quit(s):
+        A.note(title, "the Quit tab's button asks the question", False, f"{s.focus()}")
         return
-    ask_quit(s, arrows)
     s.click(*centre(next(r for r in s.regions() if r[4] == "yes")))
     import ai_scenario as ai
     start = time.time()
-    game_task = ai.TASKS[s.game]["game"]
-    while time.time() - start < 120 and game_task in ai.tasks(s):
-        time.sleep(2.0)
-    A.note(title, "click on Yes leaves the scenario (the game's own task ends; the title loads)", game_task not in ai.tasks(s), f"tasks {[hex(t) for t in ai.tasks(s)]}")
+    while time.time() - start < 150 and not ai.on_title_menu(s):
+        time.sleep(4.0)
+        if not ai.in_play(s) and not ai.on_title_menu(s):
+            s.key("Left", 0.15)  # (through "You Died", the results and the card's questions, which start on No and come round again on it)
+            s.key("Return", 0.2)
+    A.note(title, "click on Yes leaves the scenario, and the main menu comes after the results", ai.on_title_menu(s), f"tasks {[hex(t) for t in ai.tasks(s)]}")
 
 
 def section_title_settings_short(s, A):
-    """The same with only the Audio and Default tabs' pages (their sliders and actions), after a longer run found them wrong"""
-    section_title_settings(s, A, only=(7, 9))
+    """The same with only the Audio and Saves tabs' pages (their sliders and actions), after a longer run found them wrong"""
+    section_title_settings(s, A, only=(1, 7))
 
 
 def screen_checks(s, A, name, back_to=None, wheel=True):

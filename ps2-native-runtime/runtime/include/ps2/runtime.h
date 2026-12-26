@@ -34,6 +34,7 @@ typedef struct Ps2GameAction
     void (*run)(void);            // chosen: called on the game's side, between its instructions, with the menu closed
     const char* description;      // optional: the line the menus show for it while it's chosen (NULL: none)
     int (*visible)(void);         // optional: nonzero while the action is on its page (NULL: always), as a setting's
+    const char* question;         // optional: asked with a Yes and a No before the action is done (NULL: done at once)
 } Ps2GameAction;
 
 // A game's own control on the keyboard and mouse (the PC menus' Controls and bindings.txt), for a game the runtime's defaults
@@ -456,6 +457,7 @@ typedef struct Ps2SettingsRow
     int bar;                 // 1 when the values are numbers in a row (a volume): drawn as a bar
     int enabled;             // 0 when it can't be changed now
     int changed;             // 1 when it is not the value it starts with (a reset puts that back)
+    const char* question;    // an action's: what the screen asks, with a Yes and a No, before it does it ("" for none)
 } Ps2SettingsRow;
 int ps2_settings_open(void);       // for the pause settings in play
 int ps2_settings_open_title(void); // for the main menu's settings (the cheats switch and the like)

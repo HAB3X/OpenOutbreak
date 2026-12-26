@@ -32,7 +32,7 @@ Rules that hold on every screen:
 
 | Do | Should happen |
 |---|---|
-| Open in play with Escape | The pause settings open on the Controls tab |
+| Open in play with Escape | The pause settings open on the Display tab |
 | Point at each tab, each row, each arrow, each value | The row under the pointer is marked |
 | Click a tab | Its page shows; the cursor is on the tab list |
 | Wheel over the tab list / over the rows | The tab turns / the rows scroll three at a time |
@@ -42,12 +42,15 @@ Rules that hold on every screen:
 | Left and Right on a row | The value changes (on a key row: the cell) |
 | PageUp, PageDown, Home, End | The rows scroll |
 | Del (pad: Square, keyboard: F) on a changed row | The row goes back to how it was |
+| Up on the first tab in play | The Quit tab, the last one, is marked |
+| Return on the Quit tab | "Quit to the main menu?" with Yes and No, No marked; Backspace or No goes back |
+| Yes | "You Died", the results, then the main menu; a new scenario starts as usual |
 | Right click anywhere | Nothing |
 | Escape, once in the rows (the title's OPTIONS) | Back to the tab list |
 | Escape on the tab list, or click BACK | The screen closes |
 | Escape in the pause settings, from any tab or row | The pause closes (it is the game's SELECT); Backspace or Left Shift steps back one level |
 
-## Controls tab: changing a key
+## Keys tab: changing a key
 
 | Do | Should happen |
 |---|---|

@@ -6,6 +6,7 @@
 // ui/settings.cpp and ui/options.cpp (same author), its game's own menus and settings left out: a game's come through
 // ps2/runtime.h
 #include "look.h"
+#include "menulayout.h"
 #include "menusinternal.h"
 #include "overlayinternal.h"
 
@@ -271,10 +272,11 @@ void SetGameChoice(int index, int choice)
 
 // --------------------------------------------------------------------------------------------------------------- the rows
 Row Choice(const std::string& label, const std::string& description, std::function<int()> get, std::function<void(int)> set,
-           std::vector<std::string> texts)
+           std::vector<std::string> texts, int initial = -1)
 {
     Row row;
     row.kind = RowChoice;
+    row.initial = initial;
     row.label = label;
     row.description = description;
     row.get = std::move(get);
@@ -287,9 +289,9 @@ Row Choice(const std::string& label, const std::string& description, std::functi
     return row;
 }
 
-Row Toggle(const std::string& label, const std::string& description, bool* value, std::function<void()> changed = nullptr)
+Row Toggle(const std::string& label, const std::string& description, bool* value, bool initial, std::function<void()> changed = nullptr)
 {
-    return Choice(
+    Row row = Choice(
         label, description, [value] { return *value ? 1 : 0; },
         [value, changed](int v) {
             *value = v != 0;
@@ -300,6 +302,8 @@ Row Toggle(const std::string& label, const std::string& description, bool* value
             SaveOptions();
         },
         {"Off", "On"});
+    row.initial = initial ? 1 : 0;
+    return row;
 }
 
 Row DisplayChoice(const std::string& label, const std::string& description, DisplaySetting setting, std::vector<std::string> texts)
@@ -586,25 +590,8 @@ void ResetPage(const std::string& title)
     SaveOptions();
 }
 
-// A tab put back as it was at first: the runtime's own values, then the game's settings on it, each to the choice it starts with
-void ResetGameSettings(const char* tab)
-{
-    if (g_game == nullptr)
-    {
-        return;
-    }
-    for (int i = 0; i < g_game->settingCount; i++)
-    {
-        if (SameName(g_game->settings[i].tab, tab))
-        {
-            SetGameChoice(i, g_game->settings[i].initial);
-        }
-    }
-}
-
 // The game's settings and actions on a tab, added to a page (its actions' groups under headings)
-// `onlyGroup`: only the settings and actions of that group (NULL: all); `headings`: the group's heading put in as well
-void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nullptr, bool headings = true)
+void AddGameRows(Page& page, const std::string& tab)
 {
     if (g_game == nullptr)
     {
@@ -614,11 +601,11 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
     for (int i = 0; i < g_game->settingCount; i++)
     {
         const Ps2GameSetting& setting = g_game->settings[i];
-        if (!SameName(setting.tab, tab) || (onlyGroup != nullptr && (setting.group == nullptr || std::string(onlyGroup) != setting.group)))
+        if (!SameName(setting.tab, tab))
         {
             continue;
         }
-        if (headings && setting.group != nullptr && (settingGroup == nullptr || std::string(settingGroup) != setting.group))
+        if (setting.group != nullptr && (settingGroup == nullptr || std::string(settingGroup) != setting.group))
         {
             // (a heading is on the page while any setting under it is: the tab's settings from here to the next heading)
             std::vector<int> under;
@@ -670,17 +657,18 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
     for (int i = 0; i < g_game->actionCount; i++)
     {
         const Ps2GameAction& action = g_game->actions[i];
-        if (!SameName(action.tab, tab) || (onlyGroup != nullptr && (action.group == nullptr || std::string(onlyGroup) != action.group)))
+        if (!SameName(action.tab, tab))
         {
             continue;
         }
-        if (headings && action.group != nullptr && (group == nullptr || std::string(group) != action.group))
+        if (action.group != nullptr && (group == nullptr || std::string(group) != action.group))
         {
             page.rows.push_back(Heading(action.group));
         }
         group = action.group;
-        // (the Saves and Help tabs' actions only change files: the screen stays up and shows what they did)
-        const bool stays = SameName(action.tab, "Saves") || SameName(action.tab, "Help");
+        // (the Saves and Help actions only change files: the screen stays up and shows what they did. Leaving the scenario closes the
+        // screen itself)
+        const bool stays = SameName(action.tab, "Saves") || SameName(action.tab, "Help") || SameName(action.tab, "Quit");
         Row row = Action(action.name, action.description != nullptr ? action.description : "", [i, stays] {
             // The menus closed, then the action done on the game's side before it goes on
             void (*run)(void) = g_game->actions[i].run;
@@ -693,6 +681,7 @@ void AddGameRows(Page& page, const std::string& tab, const char* onlyGroup = nul
                 Close();
             }
         });
+        row.question = action.question != nullptr ? action.question : "";
         if (action.available != nullptr)
         {
             int (*available)(void) = action.available;
@@ -781,7 +770,7 @@ LookRows LookRowsByDefault()
 Row LookRow()
 {
     Row row = Choice(
-        "Look", "Sets the rows below; change any after",
+        "Look", "Sets render resolution, anti-aliasing and textures together",
         [] { return LookOf(LookRowsNow(), LookRowsByDefault()); },
         [](int look) {
             const LookRows rows = LookPreset(look, LookRowsByDefault());
@@ -803,188 +792,13 @@ Row LookRow()
     return row;
 }
 
-// A game with the "outbreak" menu theme has its Options as one set of tabs: Controls, Camera, Gameplay (the game's own and its
-// cheats), Display, Audio, Language, and Default (a button per tab to put it back as it was at first, and one for everything)
+// A game with the "outbreak" menu theme has its Options laid out by menulayout.cpp
 bool OutbreakLayout() { return g_game != nullptr && g_game->menuTheme != nullptr && std::string(g_game->menuTheme) == "outbreak"; }
 
-void ResetTab(const std::string& page)
-{
-    if (page == "Controls")
-    {
-        InputResetKeys();
-        InputResetPad();
-    }
-    else
-    {
-        ResetPage(page == "Audio" ? "Sound" : page);
-    }
-    ResetGameSettings(page == "Audio" ? "Sound" : page.c_str());
-}
-
-void ArrangeOutbreakTabs()
-{
-    auto indexOf = [](const std::string& title) {
-        for (size_t i = 0; i < g_pages.size(); i++)
-        {
-            if (g_pages[i].title == title)
-            {
-                return static_cast<int>(i);
-            }
-        }
-        return -1;
-    };
-    // The reset button every tab had is the Default tab's now
-    for (Page& page : g_pages)
-    {
-        while (!page.rows.empty() && page.rows.back().kind == RowAction && page.rows.back().label == "Reset to defaults")
-        {
-            page.rows.pop_back();
-        }
-    }
-    // What belongs to one place only: the content packs are chosen in the launcher, before the game starts; the switch that turns
-    // the cheats on is in the main menu's settings; the Cheats tab is in the pause settings, once the switch is on
-    auto removeGroup = [](Page& page, const char* heading) {
-        for (size_t i = 0; i < page.rows.size(); i++)
-        {
-            if (page.rows[i].kind == RowHeading && page.rows[i].label == heading)
-            {
-                size_t end = i + 1;
-                while (end < page.rows.size() && page.rows[end].kind != RowHeading)
-                {
-                    end++;
-                }
-                page.rows.erase(page.rows.begin() + static_cast<long>(i), page.rows.begin() + static_cast<long>(end));
-                return;
-            }
-        }
-    };
-    bool cheatsOn = false;
-    if (const int game = indexOf("Gameplay"); game >= 0)
-    {
-        Page& page = g_pages[static_cast<size_t>(game)];
-        for (const Row& row : page.rows)
-        {
-            if (row.kind == RowChoice && row.label == "Cheats menu" && row.get)
-            {
-                cheatsOn = row.get() != 0;
-            }
-        }
-        if (g_context != SettingsContext::Launcher)
-        {
-            removeGroup(page, "Content packs");
-        }
-        if (g_context != SettingsContext::Title)
-        {
-            removeGroup(page, "Cheats menu");
-        }
-        if (g_context != SettingsContext::Play)
-        {
-            removeGroup(page, "Scenario"); // quitting the scenario: only in play
-        }
-    }
-    if (const int cheats = indexOf("Cheats"); cheats >= 0 && !(g_context == SettingsContext::Play && cheatsOn))
-    {
-        g_pages.erase(g_pages.begin() + cheats);
-    }
-    // The Controls tab in order: mouse and prompts, the keys by what they are for, then the controller (its type and vibration with
-    // its buttons)
-    if (const int controls = indexOf("Controls"); controls >= 0)
-    {
-        std::vector<Row>& rows = g_pages[static_cast<size_t>(controls)].rows;
-        std::vector<Row> pad;
-        for (size_t i = 0; i < rows.size(); i++)
-        {
-            if (rows[i].kind == RowHeading && rows[i].label == "Controller")
-            {
-                size_t end = i + 1;
-                while (end < rows.size() && rows[end].kind != RowHeading && rows[end].kind != RowHeader)
-                {
-                    end++;
-                }
-                pad.assign(rows.begin() + static_cast<long>(i) + 1, rows.begin() + static_cast<long>(end));
-                rows.erase(rows.begin() + static_cast<long>(i), rows.begin() + static_cast<long>(end));
-                break;
-            }
-        }
-        for (size_t i = rows.size(); i-- > 0;)
-        {
-            if (rows[i].kind == RowHeading && rows[i].label == "Controller")
-            {
-                rows.insert(rows.begin() + static_cast<long>(i) + 1, pad.begin(), pad.end());
-                break;
-            }
-        }
-        static const std::map<std::string, std::string> Names = {{"Play", "Keys: play"},
-                                                                 {"Menus", "Keys: menus"},
-                                                                 {"Title, movies and cutscenes", "Keys: title and movies"},
-                                                                 {"Pause menu", "Keys: pause menu"},
-                                                                 {"Photo mode", "Keys: photo mode"}};
-        bool firstPlay = true;
-        for (Row& row : rows)
-        {
-            if (row.kind != RowHeading)
-            {
-                continue;
-            }
-            if (row.label == "Play" && !firstPlay)
-            {
-                row.label = "Keys: camera";
-            }
-            else if (const auto found = Names.find(row.label); found != Names.end())
-            {
-                firstPlay = firstPlay && row.label != "Play";
-                row.label = found->second;
-            }
-        }
-    }
-    for (Page& page : g_pages)
-    {
-        page.title = page.title == "Sound" ? "Audio" : page.title;
-    }
-    static const char* const Order[] = {"Controls", "Camera", "Gameplay", "Comfort", "Difficulty", "Cheats", "Saves", "Help", "Display", "Audio", "Language", "Default"};
-    // Any other tab of the game's comes after Language and before Default
-    auto rank = [](const std::string& title) {
-        for (size_t i = 0; i < std::size(Order); i++)
-        {
-            if (title == Order[i])
-            {
-                return static_cast<float>(i);
-            }
-        }
-        return 5.5f;
-    };
-    std::stable_sort(g_pages.begin(), g_pages.end(), [&](const Page& a, const Page& b) { return rank(a.title) < rank(b.title); });
-    Page defaults{"Default", {}};
-    defaults.rows.push_back(Heading("Put a tab back as it was at first"));
-    const std::vector<std::string> titles = [] {
-        std::vector<std::string> out;
-        for (const Page& page : g_pages)
-        {
-            out.push_back(page.title);
-        }
-        return out;
-    }();
-    for (const std::string& title : titles)
-    {
-        defaults.rows.push_back(Action("Reset " + title, "Every setting on the " + title + " tab back to how it was at first",
-                                       [title] { ResetTab(title); }));
-    }
-    defaults.rows.push_back(Heading("Everything"));
-    defaults.rows.push_back(Action("Reset everything", "Every setting on every tab back to how it was at first", [titles] {
-        for (const std::string& title : titles)
-        {
-            ResetTab(title);
-        }
-    }));
-    g_pages.push_back(defaults);
-}
-
-// The Outbreak ports' Display tab, in groups: the window (mode, resolution, aspect ratio, v-sync, frame rate), the quality of the
-// picture, the picture's look (the accessibility options) and the television's own settings the game has (its rows)
+// The Outbreak ports' Display settings: the runtime's own, then the game's (menulayout.cpp has their order and headings)
 Page OutbreakDisplay()
 {
     Page display{"Display", {}};
-    display.rows.push_back(Heading("Window"));
     // One choice for the three ways a window can be: a window, a borderless window over the desktop, the display's own mode
     Row mode = Choice(
         "Window mode", "Windowed, borderless, or fullscreen (Cmd+F or Alt+Enter switches)",
@@ -1006,11 +820,14 @@ Page OutbreakDisplay()
     mode.asksToKeep = true;
     display.rows.push_back(mode);
     Row size = Choice(
-        "Window resolution", "The window's size (the picture keeps its shape in it)",
+        "Window resolution", "The window's size. The picture keeps its shape in it",
         [] { return DisplayGet(DisplaySetting::WindowSize); }, [](int v) { DisplaySet(DisplaySetting::WindowSize, v); }, {});
     size.maximum = DisplayWindowSizeCount() - 1;
-    size.valueText = [](int v) { return DisplayWindowSizeText(v); };
-    size.shown = [] { return DisplayGet(DisplaySetting::Fullscreen) == 0; };
+    // (in fullscreen the row stays in its place, greyed, so the rows under the cursor never move)
+    auto windowed = [] { return DisplayGet(DisplaySetting::Fullscreen) == 0; };
+    size.valueText = [windowed](int v) { return windowed() ? DisplayWindowSizeText(v) : std::string("Your screen's"); };
+    size.enabled = windowed;
+    size.disabledDescription = "Fullscreen uses your screen's size. Choose Windowed to change it";
     size.asksToKeep = true;
     display.rows.push_back(size);
     Row aspect = DisplayChoice("Aspect ratio",
@@ -1026,9 +843,7 @@ Page OutbreakDisplay()
     display.rows.push_back(DisplayChoice("V-sync",
                                          "On: no tearing. Adaptive: no tearing unless a picture comes late",
                                          DisplaySetting::VSync, {"Off", "On", "Adaptive"}));
-    AddGameRows(display, "Display", "Display", false); // the frame rate
     auto onGpu = [] { return DisplayGet(DisplaySetting::OnGpu) != 0; };
-    display.rows.push_back(Heading("Quality"));
     Row look = LookRow();
     look.shown = onGpu; // (the rows it sets are the graphics card's)
     display.rows.push_back(look);
@@ -1067,7 +882,6 @@ Page OutbreakDisplay()
                                 {"Off", Times(2), Times(4)});
     upscale.shown = onGpu;
     display.rows.push_back(upscale);
-    AddGameRows(display, "Display", "Quality", false); // the game's own quality rows (its shadows)
     display.rows.push_back(DisplayChoice("Picture scaling",
                                          "Smooth, sharp (crisp pixels, soft edges) or pixelated",
                                          DisplaySetting::Scaling, {"Smooth", "Sharp", "Pixelated"}));
@@ -1081,7 +895,6 @@ Page OutbreakDisplay()
                                          {"Off", "On"}));
     // The renderer is read when the game starts: the choice here is for the next start
     display.rows.push_back(RendererRow());
-    display.rows.push_back(Heading("Picture"));
     Row brightness = DisplayChoice("Brightness", "The whole picture lighter or darker", DisplaySetting::Brightness, {});
     brightness.maximum = 10;
     brightness.valueText = [](int v) { return std::to_string(50 + v * 10) + "%"; };
@@ -1094,9 +907,7 @@ Page OutbreakDisplay()
                                          DisplaySetting::ColourFilter, {"Off", "Protanopia", "Deuteranopia", "Tritanopia"}));
     display.rows.push_back(DisplayChoice("Reduce flashing", "Sudden bright flashes (gunfire, explosions) fade in instead",
                                          DisplaySetting::ReduceFlashing, {"Off", "On"}));
-    AddGameRows(display, "Display", "Television"); // the original console's brightness and screen position
-    AddGameRows(display, "Display", "Menu");
-    AddGameRows(display, "Display", "Performance");
+    AddGameRows(display, "Display");
     return display;
 }
 
@@ -1105,7 +916,7 @@ void BuildOptions()
     g_pages.clear();
     Page gameplay{"Gameplay", {}};
     gameplay.rows.push_back(Toggle("Pause in the background",
-                                   "The game pauses (this menu opens) when its window isn't the one in front", &g_pauseInBackground));
+                                   "The game pauses (this menu opens) when its window isn't the one in front", &g_pauseInBackground, true));
     AddGameRows(gameplay, "Gameplay");
     gameplay.rows.push_back(Action("Reset to defaults", "The PC settings on this tab as they were at first", nullptr));
     g_pages.push_back(gameplay);
@@ -1200,6 +1011,7 @@ void BuildOptions()
     };
     volume.minimum = 0;
     volume.maximum = 10;
+    volume.initial = 10;
     volume.valueText = [](int v) { return std::to_string(v); }; // (as the other volume rows show their level)
     sound.rows.push_back(volume);
     // The devices present now (the page is built each time the settings open); a saved device that isn't there stays chosen, marked
@@ -1226,9 +1038,9 @@ void BuildOptions()
             SoundSetDevice(g_audioDevice);
             SaveOptions();
         },
-        devices));
+        devices, 0));
     sound.rows.push_back(Toggle("Mute in the background", "No sound while the game's window isn't the one in front",
-                                &g_muteInBackground, ApplyVolume));
+                                &g_muteInBackground, true, ApplyVolume));
     AddGameRows(sound, "Sound");
     sound.rows.push_back(Action("Reset to defaults", "The PC settings on this tab as they were at first", nullptr));
     g_pages.push_back(sound);
@@ -1242,7 +1054,7 @@ void BuildOptions()
             g_promptChoice = v;
             SaveOptions();
         },
-        {"Automatic", "Keyboard", "PlayStation", "Xbox", "Nintendo Switch"}));
+        {"Automatic", "Keyboard", "PlayStation", "Xbox", "Nintendo Switch"}, 0));
     // A gamepad's Back is Select when the game keeps its own pause menu
     if (!OwnPause())
     {
@@ -1253,7 +1065,7 @@ void BuildOptions()
                 g_backIsSelect = v != 0;
                 SaveOptions();
             },
-            {"PC menu", "Select"}));
+            {"PC menu", "Select"}, 0));
     }
     controls.rows.push_back(Choice(
         "Hold to toggle", "A control you hold (run, aim) stays held after one press, until the next",
@@ -1262,7 +1074,7 @@ void BuildOptions()
             g_holdToToggle = v != 0;
             SaveOptions();
         },
-        {"Off", "On"}));
+        {"Off", "On"}, 0));
     controls.rows.push_back(Choice(
         "Mouse speed", "How far the mouse turns and aims for its movement",
         [] { return g_mouseSpeed.load(); },
@@ -1270,7 +1082,7 @@ void BuildOptions()
             g_mouseSpeed = v;
             SaveOptions();
         },
-        {"25%", "50%", "75%", "100%", "125%", "150%", "200%", "300%"}));
+        {"25%", "50%", "75%", "100%", "125%", "150%", "200%", "300%"}, MouseSpeedDefault));
     controls.rows.push_back(Choice(
         "Mouse acceleration", "Faster movements of the mouse turn further than slow ones",
         [] { return g_mouseAcceleration ? 1 : 0; },
@@ -1278,7 +1090,7 @@ void BuildOptions()
             g_mouseAcceleration = v != 0;
             SaveOptions();
         },
-        {"Off", "On"}));
+        {"Off", "On"}, 0));
     if (g_game != nullptr && g_game->stickDeadzone > 0)
     {
         controls.rows.push_back(Choice(
@@ -1288,7 +1100,7 @@ void BuildOptions()
                 g_compensateDeadzone = v != 0;
                 SaveOptions();
             },
-            {"Off", "On"}));
+            {"Off", "On"}, 0));
     }
     AddGameRows(controls, "Controls");
     Row header;
@@ -1314,6 +1126,7 @@ void BuildOptions()
         controls.rows.push_back(row);
     }
     controls.rows.push_back(Action("Reset the keyboard controls", "Every key and mouse button back to the defaults", InputResetKeys));
+    controls.rows.back().question = "Reset every key?";
     Row padHeading;
     padHeading.kind = RowHeading;
     padHeading.label = "Gamepad controls";
@@ -1328,6 +1141,7 @@ void BuildOptions()
             InputPadSourceLabels()));
     }
     controls.rows.push_back(Action("Reset the controller", "Every PS2 control back on its own place on a DualShock", InputResetPad));
+    controls.rows.back().question = "Reset the controller?";
     g_pages.push_back(controls);
 
     // The game's other tabs
@@ -1349,9 +1163,13 @@ void BuildOptions()
             g_pages.push_back(extras);
         }
     }
-    if (OutbreakLayout())
+    // (the launcher asks for a setting by its saved name, so it gets the pages as they were built)
+    if (OutbreakLayout() && g_context != SettingsContext::Launcher)
     {
-        ArrangeOutbreakTabs();
+        g_pages = ArrangeOutbreakTabs(g_pages, g_context, [] {
+            InputResetKeys();
+            InputResetPad();
+        });
     }
 }
 
@@ -2902,6 +2720,11 @@ bool NativeRowText(int page, int row, Ps2SettingsRow* out)
     out->maximum = 0;
     out->bar = 0;
     out->enabled = Enabled(*r) ? 1 : 0;
+    out->question = r->question.c_str();
+    if (out->enabled == 0 && !r->disabledDescription.empty())
+    {
+        out->description = r->disabledDescription.c_str();
+    }
     out->changed = (r->kind == RowChoice || r->kind == RowSlider) && r->initial >= 0 && r->get && r->get() != r->initial ? 1 : 0;
     if ((r->kind == RowChoice || r->kind == RowSlider) && r->get)
     {
@@ -2930,6 +2753,7 @@ void NativeChange(int page, int row, int by)
     if (Row* r = NativeRow(page, row))
     {
         Step(*r, by);
+        g_keeping = false; // (the game's own screens have no countdown: the change is kept, or a later Close would undo it)
     }
 }
 

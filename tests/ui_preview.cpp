@@ -85,6 +85,7 @@ struct Row
 {
     std::string label, value, description;
     int kind = 1, place = 0, maximum = 0, bar = 0, enabled = 1, changed = 0;
+    std::string question;
     std::vector<std::string> cells;
     std::string pad;
 };
@@ -150,11 +151,15 @@ static bool Load(const char* path)
             r.changed = std::atoi(f[9].c_str());
             if (f.size() > 10)
             {
-                r.cells = Split(f[10], '|');
+                r.question = f[10];
             }
             if (f.size() > 11)
             {
-                r.pad = f[11];
+                r.cells = Split(f[11], '|');
+            }
+            if (f.size() > 12)
+            {
+                r.pad = f[12];
             }
             ctx->back().rows.push_back(r);
         }
@@ -183,7 +188,7 @@ int ps2_settings_row(int page, int row, Ps2SettingsRow* out)
         return 0;
     }
     const Row& r = (*g_now)[page].rows[row];
-    *out = {r.label.c_str(), r.value.c_str(), r.description.c_str(), r.kind, r.place, r.maximum, r.bar, r.enabled, r.changed};
+    *out = {r.label.c_str(), r.value.c_str(), r.description.c_str(), r.kind, r.place, r.maximum, r.bar, r.enabled, r.changed, r.question.c_str()};
     return 1;
 }
 void ps2_settings_change(int, int, int) {}
@@ -234,18 +239,24 @@ static int Check()
         for (size_t page = 0; page < it->second.size(); page++)
         {
             const std::vector<Row>& rows = it->second[page].rows;
-            for (int row = 0; row < static_cast<int>(rows.size()); row++)
+            // (-1: the tab list has the cursor, and the tab's own line is shown)
+            for (int row = -1; row < static_cast<int>(rows.size()); row++)
             {
-                if (rows[static_cast<size_t>(row)].kind == 0)
+                if (row >= 0 && rows[static_cast<size_t>(row)].kind == 0)
                 {
                     continue;
                 }
                 cuts.clear();
                 ops.clear();
                 NativeSettings::PreviewScreen(screen.which, static_cast<int>(page), row, std::max(0, row - 4), -1, -1);
+                const std::string label = row < 0 ? "(the tab list)" : rows[static_cast<size_t>(row)].label;
+                if (row >= 0 && !rows[static_cast<size_t>(row)].question.empty())
+                {
+                    NativeSettings::PreviewScreen(screen.which, static_cast<int>(page), row, 0, -1, -1, true);
+                }
                 for (const std::string& text : cuts)
                 {
-                    found.emplace(text, std::string(screen.context) + " / " + it->second[page].title + " / " + rows[static_cast<size_t>(row)].label);
+                    found.emplace(text, std::string(screen.context) + " / " + it->second[page].title + " / " + label);
                 }
             }
         }
@@ -261,7 +272,7 @@ int main(int argc, char** argv)
 {
     if (argc < 3)
     {
-        std::fprintf(stderr, "usage: ui_preview ROWS.tsv pause|options|custom [--page N] [--row N] [--scroll N] [--mouse X Y] [--style N]\n");
+        std::fprintf(stderr, "usage: ui_preview ROWS.tsv pause|options|custom [--page N] [--row N] [--scroll N] [--mouse X Y] [--style N] [--asking]\n");
         return 2;
     }
     if (!Load(argv[1]))
@@ -290,12 +301,14 @@ int main(int argc, char** argv)
         return 2;
     }
     int page = 0, row = -1, scroll = 0, mx = -1, my = -1;
+    bool asking = false;
     for (int i = 3; i < argc; i++)
     {
         const std::string a = argv[i];
         if (a == "--page" && i + 1 < argc) page = std::atoi(argv[++i]);
         else if (a == "--row" && i + 1 < argc) row = std::atoi(argv[++i]);
         else if (a == "--scroll" && i + 1 < argc) scroll = std::atoi(argv[++i]);
+        else if (a == "--asking") asking = true;
         else if (a == "--mouse" && i + 2 < argc) { mx = std::atoi(argv[i + 1]); my = std::atoi(argv[i + 2]); i += 2; }
         else if (a == "--style" && i + 1 < argc) setenv("BH_NATIVE_STYLE", argv[++i], 1);
     }
@@ -303,7 +316,7 @@ int main(int argc, char** argv)
     NativeSettings::Use(layout);
     std::vector<NativeSettings::DrawOp> ops;
     NativeSettings::RecordDrawing(&ops);
-    NativeSettings::PreviewScreen(which, page, row, scroll, mx, my);
+    NativeSettings::PreviewScreen(which, page, row, scroll, mx, my, asking);
     for (const NativeSettings::DrawOp& op : ops)
     {
         if (op.kind == 0)

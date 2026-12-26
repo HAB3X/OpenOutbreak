@@ -127,7 +127,7 @@ AREAS = (("Online", ("src/online", "src/lobby", "src/native_online", "src/networ
          ("Sound", ("src/sound", "src/audio", "src/jukebox", "src/narrator", "src/tsnd", "ps2-native-runtime/runtime/src/sound")),
          ("Controls", ("src/controls", "src/controller", "src/pointer", "src/typing", "src/classic_controls", "src/game_pad", "ps2-native-runtime/runtime/src/input")),
          ("Rules and difficulty", ("src/rules", "src/rule_sets", "src/original", "src/cheats", "src/partner_ai", "src/inventory_size")),
-         ("Comfort", ("src/comfort", "src/hints", "src/stats", "src/run_timer", "src/whats_new", "src/report")),
+         ("Comfort", ("src/comfort", "src/hints", "src/stats", "src/run_timer", "src/report")),
          ("Saves", ("src/saves",)),
          ("File 3", ("src/file3", "tools/bh_file3", "config/file3")),
          ("Launcher and packaging", ("launcher-qt/", "launcher/", "tools/make_", "packs/", "src/packs")),

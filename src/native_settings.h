@@ -1,10 +1,11 @@
 // The settings screen drawn by the game itself, in the game's own pause menu: File 1's in-play options screen is taken over here.
 // Its tick and its draw are ours, so nothing is an overlay: panels are the game's solid-rectangle sprite and text its font
 // engine, input is the game's own pad record, and the sounds are its own. The rows are the PC settings' model read as text
-// (ps2/runtime.h's ps2_settings_*): tabs Controls, Camera, Gameplay, Display, Audio, Language and Default.
+// (ps2/runtime.h's ps2_settings_*); the runtime's ui/menulayout.cpp says which tab each is on.
 #pragma once
 
 #include "ps2/recomp.h"
+#include "ps2/runtime.h"
 
 #include <cstdint>
 #include <string>
@@ -70,6 +71,9 @@ struct SelectLayout
 // The layout, and the game's own options as rows of the tabs they belong to (before Mods::Install collects the rows)
 void Use(const Layout& layout);
 
+// The button that leaves the scenario for the main menu (the pause settings' Quit tab)
+void AddActions(std::vector<Ps2GameAction>& actions);
+
 // Drawing for other features in the game's own look (src/hud.h): a solid box and a line of text, in the picture's 640 x 448
 void DrawBox(Ps2Cpu* c, int x0, int y0, int x1, int y1, uint32_t rgba);
 void DrawText(Ps2Cpu* c, int x, int y, uint32_t rgba, const std::string& text, int size);
@@ -121,6 +125,6 @@ void RecordDrawing(std::vector<DrawOp>* out);
 // the screen has) is added to it, whole: tests/ui_preview's check lists them
 void RecordCuts(std::vector<std::string>* out);
 // One screen drawn into the record: which is 0 the pause settings, 1 the main menu's options, 2 the Custom difficulty page; the tab, the
-// row (-1: the tab list has the cursor), the first row shown and the pointer's place (-1: none); the style is BH_NATIVE_STYLE, set before the first call
-void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mouseY);
+// row (-1: the tab list has the cursor), the first row shown and the pointer's place (-1: none), and whether the row's question is up; the style is BH_NATIVE_STYLE, set before the first call
+void PreviewScreen(int which, int page, int row, int scroll, int mouseX, int mouseY, bool asking = false);
 }

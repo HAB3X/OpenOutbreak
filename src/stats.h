@@ -1,5 +1,5 @@
 // The player's statistics, kept per save profile in the cards' folder (stats.txt): the time played in scenarios, the scenarios started, the bites
-// taken and the hits taken. They are shown as read-only rows in the Help tab.
+// taken and the hits taken. They are shown as read-only rows in the Saves tab.
 #pragma once
 
 namespace Stats

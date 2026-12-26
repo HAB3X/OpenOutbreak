@@ -388,17 +388,20 @@ void Use(const Layout& layout) { g_layout = &layout; }
 
 void AddSettings()
 {
+    // (on the page while the First person view is chosen)
+    static const int view = ModSettings::Find(ModernCamera::SettingsTab, "View");
+    constexpr bool (*chosen)() = [] { return ModSettings::Choice(view) == 2; };
     g_rows.freeAim = ModSettings::Add({ModernCamera::SettingsTab, Group, "Free aim",
                                        "Her shots go where the crosshair points, up and down too",
-                                       OnOff, 0});
+                                       OnOff, 0, nullptr, nullptr, chosen});
     g_rows.sensitivity = ModSettings::Add({ModernCamera::SettingsTab, Group, "Aim speed",
                                            "How fast the aim turns while she aims, times the look's speed",
-                                           SensitivityLabels, SensitivityStart});
+                                           SensitivityLabels, SensitivityStart, nullptr, nullptr, chosen});
     g_rows.crosshair = ModSettings::Add({ModernCamera::SettingsTab, Group, "Aim crosshair", "Shown in the middle while she aims",
-                                         CrosshairLabels, 2});
-    g_rows.colour = ModSettings::Add({ModernCamera::SettingsTab, Group, "Aim cross colour", "The crosshair's colour", ColourLabels, 0});
+                                         CrosshairLabels, 2, nullptr, nullptr, chosen});
+    g_rows.colour = ModSettings::Add({ModernCamera::SettingsTab, Group, "Aim cross colour", "The crosshair's colour", ColourLabels, 0, nullptr, nullptr, chosen});
     g_rows.mark = ModSettings::Add({ModernCamera::SettingsTab, Group, "Mark enemies", "The crosshair turns red over an enemy",
-                                    OffOn, 1});
+                                    OffOn, 1, nullptr, nullptr, chosen});
     Hud::Add(DrawCrosshair);
 }
 

@@ -551,6 +551,7 @@ void BackUpAction()
 
 // --- the slots' actions (while saves are kept as files)
 
+int FilesShown() { return FilesChosen() ? 1 : 0; }
 int FilesAvailable() { return FilesChosen() && SessionProfile() != 0 ? 1 : 0; }
 
 void NewSlotAction()
@@ -720,12 +721,17 @@ int InMainMenu() { return ps2_settings_in_play() == 0 ? 1 : 0; }
 
 void AddActions(std::vector<Ps2GameAction>& actions)
 {
-    actions.push_back({"Saves", nullptr, "Back up the saves now", nullptr, BackUpAction});
-    actions.push_back({"Saves", "Main menu only", "Put back the newest backup", InMainMenu, RestoreAction});
-    actions.push_back({"Saves", "Main menu only", "Bring in a PCSX2 card", InMainMenu, ImportAction});
-    actions.push_back({"Saves", "Save files", "New save slot", FilesAvailable, NewSlotAction});
-    actions.push_back({"Saves", "Save files", "Copy save to a new slot", FilesAvailable, CopySlotAction});
-    actions.push_back({"Saves", "Save files", "Write save as a PS2 card", FilesAvailable, CardFromSlotAction});
+    actions.push_back({"Saves", nullptr, "Back up the saves now", nullptr, BackUpAction, "Makes a copy of this profile's saves"});
+    actions.push_back({"Saves", "Main menu only", "Put back the newest backup", InMainMenu, RestoreAction,
+                       "Main menu only. Your saves become those of the last backup"});
+    actions.push_back({"Saves", "Main menu only", "Bring in a PCSX2 card", InMainMenu, ImportAction,
+                       "Main menu only. Uses the newest .ps2 card in the import folder"});
+    actions.push_back({"Saves", "Save files", "New save slot", FilesAvailable, NewSlotAction,
+                       "An empty save, played from the next start. This one is kept", FilesShown});
+    actions.push_back({"Saves", "Save files", "Copy save to a new slot", FilesAvailable, CopySlotAction,
+                       "A second copy of this save to play on from", FilesShown});
+    actions.push_back({"Saves", "Save files", "Write save as a PS2 card", FilesAvailable, CardFromSlotAction,
+                       "A copy of this save that PCSX2 can open", FilesShown});
 }
 
 // The game's card writes into the slot's file: once the card has been left alone for a second and the game's own save job has

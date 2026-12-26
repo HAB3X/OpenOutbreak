@@ -29,7 +29,9 @@ If macOS asks whether the app may access a folder, click Allow: that's where you
 ## The launcher
 
 - **Play**: choose the game, add a game, and start it.
-- **Settings** are in the game: OPTIONS › Controller opens them.
+- **Settings** are in the game: OPTIONS › Controller opens them, and so does Escape while you play. The settings changed most often come first on
+  each tab, the technical ones sit under Advanced at the bottom, and the last row puts the tab back as it was.
+- **Leaving a scenario:** Escape, then Quit, the last tab (press Up once). It asks first. The results are shown, then the main menu.
 - **Online**: the DNS server used for obsrv.org.
 - **Advanced**: the game's settings folder and options for testing.
 
@@ -50,7 +52,7 @@ If macOS asks whether the app may access a folder, click Allow: that's where you
 | Escape | pause menu | back |
 | C / V / middle mouse or B | recenter / alt view / swap shoulder (Modern camera) | |
 
-Everything can be rebound in the settings' Controls page (OPTIONS › Controller in the game, or the launcher). Controllers work as a PS2 pad.
+Everything can be rebound in the settings' Keys tab (OPTIONS › Controller › Keys in the game, or the launcher). Controllers work as a PS2 pad.
 
 ## Online
 
