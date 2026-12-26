@@ -548,9 +548,13 @@ void AdaptivePicture()
     }
 }
 
+// The kind of fullscreen the window was last given: true exclusive, false borderless
+bool g_appliedExclusive = false;
+
 // Fullscreen's kind for the window: exclusive at its display's own mode, else borderless over the desktop
 void ApplyFullscreenMode()
 {
+    g_appliedExclusive = g_exclusive;
     const SDL_DisplayMode* mode = g_exclusive ? SDL_GetDesktopDisplayMode(SDL_GetDisplayForWindow(g_window)) : nullptr;
     if (g_exclusive && mode == nullptr)
     {
@@ -566,6 +570,16 @@ void ApplyFullscreenMode()
 // with a failed assertion when another thread resizes a window (the game's own Options screens ask from the game's thread)
 void ApplyWindowNow()
 {
+    // The kind of fullscreen is changed only while the window is not fullscreen. On macOS, SDL asked to change it under a
+    // window that is fullscreen takes the window out of its fullscreen space in the middle of the move, and AppKit stops the
+    // game ("NSWindowStyleMaskFullScreen cleared on a window outside of a full screen transition"). So a window that is
+    // leaving fullscreen, or changing its kind, first leaves it and waits until it has.
+    const bool inFullscreen = (SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN) != 0;
+    if (inFullscreen && (!g_fullscreen || g_exclusive != g_appliedExclusive))
+    {
+        SDL_SetWindowFullscreen(g_window, false);
+        SDL_SyncWindow(g_window);
+    }
     ApplyFullscreenMode();
     if (!g_fullscreen)
     {
