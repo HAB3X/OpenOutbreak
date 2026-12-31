@@ -22,6 +22,10 @@ enum {
     GAME_MORE_MEMORY_END = 0x0DC00000,   // in its lists for the graphics chip, so it lies below 0x10000000
     GAME_WORK_WAITS = 0x0DC00000,    // the game's work memory while a person's files are read (port/play/person_joins.c)
     GAME_WORK_WAITS_END = 0x0E000000,
+    GAME_PICTURES = 0x0E000000,      // what a step's picture is put together in (port/drawing/picture_memory.c)
+    GAME_PICTURES_END = 0x0F000000,
+    GAME_LOOKS = 0x0F000000,         // models of 64 different enemies, before they are given to bodies (port/more_players.tsv)
+    GAME_LOOKS_END = 0x0F100000,
     GAME_SCRATCHPAD = 0x70000000,    // the PS2's small fast memory, at its own address
     GAME_SCRATCHPAD_SIZE = 0x4000,
 };

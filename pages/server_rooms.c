@@ -9,6 +9,8 @@
 #include "../platform/settings.h"
 
 enum { MOST_SERVERS = 16, LOGIN_DOOR = 443, LOGIN_ROOM = 64 };
+// OBSRV is there from the start, whatever the settings say, and cannot be removed. Changed in any way it is kept with the others.
+static const char OBSRV[] = "OBSRV", OBSRV_DNS[] = "208.72.237.31";
 typedef struct Known { Server shown; char address[PLACE_ROOM]; bool trusts; KeyPrint key; } Known;
 static Known known[MOST_SERVERS];
 static int32_t count, at = -1;               // the server that the player is at, or goes to
@@ -18,8 +20,10 @@ static char login_id[LOGIN_ROOM], login_password[LOGIN_ROOM];      // until the 
 
 // ---- The list: "NAME=ADDRESS;NAME=ADDRESS", a favourite with a * before its name; @FINGERPRINT behind the address of one whose key the player trusts -------------------------------------------------------------------------------
 
+bool servers_stays(int32_t i) { return strcmp(known[i].address, OBSRV_DNS) == 0; }
+
 static void read_list(void) {
-    if (strcmp(read_from, settings.servers) == 0)
+    if (count && strcmp(read_from, settings.servers) == 0)
         return;
     snprintf(read_from, sizeof read_from, "%s", settings.servers);
     count = 0;
@@ -38,6 +42,14 @@ static void read_list(void) {
         }
         from += size + (from[size] == ';');
     }
+    for (int32_t i = 0; i < count; i++)
+        if (servers_stays(i))
+            return;
+    count -= count == MOST_SERVERS;
+    memmove(&known[1], &known[0], (size_t)count++ * sizeof known[0]);
+    known[0] = (Known){0};
+    snprintf(known[0].shown.name, sizeof known[0].shown.name, "%s", OBSRV);
+    snprintf(known[0].address, sizeof known[0].address, "%s", OBSRV_DNS);
 }
 
 static void keep_list(void) {
@@ -76,6 +88,8 @@ bool servers_add(const char *name, const char *address) {
 }
 
 void servers_remove(int32_t i) {
+    if (servers_stays(i))
+        return;
     if (i == at)
         server_leave();
     memmove(&known[i], &known[i + 1], (size_t)(--count - i) * sizeof known[0]);

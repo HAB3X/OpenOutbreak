@@ -1,0 +1,83 @@
+# A key that opens the inventory, the pause menu or the map is held as a finger holds it: the menu stays, and the next press closes it
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 20
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 90
+key down Tab
+wait 2
+key up Tab
+wait 50
+still inventory
+key down Tab
+wait 2
+key up Tab
+until play
+wait 40
+key down Tab
+wait 4
+key up Tab
+wait 50
+still inventory
+key down Tab
+wait 4
+key up Tab
+until play
+wait 40
+key down Tab
+wait 8
+key up Tab
+wait 50
+still inventory
+key down Tab
+wait 8
+key up Tab
+until play
+wait 40
+key down Tab
+wait 20
+key up Tab
+wait 50
+still inventory
+key down Tab
+wait 20
+key up Tab
+until play
+wait 40
+key down Escape
+wait 5
+key up Escape
+wait 40
+still pause
+key down Escape
+wait 5
+key up Escape
+until play
+wait 20
+key down M
+wait 5
+key up M
+wait 40
+still map

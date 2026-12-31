@@ -15,6 +15,7 @@
 #include "ctrl_bits.h"
 #include "room_cameras_externs.h"
 #include "port/drawing/renderer.h"
+#include "port/play/photo.h"
 #include "port/play/play.h"
 #include "port/play/view.h"
 
@@ -31,7 +32,8 @@ void Camera_SendToRenderer(void);
 enum { PHASE_PLAYING = 2, NO_CAMERA = 0xFF };
 enum { ACTION_MOVE = 1, ACTION_AIM, STEP_STANDS = 0, STEP_QUICK_TURN = 0x15 };       /* Character.act */
 enum { STAYS_AT_CAMERA = 0x10 };                    /* a flag of the light effects */
-enum { MOST_HIDDEN = 64 };                           /* effects */
+enum { PHOTO_NUMBERS = 0x40000000 };                /* apart from view.number */
+enum { MOST_HIDDEN = 64, CORNERS = 8 };              /* effects; of a camera's box */
 enum { NECK = 0x14, HEAD = 0x15, MOST_BONES = 96 };
 static const f32 BELOW_NECK = 14.0f, BEHIND_NECK = 10.0f, INSIDE = 45.0f;
 enum { UP = 0x2800, DOWN = 0x2C00 };                /* how far the player can look up and down: 56 and 62 degrees */
@@ -77,6 +79,9 @@ s32 view_counts(void) {
 }
 
 s32 view_draws(void) { return view.draws; }
+
+/* The fixed cameras do not have the picture. */
+static s32 is_free(void) { return photo_is_on() || view_counts(); }
 
 s32 view_shows_part(s32 part) {
     s32 i;
@@ -314,16 +319,32 @@ static void place_camera(void) {
    it changes only while the step is drawn. */
 static struct { Obj250L *effects[MOST_HIDDEN]; s32 count; } hidden;
 
+/* A camera inside a locker, for who hides there: its box of floor holds one person. What only such a one shows is a mask with slits before its lens, and
+   from anywhere else that is a black board on the locker's door. */
+static s32 is_inside_locker(const RoomCam *camera) {
+    static const f32 ONE_PERSON = 160.0f;
+    s32 k;
+
+    for (k = 1; k < CORNERS; k++) {
+        f32 across = camera->zone[k][0] - camera->zone[0][0], along = camera->zone[k][2] - camera->zone[0][2];
+
+        if (across > ONE_PERSON || across < -ONE_PERSON || along > ONE_PERSON || along < -ONE_PERSON) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 void game_Effect_ShowFromMask(Obj250L *effect);
 void Effect_ShowFromMask(Obj250L *effect) {
     s32 i;
 
     game_Effect_ShowFromMask(effect);
-    if (effect->visible || hidden.count == MOST_HIDDEN || !view_counts()) {
+    if (effect->visible || hidden.count == MOST_HIDDEN || !is_free()) {
         return;
     }
     for (i = 0; i < gRoomCameras.count; i++) {
-        if (*(u32 *)gRoomCameras.cams[i].shownEffects & 1 << effect->unk30) {
+        if ((*(u32 *)gRoomCameras.cams[i].shownEffects & 1 << effect->unk30) && !is_inside_locker(&gRoomCameras.cams[i])) {
             hidden.effects[hidden.count++] = effect;
             return;
         }
@@ -336,7 +357,7 @@ static struct { Obj250L *effects[MOST_HIDDEN]; f32 places[MOST_HIDDEN][3]; s32 c
 void game_RoomLight_UpdateEffect(Obj250L *effect);
 void RoomLight_UpdateEffect(Obj250L *effect) {
     game_RoomLight_UpdateEffect(effect);
-    if (effect->active && (effect->unk23A & STAYS_AT_CAMERA) && at_lens.count < MOST_HIDDEN && view_counts()) {
+    if (effect->active && (effect->unk23A & STAYS_AT_CAMERA) && at_lens.count < MOST_HIDDEN && is_free()) {
         at_lens.effects[at_lens.count++] = effect;
     }
 }
@@ -392,7 +413,7 @@ static void draw_step(void (*of_game)(void)) {
     u8 switches[sizeof gWorldState.cameraSwitch];
     s32 i;
 
-    view.draws = view_counts();
+    view.draws = is_free();
     if (!view.draws) {
         view.is_set = 0;
         of_game();
@@ -400,8 +421,15 @@ static void draw_step(void (*of_game)(void)) {
         return;
     }
     kept = gCamera;
-    place_camera();
-    renderer_camera_goes_on(view.number);
+    if (view_counts()) {
+        place_camera();
+    }
+    if (photo_is_on()) {                        /* it begins where the picture was seen from */
+        photo_place_camera();
+        memset(view.moved, 0, sizeof view.moved);
+        view.is_inside = 0;
+    }
+    renderer_camera_goes_on(photo_is_on() ? PHOTO_NUMBERS + photo_number() : view.number);
     show_hidden(1);
     move_to_our_lens();
     /* Two of a fixed camera's switches hide the characters, because that camera would stand in them */
@@ -422,7 +450,9 @@ static void draw_step(void (*of_game)(void)) {
     move_back();
     show_hidden(0);
     hidden.count = at_lens.count = 0;
-    view.seen = gViewMatrix;
+    if (!photo_is_on()) {
+        view.seen = gViewMatrix;
+    }
     gCamera = kept;
     Camera_SendToRenderer();
     view.draws = 0;
@@ -501,7 +531,7 @@ void draw_character_and_held_item(void *drawn) {
     if (player == our_player() && view.draws && !view_in_eyes() && view.is_inside) {
         return;                             /* back to a wall: the camera is at the head, and would show the inside of it */
     }
-    if (!view.draws || !view_in_eyes() || player != our_player()) {
+    if (!view.draws || !view_in_eyes() || photo_is_on() || player != our_player()) {
         game_draw_character_and_held_item(drawn);
         return;
     }

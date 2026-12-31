@@ -1,0 +1,20 @@
+# A player with both discs: one after the other, from the page that comes after the first
+until first
+tell all
+picture first
+drop file1.iso
+until checking
+expect Add File 2…, button
+picture first-added
+drop file2.iso
+until checking
+expect File 2, heading
+expect Done, button
+picture second-added
+key tap Right
+focus Done
+key tap Enter
+until home
+expect Play, File 1, button
+expect Play, File 2, button
+picture home

@@ -8,6 +8,7 @@ int32_t servers_count(void);
 const Server *servers_at(int32_t i);
 bool servers_add(const char *name, const char *address);         // a DNS number, an address or a name. False when it is none, or there are too many
 void servers_remove(int32_t i);
+bool servers_stays(int32_t i);                // it is there from the start and cannot be removed
 void servers_favorite(int32_t i);
 
 void server_connect(int32_t i, const char *id, const char *password);

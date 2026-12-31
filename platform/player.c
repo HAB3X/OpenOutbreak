@@ -290,7 +290,9 @@ void GAME_CALL g_leave_original_mode(void) {
 }
 int32_t GAME_CALL g_skips_intro(void) { return settings.skip_intro && !player_settings.original && window_is_open(); }
 
-int32_t GAME_CALL g_unlocks_everything(void) { return settings.unlock_everything && !player_settings.original; }
+bool player_is_at_ps2_server(void) { return lobby_state() != LOBBY_NONE && lobby_state() != LOBBY_OVER; }
+
+int32_t GAME_CALL g_unlocks_everything(void) { return settings.unlock_everything && !player_settings.original && !player_is_at_ps2_server(); }
 
 bool player_plays_original(void) { return player_settings.original; }
 
@@ -380,7 +382,8 @@ static void help_in_play(InputStep *step) {
         return;
     }
     order_partners(step);
-    g_port_quick_items(step->weapon_turn, step->pocket);
+    if (!player_is_at_ps2_server())
+        g_port_quick_items(step->weapon_turn, step->pocket);
     if (cheats_allowed())
         g_port_show_cheats_key();
     int32_t character = g_port_character();
@@ -392,6 +395,15 @@ static void light_controller(void) {
     static const uint32_t colours[] = {0x00A020, 0xC08000, 0xC01000, 0xC01000};
     int32_t health = player_settings.original || !controls.light_bar || events_file_pretends() ? -1 : g_port_health();
     window_light(health < 0 ? 0 : colours[health < 3 ? health : 3]);
+}
+
+static void zoom_view(int notches) {
+    enum { NOTCH = 20 };                                       // centimetres
+    ViewRange range = view_setting_range(VIEW_DISTANCE);
+    int32_t was = view_setting_number(VIEW_DISTANCE), now = was + notches * NOTCH;
+    now = now < range.least ? range.least : now > range.most ? range.most : now;
+    if (now != was)
+        view_setting_keep(VIEW_DISTANCE, now);
 }
 
 // The mouse turns the player's own camera, and so does the right stick; the appeals that this stick calls out are then on the direction buttons (input/).
@@ -447,6 +459,7 @@ PadInput player_input(void) {
         typing_forget();
     mode_now = mode;
     input_view_turns(!player_settings.original && g_port_view_counts());
+    controls_zoom(!player_settings.original && g_port_view_counts() && view_setting_number(VIEW_KIND) == VIEW_THIRD_PERSON);
     renderer_step_has_messages(!pages_are_up() && (mode == MODE_PLAY || mode == MODE_SCENE || mode == MODE_QUESTION || mode == MODE_MESSAGE));
     InputStep step = input_take_step(mode, player_settings.original);
     goes_fast = step.fast_forward;
@@ -483,6 +496,7 @@ PadInput player_input(void) {
     if (step.change_camera && !player_settings.original)
         view_setting_keep(VIEW_KIND, (view_setting_number(VIEW_KIND) + 1) % VIEW_KINDS);
     turn_view(&step);
+    zoom_view(step.zoom);
     light_controller();
     Aim aimed = aim(&step);
     window_hold_mouse((mode == MODE_PLAY || mode == MODE_PHOTO) && !player_settings.original, controls.mouse_raw);

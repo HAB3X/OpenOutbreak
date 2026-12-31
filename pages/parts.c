@@ -177,6 +177,8 @@ void part_keys_places(void) {
             page_place(0, drawn_keys[i].box.x, drawn_keys[i].box.y, drawn_keys[i].box.width, drawn_keys[i].box.height, POINT_BUTTON, drawn_keys[i].button, 1);
 }
 
+float part_keys_width(const char *hint) { return words_width(hint, &KEY_WORDS); }
+
 void part_keys(const KeyHint *hints, int count, float x, float y, float width) {
     enum { MOST_BETWEEN = 34, LEAST_BETWEEN = 14 };
     WordsLook look = KEY_WORDS;

@@ -177,3 +177,10 @@ src/game/player/send_char_update.c	Session_SendMessage(o->kind + 1,	Session_Send
 [1] src/menus/inventory_map_and_files/item_screen_icons_f1.c	for (i = 0; i < 4; i++) {\n            if (gUiScreen->players	for (i = 0; i < 8; i++) {\n            if (gUiScreen->players	the item page has eight boxes
 [1] src/menus/inventory_map_and_files/files_background_f1.c	while (slot < 4) {	while (slot < (page_is_crowded() ? 1 : 4)) {	the item page has eight boxes
 [1] src/menus/inventory_map_and_files/files_background_f1.c	    *py = cy;\n    append_background_sprite(&spr);	    *py = cy;\n    place_chosen_cell(&spr.x, &spr.y, &spr.w, &spr.h);\n    append_background_sprite(&spr);	the item page has eight boxes
+src/engine/models_and_animation/enemyload.c	i < 16; i++	i < 64; i++	64 looks of enemies at a time in place of 16 (docs/EIGHT.md, "A crowd")
+src/engine/models_and_animation/enemyload.c	j < 16; j++	j < 64; j++	the same
+src/engine/models_and_animation/enemyload.c	while (i < 0x10);	while (i < 0x40);	the same
+src/engine/models_and_animation/enemyload.c	u16 models[16];	u16 models[64];	the same
+src/engine/models_and_animation/enemyload.c	u16 texs[16];	u16 texs[64];	the same
+src/engine/models_and_animation/enemyload.c	D_0023BC84 = (Slot1468 *)w->unk14;	D_0023BC84 = (Slot1468 *)0x0F000000;	the same: GAME_LOOKS in runtime/game_memory.h has the room for them
+src/engine/models_and_animation/enemyload.c	buf = (u8 *)(w->unk14 + 0x14680);	buf = (u8 *)(0x0F000000 + 64 * sizeof(Slot1468));	the same

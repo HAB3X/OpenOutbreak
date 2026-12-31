@@ -18,6 +18,7 @@ void player_controls_changed(void);
 // Ends the program at the end of this step, as its key does.
 void player_quits(void);
 bool player_plays_original(void);
+bool player_is_at_ps2_server(void);           // among people who play on a PS2: nothing that would give this player an edge over them
 // The same, and the program starts again: for original mode.
 void player_restarts(void);
 bool player_wants_restart(void);

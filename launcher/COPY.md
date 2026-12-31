@@ -23,8 +23,8 @@ Key help, each a button too:
 - Original Mode
 
 ## First start
-- Add Your Game
-- Select a disc image of Biohazard Outbreak.
+- Add Your Games
+- Select your disc images: File 1, File 2, or both.
 - Scan for Games
 - Japanese version · ISO or BIN/CUE
 
@@ -33,6 +33,8 @@ Key help, each a button too:
 - Verifying… {}%
 - Verified
 - Play
+- Add File {}…
+- Done
 - Disc Image Modified
 - Only original, unmodified disc images are supported.
 - Play Anyway

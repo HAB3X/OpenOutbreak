@@ -24,7 +24,7 @@ typedef struct {
 } Ground;
 
 static Subtitle kept[MOST];
-static s32 count;
+static s32 lines_kept;
 
 void game_draw_tagged_text_runs(s32 x, s32 y, s32 size, u8 *text, u8 alpha);
 void set_active_font_draw_order(s32 order);
@@ -34,9 +34,9 @@ void set_blend_mode(s32 a, s32 b);
 s32 keep_subtitle(s32 y, s32 size, const char *text, const char *whole, u8 alpha) {
     static const s32 quarters[] = {4, 5, 6};
     s32 larger = comfort_now(COMFORT_SUBTITLE_SIZE), i;
-    Subtitle *line = &kept[count];
+    Subtitle *line = &kept[lines_kept];
 
-    if ((larger == 0 && !comfort_now(COMFORT_SUBTITLE_GROUND)) || count == MOST || strlen(text) >= ROOM || strlen(whole) >= ROOM) {
+    if ((larger == 0 && !comfort_now(COMFORT_SUBTITLE_GROUND)) || lines_kept == MOST || strlen(text) >= ROOM || strlen(whole) >= ROOM) {
         return 0;
     }
     strcpy(line->text, text);
@@ -45,7 +45,7 @@ s32 keep_subtitle(s32 y, s32 size, const char *text, const char *whole, u8 alpha
     line->size = size * quarters[larger] / 4;
     line->alpha = alpha;
     /* The lowest first */
-    for (i = count++; i > 0 && kept[i - 1].y < kept[i].y; i--) {
+    for (i = lines_kept++; i > 0 && kept[i - 1].y < kept[i].y; i--) {
         Subtitle other = kept[i];
         kept[i] = kept[i - 1];
         kept[i - 1] = other;
@@ -148,11 +148,11 @@ void draw_subtitles(void) {
     Ground ground = {PICTURE_WIDTH, 0, 0, 0, 0};
     s32 i, k;
 
-    if (count == 0) {
+    if (lines_kept == 0) {
         return;
     }
     set_active_font_draw_order(-2);
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < lines_kept; i++) {
         const Subtitle *line = &kept[i];
         Row rows[MOST_ROWS];
         s32 n = cut(line->whole, line->size, rows);
@@ -179,5 +179,5 @@ void draw_subtitles(void) {
         ground.alpha = line->alpha > ground.alpha ? line->alpha : ground.alpha;
     }
     draw_ground(&ground);
-    count = 0;
+    lines_kept = 0;
 }

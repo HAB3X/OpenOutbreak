@@ -1,10 +1,10 @@
 import QtQuick
 
 ScreenFrame {
-    heading: "Add Your Game"
+    heading: "Add Your Games"
     first: browse
     isPlace: App.launcher.hasGames
-    Words { text: "Select a disc image of Biohazard Outbreak." }
+    Words { text: "Select your disc images: File 1, File 2, or both." }
     Gap {}
     Flow {
         width: parent.width

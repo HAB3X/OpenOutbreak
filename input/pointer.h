@@ -63,6 +63,7 @@ void pointer_put_back(void);
 
 // True while an earlier click still has buttons to press: the next click waits.
 bool pointer_is_busy(void);
+int pointer_take_rest(void);                              // the presses that a click still owes; whoever asks carries them out at once
 // The buttons for this step. Call it once a step, after the mouse's events.
 uint16_t pointer_buttons(void);
 // The stick's way (input/actions.h) that is held by a click on an arrow; 0 for none.

@@ -22,6 +22,7 @@ typedef enum Special {
     NEW_WAY,            // a controller's button as it is today, in place of what it did on the PS2; nothing in original mode
     CLOSES,             // it closes what another action opened, with the same keys
     WEAPON_BEFORE, WEAPON_NEXT,         // take another weapon in hand
+    CAMERA_NEARER, CAMERA_FARTHER,      // only with the camera behind the character; there its keys do nothing else
     USES_POCKET,        // the thing in the pocket whose number ends the name
     WALKS,              // takes the run button away
     QUICK_TURN,
@@ -49,7 +50,7 @@ typedef struct Action {
     const char *sources;         // the names it starts with, with commas; for CLOSES the name of the action that opened
 } Action;
 
-enum { ACTION_COUNT = 109, SOURCES_EACH = 4 };
+enum { ACTION_COUNT = 111, SOURCES_EACH = 4 };
 extern const Action actions[ACTION_COUNT];
 bool action_is_controller(int action);       // one of the controller's own
 int action_named(const char *name);       // -1 when there is none

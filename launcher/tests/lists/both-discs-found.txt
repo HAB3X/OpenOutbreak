@@ -1,0 +1,16 @@
+# A scan that finds both games adds them with one press
+until first
+key tap Right
+focus Scan for Games
+key tap Enter
+until scan
+expect Add Both, button
+picture scan
+key tap Up
+key tap Up
+key tap Up
+focus Add Both
+key tap Enter
+until home
+expect Play, File 1, button
+expect Play, File 2, button

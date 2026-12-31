@@ -169,10 +169,14 @@ def write_not_answered(files, fronts, natives):
     program_of = {name: program for _, program, name in reversed(all_functions())}
     here = {name for front in fronts for name in defined_functions(front)} | set(natives)
     answered = set(re.findall(r'^    \{"(\w+)", ', (ROOT / "platform/answers.c").read_text(), re.M))
+    at_address = {address: name for address, _, name in reversed(all_functions())}
     callers = {}
     for (_, file), front in zip(files, fronts):
         for line in run([gamecode.LLVM / "bin/llvm-nm", "--undefined-only", front]).splitlines():
             name = line.split()[-1]
+            number = re.fullmatch(r"func_([0-9A-Fa-f]{6,8})", name)
+            if number and name not in program_of:       # the decompilation calls some by their address alone
+                name = at_address.get(int(number[1], 16), name)
             if name in program_of and name not in here | answered:
                 callers.setdefault(name, []).append(file.name)
     rows = [f"{program_of[name]}\t{name}\t{', '.join(sorted(set(callers[name])))}\n" for name in sorted(callers, key=lambda n: (program_of[n], n))]
@@ -195,6 +199,7 @@ def build(system, checked=False, watched=False):
     objects.append(compile_ours(system, write_lists(natives), folder, options))
     objects += [compile_ours(system, source, folder, options) for source in english_words()]
 
+    gamecode.refuse_borrowed_names()
     gamecode.lowering_tool()
     files = game_files()
     fronts = gamecode.in_parallel(lambda item: front_end(item[1], watched=watched), files)

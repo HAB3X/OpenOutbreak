@@ -13,7 +13,7 @@ void draw_text_at_cursor(u8 *text);
 void set_active_font_draw_order(s32 order);
 void set_active_font_palette_index(s32 index);
 
-enum { LETTER = 20, LEFT = 60, LABEL_Y = 376, BELOW_FIVE_Y = 418, DAILY_Y = 384, IN_THE_MIDDLE = -1, WIDE = 640, ALL_DIFFICULTIES = 4, AROUND = 4, LONGEST = 32 };
+enum { LETTER = 20, LEFT = 60, LABEL_Y = 376, BELOW_FIVE_Y = 406, DAILY_Y = 384, IN_THE_MIDDLE = -1, WIDE = 640, ALL_DIFFICULTIES = 4, AROUND = 4, LONGEST = 32 };
 #define BACK_IN_JAPANESE "\x96\xDF\x82\xE9"
 #define PALE 0x80787264         /* the words' own colours: see-through, blue, green, red */
 #define EDGE 0x80302110
@@ -82,11 +82,41 @@ static void show_label(const char *button, const char *word, s32 x, s32 y, s32 c
     point_place(0, x - AROUND, y - AROUND, word_x + text_width(word, LETTER) - x + 2 * AROUND, LETTER + 2 * AROUND, POINT_BUTTON, click, 1);
 }
 
+/* In English the rows of keys on these screens are ours, so the hint is written as they are. The screen's background is drawn after the menu is
+   looked for, so the hint waits until all of the picture is there. */
+static struct { s32 is_wanted, which, x, y, click; } hint;
+static s32 hint_place;                      /* where the last one was written: its left end, and in the lower half its width */
+
+static void show_hint(s32 which, s32 x, s32 y, s32 click) {
+    hint.is_wanted = 1;
+    hint.which = which;
+    hint.x = x;
+    hint.y = y;
+    hint.click = click;
+    if (hint_place != 0) {
+        point_place(0, (hint_place >> 16) - AROUND, y - AROUND, (hint_place & 0xFFFF) + 2 * AROUND, LETTER + 2 * AROUND, POINT_BUTTON, click, 1);
+    }
+}
+
+void draw_waiting_hint(void) {
+    s32 middle = hint.x == IN_THE_MIDDLE;
+
+    hint_place = 0;
+    if (hint.is_wanted && !pages_are_up()) {
+        hint_place = pages_draw_hint(hint.which, middle ? WIDE / 2 : hint.x, hint.y + LETTER / 2, middle);
+    }
+    hint.is_wanted = 0;
+}
+
 /* `menu` is the menu that is up. The label belongs to what is drawn in this step, so it has to be asked for in every one. */
 void show_back_label(s32 menu) {
     if (has_no_word(menu)) {
-        show_label("cross", english_shows() ? "Back" : BACK_IN_JAPANESE, LEFT, label_height(menu), POINT_GOES_BACK);
+        if (english_shows()) {
+            show_hint(HINT_BACK, LEFT, label_height(menu), POINT_GOES_BACK);
+        } else {
+            show_label("cross", BACK_IN_JAPANESE, LEFT, label_height(menu), POINT_GOES_BACK);
+        }
     } else if (menu == SCENARIOS && daily_is_offered()) {
-        show_label("square", "Daily Challenge", IN_THE_MIDDLE, DAILY_Y, PAD_SQUARE);
+        show_hint(HINT_DAILY, IN_THE_MIDDLE, DAILY_Y, PAD_SQUARE);
     }
 }

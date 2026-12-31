@@ -91,6 +91,7 @@ src/engine/drawing/gfxstate.c	flPS2SendRenderState_ZBUF	port/drawing/settings.c:
 src/engine/drawing/gfxstate.c	flPS2SendRenderState_TEST	port/drawing/settings.c: writes the graphics chip's commands
 src/engine/drawing/gfxstate.c	flPS2SendRenderState_ALPHA	port/drawing/settings.c: writes the graphics chip's commands
 src/engine/drawing/gfxstate.c	flPS2SendRenderState_FOGCOL	port/drawing/settings.c: writes the graphics chip's commands
+src/engine/starting_up/sys.c	flPS2SystemTmpBuffFlush	port/drawing/picture_memory.c: more memory for a picture with a crowd in it
 src/engine/drawing/gsstate.c	Gs_QueueTexFilter	port/drawing/settings.c: writes the graphics chip's commands
 src/engine/drawing/gsstate.c	Gs_SendTexRegisters	port/drawing/settings.c: writes the graphics chip's commands
 src/engine/starting_up/frame.c	flPS2DrawPreparation	port/drawing/frame.c: writes the graphics chip's commands

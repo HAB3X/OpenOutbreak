@@ -14,6 +14,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 namespace {
@@ -176,6 +177,32 @@ bool Launcher::takeFile(const QString &path) {
     return true;
 }
 
+void Launcher::takeDiscs(const QStringList &paths) {
+    if (paths.size() < 2 || running()) {
+        takeFile(paths.value(0));
+        return;
+    }
+    bool isTaken[2] = {};
+    std::optional<DiscVerdict> refused;
+    for (const QString &path : paths) {
+        const DiscVerdict verdict = identifyDisc(path);
+        if (verdict.kind != DiscVerdict::Plays) {
+            refused = refused.value_or(verdict);
+        } else if (!isTaken[verdict.file - 1]) {
+            isTaken[verdict.file - 1] = true;
+            rememberDisc(m_store, path, verdict);
+            check(verdict.file, verdict.serial);
+        }
+    }
+    if (isTaken[0] || isTaken[1]) {
+        setFile(isTaken[0] ? 1 : 2);
+        emit discsChanged();
+        go(isTaken[0] && isTaken[1] ? QStringLiteral("home") : QStringLiteral("checking"));
+    }
+    if (refused)
+        refuse(*refused);
+}
+
 void Launcher::checkAgain(int file) {
     if (QFileInfo::exists(discPath(file)))
         takeFile(discPath(file));
@@ -217,7 +244,7 @@ void Launcher::scan() {
     connect(m_finder.get(), &Finder::found, this, [this](const QString &path) {
         const DiscVerdict verdict = identifyDisc(path);
         const bool isGame = verdict.kind == DiscVerdict::Plays;
-        const QVariantMap entry{{QStringLiteral("path"), path}, {QStringLiteral("name"), QFileInfo(path).fileName()}, {QStringLiteral("isGame"), isGame},
+        const QVariantMap entry{{QStringLiteral("path"), path}, {QStringLiteral("name"), QFileInfo(path).fileName()}, {QStringLiteral("isGame"), isGame}, {QStringLiteral("file"), isGame ? verdict.file : 0},
                                 {QStringLiteral("what"), isGame ? QStringLiteral("File\u00a0%1").arg(verdict.file) : verdict.title}};
         m_found.insert(isGame ? m_games++ : m_found.size(), entry);             // what cannot be used comes last, with the reason
         emit foundChanged();
@@ -231,7 +258,10 @@ void Launcher::scan() {
 void Launcher::takeUrls(const QList<QUrl> &urls) {
     const bool isAnyMod = hasMods() && hasGames() && std::any_of(urls.begin(), urls.end(), [](const QUrl &url) { return ModAdder::isMeant(url.toLocalFile()); });
     if (!isAnyMod) {
-        takeFile(urls.value(0).toLocalFile());
+        QStringList paths;
+        for (const QUrl &url : urls)
+            paths << url.toLocalFile();
+        std::any_of(paths.begin(), paths.end(), isCard) ? void(takeFile(paths.first())) : takeDiscs(paths);
         return;
     }
     // What else was dropped with mods is taken for one, so that the message names it
@@ -243,12 +273,12 @@ void Launcher::takeUrls(const QList<QUrl> &urls) {
 
 void Launcher::choose(const QString &kind) {
     const FileKind wanted = kind == QLatin1String("card") ? FileKind::Card : FileKind::Disc;
-    showFileWindow(wanted, this, [this, kind](const QString &path, const QString &fault) {
+    showFileWindow(wanted, this, [this, kind](const QStringList &paths, const QString &fault) {
         if (!fault.isEmpty()) {
             qWarning("the system's window for files does not open, so our own list does: %s", qPrintable(fault));
             browse(kind);
         }
-        takeFile(path);
+        takeDiscs(paths);
     });
 }
 

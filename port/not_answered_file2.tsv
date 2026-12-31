@@ -55,3 +55,4 @@ main	sceWrite	debug_file_write.c, disc_files.c, hdd_install.c
 main	strtod	atof.c
 netwk	Map_FindLabel	aq_leaf.c
 netwk	Screen_GfxReset	task.c
+netwk	lookup_item_label	stubs_f2.c

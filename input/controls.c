@@ -57,9 +57,13 @@ static bool is_of_today(int action) {
     return actions[action].special == NEW_WAY || (actions[action].special == CLOSES && action_is_controller(action));
 }
 
+static bool camera_zooms;
+void controls_zoom(bool zooms) { camera_zooms = zooms; }
+static bool is_zoom(int action) { return actions[action].special == CAMERA_NEARER || actions[action].special == CAMERA_FARTHER; }
+
 static bool uses(int action, Source source, InputMode mode, bool original) {
     const Source *sources = controls_in(action, mode);
-    if (source == NO_SOURCE || !(actions[action].modes & 1 << mode) || (original && is_of_today(action)))
+    if (source == NO_SOURCE || !(actions[action].modes & 1 << mode) || (original && is_of_today(action)) || (is_zoom(action) && !camera_zooms))
         return false;
     for (int i = 0; i < SOURCES_EACH; i++)
         if (sources[i] == source)
@@ -72,7 +76,7 @@ static int rank(int action) {
     case GO_BACK: return 4;
     case CLOSES: return 3;
     case NEW_WAY: return 2;
-    case TURN_PAGE: return 1;
+    case TURN_PAGE: case CAMERA_NEARER: case CAMERA_FARTHER: return 1;
     default: return 0;
     }
 }

@@ -85,7 +85,7 @@ static s32 walks_the_floor(s32 type) {
    has a way in that only its own kind can go. */
 static s32 enemy_moves(const EnemySet *set) {
     return walks_the_floor(set->type) && set->hp > 0 && set->hp != CANNOT_BE_KILLED && set->always == 0 && set->scripted == 0 && set->hiddenStep == 0 &&
-           set->posture == 0;
+           set->posture == 0 && (set->type != ENEMY_ZOMBIE || set->unk46 == MOVES_FREELY);
 }
 
 /* `who` with everything that belongs to the place: where it is, the scripts' names for it, and its way through the room */

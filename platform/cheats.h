@@ -22,6 +22,8 @@ enum { MOST_CHEAT_MATCHES = 160 };
 // All that fit `typed`, those that begin with it first. A number at its end is no part of a name.
 int32_t cheat_matches(const char *typed, CheatMatch to[MOST_CHEAT_MATCHES]);
 
+int32_t cheat_looks(const CheatMatch *match, int32_t *now);    // how many an enemy has, and which is chosen, from 0; 0 for all else
+void cheat_turn_look(CheatMatch *match, int32_t by);
 void cheat_do(const CheatMatch *match, int32_t count);        // 0: as many as fit, or the row's own number
 bool cheat_do_typed(const char *typed);      // false when it was not understood
 const char *cheat_offered(void);             // after false: the line that was probably meant, or ""

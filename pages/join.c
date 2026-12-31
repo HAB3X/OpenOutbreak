@@ -31,7 +31,9 @@ static const Server *server_at(int32_t wanted) {
     return NULL;
 }
 
-static int32_t count(void) { return tab == SERVERS ? rooms_source()->server_count() : rooms_source()->count((RoomList)tab); }
+// Behind the servers there is a row more, to add one
+static int32_t count(void) { return tab == SERVERS ? rooms_source()->server_count() + 1 : rooms_source()->count((RoomList)tab); }
+static bool is_to_add(int32_t i) { return tab == SERVERS && i == rooms_source()->server_count(); }
 
 static void go_to_tab(int32_t to) {
     tab = (to + TABS) % TABS;
@@ -110,15 +112,19 @@ static void address_written(const char *address) {
 
 static void name_written(const char *name) {
     snprintf(new_name, sizeof new_name, "%s", name);
-    written_line_ask(&(WrittenLine){"DNS OR ADDRESS", "", PLACE_ROOM - 1, address_written, false, NULL});
+    written_line_ask(&(WrittenLine){"DNS OR IP ADDRESS", "", PLACE_ROOM - 1, address_written, false, NULL});
 }
 
 static void press_on_servers(uint16_t buttons) {
-    page_sound(SOUND_OF_CHOOSING);
-    if (buttons & PAD_SELECT) {
+    bool adds = buttons & PAD_SELECT || (is_to_add(marked) && buttons & PAD_CIRCLE);
+    if (!adds && (is_to_add(marked) || !(buttons & (PAD_TRIANGLE | PAD_SQUARE | PAD_CIRCLE))))
+        return;
+    chosen_server = adds ? -1 : place_of(server_at(marked));
+    bool cannot = buttons & PAD_SQUARE && !adds && servers_stays(chosen_server);
+    page_sound(cannot ? SOUND_OF_GOING_BACK : SOUND_OF_CHOOSING);
+    if (adds) {
         written_line_ask(&(WrittenLine){"SERVER NAME", "", 27, name_written, false, NULL});
-    } else if (count() && buttons & (PAD_TRIANGLE | PAD_SQUARE | PAD_CIRCLE)) {
-        chosen_server = place_of(server_at(marked));
+    } else {
         if (buttons & PAD_TRIANGLE)
             servers_favorite(chosen_server);
         else if (buttons & PAD_SQUARE)
@@ -210,6 +216,12 @@ static void draw_server_line(const Server *server, Box b, bool lit) {
         draw_words(server->online ? "Online" : "Offline", b.x + b.width - 14, middle, WORDS_RIGHT, &PLAIN_WORDS, server->online ? GREEN : DIM, 1);
 }
 
+static void draw_add_line(Box b, bool lit) {
+    draw_line_ground(b, lit);
+    part_frame(b, lit, 1);
+    draw_words("+  Add Server", b.x + b.width / 2, b.y + b.height / 2, WORDS_CENTRE, &PLAIN_WORDS, lit ? LIGHT : PALE, 1);
+}
+
 // The room that is lit: its scenario, how hard it is, and who is there.
 static void draw_room_card(const Room *room) {
     static const WordsLook SMALL = {{.letters = LETTERS_TEXT, .colour = {0xFF, 0xFF, 0xFF, 0x80}, .edge = {0x04, 0x04, 0x10, 0x60}}, 0.75f};
@@ -232,12 +244,15 @@ static void draw_server_card(const Server *server) {
 
 static void draw(void) {
     static const KeyHint of_rooms[] = {{"{circle} Join", PAD_CIRCLE}, {"{triangle} Quick Join", PAD_TRIANGLE}, {"{select} Code or IP", PAD_SELECT}, {"{cross} Back", PAD_CROSS}},
+                         to_add[] = {{"{circle} Add", PAD_CIRCLE}, {"{cross} Back", PAD_CROSS}},
                          of_servers[] = {{"{circle} Connect", PAD_CIRCLE}, {"{triangle} Favorite", PAD_TRIANGLE}, {"{select} Add", PAD_SELECT}, {"{pages:square} Remove", PAD_SQUARE}, {"{cross} Back", PAD_CROSS}};
     const Room *room = tab != SERVERS && count() ? rooms_source()->at((RoomList)tab, marked) : NULL;
     online_backdrop(room && room_is_for_us(room) ? room->scenario : THE_TITLE);
     part_tabs(tabs, TABS, tab);
     for (int32_t i = first; i < first + SHOWN && i < count(); i++) {
-        if (tab == SERVERS)
+        if (is_to_add(i))
+            draw_add_line(line_box(i - first), i == marked);
+        else if (tab == SERVERS)
             draw_server_line(server_at(i), line_box(i - first), i == marked);
         else
             draw_room_line(rooms_source()->at((RoomList)tab, i), line_box(i - first), i == marked);
@@ -246,11 +261,13 @@ static void draw(void) {
         draw_room_card(room);
     else if (room)
         server_card(false, (Box){CARD_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT});
-    else if (count())
+    else if (tab == SERVERS && !is_to_add(marked))
         draw_server_card(server_at(marked));
-    else
-        draw_words(tab == SERVERS ? "No Servers" : "No Rooms Found", MIDDLE_X, 224, WORDS_CENTRE, &HEADING_WORDS, PALE, 1);
-    if (tab == SERVERS)
+    else if (tab != SERVERS)
+        draw_words("No Rooms Found", MIDDLE_X, 224, WORDS_CENTRE, &HEADING_WORDS, PALE, 1);
+    if (is_to_add(marked))
+        part_keys(to_add, COUNT(to_add), MIDDLE_X, KEYS_Y, KEYS_WIDTH);
+    else if (tab == SERVERS)
         part_keys(of_servers, COUNT(of_servers), MIDDLE_X, KEYS_Y, KEYS_WIDTH);
     else
         part_keys(of_rooms, COUNT(of_rooms), MIDDLE_X, KEYS_Y, KEYS_WIDTH);

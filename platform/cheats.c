@@ -1,4 +1,5 @@
 #include "cheats.h"
+#include "enemy_lists.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -94,16 +95,45 @@ static bool next_room(int32_t *at, int32_t first, int32_t *which, char name[CHEA
     }
 }
 
-static bool next_choice(CheatKind kind, int32_t *at, int32_t *which, char name[CHEAT_NAME_ROOM]) {
-    if (kind == NEEDS_ENEMY) {
-        while (++*at < (int32_t)COUNT(enemies) && !g_port_cheat_enemy(enemies[*at].kind))
-            ;
-        if (*at >= (int32_t)COUNT(enemies))
-            return false;
-        *which = enemies[*at].kind;
-        snprintf(name, CHEAT_NAME_ROOM, "%s", enemies[*at].name);
-        return true;
+static bool next_enemy(int32_t *at, int32_t *which, char name[CHEAT_NAME_ROOM]) {
+    while (++*at < (int32_t)COUNT(enemies) && !g_port_cheat_enemy(enemies[*at].kind))
+        ;
+    if (*at >= (int32_t)COUNT(enemies))
+        return false;
+    *which = enemies[*at].kind;
+    snprintf(name, CHEAT_NAME_ROOM, "%s", enemies[*at].name);
+    return true;
+}
+
+// Its looks: 0 is the one that most scenarios have. `which` holds the kind, and above that the look, from 1; 0 there for the first
+static int32_t look_of(const CheatMatch *match) {
+    int32_t turn = 0, look = (match->which >> 8) - 1;
+    while (look >= 0 && enemy_other_look(match->which & 0xFF, ++turn) != look)
+        ;
+    return turn;
+}
+
+int32_t cheat_looks(const CheatMatch *match, int32_t *now) {
+    int32_t count = 1;
+    if (cheat_rows[match->cheat].kind != NEEDS_ENEMY || match->which < 0)
+        return 0;
+    while (enemy_other_look(match->which & 0xFF, count) >= 0)
+        count++;
+    *now = look_of(match);
+    return count;
+}
+
+void cheat_turn_look(CheatMatch *match, int32_t by) {
+    int32_t now, count = cheat_looks(match, &now), kind = match->which & 0xFF;
+    if (count > 1) {
+        now = (now + by + count) % count;
+        match->which = now ? kind | (enemy_other_look(kind, now) + 1) << 8 : kind;
     }
+}
+
+static bool next_choice(CheatKind kind, int32_t *at, int32_t *which, char name[CHEAT_NAME_ROOM]) {
+    if (kind == NEEDS_ENEMY)
+        return next_enemy(at, which, name);
     if (kind == NEEDS_STRANGER) {
         *which = g_port_cheat_stranger(++*at);
         if (*which >= 0)

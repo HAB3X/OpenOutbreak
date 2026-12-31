@@ -77,6 +77,21 @@ static void remember(void) {
     before_at = before_count;
 }
 
+static bool has_looks(int32_t row) {
+    int32_t now;
+    return row < row_count && cheat_looks(&rows[row], &now) > 1;
+}
+
+// Left and right: the look of the enemy that is lit, else the page
+static void left_or_right(int32_t by) {
+    if (!has_looks(marked)) {
+        turn_to(group + by);
+        return;
+    }
+    cheat_turn_look(&rows[marked], by);
+    page_sound(SOUND_OF_MOVING);
+}
+
 static bool needs_choice(const CheatMatch *m) { return cheat_has_choices(cheat_rows[m->cheat].kind) && m->which < 0; }
 
 static void complete(const CheatMatch *m) {
@@ -167,7 +182,7 @@ static void key(uint16_t source, uint32_t character) {
         up_or_down(source == KEY_UP ? -1 : 1);
         return;
     case KEY_LEFT: case KEY_RIGHT:
-        turn_to(group + (source == KEY_LEFT ? -1 : 1));
+        left_or_right(source == KEY_LEFT ? -1 : 1);
         return;
     case KEY_BACKSPACE:
         if (length)
@@ -195,8 +210,10 @@ static void press(uint16_t buttons) {
         typed[0] ? write_line("") : leave();
     else if (buttons & (PAD_UP | PAD_DOWN))
         mark(marked + (buttons & PAD_UP ? -1 : 1));
-    else if (buttons & (PAD_L1 | PAD_R1 | PAD_LEFT | PAD_RIGHT))
-        turn_to(group + (buttons & (PAD_L1 | PAD_LEFT) ? -1 : 1));
+    else if (buttons & (PAD_LEFT | PAD_RIGHT))
+        left_or_right(buttons & PAD_LEFT ? -1 : 1);
+    else if (buttons & (PAD_L1 | PAD_R1))
+        turn_to(group + (buttons & PAD_L1 ? -1 : 1));
     else if (buttons & PAD_CIRCLE)
         pick();
 }
@@ -217,12 +234,19 @@ static void draw_row(int32_t i) {
     draw_words(m->name, box.x + INDENT, middle, WORDS_LEFT, &PLAIN_WORDS, lit ? LIGHT : PALE, 1);
     if (cheat_rows[m->cheat].kind == IS_SWITCH)
         draw_words(cheat_is_on(m->cheat) ? "On" : "Off", right - STATE_IN, middle, WORDS_CENTRE, &PLAIN_WORDS, cheat_is_on(m->cheat) ? GREEN : lit ? LIGHT : PALE, 1);
+    int32_t look, looks = cheat_looks(m, &look);
+    if (looks > 1) {
+        char text[40];
+        snprintf(text, sizeof text, lit ? "{left} Version %d of %d {right}" : "%d versions", lit ? (int)look + 1 : (int)looks, (int)looks);
+        draw_words(text, right - CODE_IN, middle, WORDS_RIGHT, &SMALL, lit ? LIGHT : PALE, lit ? 1 : 0.85f);
+    }
     if (m->which < 0)
         draw_words(m->code, right - CODE_IN, middle, WORDS_RIGHT, &SMALL, lit ? LIGHT : PALE, 0.85f);
 }
 
 static void draw(void) {
-    static const KeyHint keys[] = {{"{circle} OK", PAD_CIRCLE}, {"{left}{right} Page", PAD_R1}, {"{cross} Back", PAD_CROSS}};
+    const KeyHint keys[] = {{"{circle} OK", PAD_CIRCLE}, has_looks(marked) ? (KeyHint){"{left}{right} Version", PAD_RIGHT} : (KeyHint){"{left}{right} Page", PAD_R1},
+                            {"{cross} Back", PAD_CROSS}};
     draw_box((Box){-640, 0, 1920, 448}, 0x000008, 0.35f);
     part_heading("CHEATS", MIDDLE_X, HEADING_Y, HEADING_WIDTH);
     part_window(window_box());

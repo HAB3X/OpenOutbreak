@@ -87,6 +87,13 @@ void game_place_program(const char *program, uint32_t start, uint32_t end) {
         for (uint32_t i = 0; i < m->function_count; i++)
             game_set_code(m->functions[i].address, m->functions[i].code);
     }
+    // A file of ours counts to one program but may stand in for functions of several (port/play/rules_people.c). What it has in this one was cleared above.
+    for (GameModule *m = game_modules; m; m = m->next)
+        for (uint32_t i = 0; i < m->function_count; i++) {
+            uint32_t address = m->functions[i].address;
+            if (address >= start && address < end && !game_code_at(address))
+                game_set_code(address, m->functions[i].code);
+        }
 }
 
 bool game_memory_open(uint32_t start, uint32_t size) { return open_pages(game_memory + start, size); }
@@ -98,7 +105,7 @@ bool game_memory_has(uint32_t address, uint64_t size) {
         {GAME_STACK_LOW, GAME_STACK_TOP},
         {GAME_LARGER_TABLES, GAME_LARGER_TABLES_END},
         {GAME_ENGLISH, GAME_ENGLISH_END},
-        {GAME_MORE_MEMORY, GAME_WORK_WAITS_END},
+        {GAME_MORE_MEMORY, GAME_LOOKS_END},
         {GAME_SCRATCHPAD, GAME_SCRATCHPAD + GAME_SCRATCHPAD_SIZE},
     };
     for (unsigned i = 0; i < sizeof areas / sizeof *areas; i++)
@@ -118,13 +125,18 @@ bool game_memory_start(void) {
     if (!game_memory_open(0, GAME_RAM_SIZE) || !game_memory_open(GAME_OWN_DATA, GAME_OWN_DATA_END - GAME_OWN_DATA) ||
         !game_memory_open(GAME_STACK_LOW, GAME_STACK_TOP - GAME_STACK_LOW) ||
         !game_memory_open(GAME_LARGER_TABLES, GAME_LARGER_TABLES_END - GAME_LARGER_TABLES) ||
-        !game_memory_open(GAME_MORE_MEMORY, GAME_WORK_WAITS_END - GAME_MORE_MEMORY) ||
+        !game_memory_open(GAME_MORE_MEMORY, GAME_LOOKS_END - GAME_MORE_MEMORY) ||
         !game_memory_open(GAME_SCRATCHPAD, GAME_SCRATCHPAD_SIZE)) {
         fprintf(stderr, "game memory: the system did not open the game's memory\n");
         return false;
     }
     game_stack = GAME_STACK_TOP;
-    return give_places();
+    if (!give_places())
+        return false;
+    // Every file's data at once, though its program comes later: our pages use some of play's files at the title already (docs/POINTERS.md)
+    for (const GameModule *m = game_modules; m; m = m->next)
+        place_own_data(m);
+    return true;
 }
 
 void *game_code_at(uint32_t address) {

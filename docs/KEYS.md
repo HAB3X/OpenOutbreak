@@ -152,10 +152,9 @@ button takes any key.
 | call a partner, with an appeal | F |  | Left Trigger |
 | call the first partner | F1 |  |  |
 | call the second partner | F2 |  |  |
-| call the third partner | F3 |  |  |
-| show how the allies are (held) | C |  |  |
+| call the third partner (online) | F3 |  |  |
 | weapon before | Wheel Up |  |  |
-| next weapon | Wheel Down |  |  |
+| next weapon | Z, Wheel Down |  |  |
 | use or equip what is in pocket 1 to 4 | 5, 6, 7, 8 |  |  |
 | inventory | Tab |  | Back |
 | map | M |  | Y |

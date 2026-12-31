@@ -102,6 +102,14 @@ static uint16_t repeated(uint16_t pressed) {
     return held & DIRECTIONS;
 }
 
+// A click on a tab further on owes a press for each tab on the way. Our pages take them all at once, so that it opens straight away.
+static void press_page(uint16_t pressed) {
+    const Page *page = top();
+    page->press(pressed);
+    for (int rest = pressed == PAD_L1 || pressed == PAD_R1 ? pointer_take_rest() : 0; rest > 0 && depth && top() == page; rest--)
+        page->press(pressed);
+}
+
 void pages_take(uint16_t buttons) {
     uint16_t pressed = buttons & (uint16_t)~held;
     held = buttons;
@@ -118,7 +126,7 @@ void pages_take(uint16_t buttons) {
     if (written_line_is_up())
         written_line_press(pressed);
     else if (depth && pressed && opened_for >= OPENS_IN)
-        top()->press(pressed);
+        press_page(pressed);
     question_step();
     if (depth && top()->step)
         top()->step();
@@ -171,7 +179,13 @@ void pages_drag(int32_t item, int32_t part) {
 // ---- What the game calls (port/play/our_pause.c) -----------------------------------------------------------------------------------------------------------
 
 void GAME_CALL g_our_page_sound(int32_t sound);
-void page_sound(PageSound sound) { g_our_page_sound((int32_t)sound); }
+void page_sound(PageSound sound) {
+    static int32_t played_at = -1;               // once a step is enough, however many presses it had
+    if (played_at == (int32_t)game_step())
+        return;
+    played_at = (int32_t)game_step();
+    g_our_page_sound((int32_t)sound);
+}
 
 // The key for CHEATS opens the game's menu as the one for PAUSE does; which page then comes is settled here.
 static bool cheats_wanted;

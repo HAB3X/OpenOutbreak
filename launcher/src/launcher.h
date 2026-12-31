@@ -103,7 +103,8 @@ public:
     Q_INVOKABLE void go(const QString &screen);
     Q_INVOKABLE void back();
     Q_INVOKABLE bool takeFile(const QString &path);        // a disc image, or a memory card, that was dropped or chosen
-    Q_INVOKABLE void takeUrls(const QList<QUrl> &urls);    // all of them when they are mods, or else the first
+    Q_INVOKABLE void takeDiscs(const QStringList &paths);  // disc images of both games at once: the first of each
+    Q_INVOKABLE void takeUrls(const QList<QUrl> &urls);    // all of them when they are mods or disc images, or else the first
     Q_INVOKABLE void checkAgain(int file);                       // leads to the disc images when there is none to check
     Q_INVOKABLE void scan();
     Q_INVOKABLE void choose(const QString &kind);          // a disc or a card, in the system's window for files

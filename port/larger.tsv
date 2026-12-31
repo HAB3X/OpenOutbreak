@@ -37,3 +37,5 @@ D_00720BF0	-	    UiScreen ui;	    u8 screen_was_here[0x3138];	in the menu's reco
 [2] gPulseFramesLeft	8			how long a person still glows
 [2] gPulseColour	8			and in which colour
 D_00720BF0	-	    u8 players[4];\n    u8 unk18[0x20 - 0x18];	    u8 players[8];\n    u8 unk1C[4];	who has a box on that page
+gModelCache	300	gModelCache[0x10]	gModelCache[0x40]	models of enemies: 64 at a time
+gTextureSetCache	500	gTextureSetCache[0x10]	gTextureSetCache[0x40]	and their pictures

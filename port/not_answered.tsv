@@ -47,4 +47,7 @@ main	sceSifUnloadModule	network_modules.c
 main	sceUmount	hdd_source.c
 main	sceWrite	debug_file_write.c, disc_files.c, hdd_install.c
 main	strtod	atof.c
+netwk	LobbyAvatars_ReleaseMotions	gamedata.c
 netwk	Map_FindLabel	aq_leaf.c
+netwk	load_single_resource	scenario.c
+netwk	lookup_item_label	aq_leaf.c

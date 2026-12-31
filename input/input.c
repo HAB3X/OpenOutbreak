@@ -181,6 +181,9 @@ void input_mouse_moved(float x, float y, float across, float down) {
     add((Event){.kind = EVENT_MOVED, .x = x, .y = y});
 }
 
+static bool in_menus(InputMode mode) { return (IN_LISTS | IN_MESSAGE) >> mode & 1; }
+static bool wheel_goes_by_rows(InputMode mode) { return in_menus(mode) || IN_TYPING >> mode & 1; }
+
 void input_wheel(float lines, float x, float y) {
     if (lines * wheel_part < 0)
         wheel_part = 0;
@@ -216,7 +219,6 @@ void input_clock(uint32_t refreshes) { time_now = refreshes; }
 
 // ---- What the game takes ----------------------------------------------------------------------------------------------------------
 
-static bool in_menus(InputMode mode) { return (IN_LISTS | IN_MESSAGE) >> mode & 1; }
 static bool has_pointer(InputMode mode) { return !plays_original && (IN_LISTS | IN_TITLE | IN_SCENE | IN_TYPING | IN_MAP | IN_MESSAGE) >> mode & 1; }
 
 static int partner(int action, int one, int other) { return action == one ? other : action == other ? one : action; }
@@ -261,14 +263,22 @@ static bool lasts(unsigned source) {
     return kept_down[source] && buttons_of((Source)source, MODE_PLAY) & (PAD_CROSS | PAD_R1 | PAD_R2 | PAD_L2);
 }
 
+// Whether it closes the menu of this mode
+static bool closes_menu(Source source, InputMode mode) {
+    for (int i = 0; i < ACTION_COUNT; i++)
+        if (actions[i].special == CLOSES && actions[i].modes & 1 << mode && counts(i, source, mode))
+            return true;
+    return false;
+}
+
 // A key still held from before must not do its new work by accident: Escape that closed a menu would open the pause. It counts again
-// once it has been let go, or if it does the same as before. Walking goes on at once.
+// once it has been let go, or if it does the same as before; but the press that opened a menu never closes it. Walking goes on at once.
 static void change_mode(InputMode mode) {
     for (unsigned source = 1; source < SOURCE_COUNT; source++) {
         uint16_t gave = spent[source] ? 0 : buttons_of((Source)source, last_mode);
         if (last_mode == MODE_PLAY)
             kept_down[source] = held_by[source] && !spent[source];
-        spent[source] = held_by[source] && buttons_of((Source)source, mode) & ~gave && !(mode == MODE_PLAY && lasts(source));
+        spent[source] = held_by[source] && (buttons_of((Source)source, mode) & ~gave || closes_menu((Source)source, mode)) && !(mode == MODE_PLAY && lasts(source));
     }
     // One who has switched running on runs on behind the next door or after a look at the map. A weapon comes down
     for (int i = 0; i < ACTION_COUNT; i++)
@@ -324,7 +334,11 @@ static bool must_wait(const Event *e, const Taking *t, bool is_press) {
 }
 
 // A press that waited for a turning wheel longer than a player has it in mind is forgotten, and holds up none of those after it.
+// In a menu the wheel moves only while it turns: what has piled up behind the moves of the last moment is forgotten too.
 static bool comes_too_late(const Event *e, const Taking *t) {
+    enum { WHEEL_WAITS = 18 };               // refreshes: three tenths of a second
+    if (e->kind == EVENT_WHEEL)
+        return e->down && wheel_goes_by_rows(t->mode) && time_now - e->time >= WHEEL_WAITS;
     return t->pointer && in_menus(t->mode) && pointer_state() == MENU_TURNING && time_now - e->time >= TURN_WAIT;
 }
 
@@ -340,6 +354,8 @@ static bool take_wheel(Event *e, Taking *t) {
     int notches = (int)e->amount;
     // A map has its own keys for the wheel; and what went down as a key comes up as one, though a screen has opened meanwhile
     if (t->pointer && t->mode != MODE_MAP && e->down && !wheel_closes(e->source, t->mode)) {
+        if (comes_too_late(e, t))
+            return true;
         if (must_wait(e, t, true))
             return false;
         pointer_wheel(e->source == WHEEL_UP ? notches : -notches, e->x, e->y);
@@ -504,6 +520,7 @@ static void do_special(InputStep *step, Special special, bool on, bool began) {
     if (special == GO_BACK && on)
         step->pad.buttons |= back_buttons;
     step->weapon_turn += began ? (special == WEAPON_NEXT) - (special == WEAPON_BEFORE) : 0;
+    step->zoom += began ? (special == CAMERA_FARTHER) - (special == CAMERA_NEARER) : 0;
     step->grows += began ? (special == LARGER) - (special == SMALLER) : 0;
     step->partner_orders |= special == PARTNER_ORDERS && on;
     step->show_allies |= special == SHOW_ALLIES && on;

@@ -1,0 +1,6 @@
+# Both discs dropped together lead home, with both games there
+until first
+drop file1.iso + file2.iso
+until home
+expect Play, File 1, button
+expect Play, File 2, button

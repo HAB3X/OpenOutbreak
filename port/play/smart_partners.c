@@ -337,6 +337,7 @@ void dispatch_actor_action_unless_paused(DrawObjFull *partner) {
     Mind *mind = &minds[partner->kind];
 
     game_dispatch_actor_action_unless_paused(partner);
+    partner_gives_room(partner);
     if (!mind->presses) {
         return;
     }

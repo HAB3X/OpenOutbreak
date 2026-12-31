@@ -31,3 +31,8 @@ done something counts the first three only. More would have changed what the sce
 
 **How it is written:** `port/more_players.tsv` lists each place in the game's C with its new text, and `port/larger.tsv` the tables that moved. The functions the new text
 calls are in `port/play/more_players.c`. With four people or fewer every line does what the original does.
+
+## A crowd
+
+With CHEATS a room may hold 46 enemies of 64 different looks. The disc has room for 16 looks and for pictures of 512 KB; `port/more_players.tsv` and
+`port/larger.tsv` give the first more room, `port/drawing/picture_memory.c` the second.

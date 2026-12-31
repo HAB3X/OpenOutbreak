@@ -190,6 +190,18 @@ def names_list(program):
     return write_if_changed(BUILD / f"names-{program}.tsv", "".join(f"{n}\t{a}\n" for n, a in symbols_of(program).items()))
 
 
+def refuse_borrowed_names():
+    """A private variable of ours with the name of one of the game's would get that one's place in memory, and the two would write over each other."""
+    theirs = {name for path in (decomp() / "config").glob("*/*symbol_addrs*.txt")
+              for name in re.findall(r"^(\w+) = 0x", path.read_text(errors="replace"), re.M)}
+    for path in sorted((ROOT / "port").rglob("*.c")):
+        text = re.sub(r'/\*.*?\*/|"(?:\\.|[^"\\])*"', "", path.read_text(), flags=re.S)
+        for line in re.findall(r"^static (?!inline)([^;{(]*)[;{]", text, re.M):
+            for name in re.findall(r"(\w+)\s*(?:\[[^]]*\]\s*)*(?=,|=|$)", line.strip()):
+                if name in theirs:
+                    sys.exit(f"gamecode: {path.relative_to(ROOT)} calls a variable {name}, as the game calls one of its own: give it another name")
+
+
 def lowering_tool():
     tool, source = FOR_BOTH / "tools/lower", ROOT / "tools/lower/lower.cpp"
     if not newer(tool, source):

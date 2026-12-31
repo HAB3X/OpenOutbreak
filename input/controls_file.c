@@ -165,6 +165,14 @@ static void keep_apart(void) {
             if (other >= 0 && known[other])
                 controls.sources[i][k] = NO_SOURCE;
         }
+    // A file of 0.5.0 has the weapons on the wheel alone, which moves the camera in third person now
+    int next = action_named("weapon_next");
+    Source z = source_named("Z");
+    if (known[next] && controls.sources[next][0] == source_named("Wheel Down") && !controls.sources[next][1]) {
+        controls.sources[next][1] = z;
+        if (controls_other_action(next, z) >= 0)
+            controls.sources[next][1] = NO_SOURCE;
+    }
 }
 
 bool controls_read(const char *path, void (*say)(const char *line)) {

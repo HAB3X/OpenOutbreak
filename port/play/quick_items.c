@@ -16,6 +16,7 @@ extern DrawObjFull gPlayers[];
 extern ItemSlot gRoomItems[];
 ItemInfo *ItemSlot_GetInfo(s32 i);
 s32 Char_ItemActionBlocked(DrawObjFull *o, u8 what);
+s32 Player_CanOpenMap(DrawObjFull *p);
 s32 ItemMenu_LoadActions(DrawObjFull *o);
 u8 ItemMenu_RunSelected(DrawObjFull *o);
 u8 run_item_action_handler(s32 i, DrawObjFull *o, u8 *a);
@@ -151,6 +152,9 @@ static void show_name(void) {
     draw_text_at_cursor(shown.line);
 }
 
+/* What the inventory does is asked for only where the inventory could be opened: somebody who lies on the ground would be on their feet at once. */
+static s32 may_begin(void) { return Player_CanOpenMap(me()) == 1 && !Char_ItemActionBlocked(me(), wanted.line); }
+
 /* Once a step in play. `turn`: notches of the wheel, more than 0 for the next weapon. `pocket`: 1 to 4, or 0. */
 void port_quick_items(s32 turn, s32 pocket) {
     if (turn != 0) {
@@ -159,7 +163,7 @@ void port_quick_items(s32 turn, s32 pocket) {
     if (pocket != 0) {
         take_pocket(pocket - 1);
     }
-    if (wanted.id != 0 && (wanted.runs || !Char_ItemActionBlocked(me(), wanted.line))) {
+    if (wanted.id != 0 && (wanted.runs || may_begin())) {
         if (!wanted.runs) {
             note_name(wanted.id);
         }
@@ -167,7 +171,7 @@ void port_quick_items(s32 turn, s32 pocket) {
             wanted.id = 0;
         }
     }
-    if (wanted.id != 0 && me()->act[0] != ACTION_AIM && wanted.left-- == 0) {       /* with the weapon up it waits until that comes down */
+    if (wanted.id != 0 && (wanted.runs || may_begin()) && wanted.left-- == 0) {     /* with the weapon up, or down on the ground, it waits */
         wanted.id = 0;
     }
     if (shown.left > 0) {

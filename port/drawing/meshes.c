@@ -27,6 +27,7 @@ extern Mat44 flPS2CLIPPROJ;
 
 s32 flPS2ReloadTexture(s32 n, s32 *handles);
 s32 Gs_SendTexRegisters(u32 handle);
+s32 choose_waiting_texture(u32 handle);         /* settings.c */
 s32 flPS2ReleaseSystemMemory(s32 handle);
 
 /* The loaders that ask for it (MODEL_PREBUILT) fix a mesh's materials as it is made; the others take the present ones at each drawing. */
@@ -97,7 +98,8 @@ static MeshPlace present_place(void) {
     return p;
 }
 
-static void draw_mesh(u32 number) {
+/* `waiting`: with textures that wait in the main memory too */
+static void draw_mesh(u32 number, s32 waiting) {
     ModelEntry *entry = &gClays[number - 1];
     MeshPart part;
     s32 i;
@@ -109,7 +111,7 @@ static void draw_mesh(u32 number) {
     for (i = 0; i < entry->material_list_num; i++) {
         part.material = entry->material_list[i];
         part.colours = entry->flag & MODEL_PREBUILT ? fixed_colours[number - 1][i] : present_colours(part.material);
-        part.textured = texture_of(entry, i) != 0 && Gs_SendTexRegisters(texture_of(entry, i));
+        part.textured = texture_of(entry, i) != 0 && (waiting ? choose_waiting_texture(texture_of(entry, i)) : Gs_SendTexRegisters(texture_of(entry, i)));
         renderer_mesh_part(&part);
     }
 }
@@ -130,7 +132,7 @@ s32 flExecuteClay(u32 number, s32 unused) {
         }
     }
     flPS2ReloadTexture(count, textures);
-    draw_mesh(number);
+    draw_mesh(number, 0);
     return 1;
 }
 
@@ -149,7 +151,7 @@ void draw_mesh_unknown_to_game(u32 number) {
             renderer_texture_sent(texture_of(entry, i) & 0xFFFF);
         }
     }
-    draw_mesh(number);
+    draw_mesh(number, 1);
 }
 
 s32 flReleaseClayHandle(u32 number) {

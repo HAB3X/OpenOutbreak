@@ -9,15 +9,26 @@
 #include "question.h"
 
 void GAME_CALL g_pages_draw_exit(int32_t x, int32_t y, int32_t colour) {
-    // E, X and T of EXTRA, and between them the I of COLLECTION
-    static const DiscPiece letters[] = {{"demo_com.tex", 6, 390, 456, 18, 20}, {"demo_com.tex", 6, 408, 456, 14, 20}, {"demo_com.tex", 6, 354, 456, 5, 20}, {"demo_com.tex", 6, 422, 456, 13, 20}},
-                       before_e = {"demo_com.tex", 6, 390, 456, 5, 20};       // the soft edge where the word begins; turned round it ends the word
+    // E and T of CHARACTER LOG, whose strokes are as thin as those of most words here. X is only in EXTRA and I in COLLECTION, which stand a dot
+    // higher; the X is bolder, so it is drawn narrower. A soft edge begins the word and, turned round, ends it.
+    static const struct { DiscPiece piece; float width; HowDrawn how; } letters[] = {
+        {{"demo_com.tex", 6, 393, 455, 3, 20}, 3, TURNED_NOT}, {{"demo_com.tex", 6, 352, 384, 12, 20}, 12, TURNED_NOT}, {{"demo_com.tex", 6, 408, 455, 14, 20}, 12, TURNED_NOT},
+        {{"demo_com.tex", 6, 354, 455, 5, 20}, 5, TURNED_NOT}, {{"demo_com.tex", 6, 339, 384, 12, 20}, 12, TURNED_NOT}, {{"demo_com.tex", 6, 393, 455, 3, 20}, 3, TURNED_ACROSS},
+    };
     float at = (float)x;
     for (unsigned i = 0; i < COUNT(letters); i++) {
-        draw_piece(&letters[i], (Box){at, (float)y, letters[i].width, letters[i].height}, (uint32_t)colour, 1, TURNED_NOT);
-        at += (float)letters[i].width;
+        draw_piece(&letters[i].piece, (Box){at, (float)y, letters[i].width, letters[i].piece.height}, (uint32_t)colour, 1, letters[i].how);
+        at += letters[i].width;
     }
-    draw_piece(&before_e, (Box){at, (float)y, before_e.width, before_e.height}, (uint32_t)colour, 1, TURNED_ACROSS);
+}
+
+// A key and what it does, on a screen of the disc's: as the disc's own rows of keys are written there. `middle`: x is its middle, else its beginning.
+// Answers where it begins, in the upper half, and how wide it is.
+int32_t GAME_CALL g_pages_draw_hint(int32_t which, int32_t x, int32_t y, int32_t middle) {
+    static const KeyHint hints[] = {{"{cross} Back", PAD_CROSS}, {"{square} Daily Challenge", PAD_SQUARE}};
+    float wide = part_keys_width(hints[which].text), from = middle ? (float)x - wide / 2 : (float)x;
+    part_keys(&hints[which], 1, from + wide / 2, (float)y, wide);
+    return (int32_t)from << 16 | (int32_t)wide;
 }
 
 static void answered(bool yes) {

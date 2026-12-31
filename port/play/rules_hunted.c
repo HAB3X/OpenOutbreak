@@ -8,6 +8,7 @@
 #include "thing.h"
 #include "enums/enemy_type.h"
 #include "port/play/cheats.h"
+#include "port/play/foreign_enemies.h"
 #include "port/play/rules.h"
 
 enum { SECOND = 30, BEHIND = 15 * SECOND, FAR_BEHIND = 40 * SECOND, REST = 180 * SECOND, ARRIVES = SECOND / 2, NOBODY = -1 };
@@ -68,12 +69,16 @@ static void go_into_room(void) {
 static void come_in(const DrawObjFull *player) {
     f32 across = player->pos[0] - door[0], along = player->pos[2] - door[2];
     s32 kind = kind_of_hunter();
+    s32 made;
     Thing *t;
 
     if (across * across + along * along < OUT_OF_REACH * OUT_OF_REACH || kind == NOBODY) {
         return;
     }
-    if (!make_enemy(kind, door, player->rot[1], SIDE_ENEMY)) {
+    files_begin();
+    made = make_enemy(kind, door, player->rot[1], SIDE_ENEMY);
+    files_end();
+    if (!made) {
         waits = BEHIND;                                 /* the room is full */
         return;
     }

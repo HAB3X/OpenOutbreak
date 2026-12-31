@@ -14,6 +14,8 @@ wait 10
 key tap E                 # SERVERS is the third
 wait 5
 picture servers
+key tap Down                # past OBSRV, which every list has
+wait 5
 key tap Enter
 until join line
 wait 5

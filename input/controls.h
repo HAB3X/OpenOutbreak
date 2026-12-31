@@ -44,6 +44,7 @@ const Source *controls_in(int action, InputMode mode);
 // Whether this key does this action's work now. Where one key has several actions, going back comes first, then closing what was opened, then
 // turning pages; of the rest all count. `original` leaves out what only a controller of today has.
 bool controls_counts(int action, Source source, InputMode mode, bool original);
+void controls_zoom(bool zooms);                         // whether the camera is behind the character, so that the keys for its distance count
 
 // Reads the file. What it does not say, or says in a way nobody can read, stays as it is at first; `say` gets a line for each such thing.
 // The same words are put into the file, as a remark above the line they are about, because a player sees the file and not the log; they go

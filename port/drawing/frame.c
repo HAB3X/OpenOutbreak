@@ -6,6 +6,7 @@
 #include "fltex.h"
 #include "engine_starting_up_decls.h"
 #include "port/drawing/renderer.h"
+#include "port/menus/menus.h"
 
 #define TEXTURES 256
 
@@ -28,6 +29,7 @@ void Gs_ShowFrame(s32 picture, s32 at_start) {
 s32 port_refreshes_left(void) {
     s32 left = flPs2State.swapWait + 1 - flPs2State.vcount;
 
+    draw_waiting_hint();
     return left > 0 ? left : 1;
 }
 

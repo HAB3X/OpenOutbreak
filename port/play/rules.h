@@ -6,6 +6,7 @@
 #include "network/rule_names.h"
 
 enum { NORMAL = 100 };
+enum { MOVES_FREELY = 0 };              /* EnemySet.unk46 of a zombie that no script and no zones of its room move */
 s32 rule_now(s32 rule);                 /* a RULE_ of network/rule_names.h: percent, or 0 and 1. The normal value whenever no custom rules are played by */
 s32 part_of(s32 number, s32 percent);   /* rounded; what was more than nothing stays at least 1 */
 

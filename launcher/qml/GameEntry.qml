@@ -26,7 +26,7 @@ Column {
         MainButton {
             id: play
             mark: "play " + root.file
-            name: root.disc.there ? "Play" : "Browse\u2026"
+            name: root.disc.there ? "Play" : root.disc.path ? "Browse\u2026" : "Add Disc\u2026"
             Accessible.name: name + ", " + root.gameName
             onActiveFocusChanged: if (activeFocus) root.choose()
             onUsed: { root.choose(); root.disc.there ? App.launcher.play(false) : App.discWanted() }

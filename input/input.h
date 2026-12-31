@@ -32,6 +32,7 @@ typedef struct InputStep {
     float aim_across, aim_down;              // the mouse's motion since the last step, in the screen's dots; only in play
     uint16_t keys;                           // which of the buttons come from the keyboard or the mouse
     bool attacks;                // the attack key is held; with the weapon ready the buttons have it already
+    int zoom;                                // notches the camera goes away from the character; less than 0 nearer
     int weapon_turn, pocket;                 // the weapon that many further on is wanted; the thing in this pocket, 1 to 4, or 0
     bool change_camera;                      // its key went down
     bool quick_turn;                         // its key went down

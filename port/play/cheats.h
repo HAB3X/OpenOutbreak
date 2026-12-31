@@ -10,6 +10,7 @@ enum { CLOCK_IS_LIMIT = 300 };          /* steps: a clock of the script with les
 s32 cheat_on(s32 cheat);                /* platform/cheats.c */
 void cheats_begin(void);                /* a game begins */
 s32 cheat_protects(DrawObjFull *o);
+s32 place_for_enemy(f32 *place);                       /* cheat_enemies.c */
 s32 cheat_find_floor(f32 *place, f32 nearest);  /* a free place in front of the player, no nearer than that; 0: there is none */
 s32 cheat_spawn(s32 kind, s32 count, Side side);        /* cheat_enemies.c */
 s32 cheat_spawn_person(s32 model);                      /* cheat_people.c */

@@ -4,6 +4,8 @@ ScreenFrame {
     id: root
     readonly property string check: App.launcher.checkState
     readonly property bool failed: check === "different" || check === "unreadable"
+    readonly property int other: 3 - App.launcher.file
+    readonly property bool hasOther: App.launcher.discs[other - 1].path !== ""
     readonly property int percent: App.launcher.checkAll > 0 ? Math.floor(100 * App.launcher.checkDone / App.launcher.checkAll) : 0
     // Letters stay clear of the ring, which is beside them or above
     columnWidth: App.ringLeft > 0 ? Math.min(available, App.ringLeft - App.edge) : available
@@ -31,5 +33,7 @@ ScreenFrame {
             onUsed: root.check === "unreadable" ? App.launcher.checkAgain(App.launcher.file) : App.launcher.play(false)
         }
         WordButton { visible: root.failed; name: "Browse\u2026"; height: main.height; onUsed: App.discWanted() }
+        MainButton { visible: !root.failed && !root.hasOther; name: "Add File\u00a0%1\u2026".arg(root.other); mark: "add other"; onUsed: App.discWanted() }
+        WordButton { visible: !root.failed && root.hasOther; name: "Done"; height: main.height; onUsed: App.launcher.go("home") }
     }
 }

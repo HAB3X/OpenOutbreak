@@ -81,7 +81,9 @@ void pages_open_daily(void);    /* over SCENARIO SELECT */
 s32 pages_open_room_again(void);        /* after a match; 0: there is no room any more */
 void pages_open_exit(void);     /* the question before the program ends */
 void pages_draw_exit(s32 x, s32 y, s32 colour);         /* the main menu's word for it */
-enum { EXIT_WIDTH = 55 };
+enum { EXIT_WIDTH = 47 };
+enum { HINT_BACK, HINT_DAILY };
+s32 pages_draw_hint(s32 which, s32 x, s32 y, s32 middle);          /* a key and what it does, in English; where it begins << 16 | how wide */
 s32 pages_end(void);            /* once after the last page has gone, why: PAGES_ below */
 enum { PAGES_STAY, PAGES_DONE, PAGES_QUIT_PLAY, PAGES_SAVE_DATA, PAGES_MATCH, PAGES_PARTNERS, PAGES_CUSTOM, PAGES_DAILY };
 /* CUSTOM of DIFFICULTY (pages/rules.c): the game's number of the scenario, a bit for each difficulty there is, and the one to begin with. */

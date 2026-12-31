@@ -11,6 +11,7 @@
 #include "title_decls.h"
 #include "port/menus/menus.h"
 #include "port/play/cheat_names.h"
+#include "port/play/cheat_sides.h"
 #include "port/play/cheats.h"
 
 enum { POCKETS = 4, OWN_THINGS = 5, ALL_SLOTS = 256, NO_KIND = 0xFF, AMMUNITION = 3, WEAPON = 2 };      /* ItemSlot_GetClass */
@@ -435,6 +436,7 @@ void Enemy_UpdateAll(void) {
         was_protected[i] = cheat_protects(&gPlayers[i]);
     }
     if (!cheat_on(CHEAT_FREEZE)) {
+        friends_follow_step();
         sides_step_aside();
         hold_beaten_enemies();
         hunted_step();

@@ -44,7 +44,8 @@ pointer hides while you use keys or a controller, and comes back when you move t
 | say something | Space | left button |
 | call out: go, this way, help me, thanks | 1, 2, 3, 4 | right stick up, down, left, right |
 | call a partner by name | F1, F2, F3, or hold F with 3, 1 or 4 | left trigger, with the right stick left or up (right online) |
-| take another weapon in hand | wheel: down the next, up the one before | |
+| take another weapon in hand | wheel: down the next, up the one before; Z the next | |
+| in third person: camera nearer, farther | wheel; Z then takes the next weapon | |
 | use or equip what is in a pocket | 5 to 8 | |
 | inventory | Tab | SELECT (Back, View or Create) |
 | map | M | upper button |
@@ -193,7 +194,9 @@ the ones that say Z Q S D, and in the file they are still called W, A, S and D.
 | `show_allies` | Show how the allies are (held) | C |
 | `show_allies.switch` | one press starts it, the next ends it | off |
 | `weapon_before` | Weapon before | Wheel Up |
-| `weapon_next` | Next weapon | Wheel Down |
+| `weapon_next` | Next weapon | Wheel Down, Z |
+| `camera_nearer` | Third person: camera nearer | Wheel Up |
+| `camera_farther` | Third person: camera farther | Wheel Down |
 | `pocket_1` | Use or equip what is in pocket 1 | 5 |
 | `pocket_2` | Use or equip what is in pocket 2 | 6 |
 | `pocket_3` | Use or equip what is in pocket 3 | 7 |

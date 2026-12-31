@@ -1,0 +1,23 @@
+# A click on a tab opens it at once, not every tab on the way: Display to Camera, and back
+until intro
+wait 300
+key tap Enter
+until main menu
+wait 20
+mouse to 480 587
+wait 2
+click
+until options
+wait 40
+mouse to 217 392
+wait 5
+click
+wait 3
+picture camera
+wait 20
+mouse to 217 150
+wait 5
+click
+wait 3
+picture display
+wait 20

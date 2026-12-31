@@ -288,6 +288,11 @@ void pointer_wheel(int notches, float x, float y) {
 }
 
 bool pointer_is_busy(void) { return owed.left > 0 || owed.pause; }
+int pointer_take_rest(void) {
+    int rest = owed.left;
+    owed.left = 0;
+    return rest;
+}
 
 // The arrow that the mouse button holds, for as long as the pointer stays on it
 static const PointerPlace *held_place(void) {

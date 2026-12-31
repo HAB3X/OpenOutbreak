@@ -35,4 +35,5 @@ void part_slider(Box where, float share, bool has_middle, float solid);
 // The row of keys along the bottom. `button` is the PAD_ bit that a click on it presses, 0 for none.
 typedef struct KeyHint { const char *text; int32_t button; } KeyHint;
 void part_keys(const KeyHint *hints, int count, float middle_x, float middle_y, float width);
+float part_keys_width(const char *hint);
 void part_keys_places(void);                 // of the row drawn last, for the mouse

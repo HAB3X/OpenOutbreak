@@ -44,6 +44,7 @@ void drag_collection(s32 item, s32 part);
 void scroll_collection(s32 lines);
 
 void show_back_label(s32 menu);                         /* back_label.c */
+void draw_waiting_hint(void);                           /* the same, when all else of the picture is drawn */
 void find_viewer_keys(void *collection);              /* viewer_keys_f1.c */
 
 s32 soft_keyboard_is_open(void);                        /* soft_keyboard.c */

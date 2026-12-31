@@ -34,7 +34,13 @@ static int named(const char *name) {
     return i;
 }
 
-int32_t comfort_now(Comfort which) { return player_settings.original ? 0 : all[which].now; }
+// What tells more than a PS2 shows, or does the player's part
+static bool gives_an_edge(Comfort which) {
+    return which == COMFORT_AUTO_AIM || which == COMFORT_QUICK_SHOT || which == COMFORT_ENEMY_HEALTH || which == COMFORT_DAMAGE || which == COMFORT_DOORS ||
+           which == COMFORT_FAST_FORWARD || which == COMFORT_PARTNERS;
+}
+
+int32_t comfort_now(Comfort which) { return player_settings.original || (gives_an_edge(which) && player_is_at_ps2_server()) ? 0 : all[which].now; }
 int32_t GAME_CALL g_comfort_now(int32_t which) { return comfort_now((Comfort)which); }
 
 const char *comfort_setting_values(const char *name) {

@@ -9,6 +9,10 @@ ScreenFrame {
     heading: App.launcher.searching ? "Scanning\u2026" : isNothing ? "No Disc Images Found" : games === 1 ? "1 Disc Image Found" : "%1 Disc Images Found".arg(games)
     onHeadingChanged: Accessible.announce(heading)
     Words { visible: root.isNothing; text: "Searched Downloads, Documents, Desktop, Movies and Games."; topPadding: 0; bottomPadding: 1.2 * App.em }
+    // The first one found of each game
+    readonly property var both: [1, 2].map(file => found.find(entry => entry.file === file)).filter(entry => entry)
+    MainButton { visible: root.both.length === 2; name: "Add Both"; onUsed: App.launcher.takeDiscs(root.both.map(entry => entry.path)) }
+    Gap { visible: root.both.length === 2; size: 1 }
     Repeater {
         model: root.found
         Choice {

@@ -184,7 +184,7 @@ ada6878d82	<p1>"Storage Room"
 e40807f0f6	<p1>Jump across?
 cccab18ce3	<p1>It's too dangerous to jump right now
 707b27a6f8	<p1>The fence is badly damaged
-e0cb1647a1	<p1>One good hit might break it
+e0cb1647a1	<p1>One good hit might break it\n{play:r1} + {attack}
 ac00992247	<p1>There's a broken jukebox
 6e77d177e0	<p1>A pinball machine. They were popular once
 7b31943b6c	<p1>I don't think it works anymore

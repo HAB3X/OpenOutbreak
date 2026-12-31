@@ -24,7 +24,7 @@ int32_t view_setting_number(ViewSetting which) { return all[which].now; }
 ViewRange view_setting_range(ViewSetting which) { return all[which].range; }
 const char *view_setting_name(ViewSetting which) { return all[which].name; }
 
-int32_t GAME_CALL g_view_setting(int32_t which) { return which == VIEW_KIND && player_plays_original() ? VIEW_ORIGINAL : all[which].now; }
+int32_t GAME_CALL g_view_setting(int32_t which) { return which == VIEW_KIND && (player_plays_original() || player_is_at_ps2_server()) ? VIEW_ORIGINAL : all[which].now; }
 
 static int named(const char *name) {
     int i = 0;

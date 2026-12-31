@@ -7,10 +7,11 @@
 #include "port.h"
 
 // A list begins with where its first row is. A row of ENEMY_ROW bytes has these among others; a kind of 0xFF ends the list.
-enum { KIND = 2, SCRIPTED = 5, FOLLOWS = 0x1D, HIDDEN = 0x20, HABITS = 0x27, HABIT_COUNT = 10, HEALTH = 0x33, POSTURE = 0x3A, DIFFICULTIES = 0x49, END = 0xFF };
+enum { KIND = 2, LOOK = 3, SCRIPTED = 5, FOLLOWS = 0x1D, HIDDEN = 0x20, HABITS = 0x27, HABIT_COUNT = 10, HEALTH = 0x33, POSTURE = 0x3A, DIFFICULTIES = 0x49, END = 0xFF, LOOKS = 256 };
 enum { CANNOT_BE_KILLED = 8 };                           // this HEALTH and more
 
 static uint8_t rows[ENEMY_KINDS][ENEMY_ROW];
+static bool looks[ENEMY_KINDS][LOOKS];                 // which any scenario has
 static int32_t worth[ENEMY_KINDS];                       // of the row kept; 0: none yet
 
 // The plainest row of a kind is the one to copy: one that can be killed, moves by itself and has no habits that belong to its room
@@ -27,6 +28,8 @@ static void read_list(const uint8_t *list, uint32_t size) {
     memcpy(&at, list, sizeof at);
     for (; at < size && size - at >= ENEMY_ROW && list[at + KIND] != END; at += ENEMY_ROW) {
         int32_t kind = list[at + KIND], new_worth = worth_of(list + at);
+        if (kind < ENEMY_KINDS)
+            looks[kind][list[at + LOOK]] = true;
         if (kind < ENEMY_KINDS && new_worth > worth[kind]) {
             worth[kind] = new_worth;
             memcpy(rows[kind], list + at, ENEMY_ROW);
@@ -54,11 +57,23 @@ static void read_all(void) {
     }
 }
 
-const uint8_t *enemy_list_row(int32_t kind) {
+static void read_once(void) {
     static bool is_read;
     if (!is_read)
         read_all();
     is_read = true;
+}
+
+int32_t enemy_other_look(int32_t kind, int32_t turn) {
+    const uint8_t *row = enemy_list_row(kind);
+    for (int32_t i = 0; row && i < LOOKS; i++)
+        if (looks[kind][i] && i != row[LOOK] && --turn == 0)
+            return i;
+    return -1;
+}
+
+const uint8_t *enemy_list_row(int32_t kind) {
+    read_once();
     return kind >= 0 && kind < ENEMY_KINDS && worth[kind] ? rows[kind] : NULL;
 }
 

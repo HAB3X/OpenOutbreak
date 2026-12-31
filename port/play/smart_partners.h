@@ -69,5 +69,6 @@ s32 gives_something(DrawObjFull *partner);      /* told to: what the player can 
 
 void smart_partners_are_told(s32 what);         /* a TELL_ line */
 void smart_partner_looks(DrawObjFull *partner); /* after the game's own look round, before it chooses a goal */
+void partner_gives_room(DrawObjFull *partner);          /* partner_space.c */
 
 #endif

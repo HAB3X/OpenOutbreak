@@ -132,13 +132,13 @@ s32 Gs_QueueTexFilter(s32 flags, s32 set) {
     return 1;
 }
 
-/* Chooses the texture for what is drawn next. One that is not loaded changes nothing, as in the engine. */
-s32 Gs_SendTexRegisters(u32 handle) {
+/* `loaded`: only one that the engine has in the PS2's graphics memory */
+static s32 choose_texture(u32 handle, s32 loaded) {
     TextureSource source;
     FlTexture *texture = &flTexture[(handle & 0xFFFF) - 1];
     FlTexture *palette = &gPalRecs[(handle >> 16) - 1];
 
-    if ((handle & 0xFFFF) == 0 || texture->vram_on_flag == 0) {
+    if ((handle & 0xFFFF) == 0 || texture->mem_handle == 0 || (loaded && texture->vram_on_flag == 0)) {
         return 0;
     }
     source.handle = handle & 0xFFFF;
@@ -149,7 +149,7 @@ s32 Gs_SendTexRegisters(u32 handle) {
     source.palette_format = 0;
     source.palette = 0;
     if (texture->desc & TEXTURE_HAS_PALETTE) {
-        if ((handle >> 16) == 0 || palette->vram_on_flag == 0) {
+        if ((handle >> 16) == 0 || palette->mem_handle == 0 || (loaded && palette->vram_on_flag == 0)) {
             return 0;
         }
         source.handle = handle;
@@ -160,3 +160,9 @@ s32 Gs_SendTexRegisters(u32 handle) {
     renderer_texture_sharp((flSystemRenderOperation & RF_TEX_NEAREST) != 0);
     return 1;
 }
+
+/* Chooses the texture for what is drawn next. One that is not loaded changes nothing, as in the engine. */
+s32 Gs_SendTexRegisters(u32 handle) { return choose_texture(handle, 1); }
+
+/* For what the game does not know to be drawn: its textures may wait in the main memory, where the renderer reads them all */
+s32 choose_waiting_texture(u32 handle) { return choose_texture(handle, 0); }

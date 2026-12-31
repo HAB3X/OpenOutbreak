@@ -204,7 +204,7 @@ fbcb5d6aef	When you have the key, stand in front\nof the door and press <c1>{pla
 5881ad3557	About Cindy
 c2327bed2c	Cindy Lennox\nJob: waitress\n\nThe star of J's BAR. Always smiling,\nand everyone likes her. She thinks of\nothers before she thinks of herself.\n
 8b1f55ef03	<c1>[Traits]<c0>\nA little weaker than most, and not\nmade for fighting. But she starts\nwith several herbs, which can save\nher. "<c1>Treat<c0>" and her other ways to\nhelp are best used on friends.\n
-27bbd1d670	<c1>[Own item: Herb Case]<c0>\nIt holds up to three of each kind of\nherb. You can mix herbs inside it. It\nholds only one mixed herb of each\nkind.\n
+27bbd1d670	<c1>[Personal item: Herb Case]<c0>\nIt holds up to three of each kind of\nherb. You can mix herbs inside it. It\nholds only one mixed herb of each\nkind.\n
 937d8aed71	Inside the Herb Case:\nChoose the case in your list of items\nto see what is in it.\n
 1add687261	"<c1>Treat<c0>":\nGo up to someone who is hurt, choose\na herb and "<c1>Treat<c0>". The herb heals\nthem on the spot. You can also do it\nwhile you lend them a shoulder.\n
 cc2badae75	Taking a herb out:\nChoose a herb in the case, then "<c1>Take\nout<c0>". Choose where it should go in\nyour items and press <c1>{circle}<c0>.\n
@@ -213,7 +213,7 @@ cc2badae75	Taking a herb out:\nChoose a herb in the case, then "<c1>Take\nout<c0
 814fda57fe	About Yoko
 a2b5045dc4	Yoko Suzuki\nJob: student (she says)\n\nQuiet and modest. Her curiosity can\nmake her surprisingly bold. A woman\nwith many secrets.\n
 3290cf2421	<c1>[Traits]<c0>\nHer body is weak, and her health is\nthe lowest of all eight. But the\nvirus spreads slowly in her. Avoid\nfights, carry items and explore. Once\nyou play her well, you are no\nbeginner.\n
-a7486a996a	<c1>[Own item: Knapsack]<c0>\nIt holds four more items, beside the\nusual four.\n
+a7486a996a	<c1>[Personal item: Knapsack]<c0>\nIt holds four more items, beside the\nusual four.\n
 5b668815e7	Putting an item in:\nChoose the item, then "<c1>Combine<c0>", then\nthe Knapsack.\n
 a41971e142	Swapping:\nTo get an item out, choose it in the\nKnapsack, then "<c1>Swap<c0>". Choose where\nit should go in your items and press\n<c1>{circle}<c0>.\n
 5ec09ecf9c	<c1>[Extra item: Charm]<c0>\nIt is said to bring good fortune.\nJust carrying it seems to do\nsomething...\n
@@ -222,7 +222,7 @@ cdecbfb098	<c1>[Special action 2: Push]<c0>\n(empty hands, <c1>{play:r1}<c0> and
 9bd8574fcd	About Alyssa
 b0e5712e5c	Alyssa Ashcroft\nJob: newspaper reporter\n\nShe works for a local paper. Curious,\nand hungry for any news. She hates to\nlose, and often clashes with others.\n
 01b360f782	<c1>[Traits]<c0>\nQuick, and stronger than you might\nthink: she can do it all. Her Key\nPick lets her go to more places. For\nthose who want both to fight and to\nexplore.\n
-2239dc0e4c	<c1>[Own item: Key Pick]<c0>\nIt opens locked doors. Some doors\nopen only with their key.\n
+2239dc0e4c	<c1>[Personal item: Key Pick]<c0>\nIt opens locked doors. Some doors\nopen only with their key.\n
 8f1ea43eba	Using the Key Pick:\nStand in front of a locked door and\nchoose the Key Pick. You see four\npicks. Choose one, then "<c1>Use<c0>".\n
 7667d7225a	Then press <c1>{play:circle}<c0> again and\nagain until the door opens.\n<c1>{play:cross}<c0> stops it. The right pick\nis much faster, so try to find it.\n
 cb4c8df249	<c1>[Extra item: Stun Gun]<c0>\nEquip it as a weapon. Its spark works\non enemies close by. Combine it with\na battery to charge it again.\n
@@ -231,7 +231,7 @@ eb27d3c009	<c1>[Special action 1: Backstep]<c0>\n(hold <c1>{play:r1}<c0> and pre
 d6ab642f7c	About David
 a6488d611e	David King\nJob: plumber\n\nA silent, unfriendly man. He says\nonly what he must. His sharp eyes and\nthe way he handles a knife tell of a\nviolent past.\n
 8407f57d5f	<c1>[Traits]<c0>\nFast and strong, a man for the front\nline. He makes items and strikes with\nhis knife again and again. But he\nasks for skill and good timing.\n
-166a51ef17	<c1>[Own item: Tool Box]<c0>\nIt holds a number of tools. Some can\nbe used only so many times.\n
+166a51ef17	<c1>[Personal item: Tool Box]<c0>\nIt holds a number of tools. Some can\nbe used only so many times.\n
 6026ad8827	Folding Knife:\n  a weapon\nSpanner:\n  for the special action\n  "<c1>Throw spanner<c0>"\n
 099961a509	Junk Parts:\n  "<c1>Combine<c0>" them with a broken\n  item to mend it\nVinyl Tape:\n  puts items together to make\n  new weapons\n
 87f95924ba	<c1>[Extra item: Lighter]<c0>\nCombine it with other items to make\nweapons. It may also come in handy in\nmany places...?\n
@@ -240,14 +240,14 @@ a6488d611e	David King\nJob: plumber\n\nA silent, unfriendly man. He says\nonly w
 82e4f54154	About George
 be9b3b24fa	George Hamilton\nJob: doctor\n\nA first-rate surgeon at a hospital in\nthe city. Calm, warm and easy to work\nwith. People trust him without\nknowing why.\n
 fb33755ba8	<c1>[Traits]<c0>\nAverage in most things, and not\nreally a fighter. But he makes\nmedicine, and his special action\ndodges well. With both, he can\nexplore for a long time.\n
-c4cdf1fd2a	<c1>[Own item: Medical Set]<c0>\nWith "<c1>Mix<c0>" you make medicine out of\nherbs. Each does something else.\n
+c4cdf1fd2a	<c1>[Personal item: Medical Set]<c0>\nWith "<c1>Mix<c0>" you make medicine out of\nherbs. Each does something else.\n
 68922a9f11	<c1>[Extra item: Capsule Shooter]<c0>\nA special gun that fires capsules of\nmedicine at your friends. What it\ndoes depends on the medicine in it.\n
 f86a098b1f	Medicine:   heals\nAntidote:   cures poison\nHemostat:   stops bleeding\nAntiviral:  stops the virus\n            for a while\n
 18afd8c9dc	<c1>[Special action: Dodge and ram]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{play:cross}<c0>)\nYou draw back from an attack, then\nram the enemy. Hold it for more\nforce.\n
 25c4a3cb0b	About Jim
 65d4031aab	Jim Chapman\nJob: subway worker\n\nFriendly and cheerful, but a bit of a\ncoward, and he talks too much. Sharp\ninstincts, good at puzzles. You can't\nhelp but like him.\n
 5fe7e44599	<c1>[Traits]<c0>\nHe has few strengths and takes some\ngetting used to. "<c1>Play dead<c0>" and his\nother actions make him special. He\nmay be better at <c1>staying alive<c0> than\nyou think...?\n
-2fccce1421	<c1>[Own item: Coin]<c0>\nHe always has it in his wallet. Toss\nit, and it lands on heads or tails.\nWhat comes of that...?\n
+2fccce1421	<c1>[Personal item: Coin]<c0>\nHe always has it in his wallet. Toss\nit, and it lands on heads or tails.\nWhat comes of that...?\n
 38d6d45dc8	<c1>[Extra item: Lucky Coin]<c0>\nA lucky item. Just carrying it is\nsaid to do something. But what...?\n
 f2e63ea46a	<c1>[Special action 1: Play dead]<c0>\n(hold <c1>{play:r1}<c0> and <c1>{play:cross}<c0>)\nYou drop to the floor, and enemies\ndon't notice you. The virus spreads\nfaster, so don't overdo it.\n
 7878d699d9	<c1>[Special action 2: Swing on]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{attack}<c0> in time)\nWith a pole or the like, you can go\non swinging as long as you keep time.\n
@@ -255,16 +255,16 @@ f2e63ea46a	<c1>[Special action 1: Play dead]<c0>\n(hold <c1>{play:r1}<c0> and <c
 e2e0690381	About Mark
 fb05f789a1	Mark Wilkins\nJob: security guard\n\nHe served in Vietnam, and is strong\nfor his age. He thinks of his family\nand wishes for a quiet life.\n
 dd024619b4	<c1>[Traits]<c0>\nA sturdy man, with the best health of\nall eight, but a poor runner. Small\nhits don't stop him. He can charge\nin, or be a shield for his friends.\n
-7bb88c93c6	<c1>[Own item: Mark's Own Handgun]<c0>\nMark's favorite gun. It takes <c1>Handgun\nRounds<c0>.\n
-fa9efe98be	<c1>[Extra item: Handgun Magazine]<c0>\nIt fits handguns, <c1>Mark's Own Handgun<c0>\ntoo. It reloads quickly.\n
+7bb88c93c6	<c1>[Personal item: Mark's Handgun]<c0>\nMark's favorite gun. It takes <c1>Handgun\nRounds<c0>.\n
+fa9efe98be	<c1>[Extra item: Handgun Magazine]<c0>\nIt fits handguns, <c1>Mark's Handgun<c0>\ntoo. It reloads quickly.\n
 7642e8dc65	<c1>[Special action 1: Guard]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{play:cross}<c0>)\nYou cross your arms, and most attacks\nhurt you less. It doesn't keep out\nthe virus.\n
 79689f16df	<c1>[Special action 2: Full swing]<c0>\n(hold <c1>{play:r1}<c0> until he aims\ndifferently, then <c1>{attack}<c0>, high\nor low too)\nWith a pole or the like, one mighty\nblow does great damage.\n
 5a41fcd903	<c1>[Also]<c0>\nHe can push alone what others can\nonly push together. But he can't hide\nin narrow places such as lockers.\n
 23b4a8681b	About Kevin
 4c8bb7276d	Kevin Ryman\nJob: police officer\n\nHe works for the Raccoon Police. Fit,\nand a very good shot. A cheerful man\nwho doesn't care about small things.\n
 75553b6313	<c1>[Traits]<c0>\nStrong, and the fastest of all eight.\nMade to go in first. Easy to play,\nand good for beginners.\n
-9440a53d52	<c1>[Own item: Kevin's Own .45 Auto]<c0>\nKevin's favorite handgun, and a\npowerful one. It takes <c1>.45 Auto\nRounds<c0>.\n
-692b96a11c	<c1>[Extra item: .45 Auto Magazine]<c0>\nIt fits <c1>Kevin's Own .45 Auto<c0>. It\nreloads quickly.\n
+9440a53d52	<c1>[Personal item: Kevin's .45 Auto]<c0>\nKevin's favorite handgun, and a\npowerful one. It takes <c1>.45 Auto\nRounds<c0>.\n
+692b96a11c	<c1>[Extra item: .45 Auto Magazine]<c0>\nIt fits <c1>Kevin's .45 Auto<c0>. It\nreloads quickly.\n
 3f64c5cb07	<c1>[Special action 1: Kick]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{play:cross}<c0>)\nThe kick makes an enemy stagger. It's\nfaster than ramming, and helps when\nthey are all around you.\n
 095b2d0eea	<c1>[Special action 3: Elbow]<c0>\n(empty hands, <c1>{play:r1}<c0> and\n<c1>{attack}<c0>)\nA stronger way to ram. With good\ntiming, it knocks the enemy down.\n
 6e8c2321f9	  <c1>Take care!<c0>\nThe others, and the enemies, keep\nmoving while you read this. When an\nenemy hits you, this screen closes.\n

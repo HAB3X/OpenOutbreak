@@ -10,11 +10,13 @@
 #include "enums/actor_type.h"
 #include "enums/enemy_type.h"
 #include "port/play/cheat_names.h"
+#include "sgl.h"
 #include "port/play/cheats.h"
 #include "port/play/foreign_enemies.h"
+#include "port/play/rules.h"
 
 enum { ALL_ROWS = 256, BODIES = 50, NOBODY = 0xFF, NEVER_CALLED = 255, NO_TIMER = 0xFF, CANNOT_BE_KILLED = 0x7FFF, OFF_ROUTE = 0xFF };
-enum { FIRST_GROUP = 2, FEW_ENOUGH = 30 };              /* with more the game would have no bodies left for its own */
+enum { FIRST_GROUP = 2, FEW_ENOUGH = 46 };              /* the rest of the bodies are for the game's own */
 #define A_FEW_STEPS 450.0f          /* so that nobody is held before he can lift his weapon */
 #define IN_A_SMALL_ROOM 220.0f
 
@@ -93,10 +95,12 @@ static s32 free_body(void) {
     return -1;
 }
 
-s32 make_enemy(s32 kind, const f32 *place, s32 heading, Side side) {
+/* `what`: its kind, and above that which of its looks, from 1; 0: as the one that is copied */
+s32 make_enemy(s32 what, const f32 *place, s32 heading, Side side) {
+    s32 kind = what & 0xFF, look = what >> 8;
     EnemySet *pattern = pattern_of(kind);
     s32 row = free_row(), body = free_body();
-    s32 new_sounds = !is_heard(kind);
+    s32 new_sounds = !is_heard(kind), variant;
     EnemySet *e = &gEnemySets[row];
     EnemySet foreign;
     Thing *t;
@@ -105,10 +109,12 @@ s32 make_enemy(s32 kind, const f32 *place, s32 heading, Side side) {
     if (pattern == NULL && foreign_enemy_pattern(&foreign, kind)) {
         pattern = &foreign;
     }
-    if (row < 0 || body < 0 || pattern == NULL || !enemy_files_ready(kind, pattern->variant) || (t = Enemy_Alloc(1)) == NULL) {
+    variant = look != 0 ? look - 1 : pattern != NULL ? pattern->variant : 0;
+    if (row < 0 || body < 0 || pattern == NULL || !enemy_files_ready(kind, variant) || (t = Enemy_Alloc(1)) == NULL) {
         return 0;
     }
     *e = *pattern;
+    e->variant = variant;
     e->index = row;
     e->unk27[0] = row;
     e->obj = t->index;
@@ -122,6 +128,9 @@ s32 make_enemy(s32 kind, const f32 *place, s32 heading, Side side) {
     e->flag = NEVER_CALLED;
     e->always = e->scripted = e->hiddenStep = e->dead = e->posture = e->startDelay = 0;
     e->released = 1;
+    if (kind == ENEMY_ZOMBIE) {
+        e->unk46 = MOVES_FREELY;                        /* the row copied from may follow a script or zones that only its own room has */
+    }
     e->routeNode = OFF_ROUTE;
     gEnemySetTimer[row] = NO_TIMER;
 
@@ -164,6 +173,30 @@ s32 make_enemy(s32 kind, const f32 *place, s32 heading, Side side) {
     return 1;
 }
 
+/* A place for one more: free floor straight ahead or to the sides, at first some steps away, then nearer. In a narrow or crowded room any place that people
+   walk by will do, one after the other. 0: this room has none */
+s32 place_for_enemy(f32 *place) {
+    static const f32 steps_away[] = {A_FEW_STEPS, IN_A_SMALL_ROOM, 130.0f};
+    static s32 last;
+    const SglRoom *room = &gPartnerRooms[gOptions.room];
+    s32 i;
+
+    for (i = 0; i < sizeof steps_away / sizeof *steps_away; i++) {
+        if (cheat_find_floor(place, steps_away[i])) {
+            return 1;
+        }
+    }
+    for (i = 0; i < room->nplaces; i++) {
+        const SglPlace *there = &room->places[++last % room->nplaces];
+
+        if (there->used) {
+            memcpy(place, there->pos, 3 * sizeof *place);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 s32 cheat_spawn(s32 kind, s32 count, Side side) {
     DrawObjFull *o = &gPlayers[gGame.playerNo];
     s32 wanted = count > 0 ? count : 1;
@@ -171,7 +204,7 @@ s32 cheat_spawn(s32 kind, s32 count, Side side) {
     f32 place[3];
 
     files_begin();
-    while (made < wanted && (cheat_find_floor(place, A_FEW_STEPS) || cheat_find_floor(place, IN_A_SMALL_ROOM)) && make_enemy(kind, place, o->rot[1] + 0x8000, side)) {
+    while (made < wanted && place_for_enemy(place) && make_enemy(kind, place, o->rot[1] + 0x8000, side)) {
         made++;
     }
     files_end();
