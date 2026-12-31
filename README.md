@@ -1,60 +1,63 @@
 # OpenOutbreak
 
-**Biohazard Outbreak File 1 and File 2 (Resident Evil Outbreak), native on Windows, macOS and Linux. In English.**
+**[Download for Windows, macOS and Linux](https://github.com/HAB3X/OpenOutbreak/releases/latest)** · [How to play](docs/PLAYING.md) · [Controls](docs/CONTROLS.md)
 
-**[Download](https://github.com/HAB3X/OpenOutbreak/releases/latest)** · [How to play](docs/PLAYING.md) · [Controls](docs/CONTROLS.md)
+> **Raccoon City, 1998. The dead are walking, and nobody is coming to save you.**
 
-Every menu, option and online page belongs in Outbreak. Same boxes, same lettering, same sounds, and the game carries on behind them.
-No overlays and no pop-up windows. It's all in the game.
+Eight ordinary people. Ten scenarios. One way out, if you can find it in time. Biohazard Outbreak File 1 and File 2 are back, rebuilt from the ground up for PC, Mac and Linux. Fight your way through a burning city on your own, or bring three friends and hope they don't leave you behind.
 
-## Smoother
+![Surviving the streets at 30, 60 and 120 fps](docs/images/frame-rate.webp)
 
-![The same scene at 30, 60 and 120 fps, slowed down](docs/images/frame-rate.webp)
+## The nightmare, clearer than ever
 
-The PS2 ran at 30. Slowed down here so you can see the difference.
+See every stitch, every shadow and every face in the crowd. Outbreak now runs in up to 8K at 60 or 120 fps, in full widescreen, with soft shadows and gunfire that lights up the dark. Want it exactly as you remember it? Original Mode is one switch away.
 
-## Sharper
+![Kevin in J's Bar, then and now](docs/images/file1-close-up.jpg)
+![The zoo at night, then and now](docs/images/file2-close-up.jpg)
+![J's Bar in widescreen](docs/images/file1-comparison.jpg)
+![Raccoon Zoo in widescreen](docs/images/file2-comparison.jpg)
 
-![File 1 up close at PS2 resolution and at 4K](docs/images/file1-close-up.jpg)
-![File 2 up close at PS2 resolution and at 4K](docs/images/file2-close-up.jpg)
+## Face it your way
 
-## Widescreen, light and shadow
+Keep the classic camera angles that made Outbreak so tense, step in close behind your survivor, or look the horror straight in the eye in first person. Switch whenever you like. In 5.1 and 7.1 surround, you'll hear what's behind you before you see it.
 
-![File 1 on a TV and in widescreen](docs/images/file1-comparison.jpg)
-![File 2 on a TV and in widescreen](docs/images/file2-comparison.jpg)
+![Classic, third person and first person](docs/images/cameras.jpg)
 
-## Three cameras
+## Survive together
 
-![Original, third person and first person](docs/images/cameras.jpg)
+Play online with up to four survivors. Open a room, share the code, and go. Talk with voice chat that fades with distance, so when a friend's voice goes quiet, you'll know you've lost them. Set your own rules, vote to skip scenes, and see who makes it out.
 
-## Surround sound
+![A room of survivors, ready to go](docs/images/online.jpg)
 
-5.1 and 7.1, with every sound coming from where it is in the room. A zombie behind you sounds behind you, whichever camera you use.
+## Break the rules
 
-## Menus that belong in the game
+Build your own nightmare with custom difficulty. Shuffle every item and enemy, then challenge a friend with the same code. Take on the Daily Challenge. Or throw the rules away completely and let Thanatos loose in J's Bar.
 
-![Pause, display, graphics and controls](docs/images/menus.jpg)
+![Thanatos where he was never meant to be](docs/images/cheats.jpg)
 
-**Cheats**
+## Every screen belongs in Outbreak
 
-![The cheats menu, and enemies that don't belong in J's Bar](docs/images/cheats.jpg)
+Every menu looks, sounds and feels like it was always part of the game. No pop-ups. No overlays. Nothing to pull you out of Raccoon City.
 
-**The launcher,** with the game's own art, read from your disc
+![Pause and options, in Outbreak's own style](docs/images/menus.jpg)
+![A new view of Raccoon City every time you start](docs/images/launcher.jpg)
 
-![The launcher with different backgrounds](docs/images/launcher.jpg)
+## Key features
 
-## Online
+- **Two complete games.** Every scenario in File 1 and File 2, in English
+- **Online for up to four,** with room codes, passwords and voice chat
+- **Three cameras:** classic, third person and first person
+- **Smart partners** who follow your orders. Bring up to seven in File 1
+- **Custom difficulty,** a randomizer and a Daily Challenge
+- **Cheats** that spawn enemies, give any item and take you to any room
+- **Unlock Everything,** including survivors you could never play before
+- **Up to 8K, widescreen and ultrawide,** at 60 or 120 fps
+- **HD texture packs.** Drop one in and play
+- **5.1 and 7.1 surround sound,** and a jukebox with the music of both games
+- **Full controller, keyboard and mouse support.** Every key and button can be changed
+- **Photo mode,** save profiles, PCSX2 save import and updates in the launcher
 
-![Network Play, hosting, joining and the waiting room](docs/images/online.jpg)
-
-- Host or join from inside the game, with up to four players
-- Share a room code, set a password, or keep it to your home network
-- Voice chat: hold a key to talk, and hear friends from where they stand
-- Type in the waiting room, and see everyone get ready
-- Set your own rules, and everyone plays by them
-- Vote to skip a scene, and see the count
-
-## Why choose OpenOutbreak
+## Why OpenOutbreak
 
 | | OpenOutbreak | A typical recompiled version |
 |---|---|---|
@@ -62,57 +65,20 @@ The PS2 ran at 30. Slowed down here so you can see the difference.
 | **Made from** | Source code, matched to both games | The PS2 program, translated by machine |
 | **Settings** | In the game's own menus | In a launcher or a separate window |
 | **Online** | Host and join inside the game | Set up outside the game |
-| **Downloads for** | Windows, macOS and Linux | Windows |
+| **Available for** | Windows, macOS and Linux | Windows |
 
-- **Made for Outbreak.** Everything new looks and sounds like Capcom put it there.
-- **More to play with.** Partners who take orders, your own difficulty, spawned enemies and photo mode, all in one place.
-- **True to the original.** Every scenario was played to the end against the PS2 game's own code.
-- **Open all the way down.** Made from [the full decompilation](https://github.com/HAB3X/Biohazard-1-2-Decomp) of both games, with no emulator inside.
+## System requirements
 
-## Features
+| | Windows | macOS | Linux |
+|---|---|---|---|
+| **System** | Windows 10 or 11, 64-bit | macOS 13 or later | glibc 2.35 or later, such as Ubuntu 22.04 |
+| **Processor** | 64-bit Intel or AMD | Apple or Intel | 64-bit Intel, AMD or ARM |
+| **Graphics** | Any card with Vulkan | Any Mac that runs macOS 13 | Any card with Vulkan |
 
-**Play**
-- Every scenario in File 1 and File 2, plus the training, Elimination and Showdown
-- Original, third person and first person cameras
-- Custom difficulty, offline and online
-- Randomizer with codes to share, and a Daily Challenge
-- Smart partners who take orders, and a choice of who comes with you: up to seven in File 1
-- Cheats: spawn enemies from other scenarios, take any item, go to any room
-- Photo mode
-- Unlock Everything, with the hidden characters. Your save stays as it is
-- Online play for up to four, with voice chat, room codes and passwords
-- English text, menus and subtitles
-
-**Picture**
-- Up to 8K, widescreen and ultrawide, 60 and 120 fps
-- Soft shadows, and gunfire that lights the room
-- HD texture packs: drop one on the launcher
-- Runs on graphics cards back to Vulkan 1.0
-- Original Mode, just as it was on the disc
-
-**Controls**
-- Mouse aiming, drag-and-drop inventory, weapons on the wheel
-- Xbox, PlayStation and other controllers
-- Every key and button can be changed
-- Auto aim and quick shot
-
-**Sound**
-- Separate volumes for music, effects, voices, movies and menus
-- Surround sound in 5.1 and 7.1, and a jukebox
-
-**Launcher**
-- Checks your disc, backs up your saves, and imports them from PCSX2
-- Profiles, each with its own saves, settings and controls
-- Updates from inside the launcher
-- The game's own artwork behind it, read from your disc
-
-## You need
-
-Your own Japanese discs: File 1 (SLPM-65428), File 2 (SLPM-65692), or both. No game data is included.
+**You need your own Japanese discs:** File 1 (SLPM-65428), File 2 (SLPM-65692), or both. No game data is included.
 
 ---
 
-[Settings](docs/SETTINGS.md) · [Roadmap](docs/ROADMAP.md) · [Building](docs/BUILDING.md) · [Report a bug](https://github.com/HAB3X/OpenOutbreak/issues) ·
-[The older recompiled version](https://github.com/HAB3X/OpenOutbreak/tree/recompiled)
+Made from [the full decompilation](https://github.com/HAB3X/Biohazard-1-2-Decomp) of both games. [Settings](docs/SETTINGS.md) · [Roadmap](docs/ROADMAP.md) · [Building](docs/BUILDING.md) · [Report a bug](https://github.com/HAB3X/OpenOutbreak/issues) · [The older recompiled version](https://github.com/HAB3X/OpenOutbreak/tree/recompiled)
 
 Thanks to zm2283145 and UmbrellaNet. Not affiliated with Capcom or Sony.
