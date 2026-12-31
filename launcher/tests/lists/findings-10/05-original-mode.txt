@@ -1,0 +1,17 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop mods/Third Pack
+until mods
+expect Third Pack Added
+key tap Escape
+until home
+key tap O
+expect Original Mode: On
+calm
+mouse at Mods
+click
+until mods
+expect Original Mode: mods are off
+tell all

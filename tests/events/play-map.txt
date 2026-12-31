@@ -1,0 +1,53 @@
+# The map by its own arrows and words
+# says: the game reads: left stick (0 across, -128 down)
+# says: the game reads: right stick (0 across, -128 down)
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+tell
+key tap M
+until map
+wait 20
+mouse to 480 300            # the map comes along with the mouse
+wait 3
+button down left
+wait 2
+mouse by 0 60
+wait 2
+mouse by 0 60
+wait 5
+button up left
+wait 5
+picture moved
+wheel up 4                  # nearer
+wait 15
+picture nearer
+mouse on 538 405 80 20      # Back, in the row under the map
+wait 3
+picture on-the-word
+click
+until play

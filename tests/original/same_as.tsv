@@ -1,0 +1,3 @@
+# Programs of the original that are the same though their sources are written differently, so the answers of the one hold for the other.
+# identity (tools/original.py)	the same as	how it is known
+2a85ace7652fd74f87c43df291a63236cf3a27193bb120c2cb65f179c4ad2357	a3fddc46c17ea9963dd8a5666738ce57f7477c2ec1958640520d5efdb79af45b	File 1, 30 December 2026: 105 of 164 compiled files are the same byte for byte; 59 have the same instructions and data, and only name another folder in their paths. It also gave the same answers for rooms and stick

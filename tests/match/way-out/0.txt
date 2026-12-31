@@ -1,0 +1,45 @@
+# A step of his game does not end: he is back at the title after it, and plays a game alone
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press down
+steps 10
+press circle
+# The opening scene goes on until everybody has pressed START
+wait 48BF60&FFFF=80E
+steps 60
+press start
+wait 48BF60&FF=2
+steps 60
+meet together
+stall
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The opening movie, then the scene in front of the bar
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF78=1
+state first-step
+wait 48BF78=1E
+state alone
+picture alone

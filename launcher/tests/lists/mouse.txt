@@ -1,0 +1,43 @@
+# With the mouse only, every page and back again
+drop file1.iso
+until checking
+calm
+mouse at 日本語
+click
+expect Game Language: 日本語
+calm
+mouse at Back
+click
+until home
+calm
+mouse at Settings
+click
+until settings
+calm
+mouse at Appearance
+click
+until appearance
+calm
+mouse at Back
+click
+until settings
+calm
+mouse at Disc Images
+click
+until disc images
+calm
+mouse at Back
+click
+until settings
+calm
+mouse at Back
+click
+until home
+calm
+mouse at Saves
+click
+until saves
+calm
+mouse at Back
+click
+until home

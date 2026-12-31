@@ -1,0 +1,86 @@
+# At a server that speaks as the consoles' own did: log in, make a room there, start
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Enter
+until network
+wait 10
+key tap Enter
+until join
+wait 10
+key tap E                 # SERVERS is the third
+wait 5
+picture servers
+key tap Enter
+until join line
+wait 5
+key tap K
+key tap E
+key tap V
+key tap I
+key tap N
+wait 40
+key tap Enter
+until join line
+wait 5
+picture password
+key tap N
+key tap I
+key tap V
+key tap E
+key tap K
+wait 40
+key tap Enter
+until joining
+until join
+wait 20
+picture connected
+key tap Escape
+until network
+wait 10
+key tap Down
+wait 3
+key tap Enter
+until host
+wait 10
+picture host
+key tap Up
+wait 3
+key tap Enter
+until room
+wait 60
+picture alone
+until room ready
+wait 60
+picture ready
+key tap Enter
+until scene
+wait 90
+key tap Enter
+until play
+wait 30
+picture play
+wait 200
+key tap Escape
+until pause
+wait 10
+key tap Up
+wait 3
+key tap Enter
+until pause question
+wait 5
+key tap Left
+wait 3
+key tap Enter
+until results
+wait 40
+key tap Enter
+until memory card: saved
+wait 10
+key tap Enter
+until join found           # the server's lobby again, with the same login: his room is listed there while the other one plays
+wait 30
+picture back

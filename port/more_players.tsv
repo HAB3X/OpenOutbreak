@@ -1,0 +1,179 @@
+# Where the game's C counts its people to four, or offline to three, and room for up to eight. Read like corrections.tsv, after it. Every file named here gets
+# port/play/more_players.h in front of it. With four people or fewer each line does what the original does. docs/EIGHT.md has the plan.
+# file	text there	right text	why
+src/game/not_sorted_yet/event_jobs.c	for (i = 1; i < 3; i++) {	for (i = 1; i < places_in_use(3); i++) {	everybody has a list of jobs
+src/game/not_sorted_yet/task_pool_room_sound_and_camera_control.c	for (i = 0; i < 3; i++) {\n	for (i = 0; i < places_in_use(3); i++) {\n	the same
+src/game/not_sorted_yet/task_pool_room_sound_and_camera_control.c	for (i = 1; i < 3; i++) {\n	for (i = 1; i < places_in_use(3); i++) {\n	the same
+src/game/game_flow/flags_and_messages/event_flags.c	gWorldState.flagBanks[player][	flags_of_player(player)[	three have a bank of flags of their own; the next bank is the scenario's
+src/game/game_flow/messages/message_play.c	gWorldState.players[gMsgWork.owner - 1].room	((WorldPlayer *)world_player(gMsgWork.owner - 1))->room	where a person starts
+[1] src/game/game_flow/messages/message_data.c	gWorldState.players[gMsgWork.owner - 1].room	((WorldPlayer *)world_player(gMsgWork.owner - 1))->room	where a person starts
+src/game/game_flow/room_change/game_task.c	for (i = 3; i >= 0; i--) {	for (i = places_in_use(4) - 1; i >= 0; i--) {	where a person starts
+src/game/game_flow/room_change/game_task.c	gWorldState.players[i].room	((WorldPlayer *)world_player(i))->room	where a person starts
+[1] src/game/scripts/scripts.c	for (i = 0; i < 4; i++) {\n        (p) = &gPlayers[i];	for (i = 0; i < places_in_use(4); i++) {\n        (p) = &gPlayers[i];	where a person starts
+[1] src/game/scripts/scripts.c	for (i = 0; i < 4; i++) {\n        gWorldState.players[i].placed	for (i = 0; i < places_in_use(4); i++) {\n        gWorldState.players[i].placed	where a person starts
+[1] src/game/scripts/scripts.c	gWorldState.players[i].	((WorldPlayer *)world_player(i))->	where a person starts
+[1] src/game/scripts/scripts_11_f1.c	gWorldState.players[who].	((WorldPlayer *)world_player(who))->	where a person starts
+[1] src/game/player/player_room_start.c	gWorldState.players[i].	((WorldPlayer *)world_player(i))->	where a person starts
+[1] src/game/scripts/scripts.c	p < &gPlayers[4]; p++	p < &gPlayers[places_in_use(4)]; p++	a person is looked for by the character
+[1] src/game/scripts/scripts.c	p > &gPlayers[3] ||	p >= &gPlayers[places_in_use(4)] ||	the same
+[1] src/game/not_sorted_yet/wait_for_player_then_link_sequence_f1.c	p < &gPlayers[4]; p++	p < &gPlayers[places_in_use(4)]; p++	anybody can be taken by the cocoon
+src/game/game_flow/messages/message_load.c	for (i = 0; i < 4; i++) {\n        CharModel_ClearSlot	for (i = 0; i < places_in_use(4); i++) {\n        CharModel_ClearSlot	the models make room for a scene
+[1] src/game/enemies/common_update/common_update.c	for (i = 0; i < 4; i++) {\n        u8 id = t->unkBB6[i];	for (i = 0; i < places_in_use(4); i++) {\n        u8 id = (i < 4 ? t->unkBB6[i] : i);	enemies see everybody; after the four of its own order come the others
+[1] src/game/enemies/targeting/enemy_score_all_f1.c	for (i = 0; i < 4; i++) {\n        p = &gPlayers[i];	for (i = 0; i < places_in_use(4); i++) {\n        p = &gPlayers[i];	enemies see everybody
+[1] src/game/enemies/targeting/player_choice_f1.c	s8 ok[4];	s8 ok[8];	enemies see everybody
+[1] src/game/enemies/targeting/player_choice_f1.c	i < 4;	i < places_in_use(4);	enemies see everybody
+[1] src/game/enemies/targeting/player_choice_f1.c	j < 4;	j < places_in_use(4);	enemies see everybody
+[1] src/game/enemies/targeting/player_choice_f1.c	t->unkBB6[i]	(i < 4 ? t->unkBB6[i] : i)	enemies see everybody
+[1] src/game/enemies/neptune_shark/neptune_shark_pick_target_f1.c	for (i = 0; i < 4; i++) {\n        o = &gPlayers[i];	for (i = 0; i < places_in_use(4); i++) {\n        o = &gPlayers[i];	enemies see everybody
+[1] src/game/enemies/neptune_shark/neptune_shark_trigger_box_f1.c	for (i = 0; i < 4; i++) {\n        o = &gPlayers[i];	for (i = 0; i < places_in_use(4); i++) {\n        o = &gPlayers[i];	enemies see everybody
+[1] src/game/enemies/queen_leech/queen_leech.c	for (i = 0; i < 4; i++) {\n        p = &gPlayers[t->unkBB6[i]];	for (i = 0; i < places_in_use(4); i++) {\n        p = &gPlayers[(i < 4 ? t->unkBB6[i] : i)];	enemies see everybody
+[1] src/game/enemies/queen_leech/queen_leech.c	t->target = &gPlayers[t->unkBB6[i]];	t->target = &gPlayers[(i < 4 ? t->unkBB6[i] : i)];	enemies see everybody
+[1] src/game/enemies/queen_leech/queen_leech_helpers_f1.c	gQueenLeechLoop < 4;	gQueenLeechLoop < places_in_use(4);	enemies see everybody
+[1] src/game/enemies/queen_leech/queen_leech_helpers_f1.c	for (i = 0; i < 4; i++) {\n        o = &gPlayers[i];	for (i = 0; i < places_in_use(4); i++) {\n        o = &gPlayers[i];	enemies see everybody
+[1] src/game/enemies/thanatos/thanatos_chase_run_step_f1.c	gSharedLoopCounter < 4;	gSharedLoopCounter < places_in_use(4);	enemies see everybody
+[1] src/game/enemies/thanatos/thanatos_walk_steps_f1.c	gSharedLoopCounter < 4;	gSharedLoopCounter < places_in_use(4);	enemies see everybody
+src/game/enemies/thanatos/thanatos_walk_to_door.c	gSharedLoopCounter < 4;	gSharedLoopCounter < places_in_use(4);	enemies see everybody
+[1] src/game/enemies/thanatos/thanatos_turn_and_wait_f1.c	gSharedLoopCounter < 4;	gSharedLoopCounter < places_in_use(4);	enemies see everybody
+[1] src/game/enemies/thanatos/thanatos_turn_and_wait_f1.c	for (i = 0; i < 4; i++) {\n        if (t->interest	for (i = 0; i < places_in_use(4); i++) {\n        if (t->interest	enemies see everybody
+src/game/partner_ai/using_items.c	npcModel + 5	npcModel + npc_owner()	an item in the hands of one of the scenario's people
+src/game/items/item_actions/item_actions.c	npcModel + 5	npcModel + npc_owner()	an item in the hands of one of the scenario's people
+src/game/player/reload_steps.c	npcModel + 5	npcModel + npc_owner()	an item in the hands of one of the scenario's people
+src/game/player/player_npc_pool.c	npcModel + 5	npcModel + npc_owner()	an item in the hands of one of the scenario's people
+src/game/player/receive_char_update.c	npcModel + 5	npcModel + npc_owner()	an item in the hands of one of the scenario's people
+[1] src/game/player/player.c	npcModel + 5	npcModel + npc_owner()	an item in the hands of one of the scenario's people
+[1] src/game/player/player.c	if (own < 5) {	if (own < npc_owner()) {	an item in the hands of one of the scenario's people
+[1] src/game/player/player.c	Npc_FindByModel(own - 1)	Npc_FindByModel(npc_owner() == 5 ? own - 1 : own - npc_owner())	an item in the hands of one of the scenario's people. The game takes 1 off, not 5; with four or fewer it stays so
+[1] src/game/items/inventory/inventory.c	if (item->owner < 5) {	if (item->owner < npc_owner()) {	an item in the hands of one of the scenario's people
+[1] src/game/items/inventory/inventory.c	item->owner - 5)	item->owner - npc_owner())	an item in the hands of one of the scenario's people
+[1] src/game/items/inventory/inventory.c	if (who < 4) {	if (who < npc_owner() - 1) {	an item in the hands of one of the scenario's people
+[1] src/game/items/inventory/inventory.c	Npc_FindByModel(who - 4)	Npc_FindByModel(who - (npc_owner() - 1))	an item in the hands of one of the scenario's people
+src/game/items/room_items/room_items.c	if (who < 4) {	if (who < npc_owner() - 1) {	an item in the hands of one of the scenario's people
+src/game/items/room_items/room_items.c	Npc_FindByModel(who - 4)	Npc_FindByModel(who - (npc_owner() - 1))	an item in the hands of one of the scenario's people
+src/game/items/room_items/room_items.c	if (c < 4) {	if (c < npc_owner() - 1) {	an item in the hands of one of the scenario's people
+src/game/items/room_items/room_items.c	Npc_FindByModel(c - 4)	Npc_FindByModel(c - (npc_owner() - 1))	an item in the hands of one of the scenario's people
+src/game/items/room_items/room_items.c	if (c < 4 && ((	if (c < npc_owner() - 1 && ((	an item in the hands of one of the scenario's people
+[1] src/game/items/room_items/render_or_enqueue_active_item.c	if (p < 4) {	if (p < npc_owner() - 1) {	an item in the hands of one of the scenario's people
+src/game/items/inventory/carried_items_and_combining.c	(u16)a->owner < 5 && (u16)b->owner < 5	(u16)a->owner < npc_owner() && (u16)b->owner < npc_owner()	an item in the hands of one of the scenario's people
+[1] src/game/items/inventory/carried_items_and_combining.c	if (a->owner > 4) {	if (a->owner >= npc_owner()) {	an item in the hands of one of the scenario's people
+[1] src/game/items/item_actions/menu_run_pick_up_question_f1.c	if (holder < 5) {	if (holder < npc_owner()) {	an item in the hands of one of the scenario's people
+[1] src/game/items/item_actions/menu_run_pick_up_question_f1.c	holder - 5)	holder - npc_owner())	an item in the hands of one of the scenario's people
+[1] src/game/scripts/scripts.c	ItemSlot_NewOwned(n + 4,	ItemSlot_NewOwned(n + npc_owner() - 1,	an item in the hands of one of the scenario's people
+[1] src/game/weapons/weapon_update_held_flame_f1.c	owner < 5)	owner < npc_owner())	an item in the hands of one of the scenario's people
+src/game/effects/effect_on_floor_81_and_heights.c	if (t->kind < 4) {	if (t->kind < 8) {	everybody can fall into water
+[1] src/engine/starting_up/scenario.c	i++, buf += 0x12800) {	i++, buf = speech_entries(speech_slot(i))) {	speech files of the fifth and later
+[1] src/engine/starting_up/scenario.c	i++, buf += (0x5C00)) {	i++, buf = speech_text(i)) {	speech files of the fifth and later
+[1] src/engine/starting_up/scenario.c	((u8 *)buf, 0, i);	((u8 *)buf, 0, speech_slot(i));	speech files of the fifth and later
+[1] src/engine/starting_up/scenario.c	((u8 *)buf, 1, i);	((u8 *)buf, 1, speech_slot(i));	speech files of the fifth and later
+[1] src/game/talk/speech/speech_f1.c	D_00719EF4[gPlayers[slot].character] = slot;	D_00719EF4[gPlayers[slot < 4 ? slot : slot - 1].character] = slot;	speech files of the fifth and later
+[1] src/game/talk/speech/speech.c	(TalkEntry *)((s32)gOptions.speech + 0x6000 + who * 0x12800 + Identity_S32(i))	(TalkEntry *)(speech_entries(who) + Identity_S32(i))	speech files of the fifth and later
+[1] src/game/talk/speech/speech.c	((s32)gOptions.speech + 0x5C000 + p->kind * 0x5C00)	speech_text(p->kind)	speech files of the fifth and later
+[1] src/game/talk/speech/speech.c	p->others[k] = gPlayers[j].character;	if (k < 4) p->others[k] = gPlayers[j].character;	a call by name has room for four names
+src/engine/starting_up/scenario.c	pt = player + 5;	pt = voice_archive(player);	the voice archive of the fifth and later
+src/engine/starting_up/options.c	if (player < 5) {	if (player < 8) {	the voice archive of the fifth and later
+src/engine/starting_up/options.c	gGame.voiceBank[player] =	*voice_bank(player) =	the voice archive of the fifth and later
+src/engine/starting_up/options.c	if (gGame.voiceBank[c] == 0) {	if ((o->type == ACTOR_TYPE_PLAYER ? *voice_bank(c) : gGame.voiceBank[c]) == 0) {	the voice archive of the fifth and later
+src/engine/starting_up/options.c	(2, id, c + 5)	(2, id, o->type == ACTOR_TYPE_PLAYER ? voice_archive(c) : c + 5)	the voice archive of the fifth and later
+src/engine/starting_up/scenario.c	obj->kind + 8)	weapon_sounds(obj->kind))	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+src/engine/starting_up/scenario.c	obj->kind + 4)	voice_sounds(obj->kind))	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+src/engine/sound/sebank.c	(o->kind + 4, 	(voice_sounds(o->kind), 	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+src/engine/sound/sebank.c	(o->kind + 8, 	(weapon_sounds(o->kind), 	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+src/engine/sound/sebank.c	slot >= 14)	slot >= 32)	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+src/engine/sound/sebank.c	slot < 15 &&	slot < 31 &&	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+src/engine/sound/sebank.c	if (slot < 16) {	if (slot < 32) {	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+[1] src/game/effects/effect_drifting_fragment_and_fade_f1.c	(target->kind + 8, 	(weapon_sounds(target->kind), 	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+[1] src/game/not_sorted_yet/integrate_type7_local_displacement_apply_two_f1.c	(target->kind + 8, 	(weapon_sounds(target->kind), 	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+src/menus/inventory_map_and_files/item_menu_control.c	memset(gUiScreen, 0, ((0x3138) + 81 * 0));	memset(gUiScreen, 0, sizeof(*gUiScreen));	the item page has eight people
+[1] src/menus/inventory_map_and_files/files_and_map_f1.c	(u8 *)ui + 0x1CA0 + 48 * 0	(u8 *)&ui->offeredCell	the item page has eight people
+[1] src/menus/inventory_map_and_files/menu_draw_player_items_f1.c	gItemSelection.state[	menu_player_icons()[	the item page has eight people
+[1] src/menus/inventory_map_and_files/menu_draw_player_items_f1.c	gItemSelection.health[	menu_player_health()[	the item page has eight people
+[1] src/menus/inventory_map_and_files/files_background_f1.c	gItemSelection[player + 0x55]	menu_player_hidden()[player]	the item page has eight people
+src/menus/inventory_map_and_files/files_and_map_2.c	&gMenu.ui.step)	&gUiScreen->step)	the item page has eight people
+src/menus/inventory_map_and_files/files_and_map_2.c	&gMenu.ui.unk3044)	&gUiScreen->unk3044)	the same
+src/menus/character_select/scores_stats_and_restore.c	i < 3; i++, p++, o++)	i < places_in_use(3); i++, p = suspended_person(gSuspendedGame.player, i), o++)	a suspended game keeps everybody
+src/menus/character_select/scores_stats_and_restore.c	    for (i = 0; i < 3; i++) {\n        put_item_in_hand(&gPlayers[i], gSuspendedGame.player[i].unk3A);	    for (i = 0; i < places_in_use(3); i++) {\n        put_item_in_hand(&gPlayers[i], ((SavedPlayer *)suspended_person(gSuspendedGame.player, i))->unk3A);	a suspended game keeps everybody
+src/menus/character_select/scores_stats_and_restore.c	    p++;\n    o++;\n	    p = suspended_person(gSuspendedGame.player, i);\n    o++;\n	a suspended game keeps everybody
+src/menus/character_select/scores_stats_and_restore.c	    if (i < 3) {\n        goto again;	    if (i < places_in_use(3)) {\n        goto again;	a suspended game keeps everybody
+[2] src/game/enemies/caterpillar/caterpillar_f2.c	for (gCaterpillarLoop = 0; gCaterpillarLoop < 4;	for (gCaterpillarLoop = 0; gCaterpillarLoop < places_in_use(4);	enemies see everybody
+[2] src/game/enemies/caterpillar/caterpillar_f2.c	while ((i = gCaterpillarLoop) < 4) {\n        if (*(s8 *)(gPlayers	while ((i = gCaterpillarLoop) < places_in_use(4)) {\n        if (*(s8 *)(gPlayers	enemies see everybody
+[2] src/game/enemies/enemy_hits_grabs_and_waits_f2.c	gDemoMusicState < 4;	gDemoMusicState < places_in_use(4);	enemies see everybody
+[2] src/game/enemies/common_update/common_update_f2.c	for (i = 0; i < 4; i++) {\n        u8 id = a->unkBCE[i];	for (i = 0; i < places_in_use(4); i++) {\n        u8 id = (i < 4 ? a->unkBCE[i] : i);	enemies see everybody
+[2] src/game/enemies/targeting/player_choice_f2.c	s8 ok[4];	s8 ok[8];	enemies see everybody
+[2] src/game/enemies/targeting/player_choice_f2.c	for (i = 0; i < 4; i++) {\n        ok[i] = 0;	for (i = 0; i < places_in_use(4); i++) {\n        ok[i] = 0;	enemies see everybody
+[2] src/game/enemies/targeting/player_choice_f2.c	for (i = 0; i < 4; i++) {\n            ok[i] =	for (i = 0; i < places_in_use(4); i++) {\n            ok[i] =	enemies see everybody
+[2] src/game/enemies/targeting/player_choice_f2.c	for (i = 0; i < 4; i++) {\n        if (ok[i] != -1)	for (i = 0; i < places_in_use(4); i++) {\n        if (ok[i] != -1)	enemies see everybody
+[2] src/game/enemies/targeting/player_choice_f2.c	for (j = 0; j < 4; j++) {\n                            t->unkC00	for (j = 0; j < places_in_use(4); j++) {\n                            t->unkC00	enemies see everybody
+[2] src/game/enemies/targeting/player_choice_f2.c	Enemy_CanTargetPlayerF2(t, t->unkBCE[i])	Enemy_CanTargetPlayerF2(t, (i < 4 ? t->unkBCE[i] : i))	enemies see everybody
+[2] src/game/enemies/targeting/player_choice_f2.c	&gPlayers[t->unkBCE[i]]	&gPlayers[(i < 4 ? t->unkBCE[i] : i)]	enemies see everybody
+[2] src/game/enemies/targeting/player_choice_f2.c	(Enemy *)t, t->unkBCE[i])	(Enemy *)t, (i < 4 ? t->unkBCE[i] : i))	enemies see everybody
+[2] src/game/enemies/targeting/player_choice_f2.c	gBestTargetIndex = t->unkBCE[i]	gBestTargetIndex = (i < 4 ? t->unkBCE[i] : i)	enemies see everybody
+[2] src/game/enemies/targeting/player_choice_f2.c	t->unkC00[t->unkBCE[i]]	t->unkC00[(i < 4 ? t->unkBCE[i] : i)]	enemies see everybody
+[2] src/game/enemies/targeting/enemy_score_players_f2.c	i < 4;	i < places_in_use(4);	enemies see everybody
+[2] src/game/enemies/targeting/enemy_target_checks_f2.c	D_0024B220 < 4;	D_0024B220 < places_in_use(4);	enemies see everybody
+[2] src/game/enemies/queen_leech/queen_leech_helpers_f2.c	gQueenLeechLoop < 4;	gQueenLeechLoop < places_in_use(4);	enemies see everybody
+[2] src/game/enemies/queen_leech/queen_leech_players_and_glide_f2.c	for (i = 0; i < 4; i++) {\n        o = &gPlayers[i];	for (i = 0; i < places_in_use(4); i++) {\n        o = &gPlayers[i];	enemies see everybody
+[2] src/game/enemies/thanatos/thanatos_walk_steps_f2.c	gSharedLoopCounter < 4;	gSharedLoopCounter < places_in_use(4);	enemies see everybody
+[2] src/game/scripts/scripts_11_f2.c	for (i = 0; i < 4; i++) {\n        e = &gWorldState.players[i].placed;	for (i = 0; i < places_in_use(4); i++) {\n        e = &((WorldPlayer *)world_player(i))->placed;	where a person starts
+[2] src/game/scripts/scripts_f2.c	for (i = 0; i < 4; i++) {\n        if (key ==	for (i = 0; i < places_in_use(4); i++) {\n        if (key ==	where a person starts
+[2] src/game/scripts/scripts_f2.c	gWorldState.players[i].	((WorldPlayer *)world_player(i))->	where a person starts
+[2] src/game/player/player_37_f2.c	gWorldState.players[i].	((WorldPlayer *)world_player(i))->	where a person starts
+[2] src/game/game_flow/messages/message_room_release_f2.c	gWorldState.players[gMsgWork.owner - 1].room	((WorldPlayer *)world_player(gMsgWork.owner - 1))->room	where a person starts
+[2] src/game/items/inventory/inventory_10_f2.c	if (who < 4) {	if (who < npc_owner() - 1) {	an item in the hands of one of the scenario's people
+[2] src/game/items/inventory/inventory_10_f2.c	Npc_FindByModel(who - 4)	Npc_FindByModel(who - (npc_owner() - 1))	an item in the hands of one of the scenario's people
+[2] src/game/items/inventory/inventory_2_f2.c	rec->owner < 5)	rec->owner < npc_owner())	an item in the hands of one of the scenario's people
+[2] src/game/items/inventory/inventory_2_f2.c	rec->owner - 5)	rec->owner - npc_owner())	an item in the hands of one of the scenario's people
+[2] src/game/items/inventory/item_combine_f2.c	if (a->owner > 4) {	if (a->owner >= npc_owner()) {	an item in the hands of one of the scenario's people
+[2] src/game/items/inventory/item_combine_lookup_f2.c	(u16)a->owner < 5 && (u16)b->owner < 5	(u16)a->owner < npc_owner() && (u16)b->owner < npc_owner()	an item in the hands of one of the scenario's people
+[2] src/game/items/item_things_f2.c	if (n < 4) {	if (n < npc_owner() - 1) {	an item in the hands of one of the scenario's people
+[2] src/game/items/item_things_f2.c	Npc_FindByModel(n - 4)	Npc_FindByModel(n - (npc_owner() - 1))	an item in the hands of one of the scenario's people
+[2] src/game/items/room_items/item_can_take_f2.c	if (who < 4) {	if (who < npc_owner() - 1) {	an item in the hands of one of the scenario's people
+[2] src/game/items/room_items/item_can_take_f2.c	Npc_FindByModel(who - 4)	Npc_FindByModel(who - (npc_owner() - 1))	an item in the hands of one of the scenario's people
+[2] src/game/items/room_items/render_or_enqueue_active_item.c	if ((s16)p < 4) {	if ((s16)p < npc_owner() - 1) {	an item in the hands of one of the scenario's people
+[2] src/game/items/room_items/render_or_enqueue_active_item.c	Npc_FindByModel((s16)p - 4)	Npc_FindByModel((s16)p - (npc_owner() - 1))	an item in the hands of one of the scenario's people
+[2] src/game/player/player_46_f2.c	npcModel + 5	npcModel + npc_owner()	an item in the hands of one of the scenario's people
+[2] src/menus/inventory_map_and_files/menu_run_pick_up_question_f2.c	if ((u8)who < 5) {	if ((u8)who < npc_owner()) {	an item in the hands of one of the scenario's people
+[2] src/menus/inventory_map_and_files/menu_run_pick_up_question_f2.c	Npc_FindByModel((u8)who - 5)	Npc_FindByModel((u8)who - npc_owner())	an item in the hands of one of the scenario's people
+[2] src/game/scripts/scripts_f2.c	ItemSlot_NewOwned(id + 4,	ItemSlot_NewOwned(id + npc_owner() - 1,	an item in the hands of one of the scenario's people
+[2] src/game/items/inventory/inventory_f2.c	gWorldState.countedItemUses[o->kind]++;	gWorldState.countedItemUses[o->kind & 3]++;	a sum of four numbers is all that is asked for, so the fifth counts with the first
+[2] src/game/rooms/room_timed_jobs_f2.c	gWorldState.flagBanks[who][	flags_of_player(who)[	three have a bank of flags of their own; the next bank is the scenario's
+[2] src/game/effects/effect_update_thrown_casing_f2.c	(who->kind + 8, 	(weapon_sounds(who->kind), 	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+[2] src/game/effects/effect_update_with_sound_f2.c	(target->kind + 8, 	(weapon_sounds(target->kind), 	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+[2] src/engine/starting_up/scenario.c	i++, buf += 0x12800) {	i++, buf = speech_entries(speech_slot(i))) {	speech files of the fifth and later
+[2] src/engine/starting_up/scenario.c	j++, spm += (0x8000)) {	j++, spm = speech_text(j)) {	speech files of the fifth and later
+[2] src/engine/starting_up/scenario.c	((u8 *)buf, 0, i);	((u8 *)buf, 0, speech_slot(i));	speech files of the fifth and later
+[2] src/engine/starting_up/scenario.c	((u8 *)spm, 1, j);	((u8 *)spm, 1, speech_slot(j));	speech files of the fifth and later
+[2] src/game/talk/speech/speech_2_f2.c	D_007604F4[gPlayers[slot].kind] = slot;	D_007604F4[gPlayers[slot < 4 ? slot : slot - 1].kind] = slot;	speech files of the fifth and later
+[2] src/game/talk/speech/talk_start_and_choose_f2.c	((s32)gOptions.speech + CHAR_TALK_ENTRIES + kind * CHAR_TALK_SIZE + Identity_S32(index))	(speech_entries(kind) + Identity_S32(index))	speech files of the fifth and later
+[2] src/game/talk/speech/talk_start_and_choose_f2.c	((s32)gOptions.speech + CHAR_TALK_LINES + p->kind * CHAR_LINES_SIZE)	speech_text(p->kind)	speech files of the fifth and later
+[2] src/game/talk/speech/talk_start_and_choose_f2.c	if (p->character != o->character ||	if (k < 4 && (p->character != o->character ||	a call by name has room for four names
+[2] src/game/talk/speech/talk_start_and_choose_f2.c	p->npcModel != ((ActorF2 *)o)->unkBC8) {	p->npcModel != ((ActorF2 *)o)->unkBC8)) {	the same
+[2] src/menus/inventory_map_and_files/item_screen_actions_f2.c	(u8 *)ui + 0x1CA0 + 48 * 0	(u8 *)&ui->offeredCell	the item page has eight people
+[2] src/menus/inventory_map_and_files/files_background_f2.c	D_00720B80.boxOpen[i]	menu_player_hidden()[i]	the item page has eight people
+[2] src/menus/inventory_map_and_files/inventory_drawing_f2.c	D_00720B80[gGamePlayerNo[0] + 0x49]	menu_player_icons()[gGamePlayerNo[0]]	the item page has eight people
+[2] src/menus/inventory_map_and_files/menu_draw_player_items_f2.c	D_00720B80.state[	menu_player_icons()[	the item page has eight people
+[2] src/menus/inventory_map_and_files/menu_draw_player_items_f2.c	D_00720B80.health[	menu_player_health()[	the item page has eight people
+[1] src/menus/inventory_map_and_files/menu_open_f1.c	&m->ui,	gUiScreen,	the item page has eight people
+[2] src/menus/inventory_map_and_files/menu_open_f2.c	&menu->ui,	gUiScreen,	the item page has eight people
+src/offline_mode/single.c	        t = *s;	        t = message_room(s);	messages to one receiver in one frame: the disc has room for 16, and more people send more
+src/offline_mode/single.c	>= 0x200) {	>= 0x200 * places_in_use(4) / 4) {	what may be sent in one frame
+[2] src/engine/not_sorted_yet/own2_f2.c	obj[3] + 8)	weapon_sounds(obj[3]))	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+[2] src/engine/not_sorted_yet/own2_f2.c	obj[3] + 4)	voice_sounds(obj[3]))	each has a place for the voice and one for the weapon; those of the fifth and later are further on
+src/game/partner_ai/finding_the_way.c	gPartnerBufs.buf + n * gPartnerBufs.size	doors_tried(n, gPartnerBufs.buf, gPartnerBufs.size)	the doors that a partner has tried stand behind the script of the rooms, with room for four; a fifth list lay on the table of rooms
+[2] src/engine/not_sorted_yet/own2_f2.c	    if (id < 5) {\n        sprintf(buf, D_0023DDB0	    if (id < 9) {\n        sprintf(buf, D_0023DDB0	the voice archive of the fifth and later. In this game the fifth place is everybody else's, so theirs are further on
+[2] src/engine/not_sorted_yet/own2_f2.c	D_48C001[id] =	*voice_bank(id) =	the voice archive of the fifth and later. In this game the fifth place is everybody else's, so theirs are further on
+[2] src/engine/not_sorted_yet/own4_f2.c	if (D_48C001[slot] == 0) {	if (*voice_bank(slot) == 0) {	the voice archive of the fifth and later. In this game the fifth place is everybody else's, so theirs are further on
+[2] src/engine/not_sorted_yet/own4_f2.c	(ch + 1, id, slot + 5)	(ch + 1, id, voice_archive(slot))	the voice archive of the fifth and later. In this game the fifth place is everybody else's, so theirs are further on
+[2] src/game/game_flow/game_setup/scenario_load_f2.c	request_voice_member(i, 	request_voice_member(speech_slot(i), 	the voice archive of the fifth and later. In this game the fifth place is everybody else's, so theirs are further on
+[2] src/engine/not_sorted_yet/own4_f2.c	slot = o[3];	slot = speech_slot(o[3]);	the same
+[2] src/game/player/char_send_update_f2.c	Session_SendMessage(o->kind + 1,	Session_SendMessage((o->kind & 3) + 1,	what happens to a person is told to receiver 1 to 4, where nobody listens offline. From 5 on the scenario, the enemies and the rooms listen
+[1] src/game/player/motion_bind_and_door_walk.c	Session_SendMessage(o->kind + 1,	Session_SendMessage((o->kind & 3) + 1,	what happens to a person is told to receiver 1 to 4, where nobody listens offline. From 5 on the scenario, the enemies and the rooms listen
+src/game/player/player_action_30_descriptors.c	Session_SendMessage(o->kind + 1,	Session_SendMessage((o->kind & 3) + 1,	what happens to a person is told to receiver 1 to 4, where nobody listens offline. From 5 on the scenario, the enemies and the rooms listen
+src/game/player/send_char_update.c	Session_SendMessage(o->kind + 1,	Session_SendMessage((o->kind & 3) + 1,	what happens to a person is told to receiver 1 to 4, where nobody listens offline. From 5 on the scenario, the enemies and the rooms listen
+[1] src/game/player/player_25_f1.c	Session_SendMessage(actor + 1,	Session_SendMessage((actor & 3) + 1,	the same
+[2] src/menus/inventory_map_and_files/item_asking_notices_f2.c	Session_SendMessage(from + 1,	Session_SendMessage((from & 3) + 1,	the same
+[2] src/menus/inventory_map_and_files/inventory_drawing_f2.c	(InvCell *)((u8 *)gUiScreen + 0x1D38)	(InvCell *)gUiScreen->storage	the item page has eight people
+[1] src/menus/inventory_map_and_files/item_icon_packets.c	for (i = 0; i < 4; i++) {\n            if (	for (i = 0; i < 8; i++) {\n            if (	the item page has eight boxes
+[1] src/menus/inventory_map_and_files/item_menu_control.c	for (i = 0; i < 4; i++) {\n            if (p->players	for (i = 0; i < 8; i++) {\n            if (p->players	the item page has eight boxes
+[1] src/menus/inventory_map_and_files/item_menu_control.c	for (i = 0; i < 4; i++) {\n            gUiScreen->players[i] = 0xFF;	for (i = 0; i < 8; i++) {\n            gUiScreen->players[i] = 0xFF;	the item page has eight boxes
+[1] src/menus/inventory_map_and_files/item_screen_icons_f1.c	for (i = 0; i < 4; i++) {\n            if (gUiScreen->players	for (i = 0; i < 8; i++) {\n            if (gUiScreen->players	the item page has eight boxes
+[1] src/menus/inventory_map_and_files/files_background_f1.c	while (slot < 4) {	while (slot < (page_is_crowded() ? 1 : 4)) {	the item page has eight boxes
+[1] src/menus/inventory_map_and_files/files_background_f1.c	    *py = cy;\n    append_background_sprite(&spr);	    *py = cy;\n    place_chosen_cell(&spr.x, &spr.y, &spr.w, &spr.h);\n    append_background_sprite(&spr);	the item page has eight boxes

@@ -1,0 +1,43 @@
+# For ./play ... see bar.txt: from the logos into the bar, as Kevin in his first outfit. Pictures: standing, walking, aiming, and the other side
+window size 1280 960
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+picture 1-bar
+key down D
+wait 14
+picture 2-walking
+key up D
+wait 20
+button down right
+wait 25
+mouse by 500 0
+wait 15
+picture 3-aiming
+button up right
+wait 20
+key down A
+wait 30
+key up A
+picture 4-other-side

@@ -1,0 +1,107 @@
+# The list of servers: add three, one of them with a wrong address; a favourite goes first; remove one
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Enter
+until network
+wait 10
+key tap Enter
+until join
+wait 10
+key tap E
+wait 5
+picture empty
+key tap R
+until join line
+wait 5
+key tap F
+key tap I
+key tap R
+key tap S
+key tap T
+wait 40
+key tap Enter
+until join line
+wait 5
+key tap 1
+key tap 2
+key tap 7
+key tap Period
+key tap 0
+key tap Period
+key tap 0
+key tap Period
+key tap 1
+wait 40
+key tap Enter
+until join
+wait 15
+key tap R
+until join line
+wait 5
+key tap S
+key tap E
+key tap C
+key tap O
+key tap N
+key tap D
+wait 40
+key tap Enter
+until join line
+wait 5
+key tap 1
+key tap 2
+key tap 7
+key tap Period
+key tap 0
+key tap Period
+key tap 0
+key tap Period
+key tap 2
+key down Left Shift
+key tap Semicolon
+key up Left Shift
+key tap 4
+key tap 4
+key tap 4
+wait 40
+key tap Enter
+until join
+wait 15
+key tap R
+until join line
+wait 5
+key tap W
+key tap R
+key tap O
+key tap N
+key tap G
+wait 40
+key tap Enter
+until join line
+wait 5
+key tap 1
+key tap 2
+key tap 7
+key tap Period
+key tap 0
+key tap Period
+key tap 0
+wait 40
+key tap Enter
+until join
+wait 15
+picture two
+key tap Down
+wait 5
+key tap Tab                # favourite
+wait 10
+picture favorite
+key tap Down
+wait 5
+key tap Delete
+wait 10
+picture at-the-end

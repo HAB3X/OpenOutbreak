@@ -1,0 +1,47 @@
+# Single player on a console with a fresh memory card: the scenario choice, the character choice, their lists, and the difficulty.
+# 90D1C0 is the title's record: from its lowest byte up its state, part and step. 9251C4 is the select screens': the screen (8:
+# scenario, 9: character, 10: partners, 11: difficulty) and its step.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+picture play-choice
+press circle
+wait 9251C4&FFFF=108
+steps 5
+picture scenario-fading-in
+steps 30
+picture scenario
+press triangle
+wait 9251C4&FFFF=308
+steps 5
+picture scenario-list
+press triangle
+wait 9251C4&FFFF=108
+steps 3
+press circle
+wait 9251C4&FFFF=109
+steps 30
+picture character
+press left
+steps 3
+picture character-turning
+wait 9251C4&FFFF=109
+steps 10
+picture character-second
+press triangle
+wait 9251C4&FFFF=609
+steps 5
+picture character-list
+press triangle
+wait 9251C4&FFFF=109
+steps 3
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+picture difficulty
+press up
+steps 10
+picture difficulty-easy

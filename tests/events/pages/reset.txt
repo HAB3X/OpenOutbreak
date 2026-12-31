@@ -1,0 +1,299 @@
+# Preset sets the rows under it, and Custom gives back what the player had put together. Reset puts each category back: test_our_options in tools/port.py
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap Escape
+wait 3
+until pause
+wait 10
+key tap Down
+wait 3
+key tap Enter
+until options
+wait 10
+key tap E
+wait 3
+key tap Right
+wait 8
+picture modern
+key tap Right
+wait 3
+wait 5
+picture original
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Up
+wait 3
+wait 5
+picture custom
+key tap Right
+wait 3
+key tap Left
+wait 3
+wait 5
+picture custom-again
+key tap R
+wait 3
+until options question
+wait 8
+key tap Left
+wait 3
+key tap Enter
+until options
+wait 8
+key tap Up                  # Picture...
+wait 3
+key tap Up                  # Lighting...
+wait 3
+key tap Enter
+until lighting
+wait 8
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap R
+wait 3
+until lighting question
+wait 8
+key tap Left
+wait 3
+key tap Enter
+until lighting
+wait 8
+picture lighting
+key tap Escape
+until options
+wait 8
+key tap Q
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Left
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap R
+wait 3
+until options question
+wait 8
+key tap Left
+wait 3
+key tap Enter
+until options
+wait 8
+key tap E
+wait 3
+key tap E
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Down
+wait 3
+key tap Left
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap R
+wait 3
+until options question
+wait 8
+key tap Left
+wait 3
+key tap Enter
+until options
+wait 8
+key tap E
+wait 3
+key tap Down
+wait 3
+key tap Enter
+wait 3
+until mouse
+wait 8
+key tap Right
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap R
+wait 3
+until mouse question
+wait 8
+key tap Left
+wait 3
+key tap Enter
+wait 3
+until mouse
+wait 8
+key tap Escape
+wait 3
+until options
+wait 8
+key tap Down
+wait 3
+key tap Enter
+until controller
+wait 8
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap R
+until controller question
+wait 8
+key tap Left
+wait 3
+key tap Enter
+until controller
+wait 8
+key tap Escape
+until options
+wait 8
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap R
+wait 3
+until options question
+wait 8
+key tap Left
+wait 3
+key tap Enter
+until options
+wait 8
+key tap E
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap R
+wait 3
+until options question
+wait 8
+key tap Left
+wait 3
+key tap Enter
+until options
+wait 8
+key tap E
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap R
+wait 3
+until options question
+wait 8
+key tap Left
+wait 3
+key tap Enter
+until options
+wait 8
+settings

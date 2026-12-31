@@ -1,0 +1,59 @@
+# He logs in at the same server, sees the room there, and comes in
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Enter
+until network
+wait 10
+key tap Enter
+until join
+wait 10
+key tap E                 # SERVERS is the third
+wait 5
+picture servers
+key tap Enter
+until join line
+wait 5
+key tap J
+key tap I
+key tap M
+wait 40
+key tap Enter
+until join line
+wait 5
+picture password
+key tap M
+key tap I
+key tap J
+wait 40
+key tap Enter
+until joining
+until join found
+wait 300
+picture join
+key tap Enter
+until room
+wait 60
+key tap Tab
+until room line
+wait 5
+key tap H
+key tap I
+wait 40
+key tap Enter
+until room
+wait 10
+key tap R
+wait 300
+picture room
+key tap Enter
+until scene
+wait 90
+key tap Enter
+until play
+wait 30
+picture play
+wait 300

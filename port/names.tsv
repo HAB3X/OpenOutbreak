@@ -1,0 +1,43 @@
+# Names our own C uses for things of the game that have another name in File 2 (its lists name some by the address, and in File 1 D_00239CB4 is an address).
+# A row that begins with [1] or [2] holds for that game alone.
+# name	File 2's name for the same thing	how it is known
+[2] D_00239CB4	gSinCosMinusPi	File 1's two single functions have each their own copy of -pi; File 2's use one (fast_sincos_f2.s, func_0018EDB0)
+[2] D_00239CD8	gSinCosMinusPi	the same (func_0018EED0 there)
+[2] D_006FFB70	D_00740980	the four pieces of the virus picture: Menu_DrawVirusPicture goes through them there (files_background_f2.c)
+[2] sceMc2Init	func_00180848	File 2 has a copy of the memory card library's start of its own, without a name (card_sockets_f2.c)
+[2] DrawList_SendFrame	func_001B5920	drawlist.c says so: the lists have no name for it in File 2
+[2] run_boot_sequence	Boot_SequenceStep	the start-up's steps; 7 to 9 are three pictures there too (boot_f2.c)
+[2] run_front_end_task	NetTask_WaitThenStartOnline	the task of the network screens: go_to_network_screens starts it (task.c, boottask_f2.c)
+[2] dispatch_net_frontend_reentry	NetTask_ConnectAndRun	the task for coming back from a match: func_001B7A10 starts it (task_f2.c)
+[2] run_opening_film	func_0054FE60	File 2's own first film, with the music opening.adx (title.c)
+[2] step_disc_source_screen	func_0055EF20	the options' line for a hard disk (lists_f2.c)
+[2] gSelectWork	D_0024B080	the record of the screens before a scenario (func_00551840)
+[2] gSaveScreenWork	gSaveScreenWorkF2	the memory card screens' record; save_work.h has one layout for both
+[2] get_card_message_group	get_save_screen_text	the lines of a message of the memory card's screens, with the same numbers
+[2] gSaveLoadBoxes	D_0056AC98	the boxes of the two lines of SAVE/LOAD: two numbers, then x, y, width and height (draw_data_screen)
+[2] func_00822520	func_007E9AD0	a partner's look round (choosing_a_goal.c)
+[2] draw_file_text_page	FileReader_DrawTextPageF2	the open file's words
+[2] D_00239E94	gMinusQuarterTurn	minus a quarter of a turn
+[2] D_006FF150	D_0073FF60	where the cells of each list of the inventory are, from the left (item_list_draw_f2.c), with File 1's numbers
+[2] D_0023B210	D_0024A218	and how far down
+[2] D_006FED50	D_0073FB60	where the lines of an item's list are (files_background_f2.c)
+[2] D_006FEB30	D_0073F940	each player's name on the item page (menu_draw_player_items_f2.c)
+[2] D_006FEB40	D_0073F950	the colours behind it, by how the player is
+[2] D_006FEB60	D_0073F970	the pieces of it
+[2] D_006FEBB0	D_0073F9C0	and each player's items
+[2] D_006FECA0	D_0073FAB0	the light on each of the items
+[2] D_006FEC7C	D_0073FA8C	and on our own thing
+[2] Job_AskYesNoSetPlayerFlag	Job_AskToSetFlag	one of the rooms' yes/no questions; it has the message in another place (room_door_and_choice_jobs_f2.c)
+[2] gToFile1Picture	D_005685B6	DATA CONVERT's first choice: its picture, x, y, width and height (demo_const_tables_f2.c)
+[2] gToFile2Picture	D_005685C4	and its second
+[2] adjust_virus_gauge_with_gates	Char_ChangeVirusGauge	what a hit adds to the virus gauge (player_38_f2.c)
+[2] Item_ApplyHealthEffects	Item_ApplyHealing	what a herb or a medicine does (inventory_10_f2.c)
+[2] D_006FF840	D_00740650	the colours of the health band (files_background_f2.c)
+[2] D_006FF850	D_00740660	of the heartbeat's line in it
+[2] D_006FEB40	D_0073F950	and of the plate behind a player's name (menu_draw_player_items_f2.c)
+[2] ItemSlot_TakeUseCost	ItemSlot_TakeUseCostF2	what one use takes off a weapon (inventory_more_near_misses_f2.c)
+[2] Char_StepMove	Char_SettleAfterMove	the walls and the floor after a step (player_38_f2.c)
+[2] draw_character_wheel	func_00554870	draws the wheel of the character and partner steps, and what run_partner_stepF2 has called for each picture (lists_f2.c)
+[2] D_006F5EC0	D_00736390	the health of each kind of enemy by difficulty, offline: Placement_LoadEnemyList reads it in both
+[2] D_0023AFD0	D_00249F98	the last table of the same function
+[2] D_002493F0	D_002493F0	the costumes that the disc's own code for opening everything gives each character (Unlocks_OpenAll)

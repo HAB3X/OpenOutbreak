@@ -1,0 +1,594 @@
+# The words in the game's pictures, in English, put together from the disc's own letters and signs. docs/ENGLISH.md explains an entry.
+# Nothing is painted over with a guess: `ground` says what is under the words, and a test compares it with the disc. It is "clear" (the usual),
+# one plain colour, or the place in the same picture where the same ground is without words.
+# An `edit` changes the picture. A `sign` is drawn in place of one part of it, `at` that place on the screen if it says so, and has `room`
+# for so many of the 640 dots that a menu is wide. `down` moves it by so many dots. With a `line`, the part stays, and the sign is added with its middle at that height of the screen.
+
+[style.hint]            # the bottom rows before a scenario
+colour = "#FFFFFF"
+edge = "#002850"
+
+[style.result]          # the results
+colour = "#FFFFFF"
+edge = "#3A1890"
+
+[style.plain]
+colour = "#FFFFFF"
+
+[style.tab]             # the character log's tabs
+colour = "#BABABA"
+
+[style.legend]          # the pause menu's list of controls
+colour = "#808080"
+
+[style.subtitle]
+colour = "#FFFFFF"
+edge = "#101010"
+
+[style.title]           # PRESS START
+letters = "wide"
+colour = "#FFFFFF"
+edge = "#2828C0"
+
+# ---- Before a scenario: select.tex
+
+[[picture]]
+file = "romdata.afs/select.tex"
+number = 5
+key = "95dc1f00c7"
+size = [256, 512]
+shows = "the heading of the scenario record, the bottom rows"
+edit = [
+    { box = [0, 122, 190, 143], text = " Scenario record", style = "plain" },
+]
+sign = [
+    { box = [0, 416, 128, 440], words = [25, 121], at = 32, row = "scenarios", text = "{left}{right} Scenario", style = "hint" },
+    { box = [0, 488, 72, 512], words = [17, 59], at = 200, row = "scenarios", text = "{circle} OK", style = "hint" },
+    { box = [0, 368, 144, 392], words = [17, 126], at = 296, row = "scenarios", text = "{triangle} Record", style = "hint" },
+    { box = [0, 392, 144, 416], words = [18, 127], at = 464, row = "scenarios", text = "{cross} Main menu", style = "hint" },
+    { box = [0, 344, 160, 368], words = [25, 151], at = 72, row = "characters", text = "{left}{right} Select", style = "hint" },
+    { box = [0, 488, 72, 512], words = [17, 59], at = 248, row = "characters", text = "{circle} OK", style = "hint" },
+    { box = [0, 368, 144, 392], words = [17, 126], at = 336, row = "characters", text = "{triangle} Record", style = "hint" },
+    { box = [0, 464, 72, 488], words = [17, 57], at = 496, row = "characters", text = "{cross} Back", style = "hint" },
+    { box = [0, 344, 160, 368], words = [25, 151], at = 24, row = "characters_and_types", text = "{left}{right} Select", style = "hint" },
+    { box = [0, 440, 112, 464], words = [19, 99], at = 192, row = "characters_and_types", text = "{up}{down} Type", style = "hint" },
+    { box = [0, 488, 72, 512], words = [17, 59], at = 312, row = "characters_and_types", text = "{circle} OK", style = "hint" },
+    { box = [0, 368, 144, 392], words = [17, 126], at = 392, row = "characters_and_types", text = "{triangle} Record", style = "hint" },
+    { box = [0, 464, 72, 488], words = [17, 57], at = 544, row = "characters_and_types", text = "{cross} Back", style = "hint" },
+    { box = [0, 296, 176, 320], words = [19, 157], at = 128, row = "record", text = "{triangle} Close", style = "hint" },
+    { box = [0, 320, 112, 344], words = [19, 97], at = 320, row = "record", text = "{up}{down} Scroll", style = "hint" },
+]
+
+# Rows: from where to where, of 640.
+[picture.row]
+scenarios = { room = [20, 620] }
+characters = { room = [20, 620] }
+characters_and_types = { room = [14, 626] }
+record = { room = [20, 620] }
+
+# ---- Title, options, character log: demo_com.tex
+
+[[picture]]
+file = "romdata.afs/demo_com.tex"
+number = 4
+key = "a4e02f629b"
+size = [512, 512]
+shows = "the warning of violence, over a photograph, which stays: the English stands in the black bar under it"
+sign = [
+    { box = [0, 0, 512, 448], line = 424, side = "centre", text = "This game contains scenes of violence and gore.", style = "subtitle" },
+]
+
+[[picture]]
+file = "romdata.afs/demo_com.tex"
+number = 5
+key = "8efeea0c57"
+size = [512, 512]
+shows = "PRESS START BUTTON, the options' button signs"
+sign = [
+    { box = [297, 465, 313, 481], at = 112, side = "right", place = 134, room = 118, text = "{cross}", style = "plain" },
+    { box = [297, 465, 313, 481], at = 272, side = "right", place = 294, room = 200, text = "{cross}", style = "plain" },
+    { box = [297, 465, 313, 481], at = 368, side = "right", place = 399, room = 64, text = "{cross}", style = "plain" },
+    { box = [0, 492, 220, 511], words = [0, 0], side = "centre", text = "PRESS {title:start}", style = "title" },
+]
+
+[[picture]]
+file = "romdata.afs/demo_com.tex"
+number = 6
+key = "ff5918b1cb"
+size = [512, 512]
+shows = "the character log's tabs, the signs of the options' and the log's bottom rows"
+sign = [
+    { box = [424, 384, 512, 408], text = "Special", side = "centre", style = "tab" },
+    { box = [416, 408, 504, 432], text = "Combat", side = "centre", style = "tab" },
+    { box = [256, 432, 328, 456], text = "Scenario", side = "centre", style = "tab" },
+    { box = [328, 432, 376, 456], text = "Basic", side = "centre", style = "tab" },
+    { box = [376, 432, 488, 456], text = "SP Items", side = "centre", style = "tab" },
+    { box = [152, 472, 192, 488], side = "right", place = 325, room = 125, text = "{select}", style = "plain" },
+    { box = [192, 472, 224, 488], side = "right", place = 238, room = 200, japanese = [194, 180], text = "{pages:l1} {pages:r1}", style = "plain" },
+]
+
+# ---- Collection
+
+[[picture]]
+file = "rfff.afs/prize01.tm2"
+number = 0
+key = "b8ec1b8683"
+size = [512, 512]
+shows = "the mark for what can be used, the button signs"
+edit = [{ box = [166, 62, 250, 83], ground = "#020023", text = "Available", side = "centre", style = "plain" }]
+sign = [
+    { box = [336, 136, 368, 153], at = 100, row = "viewer", own_japanese = "{pages:left}{pages:right} \u30DA\u30FC\u30B8", text = "{pages:left}{pages:right} Page", style = "hint" },
+    { box = [432, 80, 448, 96], at = 500, row = "viewer", own_japanese = "{pages:cross} \u623B\u308B", text = "{pages:cross} Back", style = "hint" },
+    { box = [336, 136, 368, 153], at = 104, row = "viewer_top", own_japanese = "{pages:left}{pages:right} \u30DA\u30FC\u30B8", text = "{pages:left}{pages:right} Page", style = "hint" },
+    { box = [432, 80, 448, 96], at = 504, row = "viewer_top", own_japanese = "{pages:cross} \u623B\u308B", text = "{pages:cross} Back", style = "hint" },
+    { box = [336, 136, 368, 153], row = "pages", side = "right", place = 192, room = 170, japanese = [152, 140], text = "{pages:l1} {pages:r1}", style = "plain" },
+    { box = [416, 80, 432, 96], at = 336, row = "pages", side = "right", place = 344, room = 102, japanese = [350, 76], text = "{circle}", style = "plain" },
+    { box = [416, 80, 432, 96], at = 136, row = "list", side = "right", place = 208, room = 72, japanese = [190, 84], text = "{circle}", style = "plain" },
+    { box = [416, 80, 432, 96], at = 296, text = "", style = "plain" },
+    { box = [432, 80, 448, 96], at = 416, row = "pages", side = "right", place = 432, room = 62, japanese = [462, 64], text = "{cross}", style = "plain" },
+    { box = [432, 80, 448, 96], at = 272, row = "list", side = "right", place = 342, room = 76, japanese = [326, 66], text = "{cross}", style = "plain" },
+    { box = [432, 80, 448, 96], at = 320, row = "list", side = "right", place = 351, room = 64, japanese = [334, 64], text = "{cross}", style = "plain" },
+]
+
+[picture.row]           # other words of the game stand between these signs, so each has its own place. In Japanese those
+                        # words move as well (port/menus/collection_words_f1.c)
+pages = {}
+list = {}
+viewer = { room = [20, 620] }            # a picture at full size (port/menus/viewer_keys_f1.c)
+viewer_top = { room = [60, 480] }        # and over the pages about the scenarios, between the arrow and the number of the page
+
+# ---- In play: the inventory, the map, the pause menu
+
+[[picture]]
+file = "romdata.afs/cockpit.tex"
+number = 0
+key = "c2c8dfe280"
+size = [256, 256]
+shows = "the button signs of the map and of the pause menu's list of controls"
+sign = [
+    { box = [112, 224, 128, 240], side = "right", down = 2, room = 138, text = "{pause_row2}", also = "{play:cross}", style = "legend" },
+    { box = [96, 224, 112, 240], side = "right", down = 2, room = 138, text = "{pause_row3}", also = "{attack}", style = "legend" },
+    { box = [80, 224, 96, 240], side = "right", down = 2, room = 138, text = "{pause_row1}", style = "legend" },
+]
+
+[[picture]]
+file = "romdata.afs/cockpit.tex"
+number = 1
+key = "d577966d6d"
+size = [256, 256]
+shows = "the map's signs: floors, sticks, what the marks stand for"
+sign = [
+    { box = [168, 240, 184, 256], at = 123, row = "marks", pieces = [["cockpit.tex", 1, 168, 240, 184, 256], ["cockpit.tex", 1, 160, 168, 256, 184]] },
+    { box = [168, 224, 184, 240], at = 251, row = "marks", pieces = [["cockpit.tex", 1, 168, 224, 184, 240], ["cockpit.tex", 1, 184, 137, 247, 153]] },
+    { box = [152, 240, 168, 256], at = 315, row = "marks", pieces = [["cockpit.tex", 1, 152, 240, 168, 256], ["cockpit.tex", 1, 216, 120, 256, 136]] },
+    { box = [152, 224, 168, 240], at = 379, row = "marks", pieces = [["cockpit.tex", 1, 152, 224, 168, 240], ["cockpit.tex", 1, 184, 121, 215, 137]] },
+    { box = [184, 224, 200, 240], at = 459, row = "marks", pieces = [["cockpit.tex", 1, 184, 224, 200, 240], ["cockpit.tex", 1, 184, 153, 250, 169]] },
+]
+
+[picture.row]
+marks = { room = [88, 552], least = 8 }
+
+[[picture]]
+file = "romdata.afs/cockpit.tex"
+number = 3
+key = "7adee4f161"
+size = [128, 128]
+shows = "the words of the map, which the disc also has in English"
+sign = [
+    { box = [0, 0, 56, 16], english_only = true, text = "", style = "plain" },
+    { box = [0, 32, 40, 48], english_only = true, text = "", style = "plain" },
+    { box = [56, 0, 96, 16], english_only = true, text = "", style = "plain" },
+    { box = [40, 32, 80, 48], english_only = true, text = "", style = "plain" },
+    { box = [0, 16, 104, 32], english_only = true, text = "", style = "plain" },
+    { box = [0, 96, 76, 112], at = 200, row = "file", when = "pages", own_japanese = "{status:left}{status:right} \u30DA\u30FC\u30B8", text = "{status:left}{status:right} Page", style = "hint" },
+    { box = [0, 80, 80, 96], at = 500, row = "file", own_japanese = "{status:cross} \u623B\u308B", text = "{status:cross} Back", style = "hint" },
+    { box = [0, 64, 88, 80], row = "map", own_japanese = "{scroll} \u79FB\u52D5", text = "{scroll} Scroll", style = "hint" },
+    { box = [0, 48, 128, 64], row = "map", own_japanese = "{zoom} \u30BA\u30FC\u30E0", text = "{zoom} Zoom", style = "hint" },
+    { box = [0, 96, 76, 112], at = 400, row = "map", when = "floors", own_japanese = "{map:l1} {map:r1} \u30D5\u30ED\u30A2", text = "{map:l1} {map:r1} Floor", style = "hint" },
+    { box = [0, 96, 76, 112], at = 300, row = "map", when = "levels", own_japanese = "{map:circle} \u30A8\u30EA\u30A2", text = "{map:circle} Area", style = "hint" },
+    { box = [0, 80, 80, 96], row = "map", own_japanese = "{map:cross} \u623B\u308B", text = "{map:cross} Back", style = "hint" },
+]
+
+[picture.row]           # one row under the map, as SCENARIO SELECT has it. Its Japanese is ours: no speaker of Japanese has read it yet; port/play/map_layout.c gives its parts their height
+map = { room = [20, 620], least = 10 }
+file = { room = [20, 620] }             # the same under an open file (port/play/file_keys.c)
+
+# ---- Results
+
+[[picture]]
+file = "romdata.afs/result.tex"
+number = 0
+key = "0d06fc092e"
+size = [256, 256]
+shows = "the share of events found, the bottom rows"
+sign = [
+    { box = [0, 144, 144, 168], text = "Events found", style = "result", room = 200 },
+    { box = [0, 168, 174, 184], words = [16, 174], text = "{triangle} Scenario record", style = "result", room = 230 },
+    { box = [0, 184, 64, 200], words = [15, 59], at = 256, place = 284, text = "{circle} OK", style = "result", room = 146 },
+    { box = [0, 184, 64, 200], words = [15, 59], at = 192, place = 214, text = "{circle} OK", style = "result", room = 146 },
+    { box = [144, 184, 256, 200], words = [17, 112], text = "{triangle} Results", style = "result", room = 160 },
+    { box = [144, 200, 256, 216], words = [15, 112], text = "{triangle} Details", style = "result", room = 160 },
+]
+
+[[picture]]
+file = "romdata.afs/result.tex"
+number = 2
+key = "a8ace6f5a6"
+size = [256, 256]
+shows = "the names of the rows, put together from the letters of the others"
+sign = [
+    { box = [0, 96, 59, 112], room = 70, pieces = [["result.tex", 2, 10, 48, 19, 64], ["result.tex", 2, 19, 48, 26, 64], ["result.tex", 2, 0, 32, 9, 48], ["result.tex", 2, 9, 32, 16, 48], ["result.tex", 2, 28, 112, 36, 128], ["result.tex", 2, 10, 48, 19, 64]] },
+    { box = [0, 128, 52, 144], room = 70, pieces = [["result.tex", 2, 28, 112, 36, 128], ["result.tex", 2, 19, 48, 26, 64], ["result.tex", 2, 0, 32, 9, 48], ["result.tex", 2, 1, 64, 12, 80]] },
+    { box = [0, 144, 52, 160], room = 70, pieces = [["result.tex", 2, 1, 48, 10, 64], ["result.tex", 2, 10, 80, 18, 96], ["result.tex", 2, 1, 64, 12, 80], ["result.tex", 2, 31, 64, 40, 80], ["result.tex", 2, 0, 32, 9, 48], ["result.tex", 2, 28, 112, 36, 128]] },
+]
+
+[[picture]]
+file = "romdata.afs/result.tex"
+number = 4
+key = "3ee584a742"
+size = [256, 256]
+shows = "the way out of the ATTENTION screen"
+sign = [{ box = [0, 32, 72, 48], words = [17, 68], side = "right", place = 494, text = "{circle} EXIT", style = "result", room = 200 }]
+
+# ---- The collection's pages about the scenarios. The English stands in the black under them
+[[picture]]
+file = "rfff.afs/scr54_55.tm2"
+number = 0
+key = "a5c538f390"
+size = [512, 512]
+shows = "two pages of the collection's pictures: photographs with text, which stay"
+sign = [
+    { box = [0, 0, 512, 256], line = 366, place = 20, text = """
+J's BAR, in the heart of Raccoon City.
+The manager is known as a wine expert, and people love the place
+for its fine drinks from all over the world.
+The officers of the Raccoon Police were regulars, too.""", style = "subtitle" },
+    { box = [0, 256, 512, 512], line = 366, place = 20, text = """
+Books on liquor and jazz fill the shelves, with a few of the
+owner's favorite wines.
+It seems he happily opened even the rarest bottles for a drink
+in the evening.""", style = "subtitle" },
+]
+
+[[picture]]
+file = "rfff.afs/scr56_57.tm2"
+number = 0
+key = "0f36927591"
+size = [512, 512]
+shows = "two pages of the collection's pictures: photographs with text, which stay"
+sign = [
+    { box = [0, 0, 512, 256], line = 366, place = 20, text = """
+The liquor room, the owner's pride and joy.
+He tastes everything himself, and serves only the best.
+He is fondest of Burgundy, and has well over a hundred kinds.""", style = "subtitle" },
+    { box = [0, 256, 512, 512], line = 366, place = 20, text = """
+(top) Cindy's locker, with a sticker of the Raccoon Zoo's mascot.
+(right) The neon sign, seen from across the street. It's so bright
+that people sometimes complain... (bottom) Around J's BAR, where
+Cindy worked. A glimpse of the staff's everyday life.""", style = "subtitle" },
+]
+
+[[picture]]
+file = "rfff.afs/scr58_59.tm2"
+number = 0
+key = "528bfd9ca6"
+size = [512, 512]
+shows = "two pages of the collection's pictures: photographs with text, which stay"
+sign = [
+    { box = [0, 0, 512, 256], line = 366, place = 20, text = """
+The research here was probably centered on biological weapons.
+All over the facility, you can see mysterious objects floating
+in culture fluid.""", style = "subtitle" },
+    { box = [0, 256, 512, 512], line = 366, place = 20, text = """
+The chemical disposal room, where the chemicals used in research
+are safely treated and thrown away. It was supposed to be
+foolproof, but something went wrong: a monster plant, probably
+changed by the waste, has spread across the walls.""", style = "subtitle" },
+]
+
+[[picture]]
+file = "rfff.afs/scr60_61.tm2"
+number = 0
+key = "04cbc525e0"
+size = [512, 512]
+shows = "two pages of the collection's pictures: photographs with text, which stay"
+sign = [
+    { box = [0, 0, 512, 256], line = 366, place = 20, text = """
+Every section of the laboratory is tightly locked.
+The staff use card keys to move between them, but their rank
+strictly decides which rooms they may enter.""", style = "subtitle" },
+    { box = [0, 256, 512, 512], line = 366, place = 20, text = """
+The turntable that leads to Umbrella's underground laboratory.
+It's in an industrial area far from the center of the city,
+hidden in the corner of an abandoned factory.""", style = "subtitle" },
+]
+
+[[picture]]
+file = "rfff.afs/scr62_63.tm2"
+number = 0
+key = "b59937a2ad"
+size = [512, 512]
+shows = "two pages of the collection's pictures: photographs with text, which stay"
+sign = [
+    { box = [0, 0, 512, 256], line = 366, place = 20, text = """
+Raccoon Hospital, seen from above.
+There's a heliport on the roof for emergencies.
+Across the road from the front entrance is a park.""", style = "subtitle" },
+    { box = [0, 256, 512, 512], line = 366, place = 20, text = """
+The front entrance of Raccoon Hospital.
+It takes emergencies, so it's fairly bright even at night.
+The city's health depends on this place.""", style = "subtitle" },
+]
+
+[[picture]]
+file = "rfff.afs/scr64_65.tm2"
+number = 0
+key = "9eddc9548e"
+size = [512, 512]
+shows = "two pages of the collection's pictures: photographs with text, which stay"
+sign = [
+    { box = [0, 0, 512, 256], line = 366, place = 20, text = """
+A swarm of leeches on the ceiling and walls of the sewer.
+There's no telling how many there are.
+They must have gathered here to get away from the heat.""", style = "subtitle" },
+    { box = [0, 256, 512, 512], line = 366, place = 20, text = """
+The windows of the ward look out over the park.
+On sunny days, the breeze carries children's voices.
+But now there is only the ominous moaning of the dead.""", style = "subtitle" },
+]
+
+[[picture]]
+file = "rfff.afs/scr66_67.tm2"
+number = 0
+key = "f9688d27f9"
+size = [512, 512]
+shows = "two pages of the collection's pictures: photographs with text, which stay"
+sign = [
+    { box = [0, 0, 512, 256], line = 366, place = 20, text = """
+Our stage is a hotel called the Apple Inn.
+It's fairly cheap, so students and travelers often stay here.
+The restaurant on 1F is proud of its course menu, which changes
+every month.""", style = "subtitle" },
+    { box = [0, 256, 512, 512], line = 366, place = 20, text = """
+A single room.
+At $25 a night, it's a fair price.
+It's decorated with antiques, the owner's hobby.""", style = "subtitle" },
+]
+
+[[picture]]
+file = "rfff.afs/scr68_69.tm2"
+number = 0
+key = "d696a51a43"
+size = [512, 512]
+shows = "two pages of the collection's pictures: photographs with text, which stay"
+sign = [
+    { box = [0, 0, 512, 256], line = 366, place = 20, text = """
+The security room, which watches over the Apple Inn.
+The guards take turns living here.
+It seems one of them brought in his model guns and enjoyed
+showing them off on the shelf.""", style = "subtitle" },
+    { box = [0, 256, 512, 512], line = 366, place = 20, text = """
+The guest rooms of the Apple Inn surround a courtyard called
+Apple Inn Square.
+The stone in the middle shows a map of the building.""", style = "subtitle" },
+]
+
+[[picture]]
+file = "rfff.afs/scr70_71.tm2"
+number = 0
+key = "de302c2fac"
+size = [512, 512]
+shows = "two pages of the collection's pictures: photographs with text, which stay"
+sign = [
+    { box = [0, 0, 512, 256], line = 366, place = 20, text = """
+The entrance hall, open all the way up. It was designed before
+the war by a Japanese architect, K. Ozawa. The huge portrait on
+the front wall is of the first president, William A. Fitzgerald.""", style = "subtitle" },
+    { box = [0, 256, 512, 512], line = 366, place = 20, text = """
+The clock tower, the symbol of Raccoon University. It looks
+almost the same as when it was built, and has great historic
+value. For more than 50 years, its bell has rung out over the
+campus with the same sound.""", style = "subtitle" },
+]
+
+[[picture]]
+file = "rfff.afs/scr72_73.tm2"
+number = 0
+key = "d91b053243"
+size = [512, 512]
+shows = "two pages of the collection's pictures: photographs with text, which stay"
+sign = [
+    { box = [0, 0, 512, 256], line = 366, place = 20, text = """
+(top) Almost all of the furniture is antique.
+(left) Photographs of the past presidents.
+(right) The trophies in the president's office, won at all kinds
+of sports events.""", style = "subtitle" },
+    { box = [0, 256, 512, 512], line = 366, place = 20, text = """
+(left) An antique chess set. (bottom right) By a local sculptor.
+(top right) A Japanese gun, a gift from the architect.
+(bottom) Art from around the world, collected by the current
+president. They say some belong in a national museum...""", style = "subtitle" },
+]
+
+# ---- Online. No screen shows these yet: the places are those of the lists in the game's overlay_box_tables_f1.c
+
+[[picture]]
+file = "rfff.afs/lobby_03.tm2"
+number = 0
+key = "f3b30e73eb"
+size = [256, 256]
+shows = "the lobby's bottom rows"
+sign = [
+    # Menu and About stand alone on some screens and beside others elsewhere, so they keep the place that they have on the disc.
+    # The Japanese is ours: no speaker of Japanese has read it yet.
+    { box = [0, 0, 160, 24], room = 170, own_japanese = "{start} \u30E1\u30CB\u30E5\u30FC", text = "{start} Menu", style = "result" },
+    { box = [0, 24, 152, 48], at = 296, row = "log", own_japanese = "{triangle} \u30AD\u30FC\u30DC\u30FC\u30C9", text = "{triangle} Keyboard", style = "result" },
+    { box = [0, 48, 128, 72], at = 168, row = "log", own_japanese = "{square} \u30ED\u30B0", text = "{square} Log", style = "result" },
+    { box = [0, 48, 128, 72], at = 184, row = "chat", own_japanese = "{square} \u30ED\u30B0", text = "{square} Log", style = "result" },
+    { box = [0, 24, 152, 48], at = 308, row = "chat", own_japanese = "{triangle} \u30AD\u30FC\u30DC\u30FC\u30C9", text = "{triangle} Keyboard", style = "result" },
+    { box = [0, 144, 152, 168], at = 468, row = "chat", own_japanese = "{pages:l1} {pages:r1} \u5207\u66FF", text = "{pages:l1} {pages:r1} Switch", style = "result" },
+    { box = [0, 168, 128, 192], at = 168, row = "members", own_japanese = "{l2} {r2} \u30DA\u30FC\u30B8", text = "{l2} {r2} Page", style = "result" },
+    { box = [0, 144, 152, 168], at = 304, row = "members", own_japanese = "{pages:l1} {pages:r1} \u5207\u66FF", text = "{pages:l1} {pages:r1} Switch", style = "result" },
+    { box = [0, 72, 128, 96], room = 140, own_japanese = "{triangle} \u8AAC\u660E", text = "{triangle} About", style = "result" },
+    { box = [0, 120, 104, 144], at = 392, side = "right", place = 480, room = 180, japanese = [480, 180], own_japanese = "{pages:l1} {pages:r1} \u30EB\u30FC\u30EB", text = "{pages:l1} {pages:r1} Rules", style = "result" },
+    { box = [0, 120, 104, 144], at = 496, side = "right", place = 624, room = 180, own_japanese = "{pages:l1} {pages:r1} \u30EB\u30FC\u30EB", text = "{pages:l1} {pages:r1} Rules", style = "result" },
+    { box = [0, 96, 152, 120], side = "right", place = 624, room = 200, own_japanese = "{pages:l1} {pages:r1} \u30E1\u30F3\u30D0\u30FC", text = "{pages:l1} {pages:r1} Members", style = "result" },
+    { box = [0, 192, 120, 216], row = "id", own_japanese = "{left}{right} \u5909\u66F4", text = "{left}{right} Change", style = "result" },
+    { box = [160, 192, 224, 216], row = "id", own_japanese = "{cross} \u7D42\u4E86", text = "{cross} Exit", style = "result" },
+    { box = [160, 216, 224, 240], row = "ok", own_japanese = "{circle} \uFF2F\uFF2B", text = "{circle} OK", style = "result" },
+    { box = [0, 216, 64, 240], row = "ok", own_japanese = "{cross} \u623B\u308B", text = "{cross} Back", style = "result" },
+]
+
+[picture.row]
+log = { room = [150, 446], least = 10 }
+members = { room = [150, 446], least = 10 }
+chat = { room = [150, 624], least = 10 }
+id = { room = [400, 636], least = 10 }
+ok = { room = [400, 636], least = 10 }
+
+[[picture]]
+file = "rfff.afs/netwk.tex"
+number = 2
+key = "4a4844d927"
+size = [256, 256]
+shows = "the buttons right of YES and NO where the lobby asks whether to save"
+sign = [
+    { box = [192, 96, 224, 128], place = 340, room = 120, text = "{circle}", style = "result" },
+    { box = [224, 96, 256, 128], place = 340, room = 120, text = "{cross}", style = "result" },
+]
+
+[[picture]]
+file = "rfff.afs/BS_SKIN.TM2"
+number = 0
+key = "c945ba0b8f"
+size = [256, 256]
+shows = "the button right of BACK and EXIT on the lobby's web pages"
+sign = [
+    { box = [160, 0, 192, 32], at = 552, place = 552, room = 80, text = "{cross}", style = "result" },
+]
+
+[[picture]]
+file = "rfff.afs/lobby_05.tm2"
+number = 0
+key = "478e1c89a3"
+size = [256, 256]
+shows = "the lobby's headings that are in Japanese"
+sign = [
+    { box = [0, 120, 192, 144], room = 300, text = "SEND MESSAGE", style = "result" },
+    { box = [0, 144, 168, 168], room = 300, text = "FIND A PLAYER", style = "result" },
+    { box = [0, 168, 80, 192], room = 300, text = "SELECT ID", style = "result" },
+    { box = [0, 192, 120, 216], room = 300, text = "WHO IS TALKING", style = "result" },
+]
+
+[[picture]]
+file = "rfff.afs/lobby_01.tm2"
+number = 0
+key = "c75b0cb97e"
+size = [256, 1024]
+shows = "the headings for the choice of a server and of an ID"
+sign = [
+    { box = [0, 704, 200, 736], room = 300, text = "SELECT SERVER", style = "result" },
+    { box = [0, 736, 200, 768], room = 300, text = "SELECT CAPCOM ID", style = "result" },
+]
+
+[[picture]]
+file = "rfff.afs/player_00.tm2"
+number = 0
+key = "ae3105c09e"
+size = [512, 512]
+shows = "the lobby's message as a game starts"
+sign = [
+    { box = [0, 384, 216, 416], room = 300, text = "Starting the game.", style = "result" },
+]
+
+[[picture]]
+file = "rfff.afs/player_01.tm2"
+number = 0
+key = "7131590055"
+size = [512, 512]
+shows = "the lobby's message as a game starts"
+sign = [
+    { box = [0, 384, 216, 416], room = 300, text = "Starting the game.", style = "result" },
+]
+
+[[picture]]
+file = "romdata.afs/Error.tm2"
+number = 0
+key = "ec575d902a"
+size = [512, 512]
+shows = "the notice of a lost connection, over a photograph, which stays: the English stands in the black above it"
+sign = [
+    { box = [0, 0, 512, 448], line = 28, side = "centre", room = 600, text = "Communication error. The connection was lost.", style = "result" },
+]
+
+# ---- Pictures that keep their Japanese
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 0
+key = "f55d0812c0"
+size = [256, 256]
+why = "the card of The Hive: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 1
+key = "535b23c967"
+size = [256, 256]
+why = "the card of Decisions, Decisions: the same"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 2
+key = "b6f4f36296"
+size = [256, 256]
+why = "the card of Outbreak: the same"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 3
+key = "bead677456"
+size = [256, 256]
+why = "the card of Hellfire: the same"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 4
+key = "26514e156e"
+size = [256, 256]
+why = "the card of Below Freezing Point: the same"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 5
+key = "95dc1f00c7"
+size = [256, 512]
+why = "the scenarios' names over the list of things done: Japanese and English stand side by side"
+
+[[kept]]
+file = "romdata.afs/demo_com.tex"
+number = 1
+key = "529ca5284e"
+size = [512, 512]
+why = "the licence of the maker of the network program: a legal notice, with its names and dates in Latin letters"
+
+[[kept]]
+file = "romdata.afs/result.tex"
+number = 0
+key = "0d06fc092e"
+size = [256, 256]
+why = "the scenarios' names of the results: Japanese and English stand side by side"
+
+[[kept]]
+file = "rfff.afs/lobby_00.tm2"
+number = 0
+key = "4f540e48d6"
+size = [256, 1024]
+why = "photographs of the scenarios, with the makers' own note on them"
+
+[[kept]]
+file = "rfff.afs/Softkey.tm2"
+number = 0
+key = "db27d28c30"
+size = [256, 256]
+why = "the letters of the game's own keyboard, Japanese ones among them"

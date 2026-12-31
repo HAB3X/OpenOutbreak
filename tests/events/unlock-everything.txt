@@ -1,0 +1,57 @@
+# with --setting look clean --setting skip_intro on --setting unlock_everything on
+# says: 301D64 is 0
+# says: 301D68 is 0
+# says: 301D6C is 0
+# says: 301D70 is 0
+# says: 301D74 is 0
+# says: 305E54 is 0
+# File 1, Unlock Everything on a player's first day: all is open, and after COLLECTION the save's own marks are as they were
+wait 300
+key tap Enter
+until main menu
+wait 20
+value 301D7C
+value 301D80
+value 305DD8
+mouse to 480 504
+click
+until collection
+wait 20
+picture collection
+mouse to 80 250
+click
+until collection picture
+wait 40
+picture opened
+mouse to 480 500
+click
+until collection
+mouse to 200 160            # COSTUME
+click
+wait 20
+picture costumes
+key tap Escape
+until collection window
+wait 20
+mouse to 370 365            # Yes
+click
+until main menu
+wait 40
+value 301D64
+value 301D68
+value 301D6C
+value 301D70
+value 301D74
+value 301D7C
+value 301D80
+value 305DD8
+value 305E54
+key tap Up
+wait 5
+key tap Up
+wait 5
+key tap Up
+wait 5
+key tap Up
+wait 5
+picture menu

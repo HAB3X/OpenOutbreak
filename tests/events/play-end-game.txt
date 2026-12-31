@@ -1,0 +1,82 @@
+# "End the game?": only its two words count. Then the results' words, and the save question, all by mouse
+# needs an older save
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap Escape
+until pause
+wait 40
+mouse to 480 524            # end the game?
+wait 3
+click
+until pause question
+wait 20
+mouse to 496 368            # the question's third line
+wait 5
+click
+wait 30
+still pause question
+mouse to 588 440            # No
+wait 5
+picture on-no
+click
+until pause
+wait 20
+mouse to 770 594            # far to the right of the boxes
+wait 3
+picture on-the-frame
+click
+wait 10
+still pause
+mouse to 480 524
+wait 3
+click
+until pause question
+wait 20
+mouse to 372 440            # Yes
+wait 5
+picture on-yes
+click
+until results
+wait 40
+mouse to 850 300            # nothing there
+wait 3
+click
+wait 30
+still results
+mouse to 200 656            # the list of things done
+wait 3
+picture results-words
+click
+wait 20
+picture second-page
+mouse to 770 664            # EXIT(SAVE)
+wait 3
+click
+until memory card: overwrite?
+wait 60
+picture card

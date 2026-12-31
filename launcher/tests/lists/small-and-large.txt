@@ -1,0 +1,56 @@
+# The smallest window, and letters at twice their size: every thing can be reached and is in sight when it has the focus
+window size 800 600
+place Browse…
+drop file1.iso
+until checking
+place Play
+place Back
+key tap Escape
+until home
+place Play
+place Settings
+key tap Down
+key tap Down
+key tap Right
+key tap Right
+key tap Enter
+until settings
+key tap Down
+key tap Enter
+until appearance
+key tap Right
+key tap Right
+key tap Right
+expect Text Size: 200%
+place Text Size
+place Appearance
+place Back
+key tap Down
+key tap Down
+wait 0.2
+place Reduce Motion
+place Back
+key tap Escape
+until settings
+key tap Down
+key tap Down
+key tap Down
+key tap Down
+focus Quit
+wait 0.2
+place Quit
+place Settings
+place Back
+key tap Escape
+until home
+wait 0.2
+place Settings
+key tap Up
+key tap Up
+wait 0.2
+place Play
+drop american.iso
+until error
+wait 0.2
+place Browse…
+place Back

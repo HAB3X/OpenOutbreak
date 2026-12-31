@@ -1,0 +1,21 @@
+# INFINITY, the second row of SINGLE PLAY, by mouse; and the mouse's side buttons do nothing in menus
+wait 700
+key tap Enter
+until main menu
+wait 20
+unlock
+mouse to 480 433
+click
+until single play
+wait 40
+mouse to 480 505
+wait 3
+click back
+wait 10
+click forward
+wait 10
+still single play
+picture marked
+click
+wait 90
+picture infinity

@@ -1,0 +1,25 @@
+# AUTO SAVE is turned on before the first save. test_save_questions in tools/port.py looks at what comes then.
+wait 800
+key tap Enter
+until main menu
+wait 20
+mouse to 480 587
+wait 2
+click
+until options
+wait 40
+mouse to 214 342            # Game
+wait 5
+click
+wait 12
+mouse to 330 294            # Save Data...
+wait 5
+click
+until save and load
+wait 40
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Right
+until memory card: saved

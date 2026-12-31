@@ -1,0 +1,44 @@
+# Leaving the window opens the pause menu and it stays; so does losing the controller
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+window left
+wait 60
+still pause
+window back
+wait 30
+still pause
+key tap Escape
+until play
+wait 20
+controller 1 in
+wait 5
+controller 1 stick left 0 -1
+wait 10
+controller 1 out
+wait 60
+still pause

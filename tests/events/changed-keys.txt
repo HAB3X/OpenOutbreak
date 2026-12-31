@@ -1,0 +1,32 @@
+# with --controls changed-keys.controls
+# A changed key closes what it opened
+# says: the game reads: SELECT
+# says: the game reads: START
+# says: the game reads: START
+# says: the game reads: cross
+wait 700
+tell
+pretend pause
+wait 2
+key down P
+wait 5
+key up P
+wait 5
+pretend play
+wait 2
+key down I
+wait 5
+key up I
+wait 5
+pretend inventory
+wait 2
+key down I
+wait 5
+key up I
+wait 5
+pretend map
+wait 2
+key down N
+wait 5
+key up N
+wait 5

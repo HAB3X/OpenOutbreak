@@ -1,0 +1,52 @@
+# In a wide picture a menu's backdrop lies over the whole room: tools/port.py looks at the pictures (test_wide_menus)
+# with --setting look clean --setting shape 16:9 --every-side
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+picture before
+key tap Tab
+until inventory
+wait 20
+picture inventory
+key tap Tab
+until play
+wait 20
+key tap M
+until map
+wait 20
+picture map
+key tap Escape
+until play
+wait 20
+key tap Escape
+until pause
+wait 20
+picture pause
+key tap Escape
+until play
+wait 40
+picture after

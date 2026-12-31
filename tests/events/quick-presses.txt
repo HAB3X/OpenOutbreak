@@ -1,0 +1,34 @@
+# Six quick presses turn the characters six times, though each turn takes longer than the time between two presses
+# says: the game reads: right
+# says: the game reads: right
+# says: the game reads: right
+# says: the game reads: right
+# says: the game reads: right
+# says: the game reads: right
+wait 700
+key tap Enter
+until main menu
+wait 20
+unlock
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+tell
+key tap Right
+wait 5
+key tap Right
+wait 5
+key tap Right
+wait 5
+key tap Right
+wait 5
+key tap Right
+wait 5
+key tap Right
+wait 90

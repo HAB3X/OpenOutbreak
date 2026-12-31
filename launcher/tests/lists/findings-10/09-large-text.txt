@@ -1,0 +1,28 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+calm
+mouse at Settings
+click
+until settings
+calm
+mouse at Appearance
+click
+until appearance
+key tap Right
+key tap Right
+key tap Right
+expect Text Size: 200%
+window size 800 600
+drop mods/Made Pack.zip + mods/cut-off.zip + mods/Pack.rar.download
+until mods
+expect 1 added
+wait 0.3
+place 1 added
+picture message
+key tap Up
+key tap Up
+wait 0.3
+place Made Pack
+picture row

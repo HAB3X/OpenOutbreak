@@ -1,0 +1,51 @@
+# E asks and E takes
+# says: the game reads: circle
+# says: the game reads: circle
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key down S                  # to the handgun on the counter
+wait 30
+key up S
+key down A
+wait 12
+key up A
+key down S
+wait 25
+key up S
+wait 5
+tell
+key tap E
+until pick up
+wait 40
+key tap E
+until play
+wait 40
+key tap Tab
+until inventory
+wait 40
+picture taken

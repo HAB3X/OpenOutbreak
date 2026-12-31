@@ -1,0 +1,21 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop mods/Third Pack
+until mods
+expect Third Pack Added
+calm
+mouse at Third Pack: On
+click
+until mod
+calm
+mouse at Remove
+click
+until remove
+expect Remove Third Pack?
+tell all
+key tap Left
+key tap Enter
+until mods
+expect Third Pack Removed

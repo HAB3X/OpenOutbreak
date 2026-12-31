@@ -1,0 +1,23 @@
+# The disc's flat pictures that our pages, words and signs are cut from. They are named by their number in File 1's file; a row that begins with [2] says
+# which picture of File 2's file has the same pieces at the same places. Looked at side by side (tools/disc_pictures.py). Without a row the number is the same.
+# file	File 1's number	this game's
+[2] demo_com.tex	5	2
+[2] demo_com.tex	6	3
+[2] demo_com.tex	8	12
+[2] demo_com.tex	9	5
+[2] select.tex	0	23
+[2] select.tex	1	24
+[2] select.tex	2	25
+[2] select.tex	3	26
+[2] select.tex	4	27
+[2] select.tex	5	0
+[2] select.tex	7	2
+[2] select.tex	8	3
+[2] select.tex	9	4
+[2] select.tex	10	5
+[2] select.tex	11	6
+[2] select.tex	12	7
+[2] select.tex	13	8
+[2] select.tex	14	9
+[2] select.tex	15	10
+[2] select.tex	16	11

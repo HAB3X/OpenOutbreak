@@ -1,0 +1,25 @@
+# Places of the game that read a value before it is set, or seem to, and why that does no harm (docs/UNSET.md)
+# file	function	why
+engine/controllers_and_keyboard/padread.c	read_pad_socket	the controller's bytes themselves can look like a mark; scePad2Read sets them all
+engine/drawing/display.c	flPS2VSyncCallback	ends without an answer; nobody asks for one
+engine/drawing/gfxstate.c	Render_ApplyState	the reach of the light on the distant crowd (CrowdProp_DrawSwayGroup) is not set. Only a light with a place uses its reach (PS2SHADER_ADD_LIGHTVECP1); this one has a direction
+engine/drawing/ingame.c	RoomItem_Draw	the fourth number of a direction, which only goes with it; three are used
+engine/drawing/sprite2d.c	convert_color_to_half_intensity	a colour can look like a mark; its caller sets it
+engine/pictures_and_textures/fltex.c	Tex_AlphaToGs	the bytes of a picture can look like a mark
+engine/sound/sebank.c	SoundBank_ServiceQueueF2	ends without an answer; its one caller hands that on, and nobody asks for it there
+engine/starting_up/boot.c	init_boot_graphics_and_image	the display settings, which the console's library fills on a PS2 and the port does not use
+engine/starting_up/sys.c	start_embedded_iop_module	the answer of the console's second processor, which the port does not have; nobody asks for it
+game/enemies/common/common.c	Enemy_GetPlayerAngleFromFacing	an angle takes every value, so in a long play it also takes the marks; the C sets it on every way through
+game/enemies/common/player_bearings.c	Enemy_GetPlayerAngleOrKept	an angle takes every value, so in a long play it also takes the marks; the C sets it on every way through
+game/enemies/targeting/targeting.c	Enemy_ScoreTargetInView	an angle takes every value, so in a long play it also takes the marks; the C sets it on every way through
+game/enemies/targeting/targeting_f1.c	Enemy_GetAngleToPoint	an angle takes every value, so in a long play it also takes the marks; the C sets it on every way through
+game/items/room_items/room_items.c	ItemPlace_PutBack	ends without an answer; nobody asks for one
+game/items/room_items/room_items.c	ItemPlace_Restore	ends without an answer; nobody asks for one
+game/items/room_items/room_items.c	ItemPlace_Show	ends without an answer; nobody asks for one
+game/items/room_items/room_items.c	ItemPlace_Take	ends without an answer; nobody asks for one
+game/not_sorted_yet/contact_sweep_tracked_point.c	Contact_SweepTrackedPoint	the floor's kind after a wall was hit: Eff_SpawnPlayerHitByFloor asks for it only after a floor was, and then it is set
+game/player/player_11.c	Rel_SortByDistance	sorts who is near each monster, with places nobody filled. The three lists differ from the original's, but no function of the game reads them (every use is in Rel_UpdateAll, 006A3C5C to 006A4610)
+menus/inventory_map_and_files/files_and_map_3.c	mark_room_seen	ends without an answer; nobody asks for one
+menus/inventory_map_and_files/item_screen_icons_f1.c	setup_file_image_packet_buffers	the bytes of a picture can look like a mark
+menus/inventory_map_and_files/item_screen_icons_f1.c	setup_image_packet_buffers	the bytes of a picture can look like a mark
+menus/inventory_map_and_files/map_screen_loading_f2.c	setup_image_packet_buffers	the bytes of a picture can look like a mark

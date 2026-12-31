@@ -1,0 +1,3 @@
+# The game's jobs: the original's program, the C file, what it holds
+main	src/engine/starting_up/task.c	the 16 job slots, run once a frame, and the loading of programs between two frames
+main	src/engine/starting_up/boottask.c	the start-up job's own steps

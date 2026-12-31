@@ -1,0 +1,16 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop file2.iso
+until checking
+key tap Escape
+until home
+drop mods/Second Pack
+until mods
+expect Second Pack Added
+expect Second Pack: On, Textures · File 2
+drop mods/Third Pack
+expect Third Pack: On, Textures · File 1
+tell all
+picture both

@@ -1,0 +1,41 @@
+# Rooms of the scenario outbreak, entered as tools/rooms.py does it: street, a wide street with fog in the distance.
+# Written with tools/rooms.py (enter_with); its text says what the addresses are.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+set 305DD8=1F
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+set 2F88B0&FF000000=1000000
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF60&FF=2
+steps 10
+set 48AEC0&FF0000=0
+set 3065B0=120001
+set 3065A8&FF=1
+wait 3065AC&FFFF=12,48BF60&FF=2
+steps 125
+set 476E08=45f95600,476E0C=c1200000,476E10=465d3b00
+set 3AEF54&FFFFFF00=FFFE0000
+steps 6
+picture street
+# The original goes on a little after its script
+steps 20

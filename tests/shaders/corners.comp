@@ -1,0 +1,29 @@
+// The mesh shader's work on corners, with its answers written down where a test can read them (tests/shader_test.m).
+#version 440
+#extension GL_GOOGLE_include_directive : require
+
+layout(local_size_x = 64) in;
+
+struct Vertex {                                              // MeshVertex of drawing/mesh_programs.h
+    vec3 place;
+    float turn;
+    vec3 facing;
+    uint which_bones;
+    vec4 colour;
+    vec2 texture_place;
+    uint blended, unused;
+    vec4 weights;
+};
+struct Answer {
+    vec4 screen, clip, colour, texture_place_fog;
+};
+layout(std430, set = 2, binding = 0) readonly buffer Vertices { Vertex vertices[]; };
+layout(std430, set = 2, binding = 1) writeonly buffer Answers { Answer answers[]; };
+#include "../../drawing/shaders/mesh_corner.glsl"
+
+void main() {
+    Vertex v = vertices[gl_GlobalInvocationID.x];
+    uvec4 which = uvec4(v.which_bones, v.which_bones >> 8, v.which_bones >> 16, v.which_bones >> 24) & 255u;
+    Corner c = shade_corner(v.place, v.facing, which, v.colour, v.texture_place, v.blended != 0u, v.weights);
+    answers[gl_GlobalInvocationID.x] = Answer(c.screen, c.clip, c.colour, vec4(c.texture_place, c.fog, 0.0));
+}

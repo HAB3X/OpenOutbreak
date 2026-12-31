@@ -1,0 +1,93 @@
+# with --setting look clean --setting skip_intro on
+# says: 47C9BC is 7A00007A
+# File 2, the first room of Wild Things: the gun with the wheel, two shots at the pointer, the magazine dropped on the gun, the lines of an item
+until intro
+wait 300
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Right
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until partners
+wait 40
+key tap Enter
+wait 40
+until partners
+wait 40
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene at the gate
+until play
+wait 60
+wheel down 1                # Kevin's gun
+wait 60
+value 47C9BC                # it is in his hand
+button down right
+wait 40
+mouse to 480 300
+wait 10
+click
+wait 40
+click
+wait 40
+button up right
+wait 40
+key tap Tab
+until inventory
+wait 40
+mouse to 800 190            # the magazine
+wait 5
+button down left
+wait 2
+mouse to 830 280
+wait 3
+mouse to 878 370            # on the gun
+wait 6
+button up left
+wait 120
+key tap Tab
+until play
+wait 60
+key tap 5
+wait 60
+key tap F1                  # calls Mark
+wait 25
+wait 60
+value 47BDC4
+key tap X                   # turns round
+wait 40
+value 47BDC4
+key tap Tab
+until inventory
+wait 40
+mouse to 700 300
+wait 5
+mouse to 878 370            # the gun
+wait 5
+click
+until inventory actions
+wait 20
+key tap Escape
+until inventory
+wait 10
+key tap Tab
+until play

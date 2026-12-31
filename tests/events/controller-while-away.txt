@@ -1,0 +1,22 @@
+# A controller does nothing while another window is in front
+# says: the game reads: down
+wait 700
+key tap Enter
+until main menu
+wait 20
+controller 1 in
+wait 5
+tell
+window left
+wait 5
+controller 1 down A
+wait 3
+controller 1 up A
+wait 40
+still main menu
+window back
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 10

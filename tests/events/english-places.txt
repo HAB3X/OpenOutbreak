@@ -1,0 +1,18 @@
+# Where the English really is, asked with the disc's places: the mouse goes by that. The numbers were compared with the pictures.
+# says: drawn: nothing
+# says: drawn: 21 406, 127 by 20
+# says: drawn: 474 406, 145 by 20
+wait 700
+key tap Enter
+until main menu
+wait 20
+drawn 268 410 260 26
+mouse to 480 425
+click
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+drawn 32 400 128 40         # the arrows and Scenario
+drawn 464 400 144 40        # Esc and Main menu

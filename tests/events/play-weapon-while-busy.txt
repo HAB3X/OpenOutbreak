@@ -1,0 +1,64 @@
+# A notch of the wheel while running counts at once or at the end of the run, one while aiming when the weapon is down
+# says: 477A4C is 2000002
+# says: 477A4C is 2000002
+# says: 477A4C is 51000051
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+set 477A54=2050803
+set 396848&FF00=0
+set 396870&FF=1
+set 3968FC&FF00=0
+set 396924&FF=1
+set 396884&FF00=0
+set 3968AC&FF=1
+set 3969B0&FF00=0
+set 3969D8&FF=1
+set 477314&FFFF=300
+wait 10
+wheel down 1
+wait 72
+key down Left Shift
+key down W
+wait 10
+wheel down 1
+wait 12
+key up W
+key up Left Shift
+wait 60
+value 477A4C
+value 477A54
+button down right
+wait 30
+wheel down 1
+wait 30
+value 477A4C
+value 477A54
+button up right
+wait 90
+value 477A4C
+value 477A54

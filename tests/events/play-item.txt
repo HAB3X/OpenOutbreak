@@ -1,0 +1,53 @@
+# What can be done with an item: E chooses, Tab closes the whole inventory, a click beside it does nothing
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap Tab
+until inventory
+wait 40
+mouse to 880 370
+wait 5
+click
+until inventory actions
+wait 20
+mouse to 480 560
+click
+wait 10
+still inventory actions
+key tap Tab
+until play
+wait 40
+key tap Tab
+until inventory
+wait 20
+mouse to 880 371
+wait 5
+click
+until inventory actions
+wait 20
+key tap E
+until inventory

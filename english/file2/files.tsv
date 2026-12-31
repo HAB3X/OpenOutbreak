@@ -1,0 +1,498 @@
+# file040.dat
+9e874fe3f3	Evacuation Advisory
+f04cb62a86	To all citizens:\nan important notice from the Raccoon\nPolice Department. Riots and looting\nhave broken out all over the city,\nand it is now extremely dangerous.\n
+aab9ba772d	The authorities are working to\nrestore order. So that we can act\nfaster, we advise everyone to leave\nthis area for the time being.\n
+1605fed95f	Rescue helicopters will be sent as\nshown below. Bring proof that you are\na citizen, and come at once.\nPlace: <c1>zoo front gate - tram terminal<c0>\nTime: today, 10:00, 15:00,\n      18:00 and 22:00 (planned)\n
+f31b5d616d	This area will soon be sealed off and\nclosed to the public. Please\nunderstand, and do as you are told\nwithout delay.\n   Acting Chief, Raccoon City Police\n            Raymond Douglas\n
+ec0dee3f0d	Joseph's Notebook
+9ffcd60c26	Month   Day\nAfter over 20 years of minding gates,\nmy memory isn't what it was. The\nnumber lock on the back gate gets\nchanged every month, and I can't even\nkeep five digits in my head.\n
+758514672f	So I've decided to set it to the\nfirst five digits of the serial\nnumber on the lock itself.\nThat way <c1>I can always find the number\non the back of the lock.<c0>\n
+d2d03f3748	It's a bit too easy, but who would\never think that the answer is written\non the lock itself?\nThe trouble is, will I remember that\nI had this idea? It's no fun getting\nold.\n
+8dcae98a81	Repair Completion Slip
+929c9664e0	Repairs finished, inspection to come\nThe power trouble in our facilities\nis nearly fixed at last. Tomorrow at\nthe 9:30 morning meeting we will test\nthe power of all repaired equipment.\n
+d3e1453f94	These five were repaired:\n 1 Elephant Stage gate\n 2 Terrarium Dome panels\n 3 Front gate shutter\n 4 Show stage lights\n 5 Boarding house crane\n
+1548d06e13	A circuit in the <c1>office<c0> lets us test\nthem all at once. After the test we\ngo back to the normal lines.\nPlease keep checking often, so that\nour equipment stays safe to use.\n   Matthew Regan, Manager\n
+fda09d790e	Elephant Keeper's Diary
+0706960033	Month   Day\nWhile I was clearing out the junk\nbehind the stage, I found an old\n<c1>music tape<c0>. I gave it a try. It seems\nto be the tune for our parade.\n
+b8a2e735c6	Old Joseph says that until 15 years\nago, an elephant covered in lights\nused to parade through the zoo.\nAnd it turns out Oscar was the star\nof that parade!\n
+77b0ff24a8	I played it to Lloyd. "It may be\nworth something one day," he said.\n"<c1>Copy<c0> it before it wears out." I\ndon't trust his idea of what things\nare worth, but it wouldn't hurt to\nkeep it, for Oscar's sake.\n
+5234fa822b	Month   Day\nOscar hasn't been himself lately. He\nisn't sick, but he's very restless.\nToday he got worked up at feeding\ntime and broke the iron fence.\n
+f43394d22b	He's never done anything like that\nbefore...\nI should probably have the vet look\nat him soon.\n
+a69e8192cf	This week Lloyd and I look after the\nfront gate emblems, so our rounds\ntake longer. He grumbles about it,\nbut the dome is close to the front\ngate. He has it easy.\n
+2cb35f6f68	The dome closes for good next month.\nAfter what happened there, maybe it\nshouldn't stay. It's a waste, though.\n
+170d022e98	Message from the Zoo Director
+3183e3c2e8	Lloyd,\nLocking the front shutter has become\na little more trouble. Ever since\nthat incident, the citizens' groups\ndemand better security, and we have\nto show them something. Please\nunderstand.\n
+528902b218	First turn on the main power in the\noffice. Then set the <c1>emblems in the\ntwo lion statues<c0>. They work as the\nkeys. Each of the two people who lock\nup keeps one of the emblems.\n
+fd26b1d906	Staff Evaluation
+bea4b5009a	          For August\n John Murphy           BB\n Lloyd Stewart         B\n Susan Fisher          A\n Patrick Rays          B\n Kim Derek             CC\n
+1063cd0a53	\n Joseph Marrows        AA\n Austin Taylor         D\n Matt Smith            B\n Maggie Nadel          BB\n
+4243f228ac	Note\nWhat is it with that Austin? He may\nbe a skilled hunter, but bringing <c1>his\nown gun to the observation deck<c0>? When\nI warned him, he grudgingly said he'd\ntake it home. I doubt it.\n
+914b183e66	Zoo Flyer 1
+9601a3f98e	Raccoon Zoo News, No. 551\n\nHi, everybody! I'm Max the lion!\nI'm in a great mood right now! They\nsay lots of new girlfriends are on\ntheir way to me!\n
+83f690491f	Let me introduce my new girls!\nSylphie with the shiny coat, Angela\nwith the cute eyes, Jennifer with the\nsexy smile... They're all the best!\nI could jump right out of my cage!\n
+eec4b0ca69	I get to spend all of October with\nthem! Every day is going to be fun!\nCome on over and watch our dates!\n
+5fc9882cc3	Zoo Flyer 2
+224c428834	Raccoon Zoo News, No. 560\n\nNice to meet you... I'm Melty. I'm\nthe Rafflesia that just bloomed in\nthe Terrarium Dome.\n
+984a66a413	I'm the biggest flower in the world,\nover 30 inches across. But I can only\nbloom for one week... So please don't\nforget to come and see me.\n
+333a04d265	Friends who visit get a special\nmascot medal from me. Collect lots of\nthem and you can win a free pass to\nthe zoo and other lovely presents.\nGood luck collecting! I'll be waiting\nfor you in the dome!\n
+1ea594997c	News Comet
+5d83e64410	October 31, 1996\nBody in Aimes River, Murder Suspected\n\nThe body of a white man was found in\na branch of the Aimes River,\nnorthwest of the Arklay Mountains.\n
+2fb5196f7e	He died over half a year ago and has\nnot been identified. Large amounts of\nsteroids and an unknown drug were\nfound in the skin. Police believe a\ncrime was involved, and have set up a\nspecial investigation.\n
+d998367095	Industrial waste has been dumped in\nthe Aimes River again and again. A\nconnection with this case is\nsuspected.\n              Alyssa Ashcroft\n
+892dd963de	Memo to Alyssa
+67dd322ed2	\nMs. Ashcroft,\nabout the matter you called me for: I\nhave something to tell you.\n    Monkey, bird, cat, in that order.\n
+2fdfa65728	Our zoo is moving the shop and part\nof the animal houses (giraffes,\nbaboons, orangutans) to build a\nbotanical garden of jungle and\ngrassland: the "Terrarium Dome"! Its\n750 kinds of plants invite you to a\nhot paradise.\n
+46b4e6d25c	                    M O\n          E      N R D\nT           A      B\nC\n                  I        Y\n    K\n
+76a39b1c8c	Mega Scoop
+d240e41cdb	June 1, 1998\n Is the zoo's deputy selling orchids?\nElliott Martin (67), deputy director\nof Raccoon Zoo, misused its funds.\nNow an amazing suspicion has come up\nabout his reasons.\n
+c2dc463ead	A member of the staff reported that\nhe grows rare wild orchids in the new\nbotanical garden. A treaty strictly\ncontrols the trade in them. If this\nis true, one can guess where the\nmissing money went.\n
+ab5716cb78	Is the garden a house of dreams for\nadventurous children, or the vault of\na greedy old man? This paper will\nkeep asking until the facts are\nknown.\n              Alyssa Ashcroft\n
+209cb047df	Herb Pie Recipe
+cacc6d6f1b	\n   Fights tiredness of body and mind!\n    How to make our special herb pie\n
+bbbe7b2590	Why not add a little herb essence to\nyour homemade pie? It strengthens and\nrefreshes, and does so much more to\nmake you happy!\n
+c40e2ed2ec	Ingredients (for 2)\nBread flour 250 g   Sugar 160 g\nCake flour  250 g   Milk  600 ml\nButter       50 g   Cream 300 ml\nSalt        1 tsp   8 egg yolks\n
+67c3118b95	Powdered gelatin    20 g\nWater               100 ml\nCornstarch          50 g\nGreen Herb powder   15 g\nRed Herb powder     15 g\n                         ............\n
+c421569955	Torn Message
+afb5be88b8	First turn on the main power in the\noffice. Then set the <c1>emblems in the\ntwo lion statues<c0>. They work as the\nkeys.\n\n      <The rest is torn off...>\n
+223fab966e	Playing Guide: Good to Know (VOL1)
+41d0d5243d	Tips for Single Play (VOL1)
+acf607d696	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>39DJ<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+8f29518885	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>LV4U<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+79009461dd	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>EXP2<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+46b65674e6	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>E67C<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+02a204a430	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>6SR2<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+16b020567d	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>Q898<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+86b3a21c87	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>44V7<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+7a371bbfa4	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>K3G6<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+f4ab987de9	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>SW4D<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+1ebc96a1cd	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>FM54<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+cf1e9ccb22	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>5TF3<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+7d7f8ed7d5	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>4NZH<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+3ba735ab8b	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>B37B<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+8f5fc40228	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>LYNX<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+c561735524	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>9AAA<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+132d8a1c1c	As always, the power unit needs a\npasscode, which now changes every\nweek. This week it is <c1>YTY7<c0>.\nI know it's a bother, but it can't be\nhelped for now. Thank you.\n                The Director\n
+# file010.dat
+b0c775a4a7	Torn Memo
+9760d6d772	\nThings in the <c1>break room<c0> are so old.\n\nI want a <c1>DESK<c0> that doesn't wobble.\n
+c84e18bd33	\nI broke the <c1>break room<c0> mirror.\n\nIt was just a small <c1>MISS<c0>.\n
+5b1f935ded	\nTaking turns in the <c1>break room<c0> is\na pain.\n\nI wish they'd make it <c1>FREE<c0>.\n
+98a1b038f0	\nSomeone brings his own things into\nthe <c1>break room<c0>.\n\nHe should throw out that <c1>JUNK<c0>.\n
+67a29463c9	\nThe <c1>break room<c0> papers are always old.\n\nI don't like missing the latest <c1>NEWS<c0>.\n
+8aca156d6d	\nThere is nothing to do in the\n<c1>break room<c0>.\n\nIf only there were a <c1>CARD<c0> game.\n
+37b6718ac7	\nIn the <c1>break room<c0> I always end up\neating.\n\nI really have to go on a <c1>DIET<c0>...\n
+3ee6bf3d79	\nThe <c1>break room<c0> has only dull books.\n\nWho reads a <c1>POEM<c0>, anyway?\n
+15177a0f93	\nA secret drink in the <c1>break room<c0> is\nthe best.\n\nIn summer it has to be <c1>BEER<c0>.\n
+88baa5ec2a	\nThe <c1>break room<c0> lockers are strong.\n\nThey even got a new <c1>LOCK<c0>.\n
+4cc8efdfe7	\nA TV in the <c1>break room<c0> would be nice.\n\nMaybe I'll put one in as a <c1>TEST<c0>.\n
+f393da7cd2	\nThe <c1>break room<c0> chairs are too cheap.\n\nThey could at least get us a <c1>SOFA<c0>.\n
+37dff5897d	\nA secret drink in the <c1>break room<c0> is\nthe best.\n\nAfter the night shift, it's <c1>WINE<c0>.\n
+b3e7860198	\nI'm sure I left it in the\n<c1>break room<c0>...\n\nWhere did my music <c1>TAPE<c0> go?\n
+6c5c44aaba	\nSitting in the <c1>break room<c0> gets me\ndown.\n\nI'd like to play <c1>GOLF<c0> for once.\n
+dbdcc678ab	\nThey want to rebuild the <c1>break room<c0>.\n\nI should ask what the <c1>PLAN<c0> is.\n
+3d2a8c20ef	Ricky's Notebook
+a94c98c90b	September 12\nI can't get to like the night shift.\nI hate the dark. "We're underground,\nday and night are the same," that Jim\nsays, but it's about how it feels.\n
+3585f3c0b1	September 18\nI was checking the tunnel when a big\nbug bit me in the neck. I left it\nalone, and now it's swollen and won't\nstop itching. Damn thing!\n
+edd6e81aa0	September\nIt's so dark in here. Was it always\nthis dark underground? The lights\nmust be   old or something.\n
+c484232598	Month   Day\n\nThat bug.   Bit me again!\nI'll kill it!\n\nKill i  , ki\n
+3327992130	He  Mon    Day\n  Funn   noise.\n      My head     bugs,\n\n          kil    i\n
+a153f2ee62	    Mon     Day\n
+f22c23db3d	Jean's Memo
+417f76f379	I made it this far, but it's over.\nEverything is going dark.\nKevin, Aaron, Fred,\nplease forgive me for being a coward.\n\n0325\n
+a2cf06544c	Coupler Manual
+7a544d3bd9	Releasing the coupler by hand\n\nThe couplers of the train are\nnormally released from the driver's\nseat. In an emergency, they can also\nbe released by hand.\n
+3a8bb9e0b8	Take off the coupler cover on the\nside of the car, and the coupler\nopens too. To take it off, use the\ncar's <c1>two emblems<c0> as keys. Line up\nthe joints on the back, then push in\nand twist.\n
+2b41a527c1	This is only for emergencies. Do not\ncarry off the emblems or move them\nfrom their place without need.\n
+44711e5e29	Warning Notice
+7676c01cae	The cause of last month's fire on the\ntrain is now known. When the train\nstopped suddenly to clear the track,\nthe emergency brake's wiring shorted\nout.\n
+c92af50518	To be on the safe side, from now on\nwe will cut the power when a train\nstops because of trouble on the\ntrack. Only when the trouble is\nsurely over, start the emergency\npower and turn it on again.\n
+4c934755e2	To use the emergency power, the\nbreakers in the <c1>breaker room<c0> must be\nset. Be ready for anything, and never\nneglect the equipment in your care.\n              The Stationmaster\n
+262e696cb5	Old Pamphlet
+087e3124d2	\nKite Bros. Railway (KBS)\n            Information\n\n            April, 1989\n
+8c19eb7ae2	Our main line opened in 1969 as the\nfirst subway in Raccoon City. That is\nnow 20 years ago. We owe it all to\nthe support of the citizens and of\nall our passengers.\n
+3b8c432d69	The line the Kite brothers built was\nsmall at first: 3 stations and 2\nmiles of track. With the growth that\nUmbrella brought, passengers grew\ntoo. Today it has 8 stations and 8.5\nmiles.\n
+8093e4b5e4	We will go on working for better\nservice and more pleasant trains. We\nhope for your continued custom and\nsupport.\n\n     S. Gordon, KBS Public Relations\n
+cb337dfb7a	September 11, 1998\n     Monster in the Arklay Mountains?\nReports are coming in from the\nwestern Arklay Mountains of an insect\nup to six feet long with giant fangs.\n
+3f0f25b9d6	They come in twos or threes near the\ntents of campers and move by\nburrowing underground. One is said to\nhave attacked a dog, which needed two\nweeks to recover.\n
+b03b467819	Graham Burrows (52), an insect expert\nat Raccoon University, does not\nbelieve it: "No insect grows that\nlarge. They must have seen a snake or\na weasel."\n
+f39e2bdda7	August 30, 1996\n  Another Escape Attempt at Douglas\nEarly today there was an escape\nattempt at Douglas Prison, the fourth\nthis year. The prison has long been\ncriticized for its age and its poor\nsecurity.\n
+97e8a18954	The leader, Kyle Brendan (34), knew\nthe guard Derek Azura (31), who is\nsuspected of helping him. Mr. Azura\nrefuses to comment on the matter.\n
+945419b345	Wonderful Life
+629a7b88b1	\n    Wonderful Life, September issue\n\nFull of news for Raccoon's citizens!\n
+a56e8e886f	    Notice: Less Tap Water\n\nOn September 20, from 1 am to 6 am,\nthe sewers will be inspected in\nnearly all of Raccoon City.\n
+93d092e505	During these hours, the supply of tap\nwater will be cut to one fifth of the\nusual amount.\n
+961397e2bb	A special cleaning gas will be used,\nso the public may not enter the\nsewers during the inspection. We are\nsorry for the trouble, and thank you\nfor your help.\n
+9646225db7	Small Notebook
+ec31c96750	\n    Control room\n                    Drawer\n
+9ff2271d47	Repair Request
+540bb6338e	Work:\n  Replace the valve pipe in the pump\nroom; mend pipes all over the station\nProblem:\n  Restrooms leak, not enough water\n
+0a7e5159e2	Note:\nWhen the valve is closed, no water\nreaches the fire tank either, and <c1>the\nsprinklers will not work<c0>. Please\nrepair it as soon as possible.\n
+11905f355f	Station Circular
+f974adc1dc	Station property keeps getting\nborrowed without asking, or lost. To\ncontrol who enters the storage room,\nwe are trying out an electronic lock.\n
+6fad6cdbd7	For now it is worked from the control\nroom. If the power fails, the\nsecurity lock closes by itself. In\nthat case, restart the system in the\n<c1>breaker room<c0> to open it.\n
+e9fcf44484	It is most regrettable that we have\nto do this. From now on, everyone\nplease take good care of our property\nand work in good faith.\n              The Stationmaster\n
+49c3dabd52	\n          A B J I Q R\n          L K C D T S\n              F V\n          H G W X P O\n
+7672ab053c	  A   B   C   D   E   F   G   H\n\n  I   J   K   L   M   N   O   P\n\n  Q   R   S   T   U   V   W   X\n
+bd142861ca	\n          A B R Q   I J\n              C D T\n              F V\n          P O G H X W\n
+93c51d7243	\n            A B R Q A\n              D T\n          F E M N V U\n          G O P   H X\n
+03009c1203	\n          B A Q R J I\n          C K L   D T\n          E M N   F V\n          G H X W   O P\n
+f3edf718e5	\n              A B R\n          D C S T L K\n        E F V U E   M N\n        G H X W G   O P\n
+707cb5742c	\n              B R\n        C D T S C   K L\n              F V\n          G H P O W X\n
+99e0c43181	\n          B A I J R Q\n          D C K L T S\n          F E M N V U\n              H X\n
+cd319fd551	\n          B A Q R J I\n            C D T S C\n              F V\n            G H X W G\n
+005c38ff06	\n            A B R Q A\n          D C S T L K\n          F E M N V U\n          G H P O W X\n
+1ea5cd6492	\n          B A Q R J I\n          C D L K S T\n          E F V U   M N\n          G O P   H X\n
+1de802beea	\n            A B R Q A\n          D C K L T S\n          E F V U   M N\n          G H X W   O P\n
+af7db653fd	\n          J I A B R Q\n          C K L   D T\n          E F V U   M N\n          P O G H X W\n
+b00874f17e	\n              B R\n          C K L   D T\n          E F N M U V\n              H X\n
+309db024d2	\n              B R\n              D T\n          E F N M U V\n              G H X\n
+cff8343cb1	\n              A B R\n        C D T S C   K L\n          E M N   F V\n            G H X W G\n
+a0f2244136	\n          B A Q R J I\n          L K C D T S\n              F V\n            G H X W G\n
+# file020.dat
+b906ae8d35	Weapons and Attacks
+65ac6acecf	[Attack: <c1>{play:r1}<c0> or\n<c1>{play:r2}<c0>, then <c1>{attack}<c0>]\nYou attack with the weapon in your\nhand. While you are ready, walk up or\ndown to aim high or low. Some weapons\ncan't.\n
+f320879590	With no weapon in your hand,\n<c1>{attack}<c0> while you are ready\nmakes you ram the enemy. Walk down\nand attack together for a low kick.\n
+3efde49e95	<c1>{play:r1}<c0> turns you to the nearest\nenemy, <c1>{play:r2}<c0> leaves you facing\nthe way you were. With several\nenemies about, <c1>{play:l1}<c0> chooses\nanother.\n
+dcb8e12947	Crawling
+7c6f3f7a5d	While you crawl you can hardly walk\nor attack, and the virus spreads\nfaster. If an item lies on the floor,\ngo up to it and press <c1>{play:circle}<c0> to\npick it up.\n
+9d5bfc9c70	Use something that heals to stand up\nagain. It heals less than usual then.\nSomeone else can also lend you a\nshoulder to get you up.\n
+21a31e6c27	Reloading
+94840eae60	[Reloading in the inventory]\n"<c1>Combine<c0>" the gun with its ammo to\n<c1>reload<c0> it. The gun you reload is then\nthe one in your hand.\n
+9304fea141	You go on reloading until the gun is\nfull or the ammo has run out. You\ncan't move until it is done, unless\nyou stop it with <c1>{play:cross}<c0>.\n
+d56698d204	[The quick way]\nWith a gun in your hand, hold\n<c1>{play:l1}<c0> to reload without\nopening the inventory. You load one\nround after another for as long as\nyou hold it.\n
+01ce9c6023	You need spare ammo that fits the\ngun. Some items make reloading much\nfaster.\n
+85be60d9e0	Taking Items from a Body
+0cec7e9846	You can take the items of someone who\nhas died or turned into a zombie.\n
+3dac21d62e	Open the <c1>inventory<c0> in the room where\nthey are. It shows what they had.\nChoose the item you want and press\n<c1>{circle}<c0>.\n
+7b813763f2	Choose "<c1>Trade<c0>" and press\n<c1>{circle}<c0>. Then choose an empty\nplace, or the item you want to swap,\namong your own and press <c1>{circle}<c0>\nagain.\n
+a54aaebcb2	Opening Doors 2
+a3dcf3a588	Some locked doors open without a key.\nWhen you read that the <c1>lock looks\nweak<c0>, attack the door to break it.\n
+b2aebcca78	If you can't find the key and no\nenemy is near, breaking the door down\nis one way. The stronger the weapon,\nthe sooner it opens.\n
+9685f0e8e0	Handing Items Over
+f733ab88c8	You can tell your AI partners to use\nan item, to give you one or to take\none.\n
+d57f701a2e	[Order]\nChoose an item your partner carries\nand press <c1>{circle}<c0> for the list\nof things to do. Choose "<c1>Order<c0>" and\npress <c1>{circle}<c0>. You have asked\nthem to use it.\n
+307d967f5a	With some items, they won't do it.\n
+a3a9b4d5e0	[Ask]\nChoose an item your partner carries\nand press <c1>{circle}<c0> for the list\nof things to do. Choose "<c1>Ask<c0>" and\npress <c1>{circle}<c0>. You have asked\nthem for it.\n
+02227aae68	They may say no. It depends on how\nwell the two of you get along.\n
+458434ea39	[Give]\nChoose the item you want to give and\npress <c1>{circle}<c0> for the list of\nthings to do. Choose "<c1>Give<c0>" and press\n<c1>{circle}<c0> to offer it.\n
+066745e3dc	You can also choose the item and\npress <c1>{square}<c0> to offer it at\nonce.\n
+186cd28ddd	Call a partner by name before you\noffer an item, and it goes to that\none.\n
+f73b800a19	Lending a Shoulder
+d7d3264cdc	Go up to someone who is crawling and\npress <c1>{play:circle}<c0> to help them up.\nThe virus spreads faster while they\ncrawl, so don't wait too long.\n
+09546a1832	You can walk with them on your\nshoulder. <c1>{play:cross}<c0> lets them go.\n
+226ca5217d	Your AI Partners
+f42e8022e6	In Single Play, the computer plays\nyour partners. How you treat them\nchanges how the game goes, and how\nmuch fun it is.\n
+ff926d4ffa	[What partners do, and orders]\n
+160f1a6e9e	You give a partner orders by calling\nout: the keys 1 to 4, or a\ncontroller's right stick. But they\nthink for themselves, and won't\nalways listen.\n
+a79f30046f	The partner nearest to you answers.\nTo choose someone else, call their\nname first: hold <c1>{play:l2}<c0> while\nyou call out. Then give the order.\n
+c291531d42	[What partners carry]\n
+e06db17c7c	You can trade with your partners at\nany time. To get something they have,\n"<c1>Ask<c0>". To hand them something of\nyours, "<c1>Give<c0>".\n
+b3ef157b1b	When you offer an item, the partner\nnearest to you comes to take it. If\nyou call someone by name first, that\none comes instead.\n
+604df11c10	Partners go on finding and using\nitems when you are apart. When you\nmeet again, look at the inventory.\nThey may have something important...\n
+c376959a88	New in File 2
+e681dcafe1	<c1>File 2<c0> has a few things to do that\nthe first game did not have.\n
+006ef053f8	[Walking while ready]\nHold <c1>{play:r1}<c0> and <c1>{play:l1}<c0>\ntogether and walk. You stay ready to\nattack, and you aim at the nearest\nenemy by yourself.\n
+d1dbc69b6a	[Picking up items while you crawl]\nYou can pick up an item from the\nfloor even while you crawl. Go up to\nit and press <c1>{play:circle}<c0>.\n
+eb4759015a	[A new call: SORRY]\nHold <c1>{play:l2}<c0> and press\n<c1>{play:square}<c0> to say you are sorry. It\nmay help when you have made a\nmistake.\n
+8742e92efd	[New words: the map]\nOn the map, <c1>{square}<c0> says the\nname of the room in the middle. It\ntells the others where to go.\n
+9b26ad96cf	[New words: the files]\nWhile you read a file, <c1>{square}<c0>\nsays something about the open page.\nThere may be a hint in it.\n
+b0b80c3ded	Opening Doors 1
+2cd325a353	Some doors are locked. Use the key\nthat fits the door to open it.\n
+2b24a68c91	Look at the door closely. It may tell\nyou which key it needs. Then search\nall over for that <c1>key<c0>.\n
+fbcb5d6aef	When you have the key, stand in front\nof the door and press <c1>{play:start}<c0> to\nopen the inventory. Choose the key\nand press <c1>{circle}<c0> for the list\nof things to do.\n
+89570fe3c0	Choose "<c1>Use<c0>" and press <c1>{circle}<c0>.\nIf the key fits, the door is\nunlocked.\n
+5881ad3557	About Cindy
+c2327bed2c	Cindy Lennox\nJob: waitress\n\nThe star of J's BAR. Always smiling,\nand everyone likes her. She thinks of\nothers before she thinks of herself.\n
+8b1f55ef03	<c1>[Traits]<c0>\nA little weaker than most, and not\nmade for fighting. But she starts\nwith several herbs, which can save\nher. "<c1>Treat<c0>" and her other ways to\nhelp are best used on friends.\n
+27bbd1d670	<c1>[Own item: Herb Case]<c0>\nIt holds up to three of each kind of\nherb. You can mix herbs inside it. It\nholds only one mixed herb of each\nkind.\n
+937d8aed71	Inside the Herb Case:\nChoose the case in your list of items\nto see what is in it.\n
+1add687261	"<c1>Treat<c0>":\nGo up to someone who is hurt, choose\na herb and "<c1>Treat<c0>". The herb heals\nthem on the spot. You can also do it\nwhile you lend them a shoulder.\n
+cc2badae75	Taking a herb out:\nChoose a herb in the case, then "<c1>Take\nout<c0>". Choose where it should go in\nyour items and press <c1>{circle}<c0>.\n
+58620bb53e	<c1>[Extra item: Tourniquet]<c0>\nYou don't bleed while you carry it.\nLend someone a shoulder, and it stops\ntheir bleeding too.\n
+5f70b74df1	<c1>[Special action: Duck]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{play:cross}<c0>)\nYou crouch to dodge an attack. With\nsomeone on your shoulder, you both\nduck (<c1>{play:r1}<c0>).\n
+814fda57fe	About Yoko
+a2b5045dc4	Yoko Suzuki\nJob: student (she says)\n\nQuiet and modest. Her curiosity can\nmake her surprisingly bold. A woman\nwith many secrets.\n
+3290cf2421	<c1>[Traits]<c0>\nHer body is weak, and her health is\nthe lowest of all eight. But the\nvirus spreads slowly in her. Avoid\nfights, carry items and explore. Once\nyou play her well, you are no\nbeginner.\n
+a7486a996a	<c1>[Own item: Knapsack]<c0>\nIt holds four more items, beside the\nusual four.\n
+5b668815e7	Putting an item in:\nChoose the item, then "<c1>Combine<c0>", then\nthe Knapsack.\n
+a41971e142	Swapping:\nTo get an item out, choose it in the\nKnapsack, then "<c1>Swap<c0>". Choose where\nit should go in your items and press\n<c1>{circle}<c0>.\n
+5ec09ecf9c	<c1>[Extra item: Charm]<c0>\nIt is said to bring good fortune.\nJust carrying it seems to do\nsomething...\n
+42568de074	<c1>[Special action 1: Escape]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{play:cross}<c0>)\nYou slip away from an attack, a few\nsteps back. The longer you hold\n<c1>{play:cross}<c0>, the further you go.\n
+cdecbfb098	<c1>[Special action 2: Push]<c0>\n(empty hands, <c1>{play:r1}<c0> and\n<c1>{attack}<c0>)\nYou push away the enemy in front of\nyou. Hold it for more force. You can\nalso escape right after it.\n
+9bd8574fcd	About Alyssa
+b0e5712e5c	Alyssa Ashcroft\nJob: newspaper reporter\n\nShe works for a local paper. Curious,\nand hungry for any news. She hates to\nlose, and often clashes with others.\n
+01b360f782	<c1>[Traits]<c0>\nQuick, and stronger than you might\nthink: she can do it all. Her Key\nPick lets her go to more places. For\nthose who want both to fight and to\nexplore.\n
+2239dc0e4c	<c1>[Own item: Key Pick]<c0>\nIt opens locked doors. Some doors\nopen only with their key.\n
+8f1ea43eba	Using the Key Pick:\nStand in front of a locked door and\nchoose the Key Pick. You see four\npicks. Choose one, then "<c1>Use<c0>".\n
+7667d7225a	Then press <c1>{play:circle}<c0> again and\nagain until the door opens.\n<c1>{play:cross}<c0> stops it. The right pick\nis much faster, so try to find it.\n
+cb4c8df249	<c1>[Extra item: Stun Gun]<c0>\nEquip it as a weapon. Its spark works\non enemies close by. Combine it with\na battery to charge it again.\n
+eb27d3c009	<c1>[Special action 1: Backstep]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{play:cross}<c0>)\nYou jump back to dodge an attack.\n
+3023f890e9	<c1>[Special action 2: Sure shot]<c0>\n(hold <c1>{play:r1}<c0> until she aims\ndifferently, then <c1>{attack}<c0>)\nOne well-aimed shot with a handgun\ndoes great damage. Not with every\nhandgun.\n
+d6ab642f7c	About David
+a6488d611e	David King\nJob: plumber\n\nA silent, unfriendly man. He says\nonly what he must. His sharp eyes and\nthe way he handles a knife tell of a\nviolent past.\n
+8407f57d5f	<c1>[Traits]<c0>\nFast and strong, a man for the front\nline. He makes items and strikes with\nhis knife again and again. But he\nasks for skill and good timing.\n
+166a51ef17	<c1>[Own item: Tool Box]<c0>\nIt holds a number of tools. Some can\nbe used only so many times.\n
+6026ad8827	Folding Knife:\n  a weapon\nSpanner:\n  for the special action\n  "<c1>Throw spanner<c0>"\n
+099961a509	Junk Parts:\n  "<c1>Combine<c0>" them with a broken\n  item to mend it\nVinyl Tape:\n  puts items together to make\n  new weapons\n
+87f95924ba	<c1>[Extra item: Lighter]<c0>\nCombine it with other items to make\nweapons. It may also come in handy in\nmany places...?\n
+98e111528c	<c1>[Special action: Throw spanner]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{play:cross}<c0>)\nYou throw a spanner. There are only\nso many, so save them for the right\nmoment.\n
+7351f82b9d	<c1>[Special action: Knife combo]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{attack}<c0> in time, high or low)\nWith a blade in his hand, he cuts\nagain and again and gives the enemy\nno chance.\n
+82e4f54154	About George
+be9b3b24fa	George Hamilton\nJob: doctor\n\nA first-rate surgeon at a hospital in\nthe city. Calm, warm and easy to work\nwith. People trust him without\nknowing why.\n
+fb33755ba8	<c1>[Traits]<c0>\nAverage in most things, and not\nreally a fighter. But he makes\nmedicine, and his special action\ndodges well. With both, he can\nexplore for a long time.\n
+c4cdf1fd2a	<c1>[Own item: Medical Set]<c0>\nWith "<c1>Mix<c0>" you make medicine out of\nherbs. Each does something else.\n
+68922a9f11	<c1>[Extra item: Capsule Shooter]<c0>\nA special gun that fires capsules of\nmedicine at your friends. What it\ndoes depends on the medicine in it.\n
+f86a098b1f	Medicine:   heals\nAntidote:   cures poison\nHemostat:   stops bleeding\nAntiviral:  stops the virus\n            for a while\n
+18afd8c9dc	<c1>[Special action: Dodge and ram]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{play:cross}<c0>)\nYou draw back from an attack, then\nram the enemy. Hold it for more\nforce.\n
+25c4a3cb0b	About Jim
+65d4031aab	Jim Chapman\nJob: subway worker\n\nFriendly and cheerful, but a bit of a\ncoward, and he talks too much. Sharp\ninstincts, good at puzzles. You can't\nhelp but like him.\n
+5fe7e44599	<c1>[Traits]<c0>\nHe has few strengths and takes some\ngetting used to. "<c1>Play dead<c0>" and his\nother actions make him special. He\nmay be better at <c1>staying alive<c0> than\nyou think...?\n
+2fccce1421	<c1>[Own item: Coin]<c0>\nHe always has it in his wallet. Toss\nit, and it lands on heads or tails.\nWhat comes of that...?\n
+38d6d45dc8	<c1>[Extra item: Lucky Coin]<c0>\nA lucky item. Just carrying it is\nsaid to do something. But what...?\n
+f2e63ea46a	<c1>[Special action 1: Play dead]<c0>\n(hold <c1>{play:r1}<c0> and <c1>{play:cross}<c0>)\nYou drop to the floor, and enemies\ndon't notice you. The virus spreads\nfaster, so don't overdo it.\n
+7878d699d9	<c1>[Special action 2: Swing on]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{attack}<c0> in time)\nWith a pole or the like, you can go\non swinging as long as you keep time.\n
+26c12ba475	<c1>[Also: Item search]<c0>\nEven in a room he has never been to,\nhis map shows where items are with a\n"<c1>?<c0>". You learn what they are when you\ncheck them.\n
+e2e0690381	About Mark
+fb05f789a1	Mark Wilkins\nJob: security guard\n\nHe served in Vietnam, and is strong\nfor his age. He thinks of his family\nand wishes for a quiet life.\n
+dd024619b4	<c1>[Traits]<c0>\nA sturdy man, with the best health of\nall eight, but a poor runner. Small\nhits don't stop him. He can charge\nin, or be a shield for his friends.\n
+7bb88c93c6	<c1>[Own item: Mark's Own Handgun]<c0>\nMark's favorite gun. It takes <c1>Handgun\nRounds<c0>.\n
+fa9efe98be	<c1>[Extra item: Handgun Magazine]<c0>\nIt fits handguns, <c1>Mark's Own Handgun<c0>\ntoo. It reloads quickly.\n
+7642e8dc65	<c1>[Special action 1: Guard]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{play:cross}<c0>)\nYou cross your arms, and most attacks\nhurt you less. It doesn't keep out\nthe virus.\n
+79689f16df	<c1>[Special action 2: Full swing]<c0>\n(hold <c1>{play:r1}<c0> until he aims\ndifferently, then <c1>{attack}<c0>, high\nor low too)\nWith a pole or the like, one mighty\nblow does great damage.\n
+5a41fcd903	<c1>[Also]<c0>\nHe can push alone what others can\nonly push together. But he can't hide\nin narrow places such as lockers.\n
+23b4a8681b	About Kevin
+4c8bb7276d	Kevin Ryman\nJob: police officer\n\nHe works for the Raccoon Police. Fit,\nand a very good shot. A cheerful man\nwho doesn't care about small things.\n
+75553b6313	<c1>[Traits]<c0>\nStrong, and the fastest of all eight.\nMade to go in first. Easy to play,\nand good for beginners.\n
+9440a53d52	<c1>[Own item: Kevin's Own .45 Auto]<c0>\nKevin's favorite handgun, and a\npowerful one. It takes <c1>.45 Auto\nRounds<c0>.\n
+692b96a11c	<c1>[Extra item: .45 Auto Magazine]<c0>\nIt fits <c1>Kevin's Own .45 Auto<c0>. It\nreloads quickly.\n
+3f64c5cb07	<c1>[Special action 1: Kick]<c0>\n(hold <c1>{play:r1}<c0> and press\n<c1>{play:cross}<c0>)\nThe kick makes an enemy stagger. It's\nfaster than ramming, and helps when\nthey are all around you.\n
+095b2d0eea	<c1>[Special action 3: Elbow]<c0>\n(empty hands, <c1>{play:r1}<c0> and\n<c1>{attack}<c0>)\nA stronger way to ram. With good\ntiming, it knocks the enemy down.\n
+6e8c2321f9	  <c1>Take care!<c0>\nThe others, and the enemies, keep\nmoving while you read this. When an\nenemy hits you, this screen closes.\n
+531d045e70	This guide names your own keys and\nbuttons. If you change the controls,\nthe names here change as well.\n
+c9aaf0e489	[Walking 1]\nWalk with the <c1>arrows or W A S D<c0>, or\nwith a controller's left stick.\n
+1ab0cdb478	[Walking 2]\nA controller's cross turns you and\nwalks forward and back. The left\nstick goes the way you see it on the\nscreen.\n
+45651738eb	[Aiming and attacking]\nHold <c1>{play:r1}<c0> to ready your\nweapon, then press <c1>{attack}<c0> to\nattack. Turn with the keys that walk.\nWhile you aim, <c1>{play:l1}<c0> chooses\nanother enemy.\n
+58e2a11810	[Reloading 1]\n"<c1>Combine<c0>" the ammo with the gun, or\npress <c1>{play:l1}<c0> while the gun is\nin your hand.\n
+7dbdd61a5c	[Reloading 2]\nIt takes longer the more rounds you\nload. Some items fill the whole gun\nat once.\n
+2aa609ed58	[Climbing]\nYou can climb steps and ladders.\nStand in front of one and press\n<c1>{play:circle}<c0>.\n
+4e3916206a	[Giving items away]\nChoose an item, then "<c1>Give<c0>", to offer\nit to someone.\n
+6f397a1575	[Asking for items]\nIn the inventory, choose an item that\nsomeone else has, then "<c1>Ask<c0>", to tell\nthem you want it.\n
+dab194fc8e	[Lending a shoulder]\nGo up to someone who is hurt and\npress <c1>{play:circle}<c0> to hold them up.\n<c1>{play:cross}<c0> lets them go. You can\nalso lift someone who is crawling.\n
+beba164355	[Speaking]\nPress <c1>{play:square}<c0> to say something\nabout what is going on. Even small\ntalk may hold a hint.\n
+e910c36951	[Calling out]\nWith the keys <c1>1, 2, 3 and 4<c0>, or a\ncontroller's right stick, you <c1>tell<c0>\nthe others what you want. Use it when\nyou need help.\n
+67f73207ac	[Your health]\nThe heartbeat line shows how you are.\n  FINE    (green)   healthy\n  CAUTION (yellow)  a light wound\n  CAUTION (orange)  a light wound\n  DANGER  (red)     badly hurt\n
+c2e4dde5ee	[Poison]\nSome attacks poison you. You then\nlose a little health all the time,\nand the heartbeat line says <c1>POISON<c0>.\n
+ae20b3a7fd	[Bleeding]\nSome attacks make you bleed. You then\nwalk slowly and lose health with\nevery step. The heartbeat line says\n<c1>BLEED<c0>.\n
+647ca05290	[The virus]\nThe virus gauge in the inventory\nshows how far you are infected. At\n100% you die, however healthy you\nare.\n
+dd9c5adc86	[Crawling 1]\nWithout any health left you crawl on\nthe floor. You can hardly attack\nthen, or go to another room.\n
+30356ff650	[Crawling 2]\nWhile you crawl, the virus spreads\nfaster than usual. Use something that\nheals, or have someone help you up.\n
+f1f3b7f514	[The map 1]\n<c1>{play:triangle}<c0> opens the map. It shows\nthe rooms you have been to. Find a\nmap of the place to see all of them.\n
+9e9d14ef74	[The map 2]\n Green room   you have been there\n Red room     you are here\n Yellow door  not tried yet\n Blue door    open\n Red door     locked\n
+180652c106	[Herbs 1]\nHerbs make you feel better.\n  Green Herb  heals wounds\n  Blue Herb   cures poison\n  Red Herb    makes others stronger\n
+f56c25288a	[Herbs 2]\nHerbs can be mixed.\n  Green + Red = a stronger herb\n\nTry other mixtures too. Each does\nsomething else.\n
+64e171d71d	[How the others are]\nWhen someone is in the same room,\nyour inventory also shows their virus\ngauge and what they carry.\n
+72a42169e8	[Items of the dead]\nWhen someone has died, open the\ninventory in the room where they lie.\nYou can still trade items with them.\n
+4654ce7d78	[Saving]\nCheck a typewriter in a scenario to\nsave the game.\n
+43ee9f1dea	You can go on from where you saved.\nWhen you save again, the new save\ntakes the place of the old one. You\ncan't keep several.\n
+62d07178da	Each typewriter can be used only so\nmany times. If you finish a scenario\nfrom a save, you get fewer points for\nit, among other things.\n
+d4c802b349	About the Training
+6e6ba65195	In the <c1>Training<c0> you learn the basics.\nGo from the first floor up to the\nroof and do each task on the way. Do\nthe last one on the roof, and the\n<c1>Training<c0> is over.\n
+39bd89f64f	  Take care!\n\nThis guide names your own keys and\nbuttons. If you change the controls,\nthe names here change as well.\n
+291f19fcb3	[Files]\nWhat you find out is kept in files.\nPress <c1>{play:start}<c0> to open the\ninventory, turn to "<c1>FILE<c0>" with\n<c1>{r1}<c0> or <c1>{l1}<c0>, and\nchoose a file.\n
+268f0e4047	You can read a file as often as you\nlike, once you have it. Look things\nup there again.\n
+2f5ac2302c	  Take care!\n\nThe game goes on while you look at\nthe inventory or a file. Don't read\nwhen an enemy is near.\n
+# file006.dat
+95972e4a7f	Dummy\n
+5fe0e5e912	Facility Circular
+e5ac7ae8a6	Number lock system of the fire walls\n\nIn a fire or other emergency, sensors\nlower the fire walls by themselves.\nTo open one, enter the <c1>three-digit\npasscode<c0> on its panel.\n
+12a7ab8a0e	The passcode is <c1>the same for every\npanel<c0> in the facility. For security,\nit changes every 24 hours. Be sure to\ncheck it on your own terminal at the\nmorning meeting.\n
+2430273f21	Device Settings Screen
+ddeb8a76f1	Main settings:\n  Maximum output  70000 kW/cm2\n  Emission time   180 sec\n  Emission area   120 cm radius\n  Timer           auto\n                       -> NEXT\n
+d6550f22b8	Safety sensors:\n  Object sensor    OFF\n  Heat sensor      OFF\n  Magnetic shutter ON\n    <c1>comes back on after a while<c0>\n                       -> NEXT\n
+3c5e4ce768	\n  *Error*\n  Only the system administrator\n  may change the settings\n\n                       -> OK\n
+4f7e39f9dc	Experiment Control File
+904f3e61a5	\nHandling of test subject T-0400TP\n(called "T" from here on)\n
+d51c563210	Starting it up:\nKeep the cradle (its own cooling\ncapsule) at the set temperature and\npressure, and send the startup\nprogram to "T". The program lets you\ncontrol certain actions of "T".\n
+22d1094a68	Enter the action program at the\ncontrol terminal from its <c1>MO disk<c0>. To\nkeep it secret, the program is\nscrambled with a security code.\nAlways send it straight from the\nmainframe room.\n
+0fc4ca4e03	The experiment:\nIn mock combat with "Hunters",\nmeasure how much damage it can take.\nAt the same time, test which comes\nfirst: the life support program or\nthe action program.\n
+0c1f592161	Note:\nAlways keep the conditions in the\nexperimentation lab the same. We\ncan't guarantee that "T" works as it\nshould in unusual conditions.\n
+a3e1fc36e5	Researcher's Journal
+e0ab4611b8	September 2\nThis past month, test subjects keep\nbreaking out of their culture cases.\nYesterday a colleague was there and\nneeded 30 stitches. We have to do\nsomething about it soon.\n
+f8bc09e503	September 8\nWe fitted titanium frames inside the\nculture capsules. In case one breaks\nall the same, the door of the room\nnow locks by itself.\n
+a05134e836	Once it locks, it won't open from\ninside as long as the sensor detects\na living subject. It's a second lock,\nso that no subject gets out of the\nnursery.\n
+0978726d18	To open it, the sensor has to go\noff... that is, the subject has to\ndie. And they are not likely to kill\nthemselves.\n
+5f7f513d0f	September 16\nA new test subject has come in,\n"Hunter Mu". They want to make\nHunters smaller, it seems. We'll keep\nit in the nursery for two weeks from\ntoday.\n
+b6861ebcf8	The papers say it is "somewhat\nweaker, but just as agile and good at\nfinding its enemy". The capsules are\nstronger now, but I still worry. It\nmight be wise to keep a weapon ready.\n
+1fb8a20a97	Memo to Carter
+ee5bd896be	Carter,\nThe remote control you asked for is\ndone. There's so much special gear in\nthis place, it was hard work to keep\nout the interference.\n
+98ab43890c	I told you how to use it. Get <c1>within\n6 feet<c0> and <c1>hold the button for at\nleast 2 seconds<c0>. At that size, I\ncan't give it any more power. It's a\nspecial signal, not a TV remote.\n
+ad3d9aa4bf	But... where do you want to use a\nthing like this? Well, I've got\nnothing to say as long as I get paid.\nDon't do anything too crazy.\n\n                       Jeffrey\n
+ca69d8e437	\n        Spare handle, to rework\n            6  ->  4\n\n            Maintenance room\n
+4990755085	CTS Manual
+8d23358704	About the CTS (Claymore detector)\n\nThis device detects Claymores (mines\nthat blow up in one direction) and\nwarns you of them with an alarm.\n
+7b61a3eeab	<c1>The closer you are, the faster the\nalarm beeps<c0>. Listen to it as you look\nfor the Claymores and get rid of\nthem.\n
+fc3cf1b3d1	To disarm one takes an expert. If\nthere is no other way, set it off\nfrom a distance. Take great care to\nstay out of the blast.\n
+14dc0d2796	Orders
+fd16b9a707	To Tommy Nielsen:\nYou know that the test subject was\ntaken from the cargo dock in your\ncharge. Of course, this must never\nbecome public.\n
+2909f18cec	The ringleader is Captain Rodriguez\nof the USS second squad. As of\nmidnight he is a traitor and has lost\nall authority. Get the cargo back and\nwipe out the traitors. You must not\nfail.\n
+985b15927c	We also hear, not yet confirmed, that\nsomeone is helping him escape.\nFamily, women or children: show no\nmercy. To be sure of silence, there\nis only one choice. You understand?\n
+5942c5d411	Our company does not tolerate people\nwho put its existence at risk. You\nare no exception. If you want to\nsleep well tonight, bring results and\nclear your name.\n                     B. Lowell\n
+5dafdd86dc	Reagent Refining File
+9cb5dd393c	Reagent AT1521\n\nAT1521 (called AT from here on) was\nmade to delay and hold back the\nsymptoms in those infected with the\nT-virus.\n
+cb1b0ff79e	AT works only before the symptoms\nshow. It does not remove the virus.\nIt only holds it back.\n
+83d89b20a5	Even so, it is extremely powerful. In\ntests on mice, it held back the virus\nin 99.91% of cases. There is almost\nno cure once the symptoms show. This\nis our only defense against "T".\n
+32ef5e3328	How to refine the reagent follows. Do\nnot take this file out of the\nfacility without a special reason.\n\n                   Michael Jenkins\n
+857a7495f3	\n\n  -Dozens of pages follow, full of\n   complicated chemical formulas-\n
+746636da51	Specimen List
+bcc7316eaf	    Subjects given the T-vi#us\n      1#96.05.14\n\nThe subjects bel#w will be given the\n#irus under controlled cond#tions.\n
+bb37fb92fa	#    Wol#gang Petersen\n  ##   Rio Grado#\n     #ichael Go#dsmith\n     Elliott Slay\n    ##m Yeong-ju\n#\n
+8d8d8dc7ee	  #  #hammad A#dul#\n####oko Suzuki        #\n   #Dai#uke Midori#wa\n#    Baek Cheong-hwa\n   ###la Diaz\n         ##\n
+86fd9cbe65	#####ncois A#dine##\n##   Matt Do#oho#\n  #   Frede#ick Masset\n#  ##       #         #\n  #  ##  #    #\n######  #      #    End\n
+02355f4c68	Delivery Permit
+103a1fb1bf	\nThe following goods may be brought\nin.\n\n  Tommy Nielsen\n  General Manager\n
+fc039e30d7	Cargo no.   CBL-0900092\nContents:   organic test subject\nKeep for:   48 hours\nConditions:\n  Temperature  -15 to +45 C\n  Humidity     5 to 85% RH\n  Pressure     86 to 106 kPa\n
+458b1f31bc	Note:\nKeep the oxygen inside the cargo low\n(14% or less). Do not leave it in the\nopen air for long.\n
+452e733726	June 10, 1998\n  Museum Sells Stuffed Animals\nIt has come out that the Rams Museum,\nclosed in February, put about 200\nstuffed wild animals up for auction.\n
+1b2316922d	Its sculptures and paintings went to\npublic museums and private\ncollectors, but nobody was told of\nthe animals. The police have asked\nthe auctioneer for a list of all that\nwas sold, and soon.\n
+5d9c707253	Some are said to be rare animals that\ninternational law forbids to sell.\nThe facts have to be checked quickly.\n
+fb23070e37	April 2, 1998\n     High Levels of Toxins in Sewers\nA citizens' environmental group\ntested the water and says it found\ntoxins far above the limits in the\ncity's main rivers and sewers.\n
+2d7f2def8d	The group tests every six months.\nThis past year, it says, the water\nhas gotten worse very fast. It has\nasked the city's environment office\nto find the cause and tell the\npublic.\n
+8c4f5fce2f	Money Scope
+0252570cee	August 1, 1998\n  Economist to Run for City Council?\nJoel Clarence (48), whose book "The\nOther Side of the Coin" is a best\nseller, hinted on a talk show that he\nmay run in the next election.\n
+bfa6585c5f	"If what I know can serve the\ncitizens, no joy could be greater,"\nhe said. The words were gentle, but\nshowed a strong will.\n
+099d44a4a3	Social security is stuck, and more\nand more people are out of work. Will\na fresh wind blow through city hall?\nWe will watch what he does next.\n
+# file015.dat
+1963fae994	Police Circular
+2078fdf8b0	Offices have been moved, and so has\nsome equipment. Everyone concerned,\nplease take note.\n
+c9c0965935	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>2236<c0>"\n
+57482b8473	2) From: 1F East office\n   To:   2F S.T.A.R.S. office\n               Number "5632"\n\nThank you for your help.\n     Raccoon Police, General Affairs\n
+ac1ddb2cea	Police Notice
+abe043a118	To all officers:\nViolent crime is rising, and the city\nis less safe. We will therefore\nstrengthen the station's security\nsystem. In the end, this protects the\ncitizens as well.\n
+0c6f9708c4	From this month, devices in key\nplaces will release <c1>nerve gas<c0> against\nrioters. The sensors react to anyone\nwho comes in without an ID tag or a\nvisitor's pass.\n
+a57410b54a	The sensors are very sensitive, so\nadjust them as needed. Everyone,\nplease use the system correctly and\nstay on guard.\n\n            Brian Irons, Chief\n
+d0f86b4681	\n\n            SECRET\n
+286a6c3869	- Copies of faxes, bills\n    -> using public money?\n- Check all he owns again\n- Can we get it out of the station?\n
+bb2b582de2	1996\n      April       $2200\n      September   $5000\n      October     $4000\n      November    $1500\n      December    $8000\n
+22bcec050b	1997\n      February    $1800\n      March       $4000\n      April      $10000\n      August      $8000\n      September  $12000\n
+f2edf38caa	      November   $10000\n      December   $10000\n1998\n      January     $5000\n      February    $2800\n      March       $3300\n
+8bf6ad1dab	      May         $2500\n      August     $15000\n      September\n
+f21e2e1e64	  2000 seized rounds, 4 customer\n  files. September 11 -> AMB\n                  ######\n\n(The part blacked out can be read as\n"B. IRONS")\n
+7b65469b17	Marvin's Memo
+0befe18367	The station was first built as a\nmuseum. When it closed in the late\n80s, the police bought it cheaply and\nrebuilt it. It was in the middle of\nthe city and had a garage, so it was\nvery practical.\n
+3339e374b2	They say our chief, Brian Irons, had\na say in the plans. The odd devices\nall over the station were his idea.\nTo stop crime, he says. Everyone\nthinks it's his obsession with art.\n
+5776ed3c56	The museum's special air ducts were\ntaken out. But a few were only closed\nat the ends, and the ducts are still\nthere. Couldn't we follow one and get\noutside?\n
+98915e1c40	Or the <c1>statue of the goddess in the\nhall<c0>. That was the main gallery, and\nthe base of the statue was its main\nshowcase. There's a good chance that\nsome mechanism is left. It's worth a\nlook.\n
+278c396f43	If only... we had believed the people\nof S.T.A.R.S., then maybe... No, it's\nno use complaining. We'll try\neverything, however slim the chance.\nWe can't die here.\n
+a631253680	Emergency Orders A
+ae7111e6c2	          Cleanup Operation\nTask:\n  Set explosives on Main Street\n  and put up barricades\nTime:\n  60 minutes from 7 pm today\n
+282bdd57d6	Men:\n  6\nNote 1:\n  Saving lives comes first, but if\n  someone doesn't answer when you\n  call out, you may shoot to kill.\n
+44c4ef6598	Note 2:\n  When the explosives are set, leave\n  the area at once and wait for\n  orders from headquarters.\n
+6fd98fd809	Emergency Orders B
+2a5987f42d	          Evacuation Advisory\nTask:\n  Lead the citizens out of the\n  area to be closed off\nTime:\n  7 pm today\n
+dfd00168c4	Men:\n  2\nNote:\n  Tell anyone who won't leave that\n  we can't answer for their safety.\n
+15f24905a8	Police Officer's Diary
+0eb2be3a86	September 19\nBy chance I got to know an old man.\nHis name is Thomas. He works at the\ntreatment plant in the back.\n
+d0fd88e25b	He's a nice old fellow once you talk\nto him, and he's crazy about chess.\nHe even had the keys for his work\nmade in the shape of chess pieces.\nThat's how bad it is.\n
+deea6041f6	We'll play chess tomorrow night. I\ncan't wait to see how good he is. He\nkept scratching himself, though.\nMaybe it's a rash. I hope he doesn't\nfall ill.\n
+bcd6629163	September 23\nThe old man is really good. I thought\nI was a strong player, but I never\nstood a chance. He wasn't bragging.\n
+8da92d9957	He's strong at chess, and he can eat,\ntoo. All through the game he moaned\n"I'm hungry" and ate one beef\nsandwich after another. But he looked\nterribly pale. Is he all right?\n
+4a5525fe6f	September\n\n\n\n  -The diary ends here...-\n
+4f37d10274	Bizarre Case File
+dd2c0fc779	Case 1\nPlace:\n  Western path, Arklay Mountains\nWhat happened:\n  A family of three on a camping trip\n  (father, mother and son) was\n  attacked. All died.\n
+b5111fe306	Each body had dozens of bites. The\nmarks were very much like human\nteeth. Most of the inner organs were\ngone.\n
+9680611771	Case 2\nPlace:\n  Boat dock on the Mendes River\nWhat happened:\n  A dock worker (male, 39) was\n  brutally killed. Most of the body\n  was gone.\n
+d3ae586a78	Pieces of what seemed to be birds and\nrabbits lay around as well. Near the\nplace, several suspicious people were\nseen with what looked like blood on\ntheir clothes.\n
+615474bf20	Case 3\nPlace:\n  The Lindley house, northwest\n  Arklay Mountains\nWhat happened:\n  An old couple bled to death. Both\n  had been bitten in the neck.\n
+2016ef27f6	What seemed to be the flesh of each\nwas found in the other's stomach. We\nstill don't know if someone else did\nthis later, or if there is another\ncause.\n
+571f2925e7	Envelope with a Resume
+75e0e8ca92	\n            Resume\n\n    Name: Leon S. Kennedy\n\n    To be opened only by those\n    concerned\n
+ce513edb95	\n\n\n\n  -The envelope is sealed tight...-\n
+01e385fc4c	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>1587<c0>"\n
+793ce578d8	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>2994<c0>"\n
+ad4c236700	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>3048<c0>"\n
+232aba0253	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>4425<c0>"\n
+147c0d207f	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>5170<c0>"\n
+ae81636d31	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>6703<c0>"\n
+c8b3ccb5b3	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>7312<c0>"\n
+5dea7032ff	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>8669<c0>"\n
+485de8de06	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>9851<c0>"\n
+7051a558ec	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>0764<c0>"\n
+6f879b25c8	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>3516<c0>"\n
+9fc49430b6	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>5835<c0>"\n
+eb247fb5f7	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>6249<c0>"\n
+777a916057	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>7177<c0>"\n
+96cf191240	Moved: 2 cabinets with number locks\n\n1) From: 2F S.T.A.R.S. office\n   To:   1F East office\n               Number "<c1>9408<c0>"\n
+# file026.dat
+8da35e4086	Kurt's Notebook
+2196f9f1fb	Month   Day\nA private hospital deep in the\nmountains... The more I dig, the more\nsuspicious it gets.\n
+ee65b3bdeb	Nobody tells how patients died there.\nThe supplier of their drugs hides\nbehind two or three front companies.\nNo doubt the "drugstore" is behind\nit, the real king of this city.\n
+11ffd467b1	They won't slip up if I play by the\nrules. What do I do...?\n
+f42bc96460	Month   Day\nWhat to do next: first, collect\nproof. I'm sure they run illegal\nclinical trials in that hospital,\nwith drugs that were never approved.\n
+c6b0ed0825	If I catch them at it, or bring back\nproof, they can't talk their way out.\nThey are cunning and organized. I\ncan't fight that and keep my hands\nclean.\n
+af84c8d275	Month   Day\nTomorrow night I'll pay the hospital\na "visit". A little danger can't be\nhelped. I'll show them that there are\nother powers than theirs.\n
+7f2b309bfd	Doctor's Accusation
+5a10f37bcf	This place has changed completely.\nWhat was left of the drugs must have\ndone this to the plants. Today I will\ndie here. I will confess it all, and\ngo to hell.\n
+b092349323	I am one of the doctors who took part\nin the experiments here. We gave\npatients Umbrella's unapproved drugs\nwithout telling them and sent in the\ndata, for a lot of money. We sold\nhuman lives.\n
+e725559086	The drugs they sent us were all\ninsane. I found out later that they\nused our data to make biological\nweapons as well.\n
+3aa801c695	The whole hospital was in it, but\nperhaps the administrator had another\nreason. His wife was a patient too,\nand could not be cured. He had to try\nanything, legal or not.\n
+a5ed10977e	Once a foreign drug company tipped\noff the police. But strings were\npulled, and nothing came of it. I\nlearned how powerful Umbrella is.\nThey are far more frightening than\nany police.\n
+d554128494	After a reporter was injured, the\npress took notice, and the hospital\nhad to close. But the truth never\ncame out. They took the evidence away\nand paid us to keep quiet.\n
+3da4cf7b10	For five years I have lived in\nanother city. I still hear the\nmoaning. The drugs must have poisoned\nme: I get weaker every day. Is it the\nprice for that madness?\n
+027d9dd0a0	I doubt that anyone will read this,\nbut I had to write it. ...Either way,\nI have had enough. I only want to be\nfree of it, as soon as I can.\n\n                             Alan\n
+d73f268d31	Administrator's Diary 2
+21cf713be1	Month   Day\nSince I began to give her "prey", she\ngrows much faster. By now she covers\nthe whole building. She only gets\nhungrier...\n
+8d210b7e7c	Month   Day\nThree today. Young people on their\nway home from camping. Arrogant and\nproud, so sure for no reason that the\nworld was waiting for them.\n
+029afeb8af	They said they were lost, so I showed\nthem the way. The one that was truly\nright for them.\n
+d24b666e32	Month   Day\nOne at noon, another at dusk. The\nsecond had a shotgun and shot me a\nfew times. But I feel no pain at all.\n
+b2837175dc	Now that I think of it, since I came\nhere I feel no heat, no cold, no\nhunger. I suppose I am no longer\nhuman. So what? All the better, if I\nam to protect Dorothy.\n
+ef881b3970	Month   Day\nNothing today. I want to hear you,\nhappy again.\n
+520c295e5d	Month   Day\nDorothy,\nDorothy,\nwhy do you cry? Does something hurt?\nI am with you.\n  Do   n't worry.\n
+84671bd904	Botanist's Notes
+0bed7cb807	March 15\nHow can I put into words what I felt\nwhen I found this ruin? Strange vines\nfar taller than a man. Giant petals\nlike a tropical insect-eating plant.\nBeyond doubt, it's a new species.\n
+13541b37dd	March 18\nRick, my assistant, and I have\ncarried our gear in and set up camp.\nWe want samples. But above all, we\ndon't want anyone else to know of\nthis place.\n
+15bead666f	March 19\nThis is bad. The plants block our\nway, as if they had a will of their\nown. Vines have closed up the only\ndoor out, too.\n
+c05085643c	March 20\nWe can't get out, whatever we try. We\nhave a satellite phone, but that's\nour last resort. Luckily we have food\nfor a week. We'll go on observing and\nlook for a way out.\n
+679dec8990	Month   Day\nRick keeps saying he feels someone in\nthe dark. He must be very tired. I\ndropped the satellite phone and broke\nit. I don't care about new species\nanymore. We have to get out...\n
+f503c9896e	Month   Day\nIn what seems to be the <c1>pharmacy<c0> I\nfound a tank full of chemicals. The\nvines around it are dead, so it must\nweaken the plant.\n
+e4050dda18	The vines on the walls have <c1>swollen\nlumps<c0>. They are rather soft, and I\ncould inject the chemical with a\nsyringe. It worked. If we use it\nwell, maybe we can get out.\n
+4dc8292806	Month   Day\nRick is dead. He was killed. Who is\nthat man...? Why does he attack us?\n
+47f5ff5402	Month   Day\n\n\n\n  Bianca, Jesse,\n  forgive your father\n  for going before you.\n
+1e12d77038	Administrator's Diary 1
+8fae95bf90	Month   Day\nIt is five years since my wife died.\n"Time heals all sorrow," people say,\nas if they knew. Nonsense. I am torn\napart, and nothing will ever heal it.\n
+2c76fe7711	There is only despair before me now.\nOh, Dorothy... why did you leave me\nbehind...?\n
+1d5edca698	Month   Day\nI could not forget her, and went back\nto that hospital. They have hushed it\nall up, but for me nothing is over.\n
+0203bdb51d	A strange plant grows all over the\nwalls of the intensive care unit in\nthe basement. Suddenly I heard my\nwife's voice in my head. Am I\nimagining it? No... it's hers...\n
+e9c17c5efc	Month   Day\nI have decided to believe that this\nplant is my wife, born again. If I\ncan give her what she wants, maybe my\nsorrow will ease.\n
+dcfd83d847	Month   Day\nA week has passed. Dorothy has grown\nout of the basement. Something like a\nbulb has come up from the floor of\nher room. She likes the stray dogs\nand birds that I catch.\n
+151541d91e	Every day is full. This is good. I\nwill stay here and serve her for the\nrest of my life.\n
+7856937b4a	Clinical Trial Report
+d8bc1c5607	Subject:  Doug Frost\nAge:      68\n\nTrial began: March 14, 1993\nDoctor:      Alan Eldart\n
+fbefddb1dc	3/14\n  22:00  Given T-JCCC203\n  08:30  Changes in cancer cells\n3/15\n  17:00  Cancer cells gone\n
+2107e70bf4	3/16\n  08:30  Doing well, has appetite\n  17:00  Strong appetite\n3/17\n  23:00  Sudden turn for the worse\n
+07166ab2a5	3/18\n  01:17  Subject died\n
+60e6c6e1b0	Subject:  Dorothy Lester\nAge:      34\n\nTrial began: May 20, 1993\nDoctor:      Alan Eldart\n
+49c7093584	5/20\n  13:00  Given T-JCCC203\n5/21\n  08:30  Blood pressure and pulse\n         back to normal\n
+6a46cdd419	5/21\n  17:00  Breathes by herself,\n         respirator taken off\n5/21\n  12:30  Brain waves back to normal\n  23:15  Conscious again\n
+0444ee2190	5/22\n  17:30  Doing well, has appetite\n5/23\n  08:30  Strong appetite\n  13:20  Brain waves change in cycles\n  19:00  Stable\n
+ec15446049	5/24\n  08:30  Strong appetite\n  17:00  Strong appetite\n5/25\n  08:30  Strong appetite\n  17:00  Strong appetite\n
+9e08d9d442	         Strong appetite\n         Strong appetite\n         Strong appetite\n         Strong appetite\n         Strong appetite\n
+3097d5bd88	Pharmacist's Memo
+484688a7ee	Care of the special solvent\n\nThe solvent numbs parts of a specimen\nand removes cells that don't fit.\nThin it 50 to 100 times before use.\nHandle it with great care.\n
+4028f2a2ae	Seal the tank of undiluted solvent\nand keep it at an even temperature.\nIn open air it grows more toxic and\nmakes a lot of an enzyme that\ndestroys cell walls.\n
+82a0ed2574	To take some from the tank, use its\n<c1>syringe<c0>, and only a little at a time.\nDon't drink it or touch it, of\ncourse, and try not to breathe in the\nfumes.\n                            Davis\n
+7994b1a86b	Mountain Patrol News
+1f72f80e12	  Old Mountain Path Closed for Fall\n  and Winter\n\n      September to December\n
+f4950f5fe1	In recent years, more and more people\nhave been lost in the northwest\nArklay Mountains. Thick fog is\nexpected in the woods from fall to\nwinter, so the danger will grow.\n
+3f3fd7d5a2	We ask all who live nearby not to use\nthe old mountain path in these\nmonths, unless it is urgent.\n\n      Chief of the Mountain Patrol\n
+4b16e9409e	Name Tag
+19d28a86cb	    72 Euston St.\n    West Raccoon City\n\n      Lucy Mallett\n\n  Born June 2, 1994   Blood type A\n
+6388ebd2ed	September 6, 1998\n  Ghost? Masked Man Roams the Woods\nPeople who live near the northwest\nArklay Mountains keep seeing a\nsuspicious figure with a mask in the\nwoods.\n
+49480b7834	A lot of blood, it seems from stray\ndogs and crows, was found on the\nforest road by the river. There is\nunease in the air.\n
+b100d29090	Some worried people say it is the\nghost of a patient who died in the\nhospital that closed 5 years ago. The\nbizarre cases there are not\nforgotten. Will blood be spilled\nthere again?\n
+3fe77cae37	September 9, 1998\n     Gun Shop Robbed\nEarly on September 8, two men broke\ninto McCreary's, a gun shop on\nClemens Street, and got away with\n$800, a shotgun and ammunition.\n
+8c304d0d7c	The Raccoon Police are now\nquestioning them. Both admit the\nrobbery, but are vague about where\nthey come from. It is still not known\nwho they are.\n                  Alyssa Ashcroft\n
+49f419c417	Anesthetic Memo
+64af2ba443	Have these ready by 19:00 tomorrow:\n  To start:   Midazolam (150)\n  To keep:    Isoflurane (200)\n  To relax:   Pancuronium (50)\nBefore that, from 19:30:\n  Atropine, pentazocine (50 each)\n
+3ea172e1a5	Sealed Letter
+5dd3452bd8	\n\n    Mr. Albert Lester\n
+062ad3a5f3	\n\n            Greg Mueller\n\n  -The envelope is sealed tight...-\n

@@ -1,0 +1,652 @@
+# What a character says when their voice has other words than the line in speech.tsv, which several voices share. The key of the line, the voice
+# file, the words. docs/ENGLISH.md, The voices.
+e41d5a39d2:C0_0005	<p1><c0>Hey there!
+d04fc63381:C0_0008	<p1><c0>Hey, hey!
+e00cb76578:C0_0011	<p1><c0>Hello there!
+72cd93942c:C0_0017	<p1><c0>Hey, you! Alyssa!
+1d0fe21e68:C0_0019	<p1><c0>Excuse me!
+cfe7be9f39:C0_0019	<p1><c0>Excuse me!
+1d0fe21e68:C0_0025	<p1><c0>Hey there!
+c5ec3669ce:C0_0027	<p1><c0>Hello
+3a9eabfe12:C0_0113	<p1><c0>Help!
+998d46e18d:C0_0115	<p1><c0>Help me, please!
+baa42a3ade:C0_0115	<p1><c0>Help me, please!
+998d46e18d:C0_0116	<p1><c0>Help me!
+cc8668a184:C0_0116	<p1><c0>Help me!
+855cd0ce8c:C0_0161	<p1><c0>Go!
+6b7acaa734:C0_0162	<p1><c0>Go now!
+855cd0ce8c:C0_0163	<p1><c0>Go now!
+624f64af5f:C0_0173	<p1><c0>Move
+ce3d07de1a:C0_0174	<p1><c0>Let's go
+23cd18b934:C0_0175	<p1><c0>Let's go!
+505f3efed2:C0_0175	<p1><c0>Let's go!
+624f64af5f:C0_0178	<p1><c0>Move it!
+58debc765b:C0_0185	<p1><c0>Uh-huh
+58debc765b:C0_0187	<p1><c0>Uh-huh
+ce3d07de1a:C0_0236	<p1><c0>Come on!
+505f3efed2:C0_0238	<p1><c0>Here!
+ef4aafe0e2:C0_0238	<p1><c0>Here!
+096dd6c983:C0_0240	<p1><c0>Wait a minute
+bd406ddb2c:C0_0241	<p1><c0>Good
+ef4aafe0e2:C0_0244	<p1><c0>Come here!
+096dd6c983:C0_0245	<p1><c0>Wait a minute!
+2583d54f37:C0_0270	<p1><c0>Your timing sucks
+2583d54f37:C0_0271	<p1><c0>Your timing sucks!
+2583d54f37:C0_0272	<p1><c0>Wait!
+a8ed098e3a:C0_0273	<p1><c0>Wait
+a8ed098e3a:C0_0274	<p1><c0>Wait!
+a8ed098e3a:C0_0276	<p1><c0>Wait
+49575a9f5e:C0_0292	<p1><c0>Never
+1365748b5f:C0_0331	<p1><c0>Roger
+eb4891d4b6:C0_0345	<p1><c0>Not really
+96f7b29a50:C0_0349	<p1><c0>I have no idea. Sorry, pal...
+96f7b29a50:C0_0351	<p1><c0>I'm not sure. Sorry, pal...
+9bf44ba10d:C0_0364	<p1><c0>What now?
+a888151884:C0_0386	<p1><c0>What happened?
+f3ba668c5d:C0_0386	<p1><c0>What happened?
+9bf44ba10d:C0_0402	<p1><c0>What exactly?
+6e506b2c26:C0_0418	<p1><c0>I'm sorry, but check that yourself
+0501cdff2e:C0_0436	<p1><c0>I'll keep searching
+0501cdff2e:C0_0438	<p1><c0>Forget it, I'll try to open it
+875b471e28:C0_0465	<p1><c0>Thanks
+69eb9782f7:C0_0472	<p1><c0>Perfect
+4b22a5f25a:C0_0481	<p1><c0>I feel like shit
+ea4c9cdd07:C0_0515	<p1><c0>Take it!
+cfbff629c9:C0_0528	<p1><c0>Damn it!
+d39e7d6493:C0_0657	<p1><c0>Brace yourself!
+9bf44ba10d:C0_0706	<p1><c0>What?
+9bf44ba10d:C0_0707	<p1><c0>What?
+9bf44ba10d:C0_0710	<p1><c0>I heard you the first time
+ae1d2437be:C0_0717	<p1><c0>I disagree
+3049d258e7:C0_0719	<p1><c0>Who knows? That door... I think
+96f7b29a50:C0_0720	<p1><c0>That's wrong
+632167ed30:C0_0734	<p1><c0>This is it! This should open it
+63efadca7f:C0_0736	<p1><c0>Excellent! Thanks
+f6853026c7:C0_0764	<p1><c0>Did you find it?
+bb582c76c1:C0_0768	<p1><c0>Good. It's on 2F, all the way north
+abdd28431a:C0_0777	<p1><c0>I found it! The "V-Poison"
+419b30afc7:C0_0778	<p1><c0>Good. I owe you one
+0227ed21b9:C0_0779	<p1><c0>This must be it! The "T-Blood"
+ec183de122:C0_0779	<p1><c0>This must be it! A bottle of liquor...
+10f75b8677:C0_0780	<p1><c0>I found it. A key, but...
+56d6c9ac24:C0_0780	<p1><c0>I found it. The "V-Poison"
+a0c7c6f750:C0_0780	<p1><c0>I found it. The "P-Base"
+f7c2a51cf4:C0_0780	<p1><c0>I found it. The "T-Blood"
+84a2cf0573:C0_0833	<p1><c0>A little more!
+9a71feff7e:C0_0853	<p1><c0>Thank you!
+419b30afc7:C0_0855	<p1><c0>Thanks!
+875b471e28:C0_0855	<p1><c0>Thanks!
+26e3b145f7:C0_0860	<p1><c0>Have a look
+a888151884:C0_0874	<p1><c0>Step aside!
+7f55f03a6a:C0_0885	<p1><c0>Yeah, sort of
+69eb9782f7:C0_0902	<p1><c0>Thank you
+b249c2ed45:C0_0923	<p1><c0>What's that sound?
+bbe00de04c:C0_0924	<p1><c0>Shh!
+baaf2aee6c:C1_0001	<p1><c0>You! Kevin!
+4cde4f89df:C1_0005	<p1><c0>Hey there!
+f74431859e:C1_0005	<p1><c0>Hey there!
+1d0fe21e68:C1_0019	<p1><c0>Excuse me!
+c5ec3669ce:C1_0025	<p1><c0>Hey there!
+ea8b442d1e:C1_0029	<p1><c0>Listen to me
+a1a6d7bb42:C1_0037	<p1><c0>Hi
+3a9eabfe12:C1_0111	<p1><c0>Help me!
+d21dfa069b:C1_0111	<p1><c0>Help me!
+3a9eabfe12:C1_0112	<p1><c0>Help me, please!
+a816bf9011:C1_0112	<p1><c0>Help me, please!
+3a9eabfe12:C1_0114	<p1><c0>Help!
+a816bf9011:C1_0114	<p1><c0>Help!
+a816bf9011:C1_0115	<p1><c0>Please help!
+d21dfa069b:C1_0115	<p1><c0>Please help!
+3a9eabfe12:C1_0127	<p1><c0>Please help me
+d21dfa069b:C1_0127	<p1><c0>Please help me
+3a9eabfe12:C1_0140	<p1><c0>Come on, help me
+7ed079580e:C1_0163	<p1><c0>Go now!
+ef4aafe0e2:C1_0168	<p1><c0>Come on!
+bd5db16574:C1_0222	<p1><c0>What kept you?
+ef4aafe0e2:C1_0235	<p1><c0>Come on!
+ef4aafe0e2:C1_0236	<p1><c0>Come on!
+ef4aafe0e2:C1_0237	<p1><c0>Here!
+ef4aafe0e2:C1_0238	<p1><c0>Here
+fe4b39d52e:C1_0240	<p1><c0>Wait a minute
+1410cabfde:C1_0243	<p1><c0>No way
+cce2a01518:C1_0243	<p1><c0>No way
+4a22bca446:C1_0249	<p1><c0>Good
+da0019bab8:C1_0249	<p1><c0>Good
+954cc10bd1:C1_0272	<p1><c0>Wait!
+954cc10bd1:C1_0274	<p1><c0>Wait
+a8ed098e3a:C1_0275	<p1><c0>Wait
+a8ed098e3a:C1_0276	<p1><c0>Wait!
+484461cbd1:C1_0277	<p1><c0>Wait
+484461cbd1:C1_0278	<p1><c0>Wait
+484461cbd1:C1_0279	<p1><c0>Wait
+3f23dd0fbf:C1_0301	<p1><c0>Yes
+da0019bab8:C1_0301	<p1><c0>Yes
+3f23dd0fbf:C1_0304	<p1><c0>Yeah
+4a22bca446:C1_0304	<p1><c0>Yeah
+3f23dd0fbf:C1_0329	<p1><c0>All right!
+4a22bca446:C1_0329	<p1><c0>All right!
+1410cabfde:C1_0339	<p1><c0>No
+29c36cb7db:C1_0339	<p1><c0>No
+29c36cb7db:C1_0342	<p1><c0>Never
+cce2a01518:C1_0342	<p1><c0>Never
+6616ed15b7:C1_0352	<p1><c0>Nothing in particular
+fe4b39d52e:C1_0455	<p1><c0>Wait
+fe4b39d52e:C1_0456	<p1><c0>Wait
+b7fffe4bdd:C1_0463	<p1><c0>Thanks
+1dc492482c:C1_0467	<p1><c0>Thank you
+1dc492482c:C1_0468	<p1><c0>Thank you
+1dc492482c:C1_0470	<p1><c0>Thank you very much
+d9c788bcf8:C1_0634	<p1><c0>Open it!
+22a148d753:C1_0635	<p1><c0>Open it!
+1dfc9bebae:C1_0655	<p1><c0>Don't give up!
+414338bf89:C1_0688	<p1><c0>Here! Even this might do as medicine...
+0dd5f3463b:C1_0692	<p1><c0>It's him!
+4d5db422a0:C1_0701	<p1><c0>Which one... What does this key open?
+b40b03a380:C1_0704	<p1><c0>Who?
+07030c59d0:C1_0720	<p1><c0>That's wrong
+390c799a3e:C1_0764	<p1><c0>Did you find it?
+bd5db16574:C1_0776	<p1><c0>I'm no good at this
+1493d38402:C1_0777	<p1><c0>I found it! Daylight... Now we can get out alive
+f50e14c28f:C1_0779	<p1><c0>This must be it! The "T-Blood"
+508f141684:C1_0780	<p1><c0>I found it! The "T-Blood"
+7276f25cf9:C1_0780	<p1><c0>I found it! The "V-Poison"
+c885c47057:C1_0783	<p1><c0>Now let's hurry! I'll put in the "P-Base"
+6f05061ca0:C1_0788	<p1><c0>There's no time left! I'll put in the "V-Poison"
+7fbb3b65f4:C1_0807	<p1><c0>Why?
+bd5db16574:C1_0827	<p1><c0>Wait there!
+98e28b0062:C1_0889	<p1><c0>Hold on
+339bda27af:C1_0945	<p1><c0>Oh shit!
+e1f9cd0225:C1_0945	<p1><c0>Oh shit!
+3118761763:C1_0950	<p1><c0>Do not drop your guard
+ed02ae40f7:C1_0962	<p1><c0>Here's what I'm thinking
+04667c4068:C1_0965	<p1><c0>Here's what I'm thinking... That key's probably for...
+ea8b442d1e:C2_0005	<p1><c0>Hey there!
+e00cb76578:C2_0020	<p1><c0>Excuse me!
+5a0e06e0ec:C2_0111	<p1><c0>Help me!
+a9891b4e16:C2_0111	<p1><c0>Help me!
+5a0e06e0ec:C2_0112	<p1><c0>Help me, please!
+a9891b4e16:C2_0112	<p1><c0>Help me, please!
+bc5171cc11:C2_0114	<p1><c0>Help!
+bc5171cc11:C2_0115	<p1><c0>Please help!
+1359ea4004:C2_0160	<p1><c0>Go!
+1359ea4004:C2_0162	<p1><c0>Go now!
+1359ea4004:C2_0163	<p1><c0>Go now!
+c496b9430e:C2_0167	<p1><c0>We have to go!
+c496b9430e:C2_0172	<p1><c0>Let's go!
+c496b9430e:C2_0173	<p1><c0>Let's go!
+c496b9430e:C2_0175	<p1><c0>Hurry!
+9035f1ab6d:C2_0177	<p1><c0>Let's hurry!
+093dfe61b6:C2_0179	<p1><c0>Come on, come on, come on!
+9ca52225c3:C2_0185	<p1><c0>Uh-huh
+289a9b119b:C2_0211	<p1><c0>Come on, give me something! I don't have any keys!
+283459528a:C2_0219	<p1><c0>Look what I found
+d8be7b6922:C2_0220	<p1><c0>I found something weird
+fecd8df4ae:C2_0235	<p1><c0>Come on!
+fecd8df4ae:C2_0236	<p1><c0>Come on!
+fecd8df4ae:C2_0237	<p1><c0>Here!
+fecd8df4ae:C2_0238	<p1><c0>Here!
+c981c71c24:C2_0240	<p1><c0>Wait for a minute!
+ef1ae2f296:C2_0240	<p1><c0>Wait for a minute!
+70f51b42d1:C2_0241	<p1><c0>Good!
+c16b351df7:C2_0241	<p1><c0>Good!
+c981c71c24:C2_0270	<p1><c0>Why now?
+e7ce6fdd03:C2_0272	<p1><c0>Wait!
+e7ce6fdd03:C2_0273	<p1><c0>Wait
+ccb9980499:C2_0274	<p1><c0>Wait!
+bda275736d:C2_0299	<p1><c0>Never!
+a97a112e4b:C2_0301	<p1><c0>Yes?
+c16b351df7:C2_0301	<p1><c0>Yes?
+70f51b42d1:C2_0333	<p1><c0>Okay!
+a97a112e4b:C2_0333	<p1><c0>Okay!
+c16b351df7:C2_0333	<p1><c0>Okay!
+2675e349bd:C2_0339	<p1><c0>No
+2675e349bd:C2_0340	<p1><c0>No, no!
+8b27dd04f9:C2_0340	<p1><c0>No, no!
+175170ea8a:C2_0352	<p1><c0>Nothing special
+6b649aa97e:C2_0418	<p1><c0>Later!
+6b649aa97e:C2_0419	<p1><c0>Later!
+6b649aa97e:C2_0451	<p1><c0>I can't talk about it
+ccb9980499:C2_0455	<p1><c0>Wait!
+1977186736:C2_0461	<p1><c0>Thank you so much
+660be1b8b1:C2_0461	<p1><c0>Thank you so much
+660be1b8b1:C2_0463	<p1><c0>Thanks!
+1977186736:C2_0467	<p1><c0>Thank you
+660be1b8b1:C2_0467	<p1><c0>Thank you
+1977186736:C2_0471	<p1><c0>Thank you
+fa461982cb:C2_0596	<p1><c0>What?!
+9035f1ab6d:C2_0601	<p1><c0>Go!
+0dd5f3463b:C2_0693	<p1><c0>It's him!
+b40b03a380:C2_0707	<p1><c0>What?
+551b913378:C2_0735	<p1><c0>This is it! A key, but...
+6ccad2ca27:C2_0735	<p1><c0>This is it! A key, but...
+b9eff8ac48:C2_0735	<p1><c0>This is it! A bottle of booze...
+c350d685d9:C2_0735	<p1><c0>This is it! A card key
+d1284ccf03:C2_0735	<p1><c0>This is it! A nail gun, but...
+551b913378:C2_0742	<p1><c0>This won't work! I found a key, but...
+6ccad2ca27:C2_0770	<p1><c0>I hope this will work. I got a key, but...
+bda275736d:C2_0771	<p1><c0>No, not yet
+551b913378:C2_0778	<p1><c0>I found it! A key, but...
+6ccad2ca27:C2_0778	<p1><c0>I found it! A key, but...
+cf3e88e4fe:C2_0778	<p1><c0>I found it! A red jewel
+774ca622ab:C2_0780	<p1><c0>This must be it! The "P-Base"
+79a0b74ec5:C2_0780	<p1><c0>This must be it! The "T-Blood"
+d1284ccf03:C2_0780	<p1><c0>This must be it! A nail gun, but...
+ddfb6c6b66:C2_0780	<p1><c0>This must be it! The "V-Poison"
+f4a3a6c875:C2_0818	<p1><c0>What's that?
+8c5dba4823:C2_0828	<p1><c0>Do you need help?
+b249c2ed45:C2_0920	<p1><c0>Something's here!
+bbe00de04c:C2_0923	<p1><c0>Shh
+e41d5a39d2:C3_0005	<p1><c0>Hey there!
+a1a6d7bb42:C3_0011	<p1><c0>Hello there!
+ea8b442d1e:C3_0017	<p1><c0>Hey you!
+1d0fe21e68:C3_0020	<p1><c0>Excuse me!
+e00cb76578:C3_0023	<p1><c0>Hi!
+cfe7be9f39:C3_0047	<p1><c0>Anyone?
+baaf2aee6c:C3_0067	<p1><c0>Hey, is there anyone else? Kevin!
+eab3a3b3f7:C3_0111	<p1><c0>Help me!
+f07ab67e67:C3_0111	<p1><c0>Help me!
+baa42a3ade:C3_0112	<p1><c0>Help me, please!
+e0c38fc152:C3_0112	<p1><c0>Help me, please!
+eab3a3b3f7:C3_0112	<p1><c0>Help me, please!
+f07ab67e67:C3_0112	<p1><c0>Help me, please!
+baa42a3ade:C3_0114	<p1><c0>Help!
+eab3a3b3f7:C3_0114	<p1><c0>Help!
+baa42a3ade:C3_0115	<p1><c0>Please help!
+3a9eabfe12:C3_0119	<p1><c0>Help me
+8ec901f511:C3_0160	<p1><c0>Go!
+8ec901f511:C3_0161	<p1><c0>Go!
+8ec901f511:C3_0163	<p1><c0>Go now!
+855cd0ce8c:C3_0165	<p1><c0>Hurry up!
+855cd0ce8c:C3_0167	<p1><c0>We have to go!
+855cd0ce8c:C3_0171	<p1><c0>Move
+b291f454f5:C3_0173	<p1><c0>Let's go!
+390c799a3e:C3_0206	<p1><c0>Are you making any progress?
+9d09569f00:C3_0235	<p1><c0>Come on!
+9d09569f00:C3_0236	<p1><c0>Come on!
+9d09569f00:C3_0237	<p1><c0>Here!
+9d09569f00:C3_0238	<p1><c0>Here
+1cc56848af:C3_0240	<p1><c0>Wait for a minute
+30025c3f91:C3_0240	<p1><c0>Wait for a minute
+078fc87ce7:C3_0248	<p1><c0>Sorry
+078ee57b02:C3_0249	<p1><c0>Good
+aa663c9406:C3_0249	<p1><c0>Good
+d0a2190543:C3_0249	<p1><c0>Good
+1cc56848af:C3_0272	<p1><c0>Wait
+c36afb1704:C3_0272	<p1><c0>Wait
+c36afb1704:C3_0273	<p1><c0>Wait!
+22be03c1d7:C3_0301	<p1><c0>Yes
+d0a2190543:C3_0301	<p1><c0>Yes
+8e1daaf885:C3_0330	<p1><c0>Got it!
+aa663c9406:C3_0333	<p1><c0>All right!
+85f615e491:C3_0339	<p1><c0>No?
+85f615e491:C3_0342	<p1><c0>Never
+c44bd7230b:C3_0352	<p1><c0>Nothing worth noting
+2fa74579c5:C3_0373	<p1><c0>What?
+8298cc599f:C3_0384	<p1><c0>What happened? It won't open!
+f3ba668c5d:C3_0389	<p1><c0>What's wrong?
+f4a3a6c875:C3_0392	<p1><c0>What?
+c282f8ccc2:C3_0421	<p1><c0>I'm sorry, but check that on your own
+30025c3f91:C3_0455	<p1><c0>Wait!
+79304efe72:C3_0461	<p1><c0>Thank you so much
+8e5007c14a:C3_0461	<p1><c0>Thank you so much
+79304efe72:C3_0463	<p1><c0>Thanks
+8e5007c14a:C3_0463	<p1><c0>Thanks
+79304efe72:C3_0469	<p1><c0>Thank you very much
+8e5007c14a:C3_0471	<p1><c0>Thank you
+1f1f638d64:C3_0588	<p1><c0>Let's find out how we can get to the other side
+aed2f67bdc:C3_0634	<p1><c0>Open it!
+3118761763:C3_0654	<p1><c0>Don't give up
+d39e7d6493:C3_0657	<p1><c0>Brace yourself!
+cfd4c1988d:C3_0733	<p1><c0>I found a weapon... I'm not sure if this is useful
+76aa9fd056:C3_0770	<p1><c0>No, not yet
+6eeacc3699:C3_0777	<p1><c0>I found it! The "V-Poison"
+aa663c9406:C3_0778	<p1><c0>Good
+caf994866a:C3_0779	<p1><c0>This must be it! A key, but...
+7611f30807:C3_0780	<p1><c0>I found it. A nail gun
+ae77f84fff:C3_0780	<p1><c0>I found it. The "P-Base"
+ea46b11c08:C3_0780	<p1><c0>I found it. The "T-Blood"
+ed181b97e8:C3_0780	<p1><c0>I found it. The "V-Poison"
+9cfcae23f9:C3_0904	<p1><c0>Likewise
+b249c2ed45:C3_0920	<p1><c0>Something's here
+b249c2ed45:C3_0923	<p1><c0>Shhh!
+c9fbffb124:C3_0944	<p1><c0>Dear God!
+1d0fe21e68:C4_0004	<p1><c0>Hey there!
+f74431859e:C4_0004	<p1><c0>Hey there!
+cfe7be9f39:C4_0005	<p1><c0>Hey there!
+f74431859e:C4_0017	<p1><c0>Hey you!
+1d0fe21e68:C4_0020	<p1><c0>Excuse me!
+e41d5a39d2:C4_0020	<p1><c0>Excuse me!
+1d0fe21e68:C4_0030	<p1><c0>Listen
+b372a4dc60:C4_0094	<p1><c0>I'll help you
+088fbd72c9:C4_0110	<p1><c0>Somebody help
+cc8668a184:C4_0110	<p1><c0>Somebody help
+088fbd72c9:C4_0113	<p1><c0>Help me, damn it!
+cc8668a184:C4_0113	<p1><c0>Help me, damn it!
+eab3a3b3f7:C4_0113	<p1><c0>Help me, damn it!
+088fbd72c9:C4_0114	<p1><c0>Help!
+eab3a3b3f7:C4_0114	<p1><c0>Help!
+7ed079580e:C4_0162	<p1><c0>Go now
+7ed079580e:C4_0163	<p1><c0>Go now!
+9d09569f00:C4_0168	<p1><c0>Come on!
+9d09569f00:C4_0169	<p1><c0>Come on!
+9daa2a0537:C4_0171	<p1><c0>Move!
+36fb37d708:C4_0173	<p1><c0>Let's go!
+9daa2a0537:C4_0173	<p1><c0>Let's go!
+36fb37d708:C4_0178	<p1><c0>Move it!
+390c799a3e:C4_0211	<p1><c0>Give me something
+08a725c748:C4_0229	<p1><c0>What's going on?
+130a48f55a:C4_0240	<p1><c0>Wait for a minute
+954096ba98:C4_0240	<p1><c0>Wait for a minute
+776e868d52:C4_0241	<p1><c0>Good. You have my thanks
+d0a2190543:C4_0241	<p1><c0>Good
+fd289ab2f2:C4_0241	<p1><c0>Good
+bd406ddb2c:C4_0243	<p1><c0>No way
+484461cbd1:C4_0274	<p1><c0>Wait
+484461cbd1:C4_0275	<p1><c0>Wait!
+484461cbd1:C4_0276	<p1><c0>Wait!
+3f23dd0fbf:C4_0301	<p1><c0>Yes
+fd289ab2f2:C4_0301	<p1><c0>Yes
+078ee57b02:C4_0304	<p1><c0>Yeah
+3f23dd0fbf:C4_0304	<p1><c0>Yeah
+49aacaf067:C4_0329	<p1><c0>Got it
+d0a2190543:C4_0329	<p1><c0>Got it
+1d1041b0f9:C4_0330	<p1><c0>Right
+d0a2190543:C4_0330	<p1><c0>Right
+fd289ab2f2:C4_0330	<p1><c0>Right
+96f7b29a50:C4_0339	<p1><c0>No. Sorry, pal...
+142527d4ac:C4_0342	<p1><c0>Never
+96f7b29a50:C4_0342	<p1><c0>Never. Sorry, pal...
+761b9466b3:C4_0352	<p1><c0>Nothing useful
+f3ba668c5d:C4_0386	<p1><c0>What happened?
+f4c44a3078:C4_0421	<p1><c0>You check it
+27376829b8:C4_0463	<p1><c0>Thanks
+776e868d52:C4_0463	<p1><c0>Thanks
+27376829b8:C4_0467	<p1><c0>Thank you
+58b48af139:C4_0467	<p1><c0>Thank you
+27376829b8:C4_0471	<p1><c0>Thank you
+58b48af139:C4_0471	<p1><c0>Thank you
+422c2d50db:C4_0495	<p1><c0>It'll heal
+e1f9cd0225:C4_0506	<p1><c0>Jesus
+9daa2a0537:C4_0582	<p1><c0>We'd better go!
+9cb4077cf9:C4_0596	<p1><c0>What?
+ea4c9cdd07:C4_0609	<p1><c0>Stop it!
+9cfcae23f9:C4_0711	<p1><c0>I know that
+460a5e6160:C4_0732	<p1><c0>How about this? I've got a weapon
+5d052bc650:C4_0734	<p1><c0>This is it
+1d1041b0f9:C4_0737	<p1><c0>Not bad
+9f94d9d72f:C4_0749	<p1><c0>Searched everywhere
+631e801d00:C4_0750	<p1><c0>It's too early to give up
+6de12ad021:C4_0751	<p1><c0>Do a more thorough search
+f6853026c7:C4_0764	<p1><c0>You find it?
+ca654c988e:C4_0770	<p1><c0>Not yet
+60e9c67466:C4_0775	<p1><c0>It can't be
+b21e3f5ed3:C4_0777	<p1><c0>Found it! The "V-Poison"
+c350d685d9:C4_0777	<p1><c0>Found it! A card key
+1d1041b0f9:C4_0778	<p1><c0>Good
+d0a2190543:C4_0778	<p1><c0>Good
+10f75b8677:C4_0779	<p1><c0>This must be it. A key, but...
+1473d4baca:C4_0779	<p1><c0>This must be it. The "T-Blood"
+450326e0ca:C4_0780	<p1><c0>Found it. The "V-Poison"
+8e9f0e6619:C4_0780	<p1><c0>Found it. A nail gun...
+989efe43a7:C4_0780	<p1><c0>Found it. The "P-Base"
+ebf9f34813:C4_0780	<p1><c0>Found it. The "T-Blood"
+d650a2419f:C4_0834	<p1><c0>A little more
+e15209001b:C4_0842	<p1><c0>This way!
+776e868d52:C4_0856	<p1><c0>Thanks
+b249c2ed45:C4_0919	<p1><c0>Something's here
+bbe00de04c:C4_0922	<p1><c0>Shh!
+9df30149ef:C5_0007	<p1><c0>Hey, hey!
+ea8b442d1e:C5_0007	<p1><c0>Hey, hey!
+9df30149ef:C5_0085	<p1><c0>Are you feeling all right?
+077a57a31a:C5_0111	<p1><c0>Help me!
+261b67fd2c:C5_0111	<p1><c0>Help me!
+077a57a31a:C5_0112	<p1><c0>Help me, please!
+2722f7ff0f:C5_0112	<p1><c0>Help me, please!
+077a57a31a:C5_0115	<p1><c0>Please help!
+261b67fd2c:C5_0115	<p1><c0>Please help!
+2722f7ff0f:C5_0115	<p1><c0>Please help!
+a9891b4e16:C5_0120	<p1><c0>Help me
+cadd35fe1a:C5_0144	<p1><c0>Yeah
+e5705978fe:C5_0161	<p1><c0>Go!
+e5705978fe:C5_0162	<p1><c0>Go now!
+59c3d76e8b:C5_0163	<p1><c0>Go now!
+59c3d76e8b:C5_0164	<p1><c0>Hurry up
+7b823d6887:C5_0168	<p1><c0>Come on
+7b823d6887:C5_0169	<p1><c0>Come on!
+59c3d76e8b:C5_0170	<p1><c0>Move!
+a93e560e17:C5_0172	<p1><c0>Let's go
+a93e560e17:C5_0173	<p1><c0>Let's go!
+33bdad7caa:C5_0200	<p1><c0>Did you find anything new?
+7b823d6887:C5_0235	<p1><c0>Come on!
+7b823d6887:C5_0237	<p1><c0>Here!
+7b823d6887:C5_0238	<p1><c0>Here!
+1c61e8433a:C5_0239	<p1><c0>I'll pass
+c27e8dce6f:C5_0239	<p1><c0>I'll pass
+8f48683b14:C5_0240	<p1><c0>Wait for a minute
+ccc5502b2d:C5_0240	<p1><c0>Wait for a minute
+736d64e1bd:C5_0243	<p1><c0>No way. It's no good
+c27e8dce6f:C5_0243	<p1><c0>No way
+8f48683b14:C5_0245	<p1><c0>Give me a minute!
+ccc5502b2d:C5_0245	<p1><c0>Give me a minute!
+14dff4075f:C5_0249	<p1><c0>Good
+c12df690c0:C5_0249	<p1><c0>Good
+4e3c3393db:C5_0301	<p1><c0>Yes
+e9cf37a7e3:C5_0301	<p1><c0>Yes
+4e3c3393db:C5_0304	<p1><c0>Yeah
+e9cf37a7e3:C5_0304	<p1><c0>Yeah
+14dff4075f:C5_0317	<p1><c0>Right
+c12df690c0:C5_0317	<p1><c0>Right
+cadd35fe1a:C5_0317	<p1><c0>Right
+ceb813f0f4:C5_0323	<p1><c0>No kidding
+736d64e1bd:C5_0342	<p1><c0>Never. It's no good
+c27e8dce6f:C5_0342	<p1><c0>Never
+405bb54217:C5_0353	<p1><c0>I don't have anything so far
+4393ff3b58:C5_0419	<p1><c0>Not now!
+98887f20aa:C5_0425	<p1><c0>I'm really sorry
+1977186736:C5_0461	<p1><c0>Thank you so much
+aab9028a48:C5_0461	<p1><c0>Thank you so much
+aab9028a48:C5_0468	<p1><c0>Thank you
+1977186736:C5_0469	<p1><c0>Thank you very much
+1977186736:C5_0470	<p1><c0>Thank you very much
+a93e560e17:C5_0600	<p1><c0>Go!
+cde7827e12:C5_0601	<p1><c0>Go!
+9b6996e1b4:C5_0634	<p1><c0>Open it!
+ba3d42305f:C5_0635	<p1><c0>Open it! I know you're in there!
+03ac1e1b22:C5_0711	<p1><c0>I know that
+405bb54217:C5_0727	<p1><c0>No idea
+d4b6a75aac:C5_0734	<p1><c0>This is it! I've got a weapon
+14dff4075f:C5_0736	<p1><c0>Excellent!
+4c825fa963:C5_0737	<p1><c0>Not bad
+9e42d77461:C5_0737	<p1><c0>Not bad
+51b7187f3f:C5_0740	<p1><c0>What's this used for?
+98887f20aa:C5_0770	<p1><c0>No, not yet
+212f1df3c5:C5_0777	<p1><c0>I found it! A card key...
+35bf493367:C5_0777	<p1><c0>I found it! The "V-Poison"
+af9b9132dd:C5_0777	<p1><c0>I found it! A card key
+9e42d77461:C5_0778	<p1><c0>Good
+54ba124c5f:C5_0779	<p1><c0>This must be it! A key...
+8c5f6753f4:C5_0779	<p1><c0>This must be it! A key, but...
+d7483a920b:C5_0779	<p1><c0>This must be it! The "T-Blood"
+19083fbd4e:C5_0780	<p1><c0>I found it! The "V-Poison"
+218f604262:C5_0780	<p1><c0>I found it! The "P-Base"
+5df6f15473:C5_0780	<p1><c0>I found it! The "T-Blood"
+f7a81495fd:C5_0780	<p1><c0>I found it! A nail gun...
+cde7827e12:C5_0781	<p1><c0>Let's go!
+51b7187f3f:C5_0816	<p1><c0>What's that?
+f4a3a6c875:C5_0865	<p1><c0>This is what I needed
+b249c2ed45:C5_0920	<p1><c0>Something's here
+bbe00de04c:C5_0923	<p1><c0>Shhh!
+7b823d6887:C6_0024	<p1><c0>Hey there
+645d6cc98d:C6_0040	<p1><c0>What can we do?
+9f05dcba3f:C6_0044	<p1><c0>Come on, is anyone there?
+a9891b4e16:C6_0111	<p1><c0>Help me!
+f6844da835:C6_0111	<p1><c0>Help me!
+a9891b4e16:C6_0112	<p1><c0>Help me, please
+f6844da835:C6_0112	<p1><c0>Help me, please
+2722f7ff0f:C6_0114	<p1><c0>Help!
+f6844da835:C6_0114	<p1><c0>Help!
+2722f7ff0f:C6_0115	<p1><c0>Please help!
+a9891b4e16:C6_0115	<p1><c0>Please help!
+a9891b4e16:C6_0119	<p1><c0>Help me!
+d3d12ad8be:C6_0125	<p1><c0>Help!
+a93e560e17:C6_0160	<p1><c0>Go!
+582ad94be7:C6_0162	<p1><c0>Go now!
+a93e560e17:C6_0162	<p1><c0>Go now!
+65ce28a98c:C6_0168	<p1><c0>Come on
+8e4373d569:C6_0168	<p1><c0>Come on
+65ce28a98c:C6_0169	<p1><c0>Come on!
+8e4373d569:C6_0169	<p1><c0>Come on!
+eca8d3914f:C6_0174	<p1><c0>Hurry!
+ceb813f0f4:C6_0187	<p1><c0>Uh-huh
+65ce28a98c:C6_0237	<p1><c0>Here
+7b823d6887:C6_0237	<p1><c0>Here
+7b823d6887:C6_0238	<p1><c0>Here!
+8e4373d569:C6_0238	<p1><c0>Here!
+6f6e732eab:C6_0240	<p1><c0>Wait for a minute
+7b823d6887:C6_0244	<p1><c0>Come here!
+dfe6725d58:C6_0248	<p1><c0>Sorry
+be80182cfe:C6_0249	<p1><c0>Good
+c12df690c0:C6_0249	<p1><c0>Good
+6f6e732eab:C6_0272	<p1><c0>Wait!
+582ad94be7:C6_0281	<p1><c0>Run
+a950c5977c:C6_0301	<p1><c0>Yes
+be80182cfe:C6_0304	<p1><c0>Yeah
+c12df690c0:C6_0304	<p1><c0>Yeah
+9639de866c:C6_0317	<p1><c0>Right
+9f05dcba3f:C6_0317	<p1><c0>Right
+a950c5977c:C6_0317	<p1><c0>Right
+be80182cfe:C6_0317	<p1><c0>Right
+43f3a20ab8:C6_0339	<p1><c0>No. I'm sorry
+43f3a20ab8:C6_0342	<p1><c0>Never. I'm sorry
+d937edc0c8:C6_0353	<p1><c0>I couldn't find anything
+a0c8552add:C6_0372	<p1><c0>What?
+f4a3a6c875:C6_0388	<p1><c0>What's wrong?
+751bf92674:C6_0419	<p1><c0>Later, please
+1977186736:C6_0461	<p1><c0>Thank you so much
+e510e68c77:C6_0461	<p1><c0>Thank you so much
+79304efe72:C6_0463	<p1><c0>Thanks
+1977186736:C6_0467	<p1><c0>Thank you
+ed5e39c2b6:C6_0467	<p1><c0>Thank you
+1977186736:C6_0469	<p1><c0>Thank you very much
+79304efe72:C6_0469	<p1><c0>Thank you very much
+ed5e39c2b6:C6_0469	<p1><c0>Thank you very much
+496d111314:C6_0570	<p1><c0>Please open the door!
+1092138048:C6_0601	<p1><c0>Go!
+0f9f98e088:C6_0657	<p1><c0>Brace yourself!
+9e663d4709:C6_0687	<p1><c0>There!
+a93e560e17:C6_0691	<p1><c0>Over there!
+95087792da:C6_0711	<p1><c0>I know that. I don't have the key...
+d937edc0c8:C6_0727	<p1><c0>No idea
+f51656e4b4:C6_0733	<p1><c0>I found... a weapon... I'm not sure if this is useful or not
+14dff4075f:C6_0737	<p1><c0>Not bad
+0b1eacdecd:C6_0770	<p1><c0>No, not yet
+fe9e7b0571:C6_0777	<p1><c0>I found it. The "V-Poison"...
+3d586853bc:C6_0779	<p1><c0>This must be it. The "T-Blood"
+6ccad2ca27:C6_0779	<p1><c0>This must be it. A key, but...
+ea5ce674bd:C6_0779	<p1><c0>This must be it. A key...
+59576a8d4d:C6_0780	<p1><c0>I found it. The "T-Blood"
+7137c5ac81:C6_0780	<p1><c0>I found it. The "V-Poison"
+943969d3c4:C6_0780	<p1><c0>I found it. The "P-Base"...
+c5daab3cde:C6_0780	<p1><c0>I found it. A nail gun...
+f9de54fff1:C6_0790	<p1><c0>I shouldn't be doing this
+a0c8552add:C6_0854	<p1><c0>Huh? Oh!
+be80182cfe:C6_0863	<p1><c0>Take this
+b249c2ed45:C6_0920	<p1><c0>Something's here
+bbe00de04c:C6_0923	<p1><c0>Shh
+a1a6d7bb42:C7_0004	<p1><c0>Hey there!
+9df30149ef:C7_0018	<p1><c0>Excuse me?
+15351390d3:C7_0066	<p1><c0>If someone's there, help me!
+a9891b4e16:C7_0068	<p1><c0>Help me!
+abf829ad0b:C7_0081	<p1><c0>Hey, are you all right?
+1d9c876945:C7_0085	<p1><c0>Are you feeling all right?
+14dff4075f:C7_0107	<p1><c0>Yes
+2722f7ff0f:C7_0112	<p1><c0>Help me, please!
+2722f7ff0f:C7_0114	<p1><c0>Help!
+5a0e06e0ec:C7_0114	<p1><c0>Help!
+99f1bf7996:C7_0114	<p1><c0>Help!
+5a0e06e0ec:C7_0115	<p1><c0>Please help
+99f1bf7996:C7_0115	<p1><c0>Please help
+c12df690c0:C7_0140	<p1><c0>Yeah
+c12df690c0:C7_0142	<p1><c0>Yeah
+a93e560e17:C7_0160	<p1><c0>Go!
+a93e560e17:C7_0161	<p1><c0>Go!
+65ce28a98c:C7_0169	<p1><c0>Come on!
+89f36e513b:C7_0169	<p1><c0>Come on!
+9eff8d840b:C7_0170	<p1><c0>Move!
+9eff8d840b:C7_0171	<p1><c0>Move!
+a2fbeb0318:C7_0219	<p1><c0>Well, I found this thing
+65ce28a98c:C7_0235	<p1><c0>Come on!
+89f36e513b:C7_0235	<p1><c0>Come on!
+65ce28a98c:C7_0236	<p1><c0>Come on!
+e3a61d1409:C7_0236	<p1><c0>Come on!
+65ce28a98c:C7_0237	<p1><c0>Here
+e3a61d1409:C7_0237	<p1><c0>Here
+89f36e513b:C7_0238	<p1><c0>Here!
+e3a61d1409:C7_0238	<p1><c0>Here!
+22d74faf5c:C7_0239	<p1><c0>No... I can't get through...!
+22468b20f8:C7_0240	<p1><c0>Wait for a minute
+e55ed4de54:C7_0242	<p1><c0>Sorry, but...
+a50447446b:C7_0248	<p1><c0>Sorry
+440855c8cf:C7_0249	<p1><c0>Good!
+d0514ca537:C7_0249	<p1><c0>Good!
+e9cf37a7e3:C7_0249	<p1><c0>Good!
+22468b20f8:C7_0270	<p1><c0>Wait a second
+22468b20f8:C7_0274	<p1><c0>Wait!
+ccc5502b2d:C7_0275	<p1><c0>Wait!
+ccc5502b2d:C7_0276	<p1><c0>Wait!
+440855c8cf:C7_0301	<p1><c0>Yes
+d0514ca537:C7_0301	<p1><c0>Yes
+e9cf37a7e3:C7_0301	<p1><c0>Yes
+440855c8cf:C7_0304	<p1><c0>Yeah
+d0a2190543:C7_0304	<p1><c0>Yeah
+d0a2190543:C7_0317	<p1><c0>Right
+e9cf37a7e3:C7_0317	<p1><c0>Right
+9639de866c:C7_0330	<p1><c0>Okay!
+a50447446b:C7_0338	<p1><c0>No. I'm sorry
+a50447446b:C7_0351	<p1><c0>I don't know. I'm sorry
+e0e5cc9794:C7_0374	<p1><c0>What?
+2b4094f03a:C7_0421	<p1><c0>Sorry, but I don't have time for that right now
+1977186736:C7_0461	<p1><c0>Thank you so much
+951b537f80:C7_0461	<p1><c0>Thank you so much
+a333e9fa4c:C7_0461	<p1><c0>Thank you so much
+a333e9fa4c:C7_0463	<p1><c0>Thanks
+1977186736:C7_0467	<p1><c0>Thank you
+951b537f80:C7_0467	<p1><c0>Thank you
+c40ba52bd8:C7_0621	<p1><c0>Don't come here!
+d557f4c33a:C7_0634	<p1><c0>Open it
+b8b66d2bb6:C7_0635	<p1><c0>Open it!
+c801b4ed1d:C7_0710	<p1><c0>Are you still talking to me?
+dcdda4e801:C7_0727	<p1><c0>No idea
+33bdad7caa:C7_0764	<p1><c0>Did you find it?
+e5adfa0e19:C7_0770	<p1><c0>No, not yet
+1ebfa6bd78:C7_0777	<p1><c0>I found it! A card key
+3d3c5f6228:C7_0777	<p1><c0>I found it! The "V-Poison"
+6eece81ddf:C7_0777	<p1><c0>I found it! A card key
+3d586853bc:C7_0779	<p1><c0>This must be it! The "T-Blood"
+54ba124c5f:C7_0779	<p1><c0>This must be it! A key...
+6ccad2ca27:C7_0779	<p1><c0>This must be it! A key, but...
+09ed4b7c38:C7_0780	<p1><c0>I found it! The "P-Base"
+28a97824de:C7_0780	<p1><c0>I found it! The "V-Poison"
+adb5a0e3dd:C7_0780	<p1><c0>I found it! The "T-Blood"
+f7a81495fd:C7_0780	<p1><c0>I found it! A nail gun...
+f9de54fff1:C7_0790	<p1><c0>Please don't make me do this
+b249c2ed45:C7_0919	<p1><c0>Something's here
+f488c9c317:C7_0928	<p1><c0>I don't have a good feeling about this
+8e27a352df:C7_0962	<p1><c0>I have this feeling... I think it's the key to something
+# Captions of scenes in one of their versions. The last seven are empty on the disc, though somebody speaks there.
+fa971ecda3:s011801a	<p1>This is the Raccoon City Police Department
+80bcf83d6a:s011801a	<p1>Please try to stay calm
+71eda5bbdb:s011801a	<p1>Vehicles are standing by to commence evacuation
+d8ee477fe2:s011801a	<p1>We need everyone here as quickly as possible
+50f8c3762d:s011802a	<p1>That's it then?
+c7bc7e7e6a:s011802a	<p1>Get in, please
+acb2d774d3:s020200b	<p1>Excuse me!
+acb2d774d3:s020200e	<p1>Hello?
+f1af2b6246:s412600h	<p1>Listen, everyone!
+03a91c923f:s011801b	<p1>You better have a damn good reason for this!
+03a91c923f:s011801c	<p1>For a moment there I thought you were serious!
+03a91c923f:s011801d	<p1>Please, we won't stand a chance!
+03a91c923f:s011801e	<p1>Is this a joke?
+03a91c923f:s011801f	<p1>You can kiss my ass!
+03a91c923f:s011801g	<p1>Why?
+03a91c923f:s011801h	<p1>What? You can't be serious!

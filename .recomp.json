@@ -4,15 +4,38 @@
   "wikidata": "Q2088616",
   "project": "OpenOutbreak",
   "system": "PS2",
-  "type": "recomp",
-  "status": "in-progress",
-  "targets": ["Windows", "Linux", "macOS"],
-  "approach": "Static recompilation of the PS2 programs to native code on a shared PS2 runtime, with online play on the revived servers.",
+  "type": "port",
+  "status": "playable",
+  "targets": [
+    "Windows",
+    "macOS",
+    "Linux"
+  ],
+  "approach": "Native port built from a matching decompilation of the game. Original and modern looks, three cameras, and online play inside the game.",
   "original": [
-    {"region": "Japan", "serial": "SLPM-65428"},
-    {"region": "Japan", "serial": "SLPM-65692"}
+    {
+      "region": "Japan",
+      "serial": "SLPM-65428"
+    }
   ],
   "maintainers": [
-    {"name": "HAB3X", "link": "https://github.com/HAB3X"}
-  ]
+    {
+      "name": "HAB3X",
+      "link": "https://github.com/HAB3X"
+    }
+  ],
+  "links": [
+    {
+      "label": "Decompilation",
+      "url": "https://github.com/HAB3X/Biohazard-1-2-Decomp"
+    }
+  ],
+  "launchers": [
+    {
+      "path": "recomplauncher.json",
+      "in": "release",
+      "format": "recomplauncher"
+    }
+  ],
+  "notes": "File 1 and File 2 in one app. Needs your own Japanese disc. English is built in."
 }

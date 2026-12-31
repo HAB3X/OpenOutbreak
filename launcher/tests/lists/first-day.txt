@@ -1,0 +1,15 @@
+# A player without a disc, then with the right one; then the game starts and ends, and the next start goes to home
+until first
+tell all
+drop file1.iso
+until checking
+expect Verifying…
+tell all
+expect Verified
+tell all
+key tap Enter
+until game
+until home
+expect Play, File 1, button
+tell all
+picture home

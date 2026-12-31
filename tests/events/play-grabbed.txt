@@ -1,0 +1,239 @@
+# In a zombie's hands, one key hammered 7 times a second gets the character free in the time that a controller needs for it (102 presses' worth)
+# No sign asks for it: the arm through the window lets go before any hand can get free.
+# says: drawn: nothing
+# says: 477AAC&7F00 is 0
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key down Left Shift
+key down A
+wait 80
+key up Left Shift
+key up A
+key down Left Shift
+key down D
+wait 15
+key up Left Shift
+key up D
+key down Left Shift
+key down S
+wait 105
+key up Left Shift
+key up S
+key down Left Shift
+key down A
+wait 30
+key up Left Shift
+key up A
+wait 10
+key down Left Shift
+key down W
+wait 20
+key up Left Shift
+key up W
+wait 5
+key down Left Shift
+key down S
+wait 45
+key up Left Shift
+key up S
+key down A
+wait 20
+key up A
+key tap E
+wait 30
+key down A
+key down S
+wait 20
+key up A
+key up S
+key tap E
+wait 20
+key tap E
+wait 35
+key down W
+wait 30
+key up W
+wait 5
+key tap E
+wait 45
+key tap E
+wait 30
+key down W
+key down A
+wait 20
+key up W
+key up A
+key tap E
+wait 45
+key tap E
+wait 30
+key down Left Shift
+key down S
+key down D
+wait 30
+key up Left Shift
+key up S
+key up D
+key down Left Shift
+key down W
+wait 20
+key up Left Shift
+key up W
+key down Left Shift
+key down D
+wait 40
+key up Left Shift
+key up D
+wait 10
+key down Left Shift
+key down D
+wait 20
+key up Left Shift
+key up D
+key down Left Shift
+key down S
+key down D
+wait 40
+key up Left Shift
+key up S
+key up D
+wait 5
+key down Left Shift
+key down W
+key down D
+wait 16
+key up Left Shift
+key up W
+key up D
+key down Left Shift
+key down W
+wait 16
+key up Left Shift
+key up W
+wait 3
+key down A
+wait 6
+key up A
+wait 3
+key down W
+wait 6
+key up W
+wait 5
+key tap Tab
+wait 15
+key tap Enter
+wait 8
+key tap Enter
+wait 120
+key tap E
+wait 110
+wait 20
+key down Left Shift
+key down S
+wait 108
+key up Left Shift
+key up S
+wait 5
+key down S
+wait 14
+key up S
+key down D
+wait 26
+key up D
+key down S
+key down D
+wait 16
+key up S
+key up D
+key down Left Shift
+key down S
+key down D
+wait 20
+key up Left Shift
+key up S
+key up D
+wait 10
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+drawn 200 376 240 28
+picture no-sign
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+value 477AAC&7F00

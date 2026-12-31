@@ -1,0 +1,43 @@
+# Escape: out of the first film, out of the pages and questions of SAVE/LOAD, one step at a time
+wait 1600
+key tap Escape
+wait 80
+key tap Space
+until main menu
+wait 20
+unlock
+mouse to 480 587
+wait 2
+click
+until options
+wait 40
+mouse to 214 342            # Game
+wait 5
+click
+wait 12
+mouse to 330 294            # Save Data...
+wait 5
+click
+until save and load
+wait 40
+mouse to 480 247            # SAVE DATA
+wait 3
+click
+until memory card: saved    # the first save is made without a question
+wait 20
+key tap Escape
+until save and load
+wait 40
+mouse to 484 247
+wait 5
+click
+until memory card: overwrite?
+wait 20
+key tap Escape
+until save and load         # one step back, and no second question
+wait 40
+key tap Escape
+until options
+wait 20
+key tap Escape
+until main menu

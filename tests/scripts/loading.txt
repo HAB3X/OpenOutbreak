@@ -1,0 +1,28 @@
+# The screen while a scenario loads. 48BF60 is the game's record of a scenario.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF60&FF=1
+picture loading
+wait 48BF78=28

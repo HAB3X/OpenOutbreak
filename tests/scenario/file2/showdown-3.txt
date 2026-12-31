@@ -1,0 +1,431 @@
+# Showdown 3 with Kevin on NORMAL, from the menus to the save: eleven rooms, one after another, with the enemies of Showdown 1 and 2 and
+# three more at the end. Each is hit by shots, but its health is set to almost nothing by order, for thousands of points take more than the
+# ammunition at hand. Orders also give Kevin his health (47C270) and rounds for his gun (399EC8) back. The way was found with branch
+# (tests/scripts/README.md).
+hide-movie
+wait 307D98&FF00=700
+wait 8BFE40=20000
+steps 30
+press start
+wait 8BFE40=30100
+press start
+wait 8BFE40&FFFFFF=50501
+steps 20
+# What the COLLECTION's shop sets in the save when the six short modes have been bought
+set 3130BC&FC0=FC0
+set 312758&FC0=FC0
+press circle
+wait 8BFE40&FFFFFF=20202
+press circle
+wait 8E8E48&FFFF=108
+steps 40
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press circle
+wait 8E8E48&FFFF=109
+steps 40
+press circle
+wait 8E8E48&FFFF=50B
+steps 40
+press circle
+wait 4912A0&FF=2
+wait 4912B8=1
+steps 100
+press start
+steps 25
+press right
+steps 8
+press down
+steps 8
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 20
+push 2826 1042 3
+release
+hold r1
+steps 25
+set 42C640&FFFF=64
+press circle
+steps 25
+release
+wait 3137BC&FFFF=2
+state first-down
+steps 215
+set 399EC8&FFFF=20
+hold cross
+push 6000 3560 45
+push 5850 3600 30
+release
+press circle
+steps 60
+hold cross
+walk 5809 3694 40
+walk 5809 5044 40
+walk 5799 8291 40
+walk 5810 11274 40
+push 5800 11500 90
+walk 5800 11500 40
+release
+push 5800 12000 6
+hold r1
+steps 20
+set 42E1A0&FFFF=64
+press circle
+steps 45
+press circle
+steps 45
+press circle
+steps 45
+release
+wait 3137BC&FFFF=3
+state second-down
+steps 95
+hold cross
+walk 10166 8717 40
+walk 10416 8667 40
+release
+set 42E1A0&FFFF=32
+push 10452 8420 6
+release
+steps 2
+hold r1
+steps 18
+press up
+steps 4
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 2
+push 10452 8420 6
+release
+steps 2
+hold r1
+steps 18
+press up
+steps 4
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 2
+push 10452 8420 6
+release
+steps 2
+hold r1
+steps 18
+press up
+steps 4
+press circle
+steps 25
+release
+wait 3137BC&FFFF=4
+state third-down
+steps 100
+set 47C270&FFFF=8FC
+push 4800 8900 4
+release
+hold r1
+steps 20
+set 42E1A0&FFFF=32
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+wait 3137BC&FFFF=5
+state fourth-down
+set 47C270&FFFF=8FC,399EC8&FFFF=20
+steps 88
+set 42E1A0&FFFF=32
+push 15690 1850 2
+release
+hold r1
+steps 22
+press circle
+steps 12
+press circle
+steps 18
+release
+steps 1
+push 16300 1500 2
+release
+hold r1
+steps 22
+press circle
+steps 25
+press circle
+steps 12
+release
+steps 1
+push 16113 1600 2
+release
+hold r1
+steps 16
+press circle
+steps 25
+press circle
+steps 12
+release
+steps 1
+push 16400 1244 4
+release
+hold r1
+steps 22
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 30
+release
+wait 3137BC&FFFF=6
+state fifth-down
+steps 130
+set 399EC8&FFFF=20
+hold cross
+walk 10486 2905 40
+walk 10986 2880 40
+walk 11136 2780 40
+release
+push 11201 2749 8
+press circle
+steps 40
+steps 30
+stick 0 1 390
+release
+steps 40
+push 11200 3900 14
+release
+hold r1
+steps 25
+set 42E1A0&FFFF=64
+press circle
+steps 30
+release
+wait 3137BC&FFFF=7
+state sixth-down
+steps 85
+hold r1
+steps 25
+set 42E1A0&FFFF=64,42D3F0&FFFF=64
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+wait 3137BC&FFFF=8
+state seventh-down
+steps 100
+hold cross
+walk 10300 2400 40
+release
+set 399EC8&FFFF=20
+push 11488 2195 2
+release
+hold r1
+steps 25
+set 42E1A0&FFFF=64,42B6E0&FFFF=1,42C640&FFFF=1,42D3F0&FFFF=1
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+wait 3137BC&FFFF=9
+state eighth-down
+steps 100
+set 47C270&FFFF=8FC,42E1A0&FFFF=32
+push 13700 4900 4
+release
+hold r1
+steps 20
+press circle
+steps 20
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 1
+release
+wait 3137BC&FFFF=A
+state ninth-down
+steps 100
+hold r1
+steps 25
+set 42E1A0&FFFF=1,42D3F0&FFFF=1,42C640&FFFF=64,42E990=3F800000
+press circle
+steps 30
+press circle
+steps 25
+press circle
+steps 25
+steps 5
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+set 42D3F0&FFFF=1,42E990=3F800000
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 20
+wait 3137BC&FFFF=B
+state tenth-down
+set 47C270&FFFF=8FC,42E1A0&FFFF=32
+steps 1
+push 5550 7550 2
+release
+hold r1
+steps 20
+press circle
+steps 25
+release
+steps 1
+push 5700 7700 4
+release
+hold r1
+steps 20
+press circle
+steps 25
+release
+steps 1
+push 5767 7861 8
+release
+hold r1
+steps 20
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 1
+push 5550 7550 1
+release
+hold r1
+steps 20
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 1
+set 42C640&FFFF=32
+push 5300 7000 1
+release
+hold r1
+steps 20
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 1
+push 5300 7000 2
+release
+hold r1
+steps 20
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 1
+push 5550 7550 4
+release
+hold r1
+steps 20
+press circle
+steps 25
+release
+steps 1
+push 5800 7300 1
+release
+hold r1
+steps 20
+press circle
+steps 25
+release
+steps 1
+state eleventh-down
+# The results and what is new in the collection. Then the card is formatted, and the game saves
+wait 4912A0&FF=D
+steps 60
+state results
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 400
+state saved
+press circle
+steps 60
+state next-scenario

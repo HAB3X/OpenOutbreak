@@ -1,0 +1,308 @@
+# Items: names and descriptions
+# itmsg.dat
+174c99eee7	Handgun
+f99d783515	Handgun SG
+7e2c655938	Handgun GL
+f97f2ccb65	Magnum Handgun
+ba2ceea711	Magnum Revolver
+60511fbd68	Handgun HP
+a7580bcb63	S&W Model 500
+d752b152e1	Revolver
+1a957790d9	Burst Handgun
+95ba69b2a5	Submachine Gun
+e620d86339	Shotgun
+3ddaae95f4	Special Hunting Rifle
+b9ce81d780	Assault Rifle
+746ba693b1	Submachine Gun FP
+b4370b09ec	Rocket Launcher
+4846db7829	Grenade Launcher (Explosive)
+c258636bf8	Grenade Launcher (Incendiary)
+0e36d32617	Grenade Launcher (Acid)
+16633c7f84	Grenade Launcher (Extinguisher)
+a9e9a1d80f	Grenade Launcher (Gas)
+c30a4c0f7a	Bug Spray
+a7a9646b6a	Flame Spray
+eeee43a6c4	Nail Gun
+076916231d	Ampule Shooter
+8f358ad8c5	Survival Knife
+7d5fd7908e	Folding Knife
+bfea809949	Kitchen Knife
+297a562197	Iron Pipe
+b0dc4804d0	Bent Iron Pipe
+fdc3e671d3	Broken Iron Pipe
+1d1339f06d	Long Pole
+494d5ddde8	Squared Timber
+97c4d82f8e	Stick
+e907ad6a26	Axe
+fbc6c659a6	Deck Brush
+520326796c	Wooden Pole
+3088cf00aa	Spear
+71a38397ee	Molotov Cocktail
+ffb33892a6	Hammer
+59680ba8c6	Crutches
+13aaef1438	Stun Rod
+05234e1836	Concrete Chunk
+2c946fa87c	Broken Crutch
+9e61f90dad	Medicine Bottle (Red)
+511b5e49dd	Medicine Bottle (Blue)
+2657019c3b	Medicine Bottle (Yellow)
+9cf3ad7cec	Medicine Bottle (Gray)
+10dec8092c	Handgun Magazine
+b9374ee005	Handgun Magazine SG
+58fd1fda4a	Handgun Magazine GL
+38ff57185d	Magnum Handgun Magazine
+da7d4e450d	Magnum Revolver Speedloader
+1a65de66b7	Revolver Speedloader
+8c3c578edf	Submachine Gun Magazine
+085112b691	Assault Rifle Magazine
+5e830b68c0	Submachine Gun Magazine FP
+d1b0eee68c	Burst Handgun Magazine
+442855ece7	.45 Auto Magazine
+fdb956b064	Handgun Magazine HP
+22456239f7	Handgun Rounds
+e69387d6fb	Magnum Handgun Rounds
+6eaecd26d7	Magnum Revolver Rounds
+e891466d8a	Revolver Rounds
+8f75e6895d	Shotgun Rounds
+54c4ddba66	Hunting Rifle Rounds
+8231740290	Rocket
+79a8cc0ce2	Explosive Round
+bc5cf59470	Incendiary Round
+ade1c9dd54	Acid Round
+9f311620d7	Extinguisher Rounds
+2437b0d5ec	Gas Rounds
+ce1f80deae	.45 Auto Rounds
+5b992c4be5	Model 500 Rounds
+ffa5c9e4a3	Green Herb
+bb399f604c	Blue Herb
+f745ba6f4a	Red Herb
+f8ac350906	Mixed Herb
+3d61119c4b	First Aid Spray
+c0863484ec	Healing Agent
+f3431a3e2c	Styptic
+281a73aced	Daylight
+c637b3152f	Antidote
+f04c1b9795	Healing Agent (L)
+ac157a96b3	Anti-Virus Agent
+05b2bbaead	Anti-Virus Agent (L)
+7dc560a024	Healing Agent Base
+07eeb89f8c	Kevin's Own .45 Auto
+45c97a07a5	Mark's Own Handgun
+be9862d12a	Wallet
+5f52c4be45	Coin
+d1e10afa73	Key Pick
+23990a5db6	Medical Set
+967dc4db0e	Tool Case
+ded6f17913	Spanner
+f04d63bf21	Vinyl Tape
+7645ce321b	Junk Parts
+05aa024de2	Lock-Picking Tool
+ce4674f540	Knapsack
+2396920e9a	Herb Case
+0f71665b14	Type-I Pick
+13faf36dab	Type-S Pick
+b584572c1a	Type-W Pick
+8e8f3da95e	Type-P Pick
+8ac935fdf2	Lighter
+eafb0fd6ce	Alcohol Bottle
+9c68cc2168	Newspaper + Bottle
+86a07803f0	Broken Handgun
+b8f5de184e	Broken Shotgun
+35deba4c07	Battery
+f73994d4e9	Broken Handgun SG
+a70037ee70	Official-issue gun of the R.P.D.\nUses 9mm Parabellum rounds
+59d2932ee6	A reliable, easy-to-use pistol\nUses 9mm Parabellum rounds
+fb01d5203d	A reinforced plastic pistol\nUses 9mm Parabellum rounds
+3e1bf6f332	An extremely large pistol\nUses .50 AE rounds
+1e865e2a81	An S&W M29 .44 Magnum\nUses .44 Magnum rounds
+006adc3292	An accurate handgun\nUses 9mm Parabellum rounds
+febcea1cfd	S&W's newest magnum revolver\nUses special .500 S&W rounds
+77dbff3356	An S&W M60 Chief's Special\nUses .38 Special rounds
+fd6cd853f9	Fires bursts of up to 3 rounds\nUses 9mm Parabellum rounds
+586785fc1c	An automatic special forces rifle\nUses 9mm Parabellum rounds
+2fc63f63a4	A gun that scatters shot widely\nUses 12-gauge shotshells
+8ca1081438	A hunting rifle that fires\npowerful special rounds
+eb791a8574	A machine gun with rapid fire\nUses 5.56mm rounds
+a73639f55d	A compact machine gun, easy to hold\nUses SS190 rounds
+2564461a40	A rocket launcher of immense power\nFires 84mm rockets
+fcdffcd0b9	A weapon that fires grenades\nLoaded with explosive rounds
+9bdbc9b3b4	A weapon that fires grenades\nLoaded with incendiary rounds
+88be041988	A weapon that fires grenades\nLoaded with acid rounds
+912887f9f5	A weapon that fires grenades\nLoaded with extinguisher rounds
+7c6bfb05e1	A weapon that fires grenades\nLoaded with gas rounds
+c6f25c5268	A high-pressure gas spray\nContains insecticide
+89deda0910	A homemade flamethrower combining\nbug spray and a lighter
+514748d3d2	A fairly powerful power tool\nShoots nails with force
+1a2b4f4fb9	A gas gun for special rounds\n"Daylight" can be loaded
+a86b35477e	A military fighting knife
+b8b5dc8b90	A small folding knife
+d5b9dcfa3c	An everyday kitchen knife
+0050742bd5	An iron pipe
+827ece7345	An iron pipe\nSlightly bent
+f06a4848e3	An iron pipe\nBent out of shape
+9b4c0508e2	A fairly long wooden pole\nQuite sturdy
+3a9327fd3e	A pole just right for swinging
+d872213d44	A short wooden pole
+834dae564d	A small axe
+10e31bde2f	A long-handled cleaning tool
+7e7dce0bf5	A spear with a kitchen knife tip
+d582c26e2a	A weapon that sprays flames
+9d60a3ba16	A homemade hammer with a concrete\nchunk on the end
+730f17034b	A common wooden crutch
+7f2c6edf89	A rod whose tip\ncarries a strong current
+2fab104018	Can be thrown to attack
+ff761317bd	The leg of a crutch
+fda4112b8e	A liquid that ignites chemically\nThrow it to use
+088192eb60	Holds a fire-extinguishing agent\nThrow it to use it
+b90bae7f55	Contains a strongly acidic liquid\nThrow it to use
+8a03e536ab	Contains an explosive liquid\nThrow it to use
+bdb4b849de	A magazine for the Handgun\nLoads 9mm rounds
+047231f1c1	A magazine for the Handgun SG\nLoads 9mm rounds
+4fdceb6476	A magazine for the Handgun GL\nLoads 9mm rounds
+746cc5efae	A magazine for the Magnum Handgun\nLoads .50 AE rounds
+c18804d59b	Quickly sets .44 Magnum rounds\nin the revolver
+e88ce03758	Quickly sets .38 Special rounds\nin the revolver
+9c5e338fab	A magazine for the submachine gun\nLoads 9mm rounds
+8550db183d	A rifle magazine\nLoads 5.56mm rounds
+1a0ca5da8b	For the Submachine Gun FP\nLoads SS190 rounds
+b94660ad8c	A magazine for the burst handgun\nLoads 9mm rounds
+f439d2f19f	A magazine for Kevin's own gun\nLoads .45 ACP rounds
+970faa0b21	A magazine for the Handgun HP\nLoads 9mm rounds
+9d2cb82baf	9mm Parabellum rounds\nUsed in various handguns
+b2a5e17a21	.50 AE rounds\nUsed in the Magnum Handgun
+0a0d76561f	.44 Magnum rounds\nUsed in the Magnum Revolver
+3507fab100	.38 Special rounds\nUsed in revolvers
+dc8f463d57	12-gauge shotshells\nUsed in the shotgun
+1be7a5cc44	Rounds for the hunting rifle
+916d22f1e1	84mm rocket\nUsed in the rocket launcher
+f24efe3d46	Grenade ammunition\nContains an explosive charge
+bd1a513140	Grenade ammunition\nContains napalm gel
+182faadb33	Grenade ammunition\nContains sulphuric acid
+417fc400e1	Grenade ammunition\nContains extinguishing agent
+7cd0900b8c	Grenade ammunition\nContains high-pressure gas
+5b7e6fe290	.45 ACP rounds\nUsed in the .45 Auto
+f0edd22c72	.500 S&W rounds\nUsed in the S&W Model 500
+a7f588632b	A herb that grows wild here
+88b59a9edd	A blend of two Green Herbs
+46dbe5ecb9	A blend of three Green Herbs
+b3ad4135f6	A blend of Green and Red Herbs
+381128921f	A blend of Green and Blue Herbs
+ed611f3097	A blend of two Green Herbs\nand a Blue Herb
+25bb5722ab	A blend of three herbs:\nGreen, Blue and Red
+79c92347b3	Heals wounds\ncompletely
+d48372ab0f	Heals wounds\na little
+2932a5220b	Stops bleeding from a wound
+73802099fc	Holds the T-virus back\nIt seems to have other uses too...
+fe5cd9041f	A blend of Blue and Red Herbs
+dea17eca4b	Cures\npoisoning
+023669b6bc	Heals most\nwounds
+14512592fe	Can hold back the virus's\nadvance for a while
+6f6a795b24	Holds back the virus\nfor a long time
+d7e8462b5b	Use the Medical Set to\nmake a healing agent
+21edbe44a4	Uses .45 ACP rounds\nKevin's favorite handgun
+43e1cfe81e	Uses 9mm Parabellum rounds\nMark's favorite handgun
+5cdd897b86	Jim's wallet, with coins in it
+a269d4cfbd	A coin Jim always\nkeeps tucked in his wallet
+638b046e1e	A tool for opening locks\nIt can open simple locks
+f789f7337c	Combine various herbs to\nmake all kinds of medicine
+a393ad4a51	David's favorite tool case
+bbd6c63e9a	A spanner of a handy size
+90502cdb64	"Combine" to make\nspecial items
+5c1b2338b8	"Combine" to repair\nbroken items
+d6361e87d6	Lets you pick\na lock
+3efb8889d0	Holds up to\nfour more items
+194294846b	Holds all kinds of herbs
+8adb9e158f	Named for the shape of its tip\nUse the one that fits the keyhole
+cd83c09ec6	Engraved with\n"J's BAR"
+f68691d363	A bottle holding\nflammable alcohol
+bf343ee20a	A bottle of alcohol\nstuffed with newspaper
+4121ebf1e7	Broken\nIt might work if repaired
+7fc42f862f	A small, powerful battery
+# itmsg001.dat
+e4f8e00083	Staff Room Key
+3bccc0f3e8	Red-Tag Key
+cb22e93eac	Blue-Tag Key
+0026b6782e	Forklift Key
+946b0bed4f	Storage Room Key
+1abe8916d6	Detonator Handle
+15aac0bb00	Detonator
+4ebddcdcde	Detonator Switch
+9edf67307d	Newspaper (Incident)
+0444e07fb2	A J's BAR employee's key\nto the staff room
+6a171bd4f8	A key with a red tag
+7d41f64112	A key with a blue tag
+37c53aedc0	A forklift key\nIt can start the engine
+6ec8e0a657	A small key with a tag\nIt reads "Storage Room"
+f58a3e3d9b	Part of a detonator\nIt fits onto the main unit
+0ea6017029	Part of a detonator\nIts handle is missing
+e716c07513	Connect it to a fuse\nto set off an explosion
+8bb8bf2561	Full of news stories\nThe front page: "Strange Incident"
+# itmsg002.dat
+1e168486ea	Charlie's ID Tag
+9187169c46	Ren's ID Tag
+c662066911	Gold Relief Key
+a6a0f0633a	Silver Relief Key
+c8337214e0	Security Room Card Key
+8040b5addc	Red Jewel
+0a119befe7	Taken from a fireman's body\nIt reads "Charlie"
+6450a0cb44	Taken from a fireman's body\nIt reads "Ren"
+046d01de0b	The key's grip is carved\nwith a gold relief
+7670d98c8d	The key's grip is carved\nwith a silver relief
+69a10334d3	Printed with the\nApple Inn logo
+184999a9a1	A jewel found in Room 306
+# itmsg028.dat
+ea473d45fd	Blood Pack (In Use)
+c81a4e6177	Blood Pack
+2f929f5708	Level 1 Card Key
+d5e13e88ad	Level 2 Card Key
+e4442aeae9	Chain Key
+291a5ca6da	Holds blood for transfusion
+c5ee915715	A card key\nIt reads "For B1F"
+1cadfc6167	A card key\nIt reads "For B2F"
+c93629a32e	A padlock key
+441737b6b2	A diary of a nurse at this hospital
+4e232e364e	It seems to be a researcher's diary
+28ddf26aed	A bundle of reports\nThey seem to be about those leeches
+# itmsg035.dat
+29a57e08b9	V-JOLT
+6137a51493	Wrench
+7186d9af87	Frozen Wrench
+2cabe53f80	Lab Card Key
+2803e99220	Turntable Key
+c63f0a74e2	Valve Handle
+b15462f794	Hand Burner
+ab533e316f	A chemical in a plastic tank\nSeems meant to be mixed
+6237085c1d	A blue liquid chemical\nSeems meant to be mixed
+421ea1f309	A chemical that can kill\ncontaminated plants
+4a0836e248	A tool for turning bolts
+5db3b39992	A tool for turning bolts\nUseless until the ice melts
+f7e959ba44	Yoko's ID card\nIt unlocks doors in the facility
+31d11cadc4	A key to run\nthe turntable
+6d80e26e04	A handle for opening valves\nIt has a hole for fitting
+91623dcb25	A portable burner\nPlenty of fuel left
+# Written in Latin letters on the disc. They stand here so that the check for missing lines knows them: the game measures an item's name turned round.
+d8181b3a7d	UMB No.3
+cc0ebd0bad	VP-017
+# itmsg041.dat
+471d1b7b5e	Brass Glasses
+88a6088047	Card Key
+dc253a304d	V-Poison
+5b3c4d81ab	P-Base
+b0f9e99ab7	Reagent Case
+c118f21c0e	Sealed Reagent Case
+b147b76584	P-Base (Sealed)
+03edb45ee4	T-Blood
+1333b4bb61	Blue Jewel
+5af241e033	P-Base (Spoiled)
+80c8d9f5c1	Glasses with brass frames\nThey have no lenses
+a044810aca	A card key\nIt reads "Service Entrance"
+b57e336cc4	An ingredient of "Daylight"\nFound in the exhaust tower
+aa17536c6e	An ingredient of "Daylight"\nIt will spoil as it is
+96d3a12ec9	A case for holding reagents
+1aebeee9fb	A case for holding reagents\nIt can be sealed tight
+23794ab4f3	An ingredient of "Daylight"\nSafely sealed
+fc638674be	An ingredient of "Daylight"\nWas in a strange monster's neck
+967553b6b1	It gives off a vivid red light
+d191e7cddc	It holds a cool blue light
+c2097063db	Spoiled by long exposure to air\nIt's useless now
+9c5b228d6e	A key with a red tag\nIt reads "Water Tank"

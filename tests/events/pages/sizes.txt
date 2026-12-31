@@ -1,0 +1,154 @@
+# Aspect Ratio and Resolution in OPTIONS: each choice, and a size that is typed: test_display_sizes in tools/port.py
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap Escape
+wait 3
+until pause
+wait 10
+key tap Down
+wait 3
+key tap Enter
+until options
+wait 10
+key tap Down
+wait 3
+wait 10
+picture auto
+key tap Right
+wait 3
+wait 10
+picture 4x3
+key tap Right
+wait 3
+wait 10
+picture 16x9
+key tap Right
+wait 3
+wait 10
+picture 16x10
+key tap Right
+wait 3
+wait 10
+picture 21x9
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+wait 10
+picture 720
+key tap Right
+wait 3
+key tap Right
+wait 3
+wait 10
+picture 1080
+key tap Up
+wait 3
+key tap Left
+wait 3
+wait 10
+picture 1080-as-4x3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+wait 10
+picture custom
+key tap Enter
+wait 3
+until resolution
+wait 10
+wait 10
+picture empty
+key tap 1
+wait 3
+key tap 2
+wait 3
+key tap 3
+wait 3
+key tap 9
+wait 3
+key tap Backspace
+wait 3
+key tap 4
+wait 3
+key tap 5
+wait 3
+key tap Right
+wait 3
+key tap 7
+wait 3
+key tap 7
+wait 3
+key tap 7
+wait 3
+wait 10
+picture typed
+key tap Enter
+wait 3
+until options
+wait 10
+wait 10
+picture own
+key tap Enter
+wait 3
+until resolution
+wait 10
+key tap 9
+wait 3
+key tap Escape
+wait 3
+until options
+wait 10
+wait 10
+picture own-still
+key tap Enter
+wait 3
+until resolution
+wait 10
+key tap 1
+wait 3
+key tap Right
+wait 3
+key tap 2
+wait 3
+key tap Enter
+wait 3
+until options
+wait 10
+picture least

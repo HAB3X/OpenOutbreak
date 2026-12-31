@@ -1,0 +1,132 @@
+# The Suspended, the Hellfire boss, with Kevin too close on purpose: its hold, its throw and its slash. hellfire.txt has how it falls.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+set 305DD8=1F
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+set 2F88B0&FF000000=2000000
+wait 48BF60&FFFF=304
+steps 60
+set 48BF60&FF00=400
+wait 48BF60&FF=2
+steps 10
+# Straight into the lobby, as through a door, and on to the hall in front of the exit
+set 48AED0&FF000000=0
+set 3065B0=230002
+set 3065A8&FF=1
+wait 3065AC&FFFF=23,48BF60&FF=2
+steps 125
+set 476E08=46232000,476E0C=43960000,476E10=460B1000
+steps 20
+state lobby
+press start
+steps 30
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 15
+press circle
+steps 30
+press cross
+steps 15
+press start
+steps 30
+state armed
+# Under it: the scene in which it comes down, and it takes hold of him
+hold cross
+walk 10440 8640 40
+push 10460 8300 40
+release
+wait 48BF60&FF=4
+wait 48BF60&FF=2
+state scene-over
+steps 30
+state taken
+steps 30
+state held
+picture held
+steps 60
+state still-held
+steps 50
+state hurled
+picture hurled
+steps 70
+state on-his-feet
+# Past it, and pistol shots from beyond: it strikes with its tongue
+hold cross
+push 10480 8100 90
+walk 10490 8080 40
+release
+state beyond
+push 10452 8420 4
+hold r1
+steps 40
+press circle
+steps 9
+state shot-1a
+steps 9
+state shot-1b
+press circle
+steps 9
+state shot-2a
+steps 9
+state shot-2b
+press circle
+steps 9
+state shot-3a
+steps 9
+state shot-3b
+press circle
+steps 9
+state shot-4a
+steps 9
+state shot-4b
+press circle
+steps 9
+state shot-5a
+steps 9
+state shot-5b
+press circle
+steps 9
+state shot-6a
+steps 9
+state shot-6b
+press circle
+steps 9
+state shot-7a
+steps 9
+state shot-7b
+press circle
+steps 9
+state shot-8a
+steps 9
+state shot-8b
+press circle
+steps 9
+state shot-9a
+steps 9
+state shot-9b
+press circle
+steps 9
+state shot-10a
+steps 9
+state shot-10b
+release
+steps 60
+state after

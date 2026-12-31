@@ -1,0 +1,996 @@
+# Hellfire on foot, from the menus to the save: the burning hotel, up to the third floor, down to the lobby, and the Suspended.
+# 305DD8 is the save's record of the scenarios that are open.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+set 305DD8&FF=F
+wait 9251C4&FFFF=108
+steps 40
+press right
+steps 30
+press right
+steps 30
+press right
+steps 30
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The scene in the passage
+wait 48BF60&FFFF=304
+state scene
+wait 48BF60&FF=2
+steps 10
+state after-the-scene
+walk 8549 11090 14
+hold cross
+push 8549 11300 30
+release
+wait 48BF60&FF=2
+steps 10
+state boiler
+# The dead fireman: his radio calls, and that opens the way at the top of the ladder. His tag is taken along
+hold cross
+walk 8260 11300 40
+push 8090 11560 40
+release
+steps 30
+press circle
+wait 48BF60&FFFF=304
+wait 48BF60&FF=2
+steps 20
+state radio
+press circle
+steps 50
+press circle
+steps 60
+state tag
+hold cross
+walk 7900 11520 30
+walk 7830 11600 30
+release
+push 7780 11655 25
+press circle
+steps 60
+stick 0 -1 420
+steps 40
+state top-of-the-ladder
+hold cross
+walk 7620 11340 40
+walk 7700 11160 40
+walk 7940 11050 30
+release
+push 8050 11050 25
+press circle
+wait 3065AC&FFFF=1B
+wait 48BF60&FF=2
+steps 5
+state corridor
+# Third floor: past the zombie to room 2F
+hold cross
+walk 8200 10060 40
+walk 8300 9960 30
+release
+push 8300 9850 30
+press circle
+wait 3065AC&FFFF=2F
+wait 48BF60&FF=2
+steps 5
+state room-2F
+hold cross
+walk 7680 9800 40
+release
+steps 10
+press start
+steps 30
+press down
+steps 6
+press down
+steps 6
+press circle
+steps 15
+press circle
+steps 25
+press start
+steps 25
+state handgun
+# Over the window sill on to the balcony. A mark in the walls' data says where one can climb: only between z 9785 and 9815
+push 7450 9800 30
+push 7550 9780 10
+press circle
+steps 70
+push 7300 9800 40
+press circle
+steps 80
+state balcony
+# The ledge, a stretch of its own: he edges along, and two crows can throw him off. The first one is shot from the balcony; the second one
+# strikes on the long side, and then he hangs from the edge until he has pulled himself up. Pushed north-east he goes on, and in no other direction
+walk 7440 9600 25
+push 7446 9400 3
+hold r1
+steps 30
+stick 0 1 4
+press circle
+steps 27
+press circle
+steps 40
+release
+steps 20
+state crow-shot
+walk 7440 9540 20
+push 7500 9530 10
+press circle
+steps 60
+state ledge
+push 7450 8000 560
+push 9000 8000 230
+state corner
+push 9000 8000 110
+press cross
+press circle
+press cross
+press circle
+press left
+press right
+press cross
+press circle
+press cross
+press circle
+press left
+press right
+press cross
+press circle
+press cross
+press circle
+press left
+press right
+push 9000 8000 200
+press cross
+press circle
+press cross
+press circle
+press left
+press right
+press cross
+press circle
+press cross
+press circle
+press left
+press right
+press cross
+press circle
+press cross
+press circle
+press left
+press right
+push 9000 8000 180
+press cross
+press circle
+press cross
+press circle
+press left
+press right
+press cross
+press circle
+press cross
+press circle
+press left
+press right
+press cross
+press circle
+press cross
+press circle
+press left
+press right
+push 9000 8000 120
+push 9000 8000 150
+press circle
+steps 70
+steps 40
+state over-the-ledge
+# Down the ladder before the crow comes back, and into the second floor
+hold cross
+walk 8350 8930 30
+release
+push 8350 8840 10
+press circle
+steps 40
+stick 0 1 260
+press cross
+press circle
+hold cross
+walk 8600 8920 60
+walk 8890 8940 40
+release
+push 8900 9060 15
+press circle
+wait 3065AC&FFFF=29
+wait 48BF60&FF=2
+steps 10
+state room-29
+hold cross
+walk 8440 9160 30
+walk 8340 9230 40
+walk 8290 9500 40
+walk 8240 9740 40
+walk 7960 9775 25
+release
+push 7950 9650 20
+press circle
+wait 3065AC&FFFF=20
+wait 48BF60&FF=2
+steps 10
+state library
+push 7950 9450 20
+push 8060 9450 40
+hold cross
+push 8000 9250 30
+push 7780 9200 60
+push 7770 9600 300
+release
+steps 20
+state crate
+push 7650 9330 14
+push 7740 9500 14
+press circle
+steps 130
+state on-the-crate
+push 7900 9460 20
+press circle
+steps 90
+push 8000 9462 20
+press circle
+steps 90
+state first-floor
+hold cross
+walk 7965 9580 25
+release
+push 7955 9750 20
+press circle
+wait 3065AC&FFFF=1F
+wait 48BF60&FF=2
+steps 10
+state room-1F
+steps 50
+push 7937 9868 14
+press circle
+steps 40
+press circle
+steps 50
+state shotgun
+hold cross
+walk 7690 9830 40
+release
+push 7650 9960 20
+press circle
+wait 3065AC&FFFF=1E
+wait 48BF60&FF=2
+steps 50
+state room-1E
+# The safe behind the bed: its code is B-A-E in this game. The silver key is in it
+push 7700 10400 160
+push 7665 10600 60
+push 7675 10950 110
+state at-the-safe
+press circle
+steps 30
+press left
+steps 6
+press circle
+steps 60
+press right
+steps 10
+press circle
+steps 40
+press left
+steps 10
+press circle
+steps 40
+press right
+steps 10
+press right
+steps 10
+press right
+steps 10
+press right
+steps 10
+press circle
+steps 160
+press circle
+steps 130
+state safe-open
+press circle
+steps 45
+press circle
+steps 45
+press circle
+steps 60
+state silver-key
+steps 20
+hold cross
+walk 7700 10420 60
+release
+walk 7690 10180 50
+push 7650 9900 60
+press circle
+wait 3065AC&FFFF=1F
+wait 48BF60&FF=2
+steps 50
+state again-in-1F
+# The silver lock, and a zombie in the burning corridor
+hold cross
+walk 8290 9765 40
+release
+push 8300 9950 20
+press start
+steps 30
+press down
+steps 8
+press circle
+steps 15
+press circle
+steps 160
+state silver-lock
+press circle
+wait 3065AC&FFFF=1D
+wait 48BF60&FF=2
+steps 60
+state room-1D
+steps 20
+hold cross
+walk 8700 9985 50
+release
+push 9022 10010 8
+hold r1
+steps 110
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+release
+steps 40
+state corridor-clear
+hold cross
+walk 9080 9980 60
+walk 9600 10000 50
+release
+push 9650 9850 30
+state stairwell-door
+press circle
+wait 3065AC&FFFF=22
+wait 48BF60&FF=2
+steps 60
+state room-22
+steps 20
+hold cross
+walk 9860 9820 40
+walk 9900 10020 40
+walk 9980 10080 40
+walk 10320 10060 40
+state on-the-stairs
+walk 10320 9900 40
+walk 9920 9900 40
+walk 9890 10030 30
+release
+push 9700 10050 25
+state second-floor-door
+press circle
+wait 3065AC&FFFF=1D
+wait 48BF60&FF=2
+steps 60
+state room-1D-upstairs
+steps 10
+push 9640 10700 8
+hold r1
+steps 100
+press circle
+steps 60
+press circle
+steps 60
+release
+steps 40
+state upstairs-clear
+hold cross
+walk 9640 11130 50
+release
+push 9850 11200 30
+press circle
+wait 3065AC&FFFF=2D
+wait 48BF60&FF=2
+steps 60
+state room-2D
+steps 30
+push 9700 11200 50
+press circle
+wait 3065AC&FFFF=1D
+wait 48BF60&FF=2
+steps 120
+state out-of-2D
+hold cross
+walk 9650 10060 60
+walk 9290 10000 40
+release
+push 9250 9980 14
+push 9250 9800 22
+press circle
+wait 3065AC&FFFF=2B
+wait 48BF60&FF=2
+steps 60
+state room-2B
+# Yoko has found the gold key before us, and gives it away when asked
+steps 30
+press start
+steps 30
+press left
+steps 10
+press circle
+steps 15
+press circle
+steps 90
+press circle
+steps 60
+press circle
+steps 90
+state gold-key
+steps 10
+push 9250 9950 30
+press circle
+wait 3065AC&FFFF=1D
+wait 48BF60&FF=2
+steps 60
+state out-of-2B
+hold cross
+walk 9400 9990 50
+walk 9640 10050 40
+release
+push 9900 10050 25
+press circle
+wait 3065AC&FFFF=22
+wait 48BF60&FF=2
+steps 60
+state stairs-again
+hold cross
+walk 9920 9930 40
+walk 10280 9900 50
+walk 10320 10040 40
+walk 9990 10080 50
+walk 9900 10020 40
+walk 9850 9820 40
+walk 9660 9760 40
+release
+push 9650 9950 25
+press circle
+wait 3065AC&FFFF=1D
+wait 48BF60&FF=2
+steps 60
+state corridor-again
+hold cross
+walk 9100 9985 50
+walk 8700 9985 50
+walk 8320 9980 40
+release
+push 8300 9800 25
+press circle
+wait 3065AC&FFFF=1F
+wait 48BF60&FF=2
+steps 60
+state hall
+walk 8330 9500 40
+push 8330 9450 14
+push 8450 9450 20
+state gold-lock
+press start
+steps 30
+press down
+steps 8
+press right
+steps 8
+press circle
+steps 15
+press circle
+steps 160
+press circle
+wait 3065AC&FFFF=21
+wait 48BF60&FF=2
+steps 60
+state switch-room
+# The switchboard: the four lamps in the middle light up all of them, and the hotel has power again
+steps 20
+push 8690 9470 60
+push 8690 9700 40
+state switchboard
+press circle
+steps 40
+press left
+steps 6
+press circle
+steps 90
+press right
+steps 12
+press down
+steps 12
+press circle
+steps 30
+press right
+steps 12
+press circle
+steps 30
+press down
+steps 12
+press circle
+steps 30
+press left
+steps 12
+press circle
+steps 270
+state power-on
+push 8640 9450 45
+push 8300 9450 50
+press circle
+wait 3065AC&FFFF=1F
+wait 48BF60&FF=2
+steps 60
+state hall-2
+hold cross
+walk 8300 9720 40
+release
+push 8300 9950 25
+press circle
+wait 3065AC&FFFF=1D
+wait 48BF60&FF=2
+steps 60
+state corridor-3
+hold cross
+walk 8700 9985 50
+walk 9080 9980 60
+walk 9600 10000 50
+release
+push 9650 9850 30
+press circle
+wait 3065AC&FFFF=22
+wait 48BF60&FF=2
+steps 60
+state stairwell-3
+hold cross
+walk 9860 9820 40
+walk 9900 10000 40
+walk 9980 10080 50
+walk 10320 10080 40
+walk 10280 9920 50
+walk 9920 9930 40
+state landing-2
+walk 9900 10000 40
+walk 9980 10080 50
+walk 10320 10080 40
+walk 10280 9920 50
+walk 9920 9930 40
+walk 9890 10030 30
+release
+push 9700 10050 25
+state landing-3
+press circle
+wait 3065AC&FFFF=1B
+wait 48BF60&FF=2
+steps 60
+state third-floor
+# The third floor. A herb for the gold key, and through a hole in the wall to the next room
+push 9500 10000 20
+press start
+steps 30
+press right
+steps 8
+press circle
+steps 15
+press circle
+steps 30
+press cross
+steps 15
+press start
+steps 30
+push 9653 10185 4
+hold r1
+steps 25
+press circle
+steps 55
+press circle
+steps 75
+press circle
+steps 75
+release
+state third-clear
+hold cross
+walk 9650 10200 50
+walk 9680 10290 40
+release
+push 9900 10300 15
+state door-32
+press circle
+wait 3065AC&FFFF=32
+wait 48BF60&FF=2
+steps 60
+state room-32
+hold cross
+walk 10250 10420 50
+release
+push 10400 10400 25
+state herb
+press circle
+steps 30
+press down
+steps 8
+press right
+steps 8
+press circle
+steps 60
+press start
+steps 40
+press down
+steps 8
+press right
+steps 8
+press circle
+steps 20
+press circle
+steps 90
+state healed
+hold cross
+walk 10080 10320 40
+release
+push 10050 10200 25
+press circle
+steps 50
+press circle
+steps 50
+state shells
+walk 10100 10540 40
+push 10100 10800 30
+press circle
+steps 280
+state through-the-wall
+hold cross
+walk 10040 10870 40
+walk 9900 10950 40
+release
+push 9700 10950 40
+press circle
+wait 3065AC&FFFF=1B
+wait 48BF60&FF=2
+steps 60
+state third-floor-south
+hold cross
+walk 9660 11130 50
+release
+push 9850 11200 30
+state jewel-door
+press start
+steps 30
+press down
+steps 8
+press circle
+steps 15
+press circle
+steps 160
+press circle
+wait 3065AC&FFFF=33
+wait 48BF60&FF=2
+steps 60
+state room-33
+hold cross
+walk 10120 11300 40
+release
+push 10313 11340 55
+state jewel
+# The red jewel for the silver key, and back
+press circle
+steps 30
+press down
+steps 8
+press circle
+steps 90
+state red-jewel
+hold cross
+walk 9920 11210 40
+release
+push 9700 11200 30
+press circle
+wait 3065AC&FFFF=1B
+wait 48BF60&FF=2
+steps 60
+state south-2
+hold cross
+walk 9660 10990 40
+release
+push 9850 10950 35
+press circle
+wait 3065AC&FFFF=32
+wait 48BF60&FF=2
+steps 60
+state room-32-south
+hold cross
+walk 10050 10880 40
+walk 10100 10720 30
+release
+push 10100 10500 25
+press circle
+steps 280
+state north-side
+hold cross
+walk 10040 10350 40
+walk 9900 10300 40
+release
+push 9700 10300 30
+press circle
+wait 3065AC&FFFF=1B
+wait 48BF60&FF=2
+steps 60
+state third-floor-2
+hold cross
+walk 9650 10080 40
+release
+push 9900 10050 30
+press circle
+wait 3065AC&FFFF=22
+wait 48BF60&FF=2
+steps 60
+state st3
+hold cross
+walk 9900 9900 30
+walk 10280 9900 50
+walk 10320 10060 40
+walk 9980 10080 50
+walk 9900 10020 40
+release
+push 9700 10050 40
+state back-on-two
+press circle
+wait 3065AC&FFFF=1D
+wait 48BF60&FF=2
+steps 60
+state second-floor-2
+hold cross
+walk 9600 10060 40
+walk 9290 10000 40
+release
+push 9250 9980 14
+push 9250 9800 25
+press circle
+wait 3065AC&FFFF=2B
+wait 48BF60&FF=2
+steps 60
+state room-2B-2
+# The guards' room: the shelf is pushed aside, and a bust takes the jewel. Behind it is the way to the lobby
+hold cross
+walk 9480 9680 40
+walk 9640 9480 40
+walk 9640 9390 25
+release
+push 9900 9375 250
+steps 30
+state shelf-aside
+push 9680 9500 30
+walk 9800 9490 30
+push 10000 9490 40
+press start
+steps 30
+press down
+steps 8
+press circle
+steps 15
+press circle
+steps 200
+state jewel-in-the-bust
+push 9700 9440 30
+push 9700 9200 80
+state passage
+press circle
+wait 3065AC&FFFF=23
+wait 48BF60&FF=2
+steps 120
+state lobby
+# The lobby: shells on the balcony, then the ladder
+hold cross
+walk 10140 9220 50
+walk 10180 9060 40
+release
+push 10160 8900 30
+state ladder-switch
+press circle
+steps 40
+press left
+steps 6
+press circle
+steps 200
+state ladder-down
+press start
+steps 30
+press right
+steps 8
+press circle
+steps 15
+press down
+steps 8
+press circle
+steps 120
+state loaded
+press start
+steps 30
+hold r1
+steps 40
+press circle
+steps 70
+press circle
+steps 70
+release
+steps 20
+press start
+steps 40
+press right
+steps 8
+press circle
+steps 20
+press down
+steps 8
+press circle
+steps 130
+press start
+steps 30
+state gun-full
+hold cross
+walk 10180 8900 60
+walk 10300 8540 50
+walk 10960 8540 40
+release
+push 11018 8528 45
+press circle
+steps 60
+press circle
+steps 60
+state balcony-shells
+steps 30
+push 10900 8545 40
+hold cross
+push 10600 8540 50
+walk 10450 8540 40
+walk 10250 8560 50
+walk 10170 8880 40
+walk 10170 8980 30
+release
+steps 5
+push 10127 8850 40
+press circle
+steps 150
+stick 0 1 200
+steps 60
+state lobby-floor
+hold cross
+walk 10100 9120 50
+walk 10900 9200 50
+release
+push 10975 9211 50
+press circle
+steps 60
+press circle
+steps 60
+press start
+steps 40
+press down
+steps 8
+press right
+steps 8
+press circle
+steps 20
+press circle
+steps 90
+state herb
+hold cross
+walk 10560 9160 50
+walk 10540 8980 40
+release
+push 10651 8948 50
+press circle
+steps 60
+press circle
+steps 60
+state shells-3
+# The Suspended hangs in the hall in front of the exit. It strikes no farther than 400 units; here are 422. Some shots do nothing, many of them while it slashes three times
+hold cross
+walk 10440 8900 50
+walk 10400 8640 50
+walk 10470 8380 40
+walk 10490 8070 40
+release
+state behind-the-boss
+hold cross
+walk 10480 8010 25
+release
+push 10452 8420 3
+hold r1
+steps 80
+press circle
+steps 110
+press circle
+steps 80
+state boss-hit
+press circle
+steps 110
+press circle
+steps 70
+press circle
+steps 80
+press circle
+steps 62
+press circle
+steps 80
+state boss-half
+release
+steps 20
+press start
+steps 40
+press right
+steps 8
+press circle
+steps 20
+press down
+steps 8
+press circle
+steps 130
+press start
+steps 30
+push 10452 8420 3
+hold r1
+steps 45
+press circle
+steps 95
+press circle
+steps 62
+press circle
+steps 95
+press circle
+steps 95
+press circle
+steps 62
+state suspended-dead
+# With the Suspended dead the door opens to whoever walks up to it
+release
+steps 20
+walk 10450 7860 40
+push 10450 7700 30
+state way-out
+# The ending and the results
+wait 48BF60&FF=D
+steps 60
+state results
+picture results
+# What is new in the collection, page by page; then the card is formatted, and the game saves
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 260
+picture saved
+press circle
+steps 60
+picture next-scenario
+state next-scenario

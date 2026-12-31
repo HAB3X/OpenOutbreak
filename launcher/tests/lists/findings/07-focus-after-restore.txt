@@ -1,0 +1,20 @@
+drop file1.iso
+until checking
+drop card.ps2
+until saves
+key tap Up
+key tap Up
+key tap Up
+key tap Enter
+expect Backup Complete
+key tap Down
+key tap Down
+key tap Down
+focus Today
+key tap Enter
+until restore
+key tap Left
+key tap Enter
+until saves
+expect Save Restored
+focus Today

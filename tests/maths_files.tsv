@@ -1,0 +1,10 @@
+# Our plain C for the game's vector-unit routines: the original's program, our file, what it holds
+main	port/maths/sine.c	The game's fast sine and cosine. The original sums powers of the angle on the vector unit, so its answers are not the C
+main	port/maths/matrices.c	The game's matrix routines in plain C. Names ending in 33 touch only the turn part and leave the move and each w alone.
+main	port/maths/axes.c	Matrices built from two directions: the first is kept, the second only says which way round the other axes go.
+main	port/maths/vectors.c	The game's routines on single places and directions (three decimals each).
+main	port/maths/keys.c	The value between two keys of an animation.
+main	port/maths/block_copy.c	The game's copy, clear and fill loops. Like the originals they work upwards, one step at a time, and test the count after
+main	port/maths/light_headers.c	Matrices and lights as the game hands them to the graphics programs.
+submain	port/maths/geometry.c	places and directions, from SUBMAIN
+main	port/maths/shadow_vectors.c	The routines of Sony's vector library that the characters' shadows use.

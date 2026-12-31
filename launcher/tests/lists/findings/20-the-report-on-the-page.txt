@@ -1,0 +1,17 @@
+drop file1.iso
+until checking
+key tap Enter
+until game
+until home
+calm
+mouse at Settings
+click
+until settings
+calm
+mouse at Troubleshooting
+click
+until troubleshooting
+expect Game Build
+not stand-in
+not Log
+tell all

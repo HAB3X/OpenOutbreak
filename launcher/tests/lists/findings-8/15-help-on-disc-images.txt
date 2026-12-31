@@ -1,0 +1,21 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+calm
+mouse at Settings
+click
+until settings
+calm
+mouse at Disc Images
+click
+until disc images
+expect File 1: Verified
+wait 0.2
+key tap Left
+focus Verify, File 1
+expect Verify, button
+key tap Right
+expect Browse…, button
+key tap Down
+focus Browse…, File 2

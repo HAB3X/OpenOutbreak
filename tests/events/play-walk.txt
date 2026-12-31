@@ -1,0 +1,52 @@
+# with --controls play-walk.controls
+# Running switched on: Left Ctrl walks for as long as it is held, and a look at the inventory does not end the running
+# says: 4772F0&FF is 5
+# says: 4772F0&FF is 3
+# says: 4772F0&FF is 5
+# says: 4772F0&FF is 5
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key down W
+wait 10
+key tap Left Shift
+wait 10
+value 4772F0&FF
+key down Left Ctrl
+wait 10
+value 4772F0&FF
+key up Left Ctrl
+wait 10
+value 4772F0&FF
+key tap Tab
+until inventory
+wait 20
+key tap Escape
+until play
+wait 20
+value 4772F0&FF
+key up W

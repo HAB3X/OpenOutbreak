@@ -1,0 +1,288 @@
+# 1.dat
+6729881fd3	Return to the title screen?
+a759be0d5b	(Owned)
+cf8e6b40ae	Get it?
+924918f572	: Play
+99db01b19c	: Hide window
+487c74a30e	: OK
+2c839ce991	: Back to the list
+1792faf88c	Playing music
+c60122c876	: Last/next picture
+2d9ca9d60d	: Zoom in/out
+076837cf62	: Move picture
+c95ab99d93	: Controls on/off
+ec38431f8b	: Back to the shop
+f306c43ae2	: Last/next model
+13da2fb2e4	: Turn model
+1cf3c759e2	: Zoom in/out
+bd84c7155b	: Move model
+6c1ac7ae0a	Wild Things
+6c3129c5a8	Underbelly
+aa834d35af	Flashback
+74a1d7376b	Desperate Times
+61b5403a8e	End of the Road
+d86ee38bfe	Epilogue
+5c11449a48	\nR020 Training
+7ddbf9221e	\nR040 Zoo
+e207d6da2a	\nR010 Subway
+a289f7d25d	\nR026 Abandoned Hospital
+b8faccdd34	\nR015 Police Station
+395513d701	\nR006 Minefield
+2a091e379f	\nR030 Enemy Rush 1
+e2ccbdb489	\nR029 Enemy Rush 2
+39f419bfc8	\nR027 Enemy Rush 3
+8ee3def23c	\nR021 Boss Rush 1
+497874f563	\nR022 Boss Rush 2
+72dd74cf72	\nR023 Boss Rush 3
+# slpm_656.92
+5512e504a2	FILE 2
+6ccb9e8c4d	<p1>Read it?
+f0a2e24359	<p1>Take it?
+3d8ced6868	<c7>[<c7>0<c7>0<c7>0<c7>]
+e66663110c	<p1><c7>You can't carry any more SP items
+0af0fceb46	<p1>Record your progress?
+c2751070f3	<p1>The typewriter can be used
+08b2314cf4	<p1>more times
+d92ae0cc27	<p1>The ink ribbon has run out...
+29fda49f96	<P> was asked for an item
+c53f8a1d02	<P> was asked to use an item
+8e5ead6fce	I need the <c2><I><c7>
+5b799aec60	Please use the <c2><I><c7>
+145ccbca73	<P>'s request
+7bf9a3aa68	<P>'s order
+ed1ac04231	Got <c2><I><c7>
+e934953ce0	Equip
+3f7592b3e4	Use
+08e2be96e2	Check
+2c670f4858	Give
+ff75425e6e	Drop
+7fa050da3b	Swap
+c5598339a5	Treat
+95da77d114	Take out
+58fa7dfd54	Ask
+d6176080c1	Mix
+ee3300d64e	Trade
+6e0faab868	Order
+060ba20612	Choose the characters
+77b7509fff	Finish PARTNER SELECT\n
+5611a22649	AD-LIB VOLUME
+d437b797a2	Edit "Your Network
+e8601e0eaa	Configuration file"?
+10de8b0f13	Setting up the network
+94b751ba55	loses everything not saved.
+47a45407da	To keep it, save first with
+e4389bad9c	OPTIONS on the title screen.
+70c9788045	(It counts as a game over)
+742c970a6b	If you start a new scenario now and save,\n
+b203543c31	it replaces the save data of your current\n
+8447dad53e	scenario.
+820dcddc9e	Continues your saved scenario\n
+0798a2394d	from where you left it.\n
+4e350d6634	: Ad-lib
+5cbeb17076	: Cancel/Run
+4552599b1f	: OK/Attack
+5f461b4ee6	Record your progress up to here?
+d24ee95922	Overwrite this save data?
+d6ecd055e1	Takes what you have unlocked in
+3e84fba03c	FILE 2's COLLECTION to OUTBREAK
+ba5f9fb850	Takes what you have unlocked in
+95d7b30141	OUTBREAK's COLLECTION to FILE 2
+1b480f6c6f	Nothing done yet
+6e9d6f7dc9	SP items found
+6ae6b6fee4	No SP items found yet
+5f675abe30	Completion
+cdbb04b0c3	Enemies defeated
+cf21acb740	<a> more can register
+62c1ff53c6	<c1>[Basic Data]<c0>
+df7503fc23	h
+d99a936850	 Points
+4d7543f521	<c2>-Scenario Clears/Plays-<c0>
+0eb1bdcdcb	<c2>-Clears by Character-<c0>
+c7b540304a	<c2>-Fastest Clear-<c0>
+2e12e43b97	<c2>-Best Result Points-<c0>
+6bbb2ed86a	<c2>-Clears without Weapons-<c0>
+6213ae7412	<c2>-Clears without Damage-<c0>
+352bd32c5e	<c1>[Combat & Teamwork]<c0>
+7a6f377b39	<c2>-Grabbed Allies Rescued-<c0>
+d17e0c0a31	Melee       
+b5c71e7055	Guns        
+32657d86a0	Unarmed     
+87a8115935	Other       
+467da26b2b	Items given       
+579b4e3cbf	Items received    
+5ac2e35549	<c1>[Scenario Events]<c0>
+0df895d694	<c1>[SP Items Found]<c0>
+0c2747e555	: Page
+59b9344963	: Back
+7e6a7028e0	: Difficulty
+95b0a553ca	: Events
+4e362fd7fd	: SP items
+9cdf1a0a4c	: Play data
+7a3da37d4a	Basic
+6712202983	  Combat
+5ffea5948c	Training
+03fa25e470	Elimination 1
+8ac5e7d067	Elimination 2
+f4a690d992	Elimination 3
+bad2874b22	Showdown 1
+7f286e2d97	Showdown 2
+250e090675	Showdown 3
+79dc32fd88	This game contains scenes of
+27f2c21b26	violence and gore.
+1c633a67da	: used
+f62ec11efc	: used as an antidote
+f134ef48f5	: used to stop the bleeding
+cd45f5968c	another NPC
+acfd70f13d	: given a shoulder
+814c36ab2a	NPC
+258cb7db0b	: lent you a shoulder
+5207e562b2	Another NPC under attack:
+4b86513212	Under attack:
+0de062bab9	rescued
+23a731b8e7	Rescued from an attack by
+6d89cbaff7	{nothing}
+d69e51eeba	Another NPC near death:
+ed43fd3107	Near death:
+af3e51ffe4	Gave up on the way
+067d3d4947	: got it from you
+b2fe19966b	: gave it to you
+479e74dd26	: died
+6cee545a01	Rescued near death by
+9b982afb15	Hid under a bed
+b3cef306ef	Hid in a locker
+1f716d581d	Dragged out of a locker
+4ccaef88f5	by an enemy
+36b1ad7642	Picked the lock of a door
+d05657545d	: made into medicine
+f181cf382d	: made into an antidote
+0e8cba7612	Red Herb: made a hemostat
+721d977a4e	Put wooden poles together:
+c7bb61035e	made a long pole
+5751d8c089	Mixed herbs:
+eeaf1d9558	made an antiviral
+5d3119a2ea	Iron pipe and battery:
+188c2437de	made a stun rod
+673e4db94e	Newspaper, bottle and lighter:
+143ab603e5	made a Molotov cocktail
+bb9e49a20a	Wooden pole and kitchen knife:
+f202d5b3d4	made a spear
+7ac06297e9	Insecticide and lighter:
+69d6876507	made a flame spray
+3021cbc518	Iron pipe and concrete piece:
+6c41053f49	made a hammer
+dd81e707a6	Junk parts:
+7dc53b158c	repaired the handgun
+fa3d0592eb	repaired the shotgun
+7fc0444cc7	: treated
+05497e0000	Picked up
+e7d2929f7a	Infection reached 50%
+182a165a79	Infection reached 70%
+ec1d2c97d1	Infection reached 90%
+af1b35b643	Infection reached 100%
+d0af7760f6	Became a zombie
+0318ce47f0	: attacked you
+0013754ecc	Died
+bd9d6a8e1a	Junk parts and battery:
+cd5756bc90	made a time bomb
+ac85718a13	{nothing}
+c89c156262	{nothing}
+57e271a5fe	{nothing}
+9df1e5725b	MacDowell
+b70a79aa44	Rodriguez
+bcf9eef2c1	Conrad
+28c93aba72	Hunk
+0b5ceb9d38	Miguel
+f547974638	Luke
+409925d94a	Arnold
+981c4e4664	Matt
+fef6e14c1d	Billy
+709e5fb669	Hursh
+9fa897a58a	Peter
+88c20ce6e7	Marvin
+73dde2afc9	Fred
+9f382b8f4b	Andy
+37e2963766	Jean
+798b0f9b54	Tony
+d84a11cc3c	Patrick
+31be6a6bb7	Lloyd
+028f4fc76d	Austin
+0b648e8894	Clint
+515305d207	Bone
+07e700d5ba	Bob
+6a0850e8e5	Nathan
+06db06d876	Samuel
+95087332cc	Will
+4e4aaea823	Roger
+36722e5512	Carter
+f9154a81e0	Greg
+1b86d9e73c	Frost
+35549bb90a	Jake
+69d0e842ed	Gary
+5382715d83	Richard
+cc8bc9e5d2	Mickey
+dd73dec8a9	Al
+eedb01b5c4	Ben
+3a3d118241	Regan
+2947c9552c	Monica
+931c50e048	Linda
+2f65a5eee3	Rita
+3a950e05b4	Mary
+77ac93474e	Kate
+7b167a86ca	Danny
+dd77f012f5	Gill
+c5a0d908cd	Keith
+d0d1b3e544	Kurt
+8aae051434	Dorothy
+4c0d62d8b1	Raymond
+19681047c9	Arthur
+36751c5060	Aaron
+e0e68c0513	Dorian
+83faf98f37	Elliott
+79da705596	Eric
+205b0a8043	Harry
+1b8332108c	Karl
+48dd360881	Dustin
+320e589f9c	Derek
+f891ec1240	Len
+e419cb7604	Nicholas
+b99e3a3f05	Sean
+6f14c68bc4	Philip
+f28de3863b	Don
+a4995c0191	Matthew
+3646b6d823	Robert
+76bfbd0331	Chuck
+4dcafc83b7	Ginger
+7280d52f7d	Laura
+81a4023ddf	Amelia
+f17511881c	Ethan
+49a500708b	Howard
+74e71f0436	Isaac
+20257f8577	Cathy
+1ba09695e6	Elena
+78686379fe	Frank
+69ef0f4dae	Rodney
+3df85448bc	Red
+631e310cfa	Blue
+2aec8571d1	Green
+0dd7c53b79	Gold
+db686b3d8d	Black
+b87d8d1d75	White
+0b62f29a9a	Peach
+3e2587b984	Water
+30ecb64687	DATA SETTING
+# The disc writes a scenario's name twice, in Japanese and in English. In English the first is enough.
+b0ec68b42c	{nothing}
+7a2de43db7	{nothing}
+5fd564b985	{nothing}
+fe3ed2df03	{nothing}
+57ffc5c341	{nothing}
+6ccdc3b835	{nothing}
+f2c6f48129	{nothing}
+68f17dc886	{nothing}
+d2ccf77854	{nothing}
+1253fee67d	{nothing}
+d33180bf0e	{nothing}
+f4343b9aab	{nothing}
+# Behind a number in the character log: minutes, seconds
+a6d9e2c918	min
+19c027d882	s

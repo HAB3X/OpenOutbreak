@@ -1,0 +1,48 @@
+# He comes in by the code, which asks for the password, and mutes the other guest
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Enter
+until network
+wait 10
+key tap Enter
+until join
+wait 300                  # until the room is there
+picture not-found
+key tap R
+until join line
+wait 5
+key tap 4
+key tap M
+key tap Y
+key tap 9
+key tap D
+key tap W
+key tap 7
+key tap 6
+wait 40
+key tap Enter
+until joining line
+wait 10
+picture password
+key tap A
+key tap B
+wait 40
+key tap Enter
+until room
+wait 10
+key tap Enter             # ready
+wait 1800
+picture heard
+key tap Right
+wait 3
+key tap Enter
+wait 60
+picture muted
+wait 900
+picture still-muted
+wait 9000                 # Ingrid is removed; he is not
+picture at-the-end

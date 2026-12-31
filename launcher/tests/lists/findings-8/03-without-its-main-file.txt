@@ -1,0 +1,4 @@
+drop no-main-file.ps2
+until saves
+expect No Biohazard Outbreak Save Found
+expect No Save Data

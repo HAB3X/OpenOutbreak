@@ -1,0 +1,13 @@
+controller 1 in
+wait 0.3
+controller 1 down A
+wait 0.2
+controller 1 up A
+until browse
+wait 0.2
+controller 1 stick 0 1
+wait 2.5
+controller 1 stick 0 0
+tell
+place Select Disc Image
+place Back

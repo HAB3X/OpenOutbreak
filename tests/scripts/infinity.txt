@@ -1,0 +1,20 @@
+# INFINITY, the second choice under single player, which a saved game unlocks. What the lines set is explained in unlocked.txt.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+set 301D64=3030303,301D68=3030303,301D6C=1F,301D7C&FF000000=5000000,301D80&FF000000=F000000,30229C=FFFFF,305DD8=1F
+press circle
+wait 90D1C0&FFFFFF=20202
+steps 5
+press down
+steps 10
+picture play-choice
+press circle
+wait 9251C4&FF=8
+steps 60
+picture scenario
+press circle
+wait 9251C4&FF=9
+steps 60
+picture character

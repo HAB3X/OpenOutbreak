@@ -1,0 +1,2638 @@
+# Desperate Times, File 2's fourth scenario, with Kevin from the menus to the save.
+# His health and his virus are set back many times (47C270, 47C8F4), so no fight ends the game. The fights, the ways and what he uses are the game's own.
+# 8BFE40 is the title's record, 8E8E48 the select screens', 4912A0 the game's phase.
+hide-movie
+wait 307D98&FF00=700
+wait 8BFE40=20000
+steps 30
+press start
+wait 8BFE40=30100
+press start
+wait 8BFE40&FFFFFF=50501
+steps 20
+press circle
+wait 8BFE40&FFFFFF=20202
+press circle
+wait 8E8E48&FFFF=108
+steps 40
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press circle
+wait 8E8E48&FFFF=109
+steps 40
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=1
+steps 40
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=2
+steps 40
+press circle
+wait 8E8E48&FFFF=50B
+steps 40
+press circle
+wait 4912B8=1
+wait 4912A0&FF=2
+steps 60
+state in-play
+# Past the hall to the interrogation room, for the first of the five plaques
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 4630 9100 30
+release
+steps 10
+push 4520 9100 10
+push 4520 9100 10
+push 4520 9100 10
+push 4520 9100 10
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 20
+walk 4330 8500 60
+walk 4700 8475 60
+walk 5100 8500 60
+walk 5650 8500 60
+push 5675 8386 10
+push 5675 8386 10
+push 5675 8386 10
+push 5675 8386 10
+push 5675 8386 5
+press circle
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 5650 8250 60
+walk 5650 7750 60
+walk 5650 7200 60
+walk 5300 7200 60
+walk 4900 7200 60
+walk 4900 7760 60
+release
+push 4775 7950 10
+push 4775 7950 10
+push 4775 7950 10
+push 4775 7950 10
+push 4775 7950 5
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 4732 7757 10
+push 4732 7757 10
+push 4732 7757 10
+release
+set 47C270&FFFF=8FC,47C8F4=0
+press circle
+steps 40
+press circle
+steps 60
+state F1
+set 47C270&FFFF=8FC,47C8F4=0
+steps 350
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 4350 7750 10
+push 4350 7750 10
+push 4350 7750 10
+push 4350 7750 10
+push 4350 7750 10
+push 4350 7750 10
+push 4350 7750 10
+steps 30
+set 47C270&FFFF=8FC,47C8F4=0
+walk 4620 7950 30
+release
+steps 10
+push 4730 7950 10
+push 4730 7950 10
+push 4730 7950 10
+push 4730 7950 10
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 4900 7760 60
+walk 4900 7200 60
+walk 5300 7200 60
+walk 5650 7200 60
+walk 5650 7750 60
+walk 5650 8250 60
+release
+push 5675 8374 10
+push 5675 8374 10
+push 5675 8374 10
+push 5675 8374 10
+push 5675 8374 5
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 5650 8500 60
+walk 5100 8500 60
+walk 4700 8475 60
+walk 4330 8500 60
+walk 4340 9100 60
+release
+push 4474 9100 10
+push 4474 9100 10
+push 4474 9100 10
+push 4474 9100 10
+push 4474 9100 5
+press circle
+steps 150
+hold cross
+# The door on the other side is only latched. A locker in the room beyond holds a key
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 4700 9000 60
+walk 4850 9050 60
+walk 5200 9050 60
+walk 5460 9050 60
+walk 5600 9100 60
+walk 5900 9100 60
+walk 5900 8770 30
+release
+steps 10
+push 5900 8660 10
+push 5900 8660 10
+push 5900 8660 10
+push 5900 8660 10
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 5950 8500 60
+walk 6350 8500 60
+walk 6350 8100 60
+walk 6350 7700 60
+walk 6350 7375 60
+walk 6150 7375 60
+walk 5900 7375 60
+release
+push 5900 7474 10
+push 5900 7474 10
+push 5900 7474 10
+push 5900 7474 10
+push 5900 7474 5
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+walk 5900 7575 60
+walk 6069 7587 60
+walk 6100 7850 60
+walk 5950 7870 60
+push 5850 7920 10
+push 5850 7920 10
+push 5850 7920 10
+release
+steps 4
+press circle
+steps 60
+press circle
+steps 60
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 5873 7942 10
+push 5873 7942 10
+push 5873 7942 10
+release
+set 47C270&FFFF=8FC,47C8F4=0
+press circle
+steps 40
+press circle
+steps 60
+state key
+# Down to the basement
+set 47C270&FFFF=8FC,47C8F4=0
+steps 300
+hold cross
+walk 5950 7870 60
+walk 6100 7850 60
+walk 6069 7587 60
+walk 5900 7575 60
+release
+push 5900 7486 10
+push 5900 7486 10
+push 5900 7486 10
+push 5900 7486 10
+push 5900 7486 5
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 30
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 6150 7375 10
+push 6150 7375 10
+push 6150 7375 10
+push 6150 7375 10
+push 6150 7375 4
+walk 6350 7375 40
+set 47C270&FFFF=8FC,47C8F4=0
+push 6350 7200 10
+push 6350 7200 10
+push 6350 7200 8
+walk 6200 7180 40
+set 47C270&FFFF=8FC,47C8F4=0
+push 6040 7175 10
+push 6040 7175 10
+push 6040 7175 10
+push 6040 7175 10
+push 6040 7175 10
+push 6040 7175 10
+push 6040 7175 10
+push 6040 7175 10
+steps 60
+state rB
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 5075 7200 60
+walk 5075 7700 60
+walk 5075 8400 60
+walk 4600 8420 30
+release
+steps 10
+push 4600 8310 10
+push 4600 8310 10
+push 4600 8310 10
+push 4600 8310 10
+press circle
+steps 150
+hold cross
+# A secret file in a drawer: the prisoner wants it
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+walk 4600 8100 60
+push 4856 8142 10
+push 4856 8142 10
+push 4856 8142 10
+push 4856 8142 10
+push 4856 8142 10
+release
+press circle
+steps 70
+press circle
+steps 60
+press circle
+steps 60
+release
+set 47C270&FFFF=8FC,47C8F4=0
+press circle
+steps 40
+press circle
+steps 60
+state 2D1E
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 4600 8100 10
+push 4600 8100 10
+push 4600 8100 10
+push 4600 8100 10
+push 4600 8100 10
+push 4600 8100 10
+push 4600 8100 10
+steps 30
+set 47C270&FFFF=8FC,47C8F4=0
+walk 4600 8120 30
+release
+steps 10
+push 4600 8230 10
+push 4600 8230 10
+push 4600 8230 10
+push 4600 8230 10
+press circle
+steps 150
+hold cross
+# He is spoken to four times, then takes the file and leaves a plaque
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 3900 8400 60
+walk 3900 8800 60
+walk 3900 9050 60
+release
+push 3775 9050 10
+push 3775 9050 10
+push 3775 9050 10
+push 3775 9050 10
+push 3775 9050 5
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 3650 9025 60
+walk 3260 9000 60
+walk 3200 9000 60
+walk 2700 8950 60
+walk 2488 8820 60
+walk 2200 8910 60
+release
+push 2036 9000 10
+push 2036 9000 10
+push 2036 9000 10
+push 2036 9000 10
+push 2036 9000 5
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 1900 9000 60
+walk 1650 9000 60
+walk 1400 9000 60
+walk 1400 8650 60
+walk 1000 8650 60
+walk 700 8650 60
+walk 300 8650 60
+release
+push 250 8770 10
+push 250 8770 10
+push 250 8770 10
+push 250 8770 10
+push 250 8770 5
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 10
+hold cross
+walk 300 8887 60
+walk 300 9015 60
+push 400 9235 10
+push 400 9235 10
+push 400 9235 10
+push 400 9235 10
+push 400 9235 10
+release
+press circle
+steps 100
+release
+press circle
+steps 100
+release
+press circle
+steps 100
+release
+press circle
+steps 100
+press circle
+steps 140
+press left
+steps 10
+press circle
+steps 180
+state file-given
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 300 9015 60
+walk 300 8887 60
+release
+push 250 8780 10
+push 250 8780 10
+push 250 8780 10
+push 250 8780 10
+push 250 8780 5
+press circle
+steps 150
+hold cross
+# A crate stands before the window to the tunnel under the forecourt
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 300 8650 60
+walk 700 8650 60
+walk 1000 8650 60
+walk 1400 8650 60
+walk 1400 9000 60
+walk 1650 9000 60
+walk 1900 9000 60
+release
+push 2024 9000 10
+push 2024 9000 10
+push 2024 9000 10
+push 2024 9000 10
+push 2024 9000 5
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+walk 2200 8910 60
+walk 2488 8820 60
+walk 2700 8950 60
+walk 2870 9330 60
+push 2870 9330 10
+push 2870 9330 10
+push 2870 9330 10
+push 2870 9330 10
+push 2870 9330 10
+push 2870 9330 10
+walk 2930 9480 60
+release
+push 2700 9500 8
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+push 2600 9500 10
+steps 20
+state crate
+# Through the window, up the steps and in by the front door
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+push 2750 9500 10
+push 2750 9500 4
+push 2750 9680 10
+push 2750 9680 10
+push 2750 9680 10
+push 2750 9680 10
+push 2750 9680 10
+push 2750 9680 10
+push 2750 9680 10
+press circle
+steps 60
+steps 80
+set 47C270&FFFF=8FC,47C8F4=0
+steps 70
+hold cross
+push 2300 9950 10
+push 2300 9950 10
+push 2300 9950 10
+push 2300 9950 10
+push 2300 9950 10
+push 2300 9950 10
+push 2300 9950 10
+push 2300 9950 10
+push 2300 9950 10
+push 2300 9950 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+push 1600 9980 10
+set 47C270&FFFF=8FC,47C8F4=0
+push 1650 10380 10
+push 1650 10380 10
+push 1650 10380 10
+push 1650 10380 10
+push 1650 10380 10
+push 1650 10380 10
+push 1650 10380 10
+push 1650 10380 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+push 3499 10260 10
+set 47C270&FFFF=8FC,47C8F4=0
+push 3500 9960 10
+push 3500 9960 10
+push 3500 9960 10
+push 3500 9960 10
+push 3500 9960 10
+push 3500 9960 10
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 3500 9900 10
+push 3500 9900 10
+push 3500 9900 10
+release
+push 3500 9700 10
+push 3500 9700 10
+push 3500 9700 10
+press circle
+steps 60
+press circle
+steps 100
+state hall
+# The statue in the hall, where the plaques belong
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 3500 9000 10
+push 3500 9000 10
+push 3500 9000 10
+push 3500 9000 10
+push 3500 9000 10
+push 3500 9000 10
+push 3500 8600 10
+push 3500 8600 10
+push 3500 8600 10
+push 3500 8600 10
+push 3500 8600 10
+push 3500 8600 10
+push 3500 8600 10
+release
+push 3500 8540 10
+push 3500 8540 4
+press circle
+steps 80
+press left
+steps 10
+press circle
+steps 80
+state statue
+steps 40
+release
+release
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 25
+press circle
+steps 150
+set 47C270&FFFF=8FC,47C8F4=0
+steps 170
+set 47C270&FFFF=8FC,47C8F4=0
+steps 40
+release
+release
+press start
+steps 25
+press down
+steps 8
+press circle
+steps 25
+press circle
+steps 150
+set 47C270&FFFF=8FC,47C8F4=0
+steps 170
+set 47C270&FFFF=8FC,47C8F4=0
+state EE-in
+# Mark carries the third plaque: asked for it, he holds it out for about a hundred steps
+release
+steps 20
+push 3500 8800 10
+push 3500 8800 10
+push 3500 8800 8
+steps 40
+press start
+steps 25
+press left
+steps 10
+press right
+steps 10
+press circle
+steps 25
+press circle
+steps 132
+push 3514 8848 10
+push 3514 8848 10
+push 3514 8848 4
+press circle
+steps 10
+press circle
+steps 10
+press circle
+steps 10
+press circle
+steps 10
+steps 60
+press circle
+steps 60
+set 47C270&FFFF=8FC,47C8F4=0
+steps 20
+push 3500 8590 10
+push 3500 8590 10
+push 3500 8590 5
+push 3500 8540 10
+push 3500 8540 4
+release
+release
+press start
+steps 25
+press down
+steps 8
+press circle
+steps 25
+press circle
+steps 150
+steps 170
+state F0-in
+# A note has the code of the safe in the office: 2236
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 3070 8950 10
+push 3070 8950 10
+push 3070 8950 10
+push 3070 8950 10
+push 3070 8950 10
+push 3070 8950 10
+push 2900 9100 10
+push 2900 9100 10
+push 2900 9100 10
+push 2900 9100 10
+release
+push 2800 9100 10
+push 2800 9100 10
+press circle
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+walk 2650 9100 60
+walk 2650 9250 60
+push 2475 9365 10
+push 2475 9365 10
+push 2475 9365 10
+release
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 40
+state note
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 2650 9250 60
+walk 2650 9100 60
+release
+push 2774 9100 10
+push 2774 9100 10
+push 2774 9100 10
+push 2774 9100 10
+push 2774 9100 5
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 60
+hold cross
+push 3300 8960 10
+push 3300 8960 10
+push 3300 8960 10
+push 3300 8960 10
+push 3300 8960 10
+push 3300 8960 10
+push 3500 9060 10
+push 3500 9060 10
+push 3500 9060 10
+push 3500 9060 10
+push 3500 9400 10
+push 3500 9400 10
+push 3500 9400 10
+push 3500 9400 10
+push 3500 9400 10
+push 3500 9400 10
+push 3680 9460 10
+push 3680 9460 10
+push 3680 9460 10
+push 3680 9460 10
+push 4040 9470 10
+push 4040 9470 10
+push 4040 9470 10
+push 4040 9470 10
+push 4040 9470 10
+push 4040 9470 10
+release
+push 4170 9500 10
+push 4170 9500 10
+press circle
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 4340 9100 60
+release
+push 4474 9100 10
+push 4474 9100 10
+push 4474 9100 10
+push 4474 9100 10
+push 4474 9100 5
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 60
+hold cross
+walk 4700 9000 60
+walk 4850 9050 60
+walk 5200 9050 60
+walk 5460 9050 60
+walk 5460 8900 60
+push 5460 8760 10
+push 5460 8760 10
+push 5460 8760 10
+release
+push 5395 8690 10
+push 5395 8690 10
+press circle
+steps 80
+press left
+steps 10
+press circle
+steps 60
+press up
+steps 6
+press up
+steps 6
+press right
+steps 8
+press up
+steps 6
+press up
+steps 6
+press right
+steps 8
+press up
+steps 6
+press up
+steps 6
+press up
+steps 6
+press right
+steps 8
+press up
+steps 6
+press up
+steps 6
+press up
+steps 6
+press up
+steps 6
+press up
+steps 6
+press up
+steps 6
+press circle
+steps 100
+state safe
+set 47C270&FFFF=8FC,47C8F4=0
+steps 20
+push 5391 8696 4
+release
+set 47C270&FFFF=8FC,47C8F4=0
+press circle
+steps 40
+press circle
+steps 60
+state ED
+# Upstairs a crate is pushed until it can be climbed from the other side
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 5460 8750 60
+walk 5460 8900 60
+walk 5460 9050 60
+walk 5600 9100 60
+walk 5900 9100 60
+walk 5900 9400 60
+release
+push 6024 9400 10
+push 6024 9400 10
+push 6024 9400 10
+push 6024 9400 10
+push 6024 9400 5
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 30
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 6353 9461 10
+push 6353 9461 10
+push 6353 9461 10
+push 6353 9461 10
+walk 6600 9480 40
+set 47C270&FFFF=8FC,47C8F4=0
+push 6600 9175 10
+push 6600 9175 10
+push 6600 9175 10
+push 6600 9175 10
+push 6600 9175 5
+walk 6325 9175 40
+set 47C270&FFFF=8FC,47C8F4=0
+push 5975 9175 10
+push 5975 9175 10
+push 5975 9175 10
+push 5975 9175 10
+push 5975 9175 10
+walk 5950 9390 60
+set 47C270&FFFF=8FC,47C8F4=0
+release
+push 5855 9399 10
+push 5855 9399 10
+push 5855 9399 10
+push 5855 9399 10
+push 5855 9399 5
+press circle
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 5700 9400 60
+walk 5300 9400 60
+release
+push 5175 9400 10
+push 5175 9400 10
+push 5175 9400 10
+push 5175 9400 10
+push 5175 9400 5
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 40
+hold cross
+walk 5050 9200 60
+walk 4870 9200 70
+release
+push 4860 9253 10
+push 4860 9253 4
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+push 4400 9253 10
+release
+steps 50
+state crate-moved
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+push 4760 9200 10
+push 4760 9200 10
+push 4760 9200 10
+hold cross
+push 4870 9200 10
+push 4870 9200 10
+push 4870 9200 10
+walk 5050 9200 70
+walk 5040 9330 60
+release
+push 5170 9400 10
+push 5170 9400 10
+push 5170 9400 5
+press circle
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 5300 9400 60
+walk 5700 9400 60
+release
+push 5814 9400 10
+push 5814 9400 10
+push 5814 9400 10
+push 5814 9400 10
+push 5814 9400 5
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 5950 9200 80
+walk 6325 9175 80
+set 47C270&FFFF=8FC,47C8F4=0
+walk 6600 9175 40
+walk 6600 9480 80
+set 47C270&FFFF=8FC,47C8F4=0
+push 6353 9461 10
+push 6353 9461 10
+push 6353 9461 10
+push 6353 9461 10
+push 6353 9461 10
+push 6353 9461 2
+walk 6150 9400 40
+set 47C270&FFFF=8FC,47C8F4=0
+release
+push 6060 9399 10
+push 6060 9399 10
+push 6060 9399 10
+press circle
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 130
+hold cross
+walk 5900 9400 60
+walk 5900 9100 60
+walk 5600 9100 60
+walk 5460 9050 60
+walk 5200 9050 60
+walk 4850 9050 60
+walk 4700 9000 60
+walk 4630 9100 30
+release
+steps 10
+push 4520 9100 10
+push 4520 9100 10
+push 4520 9100 10
+push 4520 9100 10
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 4340 9100 60
+walk 4350 9500 60
+release
+push 4225 9500 10
+push 4225 9500 10
+push 4225 9500 10
+push 4225 9500 10
+push 4225 9500 5
+press circle
+steps 150
+hold cross
+# The fourth plaque, then up the ladder and along the gallery
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+walk 3680 9470 40
+walk 3500 9440 30
+walk 3500 9050 40
+walk 3500 8640 30
+release
+push 3500 8540 10
+push 3500 8540 10
+push 3500 8540 10
+push 3500 8540 4
+steps 4
+release
+release
+press start
+steps 25
+press down
+steps 8
+press circle
+steps 25
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 170
+set 47C270&FFFF=8FC,47C8F4=0
+state ED-in
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 3700 8900 10
+push 3700 8900 10
+push 3700 8900 10
+push 3700 8900 10
+push 3700 8900 10
+push 3700 8900 10
+push 3700 8900 10
+push 3700 8900 10
+push 3700 8900 10
+push 3700 8900 10
+push 3930 8850 10
+push 3930 8850 10
+push 3930 8850 10
+push 3930 8850 10
+push 3930 8850 10
+push 3930 8850 10
+push 3930 8850 10
+push 3930 8850 10
+push 3930 8850 10
+push 3930 8850 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3930 8050 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3927 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+push 3500 7650 10
+release
+push 3500 7500 10
+push 3500 7500 10
+push 3500 7500 10
+push 3500 7500 10
+push 3500 7500 10
+push 3500 7500 10
+press circle
+steps 60
+hold up
+steps 500
+release
+steps 60
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+walk 4140 7260 40
+walk 4140 8450 40
+walk 4140 9430 30
+release
+push 4260 9450 10
+push 4260 9450 10
+push 4260 9450 5
+press circle
+steps 60
+press circle
+steps 100
+# On the crate, and the last plaque from the cabinet
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 4400 9200 10
+push 4400 9200 10
+push 4400 9200 10
+push 4400 9200 10
+push 4400 9200 10
+push 4400 9200 10
+push 4300 9235 10
+push 4300 9235 10
+push 4300 9235 10
+push 4300 9235 10
+push 4420 9250 10
+push 4420 9250 10
+push 4420 9250 10
+push 4420 9250 4
+release
+steps 40
+push 4420 9250 2
+press circle
+steps 110
+set 47C270&FFFF=8FC,47C8F4=0
+steps 10
+push 4532 9186 3
+release
+set 47C270&FFFF=8FC,47C8F4=0
+press circle
+steps 40
+press circle
+steps 60
+state EF
+# Down again with it
+set 47C270&FFFF=8FC,47C8F4=0
+steps 10
+push 4300 9253 10
+push 4300 9253 10
+push 4300 9253 10
+push 4300 9253 10
+release
+press circle
+steps 120
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 4350 9300 10
+push 4350 9300 10
+push 4350 9300 10
+push 4350 9450 10
+push 4350 9450 10
+push 4350 9450 10
+push 4350 9450 10
+push 4350 9450 10
+release
+push 4230 9450 10
+push 4230 9450 10
+push 4230 9450 10
+push 4230 9450 10
+push 4230 9450 5
+press circle
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+walk 4140 9420 40
+walk 4140 8450 40
+walk 4140 7270 40
+walk 3520 7230 40
+release
+push 3500 7430 10
+push 3500 7430 10
+push 3500 7430 10
+push 3500 7430 10
+push 3500 7430 10
+push 3500 7430 10
+press circle
+steps 80
+hold down
+steps 700
+release
+steps 60
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+walk 3510 7650 60
+walk 3927 7660 60
+walk 3930 8050 60
+walk 3930 8850 60
+walk 3700 8940 60
+walk 3500 8800 50
+push 3500 8600 10
+push 3500 8600 10
+push 3500 8600 10
+push 3500 8600 10
+push 3500 8600 10
+push 3500 8600 10
+release
+push 3500 8540 10
+push 3500 8540 10
+steps 4
+release
+press start
+steps 25
+press down
+steps 8
+press circle
+steps 25
+press circle
+steps 150
+hold cross
+steps 170
+state EF-in
+# The dead come in. Ten minutes to hold out, long enough to fetch the shotgun from the roof
+wait 4912A0&FFFF=2
+steps 494
+set 47C270&FFFF=8FC,47C8F4=0
+state siege
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+walk 3500 9050 60
+walk 3500 9400 60
+walk 3680 9460 60
+walk 4040 9470 60
+release
+push 4170 9500 10
+push 4170 9500 10
+push 4170 9500 10
+push 4170 9500 10
+push 4170 9500 5
+press circle
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+walk 4330 9100 30
+release
+steps 10
+push 4440 9100 10
+push 4440 9100 10
+push 4440 9100 10
+push 4440 9100 10
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+push 5200 9100 10
+push 5200 9100 10
+push 5200 9100 10
+push 5200 9100 10
+push 5200 9100 10
+steps 150
+set 47C270&FFFF=8FC,47C8F4=0
+walk 4700 9000 60
+walk 4850 9050 60
+walk 5200 9050 60
+walk 5460 9050 60
+walk 5600 9100 60
+walk 5900 9100 60
+walk 5900 9400 60
+push 6024 9400 10
+push 6024 9400 10
+push 6024 9400 10
+push 6024 9400 10
+push 6024 9400 5
+press circle
+steps 150
+set 47C270&FFFF=8FC,47C8F4=0
+steps 30
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 6353 9461 10
+push 6353 9461 10
+push 6353 9461 10
+push 6353 9461 10
+walk 6600 9480 40
+set 47C270&FFFF=8FC,47C8F4=0
+push 6600 9175 10
+push 6600 9175 10
+push 6600 9175 10
+push 6600 9175 10
+push 6600 9175 5
+walk 6325 9175 40
+set 47C270&FFFF=8FC,47C8F4=0
+push 5975 9175 10
+push 5975 9175 10
+push 5975 9175 10
+push 5975 9175 10
+push 5975 9175 10
+walk 5950 9390 60
+set 47C270&FFFF=8FC,47C8F4=0
+release
+push 5855 9399 10
+push 5855 9399 10
+push 5855 9399 10
+push 5855 9399 10
+push 5855 9399 5
+press circle
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 5700 8900 10
+push 5700 8900 10
+push 5700 8900 10
+push 5700 8900 10
+push 5700 8900 10
+push 5700 8900 10
+push 5700 8900 10
+steps 30
+set 47C270&FFFF=8FC,47C8F4=0
+walk 5700 9100 60
+walk 5700 8850 60
+walk 6050 8850 60
+walk 6400 8850 60
+walk 6400 8400 60
+walk 6330 8150 30
+release
+steps 10
+push 6220 8150 10
+push 6220 8150 10
+push 6220 8150 10
+push 6220 8150 10
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 5952 7947 10
+push 5952 7947 10
+push 5952 7947 10
+push 5952 7947 10
+push 5952 7947 10
+push 5800 7800 10
+push 5800 7800 10
+push 5800 7800 10
+push 5800 7800 10
+push 5800 7800 10
+push 5800 7800 10
+push 5735 7665 10
+push 5735 7665 10
+push 5735 7665 10
+push 5735 7665 10
+push 5735 7665 10
+push 5735 7665 10
+push 5735 7665 10
+push 5735 7665 10
+push 5735 7665 10
+push 5735 7665 10
+release
+push 5727 7646 6
+press circle
+steps 60
+press circle
+steps 60
+release
+set 47C270&FFFF=8FC,47C8F4=0
+press circle
+steps 40
+press circle
+steps 60
+state shotgun
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 5822 7757 10
+push 5822 7757 10
+push 5822 7757 10
+push 5822 7757 10
+push 5822 7757 10
+push 5822 7757 10
+release
+press circle
+steps 60
+press circle
+steps 60
+release
+set 47C270&FFFF=8FC,47C8F4=0
+press circle
+steps 40
+press circle
+steps 60
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+push 5728 8250 10
+push 5728 8250 10
+push 5728 8250 10
+push 5728 8250 10
+push 5728 8250 10
+steps 150
+set 47C270&FFFF=8FC,47C8F4=0
+walk 5470 7710 60
+walk 5591 8006 60
+walk 5952 7947 60
+walk 6050 8150 60
+push 6174 8150 10
+push 6174 8150 10
+push 6174 8150 10
+push 6174 8150 10
+push 6174 8150 5
+press circle
+steps 150
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+hold cross
+push 6400 8400 10
+push 6400 8400 10
+push 6400 8400 10
+push 6400 8400 10
+push 6400 8850 10
+push 6400 8850 10
+push 6400 8850 10
+push 6400 8850 10
+push 6400 8850 10
+push 6400 8850 5
+push 6050 8850 10
+push 6050 8850 10
+push 6050 8850 10
+push 6050 8850 10
+push 6050 8850 5
+push 5700 8850 10
+push 5700 8850 10
+push 5700 8850 10
+push 5700 8850 10
+push 5700 8850 5
+push 5700 9100 10
+push 5700 9100 10
+push 5700 9100 10
+release
+steps 10
+press start
+steps 25
+press down
+steps 8
+press circle
+steps 25
+press circle
+steps 40
+press cross
+steps 10
+press start
+steps 20
+state armed
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+push 5650 9100 10
+push 5650 9100 10
+push 5650 9100 10
+push 5650 9100 10
+push 5650 9100 10
+steps 150
+set 47C270&FFFF=8FC,47C8F4=0
+walk 5700 9100 60
+walk 5700 9400 60
+push 5814 9400 10
+push 5814 9400 10
+push 5814 9400 10
+push 5814 9400 10
+push 5814 9400 5
+press circle
+steps 150
+set 47C270&FFFF=8FC,47C8F4=0
+steps 30
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 5950 9200 10
+push 5950 9200 10
+push 5950 9200 10
+push 5950 9200 5
+walk 6325 9175 40
+set 47C270&FFFF=8FC,47C8F4=0
+push 6600 9175 10
+push 6600 9175 10
+push 6600 9175 10
+push 6600 9175 10
+push 6600 9175 1
+walk 6600 9480 40
+set 47C270&FFFF=8FC,47C8F4=0
+push 6353 9461 10
+push 6353 9461 10
+push 6353 9461 10
+push 6353 9461 7
+walk 6150 9400 60
+set 47C270&FFFF=8FC,47C8F4=0
+release
+push 6060 9399 10
+push 6060 9399 10
+push 6060 9399 10
+push 6060 9399 10
+push 6060 9399 5
+press circle
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 4700 9100 10
+push 4700 9100 10
+push 4700 9100 10
+push 4700 9100 10
+push 4700 9100 10
+push 4700 9100 10
+push 4700 9100 10
+steps 30
+set 47C270&FFFF=8FC,47C8F4=0
+walk 5900 9400 60
+walk 5900 9100 60
+walk 5600 9100 60
+walk 5460 9050 60
+walk 5200 9050 60
+walk 4850 9050 60
+walk 4700 9000 60
+walk 4630 9100 30
+release
+steps 10
+push 4520 9100 10
+push 4520 9100 10
+push 4520 9100 10
+push 4520 9100 10
+press circle
+steps 150
+hold cross
+set 47C270&FFFF=8FC,47C8F4=0
+steps 1
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 4340 8800 10
+push 4340 8800 10
+push 4340 8800 10
+push 4340 8800 10
+push 4340 8800 10
+push 4340 8800 10
+push 4340 8800 10
+steps 60
+press circle
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+walk 4340 9100 60
+walk 4370 9500 30
+release
+steps 10
+push 4260 9500 10
+push 4260 9500 10
+push 4260 9500 10
+push 4260 9500 10
+press circle
+steps 60
+press circle
+steps 100
+hold cross
+state t1
+# Nobody comes to this corner of the hall. He waits there
+steps 1
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+steps 1
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+steps 1
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+steps 1
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+# The last stand before the station: twenty of the dead must fall, whoever fells them
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+wait 4912A0&FFFF=104
+set 47C270&FFFF=8FC,47C8F4=0
+wait 4912A0&FFFF=2
+steps 15
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+steps 100
+set 47C270&FFFF=8FC,47C8F4=0
+wait 4912A0&FFFF=104
+set 47C270&FFFF=8FC,47C8F4=0
+wait 4912A0&FFFF=2
+steps 49
+state stand
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3950 10350 10
+push 3950 10350 5
+release
+push 3571 10560 8
+release
+hold r1
+steps 30
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 3299 10327 3
+release
+hold r1
+steps 18
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 3592 10243 5
+release
+hold r1
+steps 18
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3250 10350 10
+push 3250 10350 10
+push 3250 10350 10
+release
+push 3911 10329 8
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 3811 10293 2
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3700 10350 10
+push 3700 10350 5
+release
+push 3592 10078 3
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 4165 9985 3
+release
+hold r1
+steps 30
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3950 10350 10
+push 3950 10350 10
+push 3950 10350 10
+release
+push 4146 9985 5
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 3114 10350 5
+release
+hold r1
+steps 30
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 3604 10312 2
+release
+hold r1
+steps 30
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+release
+push 4093 10249 8
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3950 10350 10
+push 3950 10350 5
+release
+push 3771 10232 5
+release
+hold r1
+steps 18
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 5
+release
+push 3622 10332 3
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3700 10350 10
+push 3700 10350 10
+push 3700 10350 10
+release
+push 3517 10192 2
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+state f13
+# Three shells go in at a time
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3250 10350 10
+push 3250 10350 10
+push 3250 10350 10
+push 3250 10350 10
+push 3250 10350 10
+push 3250 10350 10
+push 3250 10350 10
+push 3250 10350 10
+push 2600 10380 10
+push 2600 10380 10
+push 2600 10380 10
+push 2600 10380 10
+push 2600 10380 10
+push 2600 10380 10
+push 2600 10380 10
+push 2600 10380 10
+release
+steps 6
+press start
+steps 18
+press down
+steps 5
+press right
+steps 5
+press circle
+steps 12
+press circle
+steps 12
+press down
+steps 5
+press circle
+steps 40
+press cross
+steps 10
+press cross
+steps 10
+press start
+steps 20
+set 47C270&FFFF=8FC,47C8F4=0
+push 3278 10246 5
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3700 10350 10
+push 3700 10350 5
+release
+push 4112 10257 3
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+release
+steps 10
+press start
+steps 18
+press down
+steps 5
+press right
+steps 5
+press circle
+steps 12
+press circle
+steps 12
+press down
+steps 5
+press circle
+steps 40
+press cross
+steps 10
+press cross
+steps 10
+press start
+steps 20
+set 47C270&FFFF=8FC,47C8F4=0
+push 3382 10154 5
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 3360 10392 8
+release
+hold r1
+steps 18
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+release
+steps 16
+press start
+steps 18
+press down
+steps 5
+press right
+steps 5
+press circle
+steps 12
+press circle
+steps 12
+press down
+steps 5
+press circle
+steps 40
+press cross
+steps 10
+press cross
+steps 10
+press start
+steps 20
+set 47C270&FFFF=8FC,47C8F4=0
+push 3327 10310 5
+release
+hold r1
+steps 18
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 3553 10296 8
+release
+hold r1
+steps 12
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+release
+steps 4
+state f21
+# The shells are gone: his own pistol
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+release
+steps 4
+press start
+steps 18
+press right
+steps 5
+press down
+steps 5
+press down
+steps 5
+press circle
+steps 12
+press circle
+steps 40
+press cross
+steps 10
+press cross
+steps 10
+press start
+steps 20
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3500 10550 10
+push 3500 10550 5
+release
+push 3423 10519 3
+release
+hold r1
+steps 30
+hold r1+circle
+steps 6
+hold r1
+steps 24
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 3447 10496 3
+release
+hold r1
+steps 30
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3250 10350 10
+push 3250 10350 5
+release
+push 3519 10646 2
+release
+hold r1
+steps 18
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3700 10350 10
+push 3700 10350 10
+push 3700 10350 10
+push 3700 10350 10
+push 3700 10350 5
+release
+push 3673 10582 8
+release
+hold r1
+steps 18
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3950 10350 10
+push 3950 10350 10
+push 3950 10350 10
+push 3950 10350 10
+push 3950 10350 5
+release
+push 3676 10479 8
+release
+hold r1
+steps 30
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 3698 10480 3
+release
+hold r1
+steps 30
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+release
+steps 4
+state f28
+# The last magazine
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+push 3500 9950 10
+release
+steps 4
+press start
+steps 18
+press circle
+steps 12
+press circle
+steps 12
+press down
+steps 5
+press down
+steps 5
+press circle
+steps 40
+press cross
+steps 10
+press cross
+steps 10
+press start
+steps 20
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 5
+release
+push 3653 10223 8
+release
+hold r1
+steps 18
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+hold r1+circle
+steps 6
+hold r1
+steps 40
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+hold cross
+push 3500 10550 10
+push 3500 10550 10
+push 3500 10550 10
+release
+push 3535 10183 2
+release
+hold r1
+steps 30
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+hold r1+circle
+steps 6
+hold r1
+steps 24
+release
+steps 4
+set 47C270&FFFF=8FC,47C8F4=0
+push 3491 9996 3
+release
+hold r1
+steps 30
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+hold r1+circle
+steps 6
+hold r1
+steps 32
+release
+steps 4
+wait 4912A0&FFFF=20D
+state results
+# What is new in the collection, page by page, and the game saves
+steps 200
+picture results
+press circle
+steps 90
+press circle
+steps 120
+press circle
+steps 120
+press circle
+steps 120
+press circle
+steps 120
+press left
+steps 10
+press circle
+# In original mode the card is new, and the game asks whether to format it
+steps 160
+press left
+steps 10
+press circle
+steps 600
+picture saved
+state saved

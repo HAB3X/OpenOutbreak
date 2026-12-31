@@ -1,0 +1,35 @@
+# Played from the menus in a window of 16:9, the room reaches both sides of it: tools/port.py looks at the pictures (test_wide_play)
+# with --setting look clean
+window size 1600 900
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+picture bar
+key down W
+wait 40
+key up W
+picture walked

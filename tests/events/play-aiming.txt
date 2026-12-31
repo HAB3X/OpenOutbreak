@@ -1,0 +1,56 @@
+# The mouse turns the character while the weapon is up, as far as docs/CONTROLS.md says, and fires with it
+# says: the character looks to 310.4 degrees
+# says: the character looks to 265.4 degrees
+# says: the character looks to 295.4 degrees
+# says: the weapon points high
+# says: the weapon points low
+# says: the game reads: R1 circle
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+tell
+heading
+button down left            # the weapon is not ready: nothing
+button up left
+wait 5
+button down right
+wait 20
+mouse by 750 0
+wait 5
+heading
+mouse by -500 0
+wait 5
+heading
+mouse by 0 -300
+wait 10
+mouse by 0 600
+wait 10
+mouse by 0 -300
+wait 10
+click
+wait 10
+button up right

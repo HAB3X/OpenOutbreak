@@ -1,0 +1,30 @@
+# Clicks that must not count: the second of a double click, one that only brings the pointer or the window back, one that is taken back
+wait 700
+key tap Enter
+until main menu
+wait 20
+unlock
+mouse to 480 510
+click
+until collection
+wait 40
+mouse to 401 411            # something not bought yet
+wait 5
+click
+wait 6
+click
+wait 6
+click
+wait 90
+still collection window     # the question is there, not answered
+wait 900
+click                       # however late, not before the mouse has moved
+wait 60
+still collection window
+key tap Escape
+until collection
+key tap Escape
+until collection window
+key tap Enter
+wait 60
+key tap Escape

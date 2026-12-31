@@ -1,0 +1,40 @@
+# A guest who plays on when the host has gone
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Enter
+until network
+wait 10
+key tap Enter
+until join found
+wait 10
+picture join
+key tap Enter
+until room
+wait 30
+key tap Tab
+until room line
+wait 5
+key tap Y
+key tap O
+wait 5
+picture line
+wait 5
+key tap Enter
+until room
+wait 10
+key tap R
+wait 30
+picture room
+key tap Enter
+until scene
+wait 90
+key tap Enter
+until play
+wait 30
+picture play
+wait 2500
+picture at-the-end

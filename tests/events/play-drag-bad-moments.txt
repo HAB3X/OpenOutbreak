@@ -1,0 +1,212 @@
+# A dragged item is never lost or doubled, whenever it is let go
+# says: 477A54 is 8030E05
+# says: 477A54 is 8030E05
+# says: 477A54 is 8030E05
+# says: 477A54 is 8030E05
+# says: 477A54 is 8030E05
+# says: 477A54 is 8030E05
+# says: 477A54 is 8030E05
+# says: 477A54 is 80300
+# says: 477A54 is 8030005
+# says: 477A54 is 8030E05
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+set 477A54=8030E05
+set 3968FC&FF00=0
+set 396924&FF=1
+set 396B18&FF00=0
+set 396B40&FF=1
+set 396884&FF00=0
+set 3968AC&FF=1
+set 3969B0&FF00=0
+set 3969D8&FF=1
+key tap Tab
+until inventory
+wait 15
+# Escape puts it back and closes nothing
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 845 225
+wait 3
+mouse to 885 193
+wait 3
+key tap Escape
+wait 5
+button up left
+wait 5
+still inventory
+wait 40
+value 477A54
+# no place for it
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 806 265
+wait 3
+mouse to 806 273
+wait 3
+button up left
+wait 40
+value 477A54
+# beside everything
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 628 338
+wait 3
+mouse to 450 418
+wait 3
+button up left
+wait 40
+value 477A54
+# outside the window
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 845 225
+wait 3
+mouse to 885 193
+wait 3
+mouse to -80 -90
+wait 3
+button up left
+wait 40
+value 477A54
+# window left
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 845 225
+wait 3
+mouse to 885 193
+wait 3
+window left
+wait 5
+button up left
+window back
+until pause
+wait 20
+key tap Escape
+until play
+wait 20
+value 477A54
+wait 10
+key tap Tab
+until inventory
+wait 15
+# the inventory is closed
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 845 225
+wait 3
+mouse to 885 193
+wait 3
+key tap Tab
+wait 20
+button up left
+until play
+wait 30
+value 477A54
+wait 10
+key tap Tab
+until inventory
+wait 15
+# something hits him
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 845 225
+wait 3
+mouse to 885 193
+wait 3
+set 477970&20=20
+wait 5
+button up left
+set 477970&20=0
+until play
+wait 30
+value 477A54
+wait 10
+key tap Tab
+until inventory
+wait 15
+# it is gone from its pocket
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 845 225
+wait 3
+mouse to 885 193
+wait 3
+set 477A54=80300
+wait 1
+button up left
+wait 40
+value 477A54
+set 477A54=8030E05
+wait 10
+# the other one is gone, just after the drop
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 845 225
+wait 3
+mouse to 885 193
+wait 3
+button up left
+wait 5
+set 477A54=8030005
+wait 40
+value 477A54
+set 477A54=8030E05
+wait 10
+# the inventory is closed just after the drop
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 845 225
+wait 3
+mouse to 885 193
+wait 3
+button up left
+wait 2
+key tap Tab
+wait 60
+value 477A54

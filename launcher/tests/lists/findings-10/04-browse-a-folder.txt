@@ -1,0 +1,36 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+calm
+mouse at Mods
+click
+until mods
+key tap Enter
+until browse
+expect Select Mod
+not Add This Folder
+calm
+mouse at mods
+click
+expect Made Pack
+calm
+mouse at Made Pack
+click
+expect Add This Folder
+expect SLPM-65428
+key tap Escape
+still browse
+expect Small Pack
+calm
+mouse at Small Pack
+click
+expect Add This Folder
+not .dds
+tell all
+picture folder
+calm
+mouse at Add This Folder
+click
+until mods
+expect Small Pack Added

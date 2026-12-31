@@ -1,0 +1,57 @@
+# Written by tools/port.py: functions the linked C can call that have no code and no answer yet. Calling one stops the
+# program with its name. Those of the online programs wait for them; those of main are Sony's and CRI's.
+# program	function	called in
+insdnas	func_006AF1D0	own2_f2.c
+main	ADXF_StopPtLd	movie.c
+main	ADXM_ShutdownThrd	frame.c
+main	ADXPS2_LoadFileListHst	file_systems.c
+main	ADXPS2_SetupHstFs	file_systems.c
+main	CancelWakeupThread	cpinet_sleep.c
+main	ChangeThreadPriority	power_off.c
+main	CreateThread	power_off.c
+main	DIntr	lists_f2.c
+main	DeleteThread	power_off.c
+main	DisableDmac	lists_f2.c
+main	DisableIntc	lists_f2.c
+main	EIntr	lists_f2.c
+main	EnableIntc	dmaq.c
+main	LoadExecPS2	lists_f2.c
+main	RemoveDmacHandler	lists_f2.c
+main	RemoveIntcHandler	lists_f2.c
+main	SetAlarm	cpinet_sleep.c, delay_thread_f2.c
+main	SleepThread	cpinet_sleep.c, delay_thread_f2.c
+main	StartThread	power_off.c
+main	TerminateThread	power_off.c
+main	__kernel_rem_pio2f	libgcc_11E950_1.c
+main	__srefill	libc_123BE8.c
+main	func_00180848	card_sockets_f2.c
+main	func_001A83F0	lists_f2.c
+main	iDisableIntc	dmaq.c
+main	iEnableIntc	dmaq.c
+main	interrupt_wakeup_thread_or_defer_current_thread_candidate	cpinet_sleep.c, sdr.c
+main	mwPlyFinishSfdFx	frame.c
+main	sceCdPOffCallback	power_off.c
+main	sceDbcEnd	pad_port.c
+main	sceDclose	hdd_install.c
+main	sceDevctl	hdd_install.c, iop_modules.c, power_off.c
+main	sceDmaRecvN	dmaq.c
+main	sceDopen	hdd_install.c
+main	sceDread	hdd_install.c
+main	sceFormat	hdd_install.c
+main	sceIoctl2	hdd_install.c
+main	sceMc2DeleteSocket	card_jobs.c
+main	sceMc2End	card_jobs.c
+main	sceMkdir	hdd_install.c
+main	sceMount	hdd_source.c
+main	scePad2DeleteSocket	pad_port.c
+main	scePad2End	pad_port.c
+main	sceRemove	hdd_source.c
+main	sceSifCheckStatRpc	ave_wrap.c
+main	sceSifExitCmd	lists_f2.c
+main	sceSifStopModule	network_modules.c
+main	sceSifUnloadModule	network_modules.c
+main	sceUmount	hdd_source.c
+main	sceWrite	debug_file_write.c, disc_files.c, hdd_install.c
+main	strtod	atof.c
+netwk	Map_FindLabel	aq_leaf.c
+netwk	Screen_GfxReset	task.c

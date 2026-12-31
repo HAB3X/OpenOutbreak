@@ -1,0 +1,75 @@
+# Below Freezing Point on VERY HARD: the opening, and three rooms with made-up presses. Yoko is in the opening because she is not the one played.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+set 305DD8&FF=1F
+wait 9251C4&FFFF=108
+steps 40
+press left
+steps 30
+press left
+steps 30
+press left
+steps 30
+press circle
+set 301D83&FF=F
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press down
+steps 10
+press down
+steps 10
+press circle
+steps 30
+press circle
+wait 48BF78=1
+wait 48BF78=78
+wait 48BF60&FF=2
+picture opening
+state begun
+wait 48BF60&FF=2
+set 48BF95&FF=0,48BF97&FF=1,3065B0&FFFF=23,3065B2&FFFF=2,3065A8&FF=1
+wait 3065AC&FFFF=2,48BF60&FF=2,3065A8&FF=0
+steps 10
+state room-2
+chance 31 400
+release
+state presses-2
+press cross
+steps 20
+press cross
+steps 170
+state after-2
+wait 48BF60&FF=2
+set 48BF95&FF=0,48BF97&FF=1,3065B0&FFFF=23,3065B2&FFFF=A,3065A8&FF=1
+wait 3065AC&FFFF=A,48BF60&FF=2,3065A8&FF=0
+steps 10
+state room-A
+chance 32 400
+release
+state presses-A
+press cross
+steps 20
+press cross
+steps 170
+state after-A
+wait 48BF60&FF=2
+set 48BF95&FF=0,48BF97&FF=1,3065B0&FFFF=23,3065B2&FFFF=6,3065A8&FF=1
+wait 3065AC&FFFF=6,48BF60&FF=2,3065A8&FF=0
+steps 10
+state room-6
+chance 33 400
+release
+state presses-6
+press cross
+steps 20
+press cross
+steps 170
+state after-6

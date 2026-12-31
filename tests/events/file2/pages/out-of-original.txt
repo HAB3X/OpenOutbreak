@@ -1,0 +1,34 @@
+# File 2's own OPTIONS, with the row that leaves original mode
+wait 700
+key tap Enter               # the first film
+wait 300
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 15
+key tap Down
+wait 15
+key tap Down
+wait 15
+key tap Down
+wait 15
+key tap Enter
+until options
+wait 40
+picture disc-options
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+picture disc-row
+key tap Enter
+wait 60

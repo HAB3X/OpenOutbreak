@@ -1,0 +1,38 @@
+# Rooms of the scenario decisions-decisions, entered as tools/rooms.py does it: harbour, a lamp's cone of light over water.
+# Written with tools/rooms.py (enter_with); its text says what the addresses are.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+set 305DD8=1F
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+set 2F88B0&FF000000=29000000
+wait 48BF60&FFFF=304
+steps 60
+set 48BF60&FF00=400
+wait 48BF60&FF=2
+steps 10
+set 48AEF4&FF000000=0
+set 3065B0=470029
+set 3065A8&FF=1
+wait 3065AC&FFFF=47,48BF60&FF=2
+steps 125
+set 476E08=43d20000,476E0C=c49e2000,476E10=45ab8600
+set 3AEF54&FFFFFF00=FFFE0400
+steps 6
+picture harbour
+# The original goes on a little after its script
+steps 20

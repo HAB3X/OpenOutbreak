@@ -1,0 +1,228 @@
+# Rooms, areas and floors on the map, and rooms while a door loads. {disc}: the disc has this room's name in English, by the game's makers,
+# and the game shows that (platform/disc_names.c). Where theirs is wrong or cannot be understood the line is ours, with the reason above it.
+# A place has one name everywhere: change it here, and in the messages, files, goals and speech as well.
+# map001.dat
+f1bc12694d	{disc}
+54d75d34d1	{disc}
+cc7274062c	{disc}
+c8216edd1a	{disc}
+144b226eff	{disc}
+3d88ede280	{disc}
+26d0060be5	{disc}
+a1961a79cb	{disc}
+b80a67fd54	{disc}
+a6d3f95efc	{disc}
+9b048f77b0	{disc}
+e67c562391	{disc}
+e91a62f57c	{disc}
+c1e335ab60	{disc}
+433a74d9d5	{disc}
+eca2720842	{disc}
+1598de944f	{disc}
+d22c7fb433	{disc}
+0fb1719b9e	{disc}
+d4b8495ef8	{disc}
+# Ours, not the disc's: people say "the Apple Inn"
+a50e4e1315	In front of the Apple Inn
+5c51233819	{disc}
+7ac9b51199	{disc}
+483e36ff5c	{disc}
+2a61afd048	Southwest City
+779087beeb	City Map
+1fd69e3f19	J's Bar
+# map002.dat
+b409abc80c	{disc}
+740732d617	{disc}
+9fa5ad6bac	{disc}
+741c38495d	{disc}
+# Ours, not the disc's: "North west" is one word
+5ca817b40f	Northwest passage 1
+e94227248b	{disc}
+224b084e10	{disc}
+a814f3edc9	{disc}
+eb5d58450d	{disc}
+1d2f6fd685	{disc}
+022ef8164a	{disc}
+e6d7f3cfc8	{disc}
+75040d2655	{disc}
+# Ours, not the disc's: "North west" is one word
+8bf76939f9	Northwest passage 2
+a4a317cefb	{disc}
+92d5663afd	{disc}
+2a95157afc	{disc}
+31914d52e3	{disc}
+04204e1360	{disc}
+# Ours, not the disc's: "North west" is one word
+18766b9965	Northwest passage 3
+ebc5d69653	{disc}
+29f3401a9d	{disc}
+# Ours, not the disc's: the disc has a star for the number
+8f3b629907	Room 30X
+00e231e793	{disc}
+444e0afee3	1F
+90a719b3e5	2F
+04c4a76db9	3F
+# map028.dat
+# Ours, not the disc's: there is no word "passway"
+5cfc7dd15b	1F hallway
+f6449dea83	{disc}
+895b8a4294	Office
+# Ours, not the disc's: its English lacks the s
+fa0436ac40	Doctors' station
+afa0f9aace	{disc}
+83cd595c7a	{disc}
+# Ours, not the disc's: there is no word "passway"
+5272fd73b3	3F hallway
+3de50e3ef8	{disc}
+20ba16aaed	{disc}
+4bbc18b16c	{disc}
+b57b245797	{disc}
+# Ours, not the disc's: its English lacks the s
+c74c82d1cd	Nurses' station
+# Ours, not the disc's: there is no word "passway"
+d995a5aab6	2F hallway
+c803a668d2	{disc}
+# Ours, not the disc's: there is no word "passway"
+fd490f17cd	B1F hallway
+# Ours, not the disc's: "Ev" is not understood
+b05a169f26	Elevator control room
+# Ours, not the disc's: "Reposing room" is not understood
+37d079056b	Morgue
+# Ours, not the disc's: there is no word "passway"
+6e1bcf1a0a	B1F south hallway
+3ffc1d0030	{disc}
+# Ours, not the disc's: there is no word "passway"
+6b44eb4339	B2F hallway
+# Ours, not the disc's: "Experiment room" is not said
+4d2017631c	Laboratory
+# Ours, not the disc's: "Fixed temperature experiment room"
+554499051a	Constant-temp. lab
+234a8d4e1c	{disc}
+4dd0d48aec	{disc}
+739eac54d5	B2F
+72c6e0961d	B1F
+# map035.dat
+6c04cdcdc7	{disc}
+6d8f6bd443	{disc}
+# Ours, not the disc's: "experiment room" is not said
+412a22a744	B7F laboratory
+# Ours, not the disc's: there is no word "passway"
+d4023a7ca4	B7F south hallway
+5f7aa92f1c	{disc}
+# Ours, not the disc's: there is no word "passway"
+11d94baed3	B7F east hallway
+32416be770	{disc}
+084efd696c	{disc}
+# Ours, not the disc's: there is no word "passway"
+390b300348	B6F south hallway
+# Ours, not the disc's: there is no word "passway"
+939314caaf	B6F east hallway
+a798bfa53d	{disc}
+60b044cd7c	{disc}
+# Ours, not the disc's: there is no word "passway"
+c9b6d68844	B5F hallway of area B
+4c53eea5be	{disc}
+15ad9698df	{disc}
+# Ours, not the disc's: there is no word "passway"
+3e3497cf50	B5F hallway of area C
+# Ours, not the disc's: "turn table" is one word
+ff071770a2	B4F turntable
+9d50d7d557	{disc}
+# Ours, not the disc's: there is no word "passway"
+026cd48a82	B4F west area hallway
+67458c5897	{disc}
+# Ours, not the disc's: there is no word "passway"
+cdab578bbe	B4F east area hallway
+# Ours, not the disc's: "experiment room" is not said
+2f9a687b13	B4F low-temp. lab
+836c4094c6	{disc}
+ee5d21aabd	{disc}
+89acfbf676	B8F
+6cfa55c5a0	B7F
+3cf131c98a	B6F
+e91b1698f5	B5F
+3f66846e82	B4F
+3af4509919	Surface Turntable
+# map041.dat
+707f9ff456	{disc}
+a9f6365b24	{disc}
+0bae6b9a5a	{disc}
+cd89024497	{disc}
+f16c650228	{disc}
+0f23a8edc8	{disc}
+8b1a111543	{disc}
+56cf3c01a7	{disc}
+703164b114	{disc}
+# Ours, not the disc's: "Quality assurance testing room" does not say of what
+2249030a2f	Water testing room
+9fc3351421	{disc}
+22e5b51698	{disc}
+4de2911ad3	{disc}
+b247dafe69	{disc}
+bfc475464b	{disc}
+a134e67b7a	{disc}
+629b92e858	{disc}
+# Ours, not the disc's: there is no word "passway"
+da66c2992c	T-shaped hallway
+fef3aa8882	{disc}
+fa28667329	{disc}
+56abb90420	{disc}
+f8bcfca417	{disc}
+43cd8615a8	{disc}
+cc111a6c00	{disc}
+50f96b0358	{disc}
+eb31f87093	{disc}
+5bbcbab398	{disc}
+15b8bfff3b	{disc}
+c97bc02afa	{disc}
+2f21747dd9	{disc}
+eabc2ddbb2	{disc}
+f3fce4e435	{disc}
+# Ours, not the disc's: "Passage elevator" has its words the wrong way round
+ce9719efdc	B2F elevator hall
+f04fafb1e0	{disc}
+# Ours, not the disc's: "Passage elevator" has its words the wrong way round
+ece23baac4	1F elevator hall
+3915a395f1	{disc}
+1fcba40626	{disc}
+# Ours, not the disc's: "General manager room"
+0e92f9a1d9	General manager's office
+b8844529e3	{disc}
+e240a70d46	{disc}
+5d9752577d	{disc}
+# Ours, not the disc's: it is for inspecting; "Testing passage"
+fb3f898546	Inspection passage A
+# Ours, not the disc's: "President room"
+ee4cd57500	President's office
+8cbb8daddf	{disc}
+d0d2e3108d	{disc}
+# Ours, not the disc's: "Art safe room"
+a963e068a0	Art storage room
+# Ours, not the disc's: the same
+78f5a0d669	Inspection passage B
+# Ours, not the disc's: "Passage elevator" has its words the wrong way round
+c705d445c8	3F elevator hall
+# Ours, not the disc's: "Experiment preparation room"
+aea9d6564d	Lab prep room
+# Ours, not the disc's: it holds tools; "Machine storage room"
+d5b3682ce7	Equipment storage
+c5ab3aded9	{disc}
+1af192244d	University Grounds
+bb7e33a2d0	University B2F
+31d79040e7	University B1F
+33f2c61b95	University 1F
+8633388072	University 2F
+2470c175bc	University 3F
+cfc67bd3e4	University Garden
+a28950360c	Whole University
+014a84afbb	Air exhaust facility
+467387b3c6	Air exhaust tower basement
+c8a37fed54	Air exhaust tower upper part
+179c932937	Underground Area B
+b6dc1380ff	University B4F
+8e91b40f0e	Underground Area A
+07edbb1b23	University B3F
+16921b9f19	J's BAR 1F
+f41d6d53e7	J's BAR 2F
+7e75095d40	J's BAR 3F
+7cf72e25e5	J's BAR ROOFTOP

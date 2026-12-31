@@ -1,0 +1,129 @@
+# with --setting look clean --setting skip_intro on
+# File 2's collection and character log with the mouse: a picture bought, opened, made larger and closed; the tabs; a scenario of the log
+until intro
+wait 300
+key tap Enter
+until main menu
+wait 20
+set 311D34=186A0            # 100,000 points
+mouse to 480 530            # COLLECTION
+click
+until collection choice
+wait 40
+mouse to 480 490            # its first row
+wait 5
+click
+until collection
+wait 40
+mouse to 620 370
+wait 5
+mouse to 80 250             # number 1
+wait 5
+click
+until collection window
+wait 30
+mouse to 380 415            # Yes
+wait 5
+picture asks
+click
+until collection
+wait 60
+mouse to 80 250
+wait 5
+click
+until collection picture
+wait 60
+picture opened
+wheel up 3
+wait 40
+picture larger
+wheel down 3
+wait 40
+key tap Escape
+until collection
+wait 40
+mouse to 200 165            # the tab COSTUME
+wait 5
+click
+wait 30
+mouse to 80 250
+wait 5
+click
+until collection window
+wait 30
+mouse to 380 415            # Yes
+wait 5
+click
+until collection
+wait 60
+mouse to 80 250
+wait 5
+click
+until collection picture
+wait 60
+picture costume
+mouse to 180 400            # held on its left half it turns
+wait 5
+button down left
+wait 60
+button up left
+picture costume-turned
+key tap Escape
+until collection
+wait 40
+mouse to 300 165            # the tab MOVIE
+wait 5
+click
+wait 30
+picture movies
+key tap Escape
+until collection window
+wait 30
+mouse to 380 365            # Yes
+wait 5
+click
+until memory card           # something was bought, so it asks to save
+wait 40
+picture saving
+key tap Enter
+wait 150
+picture after-saving
+key tap Enter
+until main menu
+wait 40
+mouse to 480 560            # CHARACTER LOG
+click
+until character log
+wait 40
+mouse to 480 310            # SINGLE PLAY DATA
+wait 5
+click
+until character log page
+wait 30
+wheel down 4
+wait 10
+picture scrolled
+mouse to 470 175            # its second page
+wait 5
+click
+wait 20
+mouse to 640 175            # its third, the scenarios
+wait 5
+click
+wait 20
+picture scenarios
+mouse to 480 270            # the first
+wait 5
+click
+wait 30
+picture scenario
+key tap Tab
+wait 20
+picture events
+key tap Escape
+wait 20
+key tap Escape
+until character log
+wait 20
+key tap Escape
+until main menu

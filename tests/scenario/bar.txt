@@ -1,0 +1,212 @@
+# The first scenario, played: J's bar, its two toilets, the fight that breaks out, and time that passes.
+# 48BF60 is the game's record of a scenario (gGame), 48BF78 counts the steps played. The doors of the bar are at x 9290.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The opening movie, then the scene in front of the bar
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF78=1
+state first-step
+wait 48BF78=1E
+state second-1
+wait 48BF78=12C
+state second-10
+# The handgun on the counter, the kitchen knife behind it
+walk 8490 12985 40
+press circle
+steps 40
+press circle
+steps 60
+walk 8675 13101 40
+walk 8928 13049 60
+walk 8920 12694 60
+walk 8925 12459 50
+walk 8960 12380 30
+press circle
+steps 40
+press circle
+steps 60
+state knife
+# The knife in hand
+press start
+steps 20
+press right
+steps 5
+press circle
+steps 15
+press circle
+steps 20
+press cross
+steps 10
+press start
+steps 20
+walk 8921 12459 50
+walk 8920 12694 60
+walk 8928 13049 60
+state knife-in-hand
+# The item page, the special items, the files, the map and the pause menu
+press start
+steps 20
+state item-page
+press r1
+steps 25
+press r1
+steps 25
+press start
+steps 30
+press triangle
+steps 30
+press triangle
+steps 30
+press select
+steps 30
+press select
+steps 30
+state menus-closed
+# The green herb in the corridor
+walk 9198 12691 50
+walk 9190 12932 40
+walk 9191 13204 40
+walk 9201 13447 40
+walk 9243 13480 30
+press circle
+steps 40
+press circle
+steps 60
+state herb-taken
+# The ladies' toilet and back
+walk 9200 13300 30
+walk 9258 13205 18
+push 9400 13200 5
+press circle
+steps 120
+state in-room-3
+walk 9640 13280 30
+steps 200
+walk 9500 13215 20
+walk 9420 13200 15
+push 9300 13200 20
+press circle
+steps 130
+state back-in-bar
+# The other one
+walk 9225 12750 30
+walk 9225 12930 30
+walk 9262 12950 18
+push 9400 12950 10
+press circle
+steps 120
+state in-room-4
+steps 200
+walk 9500 12950 20
+walk 9420 12950 15
+push 9300 12950 20
+press circle
+steps 130
+state back-again
+# Zombies break in, in a scene with a movie, as soon as our character is back in the bar long enough
+walk 9195 12900 40
+walk 9198 12691 50
+walk 8920 12694 60
+walk 8928 13049 60
+state back-in-bar-again
+steps 200
+state zombies
+# With the knife. It goes badly: bitten, bleeding
+hold r1
+steps 15
+press circle
+steps 30
+press circle
+steps 30
+press circle
+steps 30
+press circle
+steps 30
+press circle
+steps 30
+press circle
+steps 30
+release
+steps 20
+state knife-fight
+press start
+steps 25
+press down
+steps 8
+press circle
+steps 15
+press circle
+steps 60
+state herb-used
+# Loose again; the handgun
+hold cross
+stick 1 0.4 3
+stick -1 -0.4 3
+stick 1 0.4 3
+stick -1 -0.4 3
+stick 1 0.4 3
+stick -1 -0.4 3
+release
+steps 60
+state shaken-off
+walk 9198 12700 60
+press start
+steps 25
+press up
+steps 8
+press circle
+steps 15
+press circle
+steps 20
+press cross
+steps 10
+press start
+steps 25
+state handgun
+hold r1
+steps 25
+press circle
+steps 6
+steps 20
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 6
+steps 20
+press circle
+steps 26
+press circle
+steps 26
+release
+state shots
+steps 100
+press select
+steps 40
+state paused
+press select
+steps 40
+steps 900
+state end

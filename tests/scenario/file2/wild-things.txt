@@ -1,0 +1,63 @@
+# The first room of Wild Things, File 2's first scenario, with Kevin. 8BFE40 is the title's record; 8E8E48 the select screens' (state and step);
+# 4912A0 the game's phase; 4912B8 the steps played.
+hide-movie
+wait 307D98&FF00=700
+wait 8BFE40=20000
+steps 30
+press start
+wait 8BFE40=30100
+press start
+wait 8BFE40&FFFFFF=50501
+steps 20
+press circle
+wait 8BFE40&FFFFFF=20202
+picture new-game
+press circle
+wait 8E8E48&FFFF=108
+steps 40
+press right
+steps 60
+picture scenario
+press circle
+wait 8E8E48&FFFF=109
+steps 40
+picture character
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=1
+steps 40
+picture first-partner
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=2
+steps 40
+press circle
+wait 8E8E48&FFFF=50B
+steps 40
+picture difficulty
+press circle
+# The film, then the scene at the gate
+wait 4912A0&FFFF=40E
+steps 60
+press start
+wait 4912A0&FFFFFF=1080E
+steps 60
+press start
+wait 4912A0&FF=2
+wait 4912B8=1
+state start
+steps 30
+state one-second
+picture gate
+steps 60
+state three-seconds
+# Kevin walks to a thing on the ground beside the gate and takes it
+walk 12819 11141 40
+state beside-the-thing
+picture beside-the-thing
+press circle
+steps 40
+state asked
+picture asked
+press circle
+steps 60
+state taken
+picture taken

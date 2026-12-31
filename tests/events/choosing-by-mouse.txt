@@ -1,0 +1,49 @@
+# From PRESS START to the difficulty and back to the title, with the mouse wherever it can do it
+wait 700
+click                       # anywhere is START
+until main menu
+unlock
+mouse to 480 425            # SINGLE PLAY
+click
+until single play
+mouse to 480 465            # SCENARIO, moved and clicked at once
+click
+until scenarios
+mouse to 550 670            # the words for the list of things done
+click
+until scenario list
+wheel down 2
+wait 10
+mouse to 320 670            # the words that close it
+click
+until scenarios
+wheel up 1                  # the scenario before
+wait 20
+mouse to 360 280            # the one in front
+click
+until characters
+mouse to 860 300            # five to the right: the wheel turns five times
+click
+wait 100
+mouse to 320 300            # the one in front now
+click
+until company
+wait 10
+key tap Enter
+until partners
+mouse to 280 310
+click
+until difficulty
+key tap Escape
+until partners
+key tap Backspace
+until characters
+key tap Escape
+until scenarios
+key tap Escape
+until main menu
+click right                 # does nothing
+wait 60
+until main menu
+key tap Escape              # the game's own way back: the title
+until intro

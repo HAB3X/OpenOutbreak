@@ -1,0 +1,1011 @@
+# The online menus, lobby and event log
+# PROG/NETAQ.BIN
+cfcd4f926b	%2d:%02d Used %s
+5000e28e5e	      (%s)
+3323aa7ffd	%2d:%02d Cured poison with %s
+605b25d7e3	%2d:%02d Stopped bleeding: %s
+e459ce6bdc	%2d:%02d Supported another NPC
+ddafbc3186	%2d:%02d Supported %s
+6c3ebeb8a2	%2d:%02d Leaned on another NPC
+61d370e0d0	%2d:%02d Leaned on %s
+610cad7c5c	%2d:%02d Another NPC under enemy attack
+a5fb23bed1	%2d:%02d %s, under attack,
+36e9d7656a	      was saved
+b533643970	%2d:%02d Under enemy attack,
+a4e14ece6d	      saved by another NPC
+62a156cf11	      saved by %s
+42fc9e6bce	%2d:%02d Another dying NPC
+e16a3d5b22	%2d:%02d Dying %s
+6912169537	%2d:%02d %s:
+cc06851a8c	      given to another NPC
+d7060a9e6b	      given to %s
+44deee34ae	      got from another NPC
+e55b76eddd	      got from %s
+8b641e19c8	%2d:%02d While dying,
+fa57155d92	%2d:%02d Hid under a bed
+b286d30e98	%2d:%02d Hid in a locker
+893e591c64	%2d:%02d Hiding in a locker, an enemy
+abf57253e4	      dragged me out
+709abbede7	%2d:%02d Opened a door with a key pick
+28c84af3d8	%2d:%02d Made Healing Agent: %s
+e831d3f52b	%2d:%02d Made Antidote with Green Herb
+e731facc9d	%2d:%02d Made Hemostatic with Red Herb
+c64624eb07	%2d:%02d With mixed herbs,
+9348b9177e	      made Healing Agent (L)
+5106df5901	      made Anti-Virus Agent
+4f57a3d274	      made Anti-Virus Agent (L)
+cdb2b4c906	%2d:%02d Newspaper+bottle and lighter:
+02f584b30c	      made a Molotov Cocktail
+542429204f	%2d:%02d Wooden pole and knife:
+972b1ab63b	      made a Spear
+70b3583ab9	%2d:%02d Bug spray and lighter:
+6287616a7b	      made a Flame Spray
+47e73fece4	%2d:%02d Iron pipe and concrete chunk:
+3e7cf420dd	      made a Hammer
+59a46246ad	%2d:%02d With junk parts,
+c4fee369db	      repaired a handgun
+1ccc28c878	      repaired a shotgun
+67e7c7439a	%2d:%02d Treated another NPC
+f71e50fb17	%2d:%02d Treated %s
+368c396a13	      picked up
+8304210190	%2d:%02d Infection hit 50%%
+cc1b7873bc	%2d:%02d Infection hit 70%%
+3f01bf58c5	%2d:%02d Infection hit 90%%
+667ab2c42a	%2d:%02d Infection hit 100%%
+8f38d58ba5	      turned zombie
+55db80d8f2	%2d:%02d Another NPC attacked
+e721d64272	%2d:%02d Attacked by %s
+cb3e180e6e	%2d:%02d Died
+# PROG/NETWK.BIN
+cb23a227ea	Hello...
+014fb4ed4c	Hi, I'm new
+a10240452a	Pleased...
+e3c739c6f5	Thank you!
+e27a1031c2	New room...
+b17e0174d3	Password...
+42380f70e0	Good luck..
+6c5a41ab17	Starting...
+b8cdb522ed	Good game..
+87f409cc59	Again soon.
+4ed1d17679	Good night.
+381ea4c763	Goodbye!
+0f30dbe73e	Hello...
+1333e5450a	Hi, I'm new
+a0ba8bc5b1	Pleased...
+f415e0f5b9	Thank you!
+4495e961ff	New room...
+0407ec944b	Password...
+594949af96	Good luck..
+6dd88c60c5	Starting...
+9aec7f9cd5	Good game..
+51a303c071	Again soon.
+e5bfc4d2a7	Good night.
+4be2f57683	Goodbye!
+8fa41fda55	<html><head><title>Error</title></head><body text="#000000" bgcolor="#ffffff"><br><center><table BORDER="3" WIDTH="540" BGCOLOR="#FF6600" ><tr><td><center><font color="#FFFFFF" size="5"><b>Game start failed</b></font></center></td></tr></table></center><br><br><center><table cellspacing="5" cellpadding="5" WIDTH="560" ><tr><td>
+43261c36c0	<br><br></td></tr></table></center><center><A HREF="mmbb://BACK_TO_MENU">Back</A></center></body></html>
+feea0866ad	<br><br>Error code:
+ca9359fc64	<html><head><title>Repost error</title></head><body><h2>This page cannot be shown without sending the information again.</h2><hr>Go back and enter the information again.</body></html>
+99a2267cb8	<html><head><title>Error</title></head><body><h2>An error occurred.</h2><hr>The page cannot be shown because an error occurred.</body></html>
+3ae06873ab	<html><head><title>Communication error</title></head><body><h2>An error occurred while communicating.</h2><hr>An error occurred while communicating with the server.<br>The server may have a problem, or the network settings may be wrong.<br>Check the settings and try again later.</body></html>
+5124737cf2	<html><head><title>Timeout error</title></head><body><h2>The connection timed out.</h2><hr>The connection to the server timed out.<br>The server may have a problem, or the network settings may be wrong.<br>Check the settings and try again later.</body></html>
+e137214e80	<html><head><title>Name lookup error</title></head><body><h2>The server name could not be resolved.</h2><hr>The server name could not be resolved.<br>The DNS server may have a problem, or the network settings may be wrong.<br>Check the DNS server settings and try again.</body></html>
+aee3b6d5e8	<html><head><title>SSL error</title></head><body><h2>An error occurred during SSL communication.</h2><hr>An error occurred during SSL communication with the server.<br>The server may have a problem.<br>Try again later.</body></html>
+29aea97aae	<html><head><title>Canceled</title></head><body><h2>Canceled by the user.</h2><hr></body></html>
+3d13821020	<html><head><title>Proxy server error</title></head><body><h2>An error occurred while communicating with the proxy.</h2><hr>The proxy server may have a problem, or the network settings may be wrong.<br>Check the proxy settings and try again.</body></html>
+38033c12b4	<html><head><title>Transfer error</title></head><body><h2>A data transfer error occurred.</h2><hr>The data received from the server is invalid.<br>Try again later.</body></html>
+72381c33ef	 Reload
+1d9bb15a2b	 Log off
+2c4413aaa6	  EXIT
+ae7f41778f	Address
+d97c6b06ff	You can record your Multi Matching BB login ID\n and password in the online file.\n\n If you record them, they will be entered\n          automatically when you connect.\n\n      Record the login ID and password\n      Record the login ID only\n      Do not record\n\n       If you record the login ID and\n        password in your save folder,\n            please take care of it.\n
+076ed207a4	\n\n\n             The online file shows that\n         you registered before.\n\n\n             Register now?\n\n                 Yes\n                 No\n
+0f20ad71dc	\n\n            Erase the Multi Matching BB\n          login ID and password saved\n                in the online file?\n\n If you erase them, they will not be entered\n automatically when you connect. Be careful.\n\n      Erase the login ID and password\n      Do not erase\n
+38bb18a5db	\n\n          Checking your save data...\n\n\n          Do not close the game.\n
+b340dab5e9	\n\n          Saving...\n\n\n          Do not close the game.\n
+f03a10c74a	\n\n\n           Erasing the Multi Matching BB\n            login ID and password\n              from your online file...\n\n\n          Do not close the game.\n
+cf271f85d5	\n\n\n\n              Save complete.\n\n\n           Press {circle} to continue.\n
+9edeb93912	\n\n\n\n              Erase complete.\n\n\n           Press {circle} to continue.\n
+b5340f6c15	\n\n   The operation stopped because of an error.\n\n\n   The save folder could not be found,\n   or there is no online file in it.\n
+df62913794	Could not connect.
+b38fb554a8	The server is very busy right now. Sorry for the trouble; please wait a while and try again.
+2185ddc60e	There was no response from the server.
+26c24c8daf	Could not connect.<br>Please try again in about five minutes.
+7da3fddca4	You have exceeded the usage limit of your "Game Plan Limit" or "Usage Warning Plan".
+ba929a243f	The lobby server information is not valid.
+3d15869ab5	Register with these details?
+97c2d4b583	 Some items are not filled in.
+8e8b5590f9	Do you agree to the latest\nOnline Game Terms of Use?
+32251ea108	If you do not agree to the latest\nOnline Game Terms of Use,\nyou cannot play online.\nIs that all right?
+b150ef24d5	 A communication error occurred.\nPlease connect again.\n
+c83e2abb31	Server name
+71402949ec	Mode
+9210138c21	Max players
+6188d85b3d	10000
+4c156bfa2b	Players now
+1f21d68b56	Text window line 1
+4123b2db12	Text window line 2
+343a558191	Text window line 3
+b14f9ea63a	A natural wood counter.\nIt's well polished.
+557c19fd06	I'd like to order a drink,\nbut the bartender isn't here...
+7fa8fdbacb	The restroom is back there.\nI don't want to go now.
+b50cb74204	Photos and such hang on the wall.
+ebd7685aa4	The TV is showing the news.\nThe reception is poor.
+6a320ff042	The bottle I keep here\nmust be running low.
+d7e52f7b30	The restroom is back there.\nGood for staying out of sight.
+3a277791f2	The counter was waxed\njust this afternoon.
+94eac070d9	The bartender isn't here.\nWhere could he have gone...
+e9b0374417	The staff rooms are upstairs.\nI can't go during work.
+44c36eb952	A sturdy shutter.\nWhat's behind it...?
+864875f044	It seems to be an open switch,\nbut it doesn't respond.
+6163d91d04	The door is shut tight...
+532fd29def	Nothing that looks useful.
+bd9217fa0e	The tracks seem to continue\nbehind the shutter.
+cceb5483cc	These aren't subway tracks.\nWhere do they lead?
+8e36d1f125	It's dangerous behind the shutter...\nI have a very bad feeling.
+0876d139fc	I'd like to take a nap here,\nbut that's not happening.
+fce3bdf9eb	From outside the window\ncomes an eerie groaning...
+9515fba620	There are all kinds of things,\nbut I'll leave them for now.
+6b72075c88	The sheets smell faintly\nof disinfectant.
+c65a17b1f1	Magazines and papers are scattered.\nA patient's, maybe.
+0fc13a9a9b	The bed is empty.\nNo sign of anyone injured.
+056a98457c	A heart monitor.\nWorthless in this situation.
+2bb0abf32f	I can hear moaning...\nIt's dangerous to go on.
+272273d9bc	A high wall.\nNo way to climb it.
+4576b87573	"Apple Inn"...\nSeems to be a hotel's name.
+dee6f9d732	Looks like a back door,\nbut it's too dark to tell.
+93ac1052d9	The trash can holds\nnothing but trash.
+198b8d4288	The parking lot exit.\nIt leads north of the police station.
+b6412de938	Notes cover the whole wall.\nThis must have been a shelter.
+f38bbe482b	The parking lift is broken,\nso it's locked in place.
+e6c62a67e6	Refueling tools.\nNothing unusual.
+0f4bddb81a	Not a single patrol car...\nDid everyone head out?
+df203ff9e8	The parking lot exit.\nThe shutter is down.
+add7f81c29	A movable parking lift.\nNothing's on it right now.
+8b05fa470f	Parking for patrol cars.\nThey all seem to be out.
+88c23a3bf5	Notes cover the whole wall.\nMost ask for word from someone.
+138dfd6865	Your phone number
+ba249792d0	Name
+3760104ebd	Age
+1ee90000cf	Postcode
+dd7edd1e3e	Address
+beb897992c	 must be filled in
+f7dc1e3ddb	Register with these details?
+6be13da970	Yes
+163d264394	Download now?
+256c6266fd	ID:
+eba612b5c8	HN:
+c2be53c85c	 is already registered
+f09cacce7d	Dummy
+e88b8b9aee	Downloading
+5dfe3865f6	Could not connect
+1ad36e7ee0	Could not connect
+573e989c5b	Check that the modular cable
+2a88ad6117	is connected to the modem
+de244abdfd	Check that the modem settings are correct
+b386dcf22d	If the settings are correct
+d2db4b6d05	but there is no response,
+22c4b667ad	please contact the
+5bdcab0896	Capcom user support center
+3890f87a59	The download failed
+993400bd73	The line is busy
+bd9caeff37	Please wait a while
+1e31742f40	Check that the modem settings
+14de86d294	are correct
+264f9eee64	Choose where to save
+61c8199f23	the game data
+f2dfd54c9c	Your online records can be seen
+00413d695a	on the status screen
+4b94bea662	{cross} = Cancel
+ad47b48529	Save data
+c9a241268b	Other save data
+306bf40117	Looking for an opponent
+2aaca46b1b	Please wait
+09b44f0d3b	Download complete
+415310e632	The match was declined
+65f1f02b84	Connected over the KDDI line
+a5edaf664d	Do not close the game during play
+3a3d42e300	Disconnected: the line was unstable
+1ae035029b	No handle name has been entered
+d8e3ab13e7	Register with this handle name (HN)?
+642a01a56a	 has been registered
+41ad2f4e78	 could not be registered
+a3577532ba	No more IDs can be registered
+f91ccac1a7	Please edit your IDs
+ab4ce19d6a	Registration complete
+16a6b526fd	Your Capcom ID is
+c47e76f7a0	.
+df9075381a	Connecting to the server
+64bdf4b326	Hold {start} for over a second
+d0f43982f3	to cancel
+6f99715876	Do you agree to the latest
+5eb6c46c0b	Online Game Terms of Use?
+620f6a2af1	 is not connected to the game
+94e1eed9b2	server right now, or is playing
+406be8a370	Connection fees apply while connected
+f96889983f	server, the fee is 10 yen per 3 minutes
+1ce7efbac7	During a match,
+7a8bbc9432	the fee is 13 yen per minute
+aa480ce921	{nothing}
+acf9133848	or quit the game
+8bfcf2b1d0	Could not load correctly
+543e5c8c5e	Controls
+f8538dad53	Directions : Move
+b44f829cbb	{circle}     : Confirm
+459e3189e9	{cross}     : Cancel
+41c0992c4e	{triangle}     : Software keyboard
+11ea3f96a7	{square}     : Chat log
+19e80033f8	On the member data screen
+ebd23ebe2d	{l1}     : Change member
+3439b34214	{r1}     : Change member
+edbf3ace1c	{l2}     : Next page
+04857c1469	{r2}     : Next page
+eb63aedb9e	{start}  : Close 
+f163830f71	: register this ID?
+2b50b0e1be	Returning to the game
+7bca6ea30e	Disconnect from the line?
+a4b3f696c0	Autosaving the system file
+4db3efc6c5	could not be saved correctly
+4fccbb6f84	Press {circle}
+e7444e830a	Talking to the Capcom server
+7d87367233	No modem was found
+1511a8f16c	Check that the modem is connected
+37805a433f	If you do not agree to the
+62391c3d0b	Online Game Terms of Use, you
+d70268ab55	cannot play online. All right?
+5a1ec59fef	connected to the modem
+4f36790d25	Online Game Terms of Use
+d6dc55f66d	Agree
+6a47b99422	Disagree
+5d309726c3	Detecting modem
+c9c8699251	Could not connect to the server
+fd87a699aa	The server may be
+ef28a9c450	under maintenance
+5b569f7c40	No input for some time, so
+6297b9e8cf	the line was disconnected
+d5e0223dd4	A communication fault occurred
+e6358d89a4	Ending the match, back to the lobby
+494a962d6f	{nothing}
+49dd812ed0	is not available
+1c32deaf77	with the online file
+efd0f014d4	{circle} = Don't save
+0e162cdf14	with 123KB or more free
+72a0bb9259	Change the registered details?
+0842cbd20d	The online file can be shared
+cfb3ad1bfe	by games that support it
+1006646858	No supported device (modem)
+c4bf68805e	was found
+189c1de98d	Please use a modem listed
+756d11d2e5	in the manual
+9ce3c0e631	close the game once
+89d6f6176e	and choose "Network"
+2dfd2290b6	The online file has been saved
+7f4ab857b8	Loaded
+bad9610392	Moving
+6267bcc0e5	Requesting a match
+e2a56ddceb	Connection aborted
+830f406d62	Loading the online file
+8ce215a453	If you don't load the file,
+fea633ad8a	modem settings, other players' IDs etc.
+0df77e57fa	cannot be saved. Please note.
+c27be264f6	Load the online file?
+0faede6ae5	Until you leave "Network" mode,
+3777aa2bca	never quit the game or 
+490c2598d7	close the game
+c0e9c9c30d	Leave the network?
+a01cc01305	The save data needs
+7e649b768a	9 or more blocks of free space
+83e35d596d	to go on.
+f742767b11	was found
+71d610c92d	Online play is available
+dbae009719	or disconnect the modem
+501b439325	: delete this ID?
+9ee54d129e	Your ID, your contacts' IDs
+565c02219a	and all registered information 
+caad3492b0	will be erased. All right?
+22541fd394	Use the original save data 
+32f73e3f2b	It will not be saved correctly,
+92982d9e23	so you can't go on
+94363d1cae	The original save data is missing, 
+723f7923ef	so you can't connect
+ef159e6481	Leave this mode?
+f5aef8ad69	Not registered
+9f7d4dc0af	 is busy
+9977bc813b	Please wait a while
+6da9739a6d	and try again
+90448b9b8a	No response from the modem
+5ec4fc301a	Loading data
+90d654f413	The online file and system file are
+0f2cfc37b5	read from the save data:
+ad21625301	                      save data
+1ec6645331	                      save data
+68fc8df2c7	online file      =
+e69179cc90	System file   =
+a940f2d077	When you're ready,
+c49d5e7e46	press START
+16355cf7b3	Data loaded
+2813f689de	's data has been set
+d8b26b11a5	You don't meet the entry conditions
+1108acd832	This match room is full
+ea9436e039	The server may be busy
+9a4164bd3d	Check the modem settings
+be772de6e6	and dial again
+437be09795	There is no system file
+50dd211cf6	{nothing}
+2bf420d74d	          The system file must be
+40a45ec51b	in the save folder. 
+333773d29b	The modem settings are wrong, or
+4d3976448f	the line is very busy, so
+e6350e3ee2	the call can't be made
+5becaa3e76	Reconnect?
+1627dfb6a5	No response from the other player
+f65863a503	Could not connect for some reason
+5df0bb8215	The server
+31130acc2b	may be busy
+0179b4929b	The line is busy
+038e35aa11	Dial again with the next number?
+bf5f258d34	No phone number is registered
+e3f4ff380d	Save the replay data of
+2fb77d4a52	the last battle to a file?
+f270e98b5e	Stop saving?
+90b489e456	Overwrite?
+a336f7fd1d	Save as new?
+4988add6e6	Creating a new online file
+129e988c1f	 is not in this match room now
+ff67dc8d6f	 received the message
+453b874d3c	Sending message
+b5f64c679f	: refuse their messages from now on?
+012c761d13	: their messages will be refused
+75834cdfa7	: refuse their matches from now on?
+7f3e9e047d	: their matches will be refused
+11eaa4c958	Starting the scenario
+12fee0f8fc	Too many refused players
+89707052a4	No more players can be refused
+bde6a06c67	Searching
+928bf1da3f	 here
+1f271c4c0c	is not ready for use
+989718413e	Set it up now?
+24c1ac666c	Setting it up...
+9f6aec99e7	It could not be set up
+25481f913d	Saving game data...
+0cd9450d60	Not enough free space
+6dcb9f80d5	To save game data,
+fb768d8f14	123KB or more must be free
+fa33f8a247	Game data saved
+fa608dc503	The online file
+62d3b6cebf	was not found
+8fab40b127	If you don't create the file,
+7dc8a92019	has no game data
+2dd16ded14	Create a new one?
+742d790adb	Game data
+c14349e07b	Game data already exists
+eee3f69920	On your PC
+6c298d86dd	there is no online file
+2a2cf90ff4	Message sent
+59bc8ecf21	Record your opponent's ID
+7975a3f3d2	in the online file?
+7b29fe19f2	Registered
+d53c039203	Getting information
+176bd8019c	Please wait
+2de4b21386	 offers to be your partner
+c5a653bdb6	: accept as your partner?
+5c690241a5	Updating the online file
+cdedec2a24	 has left
+4085a99539	This room can't be used
+1cfbc4ac16	Please choose another room
+effd07c3dc	This room is full
+f61faf02a6	The room is full
+a6fb9fead2	BUSY
+19be13011b	Please wait a while
+f7e33c62d8	and check again
+ce5d7c36c5	The room's conditions differ,
+812e411eb4	so you can't enter
+e80c0579e8	's ID was deleted
+9f54335793	Please fill in all the items
+1e748a319e	Please fill in the required items
+f11e6912b1	Send the message?
+28fd514e4b	The other game's title differs,
+2cecb53c60	Holding a club meeting
+27136520ad	The room's creator closed it
+8e8f4b8c20	Keyboard controls
+c5e161ec47	Cursor keys: Move
+e0c2cf492d	Enter      : Confirm
+3f751d82ea	Esc        : Cancel
+f7b6976599	Space      : Software keyboard
+bd015934d4	F1         : Sub window
+1f3347f11d	F2         : Chat log
+45d9433161	PageUp     : Change member
+8d691244ec	PageDown   : Change member
+f02fb129b6	Home       : Next page
+f742837a1b	End        : Next page
+29fe0d2332	Your phone
+bf868d16ce	is a "tone" phone
+cc5c16ac70	is a "pulse" phone
+7234028d38	Saving the results
+1c195793af	of the auto dial
+354cba6315	Updating online game information
+c744a7128d	Recording the results
+7e0f2e7ec5	No "News"
+8f9546b29a	Exchanging data
+1c400ca5ad	An error occurred
+e4f07967c2	Check that a supported device
+96be76c88a	is connected to your PC 
+100fd42200	correctly
+e010b778c8	If this error keeps appearing,
+68d8e245c3	close the game once 
+45574d5f59	and try again
+1e58287e0d	The phone server does not respond
+de988fc996	Check the connections are correct
+0963e0c83e	and connect again after a while
+46fc1c2e81	Check the outside line number
+dfceb84167	If things don't improve,
+36fd04822e	Check the phone cable is connected
+7509e4b717	Check the Ethernet cable is
+f50b1f359e	connected to the device
+45fae1b281	Getting an IP address by DHCP
+936f5473eb	failed
+2eff365a7a	Check the DHCP setting of
+bbead308f0	the provider settings
+efe5fa384a	PPPoE authentication failed 
+3e3d4f975e	In your network settings file,
+a2eb0c30ac	check the PPPoE user ID 
+1423822061	and password
+a6763faf78	Please choose another server
+1ebd9afa7c	A communication error may have occurred
+f43828f43b	Please connect again from
+ffa91826d4	the main menu
+4dda34b0d8	Getting ready to return to the game
+9f2a81f459	Disconnecting the line
+186593d4e6	Initializing the network
+2c12bc4d7a	Go on to the next scenario?
+3e9975db21	This room is a
+c23e955bd2	 room.
+468f19d369	To enter this room,
+510df52d13	end the network connection once,
+15a779ce46	connect again and then enter.
+ea3511547a	 swapped for 
+93746a1264	Installed     
+fe1a91dab9	           so
+c2cba2dbc4	you could not enter.
+348f69b0be	DVD-ROM room      
+45e7b35877	               so
+d620adac43	DVD-ROM room        
+1523c0c05a	DVD-ROM setting                  
+d043342bda	               is now on.
+ca0bc3a782	Installed       
+4b694e2140	Installed game
+6ef85d0669	is now on.
+274f2fede5	The room this player is in
+fde0b17dd3	To enter this room,
+8b937e4305	end the network connection once,
+67ffdf6413	.
+fd4f610ca6	is for installed games.
+c7a42df046	Choose this room in the room list and
+24fc34c57b	use the installed game
+e811cadfc8	when you enter.
+da31a46560	*For installed games only.
+e93e54723c	Use the installed game
+92a8cdaab8	is a DVD-ROM room.
+257b8465df	use the DVD-ROM setting
+9b9147e8c7	In the room this player is in,
+03ab99364e	the same character is already chosen.
+736bb5b37c	Choose a free character to enter
+f9b5d0fbe8	Moved to the player's area.
+d69a3b6ea4	           .
+133aec6aae	Use the game data
+68d33b4227	that you installed?
+cdfa2dd91b	               .
+dec2aadeba	Use the DVD-ROM's data?
+20de19b98b	Game data  
+e7639ac199	            is
+96ed100ebf	This ID
+2d64912345	: use it?
+654f457d10	HN
+7a0a45a55d	*Required
+be95d7a0f5	will be used
+05dab54ad5	Enter a handle name (HN)
+2092e38702	*This must be filled in
+80a962264d	Would you like direct mail?
+c44376761c	This room has a password.
+d05b580dbe	Enter the password
+964d21f814	Registering with this handle name (HN)
+fba5e4e293	Enter with this password?
+d1c3ce4d72	Password: 
+5c363853d0	Enter a handle name (HN)
+7ea1ccbb68	Use
+6f9f30681e	Change HN
+a289bd0912	Character
+0f06a80b58	Enter
+540d5d500b	Title
+ebe769e21d	Finish setup
+ff5eaa01e4	Record ID
+3c01e18959	Reply
+88845b98c8	Block
+0ce619a5e0	Wait
+4cc723db8f	Leave
+6522bd7957	Member data
+9534449701	Start scenario
+7e40e97108	ID list
+d67953e9b1	Enter ID
+650c35a4fe	New message
+7eb8ca8d29	Search
+ed243bb97c	OK
+493625fcc9	Delete
+22f9553058	Send
+37278fd94e	Write message
+f7fc436d4c	Back
+9b096b3a16	Move
+c2a3fe5b0b	Register
+0cebd1de99	Don't register
+d18b143bca	Chat
+c35f993581	Plays
+4e840957fe	Registered  
+13ad4b2756	Choose a room area.
+e8dfe1637a	N/A
+ac522832c3	Free
+c0bddf67b5	Setting
+f5978871ee	Open
+c14aee0f4b	Full
+b7991e17a6	In game
+004e011f21	Open
+6ba76b4560	No fit
+6131356917	Dup.
+a818ec5c5c	To make a new room, choose "Free".
+34514e359e	Speaker 
+b988b4de56	    
+5d9622f7b8	more can be registered.
+9e868981b8	Switch entry
+df27d5defa	Registered
+ee27ee9656	 Change HN
+6b0c586aab	Back
+0a46b70764	No members
+4c6aa0e298	Yes
+bd9fb01ffb	No
+a2b7e18b08	To main menu
+48f124253e	Speakers
+e71c218bf3	Find a player
+c8f870849c	Open messages
+2e4893c503	Log off
+a948c013c5	EXIT
+8ee17f6e96	Rules
+76a0125a9a	Members
+a3c5152aa6	To server select
+dd156b91e5	News
+722d5b8d65	Moving to the main menu
+0fa5832e87	Shows the players who have spoken
+91f7eaf099	Send messages
+56491bfdb6	and search for other players
+5e2b709ffa	Shows your messages
+c2e7a3017f	Explains the controls
+2debaa010f	Disconnects the line
+52f0415ec5	and leaves the network
+5b18216cd7	Goes back to the last screen
+fa1ed4d948	Shows the room's rules
+4a2cd6d94d	Shows the room's members
+39d20bf74f	Explains the keyboard controls
+8991038dbb	Goes back to the server menu
+05e033f3e4	Shows the "News"
+b6488d6677	<BODY>Choose this the first time you play online.<BR><BODY>*Also choose this to register again if your<BR><BODY>phone number has changed (after moving, etc.).<END>
+865f295fad	<BODY>If you have registered before, connect here.<END>
+2281168757	<BODY>The terms of use for playing online.<BR><BODY>Please be sure to read them.<END>
+7f96d6c349	<BODY>Change your registered details, for example<BR><BODY>when your address changes after moving.<END>
+5a71496bab	<BODY>(Required)<BR><BODY>Enter the phone number of the line connected<BR><BODY>to the modem you are using.<END>
+02d8f4e268	<BODY>(Required)<BR><BODY>Enter your name.<END>
+3752dcfa8a	<BODY>(Required)<BR><BODY>Enter your age.<END>
+5b3a415866	<BODY>(Required)<BR><BODY>Enter your postcode.<END>
+9b302e146a	<BODY>(Required)<BR><BODY>Enter your address.<END>
+3e17567196	<BODY>Go to the next page.<END>
+031d14ac72	<BODY>Enter your occupation.<END>
+8aca64633c	<BODY>Enter your e-mail address.<END>
+ac0da3eca4	<BODY>Enter a phone number we can reach.<END>
+20d1498b9e	<BODY>If you would like direct mail,<BR><BODY>choose "Yes please".<END>
+e5c3c96c47	<BODY>Go back to the previous page.<END>
+706d090a7a	<BODY>Register with what you entered.<END>
+4ed667c59e	<BODY><SIZE=3>Choose the ID to play with.<BR><BODY>Choose "Not registered" to get a new ID.<BR><BODY>*You can have up to three IDs.<END>
+6b0e595853	<BODY><SIZE=4>Start scenario mode from the beginning.<BR><COLOR=c>*Characters that already have scenario clear data<BR>will have that data overwritten.<END>
+55d76e5da5	<BODY><SIZE=4>Resume from where you last stopped.<END>
+92a7a38f58	<BODY><SIZE=4>View your personal information.<END>
+b3cae19278	<BODY><SIZE=4>View updates and the national rankings.<BR>View information such as the terms of use.<END>
+0232577b9c	<BODY><SIZE=3>View the room list.<END>
+92444fbbb5	<BODY><SIZE=3>View updates and the national rankings.<END>
+c6c6ed56a2	<BODY><SIZE=3>View your personal information.<END>
+c4726cde77	<BODY>To make a race, choose "(Free)".<END>
+5952d67dac	<BODY>Set the rules.<END>
+689017f28e	<BODY>To make a club, choose "(Free)".<END>
+e54be7754d	<BODY><SIZE=3>Start the scenario.<END>
+871f3e9fec	<BODY><SIZE=3>Wait for the scenario to start.<END>
+21af4d9984	<BODY><SIZE=3>Go back to the room list.<END>
+05aade1a73	<BODY><SIZE=3>Go back to the chat screen.<END>
+15efda6723	<BODY><SIZE=3>View the data of the players taking part.<END>
+b0fa43bb49	<BODY>Log: Up/Down scroll, {square} close.<END>
+fe54b69214	<BODY><SIZE=3>Wait.<END>
+eeabc91b4f	<BODY><SIZE=3>Leave the room.<END>
+527d3851e0	Registered
+c10c636a2b	No one has spoken
+427c505a67	Left/Right: switch entry  {cross}: end
+1d885ac0b7	Speakers     
+1ee126d12e	    more can register
+27be5f70b5	The online file is full
+7b1269b70e	Opponents    
+7ec1ce69cf	Not settable
+5ca3f8d0e9	Setup done
+f4eaee3381	No one registered
+17b3042ad6	From here, the fee is 13 yen a minute
+9b5ba71584	of
+6b0415011c	Invalid
+bb11dcce8f	NO DATA
+28ed82f9e5	You can't enter right now.
+eb8b0b6297	No messages
+8ea74d3849	 
+9f81b0729b	ID
+cdd6317732	{start}: Close
+6ac203b58d	ID:
+da17342409	HN:
+d0ef4f7a88	[Basic data (total)]
+76f96895d1	-Play time-
+084cee268f	-Result points-
+78faab743d	-Character use-
+fdde96e21b	-Distance moved-
+2d46b3d667	[Combat & teamwork data (total)]
+dd9ac3c234	-Recovery items used-
+ae3617d867	-Use by weapon type-
+d8a9aeec45	-Dying partners helped up-
+ac71b17158	-Times helped up when dying-
+fa7746be80	-Item trades-
+5ca0508276	Items given
+d50a79cfd1	Items received
+07c0fef489	-Grabbed partners rescued-
+308bc83aca	Melee  
+ab8200d72d	Guns
+258259904e	Hands  
+847c35b534	Other
+155121059b	[Scenario play data]
+6fba834c84	-Clears per scenario-
+78995c2b7c	[Special data]
+277b07bf67	-Scenarios cleared without weapons-
+b37267ed4a	-Scenarios cleared without damage-
+4e4613d577	-Fastest clear time-
+b2e52eb38c	????????
+83f99dbfd8	Scenario starting soon
+83ca40f40b	Left    m  s
+7780e2375b	Continue with which character?
+e15b4eb05a	DVD-ROM
+9ad284e09d	Installed
+28f96d6e5f	Unread    
+4f676ec242	*This is
+bdd60d8794	's data.
+9c0aa52e5e	-Survival-
+239440b9fa	-Health-
+855d5e1d0d	-Average infection at end-
+e2875da759	Meant as latest terms
+2b49dfcedd	No DOD, so none
+1c61493dd9	%s%
+01512a4762	Hello!
+82f74b1607	Pleased to meet you!
+a54e1c8dda	I'll make a room.
+43fcb6bb7c	The password is
+9a9aa93045	Let's do our best!
+2ecb61de3f	Starting now.
+0b09f6eadd	Good game, everyone.
+144a2ee1c2	Let's play together again!
+f0389b2e12	Good night.
+51b1fdbc3a	User ID
+e71693f2bd	A valid MMBB login ID
+0c695a06f5	Error: %d
+c2dbf75bbd	Connecting by broadband.
+38be69d5b5	Mind your manners
+6f757f76a7	Next
+3ec4973d38	Erase the Multi Matching BB login ID?
+4095f2befd	*A saved password is erased with it.
+1732d0c76e	The login ID was erased.
+37343483b3	"DNAS" authenticating.
+fe54e2758a	Connecting by dial-up.
+503c1732fa	Outside line number     (    )
+990c3d728d	Outside line
+1a3880786c	Connect as you did last time.
+09eacd4f5b	Network
+b1f249e923	Broadband connection
+c3bfb62df0	Dial-up connection
+d8eff84a74	Outside line number
+173eb097c5	Initializing the device.
+b9ddc62fc7	The title's "DNAS" service hasn't begun.
+ac74952acf	The title's "DNAS" service period has ended.
+1cb2d0f656	All "DNAS" services have ended.
+fe42b893d1	A "DNAS" error occurred.
+b4ea1e3e41	"DNAS" server error.
+63ab49ac3e	Download error.
+f9916d1679	Device information error.
+005e597064	Communication error.
+85ee928564	Unique ID error.
+ce56e1c48b	"DNAS" authentication canceled.
+e17dab71e9	Press {circle}.
+c519a8a4e3	Stop creating the online file?
+f04f11967b	Save the current state (and pilot name)?
+e47aaadfc7	"     " and "DNAS" are
+c2feaf92d9	trademarks of Sony Computer Entertainment Inc.
+4e2f5966b1	Stop loading the online file?
+041f88b6bb	Same as last time
+d7b7d72e3d	Change pilot name
+f1a1ddb44d	Network connection
+3ff489a4fe	Erase login ID
+2002c883ee	New connection
+ff465a4bff	Online Game Terms
+6001fcd8ed	Register/change user
+89248ff639	Next
+aabe16efa5	Erase
+e7dced4e03	Don't erase
+e80b7e0727	Re-enter
+ea1117915e	Read the Online Game Terms
+747ca21482	Save data
+74ae9e26a9	Other save data
+208f51b103	close the game once 
+527f63a46d	the provider settings'
+a119cdc6b1	PPPoE user ID 
+c9c88aa595	Please wait.
+3fd1a38096	Kamille Bidan
+83883eaabb	Scenario items
+a161f4e388	Getting ready to disconnect
+9bbbcb3540	X%02d
+8934156999	Scenario played
+3d34666604	%4dh %2dm %2ds
+011abfb85a	%10d points
+19915b7a45	%s=%3d%  
+5ce4403f04	%s   %3d%
+bad4f37bf1	%s%4d/%4d
+22bfd701a3	%s  %3d%
+e55393b167	%s %4d
+ff06fbba0d	%s%2dh %2dm %2ds
+46740a5a46	Scenario mode server
+9e4e7a9577	Free mode server
+cc52029daf	Advanced
+65c4d96490	Settings list
+1ac57907c3	Stop
+bf9912398a	Network settings menu
+5471a147dc	Check / change settings
+07ef0228f0	Delete settings
+9940445211	Connection test
+2535699b37	Device settings
+6654d74a29	Use PPPoE?
+bf7ad6a477	Enter user ID
+27e1c69815	Set IP address automatically
+7c970568ff	Enter IP address
+c11a33940a	Set DNS server automatically
+64dc96790a	Enter DNS server address
+dfce881f44	DHCP advanced settings
+4cfcb78f68	Enter settings name
+04d6ff67ca	Choose settings
+97e4e0bd68	Start connection test
+46428b15b2	Proxy settings
+3478dd5f94	Device advanced settings
+a65165991f	* Edit network settings
+a16529d631	* Proxy settings
+da65a6c959	First, choose where to save
+7721314124	the provider settings.
+154103cab6	Choose where to load them from.
+2f1b9371d8	Provider settings to delete:
+52d74aa92e	Provider settings to test:
+d1e14234d5	Choose a device.
+0ff9eb8598	Needed
+81a894d771	Not needed
+d6fa4a7a6d	Does your provider need a user ID
+667619e5d7	and password?
+64bc870421	(uses PPPoE)
+280f132cf0	User ID
+722f0445dd	Enter your provider's user ID
+0a0729aa22	and password.
+7dd0ff981a	Set automatically
+2f637970dc	Don't set automatically
+cceaafe078	Set the IP address automatically?
+0cff641ec8	(uses DHCP)
+42fa764748	Normally choose automatic.
+e08fab7f27	IP address
+fe3e43de53	Netmask
+3d9a598826	Default router
+cfefd7469a	Enter the items below.
+49e6d8f3c8	Auto
+fd3da67ee5	Manual
+15095f3648	Set the DNS server automatically?
+07aff68089	Primary DNS
+5e715eb7d5	Secondary DNS
+64b1abd86c	Enter the DNS server address.
+e7918f5131	DHCP host name
+e24885172e	Enter the DHCP host name.
+a4690d5d13	Name
+80d3b1a54d	Give the provider settings
+53b1d949ea	you made a name.
+327e061796	Choose the provider settings to
+b44f50187b	check or change.
+ca99037128	Choose the provider settings to delete
+0287010dc5	Choose the provider settings to test
+bcdc745cbc	First, the proxy settings'
+77ed27ad71	Does your provider need
+07b46ddef5	proxy settings?
+1a2ef7085b	Proxy address
+43fc178c5a	Port
+9db2d24197	Security proxy
+4496554a69	Enter a security proxy
+b787d5e985	only if it is needed.
+e8dd7d9b96	Choose the Ethernet mode.
+2d7c0d6c3c	Stop and return to the network settings menu.
+ed52bb8587	Set up your provider.
+ed294edfac	For this you need your provider's
+29e5e825e3	user ID, password and other network details
+4c71be75cc	from your contract.
+bb2b893cb4	Please have your provider's documents
+348e6c8f89	at hand.
+e882250ca3	To set up the provider, the settings guide
+a274474b03	mode starts. All right?
+68c9d29d2b	Unless you save at the end of the guide,
+18c2937c5f	the changes will not take effect.
+d740547d8e	Delete these provider settings?
+bfd0fd8f6f	There is no device for broadband,
+ba72f89304	or there are no provider settings.
+0e8e36f454	Check the device and the
+b23fd09350	provider settings.
+4158d1578c	Please check your save folder.
+6d7933a1db	The save folder can no longer be found.
+2cdb685552	Returning to the network settings menu.
+90e2c1dcc4	Not enough free space to save. Saving
+c8bf34b8f0	needs 94KB or more free space.
+2e79ed71b6	Delete some other save data{without %d}
+6b1326d9a4	and then
+9236780f10	try again.
+f5b8115a99	{nothing}{without %d}
+63b0f65a22	Set it up now?
+fa274fa419	Do not close the game.{without %d}
+4b93a28090	{nothing}
+9c197cde37	The save folder is
+ac35c56c21	ready for use.
+327d8dee92	The save folder could not be set up.
+bb84b5850c	Choose where to save again.
+48d8072956	With four provider settings, no more
+4a6a635c96	can be added.
+5146a55a09	Delete one with "Delete settings".
+3bd35690d2	This save data has no valid "Your
+bc10a9fa17	Network Configuration File".
+7b663841ad	The connection test was stopped.
+f66b774aa6	Save the settings?
+74b2156496	The network connection failed.
+5e564efac4	The connection test succeeded.
+bcc1ac5a6d	Saved.
+9911cc0fbe	Saving the settings failed.
+d33f8fdbf8	Deleted.
+43037b1959	Deleting the settings failed.
+5e4d7578d4	Set up the proxy.
+0424b40184	Please have your provider's documents
+17457e80ce	at hand.
+ed8f455c16	Ending the proxy settings.
+6a57b9f018	Register the settings?
+0b17c2dcd3	Details
+af3ceafba6	End now?
+2d74edd1b4	While the game is closing,
+9f4947ac41	do not turn off your PC.
+ecc1e08765	A provider with the same name already exists.
+36d81a19dc	Please change the settings name.
+ba7669f0b6	In the save data,{without %d}
+8db3bbbf70	the "Your Network Configuration File"
+2f5cc00a24	could not be read.
+9c2053f504	was made on another PC,
+953a3f2a40	so it cannot be used.
+45ae20c151	AOL settings can't be edited or deleted.
+b37f9a1686	needs 122KB or more free space.
+d5ea5930ec	{nothing}{without %d}
+20732dc374	Saving...
+93d3b7d3be	Deleting the settings...
+64347e98c6	{nothing}{without %d}
+dd46d542ba	The save folder could not be found.
+0e92ba8151	Starting the connection test.
+2a97d8114e	Press {circle}.
+0daef6f5ec	Start connection test
+a6fa51eac6	Testing the connection.
+6b09271c64	Connecting...
+0cffce9be7	Check that a supported device is connected
+f5d7437d90	to your PC correctly.
+a81c52650a	If this error keeps appearing, turn
+d3fe76647b	the game once and try again.
+782aa2ac6e	Save the network settings?
+cd0c6feca2	An error occurred. Check that the Ethernet
+0daeb12fe2	cable is connected to the network
+4ad80ff0c9	adapter correctly.
+4f2bb0db89	Getting an IP address by DHCP failed.
+5ba2efd9f2	Check the DHCP setting in the
+a9a000ecd9	network settings.
+89c6023140	PPPoE authentication failed.
+ccbd490461	Check the PPPoE user ID and
+9dee68fda5	password in the network settings.
+7d3f4c604e	was not found. Check that it is connected
+7badd4a012	Canceling...
+cc5b8d902b	Could not connect.
+76935a4b76	The network settings may have
+b65d3a4b22	been changed.
+5bb2b79d0d	Check the settings again.
+5bb80375cd	This save data has no valid
+a6abfa1fc8	online file.
+39ff3554ed	The device settings are full, so no
+102c9b6fd2	more can be made.
+8e831022d2	Delete existing provider settings,
+1709463a9e	then try again.
+498b07f0c3	Not enough free space to delete. Deleting
+b25f18c594	With six combinations, no more
+200cec0bf9	An unlinked combination file
+26c9cd420f	was found.
+bdb820a118	Delete it?
+5f3d106921	An unlinked device file
+cd0be60497	Registered.
+e736901dd6	The provider settings or device
+6d9810836e	are not set, so they couldn't be read.
+a63ece1529	From the save data,{without %d}
+92e834d331	"Your Network Configuration File"
+50f74c4c3a	has been loaded.
+fe20cda6d7	An unlinked provider settings
+012f1a8617	file was found.
+584da3aa31	A combination, device or
+6a80fcce29	provider settings file
+70804e7f47	is not linked, so it cannot be deleted
+8f25fb3a7c	Set up the network?
+c150be0884	(Setting up the network loses
+25d0cd39d7	all unsaved data)
+25403f8e60	From the save data,
+a7f57c0ec5	loading the network settings
+11ca2d27f6	...
+4c0f568c54	To play online,
+bfcf1cf769	network settings are needed.
+8de644ce89	To play online, proxy settings
+c0610c256f	are needed. If you haven't set them,
+c22e911f66	please set up the proxy.
+f504364f95	Choose the settings to connect to the network.
+7acafce3fc	Create new provider settings.
+d44e6a7bfd	If this is your first setup, choose this
+ae3a8f5bdf	Check or change provider settings
+e588f4efe2	saved in the save data.
+0a242d6351	Delete provider settings.
+12cf369a45	Test the connection with provider settings.
+98b8946be5	Until setup is done, do not quit
+5b5b27575a	the game.
+2fce5ea527	For a provider that needs no ID, or a router
+9f53b01f16	(with the ID and password already set in
+febbb4759f	the router), choose "Not needed".
+7d3fd98dc0	Some providers call the user ID an access ID
+514396d873	or login ID, for example.
+c4e67fe3c7	The password is shown as '*' on screen.
+bcef29e61c	To set a DHCP host name, use
+e83f28487c	the advanced settings.
+7ab5c9d93b	To set the IP address by hand,
+2988988d95	choose this.
+dabb369ee1	Enter the IP address.
+bbe425a243	Enter the netmask.
+7337ad3143	Enter the default router.
+bf23b377ac	If no DNS server address is given,
+4d0c4b777c	To set the DNS server address by hand,
+7d74f5c797	Enter the primary DNS.
+ce90125930	Enter the secondary DNS.
+ce7123982a	If your provider has no such setting,
+e17da4d14f	you don't need to enter it.
+d64474a1d9	Press right to go back to the last screen.
+0ad386d8de	A name such as the provider's name,
+e4995995c8	showing what the settings are, is best.
+7769480559	If your provider has no proxy settings,
+18011ae2a5	choose "Not needed".
+701510efb5	Enter the proxy server address (HTTP).
+871aedc496	Enter the port number.
+d406c7025b	Enter the security proxy (S-HTTP).
+e3c6929ed9	Some providers call it HTTPS or Secure,
+32f9e7e51d	for example.
+01d8177ae0	If no device needs to be chosen,
+d545aaced2	(the device is detected automatically)
+2aad08fae4	Unavailable
+cb614ff9f3	Device: unavailable
+c9e82d5d84	Device:%s/%s
+02032e0002	Not set
+82d842115b	         Device  %s/%s
+c714124a3c	         Unavailable
+f736e9e31a	  Device details  %s
+1b3563747a	         User ID  %s
+14abe902c5	       Host name  %s
+da9c404196	      IP address  %s
+8b2a7e6547	         Netmask  %s
+eb1f5bbc48	  Default router  %s
+85d51c3012	     Primary DNS  %s
+626e1b1217	  Secondary DNS  %s
+30264bfb8a	Network adapter
+# "times" behind a number
+ebe40bda6d	{nothing}

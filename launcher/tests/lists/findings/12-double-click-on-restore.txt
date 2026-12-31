@@ -1,0 +1,21 @@
+# Six double clicks on a backup: one question each time, nothing restored, nothing stored, nothing lost
+drop file1.iso
+until checking
+drop card.ps2
+until saves
+key tap Up
+key tap Up
+key tap Up
+key tap Enter
+expect Backup Complete
+calm
+mouse at Today
+click
+wait 0.15
+click
+wait 0.6
+still restore
+focus Cancel
+key tap Escape
+until saves
+not Save Restored

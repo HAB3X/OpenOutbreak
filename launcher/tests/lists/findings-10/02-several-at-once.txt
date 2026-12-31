@@ -1,0 +1,11 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop mods/Made Pack.zip + mods/cut-off.zip + mods/Third Pack + mods/notes.txt
+until mods
+expect 2 added. Made Pack: 3 of 6 textures fit this game. cut-off: Damaged Archive. notes.txt: Unsupported Mod
+tell all
+picture message
+drop mods/cut-off.zip
+expect cut-off: Damaged Archive. Download it again.

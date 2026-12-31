@@ -1,0 +1,22 @@
+until first
+picture first
+drop file1.iso
+until checking
+expect File 1, heading
+key tap Escape
+until home
+focus Play, File 1
+key tap Enter
+until game
+until home
+drop file2.iso
+until checking
+expect File 2, heading
+key tap Escape
+until home
+focus Play, File 2
+key tap Enter
+until game
+until home
+wait 1
+picture home

@@ -1,0 +1,246 @@
+# Showdown 1 with Kevin on NORMAL, from the menus to the save: five enemies, one after another. Each is hit by a shot, but its health is
+# set to almost nothing by order, for thousands of points take more than the ammunition at hand. The way was found with branch
+# (tests/scripts/README.md).
+hide-movie
+wait 307D98&FF00=700
+wait 8BFE40=20000
+steps 30
+press start
+wait 8BFE40=30100
+press start
+wait 8BFE40&FFFFFF=50501
+steps 20
+# What the COLLECTION's shop sets in the save when the six short modes have been bought
+set 3130BC&FC0=FC0
+set 312758&FC0=FC0
+press circle
+wait 8BFE40&FFFFFF=20202
+press circle
+wait 8E8E48&FFFF=108
+steps 40
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press circle
+wait 8E8E48&FFFF=109
+steps 40
+press circle
+wait 8E8E48&FFFF=50B
+steps 40
+press circle
+wait 4912A0&FF=2
+wait 4912B8=1
+hold cross
+walk 1495 823 40
+release
+push 1429 850 8
+press circle
+steps 40
+press circle
+steps 60
+state shotgun
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 40
+state shotgun-in-hand
+steps 400
+push 2000 880 10
+release
+hold r1
+steps 20
+press circle
+steps 45
+press circle
+steps 45
+press circle
+steps 45
+press circle
+steps 45
+press circle
+steps 45
+press circle
+steps 45
+set 42C640&FFFF=64
+press circle
+steps 45
+release
+steps 300
+state second-enemy
+hold cross
+push 6000 3560 45
+push 5850 3600 30
+release
+press circle
+steps 60
+state in-the-tunnel
+hold cross
+walk 5809 3694 40
+walk 5809 5044 40
+release
+push 5765 5094 8
+press circle
+steps 40
+press circle
+steps 60
+state shells
+hold cross
+walk 5799 8291 40
+release
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 12
+press down
+steps 6
+press circle
+steps 80
+press cross
+steps 20
+press cross
+steps 40
+state reloaded
+hold cross
+walk 5810 11274 40
+release
+hold cross
+push 5800 11500 90
+walk 5800 11500 40
+release
+push 5800 12000 6
+hold r1
+steps 20
+press circle
+steps 45
+press circle
+steps 45
+press circle
+steps 45
+press circle
+steps 45
+set 42E1A0&FFFF=64
+press circle
+steps 45
+release
+steps 400
+state third-enemy
+hold cross
+walk 10166 8717 40
+walk 10416 8667 40
+release
+state near-third
+push 10452 8420 6
+release
+steps 5
+hold r1
+steps 25
+press up
+steps 6
+set 42E1A0&FFFF=64
+press circle
+steps 45
+release
+steps 170
+state fourth-enemy
+steps 60
+hold cross
+push 5850 8380 200
+push 5900 9100 30
+release
+press start
+steps 25
+press right
+steps 8
+press down
+steps 8
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 40
+press cross
+steps 20
+press cross
+steps 5
+push 5300 8400 3
+release
+hold r1
+steps 12
+press circle
+steps 25
+press circle
+steps 25
+set 42E1A0&FFFF=32
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 5
+steps 330
+state fifth-enemy
+steps 20
+push 16160 1290 1
+release
+hold r1
+steps 10
+press circle
+steps 18
+set 42E1A0&FFFF=32
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 5
+state fifth-down
+# The results and what is new in the collection. Then the card is formatted, and the game saves
+wait 4912A0&FF=D
+steps 60
+state results
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 400
+state saved
+press circle
+steps 60
+state next-scenario

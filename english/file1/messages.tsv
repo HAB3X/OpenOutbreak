@@ -1,0 +1,66 @@
+# Messages of several lines that the game hands out whole: the save screens, the install screens, the scenarios' descriptions.
+# The key is made from all their lines on the disc. The English may have fewer or more lines than the Japanese.
+# {without %s} says that the slot's number is left out on purpose: a PC has no slots.
+# ---- Saving and loading
+026e07297f	Loading your save data...\nDo not close the game.{without %s}
+4843d33906	Save data is damaged.\nNothing was overwritten:\n{save_folder}%r{without %s}
+f82ce68503	The save folder could not be found.%r{without %s}
+29f3ed9f1e	The save folder is not ready for use.%r{without %s}
+9c4da95c1d	There is no save data yet.%r{without %s}
+83c5ea4606	Checking your save data...\nDo not close the game.{without %s}
+5e8bcffd13	Your save data could not be checked.%r{without %s}
+ba552fba33	There is no save data yet.\nCreate it now?{without %s}
+d93f88f579	Creating your save data...\nDo not close the game.{without %s}
+42e7156585	Your save data is damaged\nand could not be loaded.%r
+c4b18a73b2	The save folder is not ready for use.\nSet it up now?{without %s}
+5fa11b3232	Setting up the save folder...\nDo not close the game.{without %s}
+5682a0afe3	Save folder could not be made.\n{save_problem}\n{save_folder}%r{without %s}
+dcc4227c76	There is save data already.\nOverwrite it?{without %s}
+0450309666	Saving...\nDo not close the game.{without %s}
+064b2acbf8	Save failed.\n{save_problem}\n{save_folder}%r{without %s}
+1c50ff6488	There is not enough room for your save.\nSaving needs at least %a KB.%r{without %s}
+16ec6e6d58	You have a suspended game. Continue it?\nIt will be deleted once you do.{without %s}
+d8d3ef0820	Testing the save folder...{without %s}
+dbaa5427ea	The save folder could not be found.\nSaving needs at least %a KB.\nStart without saving?{without %s}
+d9693a4002	There is not enough room for your save.\nSaving needs at least %a KB.\nStart without saving?{without %s}
+49a75f4075	Save your game?{without %s}
+139a19d58a	Load your save data?{without %s}
+439bf44cf6	Saving...\nDo not close the game.{without %s}
+447fd1aec3	Loading your save data...\nDo not close the game.{without %s}
+1bd99ab6a0	Your suspended game is loaded.\nThe game continues.
+1ab2cb0d53	You have a suspended game.\nDelete it to start a new scenario?
+c54bd640b5	Deleting your suspended game...\nDo not close the game.{without %s}
+4797495e7a	Auto save is on.\nFrom now on the game saves by itself.{without %s}
+d62b07c626	The save folder could not be found.\nAuto save is off.%r{without %s}
+c7a93047c0	There is not enough room for your save.\nSaving needs at least %a KB.\nAuto save is off.%r{without %s}
+a497b26a11	The save folder is not ready for use.\nAuto save is off.%r{without %s}
+283d979a7a	The save folder has changed.\nAuto save is off.%r{without %s}
+edacbaab2c	Save failed. Auto save is off.\n{save_problem}\n{save_folder}%r{without %s}
+37aea9de2d	There is no save data yet.\nAuto save is off.%r{without %s}
+34b80271a6	Your save data is damaged\nand could not be loaded.%r{without %s}
+8a2b976bfe	Your game is not saved.\nLeave anyway?
+b948cacbc8	Save data cannot be read.\nNothing was overwritten:\n{save_folder}\nStart without it?{without %s}
+c6531c598f	Your game is not saved.\nLeave anyway?
+8b0578aa07	Your save data is not loaded.\nLeave anyway?
+e19a779faa	Save data is damaged.\nNothing was overwritten:\n{save_folder}\nStart without it?{without %s}
+# ---- Installing the game's data. The game asks for a drive that a PC does not report, so these screens do not come up
+fa986625ae	There is not enough free space.\nInstalling the game data needs at least\n%a MB. Free some space, then install again.
+f38b1df6c8	The game data is not installed.
+fac7e0a41e	The game data cannot be read.\nCheck your PC's storage for errors.
+021bb36f6b	The game data is not installed correctly.\nPlease install it again.
+d8c13631fd	With its data installed, the game loads faster.\nThis needs at least %a MB of free space.\n\nInstall the game data?
+3e76a3d533	The game data is installed already.\nInstall it again?
+5140d5feeb	Installing the game data...\nDo not close the game or turn off your PC.
+888c09cf08	There is nowhere to install the game data.\nCheck your PC's storage.
+a7eeea1083	The game data is not installed correctly.\nInstall it again?
+f483a90558	Something went wrong during the install.\nCheck your PC's storage, then install again.
+46f9783a64	<c1>This room is for installed games only,\n<c0>so you could not enter.
+8c4e5df7cb	<c1>This room is for games played from the disc only,\n<c0>so you could not enter.
+c9190501ba	<c1>This room is for installed games only.<c0>\nUse the installed game data?
+d18cd4e422	<c1>This room is for games played from the disc only.<c0>\nUse the data on the disc?
+# ---- The scenarios
+1a502bedef	One quiet night, it came in through the door\nof the bar: an uninvited guest called terror.\nAll we could do was run for our lives...
+3bcbf3decd	We flee the frenzy, and are drawn deep below the\ncity. Cold, silence and a deadly plague rule\nhere. What truth waits beyond the screams?
+55960f16a0	Countless things stir in the dark, and the dark\nis theirs. The hospital is now a den of\nmonsters. How long can this madness last?
+15a08cacb2	Black smoke wraps the hotel. The flames mock us,\ndancing like beasts. To stay is to die. We can\nonly hope for a little courage, and some luck.
+8fb144f085	The end of the city draws near, and despair\nbars the way. There is no time to stand and\nwonder. What will dawn bring: hope, or the end?

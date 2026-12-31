@@ -1,0 +1,83 @@
+# with --setting look clean
+# says: music 4
+# says: music 7
+# says: layout 1
+# OPTIONS from the main menu by the mouse alone: the categories, a value's two arrows, the wheel, a slider, a question, the row of keys
+wait 700
+key tap Space
+until main menu
+wait 20
+mouse to 480 587
+wait 2
+click
+until options
+wait 40
+mouse to 214 246            # Sound
+wait 5
+click
+wait 12
+mouse to 700 149            # Music, dragged
+wait 3
+button down left
+wait 3
+mouse to 712 500            # up and down does not matter while it is held
+wait 3
+button up left
+wait 5
+settings
+mouse to 700 149
+wait 3
+wheel up 4
+wait 30
+settings
+mouse to 214 294            # Controls
+wait 5
+click
+wait 12
+mouse to 330 246            # Controller...
+wait 5
+click
+until controller
+wait 12
+mouse to 700 149            # Controller Layout, the right arrow
+wait 5
+click
+wait 8
+settings
+mouse to 515 149            # and the left one
+wait 5
+click
+wait 8
+click right                 # does nothing
+wait 10
+still controller
+key tap Escape
+until options
+wait 8
+click right                 # does nothing
+wait 10
+still options
+mouse to 520 669            # [R] Reset
+wait 5
+click
+until options question
+wait 20
+mouse by 5 0
+mouse to 588 411            # No
+wait 5
+click
+until options
+mouse to 214 342            # Game
+wait 5
+click
+wait 12
+mouse to 330 294            # Save Data...
+wait 5
+click
+until save and load
+wait 40
+key tap Escape
+until options
+wait 20
+key tap Escape
+until main menu

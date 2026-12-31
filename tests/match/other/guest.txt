@@ -1,0 +1,34 @@
+# He plays the other game: he sees the room, cannot enter it, and is refused by its address too
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Enter
+until network
+wait 10
+key tap Enter
+until join found
+wait 30
+picture join
+key tap Enter
+wait 60
+picture still-there
+key tap R
+until join line
+wait 5
+key tap 1
+key tap 2
+key tap 7
+key tap Period
+key tap 0
+key tap Period
+key tap 0
+key tap Period
+key tap 1
+wait 40
+key tap Enter
+until joining question
+wait 10
+picture at-the-end

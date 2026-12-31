@@ -1,0 +1,273 @@
+# As english/file1/pictures.toml, for File 2. docs/ENGLISH.md explains an entry.
+# Most pictures with words are File 1's in other colours, some in another place of their file. The words and the places they have in English are kept as in File 1.
+
+# Pictures of File 1's list that are on File 2's disc dot for dot: file and number there. Those of rfff.afs are online.
+same = [
+    "romdata.afs/cockpit.tex 0", "romdata.afs/cockpit.tex 1", "romdata.afs/cockpit.tex 3", "romdata.afs/Error.tm2 0",
+    "rfff.afs/lobby_03.tm2 0", "rfff.afs/lobby_05.tm2 0", "rfff.afs/player_00.tm2 0", "rfff.afs/player_01.tm2 0",
+]
+
+# The styles are File 1's.
+[style]
+
+# ---- Before a scenario: select.tex
+
+[[picture]]
+file = "romdata.afs/select.tex"
+number = 0
+key = "80cc783126"
+size = [256, 512]
+shows = "the heading of the scenario record, the bottom rows. The training ground has no record, and some scenarios have only one list"
+edit = [
+    { box = [0, 122, 190, 143], text = " Scenario record", style = "plain" },
+]
+sign = [
+    { box = [0, 416, 128, 440], words = [25, 121], at = 32, row = "scenarios", text = "{left}{right} Scenario", style = "hint" },
+    { box = [0, 488, 72, 512], words = [17, 59], at = 200, row = "scenarios", text = "{circle} OK", style = "hint" },
+    { box = [0, 368, 144, 392], words = [17, 126], at = 296, row = "scenarios", text = "{triangle} Record", style = "hint" },
+    { box = [0, 392, 144, 416], words = [18, 127], at = 464, row = "scenarios", text = "{cross} Main menu", style = "hint" },
+    { box = [0, 416, 128, 440], words = [25, 121], at = 92, row = "scenarios_without_record", text = "{left}{right} Scenario", style = "hint" },
+    { box = [0, 488, 72, 512], words = [17, 59], at = 288, row = "scenarios_without_record", text = "{circle} OK", style = "hint" },
+    { box = [0, 392, 144, 416], words = [18, 127], at = 436, row = "scenarios_without_record", text = "{cross} Main menu", style = "hint" },
+    { box = [0, 344, 160, 368], words = [25, 151], at = 72, row = "characters", text = "{left}{right} Select", style = "hint" },
+    { box = [0, 488, 72, 512], words = [17, 59], at = 248, row = "characters", text = "{circle} OK", style = "hint" },
+    { box = [0, 368, 144, 392], words = [17, 126], at = 336, row = "characters", text = "{triangle} Record", style = "hint" },
+    { box = [0, 464, 72, 488], words = [17, 57], at = 496, row = "characters", text = "{cross} Back", style = "hint" },
+    { box = [0, 344, 160, 368], words = [25, 151], at = 24, row = "characters_and_types", text = "{left}{right} Select", style = "hint" },
+    { box = [0, 440, 112, 464], words = [19, 99], at = 192, row = "characters_and_types", text = "{up}{down} Type", style = "hint" },
+    { box = [0, 488, 72, 512], words = [17, 59], at = 312, row = "characters_and_types", text = "{circle} OK", style = "hint" },
+    { box = [0, 368, 144, 392], words = [17, 126], at = 392, row = "characters_and_types", text = "{triangle} Record", style = "hint" },
+    { box = [0, 464, 72, 488], words = [17, 57], at = 544, row = "characters_and_types", text = "{cross} Back", style = "hint" },
+    { box = [0, 344, 160, 368], words = [25, 151], at = 112, row = "characters_without_record", text = "{left}{right} Select", style = "hint" },
+    { box = [0, 488, 72, 512], words = [17, 59], at = 328, row = "characters_without_record", text = "{circle} OK", style = "hint" },
+    { box = [0, 464, 72, 488], words = [17, 57], at = 456, row = "characters_without_record", text = "{cross} Back", style = "hint" },
+    { box = [0, 0, 120, 24], words = [18, 114], at = 128, row = "record", text = "{triangle} Switch", style = "hint" },
+    { box = [0, 320, 112, 344], words = [19, 97], at = 290, row = "record", text = "{up}{down} Scroll", style = "hint" },
+    { box = [0, 464, 72, 488], words = [17, 57], at = 450, row = "record", text = "{cross} Back", style = "hint" },
+    { box = [0, 320, 112, 344], words = [19, 97], at = 210, row = "record_alone", text = "{up}{down} Scroll", style = "hint" },
+    { box = [0, 464, 72, 488], words = [17, 57], at = 370, row = "record_alone", text = "{cross} Back", style = "hint" },
+]
+
+# Rows: from where to where, of 640.
+[picture.row]
+scenarios = { room = [20, 620] }
+scenarios_without_record = { room = [20, 620] }
+characters = { room = [20, 620] }
+characters_and_types = { room = [14, 626] }
+characters_without_record = { room = [20, 620] }
+record = { room = [20, 620] }
+record_alone = { room = [20, 620] }
+
+# ---- Title, options, character log: demo_com.tex
+
+[[picture]]
+file = "romdata.afs/demo_com.tex"
+number = 2
+key = "2d6f05cc21"
+size = [512, 512]
+shows = "PRESS START BUTTON, the options' button signs"
+sign = [
+    { box = [297, 465, 313, 481], at = 112, side = "right", place = 134, room = 118, text = "{cross}", style = "plain" },
+    { box = [297, 465, 313, 481], at = 272, side = "right", place = 294, room = 200, text = "{cross}", style = "plain" },
+    { box = [297, 465, 313, 481], at = 368, side = "right", place = 382, room = 100, text = "{cross}", style = "plain" },
+    { box = [297, 465, 313, 481], at = 360, side = "right", place = 376, room = 100, text = "{cross}", style = "plain" },
+    { box = [297, 465, 313, 481], at = 480, side = "right", place = 496, room = 100, text = "{cross}", style = "plain" },
+    { box = [313, 465, 329, 481], at = 60, side = "right", place = 76, room = 60, text = "{triangle}", style = "plain" },
+    { box = [313, 465, 329, 481], at = 110, side = "right", place = 126, room = 100, text = "{triangle}", style = "plain" },
+    { box = [0, 492, 220, 511], words = [0, 0], side = "centre", text = "PRESS {title:start}", style = "title" },
+]
+
+[[picture]]
+file = "romdata.afs/demo_com.tex"
+number = 3
+key = "0eeb2912c9"
+size = [512, 512]
+shows = "the character log's tabs, the signs of the options' and the log's bottom rows"
+sign = [
+    { box = [424, 384, 512, 408], text = "Special", side = "centre", style = "tab" },
+    { box = [416, 408, 504, 432], text = "Combat", side = "centre", style = "tab" },
+    { box = [256, 432, 328, 456], text = "Scenario", side = "centre", style = "tab" },
+    { box = [328, 432, 376, 456], text = "Basic", side = "centre", style = "tab" },
+    { box = [376, 432, 488, 456], text = "SP Items", side = "centre", style = "tab" },
+    { box = [152, 472, 192, 488], side = "right", place = 325, room = 125, text = "{select}", style = "plain" },
+    { box = [192, 472, 224, 488], at = 192, side = "right", place = 224, room = 200, text = "{pages:l1} {pages:r1}", style = "plain" },
+    { box = [192, 472, 224, 488], at = 262, side = "right", place = 296, room = 90, text = "{pages:l1}{pages:r1}", style = "plain" },
+]
+
+# ---- Collection
+
+[[picture]]
+file = "rfff.afs/prize.tex"
+number = 0
+key = "7e3871ea1f"
+size = [512, 512]
+shows = "the mark for what can be used, the button signs"
+edit = [{ box = [166, 62, 250, 83], ground = "#020024", text = "Available", side = "centre", style = "plain" }]
+sign = [
+    { box = [336, 136, 368, 153], row = "pages", side = "right", place = 192, room = 170, japanese = [152, 140], text = "{pages:l1} {pages:r1}", style = "plain" },
+    { box = [416, 80, 432, 96], at = 332, row = "pages", side = "right", place = 344, room = 102, japanese = [350, 76], text = "{circle}", style = "plain" },
+    { box = [416, 80, 432, 96], at = 136, row = "list", side = "right", place = 160, room = 64, text = "{circle}", style = "plain" },
+    { box = [416, 80, 432, 96], at = 286, text = "", style = "plain" },        # one key is enough to stop a movie or a sound
+    { box = [416, 80, 432, 96], at = 296, text = "", style = "plain" },
+    { box = [432, 80, 448, 96], at = 416, row = "pages", side = "right", place = 432, room = 62, japanese = [462, 64], text = "{cross}", style = "plain" },
+    { box = [432, 80, 448, 96], at = 272, row = "list", side = "right", place = 294, room = 76, text = "{cross}", style = "plain" },
+    { box = [432, 80, 448, 96], at = 310, row = "list", side = "right", place = 336, room = 90, text = "{cross}", style = "plain" },
+    { box = [432, 80, 448, 96], at = 320, row = "list", side = "right", place = 336, room = 90, text = "{cross}", style = "plain" },
+]
+
+[picture.row]           # other words of the game stand between these signs, so each has its own place
+pages = {}
+list = {}
+
+[[picture]]
+file = "rfff.afs/prize.tex"
+number = 3
+key = "8dcf24a25a"
+size = [256, 256]
+shows = "the signs of the list of keys beside a picture or a character at full size"
+sign = [
+    { box = [0, 16, 62, 28], side = "right", place = 464, room = 72, text = "{pages:l1}{pages:r1}", style = "plain" },
+    { box = [64, 0, 126, 12], side = "right", place = 464, room = 72, keys_only = true, text = "{turn}", style = "plain" },
+    { box = [0, 28, 20, 48], side = "right", place = 464, room = 72, keys_only = true, text = "{zoom}", style = "plain" },
+    { box = [20, 28, 40, 48], side = "right", place = 464, room = 72, keys_only = true, text = "{up}{down}{left}{right}", style = "plain" },
+    { box = [40, 28, 60, 48], keys_only = true, text = "", style = "plain" },
+    { box = [16, 0, 32, 16], side = "right", place = 464, room = 72, text = "{triangle}", style = "plain" },
+    { box = [48, 0, 64, 16], side = "right", place = 464, room = 72, text = "{cross}", style = "plain" },
+]
+
+# ---- Results
+
+[[picture]]
+file = "romdata.afs/result.tex"
+number = 0
+key = "c549b99c4f"
+size = [256, 256]
+shows = "how much of the scenario was done, the bottom rows"
+sign = [
+    { box = [0, 144, 144, 168], text = "Completion", style = "result", room = 200 },
+    { box = [0, 168, 174, 184], words = [16, 174], text = "{triangle} Scenario record", style = "result", room = 230 },
+    { box = [0, 184, 64, 200], words = [15, 59], at = 256, place = 284, text = "{circle} OK", style = "result", room = 146 },
+    { box = [0, 184, 64, 200], words = [15, 59], at = 192, place = 214, text = "{circle} OK", style = "result", room = 146 },
+    { box = [88, 184, 200, 200], words = [17, 112], text = "{triangle} Results", style = "result", room = 160 },
+    { box = [88, 200, 200, 216], words = [15, 112], text = "{triangle} Details", style = "result", room = 160 },
+]
+
+[[picture]]
+file = "romdata.afs/result.tex"
+number = 2
+key = "75bc54c11d"
+size = [256, 256]
+shows = "the names of the rows, put together from the letters of the others"
+sign = [
+    { box = [0, 96, 59, 112], room = 70, pieces = [["result.tex", 2, 10, 48, 19, 64], ["result.tex", 2, 19, 48, 26, 64], ["result.tex", 2, 0, 32, 9, 48], ["result.tex", 2, 9, 32, 16, 48], ["result.tex", 2, 28, 112, 36, 128], ["result.tex", 2, 10, 48, 19, 64]] },
+    { box = [0, 128, 52, 144], room = 70, pieces = [["result.tex", 2, 28, 112, 36, 128], ["result.tex", 2, 19, 48, 26, 64], ["result.tex", 2, 0, 32, 9, 48], ["result.tex", 2, 1, 64, 12, 80]] },
+    { box = [0, 144, 52, 160], room = 70, pieces = [["result.tex", 2, 1, 48, 10, 64], ["result.tex", 2, 10, 80, 18, 96], ["result.tex", 2, 1, 64, 12, 80], ["result.tex", 2, 31, 64, 40, 80], ["result.tex", 2, 0, 32, 9, 48], ["result.tex", 2, 28, 112, 36, 128]] },
+]
+
+[[picture]]
+file = "romdata.afs/result.tex"
+number = 4
+key = "67e0882b9e"
+size = [256, 256]
+shows = "the way out of the ATTENTION screen"
+sign = [{ box = [0, 32, 72, 48], words = [17, 68], side = "right", place = 494, text = "{circle} EXIT", style = "result", room = 200 }]
+
+# ---- Pictures that keep their Japanese
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 23
+key = "ff25ab2844"
+size = [256, 256]
+why = "the card of Desperate Times: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 24
+key = "7e677376dc"
+size = [256, 256]
+why = "the card of End of the Road: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 25
+key = "235f1db21b"
+size = [256, 256]
+why = "the card of Wild Things: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 26
+key = "a4038ae78c"
+size = [256, 256]
+why = "the card of Flashback: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 27
+key = "6a6c1ccba2"
+size = [256, 256]
+why = "the card of Underbelly: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 28
+key = "9f0d49798d"
+size = [256, 256]
+why = "the card of Elimination 1: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 29
+key = "2f0d075c3c"
+size = [256, 256]
+why = "the card of Elimination 2: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 30
+key = "4532790300"
+size = [256, 256]
+why = "the card of Elimination 3: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 31
+key = "1a94f7c527"
+size = [256, 256]
+why = "the card of Showdown 1: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 32
+key = "1168f35e39"
+size = [256, 256]
+why = "the card of Showdown 2: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 33
+key = "f740d561bc"
+size = [256, 256]
+why = "the card of Showdown 3: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/select.tex"
+number = 34
+key = "fe2ad97cdf"
+size = [256, 256]
+why = "the card of Training Ground: its Japanese title is part of the artwork, with the English name under it"
+
+[[kept]]
+file = "romdata.afs/demo_com.tex"
+number = 6
+key = "53c43f1802"
+size = [256, 256]
+why = "the scenarios' names of the character log: Japanese and English stand side by side"
+
+[[kept]]
+file = "romdata.afs/demo_com.tex"
+number = 7
+key = "2ce8b7cf1e"
+size = [256, 256]
+why = "the scenarios' names of the character log: Japanese and English stand side by side"

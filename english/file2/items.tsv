@@ -1,0 +1,156 @@
+# itmsg006.dat
+dd37380546	Experimentation Chamber Key
+63db01b6b1	Level 1 ID Card
+c603835838	Level 2 ID Card
+543b5961b0	MO Disk
+b3d407dcfd	MO Disk (Code A)
+bfe559e62f	MO Disk (Code G)
+8acf99d193	Valve Handle (Hexagonal)
+74c69547c2	Valve Handle (Square)
+e179a341f4	Crowbar
+1c5b62d4ad	Dummy Grenade
+c92f93974e	Newspaper 1
+f1cb9ab40d	Newspaper 2
+ca16a366ad	Newspaper 3
+4ef1dfcaa1	The tag reads\n"Experimentation Chamber"
+6c399add9c	A staff ID card\nIt reads "Lv1"
+3e1bfe4d81	A staff ID card\nIt reads "Lv2"
+b59b4966d5	Can store the analysis code\nneeded to start the Tyrant
+4a960fe96f	Holds the analyzed data\n(Code A)
+7dfc09fcc8	Holds the analyzed data\n(Code G)
+d31c0af322	A small metal handle\nIts end is hexagonal
+c28d18453c	A small metal handle\nIts end is square
+738456bd9d	A tool\nHandy for prying off wall panels
+391d79c96f	For display, it cannot go off\nAbout as heavy as a real one
+fddf0b9315	An ordinary newspaper\n(You can read it under "File")
+3657aeb58a	An ordinary tabloid\n(You can read it under "File")
+faac5140f8	An ordinary business newspaper\n(You can read it under "File")
+# itmsg010.dat
+22f52f80ae	Employee Area Key
+22fde39cec	B2F Key
+498d96bda5	Ventilation Tower Key
+74774247d6	Repair Tape
+936197aed1	Rubber Sheet
+9fd07ac732	Founder's Emblem (Elder)
+b90e571490	Founder's Emblem (Younger)
+497b264df7	Wheel Ornament
+4b1073db8d	A key with a tag\nthat reads "Employees Only"
+c341465669	A key marked "B2F"
+cd496d42d2	A well-worn key
+47939001f5	A small metal handle
+b267cd7521	Strong vinyl tape for tradesmen\nCan mend a broken pipe
+b9867b2deb	A thick rubber picnic sheet\nInsulates very well
+6955d19558	A crest that shows Werner K.,\na founder of the railroad
+f5afff2b3a	A crest that shows Aurel K.,\na founder of the railroad
+7fff17656c	An ornament\nin the shape of a train wheel
+8aab64c293	A bag of blood for transfusion
+c11dbae039	A free flyer\n(You can read it under "File")
+# itmsg015.dat
+a4285c30e8	Joker Key
+d0896d8a68	Onyx Plate
+97dc6a378f	Sapphire Plate
+b96d33a23d	Ruby Plate
+52f58e3b59	Emerald Plate
+bc3a883e82	Amethyst Plate
+2878a48d03	Padlock Key
+4344571a0d	Ace Key
+6efa9add42	Gas Neutralizer
+0082f39394	Plywood Board
+ecf1abda37	Film A
+89434f18ae	Unicorn Medal
+3f75732aa4	Film B
+af30688e33	Film C
+ede58134d6	Film D
+6b282aa8db	Secret File
+662fa85f8c	A key with a picture of a joker
+6a047d8434	A metal plate\nset with a jewel (onyx)
+57c9548862	A metal plate\nset with a jewel (sapphire)
+2d0c01116c	A metal plate\nset with a jewel (ruby)
+8c3801c5f3	A metal plate\nset with a jewel (emerald)
+28a75a76e7	A metal plate\nset with a jewel (amethyst)
+98a0d08103	The key to an ordinary padlock
+d9fe4d7736	A key marked with an ace
+3370c17940	Put it on the floor of a room\nto neutralize nerve gas
+f1be8f4f04	A very strong board\nCould block a door
+7e0a5330fe	A roll of camera film\nLabel: "The Chief's Ledger"
+11ed7cee62	A medal with a picture\nof a unicorn
+63ce77b554	A roll of camera film\nLabel: "Copy of a Fax"
+182cb91e5b	A roll of camera film\nLabel: "Invoice for Taxidermy"
+c95c4bad6e	A roll of camera film\nLabel: "The Mayor's Daughter"
+07a1b7746b	Dropped by Ben, the reporter\nIt is marked "SECRET"
+# itmsg026.dat
+40f9bb22f0	Auxiliary Building Key
+a02e0a4478	Administrator's Office Key
+fb94b810f7	Rusty Key
+38808e2ecf	Syringe (Empty)
+1fc466d474	Syringe (Special Solvent)
+37a58cb26e	Pendant
+bdc31a445a	A key with a blue tag\nIt reads "Auxiliary Building"
+7820e00292	A key with a tag\nIt reads "Administrator's Office"
+cac40cc05d	It must be for the hospital\nRusted right through and black
+33fe99a163	A small medical syringe\nIt is empty
+11f5295696	A small medical syringe\nHolds "special solvent"
+697d2b55a1	It looks handmade\nThe back reads "Lucy"
+# itmsg040.dat
+42b7d1d725	Chain Cutter
+45f4249495	Elephant Key
+5d99d59823	Alligator Key
+9a23acc10a	Lion Key
+f10a8384d4	Office Key
+fe569ef0c9	Mascot Medal
+f54a6bc414	Lion Emblem (Red)
+d1a74f9f4a	Lion Emblem (Blue)
+fccf009a49	New Tape
+dd4857ab05	Parade Music Tape
+777879d4f8	A tool that can cut a chain
+57ed905366	A key with a picture\nof an elephant
+c6f3848b5b	A key with a picture\nof an alligator
+db15924da5	A key with a picture\nof a lion
+181bf3afd3	A key with a tag\nIt reads "Office"
+1796c0da53	A souvenir medal that shows\nMr. Raccoon, the zoo's mascot
+dfc98145cb	A shield-shaped emblem\nIt bears a red lion
+bed928b8f7	A shield-shaped emblem\nIt bears a blue lion
+7a58ee5373	A tape with nothing on it\nFits a recorder
+d27fd680e3	Has the parade music on it\nA tape player could play it
+# itmsg020.dat
+1d7214dc41	Staff Room Key
+caeaa65ceb	The key to the staff room
+# itmsg.dat, in pit_comn.dat
+72ac826e49	High-Power Revolver
+109c495950	Shotgun E
+84e985a8f0	Hunting Rifle
+0397746a27	Capsule Shooter (Blue)
+e8074d97b3	Capsule Shooter (Red)
+325ae7d7df	Capsule Shooter (Green)
+bcbf7ac816	Capsule Shooter (White)
+627ba56ee6	Mine Detector
+606c7f549a	Stun Gun
+a566118d63	Empty Medicine Bottle
+0cfb824d48	Medicine Bottle (Solvent)
+c91e5cf9c4	Time Bomb
+381016e332	Rifle Rounds
+2a31bac800	High-Power Revolver Rounds
+94b39a8223	Tourniquet
+8bc227a8e2	Lucky Coin
+6cb036c2fc	Charm
+5a605c2a1a	A large revolver\nUses .44 Magnum rounds
+3c23e562df	The newest kind of revolver\nUses special powerful rounds
+57aa6bb568	A revolver\nUses .38 Special rounds
+9457f2ac85	A stock makes it easier to handle\nUses 12-gauge shotshells
+c342c18b52	A gun mainly for large animals\nFires special powerful rounds
+7ce61ac729	Shoot a partner with it to give\nthe healing agent it is loaded with
+1950338132	Shoot a partner with it to give\nthe styptic it is loaded with
+2b0dfb8860	Shoot a partner with it to give the\nanti-virus agent it is loaded with
+efcefc5127	Shoot a partner with it to give\nthe antidote it is loaded with
+677dd75b56	Equip it to find mines\nAn alarm tells you of them
+aa4a46d13b	Gives off high-voltage sparks\nCombine with a battery to charge
+c2cd416217	Equip and use it to set off\nthe bomb in the Tyrant's body
+9381a8a6fc	A big axe with spots of blood rust
+eb72995cd2	Can be filled with medicine
+c629580b7f	A bottle of special solvent
+197c41817b	Combine with a lighter to use\nExplodes some time after it is set
+1e9835371f	.458 Magnum rifle rounds\nUsed in the Hunting Rifle
+e77b9a094d	Special powerful rounds\nUsed in the High-Power Revolver
+49e75c2d89	Stops bleeding while you carry it
+2a07f053ed	Carry it and good things happen
+307be81cef	Carry it for good fortune

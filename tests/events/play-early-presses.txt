@@ -1,0 +1,87 @@
+# Tab and M while walking, running and aiming; clicks that come too early for a shot; the height through a shot
+# says: the weapon points high
+# says: the game reads: up R1 circle
+# says: the game reads: up R1 circle
+# says: the game reads: up R1 circle
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key down W
+wait 15
+key tap Tab
+until inventory
+wait 10
+key tap Tab
+until play
+wait 15
+key down Left Shift
+wait 15
+key tap M
+until map
+wait 10
+key tap M
+until play
+key up Left Shift
+key up W
+wait 20
+button down right
+wait 30
+key tap Tab
+until inventory
+wait 20
+mouse to 880 370
+wait 5
+click
+until inventory actions
+wait 20
+mouse to 660 160
+click
+until inventory
+key tap Tab
+until play
+button up right
+wait 40
+tell
+button down right
+wait 20
+mouse by 0 -300
+wait 15
+click                       # three shots: this one, one ahead at once, and one when it is ready again
+wait 5
+click
+wait 5
+click
+wait 60
+picture still-high
+click
+wait 40
+button up right
+wait 40
+key tap Tab
+until inventory
+wait 30
+picture four-left

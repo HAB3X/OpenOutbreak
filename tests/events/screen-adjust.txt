@@ -1,0 +1,32 @@
+# SCREEN ADJUST moves the picture: tools/port.py compares the two
+# with --original
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 8
+key tap Down
+wait 8
+key tap Down
+wait 8
+key tap Down
+wait 8
+key tap Enter
+until options
+wait 20
+key tap Down
+wait 8
+key tap Down
+wait 8
+key tap Down
+wait 8
+key tap Enter
+until screen adjust
+wait 20
+picture before
+key down Right
+wait 60
+key up Right
+wait 5
+picture right

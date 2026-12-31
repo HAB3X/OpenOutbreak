@@ -1,0 +1,89 @@
+# A weapon taken in hand with the wheel, in the order of the inventory; keys 5 to 8 use or equip what is in a pocket
+# says: 477A4C is 3000003
+# says: 477A4C is 2000002
+# says: 477A4C is 51000051
+# says: 477A4C is 2000002
+# says: 477A4C is 51000051
+# says: 477A4C is 3000003
+# says: 477A54 is 20803
+# says: 477314&FFFF is 4F4
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+set 477A54=2050803
+set 396848&FF00=0
+set 396870&FF=1
+set 3968FC&FF00=0
+set 396924&FF=1
+set 396884&FF00=0
+set 3968AC&FF=1
+set 3969B0&FF00=0
+set 3969D8&FF=1
+set 477314&FFFF=300
+wait 10
+wheel down 1
+wait 12
+wait 60
+value 477A4C
+value 477A54
+wheel down 1
+wait 12
+wait 60
+value 477A4C
+value 477A54
+wheel down 1
+wait 12
+wait 60
+value 477A4C
+value 477A54
+wheel up 1
+wait 72
+value 477A4C
+value 477A54
+wheel down 2
+wait 72
+value 477A4C
+value 477A54
+key tap 5
+wait 72
+value 477A4C
+value 477A54
+key tap 6
+wait 30
+value 477A4C
+value 477A54
+value 477314&FFFF
+key tap 7
+wait 20
+wait 40
+value 477A4C
+value 477A54
+value 477314&FFFF
+key tap 8
+wait 72
+value 477A4C
+value 477A54

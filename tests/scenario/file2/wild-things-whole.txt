@@ -1,0 +1,1487 @@
+# Wild Things with Kevin on NORMAL, from the menus to the save: 21 minutes of play. The way was found with branch (tests/scripts/README.md)
+# and hangs on where each animal stands, so a change that moves one of them by a step can end it.
+hide-movie
+wait 307D98&FF00=700
+wait 8BFE40=20000
+steps 30
+press start
+wait 8BFE40=30100
+press start
+wait 8BFE40&FFFFFF=50501
+steps 20
+press circle
+wait 8BFE40&FFFFFF=20202
+press circle
+wait 8E8E48&FFFF=108
+steps 40
+press right
+steps 60
+press circle
+wait 8E8E48&FFFF=109
+steps 40
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=1
+steps 40
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=2
+steps 40
+press circle
+wait 8E8E48&FFFF=50B
+steps 40
+press circle
+wait 4912A0&FFFF=40E
+steps 60
+press start
+wait 4912A0&FFFFFF=1080E
+steps 60
+press start
+wait 4912A0&FF=2
+wait 4912B8=1
+# The bar: the zombie behind it, the locked half door shot open, and the chain cutter from the counter
+hold cross
+push 11919 10965 70
+push 11920 12470 70
+push 11933 13323 110
+push 11922 14448 110
+push 12424 14705 70
+push 13123 14698 70
+push 13120 14700 60
+release
+push 13260 14700 20
+press circle
+steps 60
+press circle
+steps 40
+steps 60
+press start
+steps 25
+press down
+steps 6
+press down
+steps 6
+press circle
+steps 12
+press circle
+steps 20
+press start
+steps 30
+push 13600 14550 60
+release
+push 14000 14560 12
+release
+steps 40
+hold r1
+steps 30
+press circle
+steps 24
+press circle
+steps 30
+release
+steps 20
+hold cross
+push 13600 14530 60
+push 14335 14500 90
+push 14450 14550 60
+release
+push 14450 14685 14
+press circle
+push 14450 14750 40
+press circle
+steps 60
+push 14450 14750 40
+press circle
+steps 90
+push 14450 14750 10
+release
+hold r1
+steps 22
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 26
+release
+steps 45
+press start
+steps 25
+press down
+steps 6
+press down
+steps 6
+press circle
+steps 12
+press down
+steps 6
+press circle
+steps 70
+press start
+steps 25
+hold r1
+steps 22
+press circle
+steps 26
+press circle
+steps 26
+release
+state counter-door
+hold cross
+push 14450 14750 20
+release
+press circle
+steps 14
+hold r1
+steps 18
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 26
+release
+steps 10
+steps 20
+hold cross
+push 14450 14570 20
+release
+press circle
+steps 40
+hold cross
+push 14450 14720 30
+push 14300 14800 30
+push 14250 14880 40
+push 13880 14850 60
+push 13760 14815 20
+release
+press circle
+steps 40
+press circle
+steps 60
+state key-taken
+# Outside: a handgun, and the chain on the gate
+hold cross
+push 13862 14866 70
+push 14277 14857 110
+push 14250 15282 70
+release
+push 14430 15347 60
+press circle
+steps 40
+press circle
+steps 60
+hold cross
+push 14427 15137 70
+push 14462 14790 110
+push 14450 14679 60
+release
+push 14449 14585 8
+press circle
+steps 50
+hold cross
+push 14449 14515 60
+release
+hold cross
+push 14150 14520 40
+release
+push 13600 14600 4
+hold r1
+steps 24
+press circle
+steps 26
+press circle
+steps 26
+release
+hold cross
+push 13700 14540 50
+push 13480 14600 45
+push 13360 14700 30
+release
+push 13230 14700 16
+press circle
+steps 60
+press circle
+steps 40
+state back-outside
+hold cross
+push 12450 14700 110
+push 11950 14450 70
+push 11950 13350 110
+push 12900 13350 110
+release
+push 12897 13189 60
+press circle
+steps 40
+press circle
+steps 60
+hold cross
+push 12350 12850 110
+push 12350 11950 70
+push 12604 11381 110
+push 11900 11000 110
+push 11700 10880 80
+release
+push 11600 10780 6
+release
+steps 20
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 12
+press circle
+wait 4912A0&FFFF=304
+wait 4912A0&FF=2
+steps 20
+state gate-open
+press start
+steps 25
+press left
+steps 8
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 20
+press start
+steps 40
+hold cross
+push 11560 10720 30
+push 11350 10487 60
+release
+press circle
+steps 200
+state plaza
+# The zoo. Its elephant wakes in a film
+hold cross
+push 10640 9764 100
+push 10831 9097 60
+push 10650 8980 30
+release
+wait 4912A0&FFFF=304
+wait 4912A0&FF=2
+steps 10
+state elephant
+hold cross
+push 10831 9097 39
+push 10650 8980 53
+release
+push 10650 8840 14
+press circle
+steps 60
+press circle
+steps 40
+state behind-the-elephant
+# Past the hyenas into the office building
+hold cross
+push 10844 8050 107
+push 10750 7450 92
+push 10735 7093 64
+push 10450 6900 63
+push 10020 6875 72
+push 9879 6799 47
+release
+push 9739 6799 20
+press circle
+steps 60
+press circle
+steps 40
+state terrarium
+hold cross
+push 9246 6895 73
+push 9450 7342 76
+push 9506 8163 119
+push 9578 8543 67
+push 9034 8556 88
+push 8990 8549 33
+release
+push 8850 8549 14
+press circle
+steps 60
+press circle
+steps 40
+state office-yard
+hold cross
+push 8680 8250 45
+push 8675 8000 40
+push 8720 7760 40
+push 8640 7660 20
+push 8100 7650 80
+push 7950 7780 25
+push 7950 7870 20
+release
+push 7950 8000 24
+press circle
+steps 60
+press circle
+steps 40
+state office
+steps 2
+state office2
+steps 60
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 12
+press circle
+steps 60
+press start
+steps 40
+state sprayed
+hold cross
+push 7630 8350 72
+push 7740 8390 38
+release
+push 7810 8390 12
+press circle
+steps 40
+press circle
+steps 60
+state first-key
+hold cross
+push 7600 8350 40
+release
+push 7500 8350 10
+press circle
+steps 90
+press circle
+steps 110
+state directors-room
+# The mascot takes medals; two of them light its lamps
+hold cross
+push 7230 8480 50
+release
+push 7208 8380 14
+press circle
+steps 40
+press circle
+steps 60
+state medal
+steps 30
+push 7360 8400 30
+push 7360 8310 40
+push 7285 8310 20
+release
+steps 10
+press start
+steps 25
+press circle
+steps 12
+press circle
+steps 100
+state first-medal
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press cross
+steps 10
+press cross
+steps 30
+state handgun
+hold cross
+push 7360 8420 40
+push 7470 8420 15
+push 7480 8350 15
+push 7470 8350 20
+push 7600 8350 8
+release
+press circle
+steps 60
+steps 1
+steps 60
+hold cross
+push 7700 8300 40
+release
+state office-again
+hold cross
+push 7999 8085 56
+push 7950 8080 33
+release
+push 7950 7940 14
+press circle
+steps 60
+press circle
+steps 40
+state corridor-again
+steps 20
+hold cross
+push 7950 7700 30
+push 8300 7680 45
+push 8640 7680 45
+push 8700 7800 20
+push 8675 8000 30
+push 8690 8250 30
+push 8740 8550 30
+release
+push 8900 8550 24
+press circle
+steps 60
+press circle
+steps 40
+state hyenas
+hold cross
+push 9610 8580 80
+push 9530 8300 35
+push 9540 8000 30
+push 9434 7329 75
+push 9560 6880 60
+push 9670 6800 25
+release
+push 9850 6800 10
+press circle
+steps 60
+steps 1
+steps 40
+state yard
+# The show stage, its ladder and the parade tape
+hold cross
+push 10455 6906 89
+push 10819 6721 69
+push 10779 6115 94
+push 10797 5638 76
+push 10750 5520 43
+release
+hold cross
+push 10750 5480 30
+release
+push 10750 5300 10
+release
+steps 10
+press start
+steps 25
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press circle
+steps 60
+steps 1
+steps 1
+state show-gate
+steps 60
+steps 1
+steps 1
+state show-entrance
+hold cross
+push 10750 4400 90
+push 11092 4093 45
+push 11085 3680 50
+push 10900 3310 45
+push 11201 2850 60
+release
+push 11201 2700 14
+press circle
+steps 60
+state on-ladder
+stick 0 -1 260
+release
+press circle
+steps 60
+state balcony
+hold cross
+push 11050 2800 39
+push 11200 2910 45
+release
+push 11200 2980 12
+press circle
+steps 40
+press circle
+steps 60
+state spray-3
+hold cross
+push 10801 3048 65
+push 10637 2845 55
+push 10417 2947 52
+push 10329 3049 39
+release
+push 10189 3049 14
+press circle
+steps 60
+press circle
+steps 40
+state back-stage
+hold cross
+push 9657 3038 77
+push 9650 3030 32
+release
+push 9650 2890 14
+press circle
+steps 60
+press circle
+steps 40
+state side-room
+hold cross
+push 9860 2750 49
+push 10050 2750 46
+push 10150 2859 41
+release
+push 10150 2749 12
+press circle
+steps 40
+press circle
+steps 60
+state b9
+hold cross
+push 9918 2711 47
+push 9630 2839 50
+push 9649 2809 34
+release
+push 9649 2949 8
+press circle
+steps 45
+push 9649 2949 8
+press circle
+steps 45
+steps 30
+state back-stage-2
+push 9650 3150 14
+release
+push 9650 3300 3
+hold r1
+steps 40
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 26
+steps 1
+press circle
+steps 26
+steps 1
+release
+steps 5
+state one-down
+# The lake without power, and through the swamp
+hold cross
+push 9650 3300 40
+push 9660 4380 160
+push 9650 4400 60
+push 9640 4560 45
+push 9350 4600 35
+push 9130 4450 45
+release
+push 8950 4450 8
+press circle
+steps 45
+push 8950 4450 14
+press circle
+steps 75
+state lake
+hold cross
+push 8500 4350 60
+push 8350 4000 60
+push 8300 3400 80
+push 8373 3000 45
+state lake-side
+hold cross
+walk 8424 3145 40
+walk 8249 2970 40
+walk 7774 2995 40
+walk 7599 3295 40
+walk 7499 3420 40
+release
+push 7468 3487 8
+press circle
+steps 40
+press right
+steps 8
+press down
+steps 8
+press circle
+steps 60
+state second-medal
+hold cross
+walk 7728 3088 55
+walk 7678 2963 55
+walk 7328 2738 55
+walk 7253 2738 55
+walk 7239 2749 45
+release
+push 7089 2749 12
+press circle
+steps 45
+push 7089 2749 12
+press circle
+steps 45
+steps 40
+state nocturnal
+hold cross
+walk 6543 3457 55
+walk 5193 4307 55
+walk 4568 4407 55
+walk 4537 4403 45
+release
+push 4431 4509 12
+press circle
+steps 45
+push 4431 4509 12
+press circle
+steps 45
+steps 40
+state savanna
+# The note with the code, and the third key
+hold cross
+walk 4150 4787 40
+release
+push 4095 4800 8
+press circle
+steps 40
+press circle
+steps 60
+state note
+hold cross
+walk 4121 5182 55
+walk 4221 5282 55
+walk 4446 5282 55
+walk 4546 5907 55
+walk 5096 5907 55
+walk 5121 5882 55
+walk 5150 5885 45
+release
+push 5150 5735 12
+press circle
+steps 45
+push 5150 5735 12
+press circle
+steps 45
+steps 40
+state observation
+steps 30
+press start
+steps 25
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press cross
+steps 10
+press cross
+steps 30
+hold cross
+walk 5126 5420 40
+walk 5126 5395 40
+walk 5126 5370 40
+release
+push 5196 5336 8
+press circle
+steps 40
+press circle
+steps 60
+state third-key
+hold cross
+walk 5123 5522 55
+walk 5148 5622 55
+walk 5150 5655 45
+release
+push 5150 5805 12
+press circle
+steps 45
+push 5150 5805 12
+press circle
+steps 45
+steps 40
+state savanna-2
+# Back to the office
+steps 35
+hold cross
+walk 4903 5925 70
+walk 4553 5900 70
+walk 4453 5275 70
+walk 4178 5300 70
+walk 4078 5450 70
+walk 4103 6000 70
+walk 4328 6175 70
+walk 4678 6175 70
+walk 5153 5950 70
+walk 5828 5975 70
+walk 6378 6150 70
+walk 6578 6350 70
+walk 6600 6355 45
+release
+push 6600 6505 10
+press start
+steps 25
+press right
+steps 8
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press circle
+steps 120
+push 6600 6505 10
+press circle
+steps 45
+steps 60
+state terrarium-2
+hold cross
+walk 8353 7025 30
+walk 9053 7075 30
+walk 9503 8475 30
+walk 9303 8550 30
+walk 9028 8550 30
+walk 8995 8549 45
+release
+push 8845 8549 16
+press circle
+steps 45
+push 8845 8549 16
+press circle
+steps 45
+steps 40
+state corridor-3
+hold cross
+walk 8674 7903 55
+walk 8724 7703 55
+walk 8574 7628 55
+walk 8124 7628 55
+walk 7949 7828 55
+walk 7950 7855 45
+release
+push 7950 8005 12
+press circle
+steps 45
+push 7950 8005 12
+press circle
+steps 45
+steps 40
+state office-3
+hold cross
+walk 7653 8350 55
+walk 7629 8349 40
+release
+push 7419 8350 12
+press circle
+steps 90
+press circle
+steps 110
+hold cross
+push 7399 8350 30
+release
+state directors-room-2
+hold cross
+walk 7389 8290 70
+release
+state desk
+push 7285 8310 12
+release
+steps 10
+press start
+steps 25
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 120
+state second-medal-in
+# Kevin on one lamp's spot until a partner takes the other: the cabinet opens
+hold cross
+walk 7310 8474 40
+walk 7235 8574 40
+release
+steps 1560
+state lamps
+hold cross
+walk 7341 8339 40
+walk 7366 8064 40
+release
+push 7372 7985 8
+press circle
+steps 40
+press circle
+steps 60
+state lion-cabinet
+hold cross
+walk 7460 8338 55
+walk 7469 8350 40
+release
+push 7679 8349 12
+press circle
+steps 90
+press circle
+steps 110
+hold cross
+push 7699 8348 30
+release
+state office-4
+# The code 39DJ gives the lake its power
+hold cross
+walk 7677 8508 40
+release
+push 7700 8575 8
+press circle
+steps 30
+press left
+steps 6
+press circle
+steps 15
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press right
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press right
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press up
+steps 4
+press right
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press down
+steps 4
+press circle
+wait 4912A0&FFFF=304
+wait 4912A0&FF=2
+steps 20
+state power
+hold cross
+walk 7685 8308 55
+walk 7935 8108 55
+walk 7950 8085 45
+release
+push 7950 7935 12
+press circle
+steps 45
+push 7950 7935 12
+press circle
+steps 45
+steps 40
+state corridor-4
+hold cross
+walk 8201 7595 55
+walk 8701 7670 55
+walk 8701 7895 55
+walk 8676 8045 55
+walk 8751 8520 55
+walk 8765 8550 45
+release
+push 8915 8550 12
+press circle
+steps 45
+push 8915 8550 12
+press circle
+steps 45
+steps 40
+state terrarium-3
+hold cross
+walk 9479 8501 70
+walk 9479 8326 70
+walk 9054 7076 70
+walk 6629 6601 70
+walk 6600 6585 45
+release
+push 6600 6435 10
+press circle
+steps 45
+push 6600 6435 10
+press circle
+steps 45
+steps 40
+state savanna-3
+hold cross
+walk 6176 6045 55
+walk 5401 5945 55
+walk 5026 5970 55
+walk 4551 6195 55
+walk 4201 6120 55
+walk 4076 5870 55
+walk 4126 5045 55
+walk 4351 4620 55
+walk 4353 4587 45
+release
+push 4459 4481 12
+press circle
+steps 45
+push 4459 4481 12
+press circle
+steps 45
+steps 40
+state nocturnal-2
+hold cross
+walk 4967 4379 70
+walk 5442 4179 70
+walk 6667 3354 70
+walk 6992 2779 70
+walk 7009 2750 45
+release
+push 7159 2749 10
+press circle
+steps 45
+push 7159 2749 10
+press circle
+steps 45
+steps 40
+state lake-2
+# Three switches in three minutes; one is reached over a stand pushed off the deck
+hold cross
+walk 7500 2824 70
+walk 7750 3074 70
+walk 7900 3549 70
+release
+push 7955 3555 14
+press circle
+steps 30
+press left
+steps 6
+press circle
+steps 40
+state panel-1
+hold cross
+walk 7756 3029 55
+walk 7956 2954 55
+walk 8331 3004 55
+walk 8406 3254 55
+walk 8206 3829 55
+walk 8406 4104 55
+walk 8731 4154 55
+walk 8706 4429 55
+walk 7981 4429 55
+walk 7681 4279 55
+walk 7606 3979 55
+release
+push 7645 3945 12
+press circle
+steps 30
+press left
+steps 6
+press circle
+steps 40
+state panel-2
+hold cross
+walk 7700 4100 35
+release
+push 8200 4100 240
+state stand-down
+hold cross
+walk 7722 4148 40
+walk 7747 4323 40
+walk 8147 4448 40
+walk 8697 4423 40
+walk 8722 4148 40
+walk 8247 4098 40
+release
+state below
+hold cross
+push 7950 4100 30
+release
+press circle
+steps 60
+push 7900 4100 10
+press circle
+steps 60
+push 7900 4100 15
+press circle
+steps 40
+push 7900 4100 1
+state over
+hold cross
+walk 7896 4098 40
+release
+push 7845 4095 8
+press circle
+steps 30
+press left
+steps 6
+press circle
+steps 40
+state panel-3
+walk 7930 4085 8
+steps 1
+push 8250 4095 16
+release
+press circle
+steps 50
+push 8250 4100 14
+press circle
+steps 60
+push 8250 4095 15
+press circle
+steps 40
+push 8260 4090 20
+state back-over
+# Poisoned: a blue herb, then the tape again
+hold cross
+walk 8240 3984 40
+walk 8215 3709 40
+walk 8415 3084 40
+walk 8390 3009 40
+release
+push 8469 2928 8
+press circle
+steps 40
+press circle
+steps 60
+state blue-emblem
+hold cross
+walk 7272 2750 55
+walk 7239 2749 45
+release
+push 7089 2750 12
+press circle
+steps 45
+push 7089 2750 12
+press circle
+steps 45
+steps 40
+state nocturnal-3
+hold cross
+walk 6925 2874 70
+release
+push 6876 2869 14
+press circle
+steps 40
+press right
+steps 8
+press circle
+steps 60
+state blue-herb
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press cross
+steps 10
+press cross
+steps 30
+state cured
+steps 35
+hold cross
+walk 7012 2754 55
+walk 7009 2750 45
+release
+push 7159 2749 12
+press circle
+steps 45
+push 7159 2749 12
+press circle
+steps 45
+steps 40
+state lake-3
+hold cross
+walk 7500 2824 40
+walk 7750 3074 40
+walk 7525 3399 40
+release
+push 7505 3468 8
+press circle
+steps 40
+press circle
+steps 60
+state tape-back
+hold cross
+walk 7730 3068 55
+walk 7655 2968 55
+walk 7355 2743 55
+walk 7255 2743 55
+walk 7239 2749 45
+release
+push 7089 2750 12
+press circle
+steps 45
+push 7089 2750 12
+press circle
+steps 45
+steps 40
+state nocturnal-4
+hold cross
+walk 6500 3524 70
+walk 5175 4324 70
+walk 4550 4399 70
+walk 4537 4403 45
+release
+push 4431 4509 10
+press circle
+steps 45
+push 4431 4509 10
+press circle
+steps 45
+steps 40
+state savanna-4
+steps 35
+hold cross
+walk 4127 5173 55
+walk 4077 5848 55
+walk 4177 6098 55
+walk 4452 6198 55
+walk 4777 6123 55
+walk 5152 5948 55
+walk 5802 5973 55
+walk 6377 6148 55
+walk 6577 6348 55
+walk 6600 6355 45
+release
+push 6600 6505 12
+press circle
+steps 45
+push 6600 6505 12
+press circle
+steps 45
+steps 40
+state terrarium-4
+hold cross
+walk 6303 8525 55
+walk 6300 8555 45
+release
+push 6300 8705 12
+press circle
+steps 45
+push 6300 8705 12
+press circle
+steps 45
+steps 40
+state plaza-2
+# Two lionesses. Down into the drain and up over the crates
+hold cross
+walk 6553 9825 55
+walk 6203 10175 55
+walk 6184 10199 45
+release
+push 6034 10200 12
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press circle
+steps 120
+push 6034 10200 12
+press circle
+steps 45
+steps 60
+state service-road
+hold cross
+walk 5490 9593 55
+walk 4015 9343 55
+walk 3965 9068 55
+walk 3960 9050 25
+release
+push 4090 9050 12
+press circle
+steps 60
+stick 0 1 200
+press circle
+steps 60
+state drain
+hold cross
+walk 4000 8960 50
+walk 3120 9000 60
+release
+push 3011 9048 16
+press circle
+steps 40
+press circle
+steps 60
+state drain-spray
+press start
+steps 25
+press right
+steps 8
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press cross
+steps 10
+press cross
+steps 30
+state healed
+hold cross
+walk 4000 8960 50
+walk 4440 8960 40
+release
+push 4450 8800 14
+press circle
+steps 90
+push 4300 8835 14
+press circle
+steps 60
+state crates
+steps 30
+push 4349 8600 4
+press circle
+steps 300
+state kennels
+steps 105
+hold cross
+walk 4298 7794 55
+walk 3973 7744 55
+walk 3948 7719 55
+release
+push 3900 7690 12
+release
+press start
+steps 25
+press circle
+steps 12
+press circle
+steps 100
+hold cross
+walk 3450 7969 40
+walk 3275 8144 40
+walk 3250 8619 40
+walk 2925 8594 40
+walk 2950 8319 40
+walk 3175 7919 40
+walk 3275 7894 40
+release
+state control
+# The crane lifts the pallet off the red emblem
+hold cross
+release
+push 3330 7850 8
+press circle
+steps 25
+press left
+steps 6
+press circle
+steps 200
+state crane
+steps 120
+hold cross
+walk 3042 8107 45
+walk 2917 8532 45
+walk 3017 8657 45
+walk 3267 8582 45
+walk 3292 8107 45
+walk 3667 7757 45
+walk 4292 7782 45
+walk 4317 7982 45
+walk 4317 8082 45
+release
+push 4309 8225 18
+press circle
+steps 40
+press circle
+steps 60
+state red-emblem
+hold cross
+walk 4298 7781 55
+walk 3923 7756 55
+walk 3900 7745 45
+release
+push 3900 7595 12
+press circle
+steps 45
+push 3900 7595 12
+press circle
+steps 45
+steps 40
+state back-stage-3
+# The two emblems open the front gate
+hold cross
+walk 2946 6524 55
+walk 2918 6512 45
+release
+push 2812 6406 12
+press circle
+steps 45
+push 2812 6406 12
+press circle
+steps 45
+steps 40
+state front-gate
+hold cross
+walk 1749 4862 40
+walk 1724 4762 40
+walk 1699 4737 40
+release
+push 1650 4700 8
+release
+press start
+steps 25
+press right
+steps 8
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 100
+state red-set
+steps 1
+hold cross
+walk 2050 4600 60
+walk 2370 4700 25
+release
+push 2460 4700 5
+release
+press start
+steps 25
+press right
+steps 6
+press circle
+steps 12
+press circle
+steps 90
+state blue-set
+steps 60
+hold cross
+walk 1845 3150 60
+push 1840 2950 40
+push 1840 2700 40
+release
+press circle
+steps 60
+press circle
+steps 60
+state plaza-front
+# The elephant: the tape plays in the popcorn cart. The cart takes 2000 off its 7800, and Kevin has no weapon for the rest, so this order takes it down to 2000
+hold cross
+walk 1709 2043 60
+walk 830 1720 40
+release
+push 745 1690 6
+press start
+steps 25
+press right
+steps 6
+press circle
+steps 12
+press circle
+steps 40
+set 42E1A0&FFFF=7D0
+hold cross
+walk 1100 1380 60
+release
+steps 350
+state elephant-down
+# To the tram
+wait 4912A0&FFFF=304
+wait 4912A0&FF=2
+steps 20
+hold cross
+push 1700 1085 70
+push 2300 1085 70
+release
+state escaped
+# The film of the escape, the results, what is new in the collection; then the card is formatted, and the game saves
+wait 4912A0&FF=D
+steps 60
+state results
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 400
+state saved
+press circle
+steps 60
+state next-scenario

@@ -1,0 +1,50 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop mods/Third Pack
+until mods
+expect Third Pack Added
+expect Third Pack: On, Textures · File 1
+drop mods/Made Pack
+expect 3 of 6 textures fit this game
+drop mods/Made Pack.7z
+until twin
+key tap Enter
+until mods
+expect Overridden by Made Pack (2)
+tell all
+picture three
+key tap Up
+key tap Up
+key tap Up
+key tap Up
+key tap Enter
+until mod
+expect Move Down
+key tap Down
+key tap Down
+focus Move Down
+key tap Enter
+expect Move Up
+key tap Escape
+until mods
+key tap Down
+key tap Down
+key tap Down
+focus Add Mod
+key tap Up
+focus Third Pack
+key tap Enter
+until mod
+key tap Escape
+until mods
+key tap Escape
+until home
+key tap Up
+key tap Up
+key tap Up
+focus Play
+key tap Enter
+until game
+until home

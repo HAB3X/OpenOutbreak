@@ -1,0 +1,1137 @@
+# Flashback with Kevin on normal, from the menus to the save. His health is filled up twice, and the script says where.
+# 8BFE40 is the title's record; 8E8E48 the select screens' (state and step); 4912A0 the game's phase; 4912B8 the steps played; 3137BC the room.
+hide-movie
+wait 307D98&FF00=700
+wait 8BFE40=20000
+steps 30
+press start
+wait 8BFE40=30100
+press start
+wait 8BFE40&FFFFFF=50501
+steps 20
+press circle
+wait 8BFE40&FFFFFF=20202
+press circle
+wait 8E8E48&FFFF=108
+steps 40
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press circle
+wait 8E8E48&FFFF=109
+steps 40
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=1
+steps 40
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=2
+steps 40
+press circle
+wait 8E8E48&FFFF=50B
+steps 40
+press circle
+# The scene in the cabin
+wait 4912A0&FFFFFF=1080E
+steps 60
+press start
+wait 4912A0&FF=2
+wait 4912B8=1
+state start
+steps 30
+state one-second
+steps 60
+walk 850 600 30
+push 1010 720 40
+wait 4912A0&FFFF=304
+steps 60
+state al
+# The hunter's film. Then out, and through the forest to the bridge and the hospital
+press start
+wait 4912A0&FF=2
+steps 60
+state after-al
+steps 60
+walk 990 690 25
+push 999 760 25
+press circle
+wait 3137BC&FFFF=1
+wait 4912A0&FF=2
+steps 90
+state room-1
+hold cross
+walk 1160 940 40
+walk 1880 800 40
+walk 2280 540 40
+push 2400 516 40
+release
+wait 3137BC&FFFF=3
+wait 4912A0&FF=2
+steps 60
+state room-3
+hold cross
+walk 1040 7700 40
+walk 1560 7640 40
+walk 3000 7800 40
+walk 3520 8360 40
+walk 3540 8540 40
+walk 3520 9000 40
+walk 3320 9180 40
+walk 2280 9160 40
+walk 2200 9380 40
+walk 2520 9860 40
+walk 2640 10600 40
+walk 2740 10680 40
+walk 3040 10700 40
+walk 3560 10640 40
+walk 4320 10680 40
+walk 4540 10460 40
+walk 4540 9920 40
+walk 4480 9800 40
+walk 4200 9380 40
+walk 4280 9160 40
+walk 6040 9200 40
+walk 6580 9140 40
+walk 6780 9175 16
+push 6900 9175 40
+release
+wait 3137BC&FFFF=4
+wait 4912A0&FF=2
+steps 60
+state room-4
+hold cross
+walk 4900 2560 40
+walk 6940 2660 40
+walk 7060 2800 40
+walk 7300 3200 40
+walk 7480 3275 24
+push 7640 3275 40
+release
+wait 3137BC&FFFF=5
+wait 4912A0&FF=2
+steps 60
+state room-5
+hold cross
+walk 8980 3100 40
+walk 9060 3220 40
+walk 9320 5200 40
+walk 9299 5220 16
+release
+push 9299 5320 15
+press circle
+wait 3137BC&FFFF=6
+wait 4912A0&FF=2
+steps 90
+state room-6
+# The hall. The axe man comes out by the east door and follows. Kevin leads him into room 9, slips past, and has that door free
+hold cross
+walk 9299 5560 30
+walk 9250 5740 30
+walk 9080 5770 40
+walk 8900 5780 30
+walk 8860 5860 30
+walk 8830 6190 20
+push 8740 6199 15
+press circle
+wait 3137BC&FFFF=9
+wait 4912A0&FF=2
+steps 60
+state room-9
+steps 2
+hold cross
+walk 8160 6240 30
+release
+steps 330
+hold cross
+walk 8420 6170 30
+walk 8480 6160 30
+walk 8600 6199 25
+push 8720 6199 15
+press circle
+wait 3137BC&FFFF=6
+wait 4912A0&FF=2
+steps 20
+state back-in-6
+# Rooms 7 and 8: a syringe with solvent lies on the table. The door to 8 wants him square before it
+hold cross
+walk 8860 5880 40
+walk 8960 5770 40
+walk 10180 5750 40
+walk 10230 5750 20
+push 10330 5749 15
+press circle
+wait 3137BC&FFFF=7
+wait 4912A0&FF=2
+steps 60
+state room-7
+hold cross
+walk 10400 5940 40
+walk 10140 5940 12
+release
+push 10000 5990 30
+press circle
+wait 3137BC&FFFF=8
+wait 4912A0&FF=2
+steps 90
+state room-8
+hold cross
+push 9740 5980 60
+push 9640 6060 40
+push 9640 6190 30
+push 9640 6260 30
+push 9760 6240 40
+release
+push 9830 6171 12
+press circle
+steps 40
+press circle
+steps 60
+state syringe
+# Back to room 9 and down to F. The first throbbing part of the plant blocks the corridor
+hold cross
+push 9760 6240 26
+push 9640 6260 24
+push 9640 6060 34
+push 9740 5980 24
+push 9930 5960 30
+push 10000 5975 12
+press circle
+wait 3137BC&FFFF=7
+wait 4912A0&FF=2
+steps 60
+state room-7b
+hold cross
+walk 10350 5930 40
+walk 10440 5850 30
+walk 10420 5755 20
+release
+push 10330 5749 12
+press circle
+wait 3137BC&FFFF=6
+wait 4912A0&FF=2
+steps 10
+state hall-again
+hold cross
+walk 9080 5770 40
+walk 8960 5760 30
+walk 8850 5900 30
+walk 8850 6190 20
+push 8740 6199 15
+press circle
+wait 3137BC&FFFF=9
+wait 4912A0&FF=2
+steps 30
+walk 8160 6140 40
+walk 8180 5700 40
+walk 8100 5260 40
+walk 7930 5270 30
+push 7916 5560 60
+wait 3137BC&FFFF=F
+wait 4912A0&FF=2
+steps 40
+state room-F
+hold cross
+walk 7920 6240 40
+walk 8440 6240 30
+push 8585 6250 20
+release
+state part-1
+press start
+steps 40
+press right
+steps 10
+press circle
+steps 20
+press circle
+steps 60
+state film-1
+wait 4912A0&FF=2
+steps 30
+state part-1-dead
+# Past the root, where a vine catches him, to E: bottles, the tank that fills syringe and bottles, and the annexe's key
+hold cross
+push 8600 6270 24
+steps 1
+release
+push 8660 6300 10
+hold cross
+push 8600 6500 120
+walk 8620 6499 25
+release
+push 8540 6499 12
+press circle
+wait 3137BC&FFFF=E
+wait 4912A0&FF=2
+steps 20
+steps 20
+state room-E
+hold cross
+walk 8340 6680 40
+walk 8386 6750 16
+release
+push 8386 6790 4
+press circle
+steps 40
+press circle
+steps 60
+state bottles
+hold cross
+push 8340 6660 20
+push 8250 6750 40
+push 8140 6750 40
+release
+push 8080 6740 10
+press start
+steps 40
+press right
+steps 8
+press circle
+steps 20
+press circle
+steps 60
+state syringe-filled
+press start
+steps 40
+press down
+steps 8
+press circle
+steps 20
+press circle
+steps 60
+state bottles-filled
+hold cross
+push 8250 6750 20
+push 8340 6660 30
+push 8340 6520 30
+push 8160 6500 40
+push 8100 6470 15
+release
+steps 1
+press circle
+steps 40
+press circle
+steps 60
+state key
+# The key opens the annexe. Up the vines to the roof
+hold cross
+push 8300 6505 26
+walk 8400 6499 30
+release
+push 8540 6499 20
+press circle
+wait 3137BC&FFFF=F
+wait 4912A0&FF=2
+hold cross
+push 8625 6280 42
+push 8480 6220 80
+walk 8440 6225 40
+walk 7930 6240 40
+walk 7930 5930 40
+push 7926 5600 60
+wait 3137BC&FFFF=9
+wait 4912A0&FF=2
+steps 20
+state room-9-again
+hold cross
+walk 7930 5260 30
+walk 8100 5250 16
+release
+push 8100 5150 14
+press start
+steps 40
+press right
+steps 8
+press down
+steps 8
+press circle
+steps 20
+press circle
+steps 90
+press circle
+wait 3137BC&FFFF=B
+wait 4912A0&FF=2
+steps 40
+state room-B
+hold cross
+walk 8580 4940 40
+walk 8580 4820 40
+walk 8420 4780 30
+push 8200 4779 40
+release
+wait 3137BC&FFFF=16
+wait 4912A0&FF=2
+steps 40
+state room-16
+hold cross
+push 7760 4800 36
+push 7760 5059 40
+push 7700 5059 20
+release
+press circle
+steps 60
+state on-the-vine
+hold up
+wait 3137BC&FFFF=18
+steps 60
+wait 4912A0&FF=2
+steps 120
+release
+steps 50
+state room-18
+# Two bulbs spit spores and shake him off the ladder. A film comes in between; after it there is a moment when both are still
+hold cross
+walk 7700 5880 40
+walk 7720 6040 30
+release
+wait 4912A0&FFFF=304
+state scene
+steps 60
+press start
+wait 4912A0&FF=2
+steps 10
+state after-the-scene
+# Up between the bulbs' spores. On the roof the other axe man climbs up; Kevin runs round the edge ahead of him
+steps 220
+hold cross
+walk 7800 6190 30
+walk 7960 6215 24
+walk 8000 6180 20
+push 8000 6100 12
+release
+press circle
+steps 40
+hold up
+steps 480
+release
+steps 40
+state room-1A
+steps 60
+hold cross
+walk 8000 5220 40
+walk 8380 4860 40
+walk 8520 4800 40
+walk 8520 4600 40
+walk 7870 4570 20
+push 7750 4570 20
+walk 7760 4760 40
+walk 7760 5440 24
+push 7800 5475 10
+release
+press circle
+steps 40
+hold up
+wait 3137BC&FFFF=1B
+steps 60
+wait 4912A0&FF=2
+steps 160
+release
+steps 20
+state room-1B
+# The second part, among giant bees, which poison him
+hold cross
+walk 8250 5500 40
+push 8474 5600 24
+release
+press start
+steps 40
+press right
+steps 8
+press circle
+steps 20
+press circle
+steps 30
+wait 4912A0&FF=2
+steps 1
+state part-2-dead
+# Down again. He jumps into the hole beside the wall: only so does he reach the south half of 16, and C with the director's key
+hold cross
+walk 8200 5500 40
+walk 7900 5500 24
+push 7780 5500 10
+release
+press circle
+steps 60
+hold down
+wait 3137BC&FFFF=1A
+wait 4912A0&FF=2
+steps 220
+release
+steps 10
+state down-1A
+hold cross
+walk 7760 4760 40
+walk 7760 4570 40
+walk 7870 4570 30
+walk 8520 4600 40
+walk 8520 4800 40
+walk 8380 4860 40
+walk 8000 5220 40
+walk 8000 5860 30
+push 8008 5990 20
+release
+press circle
+steps 60
+hold down
+wait 3137BC&FFFF=18
+wait 4912A0&FF=2
+steps 300
+release
+steps 30
+state down-18
+hold cross
+walk 7780 6250 40
+walk 7720 6050 40
+walk 7690 5720 30
+push 7640 5580 20
+push 7650 5500 14
+push 7740 5500 24
+release
+press circle
+steps 160
+wait 4912A0&FF=2
+steps 40
+state fell-into-16
+hold cross
+push 7740 5700 30
+push 7740 6340 90
+push 7720 6400 20
+release
+press circle
+wait 3137BC&FFFF=C
+wait 4912A0&FF=2
+steps 110
+state room-C
+hold cross
+walk 7860 6560 40
+walk 7885 6680 20
+release
+press circle
+steps 40
+press circle
+steps 60
+state office-key
+# By the west side of 9 and through B, round to the tank once more
+hold cross
+walk 7920 6500 30
+push 7900 6370 40
+release
+press circle
+wait 3137BC&FFFF=9
+wait 4912A0&FF=2
+steps 40
+hold cross
+walk 7760 6180 40
+walk 7730 5960 40
+walk 7730 5270 40
+push 7749 5170 24
+release
+press circle
+steps 100
+press circle
+wait 3137BC&FFFF=B
+wait 4912A0&FF=2
+steps 40
+state B-by-the-west
+# His health is filled up here, once: poison and the vine at the tank would cost him a long way round
+hold cross
+walk 8020 5020 40
+push 8099 5120 16
+release
+press circle
+wait 3137BC&FFFF=9
+wait 4912A0&FF=2
+steps 30
+set 47C270&FFFF=8FC
+steps 1
+state helped-with-health
+hold cross
+walk 8020 5262 30
+walk 7930 5265 30
+push 7916 5560 60
+release
+wait 3137BC&FFFF=F
+wait 4912A0&FF=2
+steps 20
+hold cross
+walk 7930 5900 40
+walk 7930 6240 30
+walk 8440 6240 40
+push 8600 6270 24
+push 8600 6500 120
+walk 8620 6499 25
+release
+push 8540 6499 12
+press circle
+wait 3137BC&FFFF=E
+wait 4912A0&FF=2
+steps 40
+state room-E-again
+# The tank, the hall, the stairs
+hold cross
+walk 8340 6680 40
+push 8250 6750 40
+push 8140 6750 40
+release
+push 8080 6740 10
+press start
+steps 40
+press right
+steps 8
+press circle
+steps 20
+press circle
+steps 60
+state filled-again
+hold cross
+push 8250 6750 20
+push 8340 6660 30
+push 8340 6520 30
+walk 8410 6499 30
+release
+push 8540 6499 20
+press circle
+wait 3137BC&FFFF=F
+wait 4912A0&FF=2
+hold cross
+push 8625 6280 30
+push 8480 6220 80
+walk 8440 6225 40
+walk 7930 6240 40
+walk 7930 5930 40
+push 7926 5600 100
+wait 3137BC&FFFF=9
+wait 4912A0&FF=2
+steps 20
+state room-9-third
+hold cross
+walk 7950 5260 40
+walk 8100 5270 50
+walk 8180 5400 60
+walk 8180 6100 60
+walk 8350 6200 60
+walk 8600 6210 25
+push 8720 6199 12
+press circle
+wait 3137BC&FFFF=6
+wait 4912A0&FF=2
+steps 10
+release
+state hall-third
+# The director's office. Its inner door takes the key; a switch in the alcove moves the bookcase away
+hold cross
+walk 8860 5880 40
+walk 8960 5770 40
+walk 9060 5660 40
+walk 9060 5280 40
+walk 8900 5250 40
+walk 8880 5380 40
+push 8880 5700 40
+wait 3137BC&FFFF=11
+wait 4912A0&FF=2
+steps 10
+push 8880 5760 24
+walk 8880 6150 40
+release
+walk 8820 6194 8
+release
+press circle
+wait 3137BC&FFFF=15
+wait 4912A0&FF=2
+steps 30
+state office
+steps 20
+hold cross
+walk 8500 6240 24
+walk 8499 6330 14
+release
+push 8499 6400 6
+press start
+steps 40
+press right
+steps 8
+press down
+steps 8
+press circle
+steps 20
+press circle
+steps 90
+press circle
+steps 100
+state directors-room
+hold cross
+walk 8300 6480 40
+walk 8260 6420 24
+walk 8260 6330 16
+release
+push 8270 6250 6
+press circle
+steps 40
+press left
+steps 8
+press circle
+steps 160
+wait 4912A0&FF=2
+steps 20
+state bookcase-moved
+# The hidden stairs, the roof room with bulbs, and down through its floor
+hold cross
+push 8160 6260 16
+push 8150 6060 34
+walk 7990 6050 30
+walk 7970 5640 30
+push 7975 5200 90
+release
+wait 3137BC&FFFF=17
+wait 4912A0&FF=2
+steps 40
+state room-17
+hold cross
+walk 8040 4840 40
+walk 8260 4860 40
+walk 8620 5449 16
+release
+push 8720 5449 10
+press circle
+wait 3137BC&FFFF=19
+wait 4912A0&FF=2
+steps 30
+state room-19
+hold cross
+walk 9520 5620 40
+walk 9640 5620 40
+walk 10580 5460 40
+walk 10660 5400 16
+release
+push 10900 5400 20
+press circle
+wait 3137BC&FFFF=13
+wait 4912A0&FF=2
+steps 150
+state room-13
+hold cross
+walk 10680 5600 40
+walk 10700 5810 16
+release
+push 10700 5920 12
+press circle
+wait 3137BC&FFFF=11
+wait 4912A0&FF=2
+steps 30
+hold cross
+walk 10699 6170 24
+release
+push 10699 6290 10
+press circle
+wait 3137BC&FFFF=14
+wait 4912A0&FF=2
+steps 40
+state room-14
+# The third part
+hold cross
+walk 10640 6420 30
+push 10430 6390 40
+release
+press start
+steps 40
+press right
+steps 8
+press circle
+steps 20
+press circle
+steps 60
+state film-3
+press start
+wait 4912A0&FF=2
+steps 30
+state part-3-dead
+# The bolted door opens from this side. Kevin waits until the axe man has given him up, then goes down to the giant plant
+hold cross
+walk 10260 6440 40
+walk 10050 6380 16
+release
+push 10050 6260 12
+press circle
+steps 70
+push 10050 6260 4
+press circle
+wait 3137BC&FFFF=11
+wait 4912A0&FF=2
+steps 10
+state west-of-11
+hold cross
+walk 9700 6100 30
+release
+steps 560
+state axe-man-gone
+hold cross
+walk 9080 6060 40
+push 8960 6000 14
+walk 8880 5800 40
+push 8880 5660 16
+push 8880 5300 80
+release
+wait 3137BC&FFFF=6
+wait 4912A0&FF=2
+steps 40
+state hall-fourth
+hold cross
+walk 8900 5250 30
+walk 9040 5260 40
+walk 9060 5640 40
+walk 8960 5770 40
+walk 8860 5880 40
+walk 8840 6190 20
+push 8740 6199 12
+press circle
+steps 130
+state room-9-fourth
+hold cross
+walk 8180 6160 40
+walk 8180 5700 40
+walk 8110 5270 40
+walk 7930 5265 30
+push 7916 5560 60
+release
+wait 3137BC&FFFF=F
+wait 4912A0&FF=2
+steps 40
+hold cross
+walk 7930 5900 40
+walk 7940 6220 30
+walk 8140 6240 24
+push 8149 6140 12
+release
+press circle
+wait 3137BC&FFFF=10
+wait 4912A0&FF=2
+steps 40
+state giant-plant
+# The giant plant has 8,000 health: 14 rounds take 405 each, a bottle of solvent 900. His health is filled up once more at the start
+steps 40
+press start
+steps 40
+press down
+steps 6
+press down
+steps 6
+press circle
+steps 20
+press circle
+steps 30
+press cross
+steps 20
+press cross
+steps 30
+set 47C270&FFFF=8FC
+steps 1
+state pistol-in-hand
+hold cross
+push 8560 5900 40
+release
+hold r1
+steps 20
+press circle
+steps 10
+release
+steps 2
+state shot-1
+hold r1
+steps 20
+press circle
+steps 10
+release
+steps 2
+state shot-2
+hold r1
+steps 20
+press circle
+steps 10
+release
+steps 2
+state shot-3
+hold cross
+push 8420 5830 60
+release
+push 8805 5692 4
+hold r1
+steps 38
+press circle
+steps 10
+release
+steps 2
+state shot-4
+hold r1
+steps 20
+press circle
+steps 10
+release
+steps 2
+state shot-5
+hold cross
+push 8480 5820 60
+release
+push 8805 5692 4
+hold r1
+steps 32
+press circle
+steps 24
+release
+steps 2
+state shot-6
+hold cross
+push 8420 5830 60
+release
+push 8805 5692 4
+hold r1
+steps 32
+press circle
+steps 24
+release
+steps 2
+state shot-7
+# The second magazine, put in beside the door, where no vine reaches
+steps 30
+hold cross
+push 8300 5990 30
+push 8150 6030 50
+release
+steps 10
+press start
+steps 40
+press circle
+steps 16
+press circle
+steps 14
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 60
+press start
+steps 40
+state reloaded
+hold cross
+push 8500 5820 30
+release
+hold r1
+steps 20
+press circle
+steps 24
+release
+steps 2
+state shot-8
+hold r1
+steps 20
+press circle
+steps 16
+release
+steps 2
+state shot-9
+hold cross
+push 8460 5840 30
+release
+hold r1
+steps 20
+press circle
+steps 10
+release
+steps 2
+state shot-10
+hold r1
+steps 20
+press circle
+steps 10
+release
+steps 2
+state shot-11
+hold cross
+push 8420 5830 30
+release
+hold r1
+steps 20
+press circle
+steps 10
+release
+steps 2
+state shot-12
+hold r1
+steps 20
+press circle
+steps 10
+release
+steps 2
+state shot-13
+hold r1
+steps 20
+press circle
+steps 16
+release
+steps 2
+state shot-14
+hold r1
+steps 26
+press circle
+steps 16
+release
+steps 2
+state shot-15
+hold r1
+steps 26
+press circle
+steps 10
+release
+steps 2
+state shot-16
+# The bottles. After the second a vine makes him drop the last one, and he takes it up again
+steps 10
+hold cross
+push 8300 5990 30
+push 8150 6030 50
+release
+steps 10
+press start
+steps 40
+press down
+steps 8
+press circle
+steps 20
+press circle
+steps 30
+press cross
+steps 20
+press cross
+steps 30
+state bottle-in-hand
+hold cross
+push 8420 5830 40
+release
+hold r1
+steps 34
+press circle
+steps 40
+release
+steps 2
+state shot-17
+hold cross
+push 8500 5850 60
+release
+push 8805 5692 4
+hold r1
+steps 34
+press circle
+steps 60
+release
+steps 2
+state shot-18
+steps 80
+hold cross
+push 8400 5830 20
+push 8250 5830 40
+release
+push 8230 5890 5
+steps 1
+press start
+steps 40
+press down
+steps 8
+press circle
+steps 20
+press circle
+steps 30
+press cross
+steps 20
+press cross
+steps 30
+state bottle-again
+steps 1
+hold cross
+push 8500 5850 30
+release
+push 8805 5692 4
+hold r1
+steps 26
+press circle
+steps 60
+release
+steps 2
+state plant-dead
+# The building falls. Out through B and C
+steps 160
+press start
+wait 3137BC&FFFF=F
+wait 4912A0&FF=2
+steps 60
+state building-falls
+hold cross
+walk 7930 6220 40
+walk 7930 5930 40
+push 7926 5600 100
+wait 3137BC&FFFF=9
+wait 4912A0&FF=2
+steps 30
+state room-9-falling
+walk 7930 5260 30
+walk 8100 5250 20
+release
+push 8100 5150 10
+press circle
+wait 3137BC&FFFF=B
+wait 4912A0&FF=2
+steps 40
+hold cross
+walk 7760 5020 40
+push 7749 5120 14
+release
+press circle
+wait 3137BC&FFFF=9
+wait 4912A0&FF=2
+steps 40
+hold cross
+walk 7740 5960 40
+walk 7760 6180 40
+walk 7880 6220 20
+release
+push 7899 6320 10
+press circle
+wait 3137BC&FFFF=C
+wait 4912A0&FF=2
+steps 40
+state room-C-falling
+hold cross
+walk 7880 6560 40
+walk 7760 6740 30
+walk 7750 6790 14
+release
+push 7750 6860 6
+press circle
+wait 4912A0&FFFF=304
+steps 60
+state ending
+# START leaves the ending's film
+press start
+wait 4912A0&FF=D
+steps 60
+state results
+# What is new in the collection, page by page; then the card is formatted, and the game saves
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 260
+press left
+steps 10
+press circle
+steps 400
+state after-the-save

@@ -1,0 +1,389 @@
+# The left stick all round the circle, pushed full and part of the way: which way does our character turn?
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The opening movie, then the scene in front of the bar
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF78=1
+state first-step
+wait 48BF78=12C
+stick 0.000 0.600 1
+state angle-0
+stick 0.242 0.970 1
+state angle-1
+stick 0.469 0.883 1
+state angle-2
+stick 0.401 0.446 1
+state angle-3
+stick 0.829 0.559 1
+state angle-4
+stick 0.940 0.342 1
+state angle-5
+stick 0.597 0.063 1
+state angle-6
+stick 0.990 -0.139 1
+state angle-7
+stick 0.927 -0.375 1
+state angle-8
+stick 0.485 -0.353 1
+state angle-9
+stick 0.643 -0.766 1
+state angle-10
+stick 0.438 -0.899 1
+state angle-11
+stick 0.125 -0.587 1
+state angle-12
+stick -0.035 -0.999 1
+state angle-13
+stick -0.276 -0.961 1
+state angle-14
+stick -0.300 -0.520 1
+state angle-15
+stick -0.695 -0.719 1
+state angle-16
+stick -0.848 -0.530 1
+state angle-17
+stick -0.571 -0.185 1
+state angle-18
+stick -0.998 -0.070 1
+state angle-19
+stick -0.985 0.174 1
+state angle-20
+stick -0.548 0.244 1
+state angle-21
+stick -0.788 0.616 1
+state angle-22
+stick -0.616 0.788 1
+state angle-23
+stick -0.244 0.548 1
+state angle-24
+stick -0.174 0.985 1
+state angle-25
+stick 0.070 0.998 1
+state angle-26
+stick 0.185 0.571 1
+state angle-27
+stick 0.530 0.848 1
+state angle-28
+stick 0.719 0.695 1
+state angle-29
+stick 0.520 0.300 1
+state angle-30
+stick 0.961 0.276 1
+state angle-31
+stick 0.999 0.035 1
+state angle-32
+stick 0.587 -0.125 1
+state angle-33
+stick 0.899 -0.438 1
+state angle-34
+stick 0.766 -0.643 1
+state angle-35
+stick 0.353 -0.485 1
+state angle-36
+stick 0.375 -0.927 1
+state angle-37
+stick 0.139 -0.990 1
+state angle-38
+stick -0.063 -0.597 1
+state angle-39
+stick -0.342 -0.940 1
+state angle-40
+stick -0.559 -0.829 1
+state angle-41
+stick -0.446 -0.401 1
+state angle-42
+stick -0.883 -0.469 1
+state angle-43
+stick -0.970 -0.242 1
+state angle-44
+stick -0.600 -0.000 1
+state angle-45
+stick -0.970 0.242 1
+state angle-46
+stick -0.883 0.469 1
+state angle-47
+stick -0.446 0.401 1
+state angle-48
+stick -0.559 0.829 1
+state angle-49
+stick -0.342 0.940 1
+state angle-50
+stick -0.063 0.597 1
+state angle-51
+stick 0.139 0.990 1
+state angle-52
+stick 0.375 0.927 1
+state angle-53
+stick 0.353 0.485 1
+state angle-54
+stick 0.766 0.643 1
+state angle-55
+stick 0.899 0.438 1
+state angle-56
+stick 0.587 0.125 1
+state angle-57
+stick 0.999 -0.035 1
+state angle-58
+stick 0.961 -0.276 1
+state angle-59
+stick 0.520 -0.300 1
+state angle-60
+stick 0.719 -0.695 1
+state angle-61
+stick 0.530 -0.848 1
+state angle-62
+stick 0.185 -0.571 1
+state angle-63
+stick 0.070 -0.998 1
+state angle-64
+stick -0.174 -0.985 1
+state angle-65
+stick -0.244 -0.548 1
+state angle-66
+stick -0.616 -0.788 1
+state angle-67
+stick -0.788 -0.616 1
+state angle-68
+stick -0.548 -0.244 1
+state angle-69
+stick -0.985 -0.174 1
+state angle-70
+stick -0.998 0.070 1
+state angle-71
+stick -0.571 0.185 1
+state angle-72
+stick -0.848 0.530 1
+state angle-73
+stick -0.695 0.719 1
+state angle-74
+stick -0.300 0.520 1
+state angle-75
+stick -0.276 0.961 1
+state angle-76
+stick -0.035 0.999 1
+state angle-77
+stick 0.125 0.587 1
+state angle-78
+stick 0.438 0.899 1
+state angle-79
+stick 0.643 0.766 1
+state angle-80
+stick 0.485 0.353 1
+state angle-81
+stick 0.927 0.375 1
+state angle-82
+stick 0.990 0.139 1
+state angle-83
+stick 0.597 -0.063 1
+state angle-84
+stick 0.940 -0.342 1
+state angle-85
+stick 0.829 -0.559 1
+state angle-86
+stick 0.401 -0.446 1
+state angle-87
+stick 0.469 -0.883 1
+state angle-88
+stick 0.242 -0.970 1
+state angle-89
+stick 0.000 -0.600 1
+state angle-90
+stick -0.242 -0.970 1
+state angle-91
+stick -0.469 -0.883 1
+state angle-92
+stick -0.401 -0.446 1
+state angle-93
+stick -0.829 -0.559 1
+state angle-94
+stick -0.940 -0.342 1
+state angle-95
+stick -0.597 -0.063 1
+state angle-96
+stick -0.990 0.139 1
+state angle-97
+stick -0.927 0.375 1
+state angle-98
+stick -0.485 0.353 1
+state angle-99
+stick -0.643 0.766 1
+state angle-100
+stick -0.438 0.899 1
+state angle-101
+stick -0.125 0.587 1
+state angle-102
+stick 0.035 0.999 1
+state angle-103
+stick 0.276 0.961 1
+state angle-104
+stick 0.300 0.520 1
+state angle-105
+stick 0.695 0.719 1
+state angle-106
+stick 0.848 0.530 1
+state angle-107
+stick 0.571 0.185 1
+state angle-108
+stick 0.998 0.070 1
+state angle-109
+stick 0.985 -0.174 1
+state angle-110
+stick 0.548 -0.244 1
+state angle-111
+stick 0.788 -0.616 1
+state angle-112
+stick 0.616 -0.788 1
+state angle-113
+stick 0.244 -0.548 1
+state angle-114
+stick 0.174 -0.985 1
+state angle-115
+stick -0.070 -0.998 1
+state angle-116
+stick -0.185 -0.571 1
+state angle-117
+stick -0.530 -0.848 1
+state angle-118
+stick -0.719 -0.695 1
+state angle-119
+stick -0.520 -0.300 1
+state angle-120
+stick -0.961 -0.276 1
+state angle-121
+stick -0.999 -0.035 1
+state angle-122
+stick -0.587 0.125 1
+state angle-123
+stick -0.899 0.438 1
+state angle-124
+stick -0.766 0.643 1
+state angle-125
+stick -0.353 0.485 1
+state angle-126
+stick -0.375 0.927 1
+state angle-127
+stick -0.139 0.990 1
+state angle-128
+stick 0.063 0.597 1
+state angle-129
+stick 0.342 0.940 1
+state angle-130
+stick 0.559 0.829 1
+state angle-131
+stick 0.446 0.401 1
+state angle-132
+stick 0.883 0.469 1
+state angle-133
+stick 0.970 0.242 1
+state angle-134
+stick 0.600 -0.000 1
+state angle-135
+stick 0.970 -0.242 1
+state angle-136
+stick 0.883 -0.469 1
+state angle-137
+stick 0.446 -0.401 1
+state angle-138
+stick 0.559 -0.829 1
+state angle-139
+stick 0.342 -0.940 1
+state angle-140
+stick 0.063 -0.597 1
+state angle-141
+stick -0.139 -0.990 1
+state angle-142
+stick -0.375 -0.927 1
+state angle-143
+stick -0.353 -0.485 1
+state angle-144
+stick -0.766 -0.643 1
+state angle-145
+stick -0.899 -0.438 1
+state angle-146
+stick -0.587 -0.125 1
+state angle-147
+stick -0.999 0.035 1
+state angle-148
+stick -0.961 0.276 1
+state angle-149
+stick -0.520 0.300 1
+state angle-150
+stick -0.719 0.695 1
+state angle-151
+stick -0.530 0.848 1
+state angle-152
+stick -0.185 0.571 1
+state angle-153
+stick -0.070 0.998 1
+state angle-154
+stick 0.174 0.985 1
+state angle-155
+stick 0.244 0.548 1
+state angle-156
+stick 0.616 0.788 1
+state angle-157
+stick 0.788 0.616 1
+state angle-158
+stick 0.548 0.244 1
+state angle-159
+stick 0.985 0.174 1
+state angle-160
+stick 0.998 -0.070 1
+state angle-161
+stick 0.571 -0.185 1
+state angle-162
+stick 0.848 -0.530 1
+state angle-163
+stick 0.695 -0.719 1
+state angle-164
+stick 0.300 -0.520 1
+state angle-165
+stick 0.276 -0.961 1
+state angle-166
+stick 0.035 -0.999 1
+state angle-167
+stick -0.125 -0.587 1
+state angle-168
+stick -0.438 -0.899 1
+state angle-169
+stick -0.643 -0.766 1
+state angle-170
+stick -0.485 -0.353 1
+state angle-171
+stick -0.927 -0.375 1
+state angle-172
+stick -0.990 -0.139 1
+state angle-173
+stick -0.597 0.063 1
+state angle-174
+stick -0.940 0.342 1
+state angle-175
+stick -0.829 0.559 1
+state angle-176
+stick -0.401 0.446 1
+state angle-177
+stick -0.469 0.883 1
+state angle-178
+stick -0.242 0.970 1
+state angle-179

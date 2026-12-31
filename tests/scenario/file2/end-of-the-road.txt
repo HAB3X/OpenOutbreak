@@ -1,0 +1,1399 @@
+# End of the Road with Kevin on normal, from the menus to the save, by the helicopter. His health is filled up once, and the script says where.
+# 8BFE40 is the title's record; 8E8E48 the select screens' (state and step); 4912A0 the game's phase; 4912B8 the steps played; 3137BC the room.
+hide-movie
+wait 307D98&FF00=700
+wait 8BFE40=20000
+steps 30
+press start
+wait 8BFE40=30100
+press start
+wait 8BFE40&FFFFFF=50501
+# Every scenario open, as after a first time through
+set 3130BC=FFF
+steps 20
+press circle
+wait 8BFE40&FFFFFF=20202
+press circle
+wait 8E8E48&FFFF=108
+steps 40
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press circle
+wait 8E8E48&FFFF=109
+steps 40
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=1
+steps 40
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=2
+steps 40
+press circle
+wait 8E8E48&FFFF=50B
+steps 40
+press circle
+# The film of the helicopter
+wait 4912A0&FFFFFF=1080E
+steps 60
+press start
+wait 4912A0&FF=2
+wait 4912B8=1
+state start
+steps 30
+state one-second
+# To the changing room (B) for the first key, and back by 1 and 7 to the laboratory's other half
+hold cross
+walk 2900 4220 16
+push 2900 4060 40
+release
+wait 3137BC&FFFF=2
+wait 4912A0&FF=2
+steps 20
+state room-2
+hold cross
+walk 3000 3960 40
+walk 4300 3880 40
+push 4400 3760 24
+release
+push 4470 3680 8
+press circle
+wait 3137BC&FFFF=C
+wait 4912A0&FF=2
+steps 30
+state room-C
+hold cross
+walk 4240 4350 16
+release
+push 4120 4350 14
+press circle
+wait 3137BC&FFFF=B
+wait 4912A0&FF=2
+steps 30
+state room-B
+hold cross
+walk 3800 4300 24
+release
+push 3788 4210 10
+press circle
+steps 40
+press circle
+steps 60
+state test-room-key
+hold cross
+push 3920 4350 30
+push 4040 4350 30
+release
+push 4120 4350 10
+press circle
+wait 3137BC&FFFF=C
+wait 4912A0&FF=2
+steps 20
+state room-C-2
+hold cross
+walk 4400 4000 40
+walk 4570 3880 20
+release
+push 4520 3740 14
+press circle
+wait 3137BC&FFFF=2
+wait 4912A0&FF=2
+steps 30
+state room-2-again
+hold cross
+push 4300 3880 40
+push 2960 3960 200
+walk 2900 4010 16
+release
+push 2900 4300 20
+press circle
+steps 90
+push 2900 4400 30
+release
+wait 3137BC&FFFF=1
+wait 4912A0&FF=2
+steps 10
+state room-1-again
+hold cross
+walk 2880 4499 16
+steps 1
+push 2700 4510 10
+release
+steps 10
+press start
+steps 40
+press right
+steps 8
+press circle
+steps 20
+press circle
+steps 90
+press circle
+wait 3137BC&FFFF=7
+wait 4912A0&FF=2
+steps 30
+state room-7
+hold cross
+walk 2480 4240 40
+walk 2220 4220 40
+walk 1950 4230 16
+release
+push 1950 4120 12
+press circle
+wait 3137BC&FFFF=3
+wait 4912A0&FF=2
+steps 30
+state room-3
+hold cross
+walk 1900 3900 40
+push 1400 3660 70
+release
+push 1340 3710 8
+release
+press circle
+wait 3137BC&FFFF=4
+wait 4912A0&FF=2
+steps 30
+state room-4
+hold cross
+walk 700 3440 16
+release
+push 700 3310 14
+press circle
+wait 3137BC&FFFF=6
+wait 4912A0&FF=2
+steps 30
+state room-6
+# The pistol in hand, and the shutter's switch
+steps 70
+press start
+steps 40
+press down
+steps 6
+press down
+steps 6
+press circle
+steps 20
+press circle
+steps 30
+press cross
+steps 20
+press cross
+steps 40
+state pistol
+hold cross
+push 700 2640 80
+push 560 2620 24
+release
+push 470 2615 20
+press circle
+steps 40
+press left
+steps 8
+press circle
+steps 30
+state shutter-off
+hold cross
+push 700 2660 24
+push 690 3180 70
+steps 1
+push 700 3300 16
+release
+press circle
+wait 3137BC&FFFF=4
+wait 4912A0&FF=2
+steps 10
+state room-4-again
+# Two hunters in 3. Then the panel's code, which lets the lasers rest for a while
+steps 12
+hold cross
+push 1100 3800 70
+push 1220 3860 20
+release
+push 1320 3745 10
+release
+press circle
+wait 3137BC&FFFF=3
+wait 4912A0&FF=2
+steps 10
+state room-3-again
+steps 20
+hold r1
+steps 30
+press circle
+steps 30
+press circle
+steps 30
+press circle
+steps 12
+release
+state first-hunter
+hold cross
+push 1330 3500 24
+push 1230 3200 50
+push 1120 2700 100
+release
+push 1250 3300 6
+hold r1
+steps 16
+press circle
+steps 32
+press circle
+steps 26
+press circle
+steps 32
+release
+steps 4
+state one-left
+push 1048 2500 3
+hold r1
+steps 16
+press circle
+steps 26
+press circle
+steps 16
+release
+steps 4
+state second-hunter
+hold cross
+push 1230 2620 24
+push 1230 2545 16
+release
+push 1310 2530 4
+press circle
+steps 30
+press left
+steps 8
+press circle
+steps 16
+press up
+steps 5
+press right
+steps 5
+press down
+steps 5
+press down
+steps 5
+press down
+steps 5
+press right
+steps 5
+press down
+steps 5
+press down
+steps 5
+press down
+steps 5
+press down
+steps 5
+press circle
+steps 20
+steps 50
+state shutter-of-3
+steps 40
+hold cross
+push 1120 2440 40
+push 1080 2100 64
+walk 1050 2100 14
+release
+push 900 2100 16
+press circle
+steps 40
+hold cross
+push 800 2100 40
+wait 3137BC&FFFF=6
+wait 4912A0&FF=2
+state room-6-north
+# A magazine put in. The hunter in 5 lies on the way to the level 1 card
+hold cross
+push 760 2060 12
+push 690 1700 60
+push 690 1300 60
+push 720 1170 24
+push 960 1140 24
+release
+steps 20
+press start
+steps 40
+press circle
+steps 16
+press circle
+steps 14
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 50
+press start
+steps 40
+state reloaded
+steps 1
+press circle
+steps 120
+steps 1
+push 1426 809 3
+hold r1
+steps 20
+press circle
+steps 26
+press circle
+steps 32
+press circle
+steps 26
+press circle
+steps 26
+release
+steps 4
+state third-hunter
+hold cross
+walk 1418 740 16
+release
+push 1418 680 8
+press circle
+steps 40
+press circle
+steps 60
+state level-1-card
+# The card opens four readers on the way to 8
+hold cross
+walk 1220 1160 40
+walk 1120 1600 20
+release
+push 1090 1680 8
+press start
+steps 40
+press right
+steps 8
+press circle
+steps 20
+press circle
+steps 100
+state card-read
+walk 1150 1610 14
+release
+push 1150 1700 16
+press circle
+steps 50
+hold cross
+push 1150 1800 50
+release
+wait 3137BC&FFFF=3
+wait 4912A0&FF=2
+steps 20
+state room-3-north
+hold cross
+push 1120 2500 100
+push 1230 3200 100
+push 1450 3600 70
+push 1900 3880 70
+push 2340 3950 60
+walk 2410 3990 14
+release
+push 2560 3980 14
+press start
+steps 40
+press right
+steps 8
+press circle
+steps 20
+press circle
+steps 110
+state card-read-2
+walk 2410 3895 14
+release
+push 2560 3900 16
+press circle
+steps 50
+hold cross
+push 2700 3900 50
+release
+wait 3137BC&FFFF=2
+wait 4912A0&FF=2
+steps 20
+state room-2-third
+steps 14
+hold r1
+steps 24
+press circle
+steps 30
+press circle
+steps 30
+press circle
+steps 16
+release
+state fourth-hunter
+hold cross
+walk 3500 3900 40
+walk 3725 3780 14
+release
+push 3728 3640 4
+press start
+steps 40
+press right
+steps 8
+press circle
+steps 20
+press circle
+steps 110
+state card-read-3
+push 3650 3790 14
+release
+push 3650 3600 8
+press circle
+steps 50
+hold cross
+push 3650 3500 50
+release
+wait 3137BC&FFFF=8
+wait 4912A0&FF=2
+steps 20
+state room-8
+# The disk in 9, round by A and E to the computer in D, and back to Carter with what it gave out
+steps 1
+hold cross
+push 3580 3000 60
+push 3400 2200 90
+push 3480 1700 80
+push 3480 1549 20
+walk 3480 1549 16
+release
+push 3380 1549 10
+press circle
+wait 3137BC&FFFF=9
+wait 4912A0&FF=2
+steps 30
+state room-9
+hold cross
+push 2900 1560 60
+push 2760 1760 36
+release
+push 2650 1795 4
+press circle
+steps 40
+press circle
+steps 60
+state disk
+hold cross
+push 2700 1660 14
+push 2560 1430 40
+push 2560 1270 24
+release
+push 2550 1150 4
+press circle
+wait 3137BC&FFFF=A
+wait 4912A0&FF=2
+steps 30
+state room-A
+hold cross
+walk 3440 1000 40
+walk 3620 1090 40
+walk 3920 1350 40
+walk 4300 1400 30
+walk 4370 1405 14
+release
+push 4600 1400 4
+press circle
+steps 50
+hold cross
+push 4700 1400 50
+release
+wait 3137BC&FFFF=E
+wait 4912A0&FF=2
+steps 20
+state room-E
+hold cross
+push 4680 1500 24
+walk 4680 2250 40
+walk 4700 2420 14
+release
+push 4700 2600 4
+press circle
+steps 50
+hold cross
+push 4700 2700 50
+release
+wait 3137BC&FFFF=2
+wait 4912A0&FF=2
+steps 20
+state room-2-north
+hold cross
+push 4700 3000 60
+walk 4800 3090 16
+release
+push 5000 3100 4
+press circle
+wait 3137BC&FFFF=D
+wait 4912A0&FF=2
+steps 30
+state room-D
+hold cross
+push 5300 3060 40
+walk 5470 3060 16
+release
+push 5600 3080 4
+press start
+steps 40
+press down
+steps 8
+press circle
+steps 20
+press circle
+steps 200
+state disk-read
+hold cross
+push 5300 3060 24
+push 5100 3000 24
+walk 5040 2998 16
+release
+push 4900 2998 10
+press circle
+wait 3137BC&FFFF=2
+wait 4912A0&FF=2
+steps 30
+state room-2-with-disk
+hold cross
+push 4760 2900 30
+push 4700 2700 30
+walk 4700 2650 14
+release
+push 4700 2450 4
+press circle
+steps 50
+hold cross
+push 4700 2300 50
+release
+wait 3137BC&FFFF=E
+wait 4912A0&FF=2
+steps 20
+state room-E-with-disk
+steps 1
+hold cross
+push 4580 2300 20
+push 4820 1800 40
+push 4650 1500 60
+walk 4600 1405 14
+release
+push 4400 1400 10
+press circle
+steps 70
+hold cross
+push 4300 1400 50
+release
+wait 3137BC&FFFF=A
+wait 4912A0&FF=2
+steps 20
+state room-A-with-disk
+hold cross
+walk 3920 1370 40
+walk 3620 1090 40
+walk 3440 1000 40
+walk 2620 1040 40
+walk 2560 1060 14
+release
+push 2550 1250 4
+press circle
+wait 3137BC&FFFF=9
+wait 4912A0&FF=2
+steps 30
+state room-9-with-disk
+# Carter wakes the Tyrant, and it breaks loose
+hold cross
+push 2560 1450 30
+push 2720 1640 24
+release
+push 2760 1500 24
+press start
+steps 40
+press down
+steps 8
+press circle
+steps 20
+press circle
+steps 100
+wait 4912A0&FFFF=304
+steps 60
+state tyrant-film
+press start
+wait 4912A0&FF=2
+steps 40
+state tyrant-wakes
+hold cross
+push 2750 1660 30
+walk 3250 1560 24
+walk 3270 1549 14
+release
+push 3400 1549 4
+press circle
+wait 3137BC&FFFF=8
+wait 4912A0&FF=2
+steps 30
+state room-8-after
+hold cross
+push 3480 1700 24
+push 3480 2300 90
+push 3520 3000 100
+push 3600 3400 60
+walk 3605 3545 14
+release
+push 3600 3800 10
+press circle
+steps 50
+hold cross
+push 3600 3900 50
+release
+wait 3137BC&FFFF=2
+wait 4912A0&FF=2
+steps 20
+state room-2-tyrant
+steps 60
+hold cross
+push 4100 3940 50
+push 4250 3840 40
+push 4380 3780 16
+release
+push 4470 3680 14
+press circle
+wait 3137BC&FFFF=C
+wait 4912A0&FF=2
+steps 20
+state room-C-tyrant
+# By 10 and 11 for the tool in 12
+steps 1
+hold cross
+walk 4450 3950 40
+push 4350 4600 80
+push 4260 4760 20
+push 4350 4850 14
+release
+push 4350 5000 10
+steps 1
+steps 30
+hold cross
+push 4350 5150 40
+release
+wait 3137BC&FFFF=10
+wait 4912A0&FF=2
+steps 20
+state room-10
+hold cross
+push 4260 5500 50
+push 4460 5800 40
+push 4340 6220 70
+release
+steps 4
+state past-one
+hold cross
+push 4700 6500 40
+push 5060 7060 70
+push 5400 7100 50
+walk 5600 7095 14
+release
+push 5800 7100 10
+press circle
+steps 30
+hold cross
+push 6000 7100 50
+release
+wait 3137BC&FFFF=11
+wait 4912A0&FF=2
+steps 20
+state room-11
+hold cross
+walk 6520 7060 40
+walk 6845 7005 14
+release
+push 6850 6800 10
+press circle
+steps 50
+hold cross
+push 6850 6650 50
+release
+wait 3137BC&FFFF=12
+wait 4912A0&FF=2
+steps 10
+state room-12
+steps 20
+hold cross
+push 6600 6760 50
+push 6340 6780 30
+release
+push 6290 6750 4
+press circle
+steps 40
+press circle
+steps 50
+state tool
+hold cross
+push 6700 6720 50
+walk 6855 6745 14
+release
+push 6850 7000 10
+press circle
+steps 50
+hold cross
+push 6850 7100 50
+release
+wait 3137BC&FFFF=11
+wait 4912A0&FF=2
+steps 10
+state room-11-with-tool
+# In 13 the last round, Carter's film and the level 2 card
+hold cross
+walk 7160 7020 40
+walk 7820 6300 40
+walk 7900 5850 14
+release
+push 7900 5650 4
+press circle
+steps 50
+hold cross
+push 7900 5500 50
+release
+wait 3137BC&FFFF=13
+wait 4912A0&FF=2
+steps 10
+state room-13
+steps 60
+press start
+steps 40
+press circle
+steps 16
+press circle
+steps 14
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 50
+press start
+steps 30
+state last-round
+hold cross
+walk 7900 4800 40
+push 7930 4540 40
+release
+wait 4912A0&FFFF=304
+steps 60
+state carter-film
+press start
+wait 4912A0&FF=2
+steps 1
+state after-carter
+steps 1
+hold cross
+push 7981 4470 14
+release
+push 7981 4420 4
+press circle
+steps 20
+press circle
+steps 50
+state level-2-card
+# Fire bars C, so back to 10: the tool opens a loose wall there, and F leads round to C's far end
+steps 20
+hold cross
+push 8030 4640 16
+push 8010 4950 24
+push 7900 5500 80
+walk 7900 5600 14
+release
+push 7900 5800 10
+press circle
+steps 30
+hold cross
+push 7900 5950 50
+release
+wait 3137BC&FFFF=11
+wait 4912A0&FF=2
+steps 10
+state room-11-second
+hold cross
+walk 7840 6320 40
+walk 7160 7000 40
+walk 5850 7095 14
+release
+push 5650 7100 10
+press circle
+steps 30
+hold cross
+push 5400 7100 50
+release
+wait 3137BC&FFFF=10
+wait 4912A0&FF=2
+steps 10
+state room-10-second
+hold cross
+push 5000 7120 80
+push 4700 6700 70
+push 4340 6200 60
+release
+steps 2
+state middle-of-10
+hold cross
+push 4260 5900 70
+release
+push 4330 5300 3
+hold r1
+steps 18
+press circle
+steps 16
+release
+hold cross
+push 4520 5230 100
+release
+push 4600 5200 16
+press start
+steps 40
+press down
+steps 8
+press circle
+steps 20
+press circle
+steps 60
+state wall-open
+steps 1
+push 4600 5200 4
+press circle
+steps 60
+steps 1
+steps 80
+release
+wait 3137BC&FFFF=F
+wait 4912A0&FF=2
+steps 10
+state room-F
+hold cross
+push 4720 4700 60
+walk 4760 4560 40
+push 5100 4100 80
+push 5380 3950 60
+walk 5400 3890 14
+release
+push 5400 3650 4
+press circle
+steps 50
+hold cross
+push 5400 3500 50
+release
+wait 3137BC&FFFF=C
+wait 4912A0&FF=2
+steps 10
+state room-C-east
+# The Tyrant is close behind. The card and the door in one go, then the lift
+hold cross
+push 6200 3580 100
+walk 6410 3630 14
+release
+push 6600 3640 4
+press start
+steps 30
+press right
+steps 6
+press down
+steps 6
+press circle
+steps 12
+press circle
+steps 66
+push 6420 3550 14
+release
+push 6600 3550 4
+press circle
+steps 50
+hold cross
+push 6700 3550 50
+release
+wait 3137BC&FFFF=14
+wait 4912A0&FF=2
+steps 10
+state room-14
+hold cross
+walk 6800 3620 40
+walk 6755 4800 20
+release
+push 6755 4950 6
+press circle
+steps 160
+hold cross
+push 6750 5100 40
+release
+wait 3137BC&FFFF=1E
+wait 4912A0&FF=2
+steps 90
+state room-1E
+# The film over the pit. The Tyrant drops in front of him, and he slips past
+hold cross
+walk 7040 5780 40
+walk 7300 5860 40
+walk 7380 5940 14
+release
+push 7500 6050 4
+press circle
+steps 120
+release
+wait 3137BC&FFFF=20
+wait 4912A0&FF=2
+steps 10
+state room-20
+hold cross
+push 7840 6380 40
+push 8132 6700 70
+release
+wait 4912A0&FFFF=304
+steps 60
+state street-film
+press start
+wait 4912A0&FF=2
+steps 20
+state after-street-film
+hold cross
+walk 8160 6880 40
+walk 8220 7060 40
+walk 8640 7460 40
+walk 8980 7460 40
+push 9380 7120 40
+steps 1
+push 9360 6900 30
+push 9310 6640 30
+push 8420 5740 170
+state past-the-tyrant
+hold cross
+walk 8400 5440 14
+release
+push 8400 5200 4
+press circle
+steps 120
+wait 3137BC&FFFF=1F
+wait 4912A0&FF=2
+steps 10
+state room-1F
+hold cross
+walk 8100 4724 40
+walk 8080 4724 14
+release
+push 7950 4724 4
+press circle
+steps 120
+release
+wait 3137BC&FFFF=1E
+wait 4912A0&FF=2
+steps 10
+state room-1E-north
+hold cross
+walk 7720 4700 40
+walk 7520 4580 40
+walk 7290 4549 16
+release
+push 7150 4549 4
+press circle
+steps 120
+release
+wait 3137BC&FFFF=1D
+wait 4912A0&FF=2
+steps 10
+state room-1D
+# Two crates on wheels: the first pushed aside, the second north on to the cracked floor, which gives way
+hold cross
+push 6656 4508 90
+release
+push 6600 4550 60
+release
+push 6400 4550 120
+release
+steps 10
+push 6500 4000 200
+push 6500 3900 200
+state crate
+push 6500 3800 40
+release
+steps 40
+steps 1
+press circle
+steps 120
+release
+wait 3137BC&FFFF=2D
+wait 4912A0&FF=2
+steps 10
+state room-2D
+# A giant spider below. Hands free, he waits on the platform till it has come to the far end, climbs down and gets away through the vent
+steps 30
+press start
+steps 40
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 20
+press circle
+steps 20
+press cross
+steps 16
+press cross
+steps 30
+hold cross
+push 6690 4000 60
+release
+state hands-free
+steps 20
+press start
+steps 40
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 20
+press circle
+steps 20
+press cross
+steps 16
+press cross
+steps 40
+steps 300
+state spider-lured
+hold cross
+push 6600 3700 60
+press circle
+steps 70
+push 6440 3840 34
+push 6250 3750 40
+push 6000 3740 40
+push 5790 3700 30
+push 5790 3900 34
+press circle
+steps 70
+release
+push 5800 3950 20
+press circle
+wait 3137BC&FFFF=2E
+wait 4912A0&FF=2
+steps 90
+state room-2E
+steps 60
+hold cross
+push 5800 4200 40
+press circle
+steps 70
+release
+steps 40
+hold cross
+push 5850 4600 60
+push 5845 4900 50
+push 5845 5250 60
+push 5755 5450 60
+push 5800 5650 50
+release
+press circle
+steps 60
+hold up
+wait 3137BC&FFFF=30
+steps 60
+wait 4912A0&FF=2
+steps 200
+release
+steps 40
+state room-30
+# Through the store room and down into the pit, where the flood takes him
+hold cross
+walk 5420 5660 40
+walk 5200 5740 40
+walk 5120 5960 40
+walk 5340 6200 40
+walk 5620 6380 40
+walk 5780 6520 40
+walk 6200 6600 40
+walk 6600 6880 40
+walk 6640 7300 40
+walk 6780 7360 40
+walk 7000 7300 40
+walk 7620 6780 24
+release
+push 7700 6680 10
+press circle
+steps 150
+release
+wait 3137BC&FFFF=20
+wait 4912A0&FF=2
+steps 10
+state room-20-pit
+steps 60
+hold cross
+push 8100 6300 80
+push 8300 6500 40
+push 8800 6900 90
+release
+wait 4912A0&FFFF=304
+steps 60
+state pit-film
+press start
+wait 4912A0&FF=2
+steps 60
+state sewers
+# Along the sewer to the ladder
+steps 100
+hold cross
+push 12620 10600 110
+push 12620 9400 170
+push 12620 8200 170
+push 12620 7100 160
+push 12620 6800 40
+state sewer-end
+hold cross
+push 12560 6800 30
+press circle
+steps 90
+release
+steps 5
+hold cross
+walk 12500 6760 30
+walk 12200 6740 40
+walk 11400 6740 40
+walk 10960 6780 30
+release
+state sewer-ladder
+walk 10855 6790 12
+release
+push 10849 7000 4
+press circle
+steps 60
+hold up
+wait 3137BC&FFFF=35
+steps 60
+wait 4912A0&FF=2
+steps 200
+release
+steps 60
+state street-35
+steps 30
+press start
+wait 4912A0&FF=2
+steps 40
+state after-street-35
+# A shooter on a roof: three shots miss, the fourth hits. The north side of the street is out of its sight
+hold cross
+push 10800 6860 18
+push 10600 6860 24
+push 10200 6860 44
+push 9900 6900 34
+push 9640 6880 26
+push 9400 7060 20
+push 9100 7060 34
+push 8560 6840 60
+push 8400 6700 40
+walk 8350 6480 20
+release
+push 8350 6300 4
+press circle
+steps 120
+release
+wait 3137BC&FFFF=3A
+wait 4912A0&FF=2
+steps 10
+state room-3A
+# Mines. Each goes off at whoever comes within 200 of its front, so he keeps close to the far edge, or behind it
+hold cross
+push 8660 6120 30
+push 8640 5850 26
+push 8500 5700 20
+walk 8300 5605 30
+release
+push 8160 5560 30
+push 8120 5400 24
+push 8110 5400 24
+push 8060 5470 14
+hold cross
+push 7820 5540 40
+walk 7680 5670 40
+walk 7550 5799 14
+release
+push 7400 5799 10
+press circle
+steps 120
+release
+wait 3137BC&FFFF=3B
+wait 4912A0&FF=2
+steps 10
+state room-3B
+hold cross
+walk 7300 5670 30
+walk 7180 5640 24
+walk 7060 5440 30
+walk 7000 5200 40
+walk 7100 4500 40
+walk 7150 3600 40
+walk 7195 3400 24
+walk 7380 3090 20
+walk 7425 3050 12
+release
+push 7600 3050 6
+press circle
+steps 90
+release
+wait 3137BC&FFFF=3D
+wait 4912A0&FF=2
+steps 10
+state room-3D
+# The call for the helicopter starts the clock
+steps 70
+hold cross
+push 7630 3330 40
+release
+wait 4912A0&FFFF=304
+steps 60
+state helicopter-film
+press start
+wait 4912A0&FF=2
+steps 20
+state after-helicopter-film
+# East again, past the dead in 3C
+hold cross
+walk 7680 3740 40
+walk 7860 3800 40
+walk 8400 3800 40
+walk 8720 3760 40
+walk 8760 3640 40
+walk 8780 3405 14
+release
+push 9000 3399 10
+press circle
+steps 90
+release
+wait 3137BC&FFFF=3C
+wait 4912A0&FF=2
+steps 10
+state room-3C
+steps 1
+hold cross
+push 9000 3560 20
+push 8960 3850 34
+push 9200 3850 40
+push 9800 3820 60
+push 9920 3820 20
+push 10000 3400 50
+push 10000 3320 14
+release
+push 10000 3200 4
+press circle
+steps 90
+release
+wait 3137BC&FFFF=36
+wait 4912A0&FF=2
+steps 10
+state room-36
+# The Tyrant once more, on the ramp he has to take
+steps 40
+hold cross
+push 10080 3020 14
+push 10230 2850 22
+release
+wait 4912A0&FFFF=304
+steps 60
+state tyrant-again-film
+press start
+wait 4912A0&FF=2
+steps 10
+state after-tyrant-again
+# The passage is narrower than the mine's reach, and the pistol is empty. His health is filled up here, once, and the mine costs him 1,250
+set 47C270&FFFF=8FC
+hold cross
+push 10240 2880 14
+push 10460 2860 40
+push 10600 2600 120
+push 10640 2350 40
+release
+state past-the-mine
+# The Tyrant comes down to him; he runs round it and up the ramp
+steps 30
+push 10560 2700 30
+hold cross
+push 10900 2200 60
+push 10700 2100 50
+push 10800 1600 30
+push 10800 1320 40
+push 11100 1285 30
+push 12100 1282 100
+push 12760 1285 80
+state on-the-ramp
+hold cross
+push 12760 1260 130
+steps 1
+push 12760 1285 30
+release
+steps 40
+release
+wait 3137BC&FFFF=37
+wait 4912A0&FF=2
+steps 10
+state room-37
+hold cross
+push 13200 1560 60
+push 14900 1660 205
+push 15120 1980 40
+push 15140 2460 100
+push 14925 2470 26
+push 14925 2000 60
+release
+steps 60
+release
+wait 3137BC&FFFF=38
+wait 4912A0&FF=2
+steps 10
+state room-38
+# Round to the helicopter's tail, and aboard. The scenario ends when the clock has run out
+hold cross
+push 14800 2300 30
+push 14600 1940 30
+push 14220 3020 110
+push 14200 4500 140
+push 14160 4580 14
+push 14000 4600 16
+push 14000 4100 40
+release
+steps 30
+release
+wait 3137BC&FFFF=41
+wait 4912A0&FF=2
+steps 10
+state room-41
+wait 4912A0&FFFF=304
+steps 60
+state ending
+# START leaves the ending's film and the closing words
+press start
+wait 4912A0&FFFF=110C
+steps 300
+press start
+steps 150
+press start
+wait 4912A0&FF=D
+steps 60
+state results
+# What is new in the collection, page by page; then the card is formatted, and the game saves
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 260
+press left
+steps 10
+press circle
+steps 400
+state after-the-save

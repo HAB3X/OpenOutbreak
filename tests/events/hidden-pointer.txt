@@ -1,0 +1,75 @@
+# With the pointer hidden, a click brings it back and answers nothing. So does the click that brings the window back
+wait 700
+key tap Enter
+until main menu
+wait 20
+mouse to 480 587
+wait 2
+click
+until options
+wait 40
+mouse to 214 342            # Game
+wait 5
+click
+wait 12
+mouse to 330 294            # Save Data...
+wait 5
+click
+until save and load
+wait 40
+mouse to 480 247
+click
+until memory card: saved    # the first save asks nothing, so it takes a second one for a question
+wait 20
+key tap Enter
+until save and load
+wait 40
+mouse to 484 247            # the key hid the pointer; to move it brings it back
+wait 5
+click
+until memory card: overwrite?
+wait 20
+mouse to 405 277            # YES
+wait 5
+key tap Right
+wait 5
+click
+wait 6
+click
+wait 6
+click
+wait 60
+still memory card: overwrite?
+mouse to 408 279
+window left
+wait 30
+window back
+click
+wait 6
+click
+wait 60
+still memory card: overwrite?
+mouse to 405 277            # YES
+wait 3
+mouse to 900 700            # over YES and on: Enter must not find it marked
+wait 3
+key tap Enter
+wait 60
+still memory card: leave unsaved?   # which No asks
+key tap Escape              # back to the page, with no other question
+until save and load
+wait 20
+key tap Escape
+until options
+wait 40
+mouse to 214 149            # Display
+wait 5
+window left
+wait 30
+window back
+click
+wait 20
+picture still-game          # that click only brought the window back
+click
+wait 20
+picture display

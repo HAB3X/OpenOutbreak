@@ -1,0 +1,12 @@
+# For the game itself (docs/TESTING_INPUT.md): to the first scenario's page, whose text depends on the language
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+picture scenarios

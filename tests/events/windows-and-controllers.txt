@@ -1,0 +1,64 @@
+# A wide and a tall window, full screen, the window left with a key and a stick held, a controller pulled out, and Alt+F4
+wait 700
+controller 1 in
+wait 2
+controller 1 down A
+wait 2
+controller 1 up A
+until main menu
+unlock
+window size 1600 720
+mouse to 800 504
+click
+until collection
+window size 700 1000
+wait 2
+mouse to 236 359
+picture tall
+click
+wait 10
+mouse to 50 412
+picture tall2
+click
+until collection window
+wait 3
+picture movies
+wheel down 2
+wait 6
+picture movies2
+key tap Escape
+wait 5
+picture groups
+key tap Enter
+wait 5
+key tap F11
+wait 5
+picture full
+key down Left Alt
+key tap Enter
+key up Left Alt
+wait 5
+picture again
+tell
+key down Down
+wait 60
+window left
+wait 5
+key up Down
+window back
+wait 10
+controller 1 down Down
+wait 5
+controller 1 out
+wait 5
+controller 1 in
+controller 1 stick left 0 1
+wait 3
+window left
+wait 3
+window back
+wait 3
+controller 1 stick left 0 0
+key down Left Alt
+key tap F4
+wait 5

@@ -1,0 +1,23 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop mods/Third Pack
+until mods
+expect Third Pack Added
+drop mods/Small Pack
+expect Small Pack Added
+calm
+mouse at Third Pack: On
+click
+until mod
+calm
+mouse at Move Up
+click
+wait 0.2
+focus Move Up
+key tap Enter
+key tap Enter
+wait 0.2
+focus Move Up
+tell all

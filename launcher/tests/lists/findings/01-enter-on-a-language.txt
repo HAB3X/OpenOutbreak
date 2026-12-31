@@ -1,0 +1,11 @@
+drop file1.iso
+until checking
+key tap Up
+focus Game Language
+key tap Enter
+wait 0.3
+still checking
+key tap Space
+wait 0.3
+still checking
+expect Game Language: English

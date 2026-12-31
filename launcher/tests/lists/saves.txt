@@ -1,0 +1,39 @@
+# A memory card is imported and backed up. A second import asks first; the answer no changes nothing, and yes keeps the old save
+drop file1.iso
+until checking
+key tap Escape
+until home
+key tap Down
+key tap Down
+key tap Enter
+until saves
+expect File 1: No Save Data
+tell all
+drop card.ps2
+expect File 1 Save Imported
+expect File 1: 490 KB, button, Back Up
+tell all
+key tap Up
+key tap Up
+key tap Up
+focus File 1
+key tap Enter
+expect Backup Complete
+key tap Enter
+expect Already Backed Up
+drop card.ps2
+until replace
+expect Your current save will be backed up.
+tell all
+focus Cancel
+key tap Enter
+until saves
+drop card.ps2
+until replace
+key tap Left
+focus Replace
+key tap Enter
+until saves
+expect File 1 Save Imported
+key tap Escape
+until home

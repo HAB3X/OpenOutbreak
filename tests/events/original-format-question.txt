@@ -1,0 +1,37 @@
+# with --original
+# The original way asks a new player whether to format the memory card. Escape is the disc's cross button, which does nothing there; Enter takes No.
+wait 800
+key tap Enter
+until main menu
+wait 20
+unlock
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Enter
+until options
+wait 40
+key tap Enter
+until controller settings
+wait 20
+key tap Right
+wait 8
+key tap Escape
+until options
+wait 20
+key tap Escape
+wait 40
+key tap Escape              # the first one only marks EXIT
+until memory card: format?
+wait 20
+key tap Escape
+wait 60
+still memory card: format?
+key tap Enter
+wait 60
+still memory card

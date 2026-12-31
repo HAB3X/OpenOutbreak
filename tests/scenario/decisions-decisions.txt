@@ -1,0 +1,2045 @@
+# Decisions, decisions on foot, from the menus to the save
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+set 305DD8&FF=1F
+wait 9251C4&FFFF=108
+steps 40
+press right
+steps 30
+press right
+steps 30
+press right
+steps 30
+press right
+steps 30
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+wait 48BF60&FFFF=304
+state scene
+wait 48BF60&FF=2
+steps 10
+state start
+# The hall. In the registrar's office a zombie is in the way
+steps 10
+press start
+steps 30
+press down
+steps 6
+press down
+steps 6
+press circle
+steps 15
+press circle
+steps 25
+press start
+steps 25
+state pistol
+hold cross
+walk 6100 8760 40
+release
+push 6350 8750 25
+press circle
+wait 3065AC&FFFF=51
+wait 48BF60&FF=2
+steps 60
+state room-51
+push 7018 8750 8
+hold r1
+steps 30
+press circle
+steps 50
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+release
+steps 60
+state office-clear
+hold cross
+walk 6420 8620 40
+walk 7600 8620 40
+walk 7720 8740 30
+release
+push 7900 8750 20
+press circle
+wait 3065AC&FFFF=52
+wait 48BF60&FF=2
+steps 60
+state room-52
+# The head's room. Something is raised at the wall, behind it is a button, and the clock has to be set to 10:05: then it opens, with a jewel in it. The time, the code of the lift and the cord to pull are chosen at random at the start
+hold cross
+walk 7990 8920 30
+release
+push 8000 9100 25
+press circle
+steps 120
+press circle
+steps 40
+press left
+steps 6
+press circle
+steps 90
+state button
+push 7960 8800 30
+push 8020 8760 40
+hold cross
+walk 8480 8765 40
+release
+push 8650 8770 35
+state at-the-clock
+press circle
+steps 40
+press left
+steps 6
+press circle
+steps 80
+press left
+steps 10
+press left
+steps 10
+press circle
+steps 70
+press right
+steps 10
+press circle
+steps 330
+state clock-open
+push 8700 8768 20
+press circle
+steps 60
+press circle
+steps 60
+state jewel-1
+hold cross
+walk 8020 8760 40
+release
+push 7700 8750 45
+press circle
+wait 3065AC&FFFF=51
+wait 48BF60&FF=2
+steps 60
+state office-2
+# The trophy room: the name plate, with a dog and a zombie beside it
+hold cross
+walk 7600 8620 40
+walk 6420 8620 40
+walk 6400 8740 30
+release
+push 6100 8750 35
+press circle
+wait 3065AC&FFFF=50
+wait 48BF60&FF=2
+steps 60
+state hall-2
+hold cross
+walk 6080 9340 40
+release
+push 6400 9350 35
+press circle
+wait 3065AC&FFFF=53
+wait 48BF60&FF=2
+steps 60
+state room-53
+hold cross
+walk 7030 9360 40
+release
+push 7033 9450 30
+press circle
+steps 70
+press circle
+steps 60
+state plate
+hold cross
+walk 6480 9340 40
+push 6100 9350 20
+release
+push 6100 9350 25
+press circle
+wait 3065AC&FFFF=50
+wait 48BF60&FF=2
+steps 60
+state hall-3
+# Up the stairs. A pistol lies in the small room
+hold cross
+walk 5740 8380 60
+walk 5420 8320 50
+walk 5250 8310 40
+walk 5250 8190 40
+walk 5420 8180 40
+walk 5740 8180 50
+walk 6060 8440 50
+walk 6090 9340 40
+release
+push 6400 9350 35
+press circle
+wait 3065AC&FFFF=59
+wait 48BF60&FF=2
+steps 60
+state room-59
+hold r1
+steps 30
+press circle
+steps 45
+press circle
+steps 45
+press circle
+steps 45
+release
+state zombie-down
+hold cross
+walk 6900 9360 40
+walk 7150 9380 40
+walk 7700 9240 50
+walk 7820 9060 50
+walk 7830 8720 25
+release
+push 7600 8699 40
+press circle
+wait 3065AC&FFFF=58
+wait 48BF60&FF=2
+steps 60
+state room-58
+hold cross
+walk 7180 8690 40
+release
+push 7180 8600 15
+press circle
+steps 60
+press circle
+steps 60
+press start
+steps 30
+press down
+steps 8
+press circle
+steps 15
+press circle
+steps 30
+press cross
+steps 15
+press start
+steps 30
+state armed
+hold cross
+walk 7560 8700 40
+release
+push 7800 8699 30
+steps 120
+press circle
+wait 3065AC&FFFF=59
+wait 48BF60&FF=2
+steps 10
+state landing
+hold cross
+walk 7920 8700 40
+walk 8070 8705 30
+release
+push 8400 8699 20
+press circle
+wait 3065AC&FFFF=5B
+wait 48BF60&FF=2
+steps 60
+state room-5B
+hold cross
+walk 8380 8700 40
+release
+push 8100 8700 35
+steps 200
+press circle
+wait 3065AC&FFFF=59
+wait 48BF60&FF=2
+steps 10
+state landing-2
+hold cross
+walk 7920 8640 40
+walk 7850 8700 30
+release
+push 7500 8699 20
+press circle
+wait 3065AC&FFFF=58
+wait 48BF60&FF=2
+steps 60
+state room-58-again
+hold cross
+walk 7120 8720 50
+walk 7100 8930 40
+release
+push 6900 8950 30
+press circle
+wait 3065AC&FFFF=57
+wait 48BF60&FF=2
+steps 60
+state room-57
+# Two cords. The left one is right in this game: next door the arm in the picture goes down
+hold cross
+walk 6480 8600 40
+walk 6330 8600 30
+release
+push 6200 8600 25
+state at-the-cords
+press circle
+steps 40
+press left
+steps 6
+press circle
+steps 60
+press circle
+steps 200
+state cord
+hold cross
+walk 6480 8640 40
+walk 6780 8940 50
+release
+push 7000 8950 60
+press circle
+wait 3065AC&FFFF=58
+wait 48BF60&FF=2
+steps 60
+state room-58-3
+hold cross
+walk 7120 8720 50
+walk 7560 8700 40
+release
+push 7800 8699 30
+steps 120
+press circle
+wait 3065AC&FFFF=59
+wait 48BF60&FF=2
+steps 10
+state landing-3
+hold cross
+walk 7920 8640 40
+walk 8070 8705 30
+release
+push 8400 8699 20
+press circle
+wait 3065AC&FFFF=5B
+wait 48BF60&FF=2
+steps 60
+state room-5B-again
+# Behind the picture is the second jewel
+hold cross
+walk 8800 8657 40
+release
+push 8900 8640 45
+press circle
+steps 60
+press circle
+steps 60
+state jewel-2
+hold cross
+walk 8380 8700 40
+release
+push 8100 8700 35
+steps 120
+press circle
+wait 3065AC&FFFF=59
+wait 48BF60&FF=2
+steps 10
+state landing-4
+hold cross
+walk 7920 8840 40
+walk 7820 9060 50
+walk 7780 9200 50
+walk 7150 9360 50
+walk 6900 9360 50
+walk 6400 9350 30
+release
+push 6100 9350 30
+press circle
+wait 3065AC&FFFF=50
+wait 48BF60&FF=2
+steps 60
+state hall-upstairs
+hold cross
+walk 6060 8440 50
+walk 5740 8180 50
+walk 5420 8180 40
+walk 5250 8190 40
+walk 5250 8310 40
+walk 5420 8320 50
+walk 5740 8380 60
+walk 5780 8260 40
+walk 5620 7960 40
+walk 4950 7930 40
+release
+push 4950 7700 25
+state at-the-deer
+# Both jewels go into the stuffed deer, and it opens the way to a study
+press start
+steps 30
+press circle
+steps 15
+press circle
+steps 60
+state one-jewel
+steps 60
+press start
+steps 30
+press down
+steps 8
+press circle
+steps 15
+press circle
+steps 60
+state two-jewels
+steps 400
+state passage-open
+hold cross
+walk 5620 7960 40
+walk 5780 8260 50
+walk 5740 8380 50
+walk 5420 8320 50
+walk 5250 8310 40
+walk 5250 8190 40
+walk 5420 8180 40
+walk 5740 8180 50
+walk 6060 8440 50
+walk 6090 9340 40
+release
+push 6400 9350 35
+press circle
+wait 3065AC&FFFF=59
+wait 48BF60&FF=2
+steps 60
+state landing-5
+# The name plate goes on the statue, which gives a short cut to the pipes
+hold cross
+walk 6900 9360 50
+walk 7150 9360 50
+walk 7780 9200 50
+walk 7820 9060 50
+walk 7800 8260 40
+walk 7620 8230 40
+release
+push 7500 8200 15
+state at-the-statue
+press start
+steps 30
+press circle
+steps 15
+press circle
+steps 60
+state plate-in
+steps 120
+state statue-turned
+hold cross
+walk 7700 8200 30
+release
+push 7751 7900 25
+press circle
+wait 3065AC&FFFF=56
+wait 48BF60&FF=2
+steps 60
+state room-56
+hold cross
+push 9100 7920 130
+release
+press circle
+steps 60
+state ladder
+# The two switches here and next door each send one flash through a cut cable. Nobody stands under it yet
+hold down
+steps 260
+release
+state ladder-down
+push 8970 7780 30
+push 8990 7600 40
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+state switch-1
+hold cross
+walk 8900 7820 40
+walk 8400 7830 50
+walk 7200 7900 50
+walk 6760 7940 40
+release
+push 6750 8150 30
+press circle
+steps 90
+state bolt-open
+push 6750 8150 20
+press circle
+wait 3065AC&FFFF=55
+wait 48BF60&FF=2
+steps 60
+state room-55
+hold cross
+walk 6500 8140 40
+walk 6400 7770 40
+release
+push 6200 7770 30
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+state switch-2
+hold cross
+walk 6300 7660 50
+walk 6100 7540 50
+walk 6000 7560 40
+release
+push 6000 7800 30
+press circle
+wait 3065AC&FFFF=50
+wait 48BF60&FF=2
+steps 60
+state hall-4
+# The study behind the deer: whoever has been there knows the code of the lift, 4927
+hold cross
+walk 5640 7960 50
+walk 4950 7960 40
+release
+push 4950 8200 60
+press circle
+wait 3065AC&FFFF=4D
+wait 48BF60&FF=2
+steps 60
+state secret-study
+hold cross
+walk 4950 9190 40
+push 4950 9400 6
+release
+wait 48BF60&FFFF=304
+state study-scene
+wait 48BF60&FF=2
+steps 10
+state after-the-study
+hold cross
+walk 4950 8300 50
+release
+push 4940 8000 130
+press circle
+wait 3065AC&FFFF=50
+wait 48BF60&FF=2
+steps 60
+state hall-5
+hold cross
+walk 4260 7980 40
+walk 3820 8820 40
+walk 3860 9350 40
+release
+push 3600 9350 35
+press circle
+wait 3065AC&FFFF=4E
+wait 48BF60&FF=2
+steps 60
+state lift-room
+# The lift gets its code
+push 3440 9320 60
+state at-the-computer
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+press up
+steps 8
+press up
+steps 8
+press up
+steps 8
+press up
+steps 8
+press right
+steps 8
+press down
+steps 8
+press right
+steps 8
+press up
+steps 8
+press up
+steps 8
+press right
+steps 8
+press down
+steps 8
+press down
+steps 8
+press down
+steps 8
+state code-typed
+press circle
+steps 200
+state lift-has-power
+hold cross
+walk 3500 9300 40
+walk 3450 8250 40
+release
+push 3450 8000 20
+state lift-door
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 45
+push 3450 7900 40
+steps 60
+state in-the-lift
+# The water works. Three giant spiders: he runs past them
+press circle
+wait 3065AC&FFFF=24
+wait 48BF60&FF=2
+steps 60
+state water-works
+hold cross
+walk 6240 1980 40
+walk 6240 2340 40
+release
+push 6450 2350 30
+state d
+press circle
+wait 3065AC&FFFF=25
+wait 48BF60&FF=2
+steps 60
+state room-25
+steps 90
+hold cross
+push 6900 2330 45
+push 7300 2270 50
+push 7800 2340 60
+push 8100 2340 60
+press circle
+steps 90
+state channel
+steps 60
+hold cross
+push 8100 2700 60
+push 8130 3300 120
+push 8150 3560 40
+push 8400 3560 40
+press circle
+steps 75
+state over
+push 8700 3620 50
+push 9100 3560 60
+push 9500 3550 60
+press circle
+wait 3065AC&FFFF=26
+wait 48BF60&FF=2
+steps 60
+state room-26
+# A rifle, and down the long stairs. Giant bees sit on the wall
+hold cross
+walk 10120 3920 40
+walk 10340 4040 40
+walk 10490 4120 40
+release
+push 10506 4260 25
+press circle
+steps 60
+press circle
+steps 60
+state rifle
+press start
+steps 30
+steps 9
+press right
+steps 8
+press circle
+steps 15
+press circle
+steps 30
+press cross
+steps 15
+press start
+steps 30
+state rifle-in-hand
+hold cross
+walk 10480 4080 40
+walk 10260 4000 40
+walk 10100 3880 40
+walk 10160 3380 40
+walk 11180 2060 40
+push 11250 1100 150
+push 11250 900 20
+release
+wait 3065AC&FFFF=32
+wait 48BF60&FF=2
+steps 90
+state room-32
+steps 150
+hold cross
+walk 1220 5980 60
+walk 1220 4000 60
+walk 1380 3900 40
+release
+push 1600 3900 20
+press circle
+wait 3065AC&FFFF=36
+wait 48BF60&FF=2
+steps 60
+state room-36
+hold cross
+walk 2100 3930 40
+walk 2300 3945 25
+walk 2700 3950 40
+walk 3380 3960 40
+walk 3430 4000 25
+release
+push 3600 4000 20
+press circle
+wait 3065AC&FFFF=3B
+wait 48BF60&FF=2
+steps 90
+state shaft
+# A pit with a ledge along the wall. The bee behind it is shot first
+push 3680 3250 8
+hold r1
+steps 30
+press circle
+steps 20
+release
+steps 60
+state bee-shot
+push 3500 3900 60
+state at-the-pit
+press circle
+steps 60
+state pit-ledge
+push 3590 3000 300
+push 2600 3000 330
+state ledge-end
+push 2600 3000 100
+press circle
+wait 3065AC&FFFF=3A
+wait 48BF60&FF=2
+steps 90
+state room-3A
+# A zombie, and a crate in front of the hole to the next room: it can only be pushed from the north
+hold cross
+walk 3340 3210 30
+walk 3280 3380 40
+walk 3380 3660 40
+release
+push 3465 3720 45
+press circle
+steps 60
+press circle
+steps 60
+state iron-pipe
+push 3300 3300 4
+hold r1
+steps 30
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 12
+press circle
+steps 12
+steps 1
+steps 25
+release
+steps 80
+state zombie-3A
+press start
+steps 30
+press down
+steps 8
+press circle
+steps 15
+press circle
+steps 30
+press cross
+steps 15
+press start
+steps 30
+state pipe-in-hand
+hold cross
+walk 3280 3420 40
+walk 3080 3280 40
+walk 2900 3270 40
+walk 2780 3460 30
+release
+push 2700 3500 40
+push 2700 3000 250
+state crate-aside
+push 2700 3500 6
+push 2500 3360 50
+press circle
+wait 3065AC&FFFF=39
+wait 48BF60&FF=2
+steps 90
+state room-39
+hold cross
+walk 2440 3460 25
+release
+push 2300 3455 30
+state at-the-board
+# The lights of the switchboard all have to be on: each press turns five of them. Then the exhaust tower has power
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+press right
+steps 5
+press circle
+steps 15
+press right
+steps 5
+press circle
+steps 15
+press down
+steps 5
+press down
+steps 5
+press down
+steps 5
+press circle
+steps 15
+press left
+steps 5
+press circle
+steps 15
+steps 200
+state tower-has-power
+hold cross
+walk 2500 3400 30
+push 2560 3350 20
+release
+push 2700 3350 40
+press circle
+wait 3065AC&FFFF=3A
+wait 48BF60&FF=2
+steps 90
+state room-3A-again
+# From inside the door has a bolt. The three dead in the passage have got up meanwhile
+hold cross
+walk 2880 3300 40
+walk 3080 3280 40
+walk 3280 3400 40
+walk 3350 3640 30
+release
+push 3350 3850 25
+press circle
+steps 90
+state bolt-3A
+push 3350 3850 15
+press circle
+wait 3065AC&FFFF=36
+wait 48BF60&FF=2
+steps 60
+state room-36-again
+steps 40
+press start
+steps 30
+press right
+steps 8
+press circle
+steps 15
+press circle
+steps 30
+press cross
+steps 15
+press start
+steps 30
+state rifle-again
+push 2900 3930 8
+hold r1
+steps 15
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 25
+press circle
+steps 12
+press circle
+steps 20
+release
+steps 40
+state first-of-three
+# Rounds for the rifle, and the other two in front of the ladder
+hold cross
+walk 3120 3940 40
+walk 2520 3980 40
+walk 2460 4200 40
+walk 2460 4250 30
+release
+push 2700 4250 25
+press circle
+wait 3065AC&FFFF=37
+wait 48BF60&FF=2
+steps 60
+state room-37
+steps 30
+hold cross
+walk 2764 4260 25
+release
+push 2764 4100 30
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+state rifle-magazine
+hold cross
+walk 2680 4250 30
+release
+push 2400 4250 25
+press circle
+wait 3065AC&FFFF=36
+wait 48BF60&FF=2
+steps 20
+steps 30
+push 2363 4650 10
+hold r1
+steps 30
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+steps 15
+press circle
+steps 12
+press circle
+steps 20
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+steps 1
+steps 1
+release
+steps 40
+state ladder-free
+steps 60
+hold cross
+walk 2420 4500 40
+walk 2400 4720 30
+release
+push 2400 5000 15
+press circle
+steps 60
+hold up
+wait 3065AC&FFFF=3C
+wait 48BF60&FF=2
+steps 160
+release
+steps 60
+state room-3C
+press circle
+steps 80
+state off-the-ladder
+hold cross
+walk 2540 4660 40
+walk 3740 4620 40
+release
+push 3750 4300 40
+press circle
+wait 3065AC&FFFF=3D
+wait 48BF60&FF=2
+steps 60
+state room-3D
+# The lift in the tower. Bees come while it goes up
+hold cross
+walk 4500 3820 40
+release
+push 4500 3600 20
+press circle
+steps 70
+push 4500 3600 60
+state cage
+hold cross
+walk 4420 3640 25
+release
+push 4300 3640 35
+press circle
+steps 60
+press left
+steps 10
+press circle
+wait 3065AC&FFFF=3E
+wait 48BF60&FF=2
+steps 30
+state riding
+press start
+steps 30
+press right
+steps 8
+press circle
+steps 15
+press down
+steps 8
+press circle
+steps 130
+press start
+steps 30
+state loaded
+hold r1
+steps 30
+press circle
+steps 14
+press circle
+steps 14
+release
+steps 6
+stick 0 -127 4
+hold r1
+steps 14
+press circle
+steps 14
+press circle
+steps 14
+release
+steps 20
+hold r1
+steps 14
+press circle
+steps 14
+press circle
+steps 14
+release
+steps 40
+stick 0 127 4
+hold r1
+steps 22
+press circle
+steps 14
+press circle
+steps 14
+release
+steps 6
+hold r1
+steps 30
+press circle
+steps 14
+press circle
+steps 14
+release
+steps 6
+state first-bee
+steps 1
+hold r1
+steps 22
+press circle
+steps 14
+release
+steps 10
+hold r1
+steps 22
+press circle
+steps 14
+release
+steps 10
+steps 200
+hold r1
+steps 22
+press circle
+steps 14
+release
+steps 30
+hold r1
+steps 14
+press circle
+steps 14
+release
+steps 60
+steps 200
+state bees-held-off
+steps 40
+hold r1
+steps 14
+press circle
+steps 14
+release
+steps 60
+hold r1
+steps 14
+press circle
+steps 14
+release
+steps 30
+wait 3065AC&FFFF=3F
+wait 48BF60&FF=2
+steps 60
+state exhaust-tower
+# The first of the three things for the medicine, V-Poison, is on the lower ring
+hold cross
+walk 4500 3600 30
+release
+push 4500 3850 40
+press circle
+steps 60
+hold cross
+push 4500 4200 90
+push 4500 4200 60
+state lower-ring
+walk 4600 4260 40
+walk 4980 4120 40
+walk 5120 4000 40
+walk 5300 3580 40
+walk 5300 3324 30
+release
+push 5380 3324 15
+press circle
+steps 80
+press circle
+steps 60
+press circle
+steps 60
+state v-poison
+steps 150
+hold cross
+walk 4940 2860 40
+walk 4740 2740 40
+walk 4160 2760 40
+walk 3740 3240 40
+walk 3760 3440 40
+walk 3900 3560 40
+walk 3900 4220 40
+walk 3850 4320 30
+release
+push 3850 4550 20
+press circle
+wait 3065AC&FFFF=41
+wait 48BF60&FF=2
+steps 60
+state room-41
+# The yard, and down the manhole to the storage rooms, where two gamma hunters are. A partner has taken the P-Base meanwhile
+hold cross
+walk 3500 4880 40
+walk 3350 4850 30
+release
+push 3350 5100 30
+press circle
+wait 3065AC&FFFF=46
+wait 48BF60&FFFF=304
+state scene-46
+wait 48BF60&FF=2
+steps 10
+state room-46
+hold cross
+walk 5380 5540 40
+walk 7220 5540 40
+walk 7260 5560 30
+walk 7270 5640 25
+release
+push 7100 5643 25
+state manhole
+press circle
+steps 120
+hold down
+wait 3065AC&FFFF=A
+release
+wait 48BF60&FFFF=304
+state scene-A
+wait 48BF60&FF=2
+steps 30
+state room-A
+hold down
+steps 160
+release
+steps 10
+state foot-of-the-ladder
+hold cross
+push 7760 1480 45
+push 7560 1420 100
+press circle
+steps 60
+push 7000 1800 60
+press circle
+steps 50
+push 6500 1800 90
+press circle
+steps 50
+push 7000 1800 40
+push 7000 1500 45
+release
+press circle
+wait 3065AC&FFFF=B
+wait 48BF60&FF=2
+steps 60
+state room-B
+steps 200
+walk 7000 1420 25
+push 7000 1700 50
+press circle
+wait 3065AC&FFFF=A
+wait 48BF60&FF=2
+steps 5
+state back-in-A
+steps 10
+push 7400 1650 9
+hold r1
+steps 30
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+steps 30
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+press circle
+steps 12
+release
+steps 10
+state hunter-dead
+# Back up, and round the basin with the shark to the partner, who gives it away when asked
+hold cross
+push 7300 1750 80
+press circle
+steps 50
+push 7700 1560 80
+press circle
+steps 50
+push 7900 1500 40
+walk 7990 1350 20
+release
+push 8300 1350 25
+press circle
+steps 60
+hold up
+wait 3065AC&FFFF=46
+wait 48BF60&FF=2
+steps 100
+release
+steps 40
+state up-the-manhole
+press circle
+steps 120
+state out
+hold up
+steps 120
+release
+steps 20
+state yard
+hold cross
+walk 7260 5560 40
+walk 7240 5540 40
+walk 5320 5540 40
+walk 3050 5110 30
+release
+push 3050 4900 30
+press circle
+wait 3065AC&FFFF=47
+wait 48BF60&FF=2
+steps 60
+state room-47
+hold cross
+walk 3000 3060 50
+walk 2860 3060 40
+walk 2740 5140 50
+steps 150
+hold cross
+state basin
+walk 1160 5260 50
+walk 1160 6700 60
+walk 1160 8300 50
+walk 2620 8420 50
+walk 2680 8500 40
+walk 3020 9280 40
+walk 3090 9350 30
+release
+push 3300 9350 30
+press circle
+wait 3065AC&FFFF=4C
+wait 48BF60&FF=2
+steps 60
+state room-4C
+# The hands are full: the iron pipe is given for it
+steps 60
+press start
+steps 30
+press left
+steps 10
+press right
+steps 8
+press circle
+steps 15
+press circle
+steps 90
+press circle
+steps 40
+press down
+steps 8
+press down
+steps 10
+press circle
+steps 90
+press circle
+steps 60
+state p-base
+# Up to the laboratory. Both go into the machine
+hold cross
+walk 3800 9140 40
+walk 3800 8360 40
+walk 3450 8260 40
+release
+push 3450 8000 25
+state lift-4C
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+push 3450 7700 80
+steps 40
+state in-the-lift-4C
+press right
+steps 12
+press right
+steps 12
+press circle
+wait 3065AC&FFFF=5E
+wait 48BF60&FF=2
+steps 60
+state room-5E
+hold cross
+walk 3750 8310 30
+release
+push 3750 8550 30
+press circle
+wait 3065AC&FFFF=5F
+wait 48BF60&FF=2
+steps 60
+state room-5F
+hold cross
+walk 3840 8980 40
+walk 3900 9050 25
+release
+push 4100 9050 30
+press circle
+wait 3065AC&FFFF=60
+wait 48BF60&FF=2
+steps 60
+state room-60
+hold cross
+walk 4220 8700 40
+walk 4380 8660 40
+walk 4640 8700 40
+walk 4680 8740 30
+release
+push 4900 8740 30
+state at-the-synthesiser
+press start
+steps 30
+press circle
+steps 15
+press circle
+steps 70
+state v-poison-in
+steps 60
+press start
+steps 30
+press right
+steps 8
+press circle
+steps 15
+press circle
+steps 120
+state p-base-in
+# Down again for the third. In the hall Thanatos comes through the balcony
+hold cross
+walk 4520 8660 40
+walk 4240 8680 40
+walk 4120 9020 40
+walk 4110 9050 25
+release
+push 3900 9050 30
+press circle
+wait 3065AC&FFFF=5F
+wait 48BF60&FF=2
+steps 60
+state back-in-5F
+hold cross
+walk 3840 8980 40
+walk 3750 8560 30
+release
+push 3750 8300 30
+press circle
+wait 3065AC&FFFF=5E
+wait 48BF60&FF=2
+steps 60
+state back-in-5E
+hold cross
+walk 3600 8330 40
+walk 3450 8260 30
+release
+push 3450 8000 25
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 100
+push 3450 7700 80
+steps 40
+press right
+steps 12
+press right
+steps 12
+press circle
+wait 3065AC&FFFF=4E
+wait 48BF60&FF=2
+steps 60
+state lift-room-again
+hold cross
+walk 3500 9280 40
+walk 3560 9350 30
+release
+push 3800 9350 30
+press circle
+wait 3065AC&FFFF=50
+wait 48BF60&FF=2
+steps 60
+state hall-6
+# He follows from room to room. The trap: he has to run under the cable just when the switch is pressed
+steps 105
+hold cross
+push 4200 9100 70
+push 4900 9300 50
+push 5380 8400 60
+walk 5700 8380 60
+walk 5420 8320 50
+walk 5250 8310 40
+walk 5250 8190 40
+walk 5420 8180 40
+walk 5740 8180 50
+walk 6060 8440 50
+walk 6090 9340 40
+release
+push 6400 9350 35
+press circle
+wait 3065AC&FFFF=59
+wait 48BF60&FF=2
+steps 30
+state landing-6
+hold cross
+walk 6900 9360 50
+walk 7150 9360 50
+walk 7780 9200 50
+walk 7820 9060 50
+walk 7800 8260 40
+walk 7700 8200 30
+release
+push 7751 7900 25
+press circle
+wait 3065AC&FFFF=56
+wait 48BF60&FF=2
+steps 30
+state trap-room
+hold cross
+push 9100 7920 160
+release
+press circle
+steps 60
+hold down
+steps 260
+release
+push 8970 7780 30
+push 8990 7600 40
+state at-the-trap
+press circle
+steps 60
+press left
+steps 76
+press circle
+steps 60
+state caught
+steps 60
+hold cross
+push 8620 7760 40
+release
+push 8521 7778 25
+press circle
+steps 50
+press circle
+steps 40
+press circle
+steps 40
+state t-blood
+# With the blood back to the machine. The door from the hall to the pipes has no knob, so it can only be used from this side
+hold cross
+push 8300 7820 30
+walk 7300 7880 60
+walk 6760 7940 40
+release
+push 6750 8150 30
+press circle
+wait 3065AC&FFFF=55
+wait 48BF60&FF=2
+steps 10
+state through-55
+hold cross
+walk 6500 8140 40
+walk 6280 7640 40
+walk 6000 7600 40
+release
+push 6000 7800 45
+press circle
+wait 3065AC&FFFF=50
+wait 48BF60&FF=2
+steps 10
+state hall-7
+hold cross
+walk 5740 8560 40
+walk 4400 9340 40
+walk 3830 9350 40
+release
+push 3600 9350 40
+press circle
+wait 3065AC&FFFF=4E
+wait 48BF60&FF=2
+steps 20
+state lift-room-3
+hold cross
+walk 3500 9280 40
+push 3450 8260 122
+release
+push 3450 8000 20
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+push 3450 7700 40
+steps 40
+press right
+steps 12
+press right
+steps 12
+press circle
+wait 3065AC&FFFF=5E
+wait 48BF60&FF=2
+steps 60
+state back-in-5E-late
+hold cross
+walk 3750 8310 30
+release
+push 3750 8550 30
+press circle
+wait 3065AC&FFFF=5F
+wait 48BF60&FF=2
+steps 60
+state 5F-late
+hold cross
+walk 3840 8980 40
+walk 3900 9050 25
+release
+push 4100 9050 30
+press circle
+wait 3065AC&FFFF=60
+wait 48BF60&FF=2
+steps 60
+state synthesiser-room
+hold cross
+walk 4220 8700 40
+walk 4380 8660 40
+walk 4640 8700 40
+walk 4680 8740 30
+release
+push 4900 8740 30
+state third-ingredient
+press start
+steps 30
+press down
+steps 8
+press circle
+steps 15
+press circle
+steps 90
+state all-three
+# With all three in it the machine loses its power, and the way on is open
+wait 48BF60&FFFF=304
+state scene-power
+wait 48BF60&FF=2
+steps 10
+state after-the-power
+steps 60
+hold cross
+walk 4700 9060 40
+walk 4760 9250 25
+release
+push 5000 9250 30
+press circle
+wait 3065AC&FFFF=61
+wait 48BF60&FF=2
+steps 60
+state room-61
+hold cross
+push 5600 9220 60
+push 6020 8800 100
+push 5995 8400 50
+release
+push 5995 8300 30
+press circle
+steps 60
+press circle
+steps 60
+push 5880 8250 25
+press circle
+steps 60
+press circle
+steps 60
+push 5912 8335 8
+press circle
+steps 60
+press circle
+steps 60
+state armed-again
+# Greg. With this scene seven minutes begin; at their end whoever isn't in the yard dies. All doors are unlocked here, and the machine starts again
+hold cross
+push 6020 8800 45
+push 6100 8950 40
+push 6400 8947 40
+release
+press circle
+wait 3065AC&FFFF=62
+wait 48BF60&FFFF=304
+state scene-greg
+wait 48BF60&FF=2
+steps 10
+state after-greg
+hold cross
+push 7200 8440 110
+push 7540 8480 50
+push 7540 8700 40
+state console
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 90
+state locks-released
+push 7470 8920 40
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 90
+state synthesiser-restarted
+hold cross
+push 7590 8700 25
+push 7560 8440 60
+push 7200 8440 60
+push 6600 8950 100
+push 6300 8945 40
+push 6100 8945 38
+release
+wait 3065AC&FFFF=61
+wait 48BF60&FF=2
+steps 60
+state room-61-back
+# Daylight
+hold cross
+push 5990 8900 40
+push 5560 9240 100
+push 5000 9250 120
+push 4800 9250 40
+release
+press circle
+wait 3065AC&FFFF=60
+wait 48BF60&FF=2
+steps 30
+state room-60-back
+hold cross
+walk 4690 8790 30
+release
+push 4900 8820 30
+press circle
+steps 90
+press circle
+steps 90
+state daylight
+# Through the rooms and past Thanatos to the yard, and there the seven minutes are waited out
+hold cross
+push 4760 9250 90
+release
+push 5000 9250 30
+press circle
+wait 3065AC&FFFF=61
+wait 48BF60&FF=2
+steps 30
+state room-61-3
+hold cross
+push 5600 9220 60
+push 6020 8950 90
+push 6150 8947 50
+push 6400 8947 40
+release
+wait 3065AC&FFFF=62
+wait 48BF60&FF=2
+steps 30
+state room-62-3
+hold cross
+walk 6750 8800 50
+push 6750 8200 120
+push 6750 8000 40
+release
+press circle
+wait 3065AC&FFFF=5D
+wait 48BF60&FF=2
+steps 60
+state room-5D
+hold cross
+walk 6940 7800 40
+walk 7400 7754 30
+push 7600 7754 35
+release
+press circle
+steps 60
+hold down
+steps 260
+release
+hold cross
+push 6500 7880 150
+push 6350 7960 30
+push 6350 8200 20
+release
+press circle
+steps 90
+push 6350 8200 10
+press circle
+wait 3065AC&FFFF=57
+wait 48BF60&FF=2
+steps 10
+state out-of-5D
+hold cross
+push 6480 8640 70
+walk 6780 8940 50
+release
+push 7000 8950 60
+press circle
+wait 3065AC&FFFF=58
+wait 48BF60&FF=2
+steps 10
+state late-58
+hold cross
+walk 7120 8720 50
+walk 7560 8700 40
+release
+push 7800 8699 30
+press circle
+wait 3065AC&FFFF=59
+wait 48BF60&FF=2
+steps 5
+state late-59
+hold cross
+walk 7840 8500 50
+walk 7800 8270 40
+walk 7700 8200 40
+release
+push 7751 7900 35
+press circle
+wait 3065AC&FFFF=56
+wait 48BF60&FF=2
+steps 5
+state late-56
+hold cross
+push 9100 7920 210
+release
+press circle
+steps 60
+hold down
+steps 260
+release
+hold cross
+push 8300 7820 40
+walk 7300 7880 60
+walk 6760 7940 40
+release
+push 6750 8150 30
+press circle
+wait 3065AC&FFFF=55
+wait 48BF60&FF=2
+steps 5
+state late-55
+hold cross
+walk 6500 8140 40
+walk 6280 7640 40
+walk 5260 7500 40
+walk 5000 7300 35
+release
+push 5000 7000 45
+press circle
+wait 3065AC&FFFF=46
+state into-46
+steps 200
+press start
+steps 30
+press down
+steps 8
+press circle
+steps 15
+press circle
+steps 60
+press start
+steps 60
+state launcher-ready
+steps 6900
+state yard-wait
+wait 48BF60&FFFF=304
+state countdown-over
+wait 48BF60&FF=2
+steps 10
+state the-yard-changed
+# The square in front of the gate: over the scaffolding, with four grenades on it
+hold cross
+walk 6280 6300 60
+walk 7340 6950 40
+release
+push 7700 6950 30
+press circle
+wait 3065AC&FFFF=48
+wait 48BF60&FF=2
+steps 30
+state front-square
+hold cross
+walk 7800 6560 50
+walk 7550 4760 40
+release
+push 7550 4400 35
+press circle
+steps 60
+hold up
+steps 260
+release
+press circle
+steps 80
+state scaffolding
+hold cross
+push 7550 3000 60
+press circle
+steps 60
+push 7550 3000 100
+push 7600 2920 20
+push 8000 3100 50
+press circle
+steps 90
+push 7950 3300 30
+state second-platform
+hold cross
+push 7920 3900 60
+release
+push 7930 4050 30
+press circle
+steps 60
+press right
+steps 8
+press circle
+steps 90
+state grenades
+hold cross
+push 7900 2880 120
+push 7900 2600 30
+press circle
+steps 90
+state ledge-200
+push 7900 2280 60
+push 8300 2300 30
+press circle
+steps 90
+wait 48BF60&FFFF=304
+state scene-square
+wait 48BF60&FF=2
+steps 10
+state last-fight
+# Thanatos with 2,800 points of health. A grenade takes 310, and 790 when he is at arm's length
+steps 60
+push 8350 1800 4
+hold r1
+steps 30
+press circle
+steps 60
+press circle
+steps 75
+press circle
+steps 90
+release
+steps 5
+state fight-1
+steps 1
+hold cross
+push 8300 2000 50
+release
+steps 30
+hold r1
+steps 25
+press circle
+steps 75
+press circle
+steps 90
+release
+steps 40
+state fight-2
+steps 1
+hold cross
+push 8700 2100 50
+release
+steps 1
+hold r1
+steps 60
+press circle
+steps 60
+release
+steps 5
+state fight-3
+hold cross
+push 8700 2100 40
+release
+press start
+steps 30
+steps 1
+press down
+steps 8
+press right
+steps 8
+press circle
+steps 15
+press circle
+steps 15
+steps 1
+steps 8
+press circle
+steps 30
+wait 3065AC&FFFF=4A
+state scene-4A
+wait 48BF60&FF=2
+steps 10
+state last-room
+# The last room. The shooter for ampoules takes Daylight, and one shot is enough
+steps 1
+hold cross
+push 15700 1300 70
+push 16000 1150 60
+release
+push 15992 1000 12
+press circle
+steps 55
+press circle
+steps 55
+state ampoule-shooter
+steps 1
+hold cross
+push 16000 1500 40
+push 15000 1500 60
+push 15500 2500 80
+release
+press start
+steps 22
+press circle
+steps 9
+press down
+steps 6
+press circle
+steps 9
+press right
+steps 6
+press down
+steps 6
+press circle
+steps 40
+press start
+steps 20
+state daylight-loaded
+steps 40
+hold r1
+steps 30
+press circle
+steps 60
+release
+steps 60
+state thanatos-dead
+wait 48BF60&FFFF=304
+state final-film
+# The ending and the results
+wait 48BF60&FF=D
+steps 60
+state results
+picture results
+# What is new in the collection, page by page; then the card is formatted, and the game saves
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 260
+picture saved
+press circle
+steps 60
+picture after-the-save
+state after-the-save

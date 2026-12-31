@@ -1,0 +1,37 @@
+# "[Esc] Back" on the three screens without words of their own
+wait 700
+key tap Enter
+until main menu
+wait 20
+unlock
+key tap Enter
+until single play
+wait 20
+mouse to 150 620
+click
+until main menu
+wait 40
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until partners
+wait 20
+key tap Enter
+until difficulty
+wait 40
+mouse to 150 621
+click
+until partners
+wait 40
+click
+until characters

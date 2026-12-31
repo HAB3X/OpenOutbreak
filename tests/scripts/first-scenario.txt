@@ -1,0 +1,35 @@
+# The first scenario from the menus to its first room, the bar, with nothing done there: the room, its people and their light.
+# 48BF60 is the game's record of a scenario (gGame): its state and steps. 48BF78 counts the steps played; everything there runs by it.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The opening movie, then the scene in front of the bar
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF78=1E
+picture bar
+wait 48BF78=64
+picture bar-subtitle
+wait 48BF78=12C
+picture bar-later
+# A place where no sound begins: the original goes on a little after its script
+wait 48BF78=150

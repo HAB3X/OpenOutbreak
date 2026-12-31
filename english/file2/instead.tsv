@@ -1,0 +1,5 @@
+# Lines of File 1 that File 2 needs in other words. File 1 leaves the first name of a scenario out; here the second is the one too many.
+# File 1 asks it of a pair of levers only; File 2 of a crane and of one lever.
+151b4c78af	<c3>%s%s<c0>
+847c35b534	Other 
+5bd75a9af0	<p1>Operate?

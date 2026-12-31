@@ -1,0 +1,12 @@
+controller 1 in
+wait 0.3
+controller 1 down A
+wait 0.2
+controller 1 up A
+until browse
+expect Home, statictext
+key tap Down
+key tap Enter
+wait 0.3
+tell all
+not Program.app

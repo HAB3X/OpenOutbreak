@@ -1,0 +1,45 @@
+# Nothing is done against the zombies in the bar: our character falls, crawls, and dies.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The opening movie, then the scene in front of the bar
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF78=1
+wait 48BF78=12C
+walk 8928 13049 60
+state waiting
+wait 48BF60&FFFF=304
+wait 48BF60&FF=2
+state zombies
+wait 477314&FFFF=0
+state dying
+steps 60
+wait 48BF60&FF=C
+state over
+wait 48BF60&FF=D
+steps 60
+state results
+press circle
+steps 100
+steps 200
+state after

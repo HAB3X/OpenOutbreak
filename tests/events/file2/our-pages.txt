@@ -1,0 +1,80 @@
+# with --setting look clean --setting skip_intro on
+# Our own pages over File 2's play, then the inventory, its lists and the map, by keys
+until intro
+wait 300                    # PRESS START comes after the card and the warning
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Right
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until partners
+wait 40
+key tap Enter
+wait 40
+until partners
+wait 40
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene at the gate
+until play
+wait 60
+picture play
+key tap Escape
+until pause
+wait 20
+picture pause
+key tap Down
+wait 3
+key tap Enter
+until options
+wait 20
+key tap Escape
+until pause
+key tap Down
+wait 3
+key tap Enter
+until controls
+wait 20
+key tap Escape
+until pause
+key tap Escape
+until play
+wait 40
+key tap Tab
+until inventory
+wait 40
+picture inventory
+key tap E
+wait 40
+key tap E
+wait 40
+picture files
+key tap Tab
+until play
+wait 40
+key tap M
+until map
+wait 40
+picture map
+key tap M
+until play
+wait 20

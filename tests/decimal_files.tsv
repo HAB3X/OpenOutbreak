@@ -1,0 +1,18 @@
+# Sums with 8-byte decimals: the original's program, the C file, what it holds
+main	port/library/decimals.c	a 4-byte decimal made an 8-byte one
+main	tests/decimal_helpers.c	the compiler's helpers, one for each sum
+main	port/library/fabs.c	a number without its sign
+main	libraries/cri/adx/adx_fcch.c	atan2: the way a stick is pushed
+main	libraries/open_source/newlib/e_atan2.c	what atan2 hands its work to
+main	libraries/open_source/newlib/s_atan.c	the arc tangent itself
+main	libraries/open_source/newlib/e_log.c	the logarithm
+main	libraries/open_source/newlib/e_sqrt.c	the square root of an 8-byte decimal
+main	libraries/open_source/newlib/Libc_Sinf.c	sine, arc cosine and their like for 4-byte decimals
+main	libraries/open_source/newlib/func_00120F38.c	arc tangent and rounding down for 4-byte decimals
+main	libraries/open_source/newlib/func_0011D310.c	the part after the point
+main	libraries/open_source/libgcc/libgcc_11E950.c	the square root of a 4-byte decimal
+main	libraries/open_source/libgcc/libgcc_11E950_1.c	an angle brought into the first quarter
+main	libraries/open_source/libgcc/libgcc_11FBF8.c	sine and cosine in the first quarter
+main	libraries/open_source/libgcc/libgcc_2.c	arc cosine and arc tangent for 4-byte decimals
+main	libraries/cri/not_identified/obj_00145A80.gcc_1.c	sqrtf
+main	libraries/cri/not_identified/obj_00145A80.gcc_f1.c	atan2f

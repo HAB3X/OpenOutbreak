@@ -1,0 +1,48 @@
+# Messages of several lines that File 2 hands out whole. File 1's messages.tsv has those of both games.
+c16b5a7e76	Loading your save data...\nDo not close the game.%t{without %s}
+597835991b	Checking your save data...\nDo not close the game.%t{without %s}
+76e8550b17	Your save data could not be read.%r{without %s}
+8c4d1d592e	Creating your save data...\nDo not close the game.%t{without %s}
+7532c2c4a2	Setting up the save folder...\nDo not close the game.%t{without %s}
+70e8dc5d0f	Saving...\nDo not close the game.%t{without %s}
+e55b5790f2	Continue the game with this save?
+279d825605	Your save data is loaded.
+f55aaa4e3e	Your game is saved.
+4d3c4d4b05	Loading the save data of OUTBREAK...\nDo not close the game.%t{without %s}
+e191fef5a0	It could not be loaded: there is no\nsave data of the first OUTBREAK.%r{without %s}{without %s}
+4467c2e691	The save folder could not be found.\nIt must hold the save data of the\nfirst OUTBREAK.%r{without %s}{without %s}
+b70407b786	The save data of OUTBREAK is damaged\nand could not be loaded.%r
+c66457fd76	Saving the save data of OUTBREAK...\nDo not close the game.%t{without %s}
+17585e2f3f	There is save data of OUTBREAK already.\nOverwrite it?{without %s}
+44e6845bcc	Checking the version of the game.\nPlease wait...\nDo not close the game.%t{without %s}
+75fd408489	Stop connecting and return\nto the title screen?
+0367e8171d	No save data was found.\n\nThe game has been updated, so playing\nonline needs save data.\n\nStop connecting and return to the title screen?
+21f84dab33	The save folder has changed.%r{without %s}
+7d5eafe7e0	Your game is not saved.\nQuit anyway?
+ff2b49d47f	Your save data could not be read.\nStart anyway?{without %s}
+06250aa9d3	Your game is not saved.\nLeave anyway?
+79804977f9	Your save data is not loaded.\nLeave anyway?
+4362a339a8	There is save data already:\nOverwrite it?{without %s}
+d789bcbef8	Saving...\nDo not close the game.%t{without %s}
+9f584326e7	\nThere is no scenario save.%r
+ff70b71830	Difficulty:\nMode 1:\nMode 2:\nScenario:\nRoom:\nCharacter:\nTime:
+af99ce4af8	What you unlocked in OUTBREAK's\nCOLLECTION is now in FILE 2.%r
+31b1664e3f	What you unlocked in FILE 2's\nCOLLECTION is now in OUTBREAK.%r
+a264e7b16f	The save folder has changed.\nNothing was taken over.%r{without %s}
+f41329728f	Nothing was taken over.%r
+521e838d31	Save your progress up to here?
+ee3429fcd6	Saving replaces your last save\nof this scenario.
+d314bb9178	\nDo not turn off your PC while it saves.
+95a1be9473	INSTALL\nLeft\nNow\nmin\nsec
+211e723ce9	[TRAINING]\nWelcome to Raccoon City, city of the dead.\nLearn the basics, and get ready to survive.
+fccfe1a2dc	On the run, we stray into a deserted zoo.\nNo one cheers here anymore. A shadow shakes the\nground, and the steps behind us come closer.
+517a53f712	A stifling silence covers the subway platform.\nCountless eyes crawl through the dark and cut off\nevery way out. They pick their prey, and wait.
+ff3906708f	Deep in a misty forest stands a ruin full of\nhatred. Blood and poison, love and loathing: find\nthe truth, shake off its grip, and get out alive.
+63b51579db	Countless killers surround the police station.\nWave after wave, they close in on the last of the\nlaw. Go or go back: the choice is life or death.
+0e6522e550	The countdown to total ruin goes on, without\nmercy. A heartless tyrant tears through the city.\nStand up now: hope is in your hands.
+67286971c0	[EXTRA BATTLE A-1]\nSearch the map and wipe out every enemy!\nYou will need quick decisions and quick hands!
+789a63ed5c	[EXTRA BATTLE A-2]\nSearch the map and wipe out every enemy!\nYou will need quick decisions and quick hands!
+c689b14af4	[EXTRA BATTLE A-3]\nSearch the map and wipe out every enemy!\nYou will need quick decisions and quick hands!
+6280821df8	[EXTRA BATTLE B-1]\nBring down one boss after another!\nThe key is which items you save for later!
+ee55011b99	[EXTRA BATTLE B-2]\nBring down one boss after another!\nThe key is which items you save for later!
+c3a5bbd206	[EXTRA BATTLE B-3]\nBring down one boss after another!\nThe key is which items you save for later!

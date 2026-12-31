@@ -1,0 +1,59 @@
+# With aim_at_pointer the character turns to the place under the pointer, which starts ahead of him: so at first he does not turn. The third place is a window with a zombie behind it, who does not count: no shot reaches her
+# with --controls play-aim-at-pointer.controls
+# says: looks to 310.9
+# says: looks to 326.4
+# says: looks to 21.4
+# says: looks to 119.2
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+set 477A54=803
+set 396884&FF00=0
+set 3968AC&FF=1
+set 3969B0&FF00=0
+set 3969D8&FF=1
+key tap 5
+wait 60
+button down right
+wait 25
+mouse by 0 0
+wait 16
+heading
+mouse by 0 -150
+wait 16
+heading
+mouse by -2000 0
+wait 16
+heading
+mouse by 300 -60
+wait 16
+heading
+mouse by 0 2000
+wait 16
+heading
+button up right
+wait 30

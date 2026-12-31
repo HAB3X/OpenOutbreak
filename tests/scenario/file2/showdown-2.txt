@@ -1,0 +1,196 @@
+# Showdown 2 with Kevin on NORMAL, from the menus to the save: five rooms, one after another. Each enemy is hit by shots, but its health
+# is set to almost nothing by order, for thousands of points take more than the ammunition at hand. The way was found with branch
+# (tests/scripts/README.md).
+hide-movie
+wait 307D98&FF00=700
+wait 8BFE40=20000
+steps 30
+press start
+wait 8BFE40=30100
+press start
+wait 8BFE40&FFFFFF=50501
+steps 20
+# What the COLLECTION's shop sets in the save when the six short modes have been bought
+set 3130BC&FC0=FC0
+set 312758&FC0=FC0
+press circle
+wait 8BFE40&FFFFFF=20202
+press circle
+wait 8E8E48&FFFF=108
+steps 40
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press circle
+wait 8E8E48&FFFF=109
+steps 40
+press circle
+wait 8E8E48&FFFF=50B
+steps 40
+press circle
+wait 4912A0&FF=2
+wait 4912B8=1
+steps 130
+press start
+steps 25
+press right
+steps 8
+press down
+steps 8
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 20
+state armed
+hold cross
+walk 10486 2905 40
+walk 10986 2880 40
+walk 11136 2780 40
+release
+push 11201 2749 8
+press circle
+steps 40
+steps 30
+stick 0 1 390
+release
+steps 40
+push 11200 3900 14
+release
+hold r1
+steps 25
+set 42E1A0&FFFF=64
+press circle
+steps 30
+release
+wait 3137BC&FFFF=7
+state first-down
+steps 85
+hold r1
+steps 25
+set 42E1A0&FFFF=64,42D3F0&FFFF=64
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+wait 3137BC&FFFF=8
+state second-down
+steps 100
+hold cross
+walk 10300 2400 40
+release
+# More rounds for his gun, for the room with three lickers
+set 398C44&FFFF=20
+push 11488 2195 2
+release
+hold r1
+steps 25
+set 42E1A0&FFFF=64,42B6E0&FFFF=1,42C640&FFFF=1,42D3F0&FFFF=1
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+wait 3137BC&FFFF=9
+state third-down
+steps 100
+push 13900 4801 4
+release
+hold r1
+steps 25
+set 42E1A0&FFFF=64
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+wait 3137BC&FFFF=A
+state fourth-down
+steps 100
+hold r1
+steps 25
+# The last one is hurt only at its core, and only as far as its first part is hurt. That share (42E990) is set to all of it
+set 42E1A0&FFFF=64,42D3F0&FFFF=1,42C640&FFFF=64,42E990=3F800000
+press circle
+steps 60
+steps 1
+press circle
+steps 25
+steps 1
+press circle
+steps 25
+steps 1
+press circle
+steps 25
+steps 1
+press circle
+steps 25
+steps 1
+press circle
+steps 25
+steps 1
+press circle
+steps 25
+steps 1
+press circle
+steps 25
+release
+steps 5
+state fifth-down
+# The results and what is new in the collection. Then the card is formatted, and the game saves
+wait 4912A0&FF=D
+steps 60
+state results
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 400
+state saved
+press circle
+steps 60
+state next-scenario

@@ -1,0 +1,39 @@
+# The shadows characters throw from the shape of their bodies. The first room draws only round blobs, so its setting is changed in both games.
+# 3062CC is part of the room's light (gSceneLights): the low half how dark a shadow is (27 there, 80 is full), the high half which kind each
+# sort of character throws. AA is a blob for all, 0 their own shape.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The opening movie, then the scene in front of the bar
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF78=1E
+set 3062CC=27
+steps 4
+picture as-dark-as-the-room
+set 3062CC=80
+steps 4
+picture full
+wait 48BF78=78
+picture full-later
+# A place where no sound begins: the original goes on a little after its script
+wait 48BF78=150

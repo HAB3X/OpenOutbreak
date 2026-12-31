@@ -1,0 +1,31 @@
+# Each file that does not fit is named for what it is, and nothing is kept of it
+until first
+drop american.iso
+until error
+expect Unsupported Region
+expect This is the North American version (SLUS‑20765).
+tell all
+drop european2.iso
+expect This is the European version (SLES‑53319).
+tell all
+drop changed.iso
+expect Disc Image Modified
+tell all
+drop another-game.iso
+expect Unsupported Disc
+tell all
+drop cut-off.iso
+expect Expected 4.70 GB, found 1.90 GB.
+tell all
+drop no-disc.iso
+expect Unsupported Format
+tell all
+drop alone.cue
+expect Missing BIN File
+tell all
+drop gone.iso
+expect Disc Image Missing
+expect Last location: ~/gone.iso
+tell all
+key tap Escape
+until first

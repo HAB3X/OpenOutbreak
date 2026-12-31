@@ -1,0 +1,24 @@
+# A room of one game, which a player of the other game sees
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Enter
+until network
+wait 10
+picture network
+key tap Down
+wait 3
+key tap Enter
+until host
+wait 10
+picture host
+key tap Up
+wait 3
+key tap Enter
+until room
+wait 10
+picture alone
+wait 9000

@@ -1,0 +1,9 @@
+# The game's own sound code: the original's program, the C file, what it holds
+main	src/engine/sound/sdr.c	the queue of requests and how it becomes a list of bytes
+main	src/engine/sound/sebank.c	which sound, how loud and from which side; footsteps, weapons, enemies; an enemy bank put together from pieces
+main	src/engine/sound/sound_p.c	the pieces of an enemy bank set aside
+main	src/engine/starting_up/options.c	loudness and side by distance, room sounds that follow the camera, fades, speech
+game	src/game/sound/sound.c	the sounds of the enemies' movements
+game	src/game/sound/sound_f1.c	the same for File 1's own enemies
+game	src/game/sound/sound_footstep_f1.c	footsteps
+game	src/game/sound/eff_play_sound_cross_height_f1.c	sounds of effects that pass a height

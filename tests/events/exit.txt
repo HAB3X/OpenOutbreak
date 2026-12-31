@@ -1,0 +1,34 @@
+# with --setting look clean
+# says: on the screen: exit
+# says: on the screen: main menu
+# says: the player closed the program
+# EXIT, the main menu's last row: No goes back to the menu, Yes ends the program
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Down
+wait 5
+key tap Down
+wait 5
+key tap Down
+wait 5
+key tap Down
+wait 5
+picture on-exit
+key tap Enter
+until exit
+wait 20
+picture exit
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until exit
+wait 20
+key tap Left
+wait 5
+key tap Enter
+wait 30

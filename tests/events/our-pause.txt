@@ -1,0 +1,126 @@
+# with --setting look clean
+# Our own PAUSE, OPTIONS and CONTROLS over play: by keys alone, by the mouse alone, by a controller alone. Whatever is pressed there the game reads nothing.
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap Escape
+until pause
+wait 10
+key tap Down
+wait 3
+key tap Enter
+until options
+wait 10
+key tap Down
+wait 3
+key tap Right               # Widescreen: Off
+wait 3
+key tap E                   # GRAPHICS
+wait 3
+key tap Right               # Preset: Modern
+wait 3
+key tap Right               # Preset: Original
+wait 3
+key tap R
+until options question
+key tap Escape
+until options
+key tap R
+until options question
+key tap Left
+wait 3
+key tap Enter               # and back to what it was at first
+until options
+key tap Escape
+until pause
+wait 10
+key tap Escape
+until play
+wait 40
+key tap Escape
+until pause
+wait 10
+mouse to 480 460            # Quit to Menu
+wait 3
+click
+until pause question
+wait 20
+mouse by 10 0
+wait 3
+mouse to 588 440            # No
+wait 3
+click
+until pause
+wait 10
+mouse to 480 395            # Controls
+wait 3
+click
+until controls
+wait 10
+mouse to 300 240
+wait 3
+click right                 # does nothing
+wait 10
+still controls
+key tap Escape
+until pause
+wait 10
+mouse to 480 267            # Resume
+wait 3
+click
+until play
+wait 40
+controller 1 in
+wait 5
+controller 1 down Start
+wait 3
+controller 1 up Start
+until pause
+wait 10
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 3
+controller 1 down A
+wait 3
+controller 1 up A
+until options
+wait 10
+controller 1 down Right Shoulder
+wait 3
+controller 1 up Right Shoulder
+wait 3
+controller 1 down B
+wait 3
+controller 1 up B
+until pause
+wait 10
+controller 1 down Start
+wait 3
+controller 1 up Start
+until play
+wait 40

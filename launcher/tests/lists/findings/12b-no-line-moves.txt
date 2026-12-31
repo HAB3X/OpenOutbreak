@@ -1,0 +1,16 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+calm
+mouse at Saves
+click
+until saves
+calm
+mouse at Save Folder
+drop no-card.ps2
+expect Not a PS2 Memory Card
+calm
+mouse by 1 0
+mouse by 1 0
+focus Save Folder

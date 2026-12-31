@@ -1,0 +1,307 @@
+# The owner's room above the bar: a zombie sways at the lower left, half beside the camera, and its shadow reaches from there past the picture's lower
+# edge. The original shows nothing of it. Larger pictures than the PS2's once had black lines and a black band over the floor instead (docs/ROOMS.md).
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The opening movie, then the scene in front of the bar
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+# Out of the bar, up the stairs and into the room, recorded from a player's keys step by step
+wait 48BF78=3D
+hold cross
+stick -1 0 80
+release
+steps 1
+hold cross
+stick 1 0 14
+release
+steps 1
+hold cross
+stick 0 1 104
+release
+steps 1
+hold cross
+stick -1 0 29
+release
+steps 10
+hold cross
+stick 0 -1 20
+release
+steps 5
+hold cross
+stick 0 1 45
+release
+stick -1 0 20
+hold circle
+steps 1
+release
+steps 29
+stick -0.710938 0.708661 20
+hold circle
+steps 1
+release
+steps 19
+hold circle
+steps 1
+release
+steps 34
+stick 0 -1 30
+steps 5
+hold circle
+steps 1
+release
+steps 44
+hold circle
+steps 1
+release
+steps 29
+stick -0.710938 -0.710938 20
+hold circle
+steps 1
+release
+steps 44
+hold circle
+steps 1
+release
+steps 29
+hold cross
+stick 0.708661 0.708661 30
+release
+steps 1
+hold cross
+stick 0 -1 19
+release
+steps 1
+hold cross
+stick 1 0 39
+release
+steps 10
+hold cross
+stick 1 0 20
+release
+steps 1
+hold cross
+stick 0.708661 0.708661 39
+release
+steps 5
+hold cross
+stick 0.708661 -0.710938 16
+release
+steps 1
+hold cross
+stick 0 -1 15
+release
+steps 3
+stick -1 0 6
+steps 3
+stick 0 -1 6
+steps 5
+hold start
+steps 1
+release
+steps 14
+hold circle
+steps 1
+release
+steps 7
+hold circle
+steps 1
+release
+steps 119
+hold circle
+steps 1
+release
+steps 1
+wait 48BF78=492
+hold cross
+stick 0 1 108
+release
+steps 5
+stick 0 1 14
+stick 1 0 26
+stick 0 1 1
+stick 0.708661 0.708661 15
+hold cross
+steps 1
+stick 0.708661 0.708661 19
+release
+steps 140
+hold circle
+steps 1
+release
+steps 19
+hold circle
+steps 1
+release
+steps 29
+hold cross
+stick 0 1 140
+wait 48BF78=681
+release
+steps 60
+hold cross
+stick 0 -1 60
+release
+steps 1
+hold cross
+stick 1 0 79
+release
+steps 10
+hold cross
+stick -1 0 20
+release
+steps 1
+hold cross
+stick 0 1 59
+release
+steps 1
+hold cross
+stick 1 0 25
+release
+steps 5
+stick 1 0 8
+steps 1
+wait 48BF78=834
+hold start
+steps 1
+release
+steps 1
+wait 48BF78=849
+hold cross
+stick 0 -1 70
+release
+steps 1
+hold cross
+stick -1 0 13
+release
+steps 1
+hold cross
+stick 0 -1 19
+release
+steps 5
+hold cross
+stick 1 0 30
+release
+steps 3
+hold circle
+steps 1
+release
+steps 30
+stick 1 0 20
+steps 3
+hold circle
+steps 1
+release
+steps 30
+stick 0 -1 20
+steps 3
+hold circle
+steps 1
+release
+steps 30
+hold cross
+stick 0 -1 20
+release
+steps 3
+hold circle
+steps 1
+release
+steps 30
+stick 1 0 20
+steps 3
+hold circle
+steps 1
+release
+steps 30
+hold cross
+stick 0 -1 20
+release
+steps 3
+hold circle
+steps 1
+release
+steps 30
+stick 1 0 20
+steps 3
+hold circle
+steps 1
+release
+steps 1
+wait 48BF78=AA0
+hold start
+steps 1
+release
+steps 12
+hold right
+steps 1
+release
+steps 7
+hold circle
+steps 1
+release
+steps 9
+hold circle
+steps 1
+release
+steps 9
+hold start
+steps 1
+release
+steps 1
+hold cross
+steps 1
+release
+steps 1
+hold start
+steps 1
+release
+steps 9
+stick 0 1 15
+hold cross
+steps 1
+stick -0.710938 0.708661 34
+hold r1
+steps 15
+hold r1+circle
+steps 1
+hold r1
+steps 19
+release
+steps 130
+hold r1
+steps 15
+hold r1+circle
+steps 1
+hold r1
+steps 23
+hold r1+circle
+steps 1
+hold r1
+steps 2
+steps 9
+picture band-comes
+steps 2
+picture band
+steps 2
+picture band-goes
+release
+steps 30

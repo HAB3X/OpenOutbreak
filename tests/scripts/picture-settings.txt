@@ -1,0 +1,47 @@
+# Every setting of the picture (docs/PICTURE.md) on and off again while the first scenario is played. The original leaves these orders out, so what
+# comes after them shows whether anything of a setting stays behind.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The opening movie, then the scene in front of the bar
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+setting look clean
+steps 4
+setting resolution 1280x896
+setting edges smaa
+setting shape 21:9
+steps 4
+setting resolution 320x224
+setting edges msaa8
+setting shadows soft
+steps 4
+setting look original
+wait 48BF78=1E
+picture bar-after
+setting look clean
+steps 10
+setting look original
+wait 48BF78=64
+picture bar-after-again
+# A place where no sound begins: the original goes on a little after its script
+wait 48BF78=150

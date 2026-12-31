@@ -1,0 +1,12 @@
+# From the title to the main menu, down its entries, and into the single player choice. 90D1C0 is the title's record: from its lowest
+# byte up its state (1: main menu, 2: an entry), its part and its step.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+steps 5
+picture main-menu
+press down
+wait 90D1C0&FFFFFF=50501
+steps 5
+picture second-entry

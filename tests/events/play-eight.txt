@@ -1,0 +1,67 @@
+# All eight in the first scenario: the player and seven partners stand in the bar and in a toilet, and those in the bar are on the item page
+# says: 477EB0 is 1000101
+# says: 47E3F0 is 7000101
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Right
+wait 5
+key tap Right
+wait 5
+key tap Right
+wait 5
+key tap Right
+wait 5
+key tap Right
+wait 5
+key tap Right
+wait 5
+key tap Right
+wait 5
+key tap Right
+wait 5
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+value 477EB0
+value 47E3F0
+key tap Tab
+until inventory
+wait 40
+key tap Left
+wait 20
+key tap Left
+wait 20
+key tap Left
+wait 20
+key tap Left
+wait 20
+key tap Left
+wait 20
+picture items
+key tap Tab
+until play
+wait 300
+picture play

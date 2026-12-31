@@ -1,0 +1,30 @@
+# Files of the game that measure a line, or put one together from parts, with the C library: strlen, strcpy, strcat, sprintf. In them these
+# four take the English line for the disc's (the end of platform/text.c), and each function there has room for longer lines.
+# file	another function that takes a line there
+src/engine/memory_cards/save_screens.c
+src/engine/text/tagged_text.c
+src/game/game_flow/room_change/result_screen_draw_event_list.c
+src/game/game_flow/room_change/result_screen_draw_stats_page.c
+[1] src/game/game_flow/room_change/results_players_f1.c
+src/game/not_sorted_yet/motions_shots_and_room_part_tasks.c
+[1] src/menus/collection/collection_f1.c
+[1] src/menus/inventory_map_and_files/file_reader_page_f1.c	String_CopyInverted
+src/menus/inventory_map_and_files/files_and_map_3.c
+[1] src/menus/inventory_map_and_files/item_notice_f1.c
+[1] src/menus/inventory_map_and_files/item_screen_icons_f1.c
+src/menus/inventory_map_and_files/map_screen_draw.c
+[1] src/menus/inventory_map_and_files/menu_border_f1.c
+[1] src/menus/inventory_map_and_files/menu_draw_item_page_text_f1.c
+[1] src/menus/results/results_f1.c
+src/menus/results/sgltext.c
+src/menus/title_screen/title.c
+[2] src/menus/collection/collection_unlocks_f2.c	decode_ff_xor_message_string
+[2] src/menus/collection/lists_f2.c
+[2] src/menus/collection/listscreen_f2.c	decode_ff_xor_message_string
+[2] src/menus/inventory_map_and_files/file_reader_page_f2.c	decode_ff_xor_message_string
+[2] src/menus/inventory_map_and_files/item_asking_notices_f2.c
+[2] src/menus/inventory_map_and_files/item_notices_f2.c	decode_ff_xor_message_string
+[2] src/menus/inventory_map_and_files/menu_draw_item_page_text_f2.c
+[2] src/menus/inventory_map_and_files/obtained_item_notice_f2.c
+[2] src/menus/results/results_f2.c
+[2] src/game/game_flow/room_change/results_players_f2.c

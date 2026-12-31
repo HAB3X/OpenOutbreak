@@ -1,0 +1,29 @@
+# The page of the disc images is made anew when the check ends, and what had the focus has it still
+drop file1.iso
+until checking
+key tap Escape
+until home
+calm
+mouse at Settings
+click
+until settings
+calm
+mouse at Disc Images
+click
+until disc images
+expect File 1: Verif
+key tap Down
+key tap Up
+focus Browse…, File 1
+expect File 1: Verified
+wait 0.2
+focus Browse…, File 1
+key tap Down
+focus Browse…, File 2
+key tap Down
+focus Scan for Games
+key tap Enter
+until scan
+expect 2 Disc Images Found
+wait 0.2
+focus file1.iso

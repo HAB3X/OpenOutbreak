@@ -1,0 +1,16 @@
+# Functions the decompilation marks as private to their file (static) though other files of the game call them. Its own link finds them by their
+# PS2 address; ours goes by name, so the mark is left out as the file is read. tools/port.py names any new one in port/not_answered.tsv
+# file	function
+src/engine/models_and_animation/enemyload.c	texset_find_by_key
+src/game/enemies/zombie/zombie_state.c	Zombie_IsInHitStep
+src/game/items/inventory/carried_items_and_combining.c	ItemSlot_TypeInfo
+src/game/other_characters/commands/commands.c	Npc_AdvanceScriptPhase
+src/game/other_characters/commands/npc_model_0x67_phase_f1.c	Npc67_AdvancePhase
+src/menus/inventory_map_and_files/files_and_map_3.c	count_sprites
+[2] src/engine/not_sorted_yet/own2_f2.c	set_bits_from_byte_list
+[2] src/menus/collection/lists_f2.c	func_00552B70
+[2] src/menus/title_screen/title.c	start_scenario_wheel_turn
+[2] src/game/player/player_47_f2.c	Npc_NextPhase
+[2] src/game/enemies/zombie/zombie_state.c	Zombie_CanAttackTarget
+[2] src/game/other_characters/scripted_jobs/scripted_jobs_f2.c	func_006F8730
+[2] src/menus/inventory_map_and_files/find_floor_of_room.c	is_jim_in_underbelly_room_4

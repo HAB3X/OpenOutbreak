@@ -21,8 +21,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-The camera and cheat code is adapted from RaccoonRecomp's REO-ModernCam, REO-FirstPerson, REO-Cheats and
-REO-GreatestHits-Cheats (MIT License, Copyright (c) 2026 RaccoonRecomp, the same terms as above). The cheat codes belong to
-and are credited to their original authors (docs/CREDITS.md). Biohazard Outbreak is Capcom's; none of the games' code or
-data is covered by this licence. Bundled third-party parts keep their own licences
-(ps2-native-runtime/runtime/third_party/, and each app's Contents/Resources/licenses).
+Biohazard Outbreak is Capcom's; none of the games' code or data is covered by this licence. Bundled third-party
+parts keep their own licences (third_party/, launcher/fonts/, launcher/licences/, and the app's Contents/Resources/licenses).

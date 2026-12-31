@@ -1,0 +1,149 @@
+# Functions of the game that ours stand in front of. The game's own keeps its body and is called game_NAME; ours has the old name, so every
+# call reaches it, does its part and calls the game's.
+# file	function	where ours is, and why
+# A row that begins with [1] or [2] holds for that game alone. The files are File 1's; File 2's are found by the function's name.
+src/engine/text/font.c	draw_text_at_cursor	port/text/lines.c: draws the English line
+src/engine/text/font.c	draw_text_no_shadow	port/text/lines.c: the same
+src/engine/text/font.c	draw_tagged_text_runs	port/text/lines.c: the same, for the lines at the bottom of the screen and the speech
+src/engine/text/tagged_text.c	draw_color_tagged_text	port/text/lines.c: draws the English line
+src/engine/text/tagged_text.c	draw_tagged_text_front	port/text/lines.c: the same
+src/engine/text/tagged_text.c	get_card_message_group	port/text/lines.c: gives the English lines
+src/engine/text/tagged_text.c	get_hdd_status_msg_group	port/text/lines.c: the same
+src/engine/files_and_disc/hdd_install.c	get_hdd_install_msg_group	port/text/lines.c: the same
+[1] src/engine/text/text.c	get_scenario_description_lines	port/text/lines.c: the same
+[2] src/engine/text/text.c	func_001C1A40	port/text/lines.c: the same
+src/engine/text/text.c	get_interaction_prompt_string	port/text/lines.c: gives the English line, which the game copies letter by letter
+src/engine/text/text.c	get_plain_yes_no_label_unchecked	port/text/lines.c: gives the English line, which the game measures
+src/engine/text/text.c	get_inventory_action_help_text_unchecked	port/text/lines.c: the same
+src/engine/text/text.c	get_inventory_menu_label	port/text/lines.c: the same
+src/engine/memory_cards/save_screens.c	decide_button_pressed	port/menus/card_questions.c: answers questions that make no sense on a PC
+[1] src/engine/memory_cards/save_screens.c	draw_card_message	port/menus/card_questions.c: does not show them
+[1] src/engine/memory_cards/save_screens.c	draw_yes_no_choice	port/menus/card_questions.c: the same
+src/engine/text/tagged_text.c	copy_three_digit_glyphs	port/text/lines.c: narrow digits in English text
+src/engine/drawing/drawlist.c	Text_WidenToDoubleByte	port/text/lines.c: letters stay narrow in English text
+src/engine/text/font.c	draw_queued_messages	port/text/lingering.c: English lines stay until they can be read
+src/engine/text/font.c	clear_message_queue	port/text/lingering.c: English lines stay until they can be read
+src/engine/text/font.c	clear_timed_messages	port/text/lingering.c: English lines stay until they can be read
+src/engine/text/font.c	start_message_queue	port/text/lingering.c: English lines stay until they can be read
+[1] src/engine/starting_up/options.c	request_actor_voice_stream	port/text/lingering.c: remembers whose voice plays
+src/menus/results/sgltext.c	get_results_note_text	port/text/lines.c: gives the English text, which the game cuts into lines
+[1] src/engine/memory_cards/save_screens_saving.c	SaveScreen_EnableAutoSave	port/menus/card_questions.c: answers the same questions there
+src/menus/inventory_map_and_files/item_screen_icons_f1.c	draw_item_icon_entry	port/play/carry.c: the pocket of a carried item is pale
+src/menus/inventory_map_and_files/item_icon_packets.c	send_item_icon_packets	port/play/carry.c: a carried item is drawn over the others
+src/menus/inventory_map_and_files/menu_draw_player_items_f1.c	Menu_DrawPlayerItems	port/play/carry.c: lights where a carried item can go
+src/game/partner_ai/choosing_a_goal.c	func_00822520	port/play/offer.c: an item dropped on a partner is offered to that one
+src/game/partner_ai/choosing_a_goal.c	dispatch_actor_action_unless_paused	port/play/smart_partners.c: a smart partner's own shots and steps
+src/game/partner_ai/picking_up_items.c	Partner_FindItemInZones	port/play/smart_partner_items.c: a smart partner leaves the player what opens the way
+src/game/partner_ai/picking_up_items.c	select_nearby_unclaimed_room_record	port/play/smart_partner_items.c: the same, in a room that is not shown
+src/game/partner_ai/using_items.c	use_percent_recovery_items	port/play/smart_partner_items.c: a smart partner heals in time
+src/game/partner_ai/using_items.c	use_status_recovery_items	port/play/smart_partner_items.c: and takes something against the virus in time
+src/game/partner_ai/places_and_zones.c	choose_weighted_admitted_room_node	port/play/smart_partners.c: a smart partner leaves the room to be with the player, not by chance
+src/menus/inventory_map_and_files/files_and_map_3.c	update_options_screen	port/play/our_pause.c: our own page PAUSE in its place
+src/menus/inventory_map_and_files/files_and_map_3.c	draw_options_screen	port/play/our_pause.c: the same
+src/menus/collection/collection_f1.c	step_options_menu	port/menus/our_title_pages.c: our own page OPTIONS in place of its list
+src/engine/starting_up/options.c	start_session_options	port/menus/game_options.c: the options of our settings file go before the save's
+src/engine/starting_up/options.c	apply_saved_options	port/menus/game_options.c: the same
+src/engine/starting_up/boottask.c	run_boot_sequence	port/menus/skip_intro.c: without the logos when the player has set it
+src/menus/title_screen/title.c	run_splash_screen	port/menus/skip_intro.c: the same
+src/menus/collection/collection_f1.c	step_disc_source_screen	port/menus/our_title_pages.c: its row leaves original mode
+src/menus/title_screen/title.c	draw_main_menu_entries	port/menus/our_title_pages.c: with EXIT as its last row
+src/menus/title_screen/title.c	run_main_menu	port/menus/our_title_pages.c: our own pages in its place
+src/game/game_flow/game_setup/event_message_cues.c	MsgPlay_StartDueCues	port/play/scene_captions.c: says which version of the scene plays
+src/menus/inventory_map_and_files/file_reader_page_f1.c	draw_file_text_page	port/play/file_keys.c: draws the row of keys under the file
+[1] src/menus/collection/collection_f1.c	draw_record_page_fraction	port/menus/viewer_keys_f1.c: draws the row of keys at a picture
+src/engine/drawing/pool.c	DrawCb_RunFrame	port/play/pointer_aim.c: the mark of aiming at the pointer lies over the room
+[2] src/menus/title_screen/title.c	run_opening_film	port/menus/skip_intro.c: File 2's film before the title
+[2] src/menus/collection/lists_f2.c	draw_options_menu	port/menus/our_title_pages.c: File 2 draws its list apart from the step
+[2] src/engine/memory_cards/save_screens.c	draw_card_screen_message	port/menus/card_questions.c: does not show them
+[2] src/engine/not_sorted_yet/own3_f2.c	draw_save_yes_no_choice	port/menus/card_questions.c: the same
+[2] src/menus/collection/collection_f2.c	Collection_ReadStick	port/menus/collection_screens.c: the wheel makes a picture larger and smaller
+[2] src/menus/collection/collection_f2.c	CollectionPicture_BuildPackets	port/drawing/title_pictures.c: says that there is a new picture
+[2] src/engine/memory_cards/save_screens.c	SaveScreen_Rewrite	port/menus/data_convert_f2.c: File 1's saves are copied before one is written over
+src/game/enemies/placement/placement_enemy_list.c	Placement_LoadEnemyList	port/play/rules_enemies.c: CUSTOM's health and number of the enemies
+src/game/enemies/targeting/targeting.c	Enemy_Notices	port/play/rules_enemies.c: how far they see
+src/game/not_sorted_yet/character_common_work.c	Char_RotatedDisplacement	port/play/rules_enemies.c: how fast they are
+src/game/player/player.c	Char_TakePendingHit	port/play/rules_people.c: what their hits do
+src/game/player/player.c	Char_TakeHitByKind	port/play/rules_people.c: and their bites
+src/game/player/player_7.c	Char_ChangeHealthIfOurs	port/play/rules_people.c: the same
+src/game/player/player.c	Player_UpdateVirus	port/play/rules_people.c: how fast the infection rises
+src/game/player/player_11.c	adjust_virus_gauge_with_gates	port/play/rules_people.c: and by a bite
+src/game/items/inventory/item_swap_and_health_effects.c	Item_ApplyHealthEffects	port/play/rules_people.c: how much healing gives
+src/game/player/player_model_slots.c	initialize_or_restore_actor_slot_models	port/play/rules_people.c: the partners' health
+src/game/items/room_items/room_items.c	Item_LoadSpots	port/play/rules_scenario.c: the ammunition that lies about
+src/game/scripts/scripts.c	Scr_SetOption	port/play/rules_scenario.c: the time limits
+src/menus/character_select/scores_stats_and_restore.c	capture_game_state	port/play/rules_scenario.c: a suspended game keeps them
+src/menus/character_select/scores_stats_and_restore.c	restore_saved_players	port/play/rules_scenario.c: and brings them back
+[1] src/menus/title_screen/title.c	run_difficulty_step	port/menus/custom_difficulty.c: CUSTOM under the difficulties
+[1] src/menus/title_screen/title.c	draw_difficulty_step	port/menus/custom_difficulty.c: the same
+[2] src/menus/collection/lists_f2.c	SelectScreen_RunDifficultyStepF2	port/menus/custom_difficulty.c: the same
+[2] src/menus/collection/lists_f2.c	func_00557110	port/menus/custom_difficulty.c: the same
+src/menus/inventory_map_and_files/files_background_f1.c	Menu_DrawItemPagePanels	port/menus/health_colors.c: colours for the player's Color Filter
+src/menus/inventory_map_and_files/menu_setup_and_item_actions.c	draw_ui_sprites	port/menus/health_colors.c: the same, for the words
+src/game/player/player.c	Char_CheckDeath	port/play/rules_people.c: One Life, and how long somebody lies on the floor
+src/game/player/player.c	Char_UpdateBleedPoison	port/play/rules_people.c: how fast one bleeds
+src/game/partner_ai/choosing_a_goal.c	Partner_SetGoal	port/play/rules_people.c: partners who bring nothing
+src/game/items/item_actions/item_actions.c	Char_GetItemRoom	port/play/rules_carrying.c: the number of pockets
+src/game/items/inventory/inventory_f1.c	ItemSlot_TakeUseCost	port/play/rules_carrying.c: how soon a weapon breaks
+src/menus/inventory_map_and_files/menu_open_f1.c	Menu_Open	port/play/rules_carrying.c: whether there is a map
+src/game/scripts/scripts_room_script_load.c	Script_UpdateDelayedFlags	port/play/rules_scenario.c: Stop the Clock
+src/menus/character_select/scores_stats_and_restore.c	Results_AddToSystemSave	port/play/rules_scenario.c: with cheats a scenario brings nothing
+src/game/enemies/common_update/enemy_damage_and_route_goal.c	Enemy_ApplyHitDamage	port/play/cheats.c: One-Hit Kills
+src/game/enemies/placement/placement.c	Enemy_UpdateAll	port/play/cheats.c: Freeze, God Mode
+src/game/combat/attacks_in_progress.c	Attacks_UpdateInProgress	port/play/cheat_sides.c: whom the blows of an enemy from a cheat hit
+src/engine/starting_up/gamedata.c	release_motion_store_pairs	port/play/foreign_enemies.c: and the movements of enemies that a cheat brought
+src/game/player/player.c	Char_StepMove	port/play/cheats.c: Walk Through Walls
+[1] src/engine/drawing/ingame.c	Ingame_RenderFrame	port/play/view.c: the player's own camera, while a step is drawn
+[2] src/engine/drawing/ingame_f2.c	Ingame_RenderFrameF2	port/play/view.c: the same
+src/game/player/player.c	Player_SetStickButtons	port/play/view.c: the stick goes by the player's own camera
+[1] src/game/not_sorted_yet/weapon_load_and_gun_elevation.c	Player_UpdateGunElevation	port/play/view_aim.c: the barrel is held as high as the player looks
+[2] src/game/player/player_38_f2.c	Player_UpdateGunElevation	port/play/view_aim.c: the same
+src/engine/drawing/ingame.c	draw_character_and_held_item	port/play/view.c: without the head when seen from the eyes
+src/game/effects/effects.c	Effect_ShowFromMask	port/play/view.c: the player's own camera sees the effects of every fixed one
+src/game/not_sorted_yet/not_sorted_yet.c	RoomLight_UpdateEffect	port/play/view.c: a veil before the lens goes with the player's own camera
+src/engine/starting_up/options.c	compute_placed_sound_volume_pan	port/play/view.c: sounds are heard from the player's own camera, and port/play/sound_places.c notes where they are
+src/menus/inventory_map_and_files/file_reader_page_f1.c	Inventory_DrawVirusPercent	port/play/readout.c: where the player has it, when it is always in view
+src/game/not_sorted_yet/timer_draw_f1.c	Timer_Draw	port/play/comforts.c: says where the clock is
+src/engine/starting_up/options.c	apply_bgm_volume	port/menus/sound_levels.c: each volume of OPTIONS stands alone
+src/engine/starting_up/options.c	apply_se_volume	port/menus/sound_levels.c: the same
+src/engine/starting_up/options.c	set_stream_channel_level	port/play/sound_places.c: notes where in the room the sound is, for surround
+src/engine/sound/sebank.c	play_bank_sound	port/play/sound_places.c: notes where in the room the sound is, for surround
+src/engine/sound/sdr.c	SdrSeReq	port/play/sound_places.c: notes where in the room the sound is, for surround
+src/engine/sound/sdr.c	SdrSeChg	port/play/sound_places.c: notes where in the room the sound is, for surround
+[1] src/menus/title_screen/title.c	run_partner_step	port/menus/partner_step.c: our own page PARTNERS comes before it
+[2] src/menus/collection/lists_f2.c	run_partner_stepF2	port/menus/partner_step.c: the same
+src/game/game_flow/game_setup/game_start.c	Players_SetUpFromBootInfo	port/play/company.c: with the partners chosen on that page
+src/menus/inventory_map_and_files/files_and_map.c	draw_menu_backdrop	port/play/our_pause.c: not in PHOTO MODE
+src/game/talk/speech/speech.c	Talk_StartSpeech	port/text/partner_talk.c: takes back what partners say to each other, when the player wants less of it
+src/engine/memory/system_heap.c	mflRegister	port/library/more_memory.c: what no longer fits goes into a second store
+src/engine/memory/system_heap.c	mflRetrieve	port/library/more_memory.c: what no longer fits goes into a second store
+src/engine/memory/system_heap.c	mflRelease	port/library/more_memory.c: what no longer fits goes into a second store
+src/engine/memory/system_heap.c	mflCompact	port/library/more_memory.c: what no longer fits goes into a second store
+src/engine/starting_up/gamedata.c	NodeBlocks_Reset	port/library/more_bones.c: more bones than the game has
+src/engine/starting_up/gamedata.c	take_node_block	port/library/more_bones.c: more bones than the game has
+src/engine/starting_up/gamedata.c	return_node_block	port/library/more_bones.c: more bones than the game has
+[1] src/menus/title_screen/title.c	run_scenario_step	port/menus/daily_step.c: the key for Daily Challenge
+[1] src/menus/title_screen/title.c	draw_scenario_step	port/menus/daily_step.c: our page in its place
+[2] src/menus/title_screen/title_f2.c	run_scenario_stepF2	port/menus/daily_step.c: the same
+[2] src/menus/collection/lists_f2.c	draw_scenario_stepF2	port/menus/daily_step.c: the same
+src/game/enemies/placement/placement.c	Placement_CreateRoomEnemies	port/play/rules_more_enemies.c: more zombies stand beside each other
+src/game/enemies/common_update/enemy_damage_and_route_goal.c	Enemy_StartSetTimerByDifficulty	port/play/rules_enemies.c: how soon beaten ones are back
+[1] src/engine/memory_cards/save_data.c	write_suspended_game_to_save	port/play/suspended_people.c: a suspended game keeps everybody
+[1] src/engine/memory_cards/save_data.c	read_suspended_game_from_save	port/play/suspended_people.c: a suspended game keeps everybody
+[2] src/engine/not_sorted_yet/own2_f2.c	store_save_sections_to_block	port/play/suspended_people.c: a suspended game keeps everybody
+[2] src/engine/not_sorted_yet/own2_f2.c	load_save_sections_from_block	port/play/suspended_people.c: a suspended game keeps everybody
+[1] src/menus/inventory_map_and_files/player_status_bytes.c	rebuild_menu_player_list	port/play/crowd_page_f1.c: everybody at once, when more than three others are in the room
+[1] src/menus/inventory_map_and_files/item_icon_packets.c	move_item_cursor	port/play/crowd_page_f1.c: from place to place over all of them
+[2] src/menus/inventory_map_and_files/player_status_bytes.c	rebuild_menu_player_list	port/play/item_page_people_f2.c: a row of more than three others
+[2] src/menus/inventory_map_and_files/files_and_map_f1.c	find_next_listed_player	port/play/item_page_people_f2.c: the same
+[2] src/menus/title_screen/own1_f2.c	Title_GetSecondUnlockBit	port/menus/unlock_everything.c: all modes, when the player has set it
+[2] src/menus/title_screen/own1_f2.c	Unlocks_TestBit0	port/menus/unlock_everything.c: all modes, when the player has set it
+[2] src/menus/title_screen/own1_f2.c	Unlocks_TestBit2	port/menus/unlock_everything.c: all modes, when the player has set it
+[2] src/menus/title_screen/stubs_f2.c	Unlocks_TestBit3	port/menus/unlock_everything.c: all modes, when the player has set it
+[2] src/menus/collection/lists_f2.c	player_entry_opened_bit	port/menus/unlock_everything.c: all scenarios
+[2] src/menus/collection/lists_f2.c	func_00552120	port/menus/unlock_everything.c: all special characters
+[2] src/menus/collection/flags_f2.c	CollectionFlagsA_IsSet	port/menus/unlock_everything.c: all of COLLECTION
+[2] src/menus/collection/flags_f2.c	Collection_IsFlagSet	port/menus/unlock_everything.c: the same
+[2] src/menus/collection/listscreen_f2.c	Shop_ApplyAndLeave	port/menus/unlock_everything.c: only what was bought goes into the save
+[1] src/menus/collection/collection_f1.c	test_collection_entry_available_bit	port/menus/unlock_everything.c: all of COLLECTION
+[1] src/menus/collection/collection_f1.c	test_collection_entry_purchased_bit	port/menus/unlock_everything.c: the same
+[1] src/menus/collection/collection_f1.c	apply_purchased_collection_unlocks	port/menus/unlock_everything.c: only what was bought goes into the save

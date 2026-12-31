@@ -1,0 +1,10 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+calm
+mouse at Settings
+click
+until settings
+key tap Down
+expect Open, button

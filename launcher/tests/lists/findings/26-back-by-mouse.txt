@@ -1,0 +1,6 @@
+drop file1.iso
+until checking
+calm
+mouse at Back
+click
+until home

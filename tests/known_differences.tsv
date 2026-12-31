@@ -1,0 +1,21 @@
+# Differences on made-up memory whose cause was found, with numbers a PS2 can hold. Any other fails the test.
+# function	input	why
+Character_QueueHeldItemParts	12	a null pointer in the made-up memory makes a 64-byte matrix copy overlap itself; the original copies word by word, ours in larger pieces
+Character_QueueHeldItemParts	168	the same
+flGetFcurveValue	185	a channel kind that flFCVGetValue2 does not list: its result is never set, so the original returns what the processor register held
+Sound_PlayFootstep	7	a kind of step that is none of 0 to 4 (checked for all five inputs): play_footstep_sound then never sets which sound it is, and the original uses what the processor register held
+Sound_PlayFootstep	22	the same
+Sound_PlayFootstep	28	the same
+Sound_PlayFootstep	30	the same
+Sound_PlayFootstep	31	the same
+RoomPart_SlideZWithAcks	192	a made-up decimal over 2e29; the same with every number checked (--variant exact), which costs too much speed
+log	297	the logarithm of 0: the original's compiler worked out 2^54 / 0 itself, as the largest number; ours is infinity
+log	1550	the logarithm of 0: the original's compiler worked out 2^54 / 0 itself, as the largest number; ours is infinity
+log	2074	the logarithm of 0: the original's compiler worked out 2^54 / 0 itself, as the largest number; ours is infinity
+log	2219	the logarithm of 0: the original's compiler worked out 2^54 / 0 itself, as the largest number; ours is infinity
+log	2255	the logarithm of 0: the original's compiler worked out 2^54 / 0 itself, as the largest number; ours is infinity
+__ieee754_log	297	the logarithm of 0: the original's compiler worked out 2^54 / 0 itself, as the largest number; ours is infinity
+__ieee754_log	1550	the logarithm of 0: the original's compiler worked out 2^54 / 0 itself, as the largest number; ours is infinity
+__ieee754_log	2074	the logarithm of 0: the original's compiler worked out 2^54 / 0 itself, as the largest number; ours is infinity
+__ieee754_log	2219	the logarithm of 0: the original's compiler worked out 2^54 / 0 itself, as the largest number; ours is infinity
+__ieee754_log	2255	the logarithm of 0: the original's compiler worked out 2^54 / 0 itself, as the largest number; ours is infinity

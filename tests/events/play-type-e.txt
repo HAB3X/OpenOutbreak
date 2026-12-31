@@ -1,0 +1,116 @@
+# With the game's controller TYPE E the keys and the menus stay as they are; only a controller's buttons in play change places.
+# TYPE E: square acts, circle runs, cross is the ad-lib. The lower button is circle here, so it runs
+# says: the game reads: circle
+# says: the game reads: cross
+# says: the game reads: circle
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap Escape
+until pause
+wait 40
+key tap Down
+wait 3
+key tap Enter
+until options
+wait 10
+key tap E
+wait 3
+key tap E
+wait 3
+key tap E
+wait 3
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Enter               # Controller...
+until controller
+wait 8
+key tap Right               # Controller Layout: the next type
+wait 3
+key tap Right               # Controller Layout: the next type
+wait 3
+key tap Right               # Controller Layout: the next type
+wait 3
+key tap Right               # Controller Layout: the next type
+wait 3
+picture type-e
+key tap Escape
+until options
+wait 8
+key tap Escape
+until pause
+wait 10
+key tap Escape
+until play
+wait 40
+tell
+key down Left Shift
+wait 5
+key up Left Shift
+wait 5
+key tap Space
+wait 60
+controller 1 in
+wait 5
+controller 1 down A
+wait 3
+controller 1 up A
+wait 60
+tell off
+key tap Tab
+until inventory
+wait 40
+mouse to 880 370
+wait 5
+click
+until inventory actions
+wait 20
+key tap Escape
+until inventory
+wait 20
+key tap Down
+wait 5
+key tap Down
+wait 5
+key tap Enter
+until inventory actions
+wait 20
+controller 1 down B
+wait 3
+controller 1 up B
+until inventory
+wait 20
+key tap Escape
+until play
+wait 40
+question
+until question
+wait 30
+key tap Escape
+until play

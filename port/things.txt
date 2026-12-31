@@ -1,0 +1,19 @@
+# The game's functions that draw one thing, and those that let go of one. Each tells drawing/things.c what it was given first.
+Model_DrawParts
+draw_sorted_part
+draw_sorted_skinned_part
+draw_object_model
+[1] RoomItem_Draw
+draw_room_parts
+CrowdProp_DrawSwayGroup
+LowZombie_DrawCrowd
+Character_DrawBlobShadow
+Effect_DrawQueuedPart
+Effect_Draw
+Effect_Free
+Effect_FreePart
+Effect_ResetPool
+flmwFlip
+# Choose the two lamps on a body, and the light on a part of the room: drawing/lamps.c.
+select_top_two_eligible_lights
+scan_sixty_four_auxiliary_lights

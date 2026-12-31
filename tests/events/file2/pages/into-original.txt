@@ -1,0 +1,32 @@
+# Without the logos the title is there. Then OPTIONS, Game: Original Mode, Yes
+until intro
+wait 300
+picture skipped
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Down
+wait 5
+key tap Down
+wait 5
+key tap Down
+wait 5
+key tap Enter
+until options
+wait 30
+key tap Q
+wait 5
+key tap Down
+wait 5
+key tap Down
+wait 5
+key tap Right
+until options question
+wait 10
+picture question
+key tap Left
+wait 5
+key tap Enter
+wait 60

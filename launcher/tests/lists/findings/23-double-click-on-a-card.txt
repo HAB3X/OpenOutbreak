@@ -1,0 +1,18 @@
+window size 800 700
+drop file1.iso
+until checking
+drop card.ps2
+until saves
+key tap Down
+focus PCSX2 Memory Card
+key tap Enter
+until browse
+expect Select Memory Card
+calm
+place card.ps2
+mouse at card.ps2
+click
+wait 0.15
+click
+wait 0.6
+still replace

@@ -1,0 +1,92 @@
+# With TYPE C the keys answer "end the game?", the results and the save question as with TYPE A
+# needs an older save
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap Escape
+until pause
+wait 40
+key tap Down
+wait 3
+key tap Enter
+until options
+wait 10
+key tap E
+wait 3
+key tap E
+wait 3
+key tap E
+wait 3
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Enter               # Controller...
+until controller
+wait 8
+key tap Right               # Controller Layout: the next type
+wait 3
+key tap Right               # Controller Layout: the next type
+wait 3
+key tap Escape
+until options
+wait 8
+key tap Escape
+until pause
+wait 10
+key tap Escape
+until play
+wait 20
+key tap Escape
+until pause
+wait 40
+mouse to 480 460            # end the game?
+wait 3
+click
+until pause question
+wait 20
+key tap Escape
+until pause
+wait 20
+key tap Enter
+until pause question
+wait 20
+key tap Left
+wait 5
+key tap E
+until results
+wait 60
+key tap Tab
+wait 20
+key tap Tab
+wait 20
+key tap Enter
+until memory card: overwrite?
+wait 60
+key tap Escape
+wait 60
+still memory card

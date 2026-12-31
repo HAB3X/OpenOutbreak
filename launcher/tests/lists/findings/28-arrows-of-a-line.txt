@@ -1,0 +1,21 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+calm
+mouse at Settings
+click
+until settings
+calm
+mouse at Appearance
+click
+until appearance
+mouse at Text Size
+key tap Right
+expect Text Size: 125%
+calm
+place Text Size
+mouse to 754 318
+mouse by 1 0
+click
+expect Text Size: 100%

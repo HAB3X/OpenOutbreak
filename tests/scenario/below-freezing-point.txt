@@ -1,0 +1,1650 @@
+# Below Freezing Point, from the menus to the save.
+# 305DD8 is the save's record of the scenarios that are open: as it stands once the first one is cleared.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+set 305DD8&FF=3
+wait 9251C4&FFFF=108
+steps 40
+press right
+steps 30
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+wait 48BF60&FFFF=80E
+steps 60
+press start
+wait 48BF78=1
+state first-step
+# Out of the tunnel, over the platform and up the rails
+wait 48BF60&FFFF=304
+wait 48BF60&FF=2
+steps 10
+state after-the-scene
+hold cross
+walk 6100 9150 60
+push 5700 9150 40
+release
+wait 3065AC&FFFF=2
+wait 48BF60&FF=2
+steps 10
+state room-2
+steps 20
+walk 4705 9010 30
+push 4703 8000 30
+press circle
+steps 70
+hold cross
+walk 4430 8780 25
+push 4420 7380 8
+wait 48BF60&FF=2
+steps 10
+state platform
+walk 4420 7380 40
+walk 3920 7345 40
+state gate
+walk 3940 7300 25
+push 3940 6000 25
+press circle
+steps 60
+hold cross
+push 3000 6200 60
+state on-the-ramp
+push 3845 6000 40
+release
+wait 3065AC&FFFF=11
+wait 48BF60&FF=2
+steps 10
+state room-11
+hold cross
+push 3830 1000 580
+release
+push 3700 4940 20
+press circle
+wait 3065AC&FFFF=A
+wait 48BF60&FF=2
+steps 60
+state room-A
+# The wrench is frozen to its place; thawed under the tap in room F
+press start
+steps 25
+press down
+steps 6
+press down
+steps 6
+press circle
+steps 15
+press circle
+steps 25
+press start
+steps 25
+state handgun
+walk 2762 3930 60
+walk 2891 3840 40
+hold cross
+walk 3276 3865 60
+walk 3419 3995 50
+walk 3407 4600 40
+release
+push 3438 4690 12
+press circle
+steps 40
+press circle
+steps 60
+state frozen-wrench
+hold cross
+walk 3407 4100 60
+walk 3300 3880 60
+walk 2894 3830 50
+walk 2894 3105 60
+walk 2900 2890 25
+release
+push 2900 2700 12
+press circle
+steps 130
+state room-9
+hold cross
+walk 2776 2546 40
+walk 2509 2348 60
+walk 2527 1951 60
+walk 2787 1677 70
+walk 3063 1684 70
+walk 3461 2007 40
+walk 3490 2052 14
+release
+push 3900 2052 30
+press circle
+wait 3065AC&FFFF=D
+wait 48BF60&FF=2
+steps 40
+state room-D
+hold cross
+walk 4490 2060 60
+walk 4497 2838 60
+walk 4877 3101 60
+walk 4901 3630 40
+walk 4899 3700 14
+release
+push 4899 4100 30
+press circle
+wait 3065AC&FFFF=F
+wait 48BF60&FF=2
+steps 40
+state room-F
+hold cross
+walk 5207 3981 60
+walk 5490 3935 25
+release
+push 5518 4000 14
+press start
+steps 25
+press circle
+steps 15
+press circle
+steps 60
+state wrench
+# It opens the box with the valve wheel, and the panel by the shutter. The wheel lifts the shutter
+hold cross
+walk 5207 3950 60
+walk 4940 3990 50
+walk 4899 3955 14
+release
+push 4899 3500 20
+press circle
+wait 3065AC&FFFF=D
+wait 48BF60&FF=2
+steps 80
+hold cross
+walk 4901 3630 60
+walk 4877 3101 60
+walk 4497 2900 40
+release
+steps 40
+hold cross
+walk 4440 2300 60
+walk 4400 2040 60
+walk 3830 2050 40
+walk 3760 2050 14
+release
+push 3400 2050 24
+press circle
+wait 3065AC&FFFF=9
+wait 48BF60&FF=2
+steps 40
+state room-9-again
+hold cross
+walk 3063 1684 60
+walk 2787 1677 60
+walk 2527 1951 60
+walk 2509 2348 60
+walk 2776 2546 50
+walk 2860 2580 25
+release
+push 3000 2480 20
+press start
+steps 25
+press circle
+steps 15
+press circle
+steps 60
+steps 100
+press circle
+steps 60
+press circle
+steps 60
+state valve-wheel
+walk 2880 2620 30
+walk 2900 2660 14
+push 2900 2900 20
+press circle
+wait 3065AC&FFFF=A
+wait 48BF60&FF=2
+steps 40
+hold cross
+walk 2894 3105 60
+walk 2891 3840 60
+walk 2762 3930 60
+walk 1692 3908 60
+walk 1593 4074 60
+walk 1596 4400 25
+release
+push 1900 4400 20
+press circle
+wait 3065AC&FFFF=1A
+wait 48BF60&FF=2
+steps 40
+state room-1A
+walk 1850 4401 20
+push 1500 4400 34
+press circle
+steps 130
+hold cross
+walk 1596 4400 50
+walk 1593 4074 60
+walk 1692 3908 60
+walk 2762 3930 60
+walk 2891 3840 60
+walk 2894 3105 60
+walk 2900 2890 14
+release
+push 2900 2700 24
+press circle
+steps 150
+hold cross
+walk 2776 2546 50
+walk 2509 2348 60
+walk 2527 1951 60
+walk 2787 1677 60
+walk 3063 1684 60
+walk 3300 1980 30
+release
+state hatch
+push 3300 2110 20
+press start
+steps 25
+press circle
+steps 15
+press circle
+steps 60
+steps 100
+state hatch-open
+hold cross
+push 3200 1650 25
+walk 2787 1690 60
+walk 2527 1951 60
+walk 2600 2090 30
+release
+push 2800 2127 20
+press start
+steps 25
+press right
+steps 6
+press circle
+steps 15
+press circle
+steps 60
+steps 300
+state shutter
+walk 2560 2030 25
+hold cross
+push 3300 2030 60
+release
+press circle
+steps 60
+stick 0 1 250
+steps 40
+state room-3
+# The lower floor: rooms 3, 4 and 5. Alyssa has already taken the first chemical
+walk 2850 2050 14
+push 2000 2050 24
+press circle
+steps 140
+hold cross
+push 2000 2050 30
+walk 2480 2150 60
+walk 2807 2540 60
+walk 2900 2600 30
+walk 2900 2660 14
+release
+push 2900 3000 24
+press circle
+steps 140
+hold cross
+walk 2880 3000 80
+release
+state room-4
+hold cross
+walk 2922 3242 60
+walk 2725 3337 60
+walk 1688 3277 70
+walk 1577 3392 60
+walk 1588 3836 60
+walk 1700 3903 60
+walk 2616 3906 50
+walk 2699 3890 14
+release
+push 2699 3500 24
+press circle
+steps 140
+hold cross
+push 2720 3500 20
+release
+state room-5
+hold cross
+walk 3003 3650 50
+walk 3280 3900 40
+walk 3300 3980 14
+release
+push 3300 4400 24
+press circle
+steps 100
+state culture-room
+push 3260 4180 6
+push 3138 4180 3
+hold r1
+steps 22
+press circle
+steps 27
+press circle
+steps 27
+press circle
+steps 27
+press circle
+steps 27
+press circle
+steps 27
+press circle
+steps 27
+press circle
+steps 27
+release
+steps 90
+state zombie-down
+walk 3300 4220 20
+push 3300 3700 30
+press circle
+steps 100
+hold cross
+walk 3280 3900 50
+walk 3003 3660 60
+push 2680 3650 32
+release
+push 2699 4100 24
+press circle
+steps 140
+hold cross
+walk 2616 3906 60
+walk 1757 3903 70
+walk 1588 3836 60
+walk 1577 3392 60
+walk 1688 3277 70
+walk 2725 3337 60
+walk 2922 3242 60
+walk 2900 2950 20
+walk 2900 2895 14
+release
+push 2900 2500 24
+press circle
+steps 140
+release
+state room-3-again
+hold cross
+walk 2880 2560 60
+walk 3153 2360 60
+walk 3433 2132 60
+walk 3470 2050 20
+release
+push 3900 2050 30
+press circle
+steps 140
+release
+state room-6
+hold cross
+walk 4402 2025 60
+walk 4504 2110 60
+walk 4497 2838 60
+walk 4496 3331 50
+walk 4499 3430 20
+release
+push 4499 3900 24
+press circle
+steps 140
+release
+state room-8
+# The terminal wants one of three numbers, drawn at the start: 0634 here. The shelf with the second chemical comes out
+hold cross
+walk 4750 3700 60
+release
+steps 90
+hold cross
+walk 4300 3710 50
+walk 4200 3670 30
+release
+push 4200 3300 20
+press circle
+steps 16
+press left
+steps 5
+press circle
+steps 16
+press right 2
+steps 2
+press down 2
+steps 2
+press down 2
+steps 2
+press down 2
+steps 2
+press down 2
+steps 2
+press right 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press right 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press circle
+steps 150
+hold cross
+walk 4250 3680 70
+walk 4500 3690 60
+walk 4720 3690 60
+walk 4815 3710 60
+push 4825 4100 50
+walk 4735 3975 30
+push 4400 3972 34
+release
+press circle
+steps 40
+press circle
+steps 60
+state chemical-2
+hold cross
+walk 4735 3970 40
+walk 4825 3930 50
+push 4815 3680 20
+walk 4600 3690 60
+walk 4499 3690 40
+release
+push 4499 3300 24
+press circle
+steps 140
+hold cross
+walk 4496 3331 60
+walk 4460 2838 60
+walk 4504 2110 60
+walk 4402 2030 60
+walk 3830 2050 40
+walk 3760 2050 16
+release
+push 3400 2050 24
+press circle
+steps 140
+release
+state room-3-with-chemical
+hold cross
+walk 3433 2132 60
+walk 3153 2360 60
+walk 2830 2560 50
+walk 2900 2600 30
+walk 2900 2660 16
+release
+push 2900 3000 24
+press circle
+steps 140
+hold cross
+walk 2922 3242 60
+walk 2725 3337 60
+walk 1688 3277 70
+walk 1577 3392 60
+walk 1588 3836 60
+walk 1700 3903 60
+walk 2616 3906 50
+walk 2699 3890 16
+release
+push 2699 3500 24
+press circle
+steps 140
+release
+state room-5-with-chemical
+push 2699 4100 34
+press circle
+steps 140
+hold cross
+walk 2616 3906 60
+walk 1757 3903 70
+walk 1588 3836 60
+walk 1577 3392 60
+walk 1688 3277 70
+walk 2725 3337 60
+walk 2922 3242 60
+walk 2900 2950 20
+walk 2900 2895 16
+release
+push 2900 2500 24
+press circle
+steps 140
+hold cross
+walk 2807 2550 50
+walk 2480 2250 60
+walk 2560 2050 40
+walk 2640 2050 20
+release
+push 3000 2050 24
+press circle
+steps 100
+hold cross
+push 3000 2050 40
+walk 2960 2050 25
+release
+push 3300 2050 14
+press circle
+steps 60
+stick 0 -1 250
+steps 60
+state room-9-with-chemical
+# Alyssa is asked for hers, and holds it out
+press circle
+steps 60
+state off-the-ladder
+hold cross
+push 2600 2050 60
+release
+steps 100
+press start
+steps 25
+press left
+steps 6
+press circle
+steps 15
+press circle
+steps 140
+push 2620 1980 7
+press circle
+steps 40
+press circle
+steps 60
+state both-chemicals
+# Mixed
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 12
+press down
+steps 6
+press circle
+steps 12
+press down
+steps 6
+press right
+steps 6
+press circle
+steps 40
+press start
+steps 25
+state weed-killer
+hold cross
+walk 2509 2348 80
+walk 2776 2546 50
+walk 2880 2620 40
+walk 2900 2655 14
+push 2900 2900 24
+release
+press circle
+steps 140
+hold cross
+walk 2894 3105 60
+walk 2860 3840 60
+walk 2762 3930 60
+walk 1692 3908 60
+walk 1593 4074 60
+walk 1596 4400 25
+release
+push 1900 4400 20
+press circle
+steps 140
+state shaft-with-weed-killer
+# The weeds off the ladder, the grating up with the valve wheel, and Monica's film
+walk 1850 4560 25
+push 1784 4600 14
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 15
+press circle
+steps 60
+steps 200
+state weeds-gone
+walk 1850 4500 25
+push 1700 4500 14
+press start
+steps 25
+press right
+steps 6
+press circle
+steps 15
+press circle
+steps 60
+steps 500
+walk 1850 4599 14
+push 1700 4599 16
+steps 60
+walk 1850 4405 20
+state grating-open
+walk 1850 4599 14
+push 1700 4599 16
+press circle
+steps 60
+wait 48BF60&FF=2
+wait 48BF60&FF00=0
+steps 60
+state after-monica
+push 1700 4599 10
+press circle
+steps 60
+stick 0 -1 400
+press circle
+steps 60
+state upper-gallery
+walk 1850 4800 20
+push 1700 4800 14
+press circle
+steps 60
+stick 0 -1 400
+press circle
+steps 60
+state top-gallery
+walk 1850 4405 25
+push 1500 4400 34
+press circle
+steps 160
+state room-19
+hold cross
+walk 1541 4402 40
+walk 1230 4000 60
+walk 1330 3790 60
+walk 1420 3700 30
+release
+push 1513 3715 14
+press circle
+steps 40
+press circle
+steps 40
+walk 1430 3685 30
+push 1600 3495 20
+press circle
+steps 160
+state room-18
+steps 60
+hold cross
+walk 1700 3400 50
+walk 2080 2900 70
+walk 2119 2696 60
+walk 2296 2528 60
+walk 2304 1889 60
+release
+push 2300 1500 28
+press circle
+steps 60
+press circle
+steps 160
+state room-17
+# The rounds do not fit Kevin's own gun, so Alyssa gets them. Then the key of the turntable and the lab card
+steps 40
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 12
+press down
+steps 6
+press circle
+steps 12
+press down
+steps 6
+press down
+steps 6
+press circle
+steps 40
+press start
+steps 25
+state rounds-for-alyssa
+hold cross
+walk 2297 950 60
+walk 2700 602 60
+walk 3194 350 60
+walk 3240 290 30
+release
+push 3240 180 8
+press circle
+steps 40
+press circle
+steps 60
+hold cross
+walk 3486 338 50
+walk 3630 330 30
+release
+push 3672 308 8
+press circle
+steps 40
+press circle
+steps 60
+state both-key-items
+hold cross
+walk 3486 338 50
+walk 3194 330 60
+walk 2807 602 60
+walk 2297 899 60
+walk 2300 1500 60
+walk 2300 1590 25
+release
+push 2300 1950 32
+press circle
+steps 120
+press circle
+steps 100
+hold cross
+walk 2304 1930 40
+walk 2296 2450 60
+walk 2480 2660 60
+walk 2560 2990 70
+walk 2917 3380 60
+release
+push 3200 3700 32
+press circle
+steps 160
+push 3200 3700 10
+press circle
+steps 160
+state room-1B
+# The card, for the reader by the door to the east
+hold cross
+walk 3260 3760 60
+walk 3290 3880 50
+push 3250 4000 30
+push 3324 3985 30
+release
+steps 8
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 12
+press circle
+steps 150
+state card-read
+hold cross
+walk 3492 3950 60
+walk 4150 3319 60
+walk 4199 3110 30
+release
+push 3900 3100 24
+press circle
+steps 60
+press circle
+steps 160
+state room-1C
+# The spray heals him, and the poison too
+hold cross
+walk 3896 3060 25
+walk 3830 3050 25
+push 3761 3063 12
+release
+press circle
+steps 60
+press circle
+steps 60
+state first-aid
+press start
+steps 25
+press circle
+steps 15
+press circle
+steps 150
+press start
+steps 25
+state healed
+steps 60
+push 3900 3100 40
+push 4300 3080 40
+release
+press circle
+steps 60
+push 4300 3100 10
+press circle
+steps 100
+hold cross
+walk 4185 3319 60
+walk 3492 3985 60
+walk 3250 3720 50
+walk 3167 3672 20
+release
+push 2900 3400 34
+press circle
+steps 60
+push 2900 3400 10
+press circle
+steps 160
+state room-18-again
+hold cross
+walk 2850 3415 40
+walk 2500 2966 70
+walk 2280 2700 60
+walk 2060 2972 60
+walk 1645 3464 70
+release
+push 1450 3650 34
+press circle
+steps 60
+push 1450 3650 10
+press circle
+steps 160
+hold cross
+walk 1407 3689 50
+walk 1330 3790 60
+walk 1180 4000 60
+walk 1541 4402 60
+release
+push 1900 4402 40
+press circle
+steps 60
+push 1900 4402 20
+press circle
+steps 160
+state shaft-top
+walk 1850 4790 20
+push 1700 4800 14
+press circle
+steps 60
+stick 0 1 400
+press circle
+steps 60
+walk 1870 4405 25
+push 1500 4400 34
+press circle
+steps 160
+state room-16
+push 1550 4395 12
+release
+press circle
+steps 40
+press circle
+steps 40
+state herb
+hold cross
+walk 1601 4631 50
+walk 1601 4835 40
+release
+push 1300 4841 24
+press circle
+steps 260
+state room-15
+# The memo in the corner: without it the terminal in room 14 registers nobody
+hold cross
+walk 1309 4680 60
+walk 600 3900 70
+walk 480 3560 40
+walk 310 3480 50
+release
+push 240 3390 20
+press circle
+steps 20
+press circle
+steps 30
+press left
+steps 6
+press circle
+steps 60
+press circle
+steps 40
+state memo
+hold cross
+walk 400 3480 50
+release
+push 400 3300 24
+press circle
+steps 60
+push 400 3300 14
+press circle
+steps 260
+state room-13
+# Up with the shutter, then the card again
+hold cross
+push 400 1600 140
+walk 470 2620 50
+release
+push 580 2500 30
+press circle
+steps 40
+press left
+steps 8
+press circle
+steps 210
+state shutter-7-3
+hold cross
+walk 400 2450 60
+walk 403 2181 60
+walk 399 1780 60
+release
+push 430 1600 30
+steps 5
+press start
+steps 25
+press right
+steps 6
+press circle
+steps 12
+press circle
+steps 150
+push 700 1748 24
+press circle
+steps 60
+push 700 1748 20
+press circle
+steps 160
+state room-14
+# His fingerprint
+hold cross
+walk 1000 1780 80
+push 1400 1780 60
+release
+steps 5
+press circle
+steps 40
+press left
+steps 8
+press circle
+steps 60
+state registered
+hold cross
+walk 1000 1770 60
+walk 660 1750 60
+release
+push 400 1750 24
+press circle
+steps 60
+push 400 1750 10
+press circle
+steps 160
+hold cross
+walk 399 1801 40
+walk 353 2181 60
+walk 330 2500 60
+walk 400 3080 70
+release
+push 400 3400 24
+press circle
+steps 60
+push 400 3400 14
+press circle
+steps 260
+state room-15-back
+hold cross
+walk 503 3456 40
+walk 560 3848 60
+walk 1309 4700 80
+walk 1315 4835 50
+release
+push 1600 4835 34
+press circle
+steps 60
+push 1600 4835 14
+press circle
+steps 260
+hold cross
+walk 1601 4631 50
+walk 1590 4405 50
+release
+push 1900 4402 24
+press circle
+steps 60
+push 1900 4402 10
+press circle
+steps 160
+state shaft-again
+walk 1850 4780 24
+push 1700 4800 20
+press circle
+steps 60
+stick 0 -1 400
+press circle
+steps 60
+walk 1850 4405 25
+push 1500 4400 34
+press circle
+steps 160
+hold cross
+walk 1541 4402 40
+walk 1230 3960 60
+walk 1300 3790 60
+walk 1420 3689 40
+release
+push 1600 3495 34
+press circle
+steps 60
+push 1600 3495 14
+press circle
+steps 160
+state room-18-with-print
+# On this visit the moth takes him to its nest; he works himself free and walks back
+wait 3065AC&FFFF=14
+wait 48BF60&FF=2
+steps 60
+state cocoon
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+press circle
+press cross
+press square
+press triangle
+steps 100
+state free-again
+hold cross
+walk 660 1750 60
+release
+push 400 1750 24
+press circle
+steps 60
+push 400 1750 14
+press circle
+steps 160
+hold cross
+walk 399 1801 40
+walk 403 2181 60
+walk 330 2500 60
+walk 380 3080 70
+release
+push 400 3400 24
+press circle
+steps 60
+push 400 3400 14
+press circle
+steps 260
+state room-15-back-2
+hold cross
+walk 540 3456 40
+walk 509 3848 60
+walk 1290 4700 80
+walk 1315 4835 50
+release
+push 1600 4835 24
+press circle
+steps 60
+push 1600 4835 14
+press circle
+steps 260
+hold cross
+walk 1601 4631 50
+walk 1590 4405 50
+release
+push 1900 4402 24
+press circle
+steps 60
+push 1900 4402 10
+press circle
+steps 160
+state shaft-again-2
+walk 1850 4780 24
+push 1700 4800 14
+press circle
+steps 60
+stick 0 -1 400
+press circle
+steps 60
+walk 1850 4405 25
+push 1500 4400 34
+press circle
+steps 160
+hold cross
+walk 1541 4402 40
+walk 1230 3960 60
+walk 1300 3790 60
+walk 1420 3689 40
+release
+push 1600 3495 24
+press circle
+steps 60
+push 1600 3495 10
+press circle
+steps 160
+state room-18-with-print-2
+hold cross
+walk 1800 3400 50
+walk 2117 2972 70
+walk 2300 2700 60
+walk 2500 2990 70
+walk 2917 3415 60
+release
+push 3200 3700 34
+press circle
+steps 60
+push 3200 3700 14
+press circle
+steps 160
+state room-1B-with-print
+# The print opens the door to the east. Behind it lie the burner and another spray
+hold cross
+walk 3260 3780 50
+walk 3330 4100 50
+walk 3200 4390 60
+walk 3040 4407 25
+release
+push 3040 4600 20
+press circle
+steps 40
+press left
+steps 8
+press circle
+steps 80
+release
+push 2800 4400 24
+press circle
+steps 60
+push 2800 4400 14
+press circle
+steps 160
+state room-1E
+press start
+steps 25
+press down
+steps 6
+press right
+steps 6
+press circle
+steps 12
+press circle
+steps 60
+press start
+steps 25
+state herb-used
+hold cross
+walk 2764 4494 50
+walk 2850 4800 50
+walk 2970 4900 40
+release
+push 3095 4960 14
+press circle
+steps 40
+press circle
+steps 60
+state burner
+hold cross
+walk 2970 4847 40
+walk 2700 4800 60
+walk 2640 4830 30
+release
+push 2552 4855 24
+press circle
+steps 40
+press circle
+steps 60
+state second-spray
+hold cross
+walk 2700 4720 50
+walk 2764 4494 50
+walk 2800 4400 30
+release
+push 3100 4400 24
+press circle
+steps 60
+push 3100 4400 10
+press circle
+steps 160
+hold cross
+walk 3107 4407 40
+walk 3450 4050 70
+walk 4150 3319 70
+walk 4199 3100 40
+release
+push 3900 3100 24
+press circle
+steps 60
+push 3900 3100 10
+press circle
+steps 160
+state room-1C-with-burner
+hold cross
+walk 3896 3060 40
+walk 3811 2981 40
+walk 3816 2620 50
+walk 4109 2590 40
+release
+push 4400 2550 80
+steps 10
+press left
+steps 10
+press start
+steps 25
+press down
+steps 6
+press right
+steps 6
+press circle
+steps 12
+press circle
+steps 340
+state cold-off
+hold cross
+walk 4109 2630 40
+walk 3816 2620 50
+walk 3811 2981 50
+walk 3896 3094 40
+release
+push 4300 3100 24
+press circle
+steps 60
+push 4300 3100 14
+press circle
+steps 160
+hold cross
+walk 4185 3340 60
+walk 3492 3985 60
+walk 3250 3740 50
+walk 3167 3672 20
+release
+push 2900 3400 24
+press circle
+steps 60
+push 2900 3400 10
+press circle
+steps 160
+state room-18-warm
+hold cross
+walk 2850 3415 40
+walk 2500 2966 70
+walk 2480 2660 60
+walk 2296 2450 60
+walk 2304 1889 60
+release
+push 2300 1500 34
+press circle
+steps 60
+push 2300 1500 10
+press circle
+steps 160
+state room-17-warm
+hold cross
+walk 2350 1080 60
+walk 2450 1000 50
+walk 2800 940 60
+walk 2850 640 60
+walk 3194 330 60
+walk 3486 338 50
+walk 3630 380 40
+release
+push 3680 500 30
+push 3900 460 30
+steps 5
+state at-the-turntable
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 12
+press circle
+wait 48BF60&FF00=300
+wait 48BF60&FFFF=2
+steps 30
+state cold-film
+# The key a second time, and the turntable is on its way. Until it comes he waits in the quiet of room 1C
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 12
+press circle
+steps 100
+state turntable-key
+hold cross
+walk 3486 360 50
+walk 3194 330 60
+walk 2807 640 60
+walk 2800 979 60
+walk 2450 1040 60
+walk 2300 1300 60
+walk 2300 1590 25
+release
+push 2300 1950 24
+press circle
+steps 60
+push 2300 1950 10
+press circle
+steps 160
+state room-18-waiting
+steps 60
+hold cross
+walk 2304 1889 40
+walk 2296 2450 60
+walk 2480 2660 60
+walk 2560 2966 70
+walk 2917 3415 60
+release
+push 3200 3700 34
+press circle
+steps 60
+push 3200 3700 14
+press circle
+steps 160
+state room-1B-waiting
+hold cross
+walk 3492 3950 60
+walk 4185 3360 60
+walk 4199 3110 30
+release
+push 3900 3100 24
+press circle
+steps 60
+push 3900 3100 10
+press circle
+steps 160
+state room-1C-waiting
+wait 48AD94&40=40
+wait 48BF60&FFFF=2
+steps 1300
+state waited
+# Back in time, or it leaves without him
+hold cross
+walk 3896 3060 40
+release
+push 4300 3100 24
+press circle
+steps 60
+push 4300 3100 10
+press circle
+steps 160
+hold cross
+walk 4185 3319 60
+walk 3492 3950 60
+walk 3250 3740 50
+walk 3167 3672 20
+release
+push 2900 3400 24
+press circle
+steps 60
+push 2900 3400 14
+press circle
+steps 160
+state room-18-in-time
+hold cross
+walk 2917 3380 40
+walk 2500 2966 70
+walk 2480 2660 60
+walk 2296 2528 60
+walk 2304 1889 60
+release
+push 2300 1500 34
+press circle
+steps 60
+push 2300 1500 14
+press circle
+steps 160
+state room-17-in-time
+# Hurt, he takes the spray, and keeps out of their way until it goes down
+steps 36
+release
+steps 4
+press start
+steps 25
+press circle
+steps 15
+press circle
+steps 60
+press start
+steps 25
+hold cross
+push 2350 1080 35
+push 2500 960 20
+push 2829 940 45
+hold cross
+push 2850 1309 40
+push 3501 1347 40
+push 3850 338 60
+hold cross
+push 3194 330 40
+push 2807 450 40
+push 2829 338 40
+push 3700 450 40
+release
+wait 48AD94&80=80
+state turntable-goes
+wait 3065AC&FFFF=12
+wait 48BF60&FFFF=2
+steps 30
+state room-12
+wait 3065AC&FFFF=20
+wait 48BF60&FFFF=2
+steps 30
+state room-20
+# The last room. The G mutant comes out of the wall
+wait 48AD94&1000=1000
+steps 30
+wait 48BF60&FFFF=2
+steps 9
+picture g-comes
+state g-comes
+hold cross
+push 3209 300 50
+push 2803 594 60
+push 2813 1080 60
+push 3176 1308 60
+push 3751 1269 70
+release
+push 3725 1200 15
+press circle
+steps 40
+press circle
+steps 60
+press circle
+steps 60
+state at-the-switch
+# The switch sends the big machine along its rails; it has to hit her three times. She is slow, so he draws her across the rails
+hold cross
+push 3740 1180 15
+release
+steps 4
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 59
+picture surge-1
+state surge-1
+steps 1200
+hold cross
+push 3260 1290 60
+push 2960 1060 50
+push 2803 594 60
+push 3150 253 50
+release
+steps 800
+state across-the-rails
+hold cross
+push 2880 520 60
+push 3050 1060 60
+push 3176 1308 60
+push 3751 1269 70
+push 3740 1180 15
+release
+steps 4
+state before-surge-2
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 350
+state surge-2
+steps 900
+hold cross
+push 3260 1308 60
+push 2813 1060 50
+push 2803 594 60
+push 3150 253 50
+release
+steps 4
+state across-the-rails-again
+hold cross
+push 2880 594 60
+push 2813 1100 60
+push 3176 1308 60
+push 3751 1269 70
+push 3740 1180 15
+release
+steps 60
+state before-surge-3
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 350
+state g-dead
+# The ending, the results, and the game saves
+wait 48BF60&FF=D
+steps 60
+state results
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 259
+picture saved
+state saved
+press circle
+steps 59
+picture next-scenario
+state next-scenario

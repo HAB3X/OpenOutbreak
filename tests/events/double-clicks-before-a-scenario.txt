@@ -1,0 +1,33 @@
+# A double click chooses once: on the character, and with the partners
+wait 700
+key tap Enter
+until main menu
+wait 20
+unlock
+mouse to 480 433
+click
+until single play
+wait 40
+mouse to 480 465
+wait 3
+click
+until scenarios
+wait 40
+mouse to 360 250
+click
+until characters
+wait 40
+mouse to 320 290
+wait 5
+click
+wait 12
+click
+wait 60
+still partners
+mouse to 140 395
+wait 5
+click
+wait 12
+click
+wait 60
+still difficulty

@@ -1,0 +1,62 @@
+# "Combine them?" No changes nothing: a green herb stays in the pocket (05), the other on the floor. Yes makes one of the two
+# says: 477A54 is 5
+# says: 396834&FFFF is 0
+# says: 477A54 is 5
+# says: 396834&FFFF is 0
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+set 477A54=5               # a green herb of another room in the first pocket
+set 3968FC&FF00=0
+set 396924&FF=1
+set 476E08=46106C00
+set 476E10=4652A000
+wait 10
+key tap E
+until pick up
+wait 40
+key tap Left               # to the pocket with the herb
+wait 5
+key tap Enter
+wait 20
+picture asks
+key tap Enter              # No
+wait 40
+still pick up
+value 477A54
+value 396834&FFFF
+picture no
+key tap Enter
+wait 20
+key tap Left
+wait 5
+key tap Enter              # Yes
+until play
+wait 40
+value 477A54
+value 396834&FFFF
+picture yes

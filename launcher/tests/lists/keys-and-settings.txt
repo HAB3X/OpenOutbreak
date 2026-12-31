@@ -1,0 +1,84 @@
+# Every page by keys alone
+drop file1.iso
+until checking
+expect Verified
+key tap Escape
+until home
+key tap O
+expect Original Mode: On, File 1, checkbox, on
+key tap Down
+key tap Down
+key tap Right
+key tap Right
+focus Settings
+key tap Enter
+until settings
+expect Game Language: Unavailable in Original Mode
+tell all
+key tap Escape
+until home
+focus Settings
+key tap O
+expect Original Mode: Off, File 1, checkbox, off
+key tap Enter
+until settings
+focus Game Language: English
+tell all
+key tap Down
+key tap Enter
+until appearance
+tell all
+key tap Right
+expect Text Size: 125%
+key tap Left
+expect Text Size: 100%
+key tap Down
+key tap Enter
+expect High Contrast: On
+key tap Enter
+expect High Contrast: Off
+key tap Down
+key tap Enter
+expect Reduce Motion: On
+key tap Escape
+until settings
+focus Appearance
+key tap Down
+key tap Enter
+until disc images
+expect File 1: Verified
+expect File 2: Not Added
+tell all
+key tap Down
+focus Browse…, File 2
+key tap Down
+focus Scan for Games
+key tap Enter
+until scan
+expect 2 Disc Images Found
+wait 0.2
+focus file1.iso
+tell all
+key tap Escape
+until disc images
+key tap Escape
+until settings
+key tap Down
+key tap Enter
+expect Shortcut Created
+key tap Down
+key tap Enter
+until troubleshooting
+tell all
+key tap Down
+focus Verify Disc Image
+key tap Enter
+until checking
+key tap Escape
+until troubleshooting
+key tap Up
+key tap Enter
+until game
+until home
+key tap Escape
+still home

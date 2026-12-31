@@ -1,0 +1,28 @@
+# With a controller only: the disc is found in our own list of files
+controller 1 in
+wait 0.3
+controller 1 down A
+wait 0.2
+controller 1 up A
+until browse
+expect Select Disc Image
+controller 1 stick 0 1
+wait 0.2
+controller 1 stick 0 0
+tell
+controller 1 down B
+wait 0.2
+controller 1 up B
+until first
+controller 1 down Right
+wait 0.2
+controller 1 up Right
+controller 1 down A
+wait 0.2
+controller 1 up A
+until scan
+expect 2 Disc Images Found
+expect cut-off.iso: Incomplete Disc Image, statictext
+expect file1.iso: File 1
+expect file2.iso: File 2
+controller 1 out

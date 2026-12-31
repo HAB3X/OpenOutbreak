@@ -1,0 +1,30 @@
+# File 2: the memory card's check, the three notices, the opening film, which START ends, and the title. 307D98 is the start-up job's record (its step,
+# the step's part and the steps left), 8BFE40 the title's (its part and that part's step), 8BFE48 the steps left there.
+wait 307D98&FF00=300
+steps 3
+picture memory-card
+wait 307D98=400701
+picture warning
+wait 307D98=760801
+picture first-notice-fading-in
+wait 307D98=400801
+picture first-notice
+memory first-notice
+wait 307D98=A0801
+picture first-notice-fading-out
+wait 307D98=400901
+picture second-notice
+# The original's run plays its films far slower than a console, so their pictures are left out here
+hide-movie
+wait 8BFE40=20000
+steps 60
+press start
+wait 8BFE40=30100,8BFE48=384
+picture title
+memory title
+steps 100
+picture title-later
+press start
+wait 8BFE40&FF=1
+steps 40
+picture main-menu

@@ -1,0 +1,60 @@
+# A room with a password that nobody finds by himself; the host then removes somebody
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Enter
+until network
+wait 10
+key tap Down
+wait 3
+key tap Enter
+until host
+wait 10
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Left
+wait 3
+key tap Down
+wait 3
+key tap Enter
+until host line
+wait 5
+key tap A
+key tap B
+wait 40
+key tap Enter
+until host
+wait 10
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Right
+wait 3
+picture host
+key tap Down
+wait 3
+key tap Enter
+until room full
+wait 3000
+picture before
+key tap Right
+wait 3
+key tap Right
+wait 3
+key tap Enter
+until room question
+wait 10
+picture question
+key tap Left
+wait 3
+key tap Enter
+until room ready          # the other one is still there
+wait 300
+picture at-the-end
+wait 9000

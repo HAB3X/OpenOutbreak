@@ -1,0 +1,138 @@
+# with --setting look clean
+# says: vibration 0
+# says: vibration 1
+# OPTIONS from the main menu by a controller alone, with SAVE/LOAD behind its last row
+wait 700
+controller 1 in
+wait 5
+controller 1 down A
+wait 3
+controller 1 up A
+wait 5
+until main menu
+wait 20
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down A
+wait 3
+controller 1 up A
+wait 5
+until options
+wait 40
+controller 1 down Right Shoulder
+wait 3
+controller 1 up Right Shoulder
+wait 5
+controller 1 down Right Shoulder
+wait 3
+controller 1 up Right Shoulder
+wait 5
+controller 1 down Right Shoulder
+wait 3
+controller 1 up Right Shoulder
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down A
+wait 3
+controller 1 up A
+wait 5
+until controller
+wait 8
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down Left
+wait 3
+controller 1 up Left
+wait 5
+settings
+controller 1 down Right
+wait 3
+controller 1 up Right
+wait 5
+settings
+controller 1 down Back
+wait 3
+controller 1 up Back
+wait 5
+until controller question
+wait 10
+controller 1 down B
+wait 3
+controller 1 up B
+wait 5
+until controller
+wait 10
+controller 1 down B
+wait 3
+controller 1 up B
+wait 5
+until options
+wait 10
+controller 1 down Right Shoulder
+wait 3
+controller 1 up Right Shoulder
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down Down
+wait 3
+controller 1 up Down
+wait 5
+controller 1 down A
+wait 3
+controller 1 up A
+wait 5
+until save and load
+wait 40
+controller 1 down B
+wait 3
+controller 1 up B
+wait 5
+until options
+wait 20
+controller 1 down B
+wait 3
+controller 1 up B
+wait 5
+until main menu

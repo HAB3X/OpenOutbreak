@@ -1,0 +1,30 @@
+# The disc's own OPTIONS, with the row that leaves original mode
+wait 800
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Enter
+until options
+wait 40
+picture disc-options
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+picture disc-row
+key tap Enter
+wait 60

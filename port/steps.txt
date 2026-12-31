@@ -1,0 +1,23 @@
+main
+init_boot_graphics_and_image
+run_system_frame_step
+flInitialize
+allocate_game_system_memory
+start_boot_systems
+init_engine_audio_and_banks
+set_up_files_and_sound
+reset_game_start_state
+run_boot_task
+init_boot_task
+[1] run_boot_sequence
+[2] Boot_SequenceStep
+run_hdd_check_screen
+init_transition_frontend
+[1] Logo_Draw
+start_front_end_task
+Title_RunTaskStep
+init_title_task
+[1] run_splash_screen
+[2] func_0054FE60
+run_opening_movie_and_title
+draw_press_start

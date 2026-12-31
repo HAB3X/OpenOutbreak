@@ -1,0 +1,40 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+calm
+mouse at Settings
+click
+until settings
+calm
+mouse at Appearance
+click
+until appearance
+key tap Right
+key tap Right
+key tap Right
+expect Text Size: 200%
+drop card.ps2
+until saves
+window size 800 600
+drop american.iso
+until error
+wait 0.3
+place Unsupported Region
+place Browse…
+key tap Escape
+until saves
+key tap Up
+key tap Up
+key tap Up
+key tap Enter
+expect Backup Complete
+key tap Down
+key tap Down
+key tap Down
+key tap Enter
+until restore
+wait 0.3
+place Restore File 1 Save?
+place Cancel
+place Back

@@ -1,0 +1,28 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop mods/Small Pack
+until mods
+expect Small Pack Added
+drop mods/Small Pack
+until twin
+expect Already Added
+focus Keep Both
+tell all
+key tap Escape
+until mods
+not Small Pack (2)
+drop mods/Small Pack
+until twin
+key tap Enter
+until mods
+expect Small Pack (2)
+drop mods/Small Pack
+until twin
+key tap Left
+focus Replace
+key tap Enter
+until mods
+expect Small Pack Added
+not Small Pack (3)

@@ -1,0 +1,104 @@
+# Into Yoko's knapsack and out of it
+# says: 477A54 is 8030E
+# says: 477A58 is 553
+# says: 477A54 is 508030E
+# says: 477A58 is 53
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap D
+wait 25
+key tap D
+wait 25
+key tap D
+wait 25
+key tap D
+wait 25
+key tap D
+wait 25
+key tap D
+wait 25
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+set 477A54=8030E05
+set 3968FC&FF00=0
+set 396924&FF=1
+set 396B18&FF00=0
+set 396B40&FF=1
+set 396884&FF00=0
+set 3968AC&FF=1
+set 3969B0&FF00=0
+set 3969D8&FF=1
+key tap Tab
+until inventory
+wait 20
+value 477A54
+value 477A58
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 843 317
+wait 3
+mouse to 880 378
+wait 12
+button up left
+wait 30
+value 477A54
+value 477A58
+mouse to 880 378
+wait 5
+click
+wait 30
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 845 265
+wait 3
+mouse to 885 273
+wait 12
+button up left
+wait 30
+value 477A54
+value 477A58
+mouse to 880 378
+wait 5
+click
+wait 20
+mouse to 806 193
+wait 5
+button down left
+wait 2
+mouse to 628 329
+wait 3
+mouse to 450 402
+wait 12
+button up left
+wait 30
+value 477A54
+value 477A58
+key tap Escape
+wait 20

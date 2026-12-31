@@ -1,0 +1,64 @@
+# The key for loading, held since before the end of a run, loads and goes on; pressed a moment too early it counts as soon as it can
+# says: 3968A8&FFFF is F
+# says: 3968A8&FFFF is 3
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+set 477A54=803             # the handgun of the counter in the first pocket, rounds in the second
+set 396884&FF00=0
+set 3968AC&FF=1
+set 3969B0&FF00=0
+set 3969D8&FF=1
+key tap Tab
+until inventory
+wait 20
+key tap Enter
+until inventory actions
+wait 20
+key tap Enter              # equip
+wait 20
+key tap Tab
+until play
+wait 40
+set 3968A8&FFFF=2
+key down Left Shift
+key down W
+wait 20
+key up W
+key up Left Shift
+key down R
+wait 150
+value 3968A8&FFFF
+key up R
+wait 40
+set 3968A8&FFFF=2
+key down S
+wait 12
+key up S
+key tap R
+wait 90
+value 3968A8&FFFF

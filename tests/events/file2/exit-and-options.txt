@@ -1,0 +1,48 @@
+# with --setting look clean --setting skip_intro on
+# says: on the screen: exit
+# says: on the screen: main menu
+# says: on the screen: options
+# says: on the screen: exit
+# says: the player closed the program
+# File 2's main menu: EXIT and No, OPTIONS and back, EXIT and Yes
+until intro
+wait 300                    # PRESS START comes after the card and the warning
+picture skipped
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Down
+wait 10
+key tap Enter
+until exit
+wait 20
+picture exit
+key tap Enter
+until main menu
+wait 20
+key tap Up
+wait 10
+key tap Enter
+until options
+wait 30
+picture options
+key tap Escape
+until main menu
+wait 20
+key tap Down
+wait 10
+key tap Enter
+until exit
+wait 20
+key tap Left
+wait 5
+key tap Enter
+wait 30

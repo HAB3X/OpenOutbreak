@@ -1,0 +1,62 @@
+# Kevin calls "go" twice, with two voice files: the subtitle has the words of each. The numbers were compared with the pictures.
+# says: drawn: 280 346, 80 by 20
+# says: drawn: 240 346, 160 by 20
+# says: drawn: 285 346, 70 by 20
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap 1
+wait 14
+drawn 160 340 320 32       # Now, go!
+wait 90
+key tap 2
+wait 14
+wait 90
+key tap 3
+wait 14
+drawn 160 340 320 32       # Help me, please!
+wait 90
+key tap 4
+wait 14
+wait 90
+key tap 1
+wait 14
+wait 90
+key tap 2
+wait 14
+wait 90
+key tap 3
+wait 14
+wait 90
+key tap 4
+wait 14
+wait 90
+key tap 1
+wait 14
+drawn 160 340 320 32       # Go now!
+picture go-now
+wait 90

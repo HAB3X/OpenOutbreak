@@ -1,0 +1,27 @@
+# with --original --controls changed-keys.controls
+# The original way knows nothing of changed controls: the inventory's key is Tab, and START and SELECT have their old places
+# says: the game reads: START
+# says: the game reads: SELECT
+# says: the game reads: cross
+wait 700
+key tap Enter
+wait 120
+controller 1 in
+wait 5
+tell
+pretend play
+wait 2
+key tap I
+wait 5
+key tap Tab
+wait 5
+controller 1 down Back
+wait 3
+controller 1 up Back
+wait 5
+pretend menu
+wait 2
+controller 1 down A
+wait 3
+controller 1 up A
+wait 5

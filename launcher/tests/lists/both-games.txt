@@ -1,0 +1,67 @@
+drop file2.iso
+until checking
+expect File 2, heading
+expect Game Language
+key tap Enter
+until game
+until home
+focus Play, File 2
+tell all
+drop file1.iso
+until checking
+expect File 1, heading
+expect Verified
+key tap Escape
+until home
+focus Play, File 1
+key tap Enter
+until game
+until home
+focus Play, File 1
+wait 1
+picture home-file-1
+key tap O
+expect Original Mode: On, File 1
+expect Original Mode: Off, File 2
+key tap O
+expect Original Mode: Off, File 1
+key tap Down
+focus Play, File 2
+wait 1.5
+picture home-file-2
+key tap Enter
+until game
+until home
+focus Play, File 2
+tell all
+calm
+mouse at Settings
+click
+until settings
+expect Desktop Shortcut
+tell all
+picture settings
+calm
+mouse at Disc Images
+click
+until disc images
+expect File 1: Verified
+expect File 2: Verified
+tell all
+picture disc-images
+key tap Escape
+until settings
+calm
+mouse at Troubleshooting
+click
+until troubleshooting
+expect Run File 1 in Original Mode
+expect Run File 2 in Original Mode
+expect Save Report
+tell all
+picture troubleshooting
+drop both.ps2
+until saves
+expect File 1 and File 2 Saves Imported
+tell all
+picture saves

@@ -1,0 +1,28 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop file2.ps2
+until saves
+expect File 2 Save Imported
+expect File 2: Today
+expect File 1: No Save Data
+drop file2.ps2
+until replace
+expect Replace File 2 Save?
+tell all
+key tap Left
+key tap Enter
+until saves
+expect File 2 Save Imported
+drop both.ps2
+until replace
+expect Replace File 2 Save?
+key tap Left
+key tap Enter
+until saves
+expect File 1 and File 2 Saves Imported
+drop both.ps2
+until replace
+expect Replace File 1 and File 2 Saves?
+tell all

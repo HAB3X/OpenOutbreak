@@ -1,0 +1,20 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop mods/Made Pack.zip
+until mods
+expect Made Pack: 3 of 6 textures fit this game
+drop mods/Small Pack
+expect Partly Overridden by Small Pack
+drop mods/Third Pack
+expect Textures · File 1 · 
+tell all
+calm
+mouse at Made Pack: On
+click
+until mod
+expect Partly Overridden by Small Pack
+picture page
+key tap Escape
+until mods

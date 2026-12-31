@@ -1,0 +1,995 @@
+# The Hive, from the menus to the save.
+# 305DD8 is the save's record of the scenarios that are open: as it stands once two are cleared.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+set 305DD8&FF=7
+wait 9251C4&FFFF=108
+steps 40
+press right
+steps 30
+press right
+steps 30
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+wait 48BF60&FFFF=80E
+steps 60
+press start
+wait 48BF78=1
+state first-step
+# The first room lets nobody out until a scene is over
+steps 10
+wait 48BF60&FFFF=2
+steps 10
+hold cross
+walk 6841 2665 40
+walk 6780 2534 40
+walk 6640 2525 40
+walk 6540 2450 40
+release
+steps 5
+state awake
+wait 48BF60&FFFF=2
+steps 100
+state door-free
+hold cross
+walk 6460 2330 60
+release
+push 6380 2150 34
+press circle
+steps 60
+push 6399 2100 10
+press circle
+steps 100
+state room-9
+steps 40
+steps 40
+hold cross
+push 6260 2200 40
+push 6200 2700 60
+push 6400 2740 40
+push 6480 2880 20
+release
+push 6620 2950 14
+press circle
+steps 60
+push 6640 2950 14
+press circle
+steps 100
+state examination-room
+# The locker holds a handgun. Taking it wakes the leech man, who lies in this room
+steps 20
+hold cross
+push 7175 2900 60
+release
+push 7175 2960 6
+press circle
+steps 60
+push 7177 2973 10
+press circle
+steps 90
+push 7177 2973 10
+press circle
+steps 160
+press circle
+steps 110
+state cupboard-open
+press circle
+steps 80
+press circle
+steps 60
+state handgun
+wait 48BF60&FFFF=2
+steps 60
+state leech-man-wakes
+steps 60
+hold cross
+push 7050 3050 15
+push 6900 3130 30
+push 6750 3080 30
+push 6640 2950 24
+release
+push 6600 2950 10
+press circle
+steps 60
+push 6560 2950 14
+press circle
+steps 160
+state room-9-again
+hold cross
+push 6440 2780 25
+push 6220 2650 40
+push 6200 2200 60
+push 6190 1900 40
+push 6170 1800 15
+release
+push 6100 1800 14
+press circle
+steps 60
+push 6050 1800 14
+press circle
+steps 100
+state room-B
+# A scene with the doctor. From now on the leech man is in the ducts
+steps 40
+hold cross
+push 5860 2100 45
+release
+steps 60
+state scene
+wait 48AD90&80=80
+wait 48BF60&FFFF=2
+steps 60
+state after-the-scene
+# The leech man is heard at every 30th program frame since the start, and each sound takes random numbers. Films and loading take a different
+# number of screen refreshes on each side, as they do from console to console, and a film ends by those. So both sides go on from the same count;
+# up to here it is the game's own (README.md, "The leech man's second")
+set 23BBA4&FFFF=1738
+steps 1
+steps 60
+hold cross
+push 5773 2056 60
+push 5895 1790 60
+push 5960 1800 25
+release
+push 6100 1800 14
+press circle
+steps 60
+push 6100 1800 10
+press circle
+steps 160
+state room-9-after-scene
+# The partner takes the lift first
+steps 800
+hold cross
+push 6180 1650 30
+push 6250 1650 20
+release
+push 6400 1650 6
+press circle
+steps 200
+push 6400 1650 10
+press circle
+steps 60
+push 6420 1650 50
+steps 60
+state in-the-lift
+press right
+steps 10
+press right
+steps 10
+press circle
+steps 200
+state room-16
+# The stairs down to the first floor, which is shut off without power
+hold cross
+push 6200 2300 60
+push 6200 2680 60
+push 6020 2720 40
+push 6000 3100 60
+release
+steps 60
+steps 10
+state room-2
+hold cross
+push 6239 2843 60
+push 6039 2867 40
+push 5950 2890 15
+release
+push 5950 2750 14
+press circle
+steps 60
+push 5950 2750 10
+press circle
+steps 100
+state room-3
+# The switch for the power, then the first key on the desk in room C, next to a zombie
+hold cross
+push 5800 2690 30
+push 5690 2700 25
+release
+push 5600 2700 6
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 200
+state power
+hold cross
+push 5714 2649 60
+push 5950 2660 25
+release
+push 5950 2800 14
+press circle
+steps 60
+push 5950 2800 10
+press circle
+steps 100
+state room-2-with-power
+hold cross
+push 6016 2924 60
+push 5868 3190 40
+push 5850 3260 15
+release
+push 5850 3400 14
+press circle
+steps 60
+push 5850 3400 10
+press circle
+steps 100
+state room-E
+hold cross
+push 5868 3486 60
+push 6110 3477 60
+push 6100 3510 15
+release
+push 6100 3650 24
+press circle
+steps 60
+push 6100 3650 10
+press circle
+steps 100
+state room-C
+steps 6
+hold cross
+push 6104 3847 30
+steps 1
+push 6250 3950 30
+steps 1
+push 6440 3880 30
+steps 1
+push 6380 3770 15
+release
+push 6338 3717 3
+press circle
+steps 60
+press circle
+steps 60
+state first-key
+# Back to the shutter, which opens from this side only
+steps 1
+hold cross
+push 6406 3905 60
+push 6235 4040 40
+push 6129 3847 60
+push 6100 3729 15
+release
+push 6100 3589 24
+press circle
+steps 60
+push 6100 3589 10
+press circle
+steps 100
+state room-E-with-key
+hold cross
+push 6160 3527 40
+push 5868 3511 60
+push 5850 3480 25
+release
+push 5850 3340 24
+press circle
+steps 60
+push 5850 3340 14
+press circle
+steps 100
+state room-2-with-key
+hold cross
+push 6200 3000 60
+push 6140 2850 30
+release
+push 6140 2780 20
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 300
+state shutter-2
+# Through the first floor to the lift, and down
+hold cross
+push 6189 2843 40
+push 6250 2840 25
+release
+push 6250 2700 14
+press circle
+steps 60
+push 6250 2700 14
+press circle
+steps 100
+state room-4
+hold cross
+push 6237 2546 40
+push 6442 2535 40
+push 6717 2588 60
+push 6850 2529 15
+release
+push 6850 2389 24
+press circle
+steps 60
+push 6850 2389 14
+press circle
+steps 100
+state room-5
+hold cross
+push 6888 2294 40
+push 6642 2297 60
+push 6515 2298 60
+push 6460 2078 60
+push 6440 2100 25
+release
+push 6300 2100 14
+press circle
+steps 60
+push 6300 2100 10
+press circle
+steps 100
+state room-6
+hold cross
+push 6150 1900 30
+push 6200 1650 40
+push 6250 1640 15
+release
+push 6400 1650 6
+press circle
+steps 130
+push 6400 1650 8
+press circle
+steps 60
+push 6420 1650 60
+steps 20
+state in-the-lift-again
+press circle
+steps 200
+state room-19
+# The key opens the door at the end. The leech man is close behind
+hold cross
+push 6200 2500 80
+push 6180 2850 50
+push 6170 2920 10
+release
+push 6180 3000 5
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 12
+press circle
+steps 40
+push 6240 2920 8
+release
+push 6250 3040 14
+press circle
+steps 60
+push 6250 3060 14
+press circle
+steps 60
+state room-1C
+hold cross
+push 6187 3501 40
+push 6324 3549 60
+push 7069 3517 40
+push 7233 3672 40
+push 7189 4148 60
+push 7174 4647 60
+push 7200 4720 25
+release
+push 7200 4860 24
+press circle
+steps 60
+push 7200 4860 14
+press circle
+steps 160
+state room-1D
+# Down the stairs, and through the water to the key of the chain
+hold cross
+push 7050 4950 40
+push 7039 5128 40
+push 7050 5900 160
+push 7250 5860 40
+push 7400 5850 20
+release
+push 7400 5850 6
+press circle
+steps 80
+hold cross
+push 7400 5130 150
+push 7200 5100 40
+release
+push 7200 5100 6
+press circle
+steps 80
+hold cross
+push 7100 5000 20
+push 7070 4991 12
+release
+push 7000 5001 8
+press circle
+steps 80
+press circle
+steps 60
+press circle
+steps 20
+press circle
+steps 60
+state chain-key
+hold cross
+push 7150 5080 30
+push 7230 5100 20
+push 7400 5100 10
+release
+push 7400 5100 6
+press circle
+steps 80
+hold cross
+push 7400 5800 150
+release
+push 7200 5800 20
+press circle
+steps 80
+hold cross
+push 7150 5900 60
+push 7050 5900 40
+push 7050 5120 180
+state up-from-the-water
+hold cross
+push 7203 4913 40
+push 7200 4940 25
+release
+push 7200 4800 14
+press circle
+steps 60
+push 7200 4800 14
+press circle
+steps 100
+state room-1C-back
+hold cross
+push 7224 4647 40
+push 7189 4173 40
+push 7233 3672 40
+push 7094 3517 40
+push 6324 3524 60
+push 6162 3451 60
+push 6171 3177 40
+push 6250 3140 15
+release
+push 6250 3000 14
+press circle
+steps 60
+push 6250 3000 10
+press circle
+steps 100
+state room-19-back
+hold cross
+push 6200 2350 50
+push 6230 2350 15
+release
+push 6340 2350 14
+press circle
+steps 60
+push 6360 2350 14
+press circle
+steps 60
+state room-1A
+# The terminal of the lift. Three leeches sit on it
+steps 40
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 15
+press circle
+steps 20
+press cross
+steps 10
+press start
+steps 25
+hold cross
+push 6655 2282 30
+push 6722 1946 40
+push 6760 1850 12
+release
+push 6742 1700 4
+hold r1
+steps 25
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 26
+press circle
+steps 26
+release
+state leeches-shot
+# Its code is one of three, drawn at the start: 3555 here. The lift then goes to the second basement
+steps 20
+push 6790 1750 14
+push 6740 1700 6
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 20
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press right 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press right 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press right 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press up 2
+steps 2
+press circle
+steps 150
+state lift-code
+hold cross
+push 7060 1844 40
+push 6747 1921 40
+push 6630 2282 60
+push 6430 2350 25
+release
+push 6290 2350 14
+press circle
+steps 60
+push 6290 2350 14
+press circle
+steps 100
+state room-19-with-code
+hold cross
+push 6200 1900 50
+push 6200 1650 40
+push 6250 1650 15
+release
+push 6400 1650 6
+press circle
+steps 40
+press left
+steps 10
+press circle
+steps 60
+push 6420 1650 50
+steps 20
+state in-the-lift-to-B2
+steps 15
+press circle
+steps 200
+state room-1E
+hold cross
+push 6176 1544 40
+push 6190 1500 25
+release
+push 6050 1500 14
+press circle
+steps 60
+push 6050 1500 14
+press circle
+steps 100
+state room-1F
+# A blood pack from the cupboard, to lure the leech man
+hold cross
+push 5900 1560 20
+push 5900 1950 50
+push 5970 1990 20
+release
+push 6000 2063 10
+press circle
+steps 110
+press circle
+steps 80
+press circle
+steps 60
+state blood-pack
+steps 60
+hold cross
+push 5892 1995 40
+push 5900 2070 15
+release
+push 5900 2210 24
+press circle
+steps 60
+push 5900 2210 10
+press circle
+steps 100
+state room-20
+# The pack goes into the cold chamber. He follows it in, and the cold is switched on
+steps 10
+hold cross
+push 5750 2300 20
+push 5640 2350 15
+release
+push 5600 2480 8
+press circle
+steps 60
+hold cross
+push 5600 2560 20
+push 5700 2760 30
+release
+steps 10
+press start
+steps 25
+press circle
+steps 12
+press circle
+steps 90
+hold cross
+push 5610 2580 30
+release
+push 5600 2440 14
+press circle
+steps 60
+hold cross
+push 5610 2380 10
+push 5690 2300 15
+push 5820 2290 25
+release
+state laid
+steps 999
+picture cold-switch
+push 5878 2370 3
+press circle
+steps 60
+press right
+steps 10
+press circle
+steps 60
+state frozen
+steps 300
+wait 48BF60&FFFF=2
+state after-the-cold
+steps 1900
+state key-free
+steps 5
+hold cross
+push 5700 2290 20
+push 5610 2350 15
+release
+push 5600 2480 8
+press circle
+steps 60
+hold cross
+push 5600 2560 20
+push 5680 2640 12
+release
+push 5739 2693 4
+press circle
+steps 60
+press circle
+steps 60
+state third-key
+steps 60
+hold cross
+push 5640 2620 8
+push 5601 2560 10
+release
+wait 48BF60&FFFF=2
+steps 20
+hold cross
+push 5605 2570 16
+release
+push 5600 2440 14
+press circle
+steps 60
+hold cross
+push 5610 2370 12
+push 5700 2300 14
+push 5890 2300 25
+release
+push 5899 2150 8
+press circle
+steps 60
+push 5899 2130 8
+press circle
+steps 120
+state room-1F-back
+hold cross
+push 5892 2020 40
+push 5765 1879 40
+push 5761 1611 40
+push 5845 1506 40
+push 5935 1549 60
+push 5970 1500 25
+release
+push 6110 1500 14
+press circle
+steps 60
+push 6110 1500 14
+press circle
+steps 100
+state room-1E-back
+hold cross
+push 6200 2500 90
+push 6200 2850 50
+push 6180 2920 10
+release
+push 6180 3000 8
+press start
+steps 25
+press down
+steps 6
+press right
+steps 6
+press circle
+steps 12
+press circle
+steps 40
+hold cross
+push 6245 2915 10
+release
+push 6250 3040 14
+press circle
+steps 60
+push 6250 3060 14
+press circle
+steps 60
+state room-21
+# The spray and the rounds, before the partner takes them; then heal and load
+steps 20
+hold cross
+push 6050 3180 20
+push 5935 3170 12
+release
+push 5922 3060 6
+press circle
+steps 70
+press right
+steps 8
+press circle
+steps 60
+hold cross
+push 6040 3300 14
+push 6070 3470 18
+release
+push 6160 3489 10
+press circle
+steps 70
+press down
+steps 8
+press right
+steps 8
+press circle
+steps 60
+state supplies
+steps 20
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 12
+press circle
+steps 100
+press down
+steps 8
+press left
+steps 8
+press circle
+steps 12
+press circle
+steps 15
+press up
+steps 8
+press circle
+steps 120
+press cross
+steps 10
+press start
+steps 30
+state loaded
+hold cross
+push 5990 3560 16
+push 5970 3700 14
+release
+push 5920 3730 5
+press start
+steps 25
+press right
+steps 6
+press circle
+steps 12
+press circle
+steps 100
+state chain-off
+# The boat
+wait 48BF60&FFFF=2
+steps 60
+push 5880 3700 6
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+state boat
+wait 48BF60&FFFF=2
+steps 9
+picture on-the-water
+state on-the-water
+# The queen leech. His own gun first, seven shots, then the handgun. Reared up she takes no hit from a level aim
+press start
+steps 20
+press down
+steps 6
+press down
+steps 6
+press circle
+steps 10
+press circle
+steps 15
+press cross
+steps 20
+push 5805 11800 5
+hold r1
+steps 30
+press circle
+steps 38
+press circle
+steps 38
+press circle
+steps 38
+press circle
+steps 34
+press circle
+steps 38
+press circle
+steps 38
+press circle
+steps 38
+press circle
+steps 42
+release
+steps 25
+press start
+steps 25
+press up
+steps 8
+press circle
+steps 12
+press circle
+steps 20
+press cross
+steps 20
+steps 30
+push 5805 11800 5
+hold r1
+steps 25
+press circle
+steps 28
+press circle
+steps 28
+press circle
+steps 28
+press circle
+steps 22
+press circle
+steps 28
+press circle
+steps 28
+release
+hold cross
+push 5811 9000 20
+release
+push 5805 11800 5
+hold r1
+steps 25
+press circle
+steps 24
+press circle
+steps 24
+press circle
+steps 24
+press circle
+steps 24
+press circle
+steps 24
+press circle
+steps 24
+press circle
+steps 24
+press circle
+steps 24
+press circle
+steps 24
+release
+steps 40
+push 5805 11800 4
+hold r1
+steps 25
+press circle
+steps 24
+press circle
+steps 24
+press circle
+steps 24
+press circle
+steps 24
+release
+state queen-dead
+# The way out is behind her
+wait 48AD94&1000000=1000000
+wait 48BF60&FFFF=2
+steps 30
+state way-free
+hold cross
+push 5800 12600 800
+push 5800 12750 80
+release
+wait 48BF60&FF=D
+steps 60
+state results
+# What is new in the collection, page by page, and the game saves
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 259
+picture saved
+state saved
+press circle
+steps 59
+picture next-scenario
+state next-scenario

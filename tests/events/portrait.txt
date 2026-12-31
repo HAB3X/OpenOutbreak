@@ -1,0 +1,28 @@
+# The big portrait is one thing; the ground beside it, and between the small figures, is nothing
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+mouse to 940 320            # under the arrow at the right
+wait 3
+picture under-the-arrow
+click
+wait 40
+still characters
+mouse to 560 320            # his face, with a small figure behind it
+wait 3
+picture face
+click
+until company
+wait 10
+key tap Enter
+until difficulty

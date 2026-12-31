@@ -1,0 +1,73 @@
+# David's parts dropped on a broken shotgun mend it
+# says: 3973C8 is B0045
+wait 700
+key tap Enter
+until main menu
+wait 20
+unlock
+wait 5
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap A
+wait 40
+key tap A
+wait 40
+key tap A
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap D
+wait 25
+key tap D
+wait 25
+key tap D
+wait 25
+key tap D
+wait 25
+key tap Enter
+until company
+wait 10
+key tap Enter
+until partners
+wait 40
+key tap Enter
+wait 30
+key tap D
+wait 30
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 200
+key tap Escape
+until play
+wait 60
+set 3973C8&FFFF0000=1C60000
+set 477A54=33
+set 3973C4&FF00=0
+set 3973EC&FF=1
+key tap Tab
+until inventory
+wait 20
+value 3973C8
+mouse to 880 378
+wait 5
+click
+wait 30
+mouse to 885 273
+wait 5
+button down left
+wait 2
+mouse to 845 265
+wait 3
+mouse to 806 193
+wait 12
+button up left
+wait 60
+value 3973C8

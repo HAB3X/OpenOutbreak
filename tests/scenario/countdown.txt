@@ -1,0 +1,296 @@
+# The three minutes on the roof run out. His health is filled up now and then, so that it is the time that ends the game and not the crows.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The opening movie, then the scene in front of the bar
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF78=1
+state first-step
+wait 48BF78=1E
+state second-1
+wait 48BF78=12C
+state second-10
+# The handgun on the counter, the kitchen knife behind it
+walk 8490 12985 40
+press circle
+steps 40
+press circle
+steps 60
+walk 8675 13101 40
+walk 8928 13049 60
+walk 8920 12694 60
+walk 8925 12459 50
+walk 8960 12380 30
+press circle
+steps 40
+press circle
+steps 60
+state knife
+# The knife in hand
+press start
+steps 20
+press right
+steps 5
+press circle
+steps 15
+press circle
+steps 20
+press cross
+steps 10
+press start
+steps 20
+walk 8921 12459 50
+walk 8920 12694 60
+walk 8928 13049 60
+state knife-in-hand
+# The staff room key, on the counter
+walk 8920 12694 40
+walk 8921 12459 40
+walk 8576 12373 40
+walk 8564 12708 40
+push 8671 12751 15
+press circle
+steps 40
+press circle
+steps 60
+state key
+walk 8576 12373 40
+walk 8921 12459 40
+walk 9198 12700 40
+walk 9200 12618 8
+push 9200 12500 14
+# The key opens the staff door
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 15
+press circle
+steps 60
+state staff-door
+# The staff corridor and the stairs to the first floor
+steps 60
+push 9200 12500 4
+press circle
+steps 130
+state room-2
+walk 9214 12440 40
+walk 9319 12434 40
+walk 9785 12446 40
+walk 9762 13202 14
+walk 9762 13202 14
+steps 10
+state room-5
+# The newspaper lies on the blue key; the key opens the inner door
+walk 9833 13251 40
+walk 9770 13368 40
+walk 9523 13287 40
+walk 9451 13097 40
+walk 9124 13046 40
+walk 8648 13029 40
+walk 8279 13096 40
+walk 7998 13154 40
+walk 8041 13391 14
+push 7898 13426 20
+press circle
+steps 40
+press circle
+steps 60
+press circle
+steps 40
+press circle
+steps 60
+state blue-key
+walk 8041 13391 40
+walk 7998 13154 40
+walk 8279 13096 40
+walk 8648 13029 40
+walk 8650 13010 14
+push 8650 12800 12
+press start
+steps 25
+press down
+steps 6
+press right
+steps 6
+press circle
+steps 15
+press circle
+steps 90
+state blue-key-used
+push 8650 12800 5
+press circle
+steps 120
+state inner-door
+walk 8939 12765 40
+walk 9250 12780 40
+walk 9406 12806 40
+walk 9395 12800 14
+push 9500 12800 6
+press circle
+steps 130
+state room-B
+# The forklift key
+walk 9699 12905 14
+push 9700 13100 6
+press circle
+steps 130
+state room-C
+walk 9635 13467 20
+push 9560 13484 15
+press circle
+steps 30
+press circle
+steps 60
+state forklift-key
+walk 9654 13334 40
+walk 9695 13124 40
+walk 9699 13085 14
+push 9700 12900 16
+press circle
+steps 130
+state room-B-again
+# The forklift lifts the crate; behind it is the way to the upper walkway
+walk 9683 12723 40
+walk 9589 12585 40
+walk 9454 12392 40
+walk 8278 12392 40
+walk 8108 12424 40
+walk 7978 12553 40
+walk 7937 12807 40
+walk 7981 13025 40
+walk 8087 13266 40
+walk 8302 13259 40
+walk 8411 13374 40
+push 8600 13390 60
+press start
+steps 25
+press down
+steps 6
+press right
+steps 6
+press circle
+steps 15
+press circle
+steps 60
+state forklift
+push 8620 13391 10
+press circle
+steps 40
+press left
+steps 5
+press circle
+steps 330
+state crate-lifted
+walk 8411 13374 40
+walk 8126 13444 40
+walk 8135 13580 15
+push 8300 13580 8
+press circle
+steps 40
+stick 0 -1 250
+steps 40
+state upper-walkway
+# By the walkway into the attic, and out on the roof
+walk 8440 13600 30
+walk 8750 13600 30
+walk 8960 13400 60
+walk 8990 13295 30
+state walkway-end
+walk 8979 13040 40
+steps 90
+state room-D
+walk 8972 12802 40
+walk 9396 12811 40
+walk 9402 13144 40
+walk 9430 13150 20
+push 9600 13150 12
+press circle
+steps 130
+state room-E
+# The fence gives way to the knife; a scene, and then three minutes to get out. Along behind the sign, and the jump: he hangs
+# from the edge until he has pressed 60 times
+walk 9688 13149 40
+walk 9690 12522 40
+walk 9005 12523 40
+walk 8426 12548 40
+walk 8369 13098 40
+walk 7861 13096 40
+walk 7830 13380 20
+push 7830 13900 15
+hold r1
+steps 15
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+release
+steps 60
+wait 48BF60&FF=2
+steps 10
+state countdown
+steps 500
+set 477314&FFFF=8FC,477970&FF=0
+steps 500
+set 477314&FFFF=8FC,477970&FF=0
+steps 500
+set 477314&FFFF=8FC,477970&FF=0
+steps 500
+set 477314&FFFF=8FC,477970&FF=0
+steps 500
+set 477314&FFFF=8FC,477970&FF=0
+steps 500
+set 477314&FFFF=8FC,477970&FF=0
+steps 500
+set 477314&FFFF=8FC,477970&FF=0
+steps 500
+set 477314&FFFF=8FC,477970&FF=0
+steps 500
+set 477314&FFFF=8FC,477970&FF=0
+steps 500
+set 477314&FFFF=8FC,477970&FF=0
+state nearly-over
+wait 48BF60&FFFF=304
+steps 60
+steps 150
+state time-over
+wait 48BF60&FF=D
+steps 60
+state results
+press circle
+steps 100
+steps 200
+state after

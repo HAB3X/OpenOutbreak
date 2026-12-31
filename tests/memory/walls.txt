@@ -1,0 +1,36 @@
+# Below Freezing Point, room 15, at a corner of the wall: its memory is what tools/trial.py takes steps in, every way, beside the
+# original's code. At this corner a step touches more edges than faces, and the game reads a list further than it has filled it.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+set 305DD8=1F
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+set 2F88B0&FF000000=23000000
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF60&FF=2
+steps 10
+set 48AEC8&FF=0
+set 3065B0=150023
+set 3065A8&FF=1
+wait 3065AC&FFFF=15,48BF60&FF=2
+steps 125
+set 476E08=44516000,476E0C=c4e10000,476E10=45850666
+steps 6
+memory walls
+steps 20

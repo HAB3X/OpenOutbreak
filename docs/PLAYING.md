@@ -1,106 +1,103 @@
 # Playing
 
-## You need
+You need your own copy of Biohazard Outbreak as a disc image: one file with the whole disc. File 1 and File 2 each have their own.
 
-- One of these computers:
-  - a Mac on macOS 26 or later, Apple silicon or Intel;
-  - a Windows 10 or 11 PC, 64-bit (x64);
-  - a Linux PC, x86_64 or 64-bit ARM, with glibc 2.43 or later (Ubuntu 26.04 or newer), Qt 6, and Python 3 with Pillow
-    and NumPy (`sudo apt install libqt6widgets6 qt6-qpa-plugins python3 python3-pil python3-numpy`).
-- A disc image (`.iso`, or `.cue` + `.bin`) of your own Japanese copy:
-  - File 1: SLPM-65428
-  - File 2: SLPM-65692, v1.03
+## Start
 
-Other versions (USA, Europe) aren't supported. obsrv.org only accepts the Japanese discs.
+1. Open OpenOutbreak.
+   - **Mac:** take the app out of the ZIP. The first time macOS blocks it: open System Settings > Privacy & Security and choose Open Anyway.
+   - **Windows:** take the whole folder out of the ZIP, then open `OpenOutbreak.exe`. If Windows warns you, choose More info, then Run anyway.
+   - **Linux:** unpack the file and open `OpenOutbreak` in it. It needs glibc 2.35 or later.
+   Windows and Linux also need a graphics driver with Vulkan, of any version.
+2. Drop your disc image on the window, or choose **Browse…**. **Scan for Games** looks in Downloads, Documents, Desktop, Movies and Games; a Mac asks
+   you before it lets a program look there.
+3. Choose the **Game Language**: English, or 日本語 for the text of your disc. English is chosen already.
+4. Choose **Play**. The disc is verified in the background, also on other pages and while you play. If you close OpenOutbreak
+   before that is done, it goes on next time.
 
-## First run
+Next time it opens on the home screen.
 
-1. Download the file for your computer from the [latest release](https://github.com/HAB3X/OpenOutbreak/releases/latest)
-   and unpack it anywhere.
-2. Open the launcher: "OpenOutbreak" on a Mac, "OpenOutbreak.exe" on Windows (release 0.2.0: "Biohazard Outbreak Launcher" and "Biohazard Outbreak.exe"), `biohazard-launcher`
-   on Linux. The first time, macOS blocks it (System Settings › Privacy & Security › Open Anyway), and Windows may show
-   "Windows protected your PC" (More info › Run anyway).
-3. The install wizard asks for your disc image and the language. In English it makes the English patch from your disc
-   (about a minute). Add the other game the same way from the launcher's Play page.
-4. Choose File 1 or File 2 and press Play.
+## Which files work
 
-If macOS asks whether the app may access a folder, click Allow: that's where your disc image is.
+| File | Works |
+|---|---|
+| Japanese File 1, SLPM-65428 | yes |
+| Japanese File 2, SLPM-65692 | yes |
+| American and European discs | not yet |
+| Changed copies, such as fan translations | no: the English text is built in, so the original disc is all you need |
 
-## The launcher
+The image can be an `.iso`, `.img` or `.bin` file, or a `.cue` with its `.bin`. Your file is only read, never changed. Keep it where it is: the
+game reads from it while you play. If you move it, choose it again.
 
-- **Play**: choose the game, add a game, and start it.
-- **Settings** are in the game: OPTIONS › Controller opens them, and so does Escape while you play. The settings changed most often come first on
-  each tab, the technical ones sit under Advanced at the bottom, and the last row puts the tab back as it was.
-- **Leaving a scenario:** Escape, then Quit, the last tab (press Up once). It asks first. The results are shown, then the main menu.
-- **Online**: the DNS server used for obsrv.org.
-- **Advanced**: the game's settings folder and options for testing.
+## Keys
 
-## Controls
+| | Keyboard | Mouse | Controller |
+|---|---|---|---|
+| Move | arrows, or Tab | point | direction buttons, left stick |
+| Choose | Enter or Space | click | lower button |
+| Change a setting | left and right | click ‹ or › | left and right |
+| Back | Esc | click Back | right button |
+| Original Mode of the chosen game, on the first page | O | click | upper button |
+| Full screen | F11, or Alt and Enter | | |
 
-| Key | In play | In menus |
-|---|---|---|
-| W A S D | move | move |
-| Right mouse (hold) | ready weapon, aim | nothing |
-| Left mouse | attack, fire | click |
-| E, Return | action, pick up | confirm |
-| Left Shift (hold) | run | back |
-| R | reload | |
-| Space | ad-lib | |
-| M | map | |
-| 1–4 (F to call a partner) | appeals | |
-| Tab | status screen | |
-| Escape | pause menu | back |
-| C / V / middle mouse or B | recenter / alt view / swap shoulder (Modern camera) | |
+The keys at the bottom of each page are buttons too. A double click counts as one click. The window can be as small as 800 by 600.
+The keys of the game itself are in [CONTROLS.md](CONTROLS.md). With a controller, files are chosen in a list of our own.
 
-Everything can be rebound in the settings' Keys tab (OPTIONS › Controller › Keys in the game, or the launcher). Controllers work as a PS2 pad.
+## Playing with friends
 
-## Online
+In the game, choose **Network Play**. Everyone needs the same game, File 1 or File 2.
 
-Make an account on [obsrv.org](https://obsrv.org) first. In the game: NETWORK PLAY, let it make a NET file, then log in with
-your forum ID and password. Details: [network.md](network.md).
+- **Host** opens a room. **Visibility** says who can come: **Local** for players in your home network, **Internet** for everyone who has the code, **Code Only**
+  for a room that no list shows. With **Internet** the game asks your router to let players through, and to close again when you leave the room.
+- **Join** shows the rooms in your home network under **LOCAL**. For a friend elsewhere choose **Code or IP** and type the code from their room, or the IP address shown there.
+- If your router doesn't open the room, the game names two ports. Open them for TCP in your router's settings and give your friends your IP address in
+  place of the code. Some providers block incoming players altogether; then somebody else has to host.
+- The first time, your Mac or Windows may ask whether OpenOutbreak may accept connections or find devices in your network. Allow it, or nobody can join you.
+- The code contains your internet address. Give it to people you trust.
+- **Voice chat** is off until you turn it on under **Options**, **Sound**, **Voice Chat...**. Then hold B to talk. In play you hear the others from where their characters stand. In the
+  room you can mute anybody. The first time, a Mac asks whether OpenOutbreak may use the microphone; say no and you can still listen.
 
-## Drawing the graphics
+## Playing on a fan server
 
-OPTIONS › Display › Renderer picks how the picture is drawn. It takes effect the next time you start the game.
+Choose **Network Play**, **Join**, **SERVERS**, then **Add**. Type any name for the server, then the DNS number that it publishes, under **DNS or Address**. An
+address or a host name works there too. Your computer's own DNS setting stays as it is. **Connect** asks for the ID and password that you have on that server.
+Use a password that you use nowhere else.
 
-- **OpenGL** is what Windows and Linux use unless you choose otherwise. On a Mac with Apple silicon the default is Metal.
-- **Vulkan** is new and is never chosen for you. It appears in the list only where the program was built with it. If your
-  graphics card has no Vulkan driver, or can't do what the game needs, or the window can't use it, the game says why in
-  `logs/latest.log` and draws with OpenGL instead.
-- **Software** draws on the processor. It is slow, and it is there for testing.
+Many fan servers use a certificate of their own. The game then shows its fingerprint once and asks whether you trust it. If the server's owners publish the
+fingerprint, compare the two first.
 
-If the graphics card stops answering while you play on Vulkan, the game does not crash: the picture stops updating, the log says why,
-and the next start uses OpenGL. Choose Vulkan again in the list to try it once more. (The same switch for a single run is
-`--gs vulkan`, `--gs hardware` for OpenGL.)
+## What else there is
 
-Vulkan keeps what it has learned about your card in `vulkan_pipelines.cache` in the settings folder, so the second start is
-quicker. Delete it any time; it is made again.
+Custom difficulty and cheats: [CUSTOM.md](CUSTOM.md).
+
+- **Original Mode** plays just like the disc, with its own text and graphics. The language can't be chosen then.
+- **Saves.** Your save is backed up before and after you play, and before anything replaces it. When no backup can be made, you are asked before the
+  game starts. **Back Up** makes a backup that is never thrown away; of the automatic ones, marked **Automatic**, the last 10 are kept. **Restore** and
+  **PCSX2 Memory Card** ask before they replace your save. The memory card is a `.ps2` file, with saves of File 1, File 2 or both; when any part of a
+  save on it is damaged, nothing is imported. PCSX2's cards that are folders can't be imported yet.
+- **Mods.** Drop a texture pack on the window: a folder, or a ZIP, 7Z or RAR file. Your download stays as it is; what belongs to your discs is copied. Left and right turn a pack on and off,
+  Enter opens its page, and dragging changes the order: where two change the same picture, the upper one counts. All profiles have the same packs. Original Mode uses none. On Linux, ZIP, 7Z
+  and RAR files need `bsdtar`, which is in a package of that name or in `libarchive-tools`.
+- **Profiles**, on the page Saves: one for each player, with saves, backups, settings and controls of its own for both games. The one in use is named on the first page too, where Enter goes on
+  to the next. What you have already belongs to **Player 1**. A deleted profile is moved to the folder `Deleted Profiles`; to have it back, close OpenOutbreak and move its folder into `profiles`.
+- **Updates.** When there is a newer version, a line on the first page says so. **Update** downloads it and starts the launcher again; saves, settings and mods stay. **Later** leaves it until
+  the next start. **Check for Updates**, in Settings, turns the looking off. It asks GitHub for the list of versions, and sends nothing about you.
+- **Settings** has the game's language, Appearance, Disc Images, a desktop shortcut and Troubleshooting. To have the game in Steam, make the shortcut, then
+  choose Add a Game and Add a Non-Steam Game there.
+- **Appearance** has larger text, high contrast and reduced motion. The last two follow your computer until you choose. **Background** is a painting from your disc, another at each
+  start; or choose one, or the film. With the disc of File 2 there are 29, with only File 1 there are 18.
+- **Disc Images** shows whether an image is verified, modified, unreadable or missing, and lets you choose another. The first page says so as well when
+  something is wrong.
+
+The rest of the settings are the game's: [SETTINGS.md](SETTINGS.md).
+
+## If the game doesn't start
+
+The launcher comes back and says what happened. **View Report** leads to the report. The page shows the short form; saved or copied it has the
+game's log as well. It isn't sent to anyone.
+**Troubleshooting**, in Settings, can run the game once in original mode and verify the disc again.
 
 ## Where your files are
 
-Each game has its own settings folder, `SLPM_654.28` (File 1) or `SLPM_656.92` (File 2), in:
-
-- macOS: `~/Library/Application Support/PS2 Native Runtime/` (in Finder: Go › Go to Folder);
-- Windows: `%APPDATA%\PS2 Native Runtime\`;
-- Linux: `~/.local/share/PS2 Native Runtime/` (or `$XDG_DATA_HOME`).
-
-The launcher's Advanced page shows the folder it uses.
-
-| What | File |
-|---|---|
-| Saves | `memcards/port0.ps2` (backups in `memcards/backups`) |
-| Settings | `options.txt`, `graphics.txt`, `bindings.txt` |
-| Vulkan's cache and its "card stopped" note | `vulkan_pipelines.cache`, `vulkan_lost.txt` |
-| Logs | `logs/latest.log`, `logs/previous.log` |
-
-## If something goes wrong
-
-Send `logs/latest.log` with your [bug report](https://github.com/HAB3X/OpenOutbreak/issues/new/choose). After a
-crash and a restart, the crash is in `logs/previous.log`. Known bugs: [KNOWN BUGS.md](../KNOWN%20BUGS.md).
-
-## Licences
-
-Biohazard Outbreak belongs to Capcom. The downloads include SDL 3, Qt, the fonts Luckiest Guy, Fredoka, Arimo, Archivo
-Narrow, Barlow, Nunito Sans and Inter, and stb_truetype; the Mac and Windows downloads also include Python, Pillow and
-NumPy, and the Windows one the MinGW-w64 runtime. Their licences are in `licenses/` (on a Mac:
-`Contents/Resources/licenses` inside the app).
+In the folder `OpenOutbreak`: on a Mac in `~/Library/Application Support`, on Windows in `%APPDATA%`, on Linux in `~/.local/share`. `file1` holds `saves`, `backups`, `settings.txt`
+and `controls.txt`, and `file2` the same for File 2. DATA CONVERT in the game needs the two side by side. Other profiles than the first have the same in `profiles`; `launcher.ini` remembers your disc and what you chose in Appearance.

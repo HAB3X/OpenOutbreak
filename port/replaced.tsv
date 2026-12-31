@@ -1,0 +1,148 @@
+# Functions of the game whose C this port does not compile, because ours stands in for them
+# file	function	where ours is, and why
+# A row that begins with [1] or [2] holds for that game alone. The files are File 1's; File 2's are found by the function's name.
+src/engine/maths/engine_math.c	flPS2SinCosFast	port/maths/sine.c: vector-unit instructions
+[2] src/engine/maths/engine_math.c	flPS2SinCosFastTail	port/maths/sine.c: the second half of the function above; nothing else goes there
+src/engine/maths/engine_math.c	flmatInit	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatInit33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatMakeScale	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatMakeScale33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatMakeTrans	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatTranspose33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatMul	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatMul2	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatMul33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatMul33_2	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatInvert	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatCopy	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatBlend	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	RotateX	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	RotateY	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	RotateZ	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatRotX33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatRotY33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatRotZ33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatSetXYZ33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatSetXZY33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatSetYXZ33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatSetZYX33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatRotXYZ33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatRotXZY33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatRotZYX33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flmatRotZXY33	port/maths/matrices.c: vector-unit instructions
+src/engine/maths/engine_math.c	flvecApplyMat33	port/maths/vectors.c: vector-unit instructions
+src/engine/maths/engine_math.c	flvecApplyMat33_2	port/maths/vectors.c: vector-unit instructions
+src/engine/maths/engine_math.c	flvecApplyMatTrans	port/maths/vectors.c: vector-unit instructions
+src/engine/maths/engine_math.c	flvecCalcLength	port/maths/vectors.c: vector-unit instructions
+src/engine/maths/engine_math.c	flvecCalcDistance	port/maths/vectors.c: vector-unit instructions
+src/engine/maths/engine_math.c	flvecNormalize	port/maths/vectors.c: vector-unit instructions
+src/engine/maths/engine_math.c	flvecInnerProduct	port/maths/vectors.c: vector-unit instructions
+src/engine/maths/engine_math.c	flvecOuterProduct	port/maths/vectors.c: vector-unit instructions
+src/engine/maths/engine_math.c	flSqrt	port/maths/vectors.c: vector-unit instructions
+src/engine/maths/geom.c	PointToPoint	port/maths/geometry.c: vector-unit instructions
+src/engine/maths/geom.c	sub_xz	port/maths/geometry.c: vector-unit instructions
+src/engine/maths/geom.c	Vec3_Add	port/maths/geometry.c: vector-unit instructions
+src/engine/maths/geom.c	Vec3_Sub	port/maths/geometry.c: vector-unit instructions
+src/engine/maths/geom.c	Vec3_Scale	port/maths/geometry.c: vector-unit instructions
+src/engine/drawing/projection.c	Mat_MakeBasisXAxisXY	port/maths/axes.c: vector-unit instructions
+src/engine/drawing/projection.c	Mat_BuildBasisXZ	port/maths/axes.c: vector-unit instructions
+src/engine/drawing/projection.c	Mat_MakeBasisYAxisYZ	port/maths/axes.c: vector-unit instructions
+src/engine/drawing/projection.c	Mat_MakeBasisZAxisZY	port/maths/axes.c: vector-unit instructions
+src/engine/drawing/projection.c	Mat_ScaleAll	port/maths/matrices.c: vector-unit instructions
+src/engine/drawing/projection.c	flmatScale33	port/maths/matrices.c: vector-unit instructions
+src/engine/models_and_animation/anim_curve.c	flFCVFcurveInterpolateLinear	port/maths/keys.c: vector-unit instructions
+src/engine/models_and_animation/anim_curve.c	flFCVFcurveInterpolateHermite	port/maths/keys.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	flPS2matMul	port/maths/light_headers.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	flPS2matMul2	port/maths/light_headers.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	flPS2matMulNormalize33	port/maths/light_headers.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	PS2SHADER_ADD_LIGHTVECD3	port/maths/light_headers.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	PS2SHADER_ADD_LIGHTVECP1	port/maths/light_headers.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	PS2SHADER_ADD_LIGHTVECD1P2	port/maths/light_headers.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	PS2SHADER_ADD_LIGHTVECD1P2_2	port/maths/light_headers.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	PS2SHADER_ADD_LIGHTCOL3	port/maths/light_headers.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	PS2SHADER_ADD_LIGHTCOL3_2	port/maths/light_headers.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	PS2SHADER_ADD_UVSCROLL	port/maths/light_headers.c: vector-unit instructions
+src/engine/models_and_animation/vu1_headers.c	PS2SHADER_FLMATRIX_COPY	port/maths/light_headers.c: vector-unit instructions
+src/engine/memory/block_copy.c	flPS2_Mem_move	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Mem_move16	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Mem_move16_8A	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Mem_move16_16A	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Mem_move32	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Mem_move32_8A	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Mem_move32_16A	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Mem_move64	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Clear_Mem	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Clear_Mem16_16A	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Fill_Mem	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/memory/block_copy.c	flPS2_Fill_Mem16_16A	port/maths/block_copy.c: a loop in PS2 instructions
+src/engine/drawing/ingame.c	draw_room_parts	port/drawing/room.c: in a wide picture it shows more of the room
+src/engine/drawing/sprite2d.c	Sprite2D_DrawRectGame	port/drawing/sprites.c: writes the graphics chip's commands
+src/engine/drawing/sprite2d.c	Sprite2D_DrawTexRectGame	port/drawing/sprites.c: writes the graphics chip's commands
+src/engine/drawing/sprite2d.c	emit_flat_screen_triangle	port/drawing/sprites.c: writes the graphics chip's commands
+src/engine/drawing/sprite2d.c	Sprite2D_DrawTexTriGame	port/drawing/sprites.c: writes the graphics chip's commands
+src/engine/drawing/sprite2d.c	Sprite2D_DrawRectScreen	port/drawing/sprites.c: writes the graphics chip's commands
+src/engine/drawing/sprite2d.c	Sprite2D_FillScreenRect	port/drawing/sprites.c: writes the graphics chip's commands
+src/engine/drawing/sprite2d.c	Sprite2D_DrawTexRectScreen	port/drawing/sprites.c: writes the graphics chip's commands
+src/engine/drawing/sprite2d.c	Sprite2D_DrawTexTriScreen	port/drawing/sprites.c: writes the graphics chip's commands
+src/engine/drawing/sprite2d.c	Sprite2D_DrawGradientRect	port/drawing/sprites.c: writes the graphics chip's commands
+src/menus/title_screen/title.c	Sprite2D_DrawTexRectAtDepth	port/drawing/title_pictures.c: writes the graphics chip's commands
+src/engine/drawing/gfxstate.c	flPS2SendRenderState_SCISSOR	port/drawing/settings.c: writes the graphics chip's commands
+src/engine/drawing/gfxstate.c	flPS2SendRenderState_ZBUF	port/drawing/settings.c: writes the graphics chip's commands
+src/engine/drawing/gfxstate.c	flPS2SendRenderState_TEST	port/drawing/settings.c: writes the graphics chip's commands
+src/engine/drawing/gfxstate.c	flPS2SendRenderState_ALPHA	port/drawing/settings.c: writes the graphics chip's commands
+src/engine/drawing/gfxstate.c	flPS2SendRenderState_FOGCOL	port/drawing/settings.c: writes the graphics chip's commands
+src/engine/drawing/gsstate.c	Gs_QueueTexFilter	port/drawing/settings.c: writes the graphics chip's commands
+src/engine/drawing/gsstate.c	Gs_SendTexRegisters	port/drawing/settings.c: writes the graphics chip's commands
+src/engine/starting_up/frame.c	flPS2DrawPreparation	port/drawing/frame.c: writes the graphics chip's commands
+src/engine/drawing/gs_setup.c	Gs_ShowFrame	port/drawing/frame.c: writes the graphics chip's commands
+src/engine/pictures_and_textures/texture.c	flPS2VramTrans	port/drawing/frame.c: writes the graphics chip's commands
+src/engine/drawing/dma_packets.c	flPS2VIF1MakeEndLoadImage	port/drawing/frame.c: writes the graphics chip's commands
+src/engine/movies/movie.c	upload_and_draw_movie_frame	port/drawing/movies.c: writes the graphics chip's commands
+src/engine/models_and_animation/mesh_packets.c	flPS2ConvClayData	port/drawing/meshes.c: writes the graphics chip's commands
+src/engine/models_and_animation/mesh_packets.c	Model_BuildPartPackets	port/drawing/meshes.c: writes the graphics chip's commands
+src/engine/models_and_animation/mesh_packets.c	flPS2ClayRetouchMaterialTag	port/drawing/meshes.c: writes the graphics chip's commands
+src/engine/models_and_animation/mesh_packets.c	flExecuteClay	port/drawing/meshes.c: writes the graphics chip's commands
+src/engine/models_and_animation/mesh_packets.c	flReleaseClayHandle	port/drawing/meshes.c: writes the graphics chip's commands
+src/engine/text/font.c	expand_glyph_pixels_for_frame	port/drawing/letters.c: writes the graphics chip's commands
+src/engine/text/font.c	append_font_texture_glyph_packet	port/drawing/letters.c: writes the graphics chip's commands
+src/engine/text/font.c	append_font_blend_and_clamp_packet	port/drawing/letters.c: writes the graphics chip's commands
+src/engine/text/font.c	append_font_palette_uploads	port/drawing/letters.c: writes the graphics chip's commands
+src/engine/text/font.c	expand_glyph_2bit_to_4bit	port/drawing/letters.c: unpacks a letter's dots for the graphics chip
+src/engine/text/font.c	end_font_packet_segment	port/drawing/letters.c: writes the graphics chip's commands
+src/engine/drawing/drawlist.c	DrawList_PublishMain	port/drawing/letters.c: writes the graphics chip's commands
+src/engine/drawing/drawlist.c	DrawList_SendFrame	port/drawing/letters.c: writes the graphics chip's commands
+src/menus/inventory_map_and_files/append_item_icon_sprite_f1.c	append_item_icon_sprite	port/drawing/menu_pictures.c: writes the graphics chip's commands
+src/menus/inventory_map_and_files/files_and_map.c	append_palette_uploads	port/drawing/menu_pictures.c: writes the graphics chip's commands
+src/menus/inventory_map_and_files/files_and_map.c	append_map_psm4_texture_upload_reference	port/drawing/menu_pictures.c: writes the graphics chip's commands
+src/menus/inventory_map_and_files/files_and_map_2.c	build_file_icon_packet	port/drawing/menu_pictures.c: writes the graphics chip's commands
+src/menus/inventory_map_and_files/files_and_map_f1.c	append_item_icon_clut_upload_reference	port/drawing/menu_pictures.c: writes the graphics chip's commands
+src/menus/inventory_map_and_files/files_and_map_f1.c	append_file_clut_upload_reference	port/drawing/menu_pictures.c: writes the graphics chip's commands
+src/menus/inventory_map_and_files/files_background_f1.c	append_background_sprite	port/drawing/menu_pictures.c: writes the graphics chip's commands
+src/menus/inventory_map_and_files/map_add_room_sprite.c	Map_AddRoomSprite	port/drawing/menu_pictures.c: writes the graphics chip's commands
+src/menus/inventory_map_and_files/menu_border_f1.c	draw_menu_border	port/drawing/menu_pictures.c: its sides lie at the edges of a wider picture
+src/engine/drawing/dmaq.c	flPS2DmaAddQueue	port/drawing/menu_pictures.c: writes the graphics chip's commands
+src/game/camera/room_cameras.c	UnitNormalVectorCCW	src/engine/maths/geom.c has the same function; the port has room for one of a name
+src/engine/drawing/ingame.c	Shadow_DrawQueued	port/drawing/shadows.c: writes the graphics chip's commands
+src/engine/drawing/ingame.c	open_shadow_packet	port/drawing/shadows.c: writes the graphics chip's commands
+src/engine/drawing/ingame.c	Shadow_LayBufferOverScreen	port/drawing/shadows.c: writes the graphics chip's commands
+src/engine/drawing/ingame.c	draw_drop_shadow	port/drawing/shadows.c: writes the graphics chip's commands
+src/engine/drawing/ingame.c	Shadow_DrawStripVolume	port/drawing/shadows.c: writes the graphics chip's commands
+libraries/open_source/libgcc/libgcc_2.c	litodp	tools/lower/lower.cpp writes this step itself, as clang makes it: a whole number becomes an 8-byte decimal
+src/engine/controllers_and_keyboard/ctrl.c	copy_mapped_input_to_actor	port/play/controller_type.c: a TYPE counts in play only
+src/engine/controllers_and_keyboard/ctrl.c	build_menu_input_snapshot	port/play/controller_type.c: a TYPE counts in play only
+[1] src/menus/inventory_map_and_files/files_and_map.c	copy_controller_to_menu_input	port/play/controller_type.c: a TYPE counts in play only
+[2] src/menus/title_screen/own2_f2.c	Sprite_DrawScrollStrip	port/drawing/title_pictures.c: writes the graphics chip's commands
+[2] src/menus/title_screen/own2_f2.c	draw_filled_rectangle	port/drawing/title_pictures.c: writes the graphics chip's commands
+src/online/connection/ave_wrap_results.c	Ave_TcpStat	network/game_calls.c: the PC has its own network
+src/online/connection/ave_tcp_send.c	Ave_TcpSend	network/game_calls.c: the PC has its own network
+src/online/connection/ave_rpc_receive.c	Ave_TcpRecv	network/game_calls.c: the PC has its own network
+src/online/connection/ave_rpc_semaphore.c	Ave_TcpClose	network/game_calls.c: the PC has its own network
+src/online/connection/ave_wrap.c	Ave_TcpAbort	network/game_calls.c: the PC has its own network
+src/online/connection/ave_wrap.c	Ave_TcpDelete	network/game_calls.c: the PC has its own network
+src/online/connection/net_interface_ave.c	CpInetInterfaceProblem	network/game_calls.c: the PC has its own network
+src/online/connection/device_and_session_start.c	DeviceModuleInitialize_blocking	network/game_calls.c: the PC has its own network
+src/online/connection/session_getters.c	CngNetTimeGet	network/game_calls.c: the PC has its own clock
+src/online/connection/ave_wrap.c	Ave_SetOpt	network/game_calls.c: a line is set right when it is opened
+src/online/connection/ave_wrap_results.c	Ave_GetOpt	network/game_calls.c: the same
+src/engine/starting_up/frame.c	constant_zero_leaf_1AF5C0	port/online/way_out.c: the way out of a match with a step that does not end
+[2] src/menus/collection/collection_f2.c	CollectionPicture_DrawPackets	port/drawing/title_pictures.c: sends the graphics chip's commands

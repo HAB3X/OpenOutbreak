@@ -1,0 +1,25 @@
+# The original game as a yardstick: its own machine code, translated by the old port's tools and run on that port's runtime without
+# any of that port's changes to the game. tools/original.py builds and runs it; nothing here is part of the port.
+cmake_minimum_required(VERSION 3.20)
+project(original C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(OLD_PORT "" CACHE PATH "The old port's folder")
+set(CONFIG "" CACHE FILEPATH "The translator's settings, without the old port's changes to the game")
+set(DISC "" CACHE FILEPATH "The player's disc image")
+set(BOOT_FILE "" CACHE STRING "The game's boot program on that disc")
+set(BOOT_FILE_SIZE "" CACHE STRING "Its size in bytes")
+set(GAME_FOLDER "" CACHE PATH "Where the tools wrote game_addresses.h and original_names.h for this game")
+add_subdirectory(${OLD_PORT}/ps2-native-runtime runtime)
+ps2_recompile(original_code CONFIG ${CONFIG} DISC ${DISC} EXECUTABLE ${BOOT_FILE} FILES 64)
+# The PS2 rounds a product before it adds to it. An Apple chip would do both in one step here, with another last digit.
+target_compile_options(original_code PRIVATE -ffp-contract=off)
+add_executable(original main.cpp movie_clock.cpp sound_log.cpp ../../platform/script.c ../../platform/script_pad.c ../../platform/script_state.c ${OLD_PORT}/src/loadhigh.cpp ${OLD_PORT}/src/usbsrch.cpp)
+target_include_directories(original PRIVATE ${OLD_PORT}/src ${GAME_FOLDER})
+target_compile_options(original PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-include original_names.h>)
+target_compile_definitions(original PRIVATE BOOT_FILE="${BOOT_FILE}" BOOT_FILE_SIZE=${BOOT_FILE_SIZE})
+# Only a copy of the old port made for it can leave painting out (ORIGINAL_PAINTS in main.cpp).
+execute_process(COMMAND grep -rqs gsPaints ${OLD_PORT}/ps2-native-runtime RESULT_VARIABLE always_paints)
+if(NOT always_paints)
+    target_compile_definitions(original PRIVATE CAN_LEAVE_PAINTING_OUT)
+endif()
+target_link_libraries(original PRIVATE original_code)

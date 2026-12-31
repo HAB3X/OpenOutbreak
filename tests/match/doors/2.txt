@@ -1,0 +1,87 @@
+# He comes in by the address, with a wrong password first; he talks, and is removed
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Enter
+until network
+wait 10
+key tap Enter
+until join
+wait 900
+key tap R
+until join line
+wait 5
+key tap 1
+key tap 2
+key tap 7
+key tap Period
+key tap 0
+key tap Period
+key tap 0
+key tap Period
+key tap 1
+wait 40
+key tap Enter
+until joining line
+wait 10
+key tap X
+wait 40
+key tap Enter
+until joining question
+wait 10
+picture wrong
+key tap Enter
+until joining line
+wait 10
+key tap A
+key tap B
+wait 40
+key tap Enter
+until room
+wait 10
+key tap Tab
+until room line
+wait 5
+key tap O
+key tap N
+key tap E
+wait 40
+key tap Enter
+until room
+wait 10
+key tap Enter             # ready
+wait 1700
+key tap Tab
+until room line
+wait 5
+key tap T
+key tap W
+key tap O
+wait 40
+key tap Enter
+until joining question
+wait 10
+picture removed
+key tap Enter
+until join
+wait 10
+key tap R
+until join line
+wait 5
+key tap 1
+key tap 2
+key tap 7
+key tap Period
+key tap 0
+key tap Period
+key tap 0
+key tap Period
+key tap 1
+wait 40
+key tap Enter
+until joining question     # he stays out, though he comes by himself
+wait 10
+picture at-the-end

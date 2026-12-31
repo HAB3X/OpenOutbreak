@@ -1,0 +1,18 @@
+# The graphics programs File 1's models ask for offline, counted by tools/graphics_programs.py over every model on the disc. Two more
+# have a loader's settings within reach but no mesh that fits; docs/ROOMS.md says why.
+# number in the game's list	source in the decompilation's src/engine/models_and_animation/vu1/	kinds of model that ask for it, most meshes first (the function that loads them)
+05	fade.vu	room effects (load_room_nbd_bundle)
+06	fade_no_texture.vu	nobody
+07	dir3_scroll.vu	effects (load_scenario_effects), cutscene effects (Msg_LoadSceneEffects)
+08	scroll_flat.vu	effects (load_scenario_effects), cutscene effects (Msg_LoadSceneEffects)
+0A	fade_scroll.vu	room effects (load_room_nbd_bundle), rooms (load_room_nbd_bundle)
+0D	fade_scroll_fog.vu	nobody
+0E	fade_scroll_fog_view.vu	room effects (load_room_nbd_bundle), rooms (load_room_nbd_bundle)
+10	lit_fog_view_bones.vu	cutscene objects (load_slot_small_model)
+12	lit_fade_fog_scroll_cull.vu	items (load_room_object_model)
+13	lit_fade_fog_scroll_bones_cull.vu	items (load_room_object_model)
+14	lit_fade_fog_scroll.vu	what others hold (load_held_item_model_file), what characters hold (load_actor_nbd_textures_and_model), enemies (load_thing_slot_model), other people (load_slot_character_model)
+15	lit_fade_fog_scroll_bones.vu	other people (load_slot_character_model), enemies (load_thing_slot_model), characters (load_actor_nbd_textures_and_model), cutscene objects (load_slot_small_model)
+18	point_fade_fog_scroll_view.vu	rooms (load_room_nbd_bundle), room effects (load_room_nbd_bundle)
+19	point_fade_scroll_view.vu	room effects (load_room_nbd_bundle), rooms (load_room_nbd_bundle)
+1A	fade_scroll_view.vu	room effects (load_room_nbd_bundle), rooms (load_room_nbd_bundle)

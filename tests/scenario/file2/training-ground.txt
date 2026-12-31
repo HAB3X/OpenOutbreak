@@ -1,0 +1,578 @@
+# The training ground with Kevin, from the menus to its end and back: seven minutes of play. The way was found with branch (tests/scripts/README.md).
+# It has no results and no save: the game goes back to its scenarios.
+hide-movie
+wait 307D98&FF00=700
+wait 8BFE40=20000
+steps 30
+press start
+wait 8BFE40=30100
+press start
+wait 8BFE40&FFFFFF=50501
+steps 20
+press circle
+wait 8BFE40&FFFFFF=20202
+press circle
+wait 8E8E48&FFFF=108
+steps 40
+press circle
+wait 8E8E48&FFFF=109
+steps 40
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=1
+steps 40
+press circle
+wait 8E8E48&FFFF=10A,8BFE4C&FF=2
+steps 40
+press circle
+wait 4912A0&FF=2
+wait 4912B8=1
+# The bar: the papers about training, then three files to pick up
+hold cross
+push 8060 13100 40
+push 8095 12935 40
+release
+steps 30
+press circle
+steps 40
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 30
+state first-lesson
+hold cross
+walk 7978 12785 40
+walk 8028 12385 40
+walk 8278 12385 40
+walk 8453 12785 40
+walk 8453 12810 40
+release
+push 8455 12895 8
+press circle
+steps 40
+press circle
+steps 80
+hold cross
+walk 8558 12752 40
+release
+push 8630 12765 8
+press circle
+steps 40
+press circle
+steps 80
+hold cross
+walk 8599 12430 40
+walk 8824 12455 40
+walk 9199 13005 40
+walk 9199 13205 40
+release
+push 9160 13265 8
+press circle
+steps 40
+press circle
+steps 80
+state three-files
+# The staff room's key
+hold cross
+push 9180 13050 30
+push 9165 12850 40
+release
+steps 150
+press circle
+steps 60
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+state key-lesson
+hold cross
+walk 9148 12782 40
+release
+push 9094 12736 8
+press circle
+steps 40
+press circle
+steps 60
+state staff-key
+walk 9200 12650 40
+push 9200 12500 30
+release
+steps 5
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press circle
+steps 60
+steps 150
+press circle
+steps 60
+press circle
+steps 60
+push 9200 12500 12
+press circle
+steps 100
+state stairs
+# The stairs: what is new in File 2
+hold cross
+walk 9771 12398 55
+push 9840 12390 24
+release
+steps 40
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+state file-2-lesson
+hold cross
+walk 9797 12782 40
+release
+push 9825 12850 8
+press circle
+steps 200
+state upstairs
+# Upstairs: Mark lies there and is helped up
+hold cross
+walk 9808 13275 30
+push 9785 13397 30
+release
+steps 40
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+state boxes-lesson
+hold cross
+walk 9383 13090 40
+push 9130 13085 30
+release
+state corridor
+steps 60
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+state shoulder-lesson
+hold cross
+walk 8512 13143 50
+walk 8340 13320 30
+release
+push 8287 13395 4
+press circle
+steps 40
+press circle
+steps 40
+steps 100
+state helped
+# Mark is told to use his spray; his pipe is asked for, taken and given back
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+state orders-lesson
+press start
+steps 25
+press left
+steps 8
+press right
+steps 8
+press circle
+steps 12
+press down
+steps 6
+press circle
+steps 160
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+state spray-order
+press start
+steps 25
+press left
+steps 8
+press right
+steps 8
+press circle
+steps 12
+press circle
+steps 50
+push 8250 13390 6
+release
+press circle
+steps 30
+press circle
+steps 100
+press circle
+steps 60
+press circle
+steps 60
+state pipe-taken
+press start
+steps 25
+press right
+steps 8
+press circle
+steps 12
+press down
+steps 6
+press down
+steps 6
+press circle
+steps 160
+press cross
+steps 30
+state pipe-given
+steps 90
+press circle
+steps 60
+state room-free
+# The weak lock is kicked in
+hold cross
+walk 8549 13104 40
+push 8650 13075 16
+release
+steps 40
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+state door-lesson
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+state kick-lesson
+walk 8650 13070 25
+push 8650 12900 8
+release
+steps 1
+hold r1
+steps 25
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 50
+release
+steps 30
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+state door-broken
+hold cross
+walk 8650 13019 40
+release
+push 8650 12809 12
+press circle
+steps 90
+press circle
+steps 110
+hold cross
+push 8650 12789 30
+release
+state stairwell
+hold cross
+walk 9334 12812 55
+walk 9364 12799 45
+release
+push 9514 12799 12
+press circle
+steps 45
+push 9514 12799 12
+press circle
+steps 45
+steps 40
+state loft
+# The store: Jim is dead, and his things are taken
+hold cross
+walk 9629 12751 30
+push 9690 12645 30
+release
+steps 60
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+steps 40
+state corpse-lesson
+press start
+steps 25
+press left
+steps 8
+press circle
+steps 12
+press circle
+steps 12
+press right
+steps 8
+press circle
+steps 60
+press cross
+steps 60
+press circle
+steps 60
+steps 30
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 60
+state coin
+press circle
+steps 60
+press start
+steps 25
+press left
+steps 8
+press circle
+steps 12
+press circle
+steps 12
+press down
+steps 8
+press circle
+steps 60
+press cross
+steps 40
+state gun
+# The gun is loaded
+hold cross
+walk 9537 12422 40
+walk 8537 12422 40
+walk 8162 12397 40
+walk 7962 12672 40
+walk 8012 13322 40
+release
+push 8034 13374 8
+press circle
+steps 40
+press circle
+steps 60
+state rounds
+press start
+steps 25
+press down
+steps 8
+press circle
+steps 12
+press down
+steps 6
+press circle
+steps 80
+press cross
+steps 20
+press cross
+steps 100
+press circle
+steps 60
+press circle
+steps 60
+state reloaded
+# Up to the roof
+hold cross
+walk 8306 13346 40
+walk 8390 13100 30
+push 8400 12800 40
+press circle
+steps 60
+push 8400 12700 60
+state fire-stairs
+# The scene leaves Kevin crawling: a spray gets him up
+steps 40
+push 8480 12805 30
+push 8530 12805 14
+release
+steps 60
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+state crawling
+push 8912 12752 260
+release
+steps 1
+press circle
+steps 40
+press circle
+steps 80
+state crawl-spray
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press start
+steps 25
+press right
+steps 8
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 100
+state up-again
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+state stairs-free
+hold cross
+walk 9411 12856 55
+walk 9411 13131 55
+walk 9414 13150 45
+release
+push 9564 13150 12
+press circle
+steps 45
+push 9564 13150 12
+press circle
+steps 45
+steps 40
+state roof
+# The roof: a gun, then the one zombie
+walk 9755 12925 40
+push 9760 12800 45
+release
+steps 60
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 60
+press circle
+steps 60
+state weapon-lesson
+hold cross
+walk 9727 12903 40
+release
+push 9695 12869 8
+press circle
+steps 40
+press circle
+steps 60
+state handgun-2
+hold cross
+walk 9548 12597 40
+walk 8923 12547 40
+release
+state near
+push 8640 12540 200
+release
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+state enemy-ahead
+press start
+steps 25
+press right
+steps 8
+press down
+steps 8
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 40
+hold cross
+walk 8530 12650 50
+walk 8405 12930 40
+push 8395 13035 50
+release
+steps 60
+press circle
+steps 30
+state last-enemy
+hold r1
+steps 15
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+release
+steps 60
+state enemy-down
+# Back to the scenarios
+steps 60
+press circle
+wait 8E8E48&FFFF=108
+steps 60
+state next-scenario

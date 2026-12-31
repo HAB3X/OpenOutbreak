@@ -1,0 +1,74 @@
+# A controller picks up: the lower button asks and takes, the right one goes back
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+controller 1 in
+wait 5
+controller 1 stick left 0 1
+wait 30
+controller 1 stick left -1 0
+wait 12
+controller 1 stick left 0 1
+wait 25
+controller 1 stick left 0 0
+wait 5
+controller 1 down A
+wait 3
+controller 1 up A
+until pick up
+wait 30
+controller 1 down B
+wait 3
+controller 1 up B
+until play
+wait 20
+controller 1 down A
+wait 3
+controller 1 up A
+until pick up
+wait 30
+controller 1 down A
+wait 3
+controller 1 up A
+until play
+wait 40
+controller 1 down Back
+wait 3
+controller 1 up Back
+until inventory
+wait 30
+picture taken
+controller 1 down Start
+wait 3
+controller 1 up Start
+until pause
+wait 20
+controller 1 down Start
+wait 3
+controller 1 up Start
+until play
+wait 5

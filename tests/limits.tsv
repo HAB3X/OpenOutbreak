@@ -1,0 +1,4 @@
+# Numbers the game's own code keeps in a range. The test's made-up memory keeps to them: past them the original overruns its
+# own arrays, and what happens next depends on where the compiler put its locals.
+# name	bytes	lowest	highest	where the game keeps to it
+gTouchedWallCount	2	0	6	collision.c: both functions that add a touch stop at 6

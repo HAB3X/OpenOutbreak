@@ -1,0 +1,32 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+calm
+mouse at Mods
+click
+until mods
+expect Drop a folder, ZIP, 7Z or RAR file
+drop mods/Third Pack
+expect Third Pack Added
+expect KB
+calm
+mouse at Third Pack: On
+click
+until mod
+calm
+mouse at Name
+click
+expect Save, button
+key tap N
+key tap E
+key tap W
+key tap Enter
+focus Name: new
+controller 1 in
+controller 1 down Down
+wait 0.2
+controller 1 up Down
+wait 0.2
+not Name: new
+tell all

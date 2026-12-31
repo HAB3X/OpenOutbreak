@@ -1,0 +1,91 @@
+# CHARACTER LOG and COLLECTION: tabs, the wheel, the scroll bar, buying, and every window
+wait 700
+click
+until main menu
+unlock
+mouse to 480 544
+click
+until character log
+wait 3
+mouse to 480 306
+click
+until character log page
+wait 3
+mouse to 640 165
+click
+wait 8
+wheel down 3
+wait 10
+mouse to 890 360
+button down left
+mouse to 890 700
+wait 2
+button up left
+wait 2
+key tap Escape
+until character log
+key tap Escape
+until main menu
+mouse to 480 504
+click
+until collection
+wait 5
+mouse to 700 160
+wait 2
+mouse to 560 165
+click
+wait 10
+mouse to 80 160
+click
+wait 10
+mouse to 190 250
+click
+until collection window
+wait 3
+mouse to 370 420
+click
+wait 120
+mouse to 80 250
+click
+until collection picture
+wait 3
+mouse to 480 500
+click
+until collection
+mouse to 200 160
+click
+wait 8
+mouse to 834 250
+click
+until collection window
+wait 40
+click
+until collection
+mouse to 320 160
+click
+wait 8
+mouse to 190 250
+click
+until collection window
+wait 3
+key tap Escape
+wait 5
+key tap Escape
+until collection
+mouse to 440 160
+click
+wait 8
+mouse to 190 250
+click
+until collection window
+wait 3
+mouse to 640 280
+click
+wait 5
+key tap Escape
+until collection
+key tap Escape
+until collection window
+mouse to 370 365
+click
+until memory card             # what was bought is saved

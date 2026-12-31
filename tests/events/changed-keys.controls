@@ -1,0 +1,4 @@
+inventory = I
+map = N,        # a comma too many, and a remark
+PAUSE = P
+run = Left Shift, Lft Ctrl

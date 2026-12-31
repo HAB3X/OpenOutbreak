@@ -1,0 +1,65 @@
+# Inventory, pause menu and map in the first room, by mouse and by keys
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap Tab
+until inventory
+wait 40
+mouse to 880 370            # our own pistol
+wait 5
+click
+until inventory actions
+wait 40
+mouse to 660 160            # equip
+click
+until inventory
+wait 20
+mouse to 580 50             # the tab for files
+click
+until inventory list
+wait 20
+key tap Tab
+until play
+wait 40
+key tap Escape
+until pause
+wait 40
+mouse to 480 524            # leave the game?
+click
+until pause question
+wait 20
+key tap Escape
+until pause
+wait 20
+key tap Escape
+until play
+wait 40
+key tap M
+until map
+wait 20
+key tap M
+until play

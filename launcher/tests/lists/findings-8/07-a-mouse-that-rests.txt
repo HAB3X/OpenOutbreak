@@ -1,0 +1,10 @@
+drop file1.iso
+until checking
+mouse at English
+focus Game Language: English
+key tap Escape
+until home
+drop file1.iso
+until checking
+wait 0.4
+focus Play

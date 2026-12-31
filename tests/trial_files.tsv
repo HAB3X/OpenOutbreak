@@ -1,0 +1,24 @@
+# The trial set: File 1's program, the C file in the decompilation, and the hard case it was chosen for
+main	src/engine/starting_up/roomdata.c	room file: section offsets become addresses at load; table of functions called with different arguments
+game	src/game/rooms/rooms_2.c	wall and floor grids: every cell and list entry becomes an address at load
+game	src/game/scripts/scripts_room_script_load.c	script file: header and tables become addresses at load
+game	src/game/scripts/scripts.c	script steps, run through a table of functions
+game	src/menus/inventory_map_and_files/files_and_map_2.c	door file fixed up at load
+main	src/engine/sound/sebank.c	sound bank headers: offsets turned into addresses
+game	src/game/rooms/lights/lights.c	weapon motion tables: offsets turned into addresses
+main	src/engine/starting_up/bootinit.c	unpacking, raw offsets, start-up steps
+main	src/engine/memory/block_heap.c	linked list by number; addresses kept in 32-bit numbers
+main	src/engine/memory/system_heap.c	the heap's users: numbers turned into pointers
+main	src/engine/starting_up/task.c	the job system: a linked list of records that hold functions
+main	src/engine/models_and_animation/skeleton.c	a tree of nodes linked by pointers; matrices
+main	src/engine/models_and_animation/keyframe.c	motion keys read by offset; decimal maths
+main	src/engine/models_and_animation/charload.c	model files; pointers to pointers
+main	src/engine/maths/mathf.c	plain decimal maths
+game	src/game/combat/hit_shapes/overlap_tests.c	vector maths
+game	src/game/rooms/collision/collision.c	walks the fixed-up wall grid; vector maths
+game	src/game/combat/attacks_in_progress.c	unions
+game	src/game/effects/pool/pool.c	pools linked by pointers, a function in each record
+submain	src/engine/drawing/ingame.c	pointers passed as numbers; unions
+game	src/menus/inventory_map_and_files/item_screen_icons_f1.c	raw offsets, *(type *)(p + 0x..)
+game	src/game/not_sorted_yet/model_bones_and_leg_chains.c	raw offsets
+game	src/game/items/inventory/carried_items_and_combining.c	names that point inside another variable

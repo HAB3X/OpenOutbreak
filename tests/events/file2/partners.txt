@@ -1,0 +1,70 @@
+# with --setting look clean --setting skip_intro on
+# says: drawn: 305 346, 30 by 20
+# says: 47DED0 is 202
+# says: 47EFD0 is 0
+# says: 47C9C4 is 0
+# says: 47DAC4 is 7778
+# says: 47EBC4 is 79
+# File 2, the first room of Wild Things: F2 calls the second partner by name; a herb dropped on Mark is offered to him, and he takes it
+until intro
+wait 200
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Right
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until partners
+wait 40
+key tap Enter
+wait 40
+until partners
+wait 40
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene at the gate
+until play
+wait 60
+key tap F2
+wait 14
+drawn 0 340 640 34          # the call: only the name
+wait 100
+set 399728&FFFF0000=12C0000
+set 39974C&FF000000=0
+key tap Tab
+until inventory
+wait 40
+mouse to 800 190            # what was the magazine
+wait 5
+button down left
+wait 2
+mouse to 500 200
+wait 3
+mouse to 130 200            # on Mark
+wait 6
+button up left
+wait 60
+value 47DED0               # Mark: whether an offer is for him
+value 47EFD0               # Jim: the same
+wait 300
+value 47C9C4               # what each of the three carries: Kevin, Mark, Jim
+value 47DAC4
+value 47EBC4

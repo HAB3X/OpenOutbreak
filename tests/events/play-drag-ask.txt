@@ -1,0 +1,54 @@
+# A partner's item dropped on our pockets is asked for
+# says: 477A54 is 305
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+set 477A54=0030005
+set 3968FC&FF00=0
+set 396924&FF=1
+set 396B18&FF00=0
+set 396B40&FF=2
+set 396884&FF00=0
+set 3968AC&FF=1
+set 3969B0&FF00=0
+set 3969D8&FF=1
+set 478B34=E
+key tap Tab
+until inventory
+wait 20
+mouse to 86 193
+wait 5
+button down left
+wait 2
+mouse to 485 225
+wait 3
+mouse to 885 193
+wait 6
+button up left
+wait 10
+until play
+value 477A54

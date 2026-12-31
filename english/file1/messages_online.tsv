@@ -1,0 +1,115 @@
+# Messages of several lines on the online screens, as messages.tsv. Those screens are not in the port yet, so nobody has seen these on them.
+# "Online file" is what the disc calls the NET file: the player's online ID and the other players they know.
+# ---- Getting ready
+6699b9524a	Going online can lose save data\nthat has not been saved yet.\nIf you have any, save it first:\nchoose OPTIONS in the menu.
+fcc55d2362	Looking for your online file...\n\nDo not close the game.
+e2d80628bd	Your online file was found.\nLoad it?
+c68e2efeb2	The save folder could not be found.\nReturn to the menu?{without %1}
+ea34a6f14f	You have no online file yet. It keeps\nyour ID and the players you meet.\nCreate it now?
+1878513668	The save folder can no longer be found.{without %s}
+15482c6b72	From now on this online file is\nsaved by itself while you are online.\nDo not close the game while it saves.
+de5e4160a1	Checking your save data...\n\nDo not close the game.{without %s}
+cf8786bb41	Saving your online file...\n\nDo not close the game.{without %s}
+70733c87ae	Your online file is saved.{without %s}
+c98f917ca2	Your online file could not be saved.{without %s}
+468eae3afb	The save folder could not be found.\n\nIt has to be there, with your online file in it.{without %s}{without %s}
+868b5452f7	There is no online file in the save folder.\n\nPut the folder with your online file in its place.{without %s}{without %s}
+# ---- The connection
+42b3470946	A broadband connection is not possible now.\nTo use one, close the game\nand start it again.
+2f1834adf4	You are about to go online by broadband.\nFirst you have to agree to the terms on\nthe <BIOHAZARD OUTBREAK> TOP screen\n                            and\nthe <BIOHAZARD OUTBREAK> MENU screen\n                              .\n\n\nYou will play and talk with people you do not know.\nPlease do nothing that would upset them.
+8c9ca92d96	Next\n\nBack
+ae030316ec	"Multi Matching BB Terms of Use"\n\n"Capcom Online Games Terms of Use"
+7656d2ce0a	Login ID\nPassword
+06fb9e6627	A dial-up connection is not possible now.\nTo use one, close the game\nand start it again.
+0e51e6ab8f	You have not entered a phone number.\nPlease enter the number of the line\nthat your modem is connected to.
+33bd27b1e1	Is your modem connected to the phone line?\n\nDoes the person who pays for the line\n(a parent, perhaps) agree?\nTo play online you have to agree\nto the Online Games Terms of Use.\n\nHave you read the Terms of Use?
+b4ddfed000	Enter the number of the phone line\nthat your modem is connected to.\n\n\n<Your phone number>
+fc2cc885ff	Being online costs money.\nWhile connected to the Multi Matching server\n\nWhile playing\n\nConnect to the\nMulti Matching server?
+11ae872618	you pay 10 yen for every 3 minutes.\n\nyou pay 13 yen a minute.
+9d48db3d6a	Looking for the modem\nfor a dial-up connection...
+48d92a7a25	A modem for dial-up was found.\nPlease leave it connected from now on.\n\nBroadband is no longer possible.\nTo use it, close the game\nand start it again.
+0e28f4e5c6	No modem for dial-up was found.\n\nPlease use a modem that works\nwith this game.
+3ce4fb6c91	No modem for dial-up was found.\n\nTo use another modem, close the game\nand start it again.
+56529e49ed	Play online with a network adapter\nand a broadband line.
+421b6d5734	Play online with a modem and a phone line.
+03ca48df55	Change the name that others see\nwhen you play online.
+48fcf4e18b	Connect to the Multi Matching BB server\nand play online.
+8a71efb38a	Delete the Multi Matching BB login ID\nand password from your online file.
+0638d4e4eb	For players who have connected before.
+f56edc3ca8	The terms of use for playing online.\nPlease be sure to read them.
+fa3d5c06b9	Register to take part in events\nthat use online games.\n  You can change your details here too.
+978124c784	Some lines need a "0" or a "9"\nbefore the area code.\nIf yours does, enter it here.
+3368f1794d	Hold {start} for more than a second to cancel.
+75df78ff81	You can type with your keyboard.
+1871026f99	You will play and talk with people you do not know.\nPlease be polite.
+b86750fad7	Many people can read what you write.\nNever give away your address or phone number.
+359dbca984	Write nothing offensive,\nand nothing that breaks the law.
+80751078d7	Do not close the game\nwhile you are playing online.
+a7643e4f97	You pay 13 yen a minute while playing,\nand 10 yen for every 3 minutes otherwise.
+1f8a1cd1b3	Your phone line costs money too.\nTake care not to stay online too long.
+6b4d971730	The "DNAS" server cannot be used now.\nPlease wait a while, then connect again.
+73ce73facc	The "DNAS" server did not answer.\nPlease wait a while, then connect again.
+4ea3840642	The server is not working properly.\nPlease wait a while, then connect again.
+0e9bf85b80	Stop connecting\nand return to the menu?
+75a0d10e0e	The save folder can no longer be found.\n\nStop saving your online file?{without %s}
+# ---- The version of the game. The game writes the number into the gap
+a6e9144473	System data was found for\ngame version      .{without %s}
+78e3fba110	The game has been updated\nto version      .\n\nTo play online, save your data\nfor version      .\n\nSave it now?{without %s}
+762cacaafe	Checking the version of the game.\nPlease wait.\n\nChecking your save data.\n\nDo not close the game.{without %s}
+c62ce65c0f	No save data was found.\n\nThe game has been updated, and you cannot\nplay online without save data.\n\nStop connecting\nand return to the menu?
+3bac6e5998	Checking the version of the game.\nPlease wait.\n\nChecking your save data.\n\nDo not close the game.{without %1}
+8d90c8424d	Checking the version of the game.\nPlease wait.\n\nLoading your save data...\n\nDo not close the game.{without %s}
+e54af0584a	Checking the version of the game.\nPlease wait.\n\nYour save data is loaded.\n\nDo not close the game\nuntil the update is done.{without %s}
+3b6a8bd7c2	Checking the version of the game.\nPlease wait.\n\nYour save data could not be loaded.{without %s}
+163c1e142b	Checking the version of the game.\nPlease wait.\n\nNo save data was found.
+4fe8e158ad	Checking the version of the game.\nPlease wait.\n\nThe save folder could not be found.{without %1}
+c1d6b63c23	Checking the version of the game.\nPlease wait.\n\nThe save folder can no longer be found.\n\nDo not close the game.{without %s}
+801a83919b	Checking the version of the game.\nPlease wait.\n\nThe save folder could not be read.{without %s}
+325ba1974e	Checking the version of the game.\nPlease wait.\n\nYour save data is damaged.{without %s}
+# ---- Save data
+8b38a8777b	The save folder could not be found.{without %s}
+0b395de7c7	No save data was found.{without %s}
+06418f9e8b	The save folder can no longer be found.{without %s}
+efd1408f4b	Checking your save data...\nDo not close the game.{without %s}
+46176ada04	Saving...\nDo not close the game.{without %s}
+1821a6a872	Your game is saved.{without %s}
+c6137235d4	Your game could not be saved.{without %s}
+c9bf87e8c2	Loading...\nDo not close the game.{without %s}
+56eaecb9ac	Your save data is loaded.{without %s}
+c8ff2d963d	Your save data could not be loaded.{without %s}
+8734e6b0ad	The save folder has changed.{without %s}
+d752ae3b9a	Load your save data?{without %s}
+8c6323a82b	The save folder is not ready for use.{without %s}
+a43143a9f7	Your save data is damaged.{without %s}
+5ead88f682	The save folder is ready for use.{without %s}
+05458d9e3b	The save folder is not ready for use.\nSet it up now?{without %s}
+6ec16c8a24	Setting up the save folder...\nDo not close the game.{without %s}
+06c5609662	The save folder could not be set up.\n\nReturn to the menu without saving?{without %s}
+bb5f4c6649	The save folder could not be set up.\n\nReturn to the network menu without saving?{without %s}
+5b679e0117	Return to the network menu\nwithout saving?
+ce76e3fa66	The save folder could not be found.\n\nReturn to the network menu without saving?{without %s}
+# ---- The online file
+83f5b0e69f	Where do you want to save\nyour online file?
+a2000f0871	Where do you want to load\nyour online file from?
+7a88845b3a	Create a new online file?{without %s}
+6b140df6a0	The save folder could not be found.\n\nStop creating the online file?{without %s}
+7681443946	There is not enough room for your save.\nAn online file needs at least %y KB.\n\nStop creating the online file?{without %s}
+604e02cfae	There is an online file already.\nOverwrite it?{without %s}
+9b705cd560	Your online file could not be saved.\n\nStop creating the online file?{without %s}
+5879d00cbf	The save folder could not be read.\n\nStop creating the online file?{without %s}
+a69761baa7	The save folder can no longer be found.\n\nStop creating the online file?{without %s}
+dc7521c39c	Your online file could not be saved.\n\nStop saving it?{without %s}
+f170a1f5b0	Your save data is damaged.\n\nStop saving the online file?{without %s}
+943c0c2e32	There is no online file.\n\nReturn to the menu?{without %s}
+0089d43931	You will play online as\n\n\n\nIs this right?
+f46e85c545	You have not entered a name.\nPlease enter the name you want\nto play under.
+c76de0f113	Enter the number that\ngets you an outside line.
+# ---- System data
+5b29cbb156	Saving the system data.\nWhere do you want to save it?
+20284d5e69	There is no system data yet.\n\nCreate it now?{without %s}{without %s}
+b2d6f34f0b	There is not enough room for your save.\nThe system data needs at least %y KB.\n\nStop saving the system data?{without %s}
+6b93e49965	The system data could not be saved.\n\nStop saving it?{without %s}
+b8bc268182	The save folder could not be read.\n\nStop saving the system data?{without %s}
+1f9fbcafc0	The save folder can no longer be found.\n\nStop saving the system data?{without %s}
+11cd0d3879	Your save data is damaged.\n\nStop saving the system data?{without %s}
+c7ead8977f	There is system data already.\nOverwrite it?{without %s}

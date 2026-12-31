@@ -1,0 +1,18 @@
+# His game goes on, and tells him that the other one is gone
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press down
+steps 10
+press circle
+# The opening scene goes on until everybody has pressed START
+wait 48BF60&FFFF=80E
+steps 60
+press start
+wait 48BF60&FF=2
+steps 60
+meet together
+steps 600
+state still-here
+picture still-here

@@ -1,0 +1,77 @@
+# with --setting look clean --setting skip_intro on
+# From PRESS START to the difficulty and back to the title, with the mouse wherever it can do it
+until intro
+wait 300
+click                       # anywhere is START
+until main menu
+mouse to 480 465            # SINGLE PLAY
+click
+until single play
+wait 40                     # for a second an unmoved mouse does not click, so that a double click chooses once
+mouse to 480 465            # NEW GAME
+click
+until scenarios
+wait 20
+mouse to 760 340            # the next one: Wild Things
+click
+wait 40
+until scenarios
+mouse to 490 670            # the words for the list
+picture before
+click
+until scenario list
+wait 20
+picture list
+mouse to 260 670            # the words for the other list
+click
+wait 20
+until scenario list
+picture messages
+mouse to 740 670            # Back
+click
+until scenarios
+wait 20
+mouse to 350 290            # the one in front
+click
+until characters
+wait 40
+mouse to 535 250            # two to the right
+click
+wait 100
+until characters
+picture turned
+mouse to 320 270            # the one in front now
+click
+until company
+wait 10
+key tap Enter
+until partners
+wait 40
+mouse to 550 270
+click
+wait 60
+picture partner
+until partners
+mouse to 320 270
+click
+wait 40
+until partners
+mouse to 330 300
+click
+until difficulty
+wait 20
+mouse to 280 310
+wait 10
+picture difficulty
+key tap Escape
+until partners
+key tap Escape
+wait 40
+until partners
+key tap Escape
+wait 40
+until characters
+key tap Escape
+until scenarios
+key tap Escape
+until main menu

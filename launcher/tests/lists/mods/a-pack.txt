@@ -1,0 +1,61 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+calm
+mouse at Mods
+click
+until mods
+expect No Mods
+tell all
+drop mods/Made Pack.zip
+expect 3 of 6 textures fit this game
+expect Made Pack: On, Textures · File 1
+tell all
+picture mods
+key tap Up
+key tap Up
+focus Made Pack
+key tap Right
+expect Made Pack: Off
+key tap Right
+expect Made Pack: On
+key tap Enter
+until mod
+expect 3 of 6 textures fit this game
+tell all
+picture mod
+focus Name
+key tap Enter
+key tap N
+key tap E
+key tap W
+key tap Escape
+until mod
+focus Name: Made Pack
+key tap Enter
+key tap N
+key tap E
+key tap W
+key tap Enter
+focus Name: new
+expect new, heading
+key tap Down
+key tap Down
+key tap Down
+key tap Down
+focus Remove
+key tap Enter
+until remove
+expect Your download stays.
+focus Cancel
+key tap Enter
+until mod
+key tap Enter
+until remove
+key tap Left
+focus Remove
+key tap Enter
+until mods
+expect new Removed
+expect No Mods

@@ -1,0 +1,37 @@
+# F1 calls the first partner and F2 the second: each listens for ten seconds
+# says: 478F38 is 1
+# says: 47A018 is 1
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap F1
+wait 12
+value 478F38
+wait 100
+key tap F2
+wait 12
+value 47A018

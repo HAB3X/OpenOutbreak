@@ -1,0 +1,148 @@
+# Elimination 2 with Kevin on NORMAL, from the menus to the save. One enemy is shot with little health left by order; the health of
+# all others is set to nothing by order. The way was found with branch (tests/scripts/README.md).
+hide-movie
+wait 307D98&FF00=700
+wait 8BFE40=20000
+steps 30
+press start
+wait 8BFE40=30100
+press start
+wait 8BFE40&FFFFFF=50501
+steps 20
+# What the COLLECTION's shop sets in the save when the six short modes have been bought
+set 3130BC&FC0=FC0
+set 312758&FC0=FC0
+press circle
+wait 8BFE40&FFFFFF=20202
+press circle
+wait 8E8E48&FFFF=108
+steps 40
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press right
+steps 60
+press circle
+wait 8E8E48&FFFF=109
+steps 40
+press circle
+wait 8E8E48&FFFF=50B
+steps 40
+press circle
+wait 4912A0&FF=2
+wait 4912B8=1
+steps 1
+# The others: no health left (gEnemySets)
+set 76064C&FFFF=0
+set 7606AC&FFFF=0
+set 76070C&FFFF=0
+set 76076C&FFFF=0
+set 7607CC&FFFF=0
+set 76082C&FFFF=0
+set 76088C&FFFF=0
+set 7608EC&FFFF=0
+set 76094C&FFFF=0
+set 7609AC&FFFF=0
+set 760A0C&FFFF=0
+set 760A6C&FFFF=0
+set 760ACC&FFFF=0
+set 760B2C&FFFF=0
+set 760B8C&FFFF=0
+set 760BEC&FFFF=0
+set 760C4C&FFFF=0
+set 760CAC&FFFF=0
+set 760D0C&FFFF=0
+set 760D6C&FFFF=0
+set 760DCC&FFFF=0
+set 760E2C&FFFF=0
+set 760E8C&FFFF=0
+set 760EEC&FFFF=0
+set 760F4C&FFFF=0
+set 760FAC&FFFF=0
+set 76100C&FFFF=0
+set 76106C&FFFF=0
+set 7610CC&FFFF=0
+set 76112C&FFFF=0
+set 76118C&FFFF=0
+set 7611EC&FFFF=0
+set 76124C&FFFF=0
+set 7612AC&FFFF=0
+set 76130C&FFFF=0
+set 76136C&FFFF=0
+set 7613CC&FFFF=0
+set 76142C&FFFF=0
+set 76148C&FFFF=0
+set 7614EC&FFFF=0
+set 76154C&FFFF=0
+set 7615AC&FFFF=5
+press start
+steps 25
+press right
+steps 8
+press down
+steps 8
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 12
+press circle
+steps 60
+press cross
+steps 20
+press cross
+steps 20
+state one-left
+hold cross
+walk 12200 12200 80
+walk 12380 12900 80
+walk 12600 13300 60
+push 13000 13380 60
+push 13080 13350 20
+release
+steps 5
+press circle
+steps 100
+state f-room
+steps 1
+push 7912 9279 3
+release
+hold r1
+steps 15
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+press circle
+steps 25
+release
+steps 5
+state all-killed
+# The results. Then the card is formatted, and the game saves
+wait 4912A0&FF=D
+steps 60
+state results
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 400
+state saved
+press circle
+steps 60
+state next-scenario

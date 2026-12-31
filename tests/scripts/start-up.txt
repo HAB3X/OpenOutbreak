@@ -1,0 +1,25 @@
+# The logos, the splash and the title. 2F85D8 is the start-up job's record, 90D1C0 the title's; both count down the steps left.
+# The memory card screen, whose record's step is in the job's record too
+wait 2F85D8&FF00=400
+steps 3
+picture memory-card
+wait 2F85D8=400701
+picture first-logo
+wait 2F85D8=A0701
+picture first-logo-fading-out
+wait 2F85D8=760801
+picture second-logo-fading-in
+wait 2F85D8=400801
+picture second-logo
+wait 2F85D8=760901
+picture third-logo-fading-in
+wait 2F85D8=400901
+picture third-logo
+wait 90D1C0=10000,90D1C8=50
+picture splash
+wait 90D1C0=10000,90D1C8=A
+picture splash-fading-out
+# The movie and the text over it. The original's run plays its movie far slower than a console, so the same step has another movie
+# picture. This waits for movie picture 24 (320A04) while PRESS START is as bright (90D220), wherever that falls.
+wait 90D1C0=30200,320A04=18,90D220=C00
+picture title

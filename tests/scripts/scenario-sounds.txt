@@ -1,0 +1,79 @@
+# Sounds of a scenario without a scenario. On the main menu the game's own queue loads banks of effects, a player's voice, weapons, enemies and
+# other people (gSoundBankQueue, 295B40: the name at 295B64, the place at 295B4C, the banks that are there from 295BE4 on, their states from
+# 295C24 on). Their sounds are put into its queue to the sound driver (sndque_tbl, 292DC0: request, bank and sound; 292DC4: volume, side
+# and pitch, as distance and direction would set them).
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+steps 130
+picture menu
+# s01_com.snd in place 1
+set 295B64=5F313073,295B68=6D6F63,295B6C=0,295B70=0,295B4C&FF=1,295BE8=0,295C24&FF00=0,295B40=1000101
+wait 295C24&FF00=200
+steps 5
+set 292DC0=7010400,292DC4=2000407F,292DC8=0,292DB8=0,292DB0=1
+steps 130
+set 292DC0=7010500,292DC4=20000A5A,292DC8=0,292DB8=0,292DB0=1
+steps 130
+set 292DC0=7010600,292DC4=1C006440,292DC8=0,292DB8=0,292DB0=1
+steps 130
+# pl00_voi.snd in place 4
+set 295B64=30306C70,295B68=696F765F,295B6C=0,295B70=0,295B4C&FF=4,295BF4=0,295C28&FF=0,295B40=1000101
+wait 295C28&FF=2
+steps 5
+set 292DC0=7040181,292DC4=2000407F,292DC8=0,292DB8=0,292DB0=1
+steps 130
+set 292DC0=7040381,292DC4=20007F32,292DC8=0,292DB8=0,292DB0=1
+steps 130
+# The menu goes back to the title after 60 seconds without a button.
+press l1
+# en_zb_00.snd in place 12
+set 295B64=7A5F6E65,295B68=30305F62,295B6C=0,295B70=0,295B4C&FF=C,295C14=0,295C30&FF=0,295B40=1000101
+wait 295C30&FF=2
+steps 5
+set 292DC0=70C0000,292DC4=2000407F,292DC8=0,292DB8=0,292DB0=1
+steps 130
+set 292DC0=70C0400,292DC4=20000028,292DC8=0,292DB8=0,292DB0=1
+steps 130
+# en_dg_00.snd in place 12
+set 295B64=645F6E65,295B68=30305F67,295B6C=0,295B70=0,295B4C&FF=C,295C14=0,295C30&FF=0,295B40=1000101
+wait 295C30&FF=2
+steps 5
+set 292DC0=70C0000,292DC4=2000507F,292DC8=0,292DB8=0,292DB0=1
+steps 130
+set 292DC0=70C0300,292DC4=2000401E,292DC8=0,292DB8=0,292DB0=1
+steps 130
+# s01_npc00.snd in place 13
+set 295B64=5F313073,295B68=3063706E,295B6C=30,295B70=0,295B4C&FF=D,295C18=0,295C30&FF00=0,295B40=1000101
+wait 295C30&FF00=200
+steps 5
+set 292DC0=70D0100,292DC4=2000407F,292DC8=0,292DB8=0,292DB0=1
+steps 130
+set 292DC0=70D0500,292DC4=20003264,292DC8=0,292DB8=0,292DB0=1
+steps 130
+press l1
+# The weapons come last, because the original's run has a stand-in for the sound chip that can get stuck in their shots, and then drowns
+# whatever follows. weapon14.snd in place 9
+set 295B64=70616577,295B68=34316E6F,295B6C=0,295B70=0,295B4C&FF=9,295C08=0,295C2C&FF00=0,295B40=1000101
+wait 295C2C&FF00=200
+steps 5
+set 292DC0=7090000,292DC4=2000407F,292DC8=0,292DB8=0,292DB0=1
+steps 130
+# weapon01.snd in place 8
+set 295B64=70616577,295B68=31306E6F,295B6C=0,295B70=0,295B4C&FF=8,295C04=0,295C2C&FF=0,295B40=1000101
+wait 295C2C&FF=2
+steps 5
+set 292DC0=7080000,292DC4=2000407F,292DC8=0,292DB8=0,292DB0=1
+steps 130
+set 292DC0=7080200,292DC4=24001E50,292DC8=0,292DB8=0,292DB0=1
+steps 130
+# Two at once, a change of volume and side while one plays, and a stop
+set 292DC0=7010600,292DC4=2000407F,292DC8=0,292DB8=0,292DB0=1
+steps 3
+set 292DC0=7080000,292DC4=2000407F,292DC8=0,292DB8=0,292DB0=1
+steps 8
+set 292DC0=F010600,292DC4=20007F3C,292DC8=0,292DB8=0,292DB0=1
+steps 6
+set 292DC0=8010600,292DC4=0,292DC8=0,292DB8=0,292DB0=1
+steps 130

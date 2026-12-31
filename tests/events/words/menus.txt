@@ -1,0 +1,72 @@
+# The words that a key's sign belongs to, on every screen that has them: a click beside them does nothing, a click on the first letter does its work.
+# test_words in tools/port.py plays this in both languages and in each look of the prompts, and holds the places against the pictures.
+wait 700
+key tap Enter
+until main menu
+wait 20
+unlock
+mouse to 480 587
+wait 2
+click
+until options
+wait 40
+mouse to 214 342            # Game
+wait 5
+click
+wait 12
+mouse to 330 294            # Save Data...
+wait 5
+click
+until save and load
+wait 40
+places
+picture options-saving
+mouse beside 268 410 104 26
+click
+wait 40
+still save and load
+mouse on 268 410 104 26
+click
+until options
+wait 40
+key tap Escape
+until main menu
+wait 40
+mouse to 480 545
+click
+until character log
+wait 40
+places
+picture records-kinds
+mouse beside 268 412 104 24
+click
+wait 40
+still character log
+key tap Enter
+until character log page
+wait 40
+places
+picture records-page
+key tap Escape
+until character log
+wait 40
+mouse on 268 412 104 24
+click
+until main menu
+wait 40
+mouse to 480 505
+click
+until collection
+wait 60
+places
+picture collection-grid
+mouse beside 412 418 100 26
+click
+wait 40
+still collection
+mouse on 412 418 100 26
+click
+until collection window
+wait 40
+key tap Escape
+wait 60

@@ -1,0 +1,35 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+window size 800 600
+calm
+mouse at Settings
+click
+until settings
+calm
+mouse at Appearance
+click
+until appearance
+key tap Right
+key tap Right
+key tap Right
+expect Text Size: 200%
+key tap Escape
+until settings
+key tap Down
+key tap Down
+key tap Down
+key tap Down
+key tap Down
+focus Quit
+place Quit
+wheel up 9
+wait 0.3
+key tap Enter
+wait 0.2
+still settings
+focus Game Language
+place Game Language
+key tap Enter
+still settings

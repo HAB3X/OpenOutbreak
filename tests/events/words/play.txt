@@ -1,0 +1,94 @@
+# The same before and in a scenario
+wait 700
+key tap Enter
+until main menu
+wait 20
+unlock
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+places
+picture scenarios
+mouse beside 464 400 144 40
+click
+wait 40
+still scenarios
+mouse on 464 400 144 40
+click
+until main menu
+wait 40
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+places
+picture characters
+mouse on 544 400 72 40      # beside it is the big portrait, which takes clicks as well
+click
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until partners
+wait 20
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap M
+until map
+wait 30
+places
+picture map
+mouse beside 538 405 80 20
+click
+wait 20
+still map
+mouse on 538 405 80 20
+click
+until play
+wait 40
+key tap Escape
+until pause
+wait 40
+mouse to 480 524            # Quit to Menu
+click
+until pause question
+wait 20
+key tap Left
+wait 5
+key tap Enter
+until results
+wait 60
+places
+picture results
+mouse beside 46 398 193 20
+click
+wait 40
+places
+picture results-still
+mouse on 46 398 193 20
+click
+wait 40
+places
+picture results-details

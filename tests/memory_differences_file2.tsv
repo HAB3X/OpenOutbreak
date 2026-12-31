@@ -1,0 +1,38 @@
+# As memory_differences.tsv, for File 2 at the two moments where tests/scripts/file2/start-up.txt writes the memory. Any other difference fails the test.
+# first address	end	moment	why
+001EDF00	00216760	all	Sony's and CRI's libraries' own records: the port does not run those libraries
+0024B700	00284810	all	the same
+0032FEC0	003300E0	all	the same: the USB keyboard library
+002A0D40	002A0E40	all	the controller library's buffer
+0021FCF8	0021FCFC	all	a semaphore's number in the memory card library
+00249398	002493A0	all	numbers of two semaphores: the original's libraries make many before them
+002A1100	002A1180	all	the two connections to the sound driver: Sony's library keeps its own numbers in them
+002AA878	002AA884	all	the three music streams' handles
+0024AC78	0024AC7C	all	the number of an interrupt handler
+0021CC84	0021CC88	all	a file size read only when the hard disk's drivers load: the console compared with has them, ours has no hard disk
+002494A4	002494AC	all	the same: the thread and the semaphore for the power button
+0024ADF0	0024ADF4	all	the number of the connection to the memory card: ours counts from 0
+002A1750	002A1888	all	CRI's list of the disc's files, read into a buffer of the game's
+002A1B90	002A5110	all	CRI's tables of the archives' members, in buffers of the game's; ours are in disc_files.c
+008A7E40	008A9540	all	the same
+01000000	01000080	all	where the second processor put its programs
+002A1500	002A1504	all	an address of a local: our stack is elsewhere
+01F7BEA8	01F7C2C0	all	printf's buffer from malloc, which our printf does not need
+0024AC18	0024AC1C	all	screen refreshes counted: the original takes about 25 more to load its files
+003137D4	003137D8	all	the same, as of the last frame
+00216760	002167A8	all	the graphics chip's commands for a texture: our renderer takes the engine's records instead
+002175A0	00217620	all	the same: clearing the screen
+0028FCB8	0028FDD8	all	the engine's queue of drawing lists, which stays all but empty, and the commands to begin a picture
+0028FFC0	0028FFC4	title	which half of the lines the TV shows: it follows the number of refreshes
+00290380	002903D8	all	which of the two buffers for drawing lists is being filled, and how far; copies of the graphics chip's registers
+0106BE40	01073E40	all	the two halves of the queue
+01073E40	01173E40	all	the two buffers for drawing lists
+002AC580	002AC590	all	where the letters' two lists begin and where the present one ends: ours stay empty
+002AC600	002D0770	all	the first list for letters
+002D0780	002F48F0	all	the second
+01F2A880	01F6A880	all	this step's and the last step's letters, unpacked for the PS2: our renderer reads the font itself
+0024ACA0	0024ACA4	title	79 steps fewer counted: the game waits for each of its films to start, and the original's run needs far longer for that than ours
+0024ADB4	0024ADB8	title	the same
+0024B054	0024B05C	title	the film behind the title: the original's run decodes far slower than a console, so it is at an earlier picture. Ours also never puts a picture in the game's memory
+0032E0F0	0032E188	title	the same: the movie player's record
+008F7E50	00E767F0	title	the same: the movie player's memory

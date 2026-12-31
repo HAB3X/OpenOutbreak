@@ -1,0 +1,4 @@
+drop copied-page.ps2
+until saves
+expect Memory Card Damaged
+expect No Save Data

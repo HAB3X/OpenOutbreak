@@ -1,0 +1,740 @@
+# The first scenario from the menus to its end, on foot: J's bar, the roofs, the street, the canal and the detonator.
+# 48BF60 is the game's record of a scenario (gGame), 48BF78 counts the steps played. The doors of the bar are at x 9290.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+wait 9251C4&FFFF=108
+steps 40
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+# The opening movie, then the scene in front of the bar
+wait 48BF60&FFFF=40E
+steps 60
+press start
+wait 48BF60&FFFFFF=1080E
+steps 60
+press start
+wait 48BF78=1
+state first-step
+wait 48BF78=1E
+state second-1
+wait 48BF78=12C
+state second-10
+# The handgun on the counter, the kitchen knife behind it
+walk 8490 12985 40
+press circle
+steps 40
+press circle
+steps 60
+walk 8675 13101 40
+walk 8928 13049 60
+walk 8920 12694 60
+walk 8925 12459 50
+walk 8960 12380 30
+press circle
+steps 40
+press circle
+steps 60
+state knife
+# The knife in hand
+press start
+steps 20
+press right
+steps 5
+press circle
+steps 15
+press circle
+steps 20
+press cross
+steps 10
+press start
+steps 20
+walk 8921 12459 50
+walk 8920 12694 60
+walk 8928 13049 60
+state knife-in-hand
+# The staff room key, on the counter
+walk 8920 12694 40
+walk 8921 12459 40
+walk 8576 12373 40
+walk 8564 12708 40
+push 8671 12751 15
+press circle
+steps 40
+press circle
+steps 60
+state key
+walk 8576 12373 40
+walk 8921 12459 40
+walk 9198 12700 40
+walk 9200 12618 8
+push 9200 12500 14
+# The key opens the staff door
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 15
+press circle
+steps 60
+state staff-door
+# The staff corridor and the stairs to the first floor
+steps 60
+push 9200 12500 4
+press circle
+steps 130
+state room-2
+walk 9214 12440 40
+walk 9319 12434 40
+walk 9785 12446 40
+walk 9762 13202 14
+walk 9762 13202 14
+steps 10
+state room-5
+# The newspaper lies on the blue key; the key opens the inner door
+walk 9833 13251 40
+walk 9770 13368 40
+walk 9523 13287 40
+walk 9451 13097 40
+walk 9124 13046 40
+walk 8648 13029 40
+walk 8279 13096 40
+walk 7998 13154 40
+walk 8041 13391 14
+push 7898 13426 20
+press circle
+steps 40
+press circle
+steps 60
+press circle
+steps 40
+press circle
+steps 60
+state blue-key
+walk 8041 13391 40
+walk 7998 13154 40
+walk 8279 13096 40
+walk 8648 13029 40
+walk 8650 13010 14
+push 8650 12800 12
+press start
+steps 25
+press down
+steps 6
+press right
+steps 6
+press circle
+steps 15
+press circle
+steps 90
+state blue-key-used
+push 8650 12800 5
+press circle
+steps 120
+state inner-door
+walk 8939 12765 40
+walk 9250 12780 40
+walk 9406 12806 40
+walk 9395 12800 14
+push 9500 12800 6
+press circle
+steps 130
+state room-B
+# The forklift key
+walk 9699 12905 14
+push 9700 13100 6
+press circle
+steps 130
+state room-C
+walk 9635 13467 20
+push 9560 13484 15
+press circle
+steps 30
+press circle
+steps 60
+state forklift-key
+walk 9654 13334 40
+walk 9695 13124 40
+walk 9699 13085 14
+push 9700 12900 16
+press circle
+steps 130
+state room-B-again
+# The forklift lifts the crate; behind it is the way to the upper walkway
+walk 9683 12723 40
+walk 9589 12585 40
+walk 9454 12392 40
+walk 8278 12392 40
+walk 8108 12424 40
+walk 7978 12553 40
+walk 7937 12807 40
+walk 7981 13025 40
+walk 8087 13266 40
+walk 8302 13259 40
+walk 8411 13374 40
+push 8600 13390 60
+press start
+steps 25
+press down
+steps 6
+press right
+steps 6
+press circle
+steps 15
+press circle
+steps 60
+state forklift
+push 8620 13391 10
+press circle
+steps 40
+press left
+steps 5
+press circle
+steps 330
+state crate-lifted
+walk 8411 13374 40
+walk 8126 13444 40
+walk 8135 13580 15
+push 8300 13580 8
+press circle
+steps 40
+stick 0 -1 250
+steps 40
+state upper-walkway
+# By the walkway into the attic, and out on the roof
+walk 8440 13600 30
+walk 8750 13600 30
+walk 8960 13400 60
+walk 8990 13295 30
+state walkway-end
+walk 8979 13040 40
+steps 90
+state room-D
+walk 8972 12802 40
+walk 9396 12811 40
+walk 9402 13144 40
+walk 9430 13150 20
+push 9600 13150 12
+press circle
+steps 130
+state room-E
+# The fence gives way to the knife; a scene, and then three minutes to get out. Along behind the sign, and the jump: he hangs
+# from the edge until he has pressed 60 times
+walk 9688 13149 40
+walk 9690 12522 40
+walk 9005 12523 40
+walk 8426 12548 40
+walk 8369 13098 40
+walk 7861 13096 40
+walk 7830 13380 20
+push 7830 13900 15
+hold r1
+steps 15
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+press circle
+steps 40
+release
+steps 60
+wait 48BF60&FF=2
+steps 10
+push 7830 13900 40
+press circle
+steps 70
+walk 7840 13560 30
+push 7840 13900 15
+press circle
+steps 70
+walk 8025 13545 25
+push 8300 13545 15
+press circle
+steps 70
+walk 8250 13600 50
+walk 9850 13600 50
+walk 10000 13540 50
+push 10300 13540 25
+steps 150
+press circle
+steps 60
+press circle
+steps 60
+steps 40
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+press circle 1
+steps 1
+steps 120
+state jumped
+walk 10300 13450 40
+state second-roof
+walk 10420 12800 50
+walk 10480 12400 20
+state roof-door
+push 10700 12400 15
+press circle
+steps 130
+state room-10
+# The lift down to the street
+walk 10740 12500 40
+walk 10770 12652 25
+push 10900 12652 12
+press circle
+steps 40
+press left
+steps 5
+press circle
+steps 60
+push 11000 12600 40
+state in-the-lift
+steps 200
+state room-11
+walk 10341 12654 40
+walk 10425 12988 40
+walk 10344 13547 40
+walk 10349 13590 14
+push 10349 13800 12
+steps 150
+push 10349 13800 6
+press circle
+steps 130
+state room-12
+walk 10348 13960 40
+push 10348 14100 25
+wait 48BF60&FF=2
+steps 20
+state street
+# Both police cars into the gaps, and wait for the officer to open the way
+walk 10358 14050 40
+walk 10121 14132 60
+walk 10038 14386 60
+walk 9702 14375 60
+walk 9000 14250 60
+walk 8925 14340 25
+push 7000 14340 640
+hold cross
+walk 8800 14150 70
+walk 9158 14041 80
+walk 9702 14375 80
+walk 10038 14386 80
+walk 10121 14132 80
+walk 10502 14065 60
+walk 10908 14100 80
+walk 11300 14150 60
+release
+walk 11280 14390 25
+push 9000 14390 1500
+state cars-in-place
+walk 10900 14150 80
+walk 11328 13902 60
+walk 11973 13897 60
+walk 12184 14307 40
+wait 3065AC&FFFF=13
+wait 48BF60&FF=2
+steps 10
+state room-13
+# Hold out until the way on is open
+hold cross
+walk 11634 13343 40
+walk 11670 12917 60
+walk 11612 12405 60
+walk 11600 12250 40
+walk 11485 12075 60
+walk 11739 11890 60
+walk 11754 11495 60
+walk 11563 11217 40
+release
+wait 48BF60&FFFF=304
+state next-scene
+wait 48BF60&FF=2
+steps 10
+state room-14
+# The lighter first, then the valve of the tank lorry, then the fire
+hold cross
+walk 11440 10470 40
+release
+push 11468 10530 4
+press circle
+steps 25
+press circle
+steps 40
+state lighter
+hold cross
+walk 11435 9994 60
+walk 11604 9643 60
+walk 11494 8939 60
+walk 11510 8300 40
+push 11510 8100 20
+release
+press circle
+steps 40
+press left
+steps 5
+press circle
+steps 200
+wait 48BF60&FF=2
+steps 10
+state valve
+walk 11640 8300 50
+walk 11780 8250 40
+push 11600 8500 5
+press start
+steps 25
+press down
+steps 6
+press right
+steps 6
+press circle
+steps 15
+press circle
+steps 60
+state fire
+wait 48BF60&FF=2
+steps 10
+state after-the-fire
+# Into the canal
+walk 11780 8240 60
+push 12500 8240 90
+press circle
+steps 200
+state in-the-water
+walk 12300 8360 40
+state at-the-tunnel
+push 12500 8360 30
+press circle
+steps 120
+push 12600 8360 60
+state room-15
+steps 100
+state in-the-tunnel
+push 12800 8360 120
+walk 12640 7800 80
+walk 12660 7050 50
+push 12680 6600 60
+press circle
+steps 60
+push 12680 6500 50
+walk 11944 6747 60
+walk 11646 6760 60
+walk 10960 6780 40
+walk 10849 6780 20
+state below-the-ladder
+push 10849 7000 10
+press circle
+steps 40
+state on-the-ladder
+stick 0 -1 250
+state room-16-ladder
+steps 100
+stick 0 -1 120
+steps 60
+state room-16
+# The officer with the megaphone
+walk 10720 7364 60
+walk 10000 7380 60
+walk 9306 7354 60
+walk 8900 7300 60
+walk 8594 7229 60
+walk 8480 7440 40
+push 8463 7700 30
+press circle
+steps 100
+wait 48BF60&FF=2
+steps 10
+state room-17
+# Past the van and up the stairs
+push 10640 2100 50
+push 10810 1980 60
+push 10810 1300 180
+push 11050 1300 80
+push 11600 1300 150
+push 12200 1300 150
+push 12800 1300 260
+wait 3065AC&FFFF=18
+wait 48BF60&FF=2
+steps 10
+state room-18
+# Through the arcade, where a scene waits
+push 13780 1690 440
+wait 48BF60&FFFF=304
+wait 48BF60&FF=2
+steps 10
+hold cross
+walk 14300 1700 60
+walk 14940 1700 60
+walk 15160 1720 60
+walk 15160 2470 40
+push 14937 2440 40
+push 14937 2200 60
+release
+wait 3065AC&FFFF=19
+wait 48BF60&FF=2
+steps 10
+state room-19
+# Two parts of a detonator; the second takes the place of the newspaper. Put together away from the zombies
+hold cross
+push 14953 1700 30
+push 14500 1750 25
+walk 14450 2100 60
+walk 14480 2793 60
+walk 14350 3200 40
+release
+push 14410 3215 5
+press circle
+steps 25
+press circle
+steps 40
+state detonator-part-1
+hold cross
+walk 14010 3000 80
+walk 13513 3000 80
+walk 13400 3470 40
+release
+push 13325 3541 5
+press circle
+steps 30
+press down
+steps 6
+press circle
+steps 40
+state detonator-part-2
+hold cross
+walk 13400 3000 80
+walk 13900 2600 80
+walk 14400 2100 60
+release
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 12
+press down
+steps 6
+press circle
+steps 12
+press down
+steps 6
+press right
+steps 6
+press circle
+steps 40
+press start
+steps 25
+state detonator
+# Round the zombies to the device. This is the part that hangs on where each of them stands
+hold cross
+release
+steps 120
+hold cross
+walk 13500 2700 90
+walk 13450 3000 90
+walk 14290 3750 60
+release
+push 14060 3730 8
+state at-the-device
+press start
+steps 25
+press down
+steps 6
+press circle
+steps 15
+press circle
+steps 60
+steps 30
+state set-off
+# The ending and the results
+wait 48BF60&FF=D
+steps 60
+state results
+# What is new in the collection, page by page; then the card is formatted, and the game saves
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press circle
+steps 60
+press left
+steps 10
+press circle
+steps 260
+picture saved
+press circle
+steps 60
+picture next-scenario
+state next-scenario

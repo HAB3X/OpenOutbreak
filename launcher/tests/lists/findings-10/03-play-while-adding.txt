@@ -1,0 +1,28 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop mods/Made Pack.zip
+until mods
+key tap Escape
+until home
+expect Adding…
+picture home
+key tap Up
+key tap Up
+key tap Up
+focus Play
+key tap Enter
+until busy
+expect Still Adding Mods
+focus Wait
+tell all
+key tap Enter
+until home
+key tap Enter
+until busy
+key tap Left
+focus Play Anyway
+key tap Enter
+until game
+until home

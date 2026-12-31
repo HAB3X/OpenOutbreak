@@ -1,0 +1,79 @@
+# In an ordinary zombie's hold, one key hammered 7 times a second ends it after the first bite: 2,300 health less the scratches and 550.
+# With nothing pressed four more bites follow.
+# says: drawn: 260
+# says: 477314&FFFF is 37A
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+until scene
+until play
+set 476E08=45FFA000
+set 476E10=464EB800
+wait 562
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+drawn 200 376 240 28
+picture sign
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+key tap E
+wait 4
+value 477314&FFFF

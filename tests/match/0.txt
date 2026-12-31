@@ -1,0 +1,219 @@
+# Kevin, who hosts. He takes the handgun, hands it to Jim, goes to another room, and comes back when the zombies are in the bar
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press down
+steps 10
+press circle
+# The opening scene goes on until everybody has pressed START
+wait 48BF60&FFFF=80E
+steps 60
+press start
+wait 48BF60&FF=2
+steps 60
+meet together
+state together
+picture together
+# The handgun on the counter
+walk 8490 12985 40
+press circle
+steps 40
+press circle
+steps 60
+steps 30
+meet handgun-taken
+steps 20
+meet handgun-taken-settled
+state handgun-taken
+picture handgun-taken
+meet handgun-taken-written
+walk 8470 13250 40
+walk 8450 13430 30
+steps 20
+press start
+steps 30
+press circle
+steps 25
+press down
+steps 8
+press down
+steps 8
+press down
+steps 8
+press circle
+steps 40
+meet held-out
+steps 60
+steps 100
+meet taken
+press cross
+steps 20
+steps 30
+meet given
+steps 20
+meet given-settled
+state given
+picture given
+meet given-written
+# To the other room and back
+walk 8440 13250 40
+walk 8600 13120 40
+walk 8928 13049 60
+walk 8920 12694 60
+walk 9198 12691 50
+walk 9190 12932 40
+walk 9200 13300 30
+walk 9258 13205 18
+push 9400 13200 5
+press circle
+steps 120
+steps 30
+meet other-room
+steps 20
+meet other-room-settled
+state other-room
+picture other-room
+meet other-room-written
+walk 9640 13280 30
+steps 200
+walk 9500 13215 20
+walk 9420 13200 15
+push 9300 13200 8
+press circle
+# The zombies break in, in a scene that both see; it ends sooner when both press START
+steps 160
+press start
+wait 48BF60&FF=2
+steps 60
+wait 48BF60&FF=2
+steps 30
+meet zombies
+steps 20
+meet zombies-settled
+state zombies
+picture zombies
+# Helped, for both: three zombies have 200 health left, so that one surely dies
+set 71A04C&FFFF=C8,71A0AC&FFFF=C8,71A10C&FFFF=C8
+meet zombies-written
+# Back into the bar, where the other one is shooting
+walk 9500 13215 20
+walk 9420 13200 15
+push 9300 13200 8
+press circle
+steps 130
+wait 48BF60&FF=2
+# He stays at the door and watches: a dead zombie can be replaced within 4 seconds
+meet both-in-the-bar
+state fight-0
+steps 20
+state fight-1
+steps 20
+state fight-2
+steps 20
+state fight-3
+steps 20
+state fight-4
+steps 20
+state fight-5
+steps 20
+state fight-6
+steps 20
+state fight-7
+steps 20
+state fight-8
+steps 20
+state fight-9
+steps 20
+state fight-10
+steps 20
+state fight-11
+steps 20
+state fight-12
+steps 20
+state fight-13
+steps 20
+state fight-14
+steps 20
+state fight-15
+steps 20
+state fight-16
+steps 20
+state fight-17
+steps 20
+state fight-18
+steps 20
+state fight-19
+steps 20
+state fight-20
+steps 20
+state fight-21
+steps 20
+state fight-22
+steps 20
+state fight-23
+steps 20
+state fight-24
+steps 20
+state fight-25
+steps 20
+state fight-26
+steps 20
+state fight-27
+steps 20
+state fight-28
+steps 20
+state fight-29
+steps 20
+state fight-30
+steps 20
+state fight-31
+steps 20
+state fight-32
+steps 20
+state fight-33
+steps 20
+state fight-34
+steps 20
+state fight-35
+steps 20
+state fight-36
+steps 20
+state fight-37
+steps 20
+state fight-38
+steps 20
+state fight-39
+steps 20
+state fight-40
+steps 20
+state fight-41
+steps 20
+state fight-42
+steps 20
+state fight-43
+steps 20
+state fight-44
+steps 20
+state fight-45
+steps 20
+state fight-46
+steps 20
+state fight-47
+steps 20
+steps 30
+meet zombie-dead
+steps 20
+meet zombie-dead-settled
+state zombie-dead
+picture zombie-dead
+meet zombie-dead-written
+steps 200
+steps 30
+meet afterwards
+steps 20
+meet afterwards-settled
+state afterwards
+picture afterwards
+meet afterwards-written
+meet end

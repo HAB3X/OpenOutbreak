@@ -1,0 +1,20 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop mods/cut-off.zip
+until mods
+expect cut-off: Damaged Archive
+expect No Mods
+drop mods/Pack.rar.download
+expect Pack: Download Not Finished
+drop mods/friend.nbd
+expect friend: Unsupported Mod. Characters aren’t supported yet.
+drop mods/Second Pack
+expect Second Pack: Unsupported Mod. This pack is for File 2. Add that disc first.
+expect No Mods
+drop a folder
+expect a folder: Unsupported Mod
+expect Nothing in it belongs to Outbreak.
+expect No Mods
+tell all

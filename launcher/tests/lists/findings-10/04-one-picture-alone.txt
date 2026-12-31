@@ -1,0 +1,8 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop mods/one.dds
+until mods
+expect one: Unsupported Mod. Add the whole pack.
+expect No Mods

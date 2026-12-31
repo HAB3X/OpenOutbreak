@@ -1,0 +1,57 @@
+# X turns the character right round, from standing, walking and running
+# says: looks to 310.4 degrees; it is in step 0100
+# says: looks to 130.4 degrees; it is in step 0100
+# says: degrees; it is in step 0115
+# says: looks to 345.0 degrees; it is in step 0106
+# says: degrees; it is in step 0115
+# says: looks to 165.0 degrees; it is in step 0106
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+heading
+key tap X
+wait 40
+heading
+key down W
+wait 20
+key tap X
+wait 5
+heading                     # in the turn, step 0115
+key up W
+wait 40
+key down W
+key down Left Shift
+wait 20
+heading
+key tap X
+wait 5
+heading
+wait 25
+heading                     # W is still held: it runs on the new way
+key up W
+key up Left Shift
+wait 20

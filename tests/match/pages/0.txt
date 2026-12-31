@@ -1,0 +1,36 @@
+# HOST: from the title to the first room of a match, by the pages alone
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Down
+wait 5
+key tap Enter
+until network
+wait 10
+picture network
+key tap Down
+wait 3
+key tap Enter
+until host
+wait 10
+picture host
+key tap Up
+wait 3
+key tap Enter
+until room
+wait 10
+picture alone
+until room ready
+wait 20
+picture ready
+key tap Enter
+until scene
+wait 90
+key tap Enter
+wait 20
+picture skip             # "Skip 1/2": the other one asks later
+until play
+wait 30
+picture play
+wait 300

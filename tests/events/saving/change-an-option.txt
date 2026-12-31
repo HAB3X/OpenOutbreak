@@ -1,0 +1,22 @@
+# A save from the page SAVE/LOAD, which OPTIONS leads to: the tests of the save system go on from here
+wait 700
+key tap Enter
+until main menu
+wait 20
+mouse to 480 587
+wait 2
+click
+until options
+wait 40
+mouse to 214 342            # Game
+wait 5
+click
+wait 12
+mouse to 330 294            # Save Data...
+wait 5
+click
+until save and load
+wait 40
+mouse to 480 247            # SAVE DATA
+wait 3
+click

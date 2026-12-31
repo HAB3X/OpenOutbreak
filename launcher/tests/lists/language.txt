@@ -1,0 +1,21 @@
+# The choice on the check page, in Settings, and beside original mode
+drop file1.iso
+until checking
+expect Game Language: English, button, English Patch
+key tap Up
+key tap Right
+expect Game Language: 日本語, button, Original
+tell all
+key tap Left
+expect Game Language: English
+key tap Right
+key tap Down
+focus Play
+key tap Enter
+until game
+until home
+key tap O
+drop file1.iso
+until checking
+expect Game Language: Unavailable in Original Mode, statictext
+tell all

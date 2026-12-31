@@ -1,0 +1,7 @@
+drop file1.iso
+until checking
+mouse at 日本語
+focus Game Language: English
+key tap Enter
+expect Game Language: 日本語
+still checking

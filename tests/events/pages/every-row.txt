@@ -1,0 +1,302 @@
+# Every row of OPTIONS changes something, at once, and is kept: test_our_options in tools/port.py reads the settings, the controls and the pictures
+wait 700
+key tap Enter
+until main menu
+wait 20
+key tap Enter
+until single play
+wait 20
+key tap Enter
+until scenarios
+wait 40
+key tap Enter
+until characters
+wait 40
+key tap Enter
+until company
+wait 10
+key tap Enter
+until difficulty
+wait 30
+key tap Enter
+until scene
+wait 300
+key tap Escape              # the film
+wait 400
+key tap Escape              # the scene in front of the bar
+until play
+wait 60
+key tap Escape
+wait 3
+until pause
+wait 10
+key tap Down
+wait 3
+key tap Enter
+until options
+wait 10
+settings
+picture before
+# DISPLAY: the whole screen goes back by itself after ten seconds
+key tap Right
+wait 3
+until options question
+wait 20
+still options question
+until options
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Right
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Left
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+wait 10
+picture darker
+# GRAPHICS
+key tap E
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Left
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Enter
+until lighting
+wait 8
+key tap Right               # Characters: Enhanced
+wait 3
+key tap Down
+wait 3
+key tap Right               # Dynamic Lights: Low
+wait 3
+picture lighting
+key tap Down                # there are two rows only
+wait 3
+picture lighting-round
+key tap Escape
+until options
+wait 10
+picture other-graphics
+# SOUND
+key tap E
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Down
+wait 3
+key tap Left
+wait 3
+key tap Left
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+# CONTROLS
+key tap E
+wait 3
+key tap Down
+wait 3
+key tap Enter
+wait 3
+until mouse
+wait 8
+key tap Right
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Right
+wait 3
+picture mouse
+key tap Escape
+wait 3
+until options
+wait 8
+key tap Down
+wait 3
+key tap Enter
+until controller
+wait 8
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+picture controller
+key tap Escape
+until options
+wait 8
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+picture controls
+# GAME
+key tap E
+wait 3
+key tap Right
+wait 3
+wait 10
+picture in-japanese
+# CAMERA
+key tap E
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Left
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 3
+key tap Down
+wait 3
+key tap Right
+wait 10
+picture camera
+settings
+# CONTROLS, the page: Aim Ahead gets the key of Reload, which gets the other's; Escape changes nothing
+key tap Escape
+until pause
+wait 10
+key tap Down
+wait 3
+key tap Enter
+until controls
+wait 10
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Down
+wait 3
+key tap Enter
+wait 3
+wait 10
+key tap R
+wait 3
+wait 10
+picture swapped
+key tap Down
+wait 3
+key tap Enter
+wait 3
+wait 5
+key tap Escape
+wait 20
+still controls
+key tap Escape
+until pause
+wait 10
+key tap Escape
+until play
+wait 20

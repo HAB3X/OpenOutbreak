@@ -1,0 +1,36 @@
+# In play: prompts, the inventory, pause menu, results
+944d725a57	Infection gauge at end
+38bca03980	Healing items used
+06db8bee25	Dying allies rescued
+1013211b64	Times rescued from near death
+cccce5b135	Items given
+4295b58a22	Items received
+0d96184a27	Allies rescued from attack
+df4deab930	%d%%
+a01c4db9ee	No more can be registered
+9b5f408f15	%3d more can register
+19d77ed7af	Unreg.
+b3ed515505	Reg'd
+dbfaf561a8	HN chg
+b154ffd4bf	COMPLETE  %3d%%
+a285029d9b	Next time, use "LOAD GAME"\n
+c73fe1a50c	to continue playing from here.
+fb769149c0	QUIT GAME
+65cbbacefc	 Ad-lib
+b66e772c5f	 Cancel {play:cross!} Run{or} Run
+9915fe0066	 Action {attack!} Attack{or} Action/Attack
+b33e5cb489	| Meanwhile
+9c7b6bfc9a	|%s
+d043f183f4	Got <c2>%s<c7>
+8fdcd795f6	"<c2>%s<c7>%s"
+34004d1f61	Used %s
+58a9eb2841	Used it
+430ec31be6	"%s"
+ddfbf25798	Quit the game and
+eab1f6db62	return to the main menu?
+c96ef3dcdc	Return to the lobby top?
+522416dd2e	(It counts as a game over)
+5f7121b888	YES/NO
+7e5fcde4ec	Save the current game and
+f7f91e3ab3	return to the main menu?
+61e9b4e51c	    %1d  

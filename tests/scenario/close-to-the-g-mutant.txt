@@ -1,0 +1,65 @@
+# The G mutant, the last enemy of Below Freezing Point, with Kevin too close on purpose. below-freezing-point.txt has how it falls.
+hide-movie
+wait 90D1C0=30200
+press start
+wait 90D1C0&FFFFFF=50501
+press circle
+wait 90D1C0&FFFFFF=20202
+press circle
+set 305DD8&FF=3
+wait 9251C4&FFFF=108
+steps 40
+press right
+steps 30
+press circle
+wait 9251C4&FFFF=109
+steps 40
+press circle
+wait 9251C4&FFFF=50B
+steps 20
+press circle
+steps 30
+press circle
+wait 48BF60&FFFF=80E
+steps 60
+press start
+wait 48BF78=1
+state first-step
+wait 48BF60&FFFF=304
+wait 48BF60&FF=2
+steps 10
+# Straight into the last room, by the game's own change of room
+set 48BF95&FF=0,48BF97&FF=1,3065B0=200023,3065A8&FF=1
+wait 3065AC&FFFF=20
+wait 48BF60&FFFF=2
+set 476E08=45489000,476E0C=0,476E10=43960000
+steps 60
+state last-room
+wait 48AD94&1000=1000
+steps 30
+wait 48BF60&FFFF=2
+steps 10
+state g-comes
+hold cross
+push 2990 420 40
+push 2830 700 40
+release
+state close
+steps 60
+state kind-1e-comes
+steps 59
+picture kind-1e-on-him
+state kind-1e-on-him
+steps 60
+state held
+steps 59
+picture mutant-strikes
+state mutant-strikes
+steps 60
+state thrown
+steps 60
+state lying
+steps 60
+state up-again
+steps 60
+state again

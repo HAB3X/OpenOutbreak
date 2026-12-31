@@ -1,0 +1,32 @@
+# Files of other companies' libraries that are plain C and compiled with the game's, so that their answers are the original's to
+# the last digit, and malloc gives the same addresses. The last two are the game's own, filed there for where their C came from
+libraries/cri/adx/adx_fcch.c	atan2
+libraries/cri/not_identified/obj_00145A80.gcc_1.c	sqrtf
+[1] libraries/cri/not_identified/obj_00145A80.gcc_f1.c	atan2f
+libraries/open_source/libgcc/libgcc_11E950.c	Math_Sqrtf
+libraries/open_source/libgcc/libgcc_11E950_1.c	__ieee754_rem_pio2f
+libraries/open_source/libgcc/libgcc_11FBF8.c	__kernel_cosf, __kernel_sinf
+libraries/open_source/libgcc/libgcc_2.c	__ieee754_acosf, __ieee754_atan2f
+libraries/open_source/newlib/Libc_Sinf.c	acosf, sinf, sqrt
+libraries/open_source/newlib/atof.c	atoi
+libraries/open_source/newlib/e_atan2.c	__ieee754_atan2
+libraries/open_source/newlib/e_log.c	__ieee754_log
+libraries/open_source/newlib/e_sqrt.c	__ieee754_sqrt
+libraries/open_source/newlib/freer.c	free's inner part
+libraries/open_source/newlib/func_0011D310.c	modff
+libraries/open_source/newlib/func_00120F38.c	atanf, floorf, fabsf
+libraries/open_source/newlib/libc_123BE8.c	_free_r
+libraries/open_source/newlib/libc_125368.c	malloc, free
+libraries/open_source/newlib/libc_129C30.c	strrchr, strstr
+libraries/open_source/newlib/libc_12AC90.c	strtok_r
+libraries/open_source/newlib/mallocr.c	_malloc_r
+libraries/open_source/newlib/mallocr_2.c	malloc_extend_top
+libraries/open_source/newlib/s_atan.c	atan
+libraries/open_source/newlib/strtok.c	strtok
+libraries/open_source/newlib/strtol.c	strtol
+libraries/open_source/newlib/strupr.c	strupr
+libraries/unidentified/func_00BCF860.c	func_001A8BA0: stops a file's reading
+[1] libraries/unidentified/func_0017E600_1_f1.c	release_global_character_additional_and_scene_motion_stores_candidate
+[2] libraries/cri/not_identified/obj_00145A80.gcc_f2.c	atan2f
+[2] libraries/sony/not_identified/obj_00161F10.gcc_f2.c	func_001DAC60, func_001DAC70, func_001DAC80, func_001DAC90: load a menu's sounds
+[2] libraries/unidentified/nh9_a_f2.c	SdrGetStateSend: a request to the sound driver

@@ -1,0 +1,41 @@
+# with --setting look clean
+# says: music 7, effects 0
+# says: music 7, effects 7
+# says: brightness 163
+# The far ends of our sliders: the last dots at each side are the least and the most, and a drag past the end stays there
+wait 700
+key tap Enter
+until main menu
+wait 20
+mouse to 480 587
+wait 2
+click
+until options
+wait 40
+mouse to 214 246            # Sound
+wait 5
+click
+wait 12
+mouse to 618 198            # Effects: the left end
+wait 3
+click
+wait 5
+settings
+mouse to 777 198            # the right end
+wait 3
+click
+wait 5
+settings
+mouse to 214 149            # Display
+wait 5
+click
+wait 12
+mouse to 700 439            # Brightness, dragged past its end
+wait 3
+button down left
+wait 3
+mouse to 900 480
+wait 3
+button up left
+wait 5
+settings

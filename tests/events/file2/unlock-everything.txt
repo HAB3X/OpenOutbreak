@@ -1,0 +1,74 @@
+# with --setting look clean --setting skip_intro on --setting unlock_everything on
+# says: 311D38 is 0
+# says: 311D3C is 0
+# says: 311D40 is 0
+# says: 311D44 is 0
+# says: 311D50 is 100
+# says: 31313C is 0
+# File 2, Unlock Everything on a player's first day: all is open, and after COLLECTION the save's own marks are as they were
+until intro
+wait 300
+key tap Enter
+until main menu
+wait 20
+picture menu
+value 311D38
+value 311D50
+value 311D54
+value 312758
+value 3130BC
+value 3130D8
+mouse to 480 530            # COLLECTION
+click
+until collection choice
+wait 40
+mouse to 480 490
+wait 5
+click
+until collection
+wait 40
+picture collection
+mouse to 80 250
+wait 5
+click
+until collection picture
+wait 60
+picture opened
+key tap Escape
+until collection
+wait 40
+mouse to 200 165            # the tab COSTUME
+wait 5
+click
+wait 30
+picture costumes
+mouse to 300 165            # the tab MOVIE
+wait 5
+click
+wait 30
+picture movies
+key tap Escape
+until collection window
+wait 30
+mouse to 380 365            # Yes; nothing was bought, so nothing is saved
+wait 5
+click
+until main menu
+wait 40
+value 311D38
+value 311D3C
+value 311D40
+value 311D44
+value 311D50
+value 311D54
+value 312758
+value 3130BC
+value 3130D8
+value 31313C
+mouse to 480 380            # SINGLE PLAY
+key tap Up
+key tap Up
+key tap Up
+key tap Up
+wait 10
+picture menu-again

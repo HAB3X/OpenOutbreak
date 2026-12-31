@@ -1,0 +1,20 @@
+drop file1.iso
+until checking
+key tap Escape
+until home
+drop card.ps2
+until saves
+key tap Up
+key tap Up
+key tap Up
+focus File 1
+key tap Enter
+expect Backup Complete
+key tap Down
+key tap Down
+key tap Down
+key tap Enter
+until restore
+expect Restore File 1 Save?
+expect Backup from Today, 
+tell all

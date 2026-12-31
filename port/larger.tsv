@@ -1,0 +1,39 @@
+# Tables of the game that need more room than they have. Each gets a place of its own after the game's memory, and every program finds it there by its name.
+# name	bytes, in hexadecimal; or =TABLE+BYTES for a name that lies inside a table of this list	text there	text now	why
+gJobs	5500	gJobs[3][10]	gJobs[8][10]	jobs of eight people, 10 of 0x110 bytes each. The disc has them for the player and two partners
+gBankSoundTable	C000	gBankSoundTable[14][128]	gBankSoundTable[32][128]	sounds of 32 banks, 128 of 12 bytes each: a voice and a weapon for eight people
+D_00713FC0	4000			motions of the weapon in each one's hand, 0x800 bytes each
+[1] gSoundBankQueue	200	    char *loaded[16];	    char *loaded[32];	which banks are there
+gSoundBankQueue	-	    u8 slotState[16];	    u8 slotState[32];	the same
+gSoundBankQueue	-	    u8 slotUsed[16];	    u8 slotUsed[32];	the same
+[1] gSoundBankSlotUsed	=gSoundBankQueue+144			its last list
+[1] gSoundBankFileHandle	=gSoundBankQueue+164			and what follows it
+[1] D_00295B48	=gSoundBankQueue+8			and one in its middle
+[1] D_00719EB8	24	D_00719EB8[5]	D_00719EB8[9]	speech files: four people, the scenario's people, four more
+[1] D_00719ECC	24	D_00719ECC[5]	D_00719ECC[9]	the same
+[1] D_00719EE0	24	D_00719EE0[5]	D_00719EE0[9]	the same
+gPlayerFallStartHeight	20	gPlayerFallStartHeight[4]	gPlayerFallStartHeight[8]	where each one fell from
+D_00720BF0	5000	    InvCell items[4][12];	    InvCell items[8][12];	the item page: what each one carries
+D_00720BF0	-	    s16 handItem[4];	    s16 handItem[8];	the same
+D_00720BF0	-	    u8 itemCount[4];	    u8 itemCount[8];	the same
+D_00720BF0	-	    char names[4][10];	    char names[8][10];	the same
+gMenuPlayerIcon	8			each one's state, health, virus and closed pockets on that page
+gMenuPlayerHealth	8			the same
+gMenuPlayerVirus	8			the same
+gPlayerItemsHidden	8			the same
+D_00720BF0	-	    UiScreen ui;	    u8 screen_was_here[0x3138];	in the menu's record, where it was, its room stays, so that what follows keeps its place
+[2] gSoundBankQueue	300	    char loaded[16][16];	    char loaded[32][16];	which banks are there
+[2] gSoundBankSlotUsed	=gSoundBankQueue+2C4			its last list
+[2] gSoundBankFileHandle	=gSoundBankQueue+2E4			and what follows it
+[2] D_00295B48	=gSoundBankQueue+8			and one in its middle
+[2] D_007604B8	24	D_007604B8[5]	D_007604B8[9]	speech files: four people, the scenario's people, four more
+[2] D_007604CC	24	D_007604CC[5]	D_007604CC[9]	the same
+[2] D_007604E0	24	D_007604E0[5]	D_007604E0[9]	the same
+[2] D_007604C8	=D_007604B8+10			the scenario's people in the first list
+[2] D_007604DC	=D_007604CC+10			and in the second
+[2] D_00387890	=gJobs+330			the fourth of the jobs of the player
+[1] D_00387F50	=gJobs+8E0			a number in the ninth of them
+[2] D_008055E0	60			where each partner walks to beside the player, 12 bytes each
+[2] gPulseFramesLeft	8			how long a person still glows
+[2] gPulseColour	8			and in which colour
+D_00720BF0	-	    u8 players[4];\n    u8 unk18[0x20 - 0x18];	    u8 players[8];\n    u8 unk1C[4];	who has a box on that page

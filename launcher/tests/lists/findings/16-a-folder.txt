@@ -1,0 +1,5 @@
+drop a folder
+until error
+expect Unsupported Format
+expect Folders aren’t supported.
+tell all
