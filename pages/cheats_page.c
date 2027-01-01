@@ -125,7 +125,7 @@ static void enter(void) {
         return;
     }
     remember();
-    bool done = cheat_do_typed(typed);
+    bool done = cheat_do_typed(typed, marked < row_count ? &rows[marked] : NULL);
     leaves = done && cheat_leaves();
     page_sound(done ? SOUND_OF_CHOOSING : SOUND_OF_GOING_BACK);
     said_something = true;

@@ -57,10 +57,35 @@ static void read_all(void) {
     }
 }
 
+// Monsters that are on the disc whole, but in no scenario's list. Those of a kind that some scenario has do what that kind does. The others have no behaviour
+// in the game's program: its stand-in for those has them stand there with their first movement, and nothing can hurt them.
+static const struct { uint8_t kind, look; } left_out[] = {
+    {2, 0}, {3, 0}, {8, 0}, {16, 1}, {24, 0}, {25, 0}, {28, 0}, {31, 0}, {40, 0},
+};
+enum { HUNTER = 22 };                                    // every disc has it: the rest of a row is as his
+
+static void add_left_out(void) {
+    if (!worth[HUNTER])
+        return;
+    for (size_t i = 0; i < sizeof left_out / sizeof *left_out; i++) {
+        int32_t kind = left_out[i].kind;
+        if (!worth[kind]) {
+            memcpy(rows[kind], rows[HUNTER], ENEMY_ROW);
+            rows[kind][KIND] = (uint8_t)kind;
+            rows[kind][LOOK] = left_out[i].look;
+            rows[kind][HEALTH] = CANNOT_BE_KILLED;
+            worth[kind] = 1;
+        }
+        looks[kind][left_out[i].look] = true;
+    }
+}
+
 static void read_once(void) {
     static bool is_read;
-    if (!is_read)
+    if (!is_read) {
         read_all();
+        add_left_out();
+    }
     is_read = true;
 }
 

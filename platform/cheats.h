@@ -25,7 +25,7 @@ int32_t cheat_matches(const char *typed, CheatMatch to[MOST_CHEAT_MATCHES]);
 int32_t cheat_looks(const CheatMatch *match, int32_t *now);    // how many an enemy has, and which is chosen, from 0; 0 for all else
 void cheat_turn_look(CheatMatch *match, int32_t by);
 void cheat_do(const CheatMatch *match, int32_t count);        // 0: as many as fit, or the row's own number
-bool cheat_do_typed(const char *typed);      // false when it was not understood
+bool cheat_do_typed(const char *typed, const CheatMatch *lit);      // false when it was not understood. `lit`: the row that is lit, or NULL; its version counts
 const char *cheat_offered(void);             // after false: the line that was probably meant, or ""
 bool cheat_leaves(void);                     // the last one goes on in play: the page has to close
 const char *cheat_said(void);                // one plain line about the last one

@@ -77,6 +77,7 @@ static const struct { uint8_t kind; const char *name; } enemies[] = {
     {6, "Giant Bee"}, {7, "Giant Spider"}, {9, "Giant Moth"}, {10, "Caterpillar"}, {36, "Scissortail"}, {32, "Elephant"}, {33, "Lion"}, {41, "Tyrant"}, {45, "Axeman"},
     {48, "Flying Bug"}, {49, "Hornbill"}, {65, "Hyena"},
     {16, "Alligator"}, {18, "Giant Flea"}, {64, "Gigantic Flea"}, {34, "Great Vine"}, {35, "Vine"},
+    {28, "Giant Arm"}, {40, "Pale Giant"}, {31, "Stitched Man"}, {25, "Giant Shark"}, {8, "Pale Spider"}, {24, "Centipede"}, {3, "Cockroach"},   // in no scenario
 };
 
 // The next choice after `at`, which begins at -1; false after the last.
@@ -287,7 +288,7 @@ static void offer_nearest(const char *typed) {
     snprintf(said, sizeof said, "No code %.24s. %s?", typed, best);
 }
 
-bool cheat_do_typed(const char *typed) {
+bool cheat_do_typed(const char *typed, const CheatMatch *lit) {
     static CheatMatch matches[MOST_CHEAT_MATCHES];
     char text[96], wanted[96], code[CHEAT_NAME_ROOM + 12];
     int32_t count = cheat_matches(typed, matches), meant = count == 1 ? 0 : -1;
@@ -313,6 +314,7 @@ bool cheat_do_typed(const char *typed) {
         snprintf(said, sizeof said, "%s: which one?", matches[meant].name);
         return false;
     }
-    cheat_do(&matches[meant], number);
+    bool is_lit = lit && lit->cheat == matches[meant].cheat && strcmp(lit->code, matches[meant].code) == 0;
+    cheat_do(is_lit ? lit : &matches[meant], number);
     return true;
 }

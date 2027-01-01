@@ -89,6 +89,9 @@ row brings back what you typed before.
 | Movements | the same. The game has six places for them, one for each kind in the room | 24 more places |
 | Sounds | one bank for the room, of at most four kinds | made again, with the four kinds that came last |
 
+Nine monsters that are whole on the disc but in no scenario can be had too (`left_out` in `platform/enemy_lists.c`). The first dog and, in File 2, the second
+alligator do what their kinds do. The rest have no program in this game: they stand there, play their first movement and cannot be hurt.
+
 Not in the list: Neptune, who is nowhere without water, and the last enemy of End of the Road, which sends out parts that only its scenario has.
 Spawn stops at 30 enemies in a room; more bones and a second store of memory (`port/library/more_bones.c`, `more_memory.c`) hold their models.
 
