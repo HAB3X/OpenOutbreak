@@ -13,7 +13,7 @@
 #include "port/play/cheat_sides.h"
 
 enum { BODIES = 50, PLAYERS = 8, PEOPLE = 10, CHOICES = 4, CANNOT_BE_KILLED = 0x7FFF, MOST_INTEREST = 0x1FFF };
-enum { PLACED_BY_ITSELF = 4, NOT_SEEN_BY_PARTNERS = 0x100, HARD = 2, WHOLE = 0x4000, HELD_THING = 9 };
+enum { PLACED_BY_ITSELF = 4, NOT_SEEN_BY_PARTNERS = 0x100, HARD = 2, WHOLE = 0x4000, HELD_THING = 9, ACTION_IS_HELD = 5 };
 #define OUT_OF_REACH 99999.0f
 #define LEFT_BEHIND 450.0f              /* a friend sets off after the player, and has caught up */
 #define CAUGHT_UP 300.0f
@@ -28,7 +28,7 @@ extern DrawObjFull gPlayers[];
 extern Npc gNpcPool[];
 extern Thing *gEnemyList;
 extern Blow *gAttackList;
-static u8 side_of[BODIES], is_aside[BODIES], comes_along[BODIES], stands_in;
+static u8 side_of[BODIES], is_aside[BODIES], comes_along[BODIES], attacks_friend[BODIES], stands_in;
 s16 Geom_HeadingTo(const f32 *from, const f32 *to);
 void Char_UpdateMatrix(DrawObjFull *o);
 void Character_TurnSphereCentre(DrawObjFull *o);
@@ -45,20 +45,54 @@ void enemy_takes_side(Thing *t, Side side) {
     }
 }
 
-static Thing *nearest_foe(Thing *t) {
+/* The nearest living enemy of this side in the room, and how far it is */
+static Thing *nearest_of(Side side, const Thing *t, f32 *least) {
     Thing *foe, *best = NULL;
-    f32 least = OUT_OF_REACH;
+
+    *least = OUT_OF_REACH;
 
     for (foe = gEnemyList; foe != NULL; foe = foe->next) {
         f32 far;
 
-        if (foe->active && foe->visible && foe->hp > 0 && foe->hp != CANNOT_BE_KILLED && foe->room == t->room && side_of_enemy(foe) == SIDE_ENEMY &&
-            (far = flvecCalcDistance(t->pos, foe->pos)) < least) {
-            least = far;
+        if (foe->active && foe->visible && foe->hp > 0 && foe->hp != CANNOT_BE_KILLED && foe->room == t->room && side_of_enemy(foe) == side &&
+            (far = flvecCalcDistance(t->pos, foe->pos)) < *least) {
+            *least = far;
             best = foe;
         }
     }
     return best;
+}
+
+static Thing *nearest_foe(Thing *t) {
+    f32 far;
+
+    return nearest_of(SIDE_ENEMY, t, &far);
+}
+
+/* A friend whom this enemy goes for: one nearer than every person. It keeps to him until somebody is clearly nearer, and nobody is let go of half-way through a
+   grab. NULL: it goes for people, as ever. */
+static Thing *friend_to_attack(Thing *t) {
+    static const f32 SEES = 1200.0f, KEEPS_TO_HIM = 1.5f, IN_ITS_GRIP = 200.0f;
+    f32 far, people = OUT_OF_REACH;
+    Thing *friend = nearest_of(SIDE_FRIEND, t, &far);
+    s32 i;
+
+    if (friend == NULL || t->hp <= 0 || t->hp == CANNOT_BE_KILLED || far > SEES) {
+        return NULL;
+    }
+    for (i = 0; i < PLAYERS; i++) {
+        const DrawObjFull *person = &gPlayers[i];
+
+        if (person->active && person->hp > 0 && person->room == t->room) {
+            f32 away = flvecCalcDistance(t->pos, person->pos);
+
+            if (person->act[0] == ACTION_IS_HELD && away < IN_ITS_GRIP) {
+                return NULL;
+            }
+            people = away < people ? away : people;
+        }
+    }
+    return far < people * (attacks_friend[t->index] ? KEEPS_TO_HIM : 1.0f) ? friend : NULL;
 }
 
 /* The foe in the player's place among the players, which every kind of enemy knows how to go for. Only where he is and how he is: the body stays the player's,
@@ -117,7 +151,7 @@ static s32 goes_after_player(Thing *t) {
     const DrawObjFull *player = &gPlayers[gGame.playerNo];
     f32 far = flvecCalcDistance(t->pos, player->pos);
 
-    comes_along[t->index] = side_of[t->index] == SIDE_FRIEND && player->active && player->hp > 0 && player->room == t->room &&
+    comes_along[t->index] = side_of_enemy(t) == SIDE_FRIEND && player->active && player->hp > 0 && player->room == t->room &&
                             far > (comes_along[t->index] ? CAUGHT_UP : LEFT_BEHIND);
     return comes_along[t->index];
 }
@@ -125,7 +159,8 @@ static s32 goes_after_player(Thing *t) {
 static void step_on_side(Thing *t) {
     static DrawObjFull player;
     u8 players[PLAYERS], people[PEOPLE];
-    Thing *foe = side_of[t->index] == SIDE_FRIEND ? nearest_foe(t) : NULL;
+    Side side = side_of_enemy(t);
+    Thing *foe = side == SIDE_FRIEND ? nearest_foe(t) : side == SIDE_ENEMY ? friend_to_attack(t) : NULL;
     s32 follows = foe == NULL && goes_after_player(t);
     s32 i;
 
@@ -168,8 +203,11 @@ static void step_on_side(Thing *t) {
 void sides_step_aside(void) {
     Thing *t;
 
+    for (t = gEnemyList; t != NULL; t = t->next) {      /* while all of them are still there to be seen */
+        attacks_friend[t->index] = t->active && side_of_enemy(t) == SIDE_ENEMY && friend_to_attack(t) != NULL;
+    }
     for (t = gEnemyList; t != NULL; t = t->next) {
-        is_aside[t->index] = t->active && side_of_enemy(t) != SIDE_ENEMY;
+        is_aside[t->index] = t->active && (side_of_enemy(t) != SIDE_ENEMY || attacks_friend[t->index]);
         if (is_aside[t->index]) {
             t->active = 0;
         }
@@ -198,35 +236,69 @@ void sides_step(void) {
     }
 }
 
-/* Blows and shots under way: a friend's are for enemies, those of one who minds nobody for none. */
+/* ---- Blows and shots under way ---------------------------------------------------------------------------------------------------------------------------------- */
+
+/* Whom a blow is meant for. People: as in the original */
+typedef enum Aim { AT_PEOPLE, AT_ENEMIES, AT_FRIENDS, AT_NOBODY } Aim;
+
+static Aim aim_of(const Blow *blow) {
+    HitTarget *owner = blow->owner;
+
+    if (owner != NULL && owner->type != ACTOR_TYPE_ENEMY) {
+        owner = owner->type == HELD_THING ? owner->holder : NULL;
+    }
+    if (owner == NULL || owner->type != ACTOR_TYPE_ENEMY) {
+        return AT_PEOPLE;
+    }
+    switch (side_of_enemy((Thing *)owner)) {
+    case SIDE_FRIEND:
+        return AT_ENEMIES;
+    case SIDE_ALONE:
+        return AT_NOBODY;
+    default:
+        return attacks_friend[((Thing *)owner)->index] ? AT_FRIENDS : AT_PEOPLE;
+    }
+}
+
+static s32 takes_it(const Thing *t, const HitTarget *by) {
+    if (by != NULL && by->type == HELD_THING) {
+        by = by->holder;
+    }
+    if (by == NULL || by->type != ACTOR_TYPE_ENEMY) {
+        return side_of_enemy(t) != SIDE_FRIEND;                 /* a person's blow or shot */
+    }
+    return (side_of_enemy(t) == SIDE_FRIEND) != (side_of_enemy((const Thing *)by) == SIDE_FRIEND);
+}
+
+/* The game knows one sort of enemy, so a blow for enemies may hit one of its own side. It notes who hit whom, and such a hit is taken back. Friendly Fire would have
+   a blow for enemies hit people too, so that rule rests while a friend, or an enemy who goes for one, strikes. */
 void Attacks_UpdateInProgress(void) {
     static s32 damage[BODIES];
     static u8 was_hit[BODIES];
+    u8 rules = gGame.unkC6;
     Blow *blow;
     Thing *t;
 
     for (blow = gAttackList; blow != NULL; blow = blow->next) {
-        HitTarget *owner = blow->owner;
-        Side side;
+        Aim aim = aim_of(blow);
 
-        if (owner != NULL && owner->type != ACTOR_TYPE_ENEMY) {
-            owner = owner->type == HELD_THING ? owner->holder : NULL;
+        if (aim != AT_PEOPLE) {
+            ((HitSweep *)blow)->targets = aim == AT_NOBODY ? 0 : HIT_TARGET_ENEMY;
+            gGame.unkC6 &= ~RULE_HIT_PLAYERS;
         }
-        if (owner == NULL || owner->type != ACTOR_TYPE_ENEMY || (side = side_of_enemy((Thing *)owner)) == SIDE_ENEMY) {
-            continue;
-        }
-        ((HitSweep *)blow)->targets = side == SIDE_FRIEND ? HIT_TARGET_ENEMY : 0;
     }
-    /* A blow counts for every enemy it meets, and a friend has an enemy's body: what it did to one is taken back. */
     for (t = gEnemyList; t != NULL; t = t->next) {
-        was_hit[t->index] = ((DrawObjFull *)t)->hitPending;
-        damage[t->index] = ((DrawObjFull *)t)->damage;
+        was_hit[t->index] = ((HitTarget *)t)->hitPending;
+        damage[t->index] = ((HitTarget *)t)->damage;
     }
     game_Attacks_UpdateInProgress();
+    gGame.unkC6 = rules;
     for (t = gEnemyList; t != NULL; t = t->next) {
-        if (t->active && side_of_enemy(t) == SIDE_FRIEND) {
-            ((DrawObjFull *)t)->hitPending = was_hit[t->index];
-            ((DrawObjFull *)t)->damage = damage[t->index];
+        HitTarget *hurt = (HitTarget *)t;
+
+        if (t->active && hurt->hitPending != was_hit[t->index] && !takes_it(t, hurt->hitBy)) {
+            hurt->hitPending = was_hit[t->index];
+            hurt->damage = damage[t->index];
         }
     }
 }

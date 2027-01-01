@@ -12,6 +12,7 @@ s32 view_setting(s32 which);                    /* platform/view_settings.c */
 
 s32 view_counts(void);                          /* the player's own camera has the picture now, not a scene, a door or a script */
 s32 view_draws(void);                           /* the picture of this step is drawn with our camera */
+s32 view_hides_prop(s32 part);                  /* one that the game shows now, but that only its fixed camera knows */
 s32 view_shows_part(s32 part);                  /* a part of the room that some fixed camera shows, so that it belongs to the set */
 
 void note_sound_place(const f32 *place);         /* sound_places.c */

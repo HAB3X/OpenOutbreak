@@ -60,6 +60,7 @@ s32 renderer_has_sides(void);                               /* the picture is wi
 s32 renderer_is_wide(void);                                 /* the same, but not for the tools that show every side: wide_cameras.h counts */
 s32 renderer_every_part(void);                              /* for tests: whatever a camera's list says */
 void renderer_room(s32 widest);                             /* a room is drawn, in this picture, and shown as wide as this: thousandths of the height */
+f32 renderer_mesh_in_picture(u32 mesh, const Mat44 *at, const f32 *camera, f32 across, f32 down, const f32 *who, f32 near);  /* drawing/meshes.c */
 s32 renderer_mesh_is_mist(u32 mesh);                        /* large, flat, upright and see-through all over */
 void renderer_camera_goes_on(s32 number);                   /* the player turns the camera: no way between two steps with the same number is a cut; 0: the game's own */
 void renderer_side(s32 side);                               /* PictureSide, for the shapes from here on */

@@ -240,6 +240,27 @@ int32_t GAME_CALL g_renderer_mesh_is_mist(uint32_t number) {
     return size > LARGE;
 }
 
+// How much of a mesh lies well inside a picture, 0 to 1. `at` is its matrix, four rows of four. `camera` has twelve numbers: where it is, its right, its up, and
+// ahead; `across` and `down` say how far its picture reaches to each side at a distance of 1. 0 as well when nothing of the mesh is as near to `who` as `near`.
+float GAME_CALL g_renderer_mesh_in_picture(uint32_t number, uint32_t at, uint32_t camera, float across, float down, uint32_t who, float near) {
+    const Mesh *mesh = number <= MESHES ? meshes[number] : NULL;
+    const float *m = game_pointer(at), *c = game_pointer(camera), *w = game_pointer(who);
+    uint32_t inside = 0;
+    float nearest = INFINITY;
+    for (uint32_t i = 0; mesh && i < mesh->vertex_count; i++) {
+        const float *own = mesh->vertices[i].place;
+        float place[3], seen[3] = {0, 0, 0};
+        for (int k = 0; k < 3; k++)
+            place[k] = own[0] * m[k] + own[1] * m[4 + k] + own[2] * m[8 + k] + m[12 + k];
+        nearest = fminf(nearest, hypotf(place[0] - w[0], place[2] - w[2]));
+        for (int way = 0; way < 3; way++)
+            for (int k = 0; k < 3; k++)
+                seen[way] += (place[k] - c[k]) * c[3 + 3 * way + k];
+        inside += seen[2] > 1 && fabsf(seen[0]) < across * seen[2] && fabsf(seen[1]) < down * seen[2];
+    }
+    return mesh && mesh->vertex_count && nearest <= near ? (float)inside / (float)mesh->vertex_count : 0;
+}
+
 void GAME_CALL g_renderer_mesh_freed(uint32_t number) {
     if (number > MESHES || !meshes[number])
         return;                           // the engine also frees a mesh that got no program and was never made

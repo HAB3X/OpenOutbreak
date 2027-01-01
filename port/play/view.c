@@ -83,8 +83,77 @@ s32 view_draws(void) { return view.draws; }
 /* The fixed cameras do not have the picture. */
 static s32 is_free(void) { return photo_is_on() || view_counts(); }
 
+/* Some parts of a room are props for one fixed camera alone: a log before its lens, a mound that hides the edge of the set. Another camera leaves them out, though
+   it looks at the very place where they stand. So what the camera of the present zone sees the place of, near the player, and does not show is not there. */
+enum { PARTS = 128 };
+static struct { u32 parts[PARTS / 32], of_others[PARTS / 32], props[PARTS / 32]; s32 camera, room, variant; } absent;     /* of_others: some camera left it out so */
+
+Room *room_drawn_last(void);                    /* port/drawing/room.c */
+
+static void find_absent(const Camera *fixed, const DrawObjFull *player) {
+    static const f32 NEAR = 700.0f, MOST_OF_IT = 0.5f, TV = 4.0f / 3.0f, MIDDLE = 0.85f, BEFORE_LENS = 800.0f, ALL_ROUND = 1000.0f;
+    enum { HALF_TURN = 0x8000, NO_CAMERA_NOW = 0xFF };
+    Room *room = room_drawn_last();
+    f32 lens[12], *right = &lens[3], *up = &lens[6], *ahead = &lens[9], far, flat, down;
+    s16 half = fixed->fov * (HALF_TURN / 360.0f);
+    s32 part;
+
+    if (absent.room != gOptions.room || absent.variant != gOptions.roomVariant) {
+        memset(&absent, 0, sizeof absent);
+    }
+    if (absent.camera != gRoomCameras.now || absent.room != gOptions.room || absent.variant != gOptions.roomVariant) {
+        memset(absent.parts, 0, sizeof absent.parts);
+        memset(absent.props, 0, sizeof absent.props);
+        absent.camera = gRoomCameras.now;
+        absent.room = gOptions.room;
+        absent.variant = gOptions.roomVariant;
+    }
+    if (room == NULL || gRoomCameras.now == NO_CAMERA_NOW) {
+        return;
+    }
+    lens[0] = fixed->pos.x, lens[1] = fixed->pos.y, lens[2] = fixed->pos.z;
+    ahead[0] = fixed->target.x - lens[0], ahead[1] = fixed->target.y - lens[1], ahead[2] = fixed->target.z - lens[2];
+    flat = flSqrt(ahead[0] * ahead[0] + ahead[2] * ahead[2]);
+    far = flSqrt(flat * flat + ahead[1] * ahead[1]);
+    if (flat < 1.0f) {
+        return;                                                 /* straight down: none of the disc's does */
+    }
+    right[0] = -ahead[2] / flat, right[1] = 0.0f, right[2] = ahead[0] / flat;
+    ahead[0] /= far, ahead[1] /= far, ahead[2] /= far;
+    up[0] = -right[2] * ahead[1], up[1] = right[2] * ahead[0] - right[0] * ahead[2], up[2] = right[0] * ahead[1];
+    down = Angle_Sin16(half) / Angle_Cos16(half) * MIDDLE;
+    for (part = 0; part < room->nParts && part < PARTS; part++) {
+        s32 model = room->parts[part].model;
+        Mat44 at;
+
+        if (model == 0 || model == -1 || (absent.parts[part / 32] >> part % 32 & 1) || (absent.props[part / 32] >> part % 32 & 1)) {
+            continue;
+        }
+        at = room->partMtx[part];
+        flmatAddTrans2(&at, room->offset);
+        if (room->partFlags[part] & 1) {
+            /* This camera's own: a prop when it stands right before the lens and another camera knows nothing of it */
+            if ((absent.of_others[part / 32] >> part % 32 & 1) && renderer_mesh_in_picture(model, &at, lens, ALL_ROUND, ALL_ROUND, lens, BEFORE_LENS) > 0.0f) {
+                absent.props[part / 32] |= 1u << part % 32;
+            }
+            continue;
+        }
+        if (renderer_mesh_in_picture(model, &at, lens, down * TV, down, player->pos, NEAR) > MOST_OF_IT) {
+            absent.parts[part / 32] |= 1u << part % 32;
+            absent.of_others[part / 32] |= 1u << part % 32;
+        }
+    }
+}
+
+/* Of the parts that the game itself shows now */
+s32 view_hides_prop(s32 part) { return view.draws && part < PARTS && (absent.props[part / 32] >> part % 32 & 1); }
+
 s32 view_shows_part(s32 part) {
     s32 i;
+
+    if (part < PARTS && (absent.parts[part / 32] >> part % 32 & 1)) {
+        return 0;
+    }
 
     for (i = 0; i < gRoomCameras.count; i++) {
         if (gRoomCameras.cams[i].parts[part / 32] & 1 << part % 32) {
@@ -351,8 +420,9 @@ void Effect_ShowFromMask(Obj250L *effect) {
     }
 }
 
-/* A veil of mist or light can hang before the lens of the fixed camera. It has to hang before ours, or it is a pale box in the middle of a street. */
-static struct { Obj250L *effects[MOST_HIDDEN]; f32 places[MOST_HIDDEN][3]; s32 count; } at_lens;
+/* A veil of mist, or a film of rain and grain, can hang before the lens of the fixed camera and just fill its picture. From anywhere else its edges show, so
+   it is left out of ours. */
+static struct { Obj250L *effects[MOST_HIDDEN]; u8 was_visible[MOST_HIDDEN]; s32 count; } at_lens;
 
 void game_RoomLight_UpdateEffect(Obj250L *effect);
 void RoomLight_UpdateEffect(Obj250L *effect) {
@@ -362,20 +432,20 @@ void RoomLight_UpdateEffect(Obj250L *effect) {
     }
 }
 
-static void move_to_our_lens(void) {
+static void take_from_lens(void) {
     s32 i;
 
     for (i = 0; i < at_lens.count; i++) {
-        memcpy(at_lens.places[i], at_lens.effects[i]->mtxCopy.m[3], sizeof at_lens.places[i]);
-        memcpy(at_lens.effects[i]->mtxCopy.m[3], &gCamera.pos, sizeof at_lens.places[i]);
+        at_lens.was_visible[i] = at_lens.effects[i]->visible;
+        at_lens.effects[i]->visible = 0;
     }
 }
 
-static void move_back(void) {
+static void put_back(void) {
     s32 i;
 
     for (i = 0; i < at_lens.count; i++) {
-        memcpy(at_lens.effects[i]->mtxCopy.m[3], at_lens.places[i], sizeof at_lens.places[i]);
+        at_lens.effects[i]->visible = at_lens.was_visible[i];
     }
 }
 
@@ -421,6 +491,7 @@ static void draw_step(void (*of_game)(void)) {
         return;
     }
     kept = gCamera;
+    find_absent(&kept, player);
     if (view_counts()) {
         place_camera();
     }
@@ -431,7 +502,7 @@ static void draw_step(void (*of_game)(void)) {
     }
     renderer_camera_goes_on(photo_is_on() ? PHOTO_NUMBERS + photo_number() : view.number);
     show_hidden(1);
-    move_to_our_lens();
+    take_from_lens();
     /* Two of a fixed camera's switches hide the characters, because that camera would stand in them */
     memcpy(switches, gWorldState.cameraSwitch, sizeof switches);
     memset(gWorldState.cameraSwitch, 0, 2 * sizeof *gWorldState.cameraSwitch);
@@ -447,7 +518,7 @@ static void draw_step(void (*of_game)(void)) {
         memcpy(weapon->pos, place, sizeof place);
     }
     memcpy(gWorldState.cameraSwitch, switches, sizeof switches);
-    move_back();
+    put_back();
     show_hidden(0);
     hidden.count = at_lens.count = 0;
     if (!photo_is_on()) {

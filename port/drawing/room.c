@@ -166,11 +166,15 @@ static void draw_without_a_trace(Room *room, s32 number) {
     Gs_QueueTexFilter(flSystemRenderOperation, FIRST_SET);
 }
 
+static Room *drawn_last;
+Room *room_drawn_last(void) { return drawn_last; }
+
 void draw_room_parts(void *drawn) {
     Room *room = drawn;
     const WideCamera *camera = in_scene() ? NULL : present_camera();
     s32 widest, group, i;
 
+    drawn_last = room;
     if (room->visible == 0) {
         return;
     }
@@ -186,7 +190,7 @@ void draw_room_parts(void *drawn) {
             s32 part = room->groupFirst[group] + i;
             s32 flags = room->partFlags[part];
 
-            if (flags & HIDDEN) {
+            if ((flags & HIDDEN) || view_hides_prop(part)) {
                 continue;
             }
             if (flags & SHOWN) {
