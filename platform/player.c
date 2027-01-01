@@ -214,15 +214,18 @@ static Aim aim(InputStep *step) {
 }
 
 // The inventory's key closes the inventory from every place in it. From some, an open bag among them, the game itself knows only the way back, so
-// that is gone step by step: both buttons in turn, until play goes on.
+// that is gone step by step: both buttons in turn, until play goes on. Only a new press closes it: the one that opened it may still be held.
 static void close_inventory(PadInput *pad, bool now) {
     enum { LONGEST = 40 };                      // steps
     static int left;
+    static bool held;
+    bool pressed = pad->buttons & PAD_START && !held;
+    held = pad->buttons & PAD_START;
     if (player_settings.original || (mode_now != MODE_ITEM && mode_now != MODE_STATUS)) {
         left = 0;
         return;
     }
-    if ((now || pad->buttons & PAD_START) && !left)
+    if ((now || pressed) && !left)
         left = LONGEST;
     if (!left)
         return;

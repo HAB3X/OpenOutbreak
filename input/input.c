@@ -13,7 +13,8 @@ enum {
     MENU_WAIT = 24,              // refreshes a press waits for a menu to open
     TURN_WAIT = 90,              // and for one to carry out the presses before: about as many as a player still has in mind
 };
-static const float PRESSED = 0.5f, LET_GO = 0.4f;       // of a stick's or trigger's way; apart, so that a shaky one does not flicker
+static const float PRESSED = 0.5f, LET_GO = 0.4f;       // of a stick's way; apart, so that a shaky one does not flicker
+static const float TRIGGER_PRESSED = 0.15f, TRIGGER_LET_GO = 0.1f;     // the PS2's L2 and R2 are buttons, down at a touch
 
 typedef enum EventKind { EVENT_BUTTON, EVENT_AXIS, EVENT_MOVED, EVENT_WHEEL, EVENT_DEVICE_GONE } EventKind;
 typedef struct Event {
@@ -50,13 +51,19 @@ static bool mark_waits;                                 // the row under the poi
 static int32_t last_menu;
 static Source caught;
 
+static bool is_trigger(Source source) { return source > PAD_AXES + 8 && source < SOURCE_COUNT; }
+static float pressed_from(Source source) { return is_trigger(source) ? TRIGGER_PRESSED : PRESSED; }
+static float let_go_under(Source source) { return is_trigger(source) ? TRIGGER_LET_GO : LET_GO; }
+
 // ---- Events, as they come -------------------------------------------------------------------------------------------------------
+
+static bool turns_at(const Event *e) { return e->amount > pressed_from(e->source); }
 
 static void add(Event event) {
     event.time = time_now;
     Event *last = event_count ? &events[(first_event + event_count - 1) % MOST_EVENTS] : NULL;
     bool same = last && last->kind == event.kind && last->source == event.source && last->device == event.device;
-    bool goes_on = event.kind == EVENT_MOVED || (event.kind == EVENT_AXIS && (event.amount > PRESSED) == (last && last->amount > PRESSED));
+    bool goes_on = event.kind == EVENT_MOVED || (event.kind == EVENT_AXIS && turns_at(&event) == (last && turns_at(last)));
     if (same && event.kind == EVENT_WHEEL) {
         last->amount = fminf(last->amount + event.amount, MOST_NOTCHES);
         return;
@@ -142,7 +149,7 @@ void input_button(int device, Source source, bool down) {
 }
 
 void input_axis(int device, Source source, float amount) {
-    if (amount > PRESSED) {
+    if (amount > pressed_from(source)) {
         used(device, false);
         if (catch(source))
             return;
@@ -302,7 +309,7 @@ static void hold(int device, Source source, bool down) {
 // Whether taking this event would turn something on that is off, or off that is on
 static bool turns(const Event *e, bool *down) {
     bool held = held_by[e->source] >> e->device & 1;
-    *down = e->kind == EVENT_BUTTON ? e->down : e->amount > (held ? LET_GO : PRESSED);
+    *down = e->kind == EVENT_BUTTON ? e->down : e->amount > (held ? let_go_under(e->source) : pressed_from(e->source));
     return *down != held;
 }
 

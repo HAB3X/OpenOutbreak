@@ -20,6 +20,7 @@
 #include "card_folder.h"
 #include "english.h"
 #include "events_file.h"
+#include "full_speed.h"
 #include "microphone.h"
 #include "mods.h"
 #include "voice_chat.h"
@@ -81,6 +82,12 @@ static const char usage[] =
 
 enum { MOST_SETTINGS = 32 };
 static jmp_buf run_end;
+// On Windows a jump back also unwinds every function between, which ended the program in the game's code. With no frame given it only jumps.
+#if defined(_WIN32) && defined(__x86_64__)
+#define MARK_RUN_END() _setjmp(run_end, NULL)
+#else
+#define MARK_RUN_END() setjmp(run_end)
+#endif
 
 _Noreturn void end_run(void) { longjmp(run_end, 1); }
 
@@ -152,6 +159,7 @@ int main(int count, char **arguments) {
     RelaySettings meeting = {0};
     const char *keep_packets = NULL;
     tv_settings.real_time = true;
+    keep_full_speed();
     for (int i = 1; i < count; i++) {
         const char *what = arguments[i];
         if (strcmp(what, "--fast") == 0) {
@@ -300,7 +308,7 @@ int main(int count, char **arguments) {
 #ifdef __APPLE__
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);    // the system is told that somebody waits for each picture
 #endif
-    if (setjmp(run_end) == 0) {
+    if (MARK_RUN_END() == 0) {
         game_float_mode(true);
         way_out_play(make_arguments());
     }

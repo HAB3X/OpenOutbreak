@@ -5,6 +5,7 @@
 #include "../drawing/renderer.h"
 #include "../input/input.h"
 #include "events_file.h"
+#include "full_speed.h"
 #include "pace.h"
 #include "sound_output.h"
 #include "speed.h"
@@ -39,7 +40,7 @@ static int64_t now(void) {
 static void wait_until(int64_t time) {
     int64_t left = time - now();
     if (left > 0)
-        nanosleep(&(struct timespec){left / SECOND, (long)(left % SECOND)}, NULL);
+        wait_for(left);
 }
 
 static void note_picture(int64_t wanted) {
@@ -61,30 +62,40 @@ static PaceGuard guard;
 
 static double wanted_spacing(FrameRate rate) { return pace_wanted(rate, window_refresh_rate(), (double)SECOND / REFRESH_NANOSECONDS); }
 
-// How long this thread has worked, without waiting and without what other programs do: they make a picture late, but fewer pictures would not help.
-static int64_t worked(void) {
-    struct timespec t;
-    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
-    return t.tv_sec * SECOND + t.tv_nsec;
-}
-
-static void judge(bool late) {
+static void judge(const char *slow, int64_t apart) {
     int before = guard.level;
-    pace_judge(&guard, late, now());
-    if (guard.level != before)
-        log_line("pictures: %s, because %s", guard.level > before ? "fewer" : "more", guard.level > before ? "this computer is too slow for so many" : "it has kept up for a while");
+    pace_judge(&guard, slow != NULL, (double)apart / (double)REFRESH_NANOSECONDS, now());
+    if (guard.level > before)
+        log_line("pictures: fewer, because %s", slow ? slow : "it was too slow before");
+    else if (guard.level < before)
+        log_line("pictures: more, because it has kept up for a while");
 }
 
-// A picture that is due now, `part` of the way to this step. When the card is still busy it is left out: to wait would slow the game down.
+// What this thread did while it waited for the screen or the card. Some drivers keep the processor turning meanwhile, which is not the game's work.
+static int64_t waiting_work;
+
+static void show(bool late) {
+    int64_t before = thread_work();
+    renderer_show(late);
+    waiting_work += thread_work() - before;
+}
+
+// A picture that is due now, `part` of the way to this step. When the card is still busy it is left out: to wait would slow the game down. A card that may only
+// wait for the screen is waited for, as long as the pictures come in time: that they do is what counts, and no card and no driver can be wrong about it.
 static void show_picture(float part, int64_t due, int64_t apart) {
     static int64_t worked_before;
-    bool busy = renderer_is_busy(), too_much_work = worked() - worked_before > apart;
-    worked_before = worked();
-    judge(busy || too_much_work);
+    // What other programs do is not counted: they make a picture late, but fewer pictures would not help.
+    int64_t worked = thread_work() - waiting_work;
+    bool waits = renderer_is_busy(), busy = waits && (!renderer_busy_while_it_waits() || now() - due > apart / 2), too_much_work = worked - worked_before > apart;
+    worked_before = worked;
+    judge(busy ? "the graphics card is too slow for so many" : too_much_work ? "the processor is too slow for so many" : NULL, apart);
     if (busy)
         return;
+    int64_t before = thread_work();
     renderer_draw_between(part);
-    renderer_show(now() > due + apart / 2);
+    if (waits)
+        waiting_work += thread_work() - before;
+    show(now() > due + apart / 2);
     note_picture(apart);
 }
 
@@ -98,7 +109,7 @@ static bool show_with_screen(double spacing, StepTime step, int shows, int64_t s
         if (picture != shown)
             show_picture(pace_part(step, (double)(picture + 1) / pictures), start + i * apart, apart);
         else
-            renderer_show(false);                       // the same again: only showing waits for the screen
+            show(false);                                // the same again: only showing waits for the screen
         shown = picture;
     }
     return now() - start > REFRESH_NANOSECONDS / 2;
@@ -122,17 +133,17 @@ static void show_by_clock(double spacing, StepTime step, int64_t end) {
 }
 
 // Each step whole, or every second, third... one: as soon as all of it is drawn.
-static void show_whole_steps(double spacing, StepTime step, int64_t start) {
+static void show_whole_steps(double spacing, StepTime step, int64_t due_since) {
     uint32_t steps = (uint32_t)round(spacing / 2);
     if (step.refresh == 0 && renderer_steps() % steps == 0)
-        show_picture(1, start, (int64_t)(spacing * (double)REFRESH_NANOSECONDS));
+        show_picture(1, due_since, (int64_t)(spacing * (double)REFRESH_NANOSECONDS));
 }
 
 // As on the PS2: each step's picture is drawn when the step is over (renderer.c), and shown at each refresh.
 static bool show_as_on_ps2(StepTime step, int shows, int64_t start) {
     if (renderer_has_step() && step.refresh == step.refreshes - 1) {
-        bool busy = renderer_is_busy();
-        judge(busy);
+        bool busy = renderer_is_busy() && !renderer_busy_while_it_waits();
+        judge(busy ? "the graphics card is too slow for so many" : NULL, 2 * REFRESH_NANOSECONDS);
         renderer_leave_out(busy);
     }
     for (int i = 0; i < shows; i++) {
@@ -160,7 +171,7 @@ static void show_until_next_refresh(StepTime step) {
     if (smooth || whole_steps)
         renderer_leave_out(true);                       // they show the step themselves
     if (shows && !whole_steps && pace_is_behind(due, start, REFRESH_NANOSECONDS)) {
-        judge(true);
+        judge("the screen was not reached in time", (int64_t)(spacing * (double)REFRESH_NANOSECONDS));
         due = pace_due(due, now(), REFRESH_NANOSECONDS);
         return;
     }
@@ -170,7 +181,7 @@ static void show_until_next_refresh(StepTime step) {
     }
     due += REFRESH_NANOSECONDS;
     if (whole_steps)
-        show_whole_steps(spacing, step, start);
+        show_whole_steps(spacing, step, due - REFRESH_NANOSECONDS);
     else if (smooth && !shows)
         show_by_clock(spacing, step, due);
     wait_until(due);

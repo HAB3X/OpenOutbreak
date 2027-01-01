@@ -165,7 +165,7 @@ static SDL_Cursor *make_cursor(bool active, float dots) {
 void window_point_with(bool active) {
     static int found = -1;
     static bool active_now;
-    static SDL_Cursor *cursor;
+    static SDL_Cursor *cursors[2];           // white, orange: made once for a size, so that going over buttons costs nothing
     int across = 0, down = 0;
     int32_t width, height;
     if (found < 0 && !(found = arrow_load()))
@@ -175,6 +175,7 @@ void window_point_with(bool active) {
     int32_t size = renderer_size_in_window(width, height, ARROW_SIZE);
     if (!found || size < 1 || across < 1 || (size == arrow_size && active == active_now))
         return;
+    bool other_size = size != arrow_size;
     uint8_t *made = realloc(arrow, (size_t)size * (size_t)size * 4);
     if (!made)
         return;
@@ -182,12 +183,16 @@ void window_point_with(bool active) {
     arrow_size = size;
     active_now = active;
     arrow_draw(active, size, arrow);
-    SDL_Cursor *before = cursor;
-    cursor = make_cursor(active, (float)width / (float)across);
-    if (cursor)
-        sdl.SDL_SetCursor(cursor);
-    if (before)
-        sdl.SDL_DestroyCursor(before);
+    SDL_Cursor *before[2] = {cursors[0], cursors[1]};
+    if (other_size)
+        cursors[0] = cursors[1] = NULL;
+    if (!cursors[active])
+        cursors[active] = make_cursor(active, (float)width / (float)across);
+    if (cursors[active])
+        sdl.SDL_SetCursor(cursors[active]);
+    for (int i = 0; other_size && i < 2; i++)
+        if (before[i])
+            sdl.SDL_DestroyCursor(before[i]);
 }
 
 const uint8_t *window_arrow(int32_t *size) {

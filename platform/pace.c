@@ -34,10 +34,13 @@ int64_t pace_due(int64_t due, int64_t now, int64_t refresh) {
 
 // ---- Too slow -----------------------------------------------------------------------------------------------------------------------
 
+static const double FEWEST = 2;
+
+// Never fewer than 30 a second, one for each of the game's own steps: a card that cannot draw even those leaves pictures out by itself.
 double pace_spacing(double wanted, int level) {
     double spacing = wanted;
     while (level-- > 0)
-        spacing = spacing < 0.5 ? 0.5 : spacing < 1 ? 1 : spacing < 2 ? 2 : spacing + 2;
+        spacing = spacing < 0.5 ? 0.5 : spacing < 1 ? 1 : spacing < FEWEST ? FEWEST : spacing;
     return spacing;
 }
 
@@ -49,7 +52,7 @@ double pace_wanted(FrameRate rate, double screen, double tv) {
     return wanted < 1.5 && fabs(refreshes - round(refreshes)) < 0.005 * refreshes ? 1 / round(refreshes) : wanted;
 }
 
-void pace_judge(PaceGuard *guard, bool late, int64_t now) {
+void pace_judge(PaceGuard *guard, bool late, double spacing, int64_t now) {
     enum { COUNTED = 60, MOST_LATE = 3, COUNTED_ON_TRIAL = 40, MOST_LATE_ON_TRIAL = 0 };
     static const int64_t SECOND = 1000000000, FIRST_PATIENCE = 5 * SECOND, LONGEST_PATIENCE = 160 * SECOND;
     int counted = guard->tries ? COUNTED_ON_TRIAL : COUNTED, most = guard->tries ? MOST_LATE_ON_TRIAL : MOST_LATE;
@@ -57,7 +60,10 @@ void pace_judge(PaceGuard *guard, bool late, int64_t now) {
         guard->patience = FIRST_PATIENCE;
     guard->seen++;
     guard->late += late;
-    if (guard->late > most) {
+    if (guard->late > most && spacing >= FEWEST) {
+        guard->seen = guard->late = 0;                 // it stays at the fewest, and more are tried once it keeps up
+        guard->since = now;
+    } else if (guard->late > most) {
         if (guard->tries && guard->patience < LONGEST_PATIENCE)
             guard->patience *= 2;               // it was too early
         *guard = (PaceGuard){.level = guard->level + 1, .since = now, .patience = guard->patience};

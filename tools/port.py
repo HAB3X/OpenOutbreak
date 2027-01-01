@@ -291,6 +291,11 @@ def test_lobby(system):
         count(good, f"{system}: login and lobby of a server of File {game}, a foreign certificate and wrong passwords:\n{found}")
 
 
+def test_full_speed(system):
+    """tests/full_speed_test.c: a PC that keeps up is not taken for a slow one."""
+    test_ours(system, "full_speed", [ROOT / "platform/full_speed.c"], "the count of a thread's work is finer than a picture")
+
+
 def test_kept_login(system):
     """tests/kept_login_test.c: a login in the computer's own store for passwords."""
     test_ours(system, "kept_login", [ROOT / "platform/kept_login.c"], "a login is kept by the computer, and forgotten")
@@ -1302,6 +1307,7 @@ def test(systems):
             count(good, f"{system}: two players in one match:\n{found}")
             good, found = two_players.check_pages()
             count(good, f"{system}: HOST and JOIN by the pages alone:\n{found}")
+            test_full_speed(system)
             test_lobby(system)
             test_kept_login(system)
             good, found = two_players.check_scenarios()

@@ -63,7 +63,7 @@ static void test_wanted(void) {
     check(pace_wanted(RATE_60, 60, TV) == 1 && pace_wanted(RATE_60, 144, TV) == 1 && pace_wanted(RATE_120, 120, TV) == 0.5, "60 and 120 where the screen has them");
     check(pace_wanted(RATE_120, 60, TV) == 1 && fabs(pace_wanted(RATE_120, 75, TV) - TV / 75) < 1e-9 && pace_wanted(RATE_FREE, 60, TV) == 1, "never more than the screen shows");
     check(fabs(pace_wanted(RATE_OF_SCREEN, 144, TV) - TV / 144) < 1e-9 && pace_wanted(RATE_OF_SCREEN, 240, TV) == 0.25, "as often as the screen");
-    check(pace_spacing(0.5, 1) == 1 && pace_spacing(0.5, 2) == 2 && pace_spacing(1, 1) == 2 && pace_spacing(1, 2) == 4 && pace_spacing(TV / 144, 1) == 0.5, "each level has fewer");
+    check(pace_spacing(0.5, 1) == 1 && pace_spacing(0.5, 2) == 2 && pace_spacing(1, 1) == 2 && pace_spacing(1, 2) == 2 && pace_spacing(TV / 144, 1) == 0.5, "each level has fewer");
 }
 
 // A card that needs `needed` milliseconds a picture and takes two at once, as tv.c uses it, for so many seconds. The guard goes on from call to call.
@@ -76,7 +76,7 @@ static double evenly(PaceGuard *guard, double needed, int seconds, double wanted
     while (time < end) {
         double spacing = pace_spacing(wanted, guard->level);
         bool busy = finished - time > needed;           // the one before the last is not finished
-        pace_judge(guard, busy, (int64_t)(time * 1e6));
+        pace_judge(guard, busy, spacing, (int64_t)(time * 1e6));
         if (!busy) {
             finished = fmax(finished, time) + needed;
             if (time > end - 5000 && last > 0) {
@@ -96,7 +96,8 @@ static void test_too_slow(void) {
     PaceGuard guard = {0};
     check(fabs(evenly(&guard, 5, 30, 1) - 1) < 0.01 && guard.level == 0, "a quick card keeps 60");
     check(fabs(evenly(&guard, 18, 600, 1) - 2) < 0.01, "a card a little too slow for 60 shows each step whole, evenly");
-    check(fabs(evenly(&guard, 45, 600, 1) - 4) < 0.01, "one too slow for that shows every second step, evenly");
+    evenly(&guard, 45, 600, 1);
+    check(pace_spacing(1, guard.level) == 2, "one too slow for that is still asked for 30");
     check(fabs(evenly(&guard, 5, 700, 1) - 1) < 0.01, "when it is quick again, 60 comes back");
     guard = (PaceGuard){0};
     check(fabs(evenly(&guard, 12, 600, 0.5) - 1) < 0.01, "too slow for 120 is 60");

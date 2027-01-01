@@ -6,6 +6,7 @@
 
 #include "../platform/port.h"
 #include "graphics.h"
+#include "../platform/full_speed.h"
 
 static uint32_t first_step;                     // 0: nobody asked
 static uint32_t pictures, counted_from;         // the step at which counting began
@@ -15,11 +16,7 @@ static double step_from, drawing_from;          // thread seconds
 static double steps, drawing, card, card_before, slowest_card;
 
 // This thread's own work: waiting, and what other programs do, is not in it.
-static double thread_seconds(void) {
-    struct timespec now;
-    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &now);
-    return (double)now.tv_sec + (double)now.tv_nsec / 1e9;
-}
+static double thread_seconds(void) { return (double)thread_work() / 1e9; }
 
 void picture_times_start(uint32_t step) { first_step = step; }
 

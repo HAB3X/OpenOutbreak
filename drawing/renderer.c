@@ -610,6 +610,7 @@ void renderer_step_drawn(void) {
 }
 
 bool renderer_is_busy(void) { return graphics && graphics->is_busy(); }
+bool renderer_busy_while_it_waits(void) { return graphics && graphics->busy_while_it_waits; }
 void renderer_leave_out(bool leave) { left_out = leave; }
 uint32_t renderer_steps(void) { return drawn_steps; }
 bool renderer_has_step(void) { return step_drawn; }

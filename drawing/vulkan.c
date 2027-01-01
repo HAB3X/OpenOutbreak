@@ -810,5 +810,5 @@ static bool start(bool with_window) {
 const Graphics vulkan_graphics = {
     .name = "vulkan", .start = start, .make_texture = make_texture, .make_target = make_target, .samples = samples, .window_target = window_target,
     .free_texture = free_texture, .make_mesh = make_mesh, .free_mesh = free_mesh, .draw = draw, .filter = filter, .set_vsync = vulkan_window_set_vsync,
-    .show = show, .end_picture = end_picture, .is_busy = is_busy, .read = read_target,
+    .show = show, .end_picture = end_picture, .is_busy = is_busy, .busy_while_it_waits = true, .read = read_target,
 };

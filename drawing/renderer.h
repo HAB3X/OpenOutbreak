@@ -21,6 +21,7 @@ bool renderer_has_step(void);
 uint32_t renderer_steps(void);              // how many so far
 // Whether the graphics card still has as many pictures as it may: another one would make the game wait.
 bool renderer_is_busy(void);
+bool renderer_busy_while_it_waits(void);            // graphics.h
 // Asked in the time after renderer_step_drawn: the step's own picture is not drawn any more if it was not yet. For a computer that is too slow, and when
 // the pictures between have shown the step already.
 void renderer_leave_out(bool leave);

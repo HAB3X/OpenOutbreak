@@ -1,5 +1,7 @@
 #include "sound_output.h"
 
+#include "full_speed.h"
+
 #include "port.h"
 #include "sdl.h"
 #include "sound_devices.h"
@@ -113,7 +115,7 @@ static void *make_ahead(void *unused) {
             make(samples, SOME);
             dropped += SOME;
         } else {
-            nanosleep(&(struct timespec){0, NAP}, NULL);
+            wait_for(NAP);
         }
     }
     return NULL;

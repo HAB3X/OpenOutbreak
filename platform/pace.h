@@ -41,7 +41,7 @@ typedef struct PaceGuard {
 // From one picture to the next, in refreshes of the TV; a step of the game has two. `wanted` is that at level 0.
 double pace_spacing(double wanted, int level);
 // After each picture that was due. `late`: the card was still busy with others, or the processor needed longer than there was.
-void pace_judge(PaceGuard *guard, bool late, int64_t now);
+void pace_judge(PaceGuard *guard, bool late, double spacing, int64_t now);
 // What is wanted at level 0. `screen` is how often the screen refreshes, 0 when nobody knows: never more pictures than that.
 double pace_wanted(FrameRate rate, double screen, double tv);
 

@@ -151,6 +151,7 @@ typedef struct Graphics {
     // After everything of one picture. And whether the card has not yet finished the two before: another one would have to wait for it.
     void (*end_picture)(void);
     bool (*is_busy)(void);
+    bool busy_while_it_waits;   // is_busy also when the card only waits for the screen to take a picture: that alone does not make it slow
     // Waits for the card to finish, then gives the target's dots, four bytes each.
     void (*read)(GraphicsTexture *target, void *dots);
     // Waits for the card to finish, then answers how long it has worked in this run. Null where that is not measured.

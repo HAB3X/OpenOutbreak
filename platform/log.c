@@ -16,6 +16,9 @@ static void write_line(FILE *to, const char *format, va_list values) {
     fprintf(to, "[%5u] ", game_step());
     vfprintf(to, format, values);
     fputc('\n', to);
+#ifdef _WIN32
+    fflush(to);   // Windows keeps whole blocks back, and a crash would take the last lines with it
+#endif
 }
 
 void log_line(const char *format, ...) {

@@ -14,7 +14,8 @@ typedef struct Kept {
 } Kept;
 
 static GraphicsTexture *seen_by_flash;     // null without a flash that throws shadows
-static Kept finished, room, second, smoothed, edges, weights;
+// The room and what lies over it may differ in size and samples. Each has a second picture of its own, or the two would make it again for each other in every picture.
+static Kept finished, room, room_second, second, smoothed, edges, weights;
 
 static GraphicsTexture *target(const Graphics *graphics, Kept *kept, int32_t width, int32_t height, int32_t samples) {
     if (kept->texture && (kept->width != width || kept->height != height || kept->samples != samples)) {
@@ -46,12 +47,12 @@ static bool has_mesh(const ShapeList *list, uint32_t end) {
 }
 
 static void draw_part(const Graphics *graphics, const ShapeList *list, MeshList *used, uint32_t from, uint32_t to, const View *view, GraphicsTexture *into,
-                      int32_t samples, bool goes_on) {
+                      Kept *beside, int32_t samples, bool goes_on) {
     static ShapeList placed;
     shapes_place(list, from, to, view, &placed);
     mesh_list_place(used, view);
     GraphicsTexture *shadows = seen_by_flash ? flash_shadows_for_camera(graphics, seen_by_flash, &placed, used, (view->across + 1) / 2, (view->down + 1) / 2) : NULL;
-    GraphicsTexture *other = target(graphics, &second, view->across, view->down, samples);
+    GraphicsTexture *other = target(graphics, beside, view->across, view->down, samples);
     Meshes meshes = mesh_list_for_card(used);
     bool uses_second = shapes_use_second(&placed, other);
     graphics->draw(&(DrawList){into, uses_second ? other : NULL, shadows, goes_on, placed.vertices, placed.vertex_count, &meshes, placed.draws,
@@ -89,7 +90,7 @@ FinishedPicture layers_draw(const Graphics *graphics, const ShapeList *list, Mes
     seen_by_flash = flash_shadows_draw(graphics, list, meshes, settings.dynamic_lights == DYNAMIC_LIGHTS_HIGH);
     uint32_t end = !settings.resolution.across && settings.edges == EDGES_OFF && !seeing(SEEING_LESS_FLASHING) ? 0 : room_ends(list);
     if (!has_mesh(list, end)) {
-        draw_part(graphics, list, meshes, 0, list->draw_count, &screen, into, 1, false);
+        draw_part(graphics, list, meshes, 0, list->draw_count, &screen, into, &second, 1, false);
         return (FinishedPicture){calm_picture(graphics, into, width, height), width, height};
     }
     View own = screen;
@@ -98,10 +99,10 @@ FinishedPicture layers_draw(const Graphics *graphics, const ShapeList *list, Mes
     own.tv_across = resized(tv_across, width, height, settings.resolution);
     own.shown_across = resized(shown_across, width, height, settings.resolution);
     int32_t samples = samples_of[settings.edges] > 1 ? graphics->samples(samples_of[settings.edges]) : 1;
-    draw_part(graphics, list, meshes, 0, end, &own, target(graphics, &room, own.across, own.down, samples), samples, false);
+    draw_part(graphics, list, meshes, 0, end, &own, target(graphics, &room, own.across, own.down, samples), &room_second, samples, false);
     const Kept *drawn = settings.edges == EDGES_SMAA ? smooth_edges(graphics, &room) : &room;
     const Kept calm = {calm_picture(graphics, drawn->texture, drawn->width, drawn->height), drawn->width, drawn->height, 0};      // the room alone: letters stay as they are
     filter(graphics, FILTER_SCALE, into, &calm, NULL, NULL);
-    draw_part(graphics, list, meshes, end, list->draw_count, &screen, into, 1, true);
+    draw_part(graphics, list, meshes, end, list->draw_count, &screen, into, &second, 1, true);
     return (FinishedPicture){into, width, height};
 }

@@ -320,6 +320,12 @@ static void test_controllers(void) {
     check(input_last_device() == SECOND, "the controller used last is known");
     InputStep s = step_with(MODE_PLAY);
     check(s.pad.buttons == (PAD_CROSS | PAD_L2) && s.pad.sticks[3] == 79, "a stick moves by degrees from where the game walks, a trigger is a button");
+    input_axis(SECOND, trigger, 0.05f);
+    s = step_with(MODE_PLAY);
+    check(!(s.pad.buttons & PAD_L2), "a trigger that is nearly up is up");
+    input_axis(SECOND, trigger, 0.2f);
+    s = step_with(MODE_PLAY);
+    check(s.pad.buttons & PAD_L2, "a touch of a trigger is a press, as on the PS2");
     input_device_gone(SECOND);
     s = step_with(MODE_PLAY);
     check(s.pad.buttons == 0 && s.pad.sticks[3] == 0x80, "a controller that is unplugged lets everything go");
