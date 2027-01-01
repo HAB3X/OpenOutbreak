@@ -46,6 +46,14 @@ static bool does_something(uint16_t key) {
 static void (*our_line)(uint16_t source, uint32_t character);
 void typing_goes_to(void (*line)(uint16_t source, uint32_t character)) { our_line = line; }
 
+bool typing_is_ours(void) { return our_line != NULL; }
+
+// An end of line ends it: a copied line often has one behind it, and nobody wants that in a password.
+void typing_pastes(const char *text) {
+    for (; our_line && *text && *text != '\r' && *text != '\n'; text++)
+        our_line(0, (unsigned char)*text);
+}
+
 bool typing_key(uint16_t source, uint32_t character, bool shift, bool ctrl) {
     if (our_line) {
         our_line(source, ctrl ? 0 : character);

@@ -57,7 +57,7 @@ static void draw(void) {
             continue;
         }
         draw_words(names[i], box.x + INDENT, middle, WORDS_LEFT, &PLAIN_WORDS, lit ? LIGHT : DIM, 1);
-        draw_words(settings.player_name, box.x + box.width - INDENT, middle, WORDS_RIGHT, &PLAIN_WORDS, lit ? LIGHT : PALE, 1);
+        draw_fitted(settings.player_name, box.x + box.width - INDENT, middle, box.width - 2 * INDENT - words_width(names[i], &PLAIN_WORDS) - 16, WORDS_RIGHT, &PLAIN_WORDS, lit ? LIGHT : PALE);
     }
     part_keys(keys, COUNT(keys), MIDDLE_X, KEYS_Y, 480);
 }

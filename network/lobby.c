@@ -68,7 +68,15 @@ bool lobby_is_host(void) { return is_host; }
 bool lobby_is_busy(void) { return wanted.enter >= 0 || wanted.make || on_the_way; }
 const Room *lobby_room_now(void) { return state == LOBBY_IN_ROOM ? &mine : NULL; }
 
+// For the log: the last thing heard, and what was asked.
+static char story[96];
+static uint16_t last_heard;
+const char *lobby_story(void) { return story; }
+
 static void stop(LobbyState how, RoomReason why) {
+    if (how == LOBBY_OVER)
+        snprintf(story, sizeof story, "%s: last heard %04X, waiting for %04X, line %d", state == LOBBY_ENTERING ? "entering" : state == LOBBY_IN_ROOM ? "in a room" : "inside", last_heard, asked,
+                 line ? (int)line_look(line).state : -1);
     if (line)
         line_close(line);
     line = NULL;
@@ -81,7 +89,7 @@ void lobby_close(void) { stop(LOBBY_NONE, NO_REASON); }
 void lobby_open(const LobbyVisit *wanted_visit) {
     lobby_close();
     visit = *wanted_visit;
-    seed = sent = asked = 0;
+    seed = sent = asked = last_heard = 0;
     memset(rooms, 0, sizeof rooms);
     memset(&wanted, 0, sizeof wanted);
     wanted.enter = wanted.ready = -1;
@@ -788,6 +796,7 @@ void lobby_step(void) {
             break;
         }
         line_receive(line, bytes, size);
+        last_heard = head.command;
         Reading in = {bytes + LOBBY_HEAD, bytes + size, false};
         if (head.way != LOBBY_ANSWERS)
             hear(&head, &in);

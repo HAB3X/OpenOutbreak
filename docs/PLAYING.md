@@ -61,7 +61,8 @@ In the game, choose **Network Play**. Everyone needs the same game, File 1 or Fi
 
 Choose **Network Play**, **Join**, **SERVERS**, then **Add**. Type any name for the server, then the DNS number that it publishes, under **DNS or Address**. An
 address or a host name works there too. Your computer's own DNS setting stays as it is. **Connect** asks for the ID and password that you have on that server.
-Use a password that you use nowhere else.
+Use a password that you use nowhere else. Once the server has taken them,
+your computer keeps them in its own store for passwords (Keychain, Credential Manager, or the keyring of a Linux desktop), and **Sign Out** forgets them. Cmd+V or Ctrl+V pastes.
 
 Many fan servers use a certificate of their own. The game then shows its fingerprint once and asks whether you trust it. If the server's owners publish the
 fingerprint, compare the two first.

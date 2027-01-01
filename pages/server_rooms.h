@@ -12,6 +12,9 @@ bool servers_stays(int32_t i);                // it is there from the start and 
 void servers_favorite(int32_t i);
 
 void server_connect(int32_t i, const char *id, const char *password);
+bool server_has_login(int32_t i);             // the player's login there is kept (platform/kept_login.h)
+bool server_connect_again(int32_t i);        // with that one. False when it cannot be had
+void server_sign_out(int32_t i);             // it is kept no longer
 void server_leave(void);
 void server_step(void);
 bool server_is_there(void);                  // the player is in its lobby

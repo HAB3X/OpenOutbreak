@@ -11,12 +11,13 @@
 #include "hit_sweep_types.h"
 #include "enums/actor_type.h"
 #include "port/play/cheat_sides.h"
+#include "port/play/cheats.h"
 
 enum { BODIES = 50, PLAYERS = 8, PEOPLE = 10, CHOICES = 4, CANNOT_BE_KILLED = 0x7FFF, MOST_INTEREST = 0x1FFF };
 enum { PLACED_BY_ITSELF = 4, NOT_SEEN_BY_PARTNERS = 0x100, HARD = 2, WHOLE = 0x4000, HELD_THING = 9, ACTION_IS_HELD = 5 };
 #define OUT_OF_REACH 99999.0f
-#define LEFT_BEHIND 450.0f              /* a friend sets off after the player, and has caught up */
-#define CAUGHT_UP 300.0f
+#define LEFT_BEHIND 330.0f              /* a friend sets off after the player, and has caught up */
+#define CAUGHT_UP 210.0f
 
 typedef struct Blow {
     struct Blow *next;
@@ -36,12 +37,14 @@ void Enemy_ForgetTargets(Thing *t);
 void game_Attacks_UpdateInProgress(void);
 
 /* Those from a cheat have a row behind the scenario's own (cheat_enemies.c). */
-Side side_of_enemy(const Thing *t) { return t->set >= gGame.enemySetCount ? side_of[t->index] : SIDE_ENEMY; }
+Side side_of_enemy(const Thing *t) { return is_from_cheat(t) ? side_of[t->index] : SIDE_ENEMY; }
 
 void enemy_takes_side(Thing *t, Side side) {
     side_of[t->index] = side;
     if (side != SIDE_ENEMY) {
         t->enemyFlags |= NOT_SEEN_BY_PARTNERS;
+    } else {
+        t->enemyFlags &= ~NOT_SEEN_BY_PARTNERS;
     }
 }
 

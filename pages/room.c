@@ -104,6 +104,17 @@ static int32_t next_free(int32_t survivor) {
     return survivor;
 }
 
+// What keeps the host's match from beginning; NULL: nothing
+static const char *waits_for(void) {
+    int32_t here = 0;
+    bool all_ready = true;
+    for (int32_t i = 0; i < PLAYERS; i++) {
+        here += room->players[i].here;
+        all_ready &= !room->players[i].here || room->players[i].is_me || room->players[i].ready;
+    }
+    return here < 2 ? "Waiting for Players" : all_ready ? NULL : "Not Everyone Is Ready";
+}
+
 static void press(uint16_t buttons) {
     if (question_is_up()) {
         question_press(buttons);
@@ -141,6 +152,8 @@ static void press(uint16_t buttons) {
             question_ask(&remove_him);
         else
             rooms_mute(marked);
+    } else if (buttons & (PAD_CIRCLE | PAD_START) && rooms_mine() && waits_for()) {
+        page_sound(SOUND_OF_GOING_BACK);
     } else if (buttons & (PAD_CIRCLE | PAD_START)) {
         page_sound(SOUND_OF_CHOOSING);
         rooms_mine() ? rooms_start() : rooms_ready(!me->ready);
@@ -164,7 +177,7 @@ static void draw_player(const RoomPlayer *p, Box b, bool open_place, bool lit, b
         Box face = {b.x + 3, b.y + 3, b.width - 6, FACE_HEIGHT};
         draw_blend(face, 0x20306C, 1, 0x0C1230, 1);
         draw_piece(&portrait, face, WHITE, 1, TURNED_NOT);
-        draw_words(p->name, b.x + b.width / 2, b.y + FACE_HEIGHT + 18, WORDS_CENTRE, &PLAIN_WORDS, LIGHT, 1);
+        draw_fitted(p->name, b.x + b.width / 2, b.y + FACE_HEIGHT + 18, b.width - 12, WORDS_CENTRE, &PLAIN_WORDS, LIGHT);
         if (speaks)
             voice_sign(b.x + b.width - 18, b.y + FACE_HEIGHT - 8);
         draw_words(p->muted ? "Muted" : p->ready ? "Ready" : "Choosing", b.x + b.width / 2, b.y + FACE_HEIGHT + 42, WORDS_CENTRE, &PLAIN_WORDS, p->ready ? GREEN : DIM, 1);
@@ -192,7 +205,7 @@ static bool write_address(char *text, size_t size) {
 static void draw(void) {
     const RoomPlayer *me = myself();
     bool real = rooms_are_real(), host = !real || rooms_mine(), another = room->players[marked].here && !room->players[marked].is_me && real;
-    const char *does = another ? (rooms_can_remove() ? "{circle} Remove" : room->players[marked].muted ? "{circle} Unmute" : "{circle} Mute") : host ? "{circle} Start" : me && me->ready ? "{circle} Not Ready" : "{circle} Ready";
+    const char *does = another ? (rooms_can_remove() ? "{circle} Remove" : room->players[marked].muted ? "{circle} Unmute" : "{circle} Mute") : host ? (real && waits_for() ? waits_for() : "{circle} Start") : me && me->ready ? "{circle} Not Ready" : "{circle} Ready";
     KeyHint keys[6] = {{does, PAD_CIRCLE}, {"{select} Character", PAD_SELECT}, {"{triangle} Chat", PAD_TRIANGLE}};
     int32_t key_count = 3;
     if (another && rooms_can_remove())
@@ -212,16 +225,21 @@ static void draw(void) {
     if (real && room_code()[0])                  // the code has to be read out: nothing bright behind it
         draw_blend((Box){inside.x + inside.width * 0.5f, inside.y, inside.width * 0.5f, inside.height}, 0x040818, 0, 0x040818, 0.95f);
     part_frame(band, false, 1);
-    draw_words(room->name, LEFT + 20, BAND_Y + 30, WORDS_LEFT, &BIG, LIGHT, 1);
-    draw_words(scenario_name(room->scenario), LEFT + 20, BAND_Y + 60, WORDS_LEFT, &PLAIN_WORDS, PALE, 1);
-    if (real && room_code()[0]) {
+    enum { BETWEEN = 16 };
+    bool has_code = real && room_code()[0];
+    float right_of_name = has_code ? LEFT + WIDTH - 130 - words_width("Code", &PLAIN_WORDS) - BETWEEN : LEFT + WIDTH - 20;
+    draw_fitted(room->name, LEFT + 20, BAND_Y + 30, right_of_name - LEFT - 20, WORDS_LEFT, &BIG, LIGHT);
+    if (has_code) {
         draw_words("Code", LEFT + WIDTH - 130, BAND_Y + 30, WORDS_RIGHT, &PLAIN_WORDS, PALE, 1);
         draw_words(room_code(), LEFT + WIDTH - 20, BAND_Y + 30, WORDS_RIGHT, &PLAIN_WORDS, LIGHT, 1);
     }
     static const char *const ways[] = {"", "Opening Router", "Internet Open", "Home Only", "Home Only"};
     WayIn way = real ? rooms_way_in() : WAY_NOT_ASKED;
     char address[32];
-    draw_words(way == WAY_OPEN && write_address(address, sizeof address) ? address : ways[way], LEFT + WIDTH - 130, BAND_Y + 60, WORDS_RIGHT, &PLAIN_WORDS, way == WAY_OPEN ? GREEN : PALE, 1);
+    const char *shown_way = way == WAY_OPEN && write_address(address, sizeof address) ? address : ways[way];
+    float right_of_scenario = LEFT + WIDTH - 130 - words_width(shown_way, &PLAIN_WORDS) - BETWEEN;
+    draw_fitted(scenario_name(room->scenario), LEFT + 20, BAND_Y + 60, right_of_scenario - LEFT - 20, WORDS_LEFT, &PLAIN_WORDS, PALE);
+    draw_words(shown_way, LEFT + WIDTH - 130, BAND_Y + 60, WORDS_RIGHT, &PLAIN_WORDS, way == WAY_OPEN ? GREEN : PALE, 1);
     draw_words(room_difficulty(room), LEFT + WIDTH - 20, BAND_Y + 60, WORDS_RIGHT, &PLAIN_WORDS, LIGHT, 1);
     for (int32_t i = 0; i < PLAYERS; i++)
         draw_player(&room->players[i], (Box){(float)(LEFT + i * CARD_APART), CARD_Y, CARD_WIDTH, CARD_HEIGHT}, i < room->places, i == marked, real && voice_chat_speaks(i));
@@ -229,8 +247,10 @@ static void draw(void) {
     part_box(chat, 1);
     RoomWords line = {"tofu_4th", "on my way, one minute"};
     if (!real || rooms_words(&line)) {
+        enum { MOST_OF_NAME = 200 };
         float name = words_width(line.name, &PLAIN_WORDS);
-        draw_words(line.name, chat.x + 14, chat.y + 14, WORDS_LEFT, &PLAIN_WORDS, 0x8FA8FF, 1);
+        name = name < MOST_OF_NAME ? name : MOST_OF_NAME;
+        draw_fitted(line.name, chat.x + 14, chat.y + 14, name, WORDS_LEFT, &PLAIN_WORDS, 0x8FA8FF);
         draw_name(line.text, chat.x + 28 + name, chat.y + 14, WIDTH - 42 - name, 0, &PLAIN_WORDS, PALE);
     }
     part_keys(keys, key_count, MIDDLE_X, KEYS_Y, 592);

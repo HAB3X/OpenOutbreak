@@ -21,3 +21,4 @@ bool portal_unknown_key(KeyPrint *key);      // that is why NO: nobody vouches f
 bool portal_not_secure(void);                // that is why NO: no safe line could be had. When neither, the connection
 Address portal_lobby(void);                  // when DONE
 const char *portal_session(void);            // the eight digits
+const char *portal_story(void);              // when NO: where it stopped, for the log. Nothing of the player's is in it

@@ -95,8 +95,15 @@ static s32 free_body(void) {
     return -1;
 }
 
+s32 is_from_cheat(const Thing *t) { return t->set >= gGame.enemySetCount; }
+s32 has_behaviour(const Thing *t) { return D_006D7040[t->kind] != 0; }
+
+/* Each enemy looks at people in an order of its own, one of eight; the rows that are copied mostly have the first, which begins with the player. */
+enum { ORDERS = 8 };
+static s32 order_of_next;
+
 /* `what`: its kind, and above that which of its looks, from 1; 0: as the one that is copied */
-s32 make_enemy(s32 what, const f32 *place, s32 heading, Side side) {
+static s32 make_one(s32 what, const f32 *place, s32 heading, Side side) {
     s32 kind = what & 0xFF, look = what >> 8;
     EnemySet *pattern = pattern_of(kind);
     s32 row = free_row(), body = free_body();
@@ -132,6 +139,7 @@ s32 make_enemy(s32 what, const f32 *place, s32 heading, Side side) {
         e->unk46 = MOVES_FREELY;                        /* the row copied from may follow a script or zones that only its own room has */
     }
     e->routeNode = OFF_ROUTE;
+    e->unk42 = order_of_next;
     gEnemySetTimer[row] = NO_TIMER;
 
     t->active = 1;
@@ -173,6 +181,15 @@ s32 make_enemy(s32 what, const f32 *place, s32 heading, Side side) {
     return 1;
 }
 
+s32 make_enemy(s32 what, const f32 *place, s32 heading, Side side) {
+    s32 made;
+
+    enemy_files_are_for_cheat(1);
+    made = make_one(what, place, heading, side);
+    enemy_files_are_for_cheat(0);
+    return made;
+}
+
 /* A place for one more: free floor straight ahead or to the sides, at first some steps away, then nearer. In a narrow or crowded room any place that people
    walk by will do, one after the other. 0: this room has none */
 s32 place_for_enemy(f32 *place) {
@@ -204,9 +221,16 @@ s32 cheat_spawn(s32 kind, s32 count, Side side) {
     f32 place[3];
 
     files_begin();
-    while (made < wanted && place_for_enemy(place) && make_enemy(kind, place, o->rot[1] + 0x8000, side)) {
+    while (made < wanted && place_for_enemy(place)) {
+        static s32 turn;
+
+        order_of_next = turn++ % ORDERS;                    /* some go for the partners first */
+        if (!make_enemy(kind, place, o->rot[1] + 0x8000, side)) {
+            break;
+        }
         made++;
     }
+    order_of_next = 0;
     files_end();
     return made == wanted ? CHEAT_WAS_DONE : made ? CHEAT_ONLY_SOME : CHEAT_TOO_MANY;
 }

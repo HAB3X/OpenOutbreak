@@ -374,6 +374,13 @@ static void key_event(const SDL_KeyboardEvent *key) {
     if (key->scancode <= 0 || key->scancode >= KEY_COUNT)
         return;
     if (key->down && player_is_typing()) {
+        if (key->scancode == SDL_SCANCODE_V && key->mod & (SDL_KMOD_GUI | SDL_KMOD_CTRL) && !(key->mod & SDL_KMOD_ALT) && typing_is_ours()) {
+            char *copied = sdl.SDL_GetClipboardText();
+            if (copied)
+                typing_pastes(copied);
+            sdl.SDL_free(copied);
+            return;
+        }
         // The letter it writes on this player's keyboard, with Shift and AltGr as they are
         SDL_Keycode letter = sdl.SDL_GetKeyFromScancode(key->scancode, key->mod, false);
         typing_key((uint16_t)key->scancode, letter < 0x110000 ? letter : 0, key->mod & SDL_KMOD_SHIFT, key->mod & SDL_KMOD_CTRL);

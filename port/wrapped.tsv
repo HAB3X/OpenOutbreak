@@ -147,3 +147,5 @@ src/game/enemies/common_update/enemy_damage_and_route_goal.c	Enemy_StartSetTimer
 [1] src/menus/collection/collection_f1.c	test_collection_entry_available_bit	port/menus/unlock_everything.c: all of COLLECTION
 [1] src/menus/collection/collection_f1.c	test_collection_entry_purchased_bit	port/menus/unlock_everything.c: the same
 [1] src/menus/collection/collection_f1.c	apply_purchased_collection_unlocks	port/menus/unlock_everything.c: only what was bought goes into the save
+src/game/combat/hit_shapes/actor_pushing.c	Actors_UpdatePushing	port/play/partner_space.c: partners who stand in each other step apart
+[2] src/engine/models_and_animation/enemyload.c	copy_enemy_motion_slot	port/play/foreign_enemies.c: a hunter from a cheat has the file with its fall

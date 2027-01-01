@@ -170,10 +170,11 @@ static void draw(void) {
         draw_words(rows[i].name, box.x + INDENT, middle, WORDS_LEFT, &PLAIN_WORDS, lit ? LIGHT : DIM, 1);
         const char *value = i == PASSWORD && password[0] ? password : i == SCENARIO_ROW ? scenario_name(chosen[i]) : i == RULES_ROW ? (may_have_rules() ? rules_name(&rules) : "Normal") : rows[i].values[values_of(i) > 1 ? chosen[i] : 0];
         float right = box.x + box.width - INDENT - (lit ? 8 : 0);
-        draw_words(value, right, middle, WORDS_RIGHT, &PLAIN_WORDS, lit ? LIGHT : PALE, 1);
+        float room = right - box.x - INDENT - words_width(rows[i].name, &PLAIN_WORDS) - 30, width = words_width(value, &PLAIN_WORDS);
+        draw_fitted(value, right, middle, room, WORDS_RIGHT, &PLAIN_WORDS, lit ? LIGHT : PALE);
         if (lit && i != PASSWORD && i != RULES_ROW) {
             part_arrow(ARROW_RIGHT, box.x + box.width - 14, middle, 1);
-            part_arrow(ARROW_LEFT, right - words_width(value, &PLAIN_WORDS) - 10, middle, 1);
+            part_arrow(ARROW_LEFT, right - (width < room ? width : room) - 10, middle, 1);
         }
     }
     draw_words(opens[chosen[VISIBILITY]], ROWS_X + ROWS_WIDTH / 2, OPENS_Y, WORDS_CENTRE, &small, DIM, 1);

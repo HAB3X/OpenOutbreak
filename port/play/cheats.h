@@ -19,6 +19,8 @@ s32 cheat_spawn_person(s32 model);                      /* cheat_people.c */
 typedef enum { FOR_AN_ITEM, FOR_AN_ENEMY } FloorUse;     /* what lies or stands there already is in its way */
 s32 find_floor(const f32 *from, s32 heading, f32 nearest, FloorUse use, f32 *place);
 s32 no_enemy_near(const f32 *place);            /* rules_more_enemies.c */
+s32 is_from_cheat(const Thing *t);                       /* cheat_enemies.c: a cheat brought it, not the scenario */
+s32 has_behaviour(const Thing *t);                      /* its kind has a program of its own; the others only stand there */
 s32 make_enemy(s32 kind, const f32 *place, s32 heading, Side side);         /* cheat_enemies.c. 0: the room is full */
 
 #endif

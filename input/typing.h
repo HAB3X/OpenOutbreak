@@ -17,4 +17,6 @@ bool typing_key(uint16_t source, uint32_t character, bool shift, bool ctrl);
 TypedKey typing_next(void);
 void typing_forget(void);
 // While one of our own lines is written, each key goes there as it is, and not to the game. NULL ends it.
+void typing_pastes(const char *text);                      // into that line; without one nothing happens
+bool typing_is_ours(void);
 void typing_goes_to(void (*line)(uint16_t source, uint32_t character));

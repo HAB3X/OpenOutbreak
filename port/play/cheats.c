@@ -327,7 +327,22 @@ static s32 kill_all(void) {
     for (t = gEnemyList; t != NULL; t = t->next) {
         DrawObjFull *enemy = (DrawObjFull *)t;
 
-        if (enemy->active && enemy->hp > 0 && enemy->hp != CANNOT_BE_KILLED && side_of_enemy(t) != SIDE_FRIEND) {
+        if (!enemy->active || enemy->hp <= 0) {
+            continue;
+        }
+        if (is_from_cheat(t)) {
+            enemy_takes_side(t, SIDE_ENEMY);               /* a friend takes its step with nobody in the room, so it could not see who hit it */
+        }
+        if (enemy->hp == CANNOT_BE_KILLED && is_from_cheat(t)) {
+            answer = CHEAT_WAS_DONE;
+            if (!has_behaviour(t)) {
+                t->hp = 0;                                 /* it only stands there and has no way to die: it is gone */
+                t->visible = t->active = 0;
+                continue;
+            }
+            enemy->hp = 1;
+        }
+        if (enemy->hp != CANNOT_BE_KILLED) {                 /* the scenario's own who cannot be killed are needed by it */
             enemy->damage = CANNOT_BE_KILLED;          /* a hit from us that it answers in its own way */
             enemy->hitterType = 0;
             enemy->hitterIndex = gGame.playerNo;

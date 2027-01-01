@@ -114,7 +114,7 @@ static void draw(void) {
     }
     WordsLook large = HEADING_WORDS;
     large.size = 1.3f;
-    draw_words(room_chosen()->name, MIDDLE_X, NAME_Y, WORDS_CENTRE, &large, LIGHT, 1);
+    draw_fitted(room_chosen()->name, MIDDLE_X, NAME_Y, 580, WORDS_CENTRE, &large, LIGHT);
     draw_piece(&sign, (Box){MIDDLE_X - 128, SIGN_Y, 256, 128}, WHITE, 0.75f + 0.25f * cosf((float)(game_step() - since) * TURN / 60), TURNED_NOT);
     part_keys(keys, COUNT(keys), MIDDLE_X, KEYS_Y, 560);
 }

@@ -52,6 +52,9 @@ void rooms_connect(int32_t server, const char *id, const char *password);
 ServerKey rooms_server_key(char letters[20]);         // the server is safe to talk to, but only vouches for itself
 void rooms_trust_server(void);
 bool rooms_come_in(void);                    // on the way into a server's lobby
+bool rooms_has_login(int32_t server);        // it needs no ID and password
+bool rooms_connect_again(int32_t server);    // with the login that is kept
+void rooms_sign_out(int32_t server);
 bool rooms_connected(void);                  // the player is at a server; its rooms are LIST_ROOMS
 // In the room, whichever kind it is.
 const Room *rooms_now(void);

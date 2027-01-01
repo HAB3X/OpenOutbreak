@@ -19,7 +19,7 @@
     X(SDL_SetWindowSize) X(SDL_GetDisplayUsableBounds) X(SDL_AttachVirtualJoystick) X(SDL_DetachVirtualJoystick) X(SDL_OpenJoystick)                   \
     X(SDL_CloseJoystick) X(SDL_SetJoystickVirtualButton) X(SDL_SetJoystickVirtualAxis) X(SDL_UpdateJoysticks)            \
     X(SDL_OpenAudioDeviceStream) X(SDL_ResumeAudioStreamDevice) X(SDL_PutAudioStreamData) X(SDL_DestroyAudioStream)             \
-    X(SDL_GetAudioPlaybackDevices) X(SDL_GetAudioRecordingDevices) X(SDL_GetAudioStreamData) X(SDL_GetAudioDeviceName) X(SDL_GetAudioDeviceFormat) X(SDL_free)
+    X(SDL_GetAudioPlaybackDevices) X(SDL_GetAudioRecordingDevices) X(SDL_GetAudioStreamData) X(SDL_GetAudioDeviceName) X(SDL_GetAudioDeviceFormat) X(SDL_free) X(SDL_GetClipboardText)
 
 typedef struct SdlCalls {
 #define X(name) __typeof__(name) *name;

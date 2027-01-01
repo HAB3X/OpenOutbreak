@@ -134,6 +134,8 @@ class Server:
         self.say, self.wait, self.players, self.rooms = say, selectors.DefaultSelector(), {}, {}
         self.last_talk, self.seats, self.gamers, self.ids = time.monotonic(), {}, {}, 0                    # by session: (match, number); by socket: [session, bytes]
         self.safety = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.pages, self.behind = 0, {}
+        self.is_first_file = game == 1
         self.safety.load_cert_chain(certificate, Path(certificate).with_suffix(".key"))
         # File 2 has ten towns, of which the first is closed here, and six areas in each; its login page is another
         self.file, self.towns, self.areas, self.folder = (game, *((2, AREAS, "00000002") if game == 1 else (10, 6, "00000010")))
@@ -222,7 +224,25 @@ class Server:
         if new and (b"\r\n\r\n" not in self.browsers[sock] or len(body) < length):
             return
         if new:
-            sock.sendall(b"HTTP/1.0 200 OK\r\nContent-Type: text/html\r\n\r\n" + self.page(head.split(b" ")[1].decode(), dict(urllib.parse.parse_qsl(body.decode()))).encode())
+            path, form = head.split(b" ")[1].decode(), dict(urllib.parse.parse_qsl(body.decode()))
+            cookie = next((line.split(b":", 1)[1].strip().decode() for line in head.split(b"\r\n") if line.lower().startswith(b"cookie:")), "")
+            status, more = "200 OK", ""
+            page = self.page(path, form)
+            if not self.is_first_file and path.endswith("CRS-login.jsp"):       # as OBSRV: the login only answers where to go, and wants its cookie back there
+                self.behind[f"visit={len(self.behind)}"] = page
+                status = "302 Found"
+                more = f"Location: {'start' if 'game-start' in page else 'enter'}.jsp?a=1&b=2\r\nSet-Cookie: old=1; path=/\r\nSet-Cookie: visit={len(self.behind) - 1}; path=/; secure\r\n"
+                page = "<html><body>Moved</body></html>"
+            elif path.endswith("start.jsp?a=1&b=2"):
+                page = self.behind.get(cookie.replace("old=1; ", ""), "<html><head><!--CRS-error--></head></html>")
+            page = page.encode()
+            self.pages += 1
+            stays = self.pages % 2 == 0                      # a real server may say how long its page is and leave the line open
+            length = b"Content-Length: %d\r\n" % len(page) if stays else b""
+            sock.sendall(f"HTTP/1.0 {status}\r\n{more}Content-Type: text/html\r\n".encode() + length + b"\r\n" + page)
+            if stays:
+                self.browsers[sock] = b""
+                return
         self.wait.unregister(sock)
         try:
             sock.unwrap()
@@ -236,10 +256,15 @@ class Server:
         if not path.startswith(f"/{self.folder}/"):
             return "<html><head><!--CRS-error--></head></html>"
         if path.endswith("CRS-top.jsp"):
-            return (f'<html><head><!--CRS-top--></head><form method="post" action="{place}CRS-login.jsp"><!--INPUT-ID--><input type="text" name="username">'
-                    '<!--INPUT-PWD--><input type="password" name="password"></form></html>')
+            # As real servers may: the first page only sends its reader on, by itself or with a link
+            return ("<HTML><HEAD><!--CRS-top--><META HTTP-EQUIV=Refresh CONTENT='0; URL=enter.jsp'></HEAD></HTML>" if self.is_first_file else
+                    f'<html><!-- <a href="wrong.jsp"> --><body><a href="#top">.</a><a class=go href="{place}enter.jsp?a=1&amp;b=2">LOGIN</a></body></html>')
+        if path.endswith("enter.jsp") or path.endswith("enter.jsp?a=1&b=2"):
+            return (f'<html><form method="post" action="{place}CRS-login.jsp"><!--INPUT-ID--><input type="text" name="username">'
+                    '<!--INPUT-PWD--><input type="password" name="password"><input type=hidden name=sent value="a b"></form></html>' if self.is_first_file else
+                    '<html><FORM METHOD=POST ACTION=CRS-login.jsp><INPUT TYPE=HIDDEN NAME=sent VALUE="a b"><INPUT NAME=username SIZE=14><INPUT TYPE=PASSWORD NAME=password></FORM></html>')
         if path.endswith("CRS-login.jsp"):
-            if not form.get("username") or form.get("password") != form["username"][::-1]:
+            if form.get("sent") != "a b" or not form.get("username") or form.get("password") != form["username"][::-1]:
                 return "<html><head><!--CRS-error--></head></html>"
             session = f"{12340000 + len(self.sessions):08d}"
             self.sessions[session] = form["username"]

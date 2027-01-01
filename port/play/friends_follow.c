@@ -1,5 +1,5 @@
-/* CHEATS: friends go with the player from room to room. The game lets go of every enemy as a room is left, so those who were with him are kept in mind, and a
-   little after he has come in they are there too, as they were. */
+/* CHEATS: friends go with the player from room to room. The game lets go of every enemy as a room is left, so those who were with him are kept in mind. They
+   come in where he came in, one after the other, once he has gone on from there, and walk after him. */
 #include "enemy.h"
 #include "game.h"
 #include "object.h"
@@ -9,7 +9,8 @@
 #include "port/play/cheat_sides.h"
 #include "port/play/foreign_enemies.h"
 
-enum { SECOND = 30, COMES_AFTER = SECOND, BETWEEN = SECOND / 2, SETTLES = SECOND / 2, REMEMBERED = 2 * SECOND, MOST_FRIENDS = 12, FIRST_LOOK = 1 };
+#define OUT_OF_THE_DOOR 130.0f          /* how far he has to be from it */
+enum { SECOND = 30, COMES_AFTER = SECOND / 2, BETWEEN = SECOND / 2, SETTLES = SECOND / 2, REMEMBERED = 2 * SECOND, MOST_FRIENDS = 12, FIRST_LOOK = 1 };
 
 typedef struct Friend { u8 kind, look; s16 health; } Friend;
 extern DrawObjFull gPlayers[];
@@ -17,6 +18,8 @@ extern Thing *gEnemyList;
 static struct {
     Friend all[MOST_FRIENDS];
     s32 count, to_come, waits, settles, room, played, fewer_for;
+    f32 door[3];
+    s32 heading;
 } with_him;
 
 /* The enemies of a room are gone a moment before the room is another one, so fewer than before are believed only after a while. */
@@ -41,16 +44,12 @@ static void count_friends(void) {
     }
 }
 
-static void comes_in(const Friend *friend, s32 heading) {
+static void comes_in(const Friend *friend) {
     s32 made;
-    f32 place[3];
     Thing *t, *last = NULL;
 
-    if (!place_for_enemy(place)) {
-        return;
-    }
     files_begin();
-    made = make_enemy(friend->kind | (friend->look + FIRST_LOOK) << 8, place, heading, SIDE_FRIEND);
+    made = make_enemy(friend->kind | (friend->look + FIRST_LOOK) << 8, with_him.door, with_him.heading, SIDE_FRIEND);
     files_end();
     for (t = gEnemyList; made && t != NULL; t = t->next) {
         last = t;                                       /* the newest is the last of the list */
@@ -80,6 +79,8 @@ void friends_follow_step(void) {
     }
     if (with_him.settles > 0) {
         with_him.settles--;
+        memcpy(with_him.door, player->pos, sizeof with_him.door);
+        with_him.heading = player->rot[1];
         return;
     }
     if (with_him.to_come == 0) {
@@ -88,8 +89,8 @@ void friends_follow_step(void) {
     }
     if (with_him.waits > 0) {
         with_him.waits--;
-    } else {
-        comes_in(&with_him.all[--with_him.to_come], player->rot[1]);
+    } else if (flvecCalcDistance(with_him.door, player->pos) > OUT_OF_THE_DOOR) {
+        comes_in(&with_him.all[--with_him.to_come]);
         with_him.waits = BETWEEN;
     }
 }

@@ -203,6 +203,18 @@ void draw_words(const char *text, float x, float middle, WordSide side, const Wo
     draw_texture(w->texture, where, (float[2]){0, 0}, to, colour, solid, false);
 }
 
+void draw_fitted(const char *text, float x, float middle, float room, WordSide side, const WordsLook *look, uint32_t colour) {
+    char cut[96];
+    size_t length = strlen(text);
+    snprintf(cut, sizeof cut, "%s", text);
+    while (length && words_width(cut, look) > room) {
+        length--;
+        if (length && text[length - 1] != ' ')
+            snprintf(cut, sizeof cut, "%.*s...", (int)length, text);
+    }
+    draw_words(cut, x, middle, side, look, colour, 1);
+}
+
 void draw_name(const char *text, float x, float middle, float room, int32_t runs_for, const WordsLook *look, uint32_t colour) {
     enum { AROUND = EDGE + 1, WAITS = 30 };
     static const float A_STEP = 0.7f;
@@ -212,12 +224,7 @@ void draw_name(const char *text, float x, float middle, float room, int32_t runs
         return;
     }
     if (runs_for <= WAITS) {
-        char cut[96];
-        size_t length = strlen(text);
-        do
-            snprintf(cut, sizeof cut, "%.*s...", (int)--length, text);
-        while (length && (text[length - 1] == ' ' || words_width(cut, look) > room));
-        draw_words(cut, x, middle, WORDS_LEFT, look, colour, 1);
+        draw_fitted(text, x, middle, room, WORDS_LEFT, look, colour);
         return;
     }
     if (!renderer_draws())

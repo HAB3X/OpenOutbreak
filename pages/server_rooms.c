@@ -6,12 +6,14 @@
 #include "../network/lobby.h"
 #include "../network/portal.h"
 #include "../network/server_place.h"
+#include "../platform/kept_login.h"
+#include "../platform/port.h"
 #include "../platform/settings.h"
 
 enum { MOST_SERVERS = 16, LOGIN_DOOR = 443, LOGIN_ROOM = 64 };
 // OBSRV is there from the start, whatever the settings say, and cannot be removed. Changed in any way it is kept with the others.
 static const char OBSRV[] = "OBSRV", OBSRV_DNS[] = "208.72.237.31";
-typedef struct Known { Server shown; char address[PLACE_ROOM]; bool trusts; KeyPrint key; } Known;
+typedef struct Known { Server shown; char address[PLACE_ROOM]; bool trusts, has_login; KeyPrint key; } Known;
 static Known known[MOST_SERVERS];
 static int32_t count, at = -1;               // the server that the player is at, or goes to
 static char read_from[sizeof settings.servers];
@@ -43,6 +45,8 @@ static void read_list(void) {
         from += size + (from[size] == ';');
     }
     for (int32_t i = 0; i < count; i++)
+        known[i].has_login = login_is_kept(known[i].address);
+    for (int32_t i = 0; i < count; i++)
         if (servers_stays(i))
             return;
     count -= count == MOST_SERVERS;
@@ -50,6 +54,7 @@ static void read_list(void) {
     known[0] = (Known){0};
     snprintf(known[0].shown.name, sizeof known[0].shown.name, "%s", OBSRV);
     snprintf(known[0].address, sizeof known[0].address, "%s", OBSRV_DNS);
+    known[0].has_login = login_is_kept(OBSRV_DNS);
 }
 
 static void keep_list(void) {
@@ -92,6 +97,7 @@ void servers_remove(int32_t i) {
         return;
     if (i == at)
         server_leave();
+    server_sign_out(i);
     memmove(&known[i], &known[i + 1], (size_t)(--count - i) * sizeof known[0]);
     at -= at > i;
     keep_list();
@@ -125,12 +131,50 @@ void server_connect(int32_t i, const char *id, const char *password) {
     server_place_find(known[i].address, LOGIN_NAME, LOGIN_DOOR);
 }
 
+// Where a login stopped, once for each time. The server's page is told apart by its marks only: no name, password or number of the visit.
+static void log_why_not(void) {
+    static bool was_told;
+    bool is_no = server_place_state() == PLACE_NO || portal_state() == PORTAL_NO || lobby_state() == LOBBY_OVER;
+    if (is_no && !was_told)
+        log_line("the server: %s", server_place_state() == PLACE_NO ? "its DNS did not answer" : portal_state() == PORTAL_NO ? portal_story() : lobby_story());
+    was_told = is_no;
+}
+
+bool server_has_login(int32_t i) { return known[i].has_login; }
+
+bool server_connect_again(int32_t i) {
+    char id[KEPT_ROOM], password[KEPT_ROOM];
+    bool good = login_read(known[i].address, id, password);
+    if (good)
+        server_connect(i, id, password);
+    memset(password, 0, sizeof password);
+    return good;
+}
+
+void server_sign_out(int32_t i) {
+    if (known[i].has_login)
+        login_forget(known[i].address);
+    known[i].has_login = false;
+}
+
+// The server took the login: it is kept. It did not: one that is kept is wrong by now.
+static void keep_login(void) {
+    bool is_here = strncmp(known[at].address, "127.", 4) == 0;         // a server on this computer is for trying things
+    if (portal_state() == PORTAL_DONE && login_password[0] && !is_here)
+        known[at].has_login = login_keep(known[at].address, login_id, login_password);
+    else if (portal_state() == PORTAL_NO && portal_wrong_password())
+        server_sign_out(at);
+}
+
 void server_step(void) {
     if (server_place_step() == PLACE_FOUND) {
         server_place_forget();
         portal_open(server_place_found(), login_id, login_password, known[at].trusts ? &known[at].key : NULL);
     }
+    bool was_asking = portal_state() == PORTAL_ASKING;
     portal_step();
+    if (was_asking && at >= 0)
+        keep_login();
     KeyPrint key;
     if (portal_state() == PORTAL_DONE || (portal_state() == PORTAL_NO && !portal_unknown_key(&key)))
         memset(login_password, 0, sizeof login_password);
@@ -142,6 +186,7 @@ void server_step(void) {
         lobby_open(&visit);
     }
     lobby_step();
+    log_why_not();
     if (server_is_there())
         show_state(true, true);
     else if (lobby_state() == LOBBY_OVER || portal_state() == PORTAL_NO || server_place_state() == PLACE_NO)

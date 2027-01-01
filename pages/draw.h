@@ -35,3 +35,5 @@ float words_width(const char *text, const WordsLook *look);
 // For names that players give: one that is too long for its `room` ends in "...", or runs through it when `runs_for` steps are given.
 void draw_name(const char *text, float x, float middle, float room, int32_t runs_for, const WordsLook *look, uint32_t colour);
 void draw_words(const char *text, float x, float middle, WordSide side, const WordsLook *look, uint32_t colour, float solid);
+// What players write themselves can be any length: what does not fit into `room` ends in three dots.
+void draw_fitted(const char *text, float x, float middle, float room, WordSide side, const WordsLook *look, uint32_t colour);

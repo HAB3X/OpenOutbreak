@@ -90,8 +90,9 @@ static int32_t place_of(const Server *server) {
     return i;
 }
 
+enum { LONGEST_LOGIN = 40 };                 // the console's own line has 14 letters, a server's page may take more
 static int32_t chosen_server;
-static char id[20], new_name[28];
+static char id[LONGEST_LOGIN + 1], new_name[28];
 static bool goes_there;
 
 static void password_written(const char *password) {
@@ -102,7 +103,16 @@ static void password_written(const char *password) {
 
 static void id_written(const char *text) {
     snprintf(id, sizeof id, "%s", text);
-    written_line_ask(&(WrittenLine){"PASSWORD", "", 14, password_written, true, "Use a password you use nowhere else."});
+    written_line_ask(&(WrittenLine){"PASSWORD", "", LONGEST_LOGIN, password_written, true, "Use a password you use nowhere else."});
+}
+
+static void connect(void) {
+    if (rooms_has_login(chosen_server) && rooms_connect_again(chosen_server)) {
+        goes_there = true;
+        page_open(PAGE_JOINING);
+    } else {
+        written_line_ask(&(WrittenLine){"ID", id, LONGEST_LOGIN, id_written, false, NULL});
+    }
 }
 
 static void address_written(const char *address) {
@@ -120,17 +130,20 @@ static void press_on_servers(uint16_t buttons) {
     if (!adds && (is_to_add(marked) || !(buttons & (PAD_TRIANGLE | PAD_SQUARE | PAD_CIRCLE))))
         return;
     chosen_server = adds ? -1 : place_of(server_at(marked));
-    bool cannot = buttons & PAD_SQUARE && !adds && servers_stays(chosen_server);
+    bool signs_out = buttons & PAD_SQUARE && !adds && rooms_has_login(chosen_server);      // the first press; the next removes the server
+    bool cannot = buttons & PAD_SQUARE && !adds && !signs_out && servers_stays(chosen_server);
     page_sound(cannot ? SOUND_OF_GOING_BACK : SOUND_OF_CHOOSING);
     if (adds) {
         written_line_ask(&(WrittenLine){"SERVER NAME", "", 27, name_written, false, NULL});
     } else {
         if (buttons & PAD_TRIANGLE)
             servers_favorite(chosen_server);
+        else if (signs_out)
+            rooms_sign_out(chosen_server);
         else if (buttons & PAD_SQUARE)
             servers_remove(chosen_server);
         else
-            written_line_ask(&(WrittenLine){"ID", id, 14, id_written, false, NULL});
+            connect();
     }
 }
 
@@ -233,19 +246,21 @@ static void draw_room_card(const Room *room) {
         Box face = {(float)(CARD_X + i * FACES_APART), FACES_Y, FACE, FACE};
         survivor_face(p->here ? p->survivor : NOBODY, face, false, 1);
         if (p->here)
-            draw_words(p->name, face.x + FACE / 2.0f, NAMES_Y, WORDS_CENTRE, &SMALL, PALE, 1);
+            draw_fitted(p->name, face.x + FACE / 2.0f, NAMES_Y, FACES_APART - 6, WORDS_CENTRE, &SMALL, PALE);
     }
 }
 
 static void draw_server_card(const Server *server) {
     server_card(server->online, (Box){CARD_X, CARD_Y, CARD_WIDTH, CARD_HEIGHT});
-    draw_words(server->name, CARD_X + CARD_WIDTH / 2, UNDER_CARD + 6, WORDS_CENTRE, &HEADING_WORDS, LIGHT, 1);
+    draw_fitted(server->name, CARD_X + CARD_WIDTH / 2, UNDER_CARD + 6, CARD_WIDTH, WORDS_CENTRE, &HEADING_WORDS, LIGHT);
 }
 
 static void draw(void) {
     static const KeyHint of_rooms[] = {{"{circle} Join", PAD_CIRCLE}, {"{triangle} Quick Join", PAD_TRIANGLE}, {"{select} Code or IP", PAD_SELECT}, {"{cross} Back", PAD_CROSS}},
-                         to_add[] = {{"{circle} Add", PAD_CIRCLE}, {"{cross} Back", PAD_CROSS}},
-                         of_servers[] = {{"{circle} Connect", PAD_CIRCLE}, {"{triangle} Favorite", PAD_TRIANGLE}, {"{select} Add", PAD_SELECT}, {"{pages:square} Remove", PAD_SQUARE}, {"{cross} Back", PAD_CROSS}};
+                         to_add[] = {{"{circle} Add", PAD_CIRCLE}, {"{cross} Back", PAD_CROSS}};
+    bool signs_out = tab == SERVERS && !is_to_add(marked) && rooms_are_real() && rooms_has_login(place_of(server_at(marked)));
+    const KeyHint of_servers[] = {{"{circle} Connect", PAD_CIRCLE}, {"{triangle} Favorite", PAD_TRIANGLE}, {"{select} Add", PAD_SELECT},
+                                  {signs_out ? "{pages:square} Sign Out" : "{pages:square} Remove", PAD_SQUARE}, {"{cross} Back", PAD_CROSS}};
     const Room *room = tab != SERVERS && count() ? rooms_source()->at((RoomList)tab, marked) : NULL;
     online_backdrop(room && room_is_for_us(room) ? room->scenario : THE_TITLE);
     part_tabs(tabs, TABS, tab);

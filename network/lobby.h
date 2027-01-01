@@ -20,6 +20,7 @@ void lobby_close(void);
 void lobby_step(void);
 LobbyState lobby_state(void);
 RoomReason lobby_reason(void);               // why it is OVER, or why the last room could not be entered
+const char *lobby_story(void);               // when OVER: where it stopped, for the log
 
 int32_t lobby_count(void);                   // rooms that somebody has made
 const Room *lobby_room(int32_t i);

@@ -114,14 +114,27 @@ bool rooms_open(int32_t scenario, int32_t difficulty, int32_t places, const char
     return room_host(&wishes, settings.player_name, KEVIN);
 }
 
-void rooms_connect(int32_t i, const char *id, const char *password) {
+static void go_to_server(int32_t i) {
     static Room place;
     by_server = true;
     place = (Room){.places = PLAYERS};
     snprintf(place.name, sizeof place.name, "%s", servers_at(i)->name);
     room_choose(&place);
+}
+
+void rooms_connect(int32_t i, const char *id, const char *password) {
+    go_to_server(i);
     server_connect(i, id, password);
 }
+
+bool rooms_has_login(int32_t i) { return server_has_login(i); }
+
+bool rooms_connect_again(int32_t i) {
+    go_to_server(i);
+    return server_connect_again(i);
+}
+
+void rooms_sign_out(int32_t i) { server_sign_out(i); }
 
 ServerKey rooms_server_key(char letters[20]) { return by_server ? server_key(letters) : KEY_FINE; }
 void rooms_trust_server(void) { server_trust(); }

@@ -127,6 +127,34 @@ typedef struct {
 static EnemyMotions more_moves[MORE_BANKS];
 static ExtraMoves more_extra_moves[MORE_BANKS];
 
+#ifdef VERSION_F2
+/* File 2 has two files of movements for the hunter. Its scenarios name the whole one; the one for everybody else has no fall in it, so a hunter from a cheat would stay
+   on its feet when it dies. The two names differ in the last number. */
+s32 game_copy_enemy_motion_slot(EnemyMotions *to, u16 kind, s32 variant, u16 bank);
+static s32 cheat_loads;
+
+void enemy_files_are_for_cheat(s32 yes) { cheat_loads = yes; }
+
+s32 copy_enemy_motion_slot(EnemyMotions *to, u16 kind, s32 variant, u16 bank) {
+    enum { FROM_THE_END = 5 };                              /* "0.bin" */
+    u16 *work = (u16 *)gOptions.workMemory;
+    char name[128];
+
+    if (game_copy_enemy_motion_slot(to, kind, variant, bank) == 1) {
+        return 1;
+    }
+    if (!cheat_loads || kind != ENEMY_ALPHA_HUNTER) {
+        return 0;
+    }
+    strcpy(name, D_00358050[gThingKinds[kind].defs[variant].unk2]);
+    name[strlen(name) - FROM_THE_END] = '1';
+    decode_motion_file_8_groups(work, to, Archive_ReadFile(name, work, READ_MOVES, 0), MOVES, 0);
+    return 1;
+}
+#else
+void enemy_files_are_for_cheat(s32 yes) {}
+#endif
+
 static s32 has_free_bank(void) {
     s32 i;
 

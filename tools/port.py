@@ -291,6 +291,11 @@ def test_lobby(system):
         count(good, f"{system}: login and lobby of a server of File {game}, a foreign certificate and wrong passwords:\n{found}")
 
 
+def test_kept_login(system):
+    """tests/kept_login_test.c: a login in the computer's own store for passwords."""
+    test_ours(system, "kept_login", [ROOT / "platform/kept_login.c"], "a login is kept by the computer, and forgotten")
+
+
 def drawing_files(*names):
     return [ROOT / f"drawing/{name}.c" for name in names]
 
@@ -1298,6 +1303,7 @@ def test(systems):
             good, found = two_players.check_pages()
             count(good, f"{system}: HOST and JOIN by the pages alone:\n{found}")
             test_lobby(system)
+            test_kept_login(system)
             good, found = two_players.check_scenarios()
             count(good, f"{system}: the other scenarios begin for two players:\n{found}")
             good, found = two_players.check_server()
