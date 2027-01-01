@@ -54,15 +54,20 @@ double pace_wanted(FrameRate rate, double screen, double tv) {
 
 void pace_judge(PaceGuard *guard, bool late, double spacing, int64_t now) {
     enum { COUNTED = 60, MOST_LATE = 3, COUNTED_ON_TRIAL = 40, MOST_LATE_ON_TRIAL = 0 };
-    static const int64_t SECOND = 1000000000, FIRST_PATIENCE = 5 * SECOND, LONGEST_PATIENCE = 160 * SECOND;
+    static const int64_t SECOND = 1000000000, FIRST_PATIENCE = 5 * SECOND, LONGEST_PATIENCE = 160 * SECOND, ONE_STOP = SECOND / 2;
     int counted = guard->tries ? COUNTED_ON_TRIAL : COUNTED, most = guard->tries ? MOST_LATE_ON_TRIAL : MOST_LATE;
     if (!guard->patience)
         guard->patience = FIRST_PATIENCE;
+    if (guard->doubt && now - guard->doubt < ONE_STOP)
+        return;                                        // still the same stop
     guard->seen++;
     guard->late += late;
     if (guard->late > most && spacing >= FEWEST) {
         guard->seen = guard->late = 0;                 // it stays at the fewest, and more are tried once it keeps up
         guard->since = now;
+    } else if (guard->late > most && !guard->tries && !guard->doubt) {
+        guard->seen = guard->late = 0;                 // it has to be so again
+        guard->doubt = now ? now : 1;
     } else if (guard->late > most) {
         if (guard->tries && guard->patience < LONGEST_PATIENCE)
             guard->patience *= 2;               // it was too early
@@ -71,6 +76,7 @@ void pace_judge(PaceGuard *guard, bool late, double spacing, int64_t now) {
         bool good = guard->late <= 1;
         guard->seen = guard->late = 0;
         guard->tries = false;
+        guard->doubt = 0;
         if (good && guard->level && now - guard->since > guard->patience)
             *guard = (PaceGuard){.level = guard->level - 1, .tries = true, .since = now, .patience = guard->patience};
     }

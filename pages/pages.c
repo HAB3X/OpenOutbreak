@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../input/input.h"
 #include "../input/pointer.h"
 #include "../platform/port.h"
 #include "../platform/player.h"
@@ -151,6 +152,28 @@ void page_place(int32_t item, float x, float y, float width, float height, int32
     last_place = (PointerPlace){.item = item, .x = (int32_t)floorf(x), .y = (int32_t)floorf(y), .width = (int32_t)ceilf(width), .height = (int32_t)ceilf(height),
                                 .kind = kind, .click = click, .times = times};
     place_waits = true;
+}
+
+// Full while the mouse is there, and for a moment after it has gone: a button that is only brushed lights up too.
+float page_shine(Box w) {
+    enum { FADES_IN = 7, MOST_LIT = 24 };                                   // steps
+    static struct { int32_t x, y, width, height; uint32_t lit_at; } lit[MOST_LIT];
+    int32_t x = (int32_t)floorf(w.x), y = (int32_t)floorf(w.y), width = (int32_t)ceilf(w.width), height = (int32_t)ceilf(w.height);
+    uint32_t now = game_step();
+    int oldest = 0, own = -1;
+    for (int i = 0; i < MOST_LIT; i++) {
+        if (lit[i].x == x && lit[i].y == y && lit[i].width == width && lit[i].height == height)
+            own = i;
+        if (lit[i].lit_at < lit[oldest].lit_at)
+            oldest = i;
+    }
+    if (input_pointer_shows() && pointer_crossed(x, y, width, height)) {
+        own = own < 0 ? oldest : own;
+        lit[own].x = x, lit[own].y = y, lit[own].width = width, lit[own].height = height;
+        lit[own].lit_at = now + 1;                                          // 0 is never
+    }
+    uint32_t gone = own < 0 || !lit[own].lit_at ? FADES_IN : now + 1 - lit[own].lit_at;
+    return gone >= FADES_IN ? 0 : 1 - (float)gone / FADES_IN;
 }
 
 void page_wheel(int32_t up, int32_t down) {

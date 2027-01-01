@@ -50,6 +50,7 @@ uint16_t pointer_back(void);                             // for the keys that go
 int32_t pointer_menu_name(void);                         // 0 for none
 void pointer_went(float x, float y);                     // the mouse really moved, and
 const PointerPlace *pointer_over(void);                  // the place a click would take now; null for none
+bool pointer_crossed(int32_t x, int32_t y, int32_t width, int32_t height);     // whether it lies on the place with this box, or went over it in this step
 void pointer_moved(float x, float y);                    // what it now does there: once a step is enough
 void pointer_rests(float x, float y);                    // marks what lies under it, though it did not move
 void pointer_pressed(float x, float y);                  // the left button goes down

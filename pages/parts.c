@@ -108,6 +108,12 @@ void part_lit_box(Box w, float solid) {
     draw_long((DiscPiece){SELECT, BOXES, 0, 224, 256, 32}, around(w, 2), WHITE, solid);
 }
 
+void part_pointed(Box w, float shine) {
+    draw_box((Box){w.x + 3, w.y + 3, w.width - 6, w.height - 6}, 0x3858C0, 0.45f * shine);
+    part_shine((Box){w.x + 5, w.y + 3, w.width - 10, w.height - 6}, 0.45f * shine);
+    draw_long((DiscPiece){SELECT, BOXES, 0, 224, 256, 32}, around(w, 2), WHITE, 0.7f * shine);
+}
+
 void part_row(Box w, bool lit) {
     draw_box((Box){w.x + 3, w.y + 3, w.width - 6, w.height - 6}, 0x040818, 0.88f);
     if (lit)
@@ -134,8 +140,11 @@ Box part_tab_box(const char *const *names, int count, int tab) {
 void part_tabs(const char *const *names, int count, int lit) {
     for (int i = 0; i < count; i++) {
         Box box = part_tab_box(names, count, i);
+        float shine = i != lit ? page_shine(box) : 0;
         part_row(box, i == lit);
-        draw_words(names[i], box.x + box.width / 2, box.y + box.height / 2, WORDS_CENTRE, &HEADING_WORDS, i == lit ? LIGHT : DIM, 1);
+        if (shine > 0)
+            part_pointed(box, shine);
+        draw_words(names[i], box.x + box.width / 2, box.y + box.height / 2, WORDS_CENTRE, &HEADING_WORDS, i == lit || shine > 0 ? LIGHT : DIM, 1);
     }
 }
 
@@ -150,6 +159,19 @@ void part_tabs_places(const char *const *names, int count, int lit) {
 void part_arrow(ArrowWay way, float x, float y, float solid) {
     DiscPiece piece = {TITLE, SMALL_SIGNS, way == ARROW_LEFT ? 16 : 32, 496, 16, 16};
     draw_piece(&piece, (Box){x - ARROW / 2.0f, y - ARROW / 2.0f, ARROW, ARROW}, WHITE, solid, TURNED_NOT);
+}
+
+void part_arrow_at(ArrowWay way, float x, float y, float shine) {
+    enum { LARGER = 6 };
+    if (shine <= 0) {
+        part_arrow(way, x, y, 1);
+        return;
+    }
+    DiscPiece piece = {TITLE, SMALL_SIGNS, way == ARROW_LEFT ? 16 : 32, 496, 16, 16};
+    float size = ARROW + LARGER * shine;
+    Box where = {x - size / 2, y - size / 2, size, size};
+    draw_piece(&piece, where, WHITE, 1, TURNED_NOT);
+    draw_piece(&piece, where, WHITE, 0.6f * shine, ADDS_LIGHT);
 }
 
 void part_slider(Box w, float share, bool has_middle, float solid) {
@@ -198,9 +220,13 @@ void part_keys(const KeyHint *hints, int count, float x, float y, float width) {
     float at = x - (whole + between * (float)(count - 1)) / 2;
     for (int i = 0; i < count; i++) {
         float wide = words_width(hints[i].text, &look);
-        draw_words(hints[i].text, at, y, WORDS_LEFT, &look, PALE, 1);
+        Box box = {at - 4, y - 14, wide + 8, 28};
+        float shine = hints[i].button ? page_shine(box) : 0;
+        if (shine > 0)
+            part_pointed((Box){box.x - 4, box.y + 2, box.width + 8, box.height - 4}, shine);
+        draw_words(hints[i].text, at, y, WORDS_LEFT, &look, shine > 0 ? LIGHT : PALE, 1);
         if (i < (int)COUNT(drawn_keys)) {
-            drawn_keys[i].box = (Box){at - 4, y - 14, wide + 8, 28};
+            drawn_keys[i].box = box;
             drawn_keys[i].button = hints[i].button;
             drawn_count = i + 1;
         }

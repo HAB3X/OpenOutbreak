@@ -21,6 +21,9 @@ static PointerGame game;
 static bool marked_answer;                      // the pointer has marked an answer of a question and lies on it still
 static uint32_t time_now;
 static float now_x = -1, now_y = -1;            // the pointer
+enum { MOST_STOPS = 32 };
+static struct { float x, y; } went[MOST_STOPS];  // where it has been since the last step, the first of it where that step found it
+static int stops;
 
 // The menu as it opened, so that a click meant for the one before does not choose on it
 static struct { int32_t name; bool ready; uint32_t since; float x, y; bool moved; bool asked; int32_t first_choice; } opened;
@@ -38,6 +41,9 @@ void pointer_begin(const PointerGame *with, uint32_t now) {
     game = *with;
     time_now = now;
     place_count = 0;
+    went[0].x = now_x;
+    went[0].y = now_y;
+    stops = 1;
     menu.state = NO_MENU;
     menu.name = 0;
     menu.scrolls = menu.question = menu.changes_much = false;
@@ -118,6 +124,31 @@ static void mark(const PointerPlace *p) {
         game.mark(p->item);
 }
 
+// Along the way the pointer went in this step, from its end back. A fast hand crosses whole rows between two steps.
+static const PointerPlace *along_way(bool (*wanted)(const PointerPlace *p, const void *with), const void *with) {
+    enum { STRIDE = 3 };
+    for (int i = stops - 1; i > 0; i--) {
+        float across = went[i - 1].x - went[i].x, down_by = went[i - 1].y - went[i].y;
+        int parts = (int)(hypotf(across, down_by) / STRIDE) + 1;
+        for (int part = 0; part < parts; part++) {
+            const PointerPlace *p = under(went[i].x + across * (float)part / (float)parts, went[i].y + down_by * (float)part / (float)parts);
+            if (p && wanted(p, with))
+                return p;
+        }
+    }
+    return NULL;
+}
+
+static bool is_markable(const PointerPlace *p, const void *with) {
+    (void)with;
+    return can_be_marked(p);
+}
+
+static bool is_box(const PointerPlace *p, const void *with) {
+    const PointerPlace *box = with;
+    return p->x == box->x && p->y == box->y && p->width == box->width && p->height == box->height;
+}
+
 // ---- Sliders and bars --------------------------------------------------------------------------------------------------------------
 
 static void drag(const PointerPlace *p, float x, float y) {
@@ -186,6 +217,9 @@ void pointer_rests(float x, float y) {
 void pointer_went(float x, float y) {
     now_x = x;
     now_y = y;
+    stops += stops < MOST_STOPS;
+    went[stops - 1].x = x;
+    went[stops - 1].y = y;
     opened.moved |= hypotf(x - opened.x, y - opened.y) >= REALLY_MOVED;
 }
 
@@ -206,6 +240,8 @@ void pointer_moved(float x, float y) {
     if (menu.changes_much && marked_answer && !on_answer)
         game.mark(opened.first_choice);
     marked_answer = menu.changes_much && on_answer;
+    if (!on_answer && !menu.question && !down.any)
+        mark(along_way(is_markable, NULL));     // the last row it crossed, though it has left it again
     pointer_rests(x, y);
 }
 
@@ -215,6 +251,12 @@ static bool comes_too_soon(void) {
 }
 
 const PointerPlace *pointer_over(void) { return comes_too_soon() ? NULL : under(now_x, now_y); }
+
+bool pointer_crossed(int32_t x, int32_t y, int32_t width, int32_t height) {
+    const PointerPlace box = {.x = x, .y = y, .width = width, .height = height};
+    const PointerPlace *over = pointer_over();
+    return (over && is_box(over, &box)) || (!comes_too_soon() && along_way(is_box, &box));
+}
 
 void pointer_woken(float x, float y) {
     opened.moved = false;

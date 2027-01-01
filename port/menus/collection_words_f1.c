@@ -42,3 +42,15 @@ s32 records_word_x(s32 word, s32 x) {
     next_line_is_moved(-LEFT_BY);
     return x - LEFT_BY;
 }
+
+/* The pictures of COLLECTION are in the archive that holds while no scenario is chosen. The Japanese disc trusts that none is,
+   and with one left over the whole page is empty but for its words. The US and European discs say first that there is none, as here. */
+extern u16 gOptionsScenario[];
+void game_load_prize_pictures(void);
+
+void load_prize_pictures(void) {
+    enum { NONE = 0xFFFF };
+
+    gOptionsScenario[0] = NONE;
+    game_load_prize_pictures();
+}

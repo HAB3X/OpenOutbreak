@@ -22,6 +22,10 @@ enum { TABS_Y = 24, TABS_HEIGHT = 28 };
 Box part_tab_box(const char *const *names, int count, int tab);
 void part_tabs(const char *const *names, int count, int lit);
 void part_tabs_places(const char *const *names, int count, int lit);        // a click turns as often as it takes
+// How much the place that page_place was given for this box shines because of the mouse, 0 to 1 (pages.c).
+float page_shine(Box box);
+// What a button shows while the mouse is over it: a weaker shine inside its box.
+void part_pointed(Box where, float shine);
 // The shine alone.
 void part_shine(Box where, float solid);
 // A plate of one colour, as behind the word DIFFICULTY.
@@ -29,6 +33,7 @@ void part_plate(Box where, uint32_t colour, float solid);
 typedef enum { ARROW_LEFT, ARROW_RIGHT } ArrowWay;
 enum { ARROW = 16 };
 void part_arrow(ArrowWay way, float middle_x, float middle_y, float solid);
+void part_arrow_at(ArrowWay way, float middle_x, float middle_y, float shine);        // larger and brighter, the more it shines
 // A line with a mark on it at `share` of its way, 0 to 1. `has_middle`: its middle is marked, because that is where the value is normal.
 void part_slider(Box where, float share, bool has_middle, float solid);
 

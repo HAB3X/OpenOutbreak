@@ -204,6 +204,12 @@ static float value_reach(const OptionRow *r) { return r->is_wide ? WIDE_REACH : 
 static float value_middle(const OptionRow *r) { return row_box(0).x + ROWS_WIDTH - VALUE_END - value_reach(r); }
 static Box slider_box(const OptionRow *r, int32_t i) { return (Box){value_middle(r) - SLIDER_WIDTH / 2, row_box(i).y + LINE / 2 - 8, SLIDER_WIDTH, 16}; }
 
+// Where a click turns the value back, or on
+static Box arrow_box(const OptionRow *r, int32_t i, ArrowWay way) {
+    Box box = row_box(i);
+    return (Box){value_middle(r) + (way == ARROW_LEFT ? -value_reach(r) : value_reach(r)) - ARROW, box.y, 2 * ARROW, box.height};
+}
+
 static void draw_value(const OptionRow *r, int32_t i, float middle) {
     if (option_leads_away(r))
         return;
@@ -220,8 +226,8 @@ static void draw_value(const OptionRow *r, int32_t i, float middle) {
     else
         draw_words(word, value_middle(r), middle, WORDS_CENTRE, &PLAIN_WORDS, lit ? LIGHT : PALE, 1);
     if (lit) {
-        part_arrow(ARROW_LEFT, value_middle(r) - value_reach(r), middle, 1);
-        part_arrow(ARROW_RIGHT, value_middle(r) + value_reach(r), middle, 1);
+        part_arrow_at(ARROW_LEFT, value_middle(r) - value_reach(r), middle, page_shine(arrow_box(r, i, ARROW_LEFT)));
+        part_arrow_at(ARROW_RIGHT, value_middle(r) + value_reach(r), middle, page_shine(arrow_box(r, i, ARROW_RIGHT)));
     }
 }
 
@@ -230,8 +236,11 @@ static void draw_rows(void) {
     for (int32_t i = 0; (r = row_at(i)); i++) {
         Box box = row_box(i);
         float middle = box.y + box.height / 2;
+        float shine = i == row ? 0 : page_shine(box);
         if (i == row)
             part_lit_box(box, 1);
+        else if (shine > 0)
+            part_pointed(box, shine);
         draw_words(r->name, box.x + INDENT, middle, WORDS_LEFT, &PLAIN_WORDS, i == row ? LIGHT : PALE, 1);
         draw_value(r, i, middle);
     }
@@ -244,7 +253,10 @@ static void draw_names(void) {
             part_plate(box, WHITE, 1);
         else
             part_box(box, 1);
-        draw_words(option_categories[i].name, box.x + box.width / 2, box.y + box.height / 2, WORDS_CENTRE, &PLAIN_WORDS, i == category ? LIGHT : PALE, 1);
+        float shine = i != category ? page_shine(box) : 0;
+        if (shine > 0)
+            part_pointed(box, shine);
+        draw_words(option_categories[i].name, box.x + box.width / 2, box.y + box.height / 2, WORDS_CENTRE, &PLAIN_WORDS, i == category || shine > 0 ? LIGHT : PALE, 1);
     }
 }
 
@@ -291,9 +303,10 @@ static void places(void) {
             continue;
         }
         if (option_words(r)) {
-            page_place(i, value_middle(r) - value_reach(r) - ARROW, box.y, 2 * ARROW, box.height, POINT_ROW, PAD_LEFT, 1);
+            Box back = arrow_box(r, i, ARROW_LEFT), on = arrow_box(r, i, ARROW_RIGHT);
+            page_place(i, back.x, back.y, back.width, back.height, POINT_ROW, PAD_LEFT, 1);
             page_wheel(PAD_RIGHT, PAD_LEFT);
-            page_place(i, value_middle(r) + value_reach(r) - ARROW, box.y, 2 * ARROW, box.height, POINT_ROW, PAD_RIGHT, 1);
+            page_place(i, on.x, on.y, on.width, on.height, POINT_ROW, PAD_RIGHT, 1);
             page_wheel(PAD_RIGHT, PAD_LEFT);
             page_place(i, box.x, box.y, box.width, box.height, POINT_ROW, last_leads_away(r) ? PAD_CIRCLE : PAD_RIGHT, 1);
         } else {

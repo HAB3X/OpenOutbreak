@@ -50,6 +50,10 @@ src/menus/title_screen/title.c	draw_main_menu_entries	port/menus/our_title_pages
 src/menus/title_screen/title.c	run_main_menu	port/menus/our_title_pages.c: our own pages in its place
 src/game/game_flow/game_setup/event_message_cues.c	MsgPlay_StartDueCues	port/play/scene_captions.c: says which version of the scene plays
 src/menus/inventory_map_and_files/file_reader_page_f1.c	draw_file_text_page	port/play/file_keys.c: draws the row of keys under the file
+[1] src/menus/title_screen/title.c	load_prize_pictures	port/menus/collection_words_f1.c: from the right archive, as on the US disc
+[1] src/menus/title_screen/title.c	run_character_step	port/menus/character_wheel.c: the next character is there with the press
+[2] src/menus/collection/lists_f2.c	run_character_stepF2	port/menus/character_wheel.c: the same
+src/game/game_flow/game_setup/game_setup_from_select.c	Prompt_DrawBox	port/text/lines.c: the box behind YES or NO is as wide as the English word
 [1] src/menus/collection/collection_f1.c	draw_record_page_fraction	port/menus/viewer_keys_f1.c: draws the row of keys at a picture
 src/engine/drawing/pool.c	DrawCb_RunFrame	port/play/pointer_aim.c: the mark of aiming at the pointer lies over the room
 [2] src/menus/title_screen/title.c	run_opening_film	port/menus/skip_intro.c: File 2's film before the title

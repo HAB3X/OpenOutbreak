@@ -103,12 +103,26 @@ static void test_too_slow(void) {
     check(fabs(evenly(&guard, 12, 600, 0.5) - 1) < 0.01, "too slow for 120 is 60");
 }
 
+// One long stop makes several pictures late in a row; a slow computer goes on being late.
+static void test_one_stop(void) {
+    enum { FRAME = 16683350, STOP = 12 };
+    PaceGuard guard = {0};
+    int64_t time = FRAME;
+    for (int i = 0; i < 3000; i++, time += FRAME)
+        pace_judge(&guard, i % 1000 < STOP, 1, time);
+    check(guard.level == 0, "a long stop now and then leaves the rate as it is");
+    for (int i = 0; i < 90; i++, time += FRAME)
+        pace_judge(&guard, i % 3 == 0, 1, time);
+    check(guard.level == 1, "a computer that is late all the time has fewer within a second and a half");
+}
+
 int main(void) {
     test_screens();
     test_parts();
     test_slow_card();
     test_wanted();
     test_too_slow();
+    test_one_stop();
     printf("%d passed, %d failed\n", passed, failed);
     return failed != 0;
 }

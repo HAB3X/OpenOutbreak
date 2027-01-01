@@ -11,5 +11,8 @@ bool page_path(const char *now, const char *address, char to[PAGE_PATH]);
 bool page_goes_on(const char *page, const char *now, char to[PAGE_PATH]);                   // it has no form, and sends its reader somewhere else
 bool page_sent_away(const char *answer, const char *now, char to[PAGE_PATH]);               // the answer itself, by its status and its Location
 void page_cookies(const char *answer, char jar[COOKIES_ROOM]);                              // what the server wants said with every question: "NAME=VALUE; NAME=VALUE"
+bool page_asks_password(const char *page);
+// Behind the login some servers only say who is signed in, with a button to go on with: what pressing it sends
+bool page_press(const char *page, const char *now, char to[PAGE_PATH], char form[FORM_ROOM]);
 bool page_login(const char *page, const char *now, const char *id, const char *password, char to[PAGE_PATH], char form[FORM_ROOM]);
 bool page_add(char form[FORM_ROOM], const char *name, const char *value);                   // another field; false when there is no room for it

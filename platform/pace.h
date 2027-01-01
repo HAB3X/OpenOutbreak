@@ -37,6 +37,7 @@ typedef struct PaceGuard {
     int seen, late;                     // pictures of the present count
     bool tries;                         // the level is new and has to prove itself
     int64_t since, patience;            // nanoseconds: when the level began, and how long to wait before more are tried
+    int64_t doubt;                      // when a count was the first with too many late, or 0. One long stop, as at a door or after loading, is no slow computer
 } PaceGuard;
 // From one picture to the next, in refreshes of the TV; a step of the game has two. `wanted` is that at level 0.
 double pace_spacing(double wanted, int level);

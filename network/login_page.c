@@ -124,31 +124,105 @@ static bool field_behind(const char *page, const char *mark, char name[WORD]) {
     return tag && attribute(tag, "name", name);
 }
 
+static bool is_submit(const char *tag) {
+    char word[WORD];
+    return attribute(tag, "type", word) && (begins(word, "submit") || begins(word, "image"));
+}
+
+// Whether this form has a field for a password, or a button to send it with
+static bool has_input(const char *form, const char *end, bool (*wanted)(const char *tag)) {
+    for (const char *tag = form; (tag = next_tag(tag, "input")) && tag < end;)
+        if (wanted(tag))
+            return true;
+    return false;
+}
+
+static bool is_password(const char *tag) {
+    char word[WORD];
+    return attribute(tag, "type", word) && begins(word, "password");
+}
+
+static const char *end_of_form(const char *form) {
+    const char *end = find(form, "</form");
+    return end ? end : form + strlen(form);
+}
+
+// The first form with a field for a password, or the first without one that has a button. A page may have both: one takes an ID, the other who is known already.
+static const char *find_form(const char *page, bool with_password) {
+    for (const char *form = page; (form = next_tag(form, "form"));) {
+        const char *end = end_of_form(form);
+        bool has_password = has_input(form, end, is_password);
+        if (has_password == with_password && (with_password || has_input(form, end, is_submit)))
+            return form;
+    }
+    return NULL;
+}
+
+// What a browser sends by itself: the hidden fields, and the button that was pressed
+static bool add_own_fields(const char *start, char form[FORM_ROOM]) {
+    char name[WORD], word[WORD];
+    const char *end = end_of_form(start);
+    bool is_pressed = false;
+    for (const char *tag = start; (tag = next_tag(tag, "input")) && tag < end;) {
+        bool is_hidden = attribute(tag, "type", word) && begins(word, "hidden"), is_button = is_submit(tag) && !is_pressed;
+        if (!is_hidden && !is_button)
+            continue;
+        is_pressed |= is_button;
+        bool is_picture = is_button && begins(word, "image");
+        if (!attribute(tag, "name", name) || !name[0])
+            continue;
+        if (is_picture) {                                       // it says where it was pressed
+            size_t length = strlen(name);
+            if (length + 3 > WORD)
+                return false;
+            memcpy(name + length, ".x", 3);
+            if (!page_add(form, name, "1"))
+                return false;
+            name[length + 1] = 'y';
+            if (!page_add(form, name, "1"))
+                return false;
+            continue;
+        }
+        if (!attribute(tag, "value", word))
+            word[0] = '\0';
+        if (!page_add(form, name, word))
+            return false;
+    }
+    return true;
+}
+
+static bool begin_form(const char *start, const char *now, char to[PAGE_PATH], char form[FORM_ROOM]) {
+    char word[WORD];
+    form[0] = '\0';
+    if (!attribute(start, "action", word) || !word[0])
+        snprintf(word, sizeof word, "%s", now);
+    return page_path(now, word, to) && add_own_fields(start, form);
+}
+
+bool page_asks_password(const char *page) { return find_form(page, true) != NULL; }
+
+bool page_press(const char *page, const char *now, char to[PAGE_PATH], char form[FORM_ROOM]) {
+    const char *start = find_form(page, false);
+    return start && begin_form(start, now, to, form);
+}
+
 bool page_login(const char *page, const char *now, const char *id, const char *password, char to[PAGE_PATH], char form[FORM_ROOM]) {
     char word[WORD], name[WORD], id_name[WORD] = "", password_name[WORD] = "";
-    const char *start = next_tag(page, "form"), *end = start ? find(start, "</form") : NULL;
-    form[0] = '\0';
-    if (!start)
+    const char *start = find_form(page, true);
+    if (!start || !begin_form(start, now, to, form))
         return false;
-    if (!attribute(start, "action", word))
-        snprintf(word, sizeof word, "%s", now);
-    if (!page_path(now, word, to))
-        return false;
-    bool is_marked = field_behind(page, "<!--INPUT-ID-->", id_name) && field_behind(page, "<!--INPUT-PWD-->", password_name);
-    for (const char *tag = start; (tag = next_tag(tag, "input")) && (!end || tag < end);) {
-        if (!attribute(tag, "name", name))
-            continue;
-        if (!attribute(tag, "type", word))
-            snprintf(word, sizeof word, "text");
-        if (begins(word, "hidden")) {
-            if (!attribute(tag, "value", word))
-                word[0] = '\0';
-            if (!page_add(form, name, word))
-                return false;
-        } else if (!is_marked && begins(word, "password") && !password_name[0]) {
-            snprintf(password_name, sizeof password_name, "%s", name);
-        } else if (!is_marked && begins(word, "text") && !id_name[0]) {
-            snprintf(id_name, sizeof id_name, "%s", name);
+    if (!field_behind(page, "<!--INPUT-ID-->", id_name) || !field_behind(page, "<!--INPUT-PWD-->", password_name)) {
+        const char *end = end_of_form(start);
+        id_name[0] = password_name[0] = '\0';
+        for (const char *tag = start; (tag = next_tag(tag, "input")) && tag < end;) {
+            if (!attribute(tag, "name", name))
+                continue;
+            if (!attribute(tag, "type", word))
+                snprintf(word, sizeof word, "text");
+            if (begins(word, "password") && !password_name[0])
+                snprintf(password_name, sizeof password_name, "%s", name);
+            else if (begins(word, "text") && !id_name[0])
+                snprintf(id_name, sizeof id_name, "%s", name);
         }
     }
     return id_name[0] && password_name[0] && page_add(form, id_name, id) && page_add(form, password_name, password);

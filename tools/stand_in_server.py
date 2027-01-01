@@ -233,8 +233,12 @@ class Server:
                 status = "302 Found"
                 more = f"Location: {'start' if 'game-start' in page else 'enter'}.jsp?a=1&b=2\r\nSet-Cookie: old=1; path=/\r\nSet-Cookie: visit={len(self.behind) - 1}; path=/; secure\r\n"
                 page = "<html><body>Moved</body></html>"
-            elif path.endswith("start.jsp?a=1&b=2"):
-                page = self.behind.get(cookie.replace("old=1; ", ""), "<html><head><!--CRS-error--></head></html>")
+            elif path.endswith("start.jsp?a=1&b=2"):                       # who is signed in now, and a button to go on with
+                page = ('<html><body>Signed in as you<a href="enter.jsp">Other user</a><form method=post action="go.jsp"><input type=hidden name=go value=1>'
+                        '<input type=submit name=auto value="LOGIN"></form></body></html>')
+            elif path.endswith("go.jsp"):
+                known = form.get("go") == "1" and form.get("auto") == "LOGIN"
+                page = self.behind.get(cookie.replace("old=1; ", ""), "") if known else "<html><head><!--CRS-error--></head></html>"
             page = page.encode()
             self.pages += 1
             stays = self.pages % 2 == 0                      # a real server may say how long its page is and leave the line open
@@ -262,9 +266,10 @@ class Server:
         if path.endswith("enter.jsp") or path.endswith("enter.jsp?a=1&b=2"):
             return (f'<html><form method="post" action="{place}CRS-login.jsp"><!--INPUT-ID--><input type="text" name="username">'
                     '<!--INPUT-PWD--><input type="password" name="password"><input type=hidden name=sent value="a b"></form></html>' if self.is_first_file else
-                    '<html><FORM METHOD=POST ACTION=CRS-login.jsp><INPUT TYPE=HIDDEN NAME=sent VALUE="a b"><INPUT NAME=username SIZE=14><INPUT TYPE=PASSWORD NAME=password></FORM></html>')
+                    '<html><form action=wrong.jsp><input type=submit name=auto value="Auto login"></form><FORM METHOD=POST ACTION=CRS-login.jsp><INPUT TYPE=HIDDEN NAME=sent VALUE="a b">'
+                    '<INPUT NAME=username SIZE=14><INPUT TYPE=PASSWORD NAME=password><INPUT TYPE=SUBMIT NAME=login VALUE="LOGIN"></FORM></html>')
         if path.endswith("CRS-login.jsp"):
-            if form.get("sent") != "a b" or not form.get("username") or form.get("password") != form["username"][::-1]:
+            if form.get("sent") != "a b" or (not self.is_first_file and form.get("login") != "LOGIN") or not form.get("username") or form.get("password") != form["username"][::-1]:
                 return "<html><head><!--CRS-error--></head></html>"
             session = f"{12340000 + len(self.sessions):08d}"
             self.sessions[session] = form["username"]

@@ -146,10 +146,14 @@ static bool send_login(void) {
 static bool ask_for_lobby(void) {
     char ok[VALUE_ROOM], number[VALUE_ROOM], address[PAGE_PATH], path[PAGE_PATH], form[FORM_ROOM] = "";
     if (!strstr(page, "<!--CRS-game-start-->")) {
-        if (goes_on())
+        wrong_password = page_asks_password(page) || strstr(page, "<!--CRS-error-->");       // the same question again, or a plain no
+        if (wrong_password)
+            return false;
+        if (page_press(page, here, path, form) && ++turns <= MOST_TURNS) {
+            ask(LOGIN_PAGE, path, form);
             return true;
-        wrong_password = true;
-        return false;
+        }
+        return goes_on();
     }
     const char *rest = next_value(strstr(page, "<CSV>"), ok, sizeof ok);
     rest = next_value(rest, number, sizeof number);

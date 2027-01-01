@@ -7,8 +7,16 @@
 #include "port/text/lines.h"
 #include "port/text/lingering.h"
 #include "port/text/subtitles.h"
+#include "font_decls.h"
 
 extern DrawList gDrawList;
+
+typedef struct SpriteBox {
+    s16 x0, y0, x1, y1;
+    u32 color;
+} SpriteBox;
+void Sprite2D_DrawRectScreen(SpriteBox *box);
+void game_Prompt_DrawBox(s16 x, s16 y, s16 w, s16 h, u32 color);
 
 void game_draw_text_at_cursor(char *s);
 void game_draw_text_no_shadow(char *s);
@@ -56,6 +64,54 @@ void draw_text_no_shadow(char *s) {
     draw_line(s, game_draw_text_no_shadow);
 }
 
+/* A yes/no question: its second line and the two words stand side by side, the words always at the same places. */
+enum { QUESTION_X = 0x50, YES_X = 0x188, NO_X = 0x1D0, ANSWERS_Y = 0x198, QUESTION_SIZE = 24, QUESTION_GAP = 24, LEAST_X = 8, SCREEN_WIDTH = 640 };
+
+static s32 answers_are_shown(void) {
+    enum { LINES = 32 };
+    TextLine *line = gTextLines.line;
+    s32 i;
+
+    for (i = 0; i < LINES; i++, line++) {
+        if (line->used != 0 && line->x == YES_X && line->y == ANSWERS_Y) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The disc's Japanese question ends well before the words. The English one is set in the middle of the screen and may run into them, so it moves left. */
+static char *beside_the_answers(s32 *x, s32 y, s32 size, char *shown) {
+    static const char in_the_middle[] = "<p1>";
+    enum { MARK = sizeof in_the_middle - 1 };
+    s32 width = count_letters(shown) * (size / 2);
+    s32 latest = YES_X - QUESTION_GAP - width;
+
+    if (*x != QUESTION_X || y != ANSWERS_Y || size != QUESTION_SIZE || strncmp(shown, in_the_middle, MARK) != 0 || (SCREEN_WIDTH - width) / 2 <= latest ||
+        !answers_are_shown()) {
+        return shown;
+    }
+    *x = latest > LEAST_X ? latest : LEAST_X;
+    return shown + MARK;
+}
+
+/* The red box behind the chosen word is made for the Japanese words. */
+void Prompt_DrawBox(s16 x, s16 y, s16 w, s16 h, u32 color) {
+    enum { EDGE = 8, YES_WIDTH = 36, NO_WIDTH = 24 };
+    SpriteBox box;
+
+    if (!english_shows() || y != ANSWERS_Y || (x != YES_X && x != NO_X)) {
+        game_Prompt_DrawBox(x, y, w, h, color);
+        return;
+    }
+    box.x0 = x - EDGE;
+    box.y0 = y - 1;
+    box.x1 = x + (x == YES_X ? YES_WIDTH : NO_WIDTH) + EDGE;
+    box.y1 = y + h * QUESTION_SIZE + 3;
+    box.color = color;
+    Sprite2D_DrawRectScreen(&box);
+}
+
 /* The game's list of waiting lines keeps the disc's own text, because the game compares it. Only what is drawn is English. */
 void draw_tagged_text_runs(s32 x, s32 y, s32 size, u8 *text, u8 alpha) {
     char *shown = (char *)text;
@@ -66,7 +122,7 @@ void draw_tagged_text_runs(s32 x, s32 y, s32 size, u8 *text, u8 alpha) {
     if (text != NULL && english_shows()) {
         shown = english_speech(text, &x, y, size, &alpha);
         if (shown == NULL) {
-            shown = english_line((char *)text);
+            shown = beside_the_answers(&x, y, size, english_line((char *)text));
             alpha = lingering_caption(x, y, size, shown, text, alpha);
         } else {
             whole = whole_speech();
